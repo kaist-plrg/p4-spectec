@@ -7,7 +7,7 @@ module Rouge
       desc "SpecTec language definition language"
       tag "watsup"
       aliases "spectec"
-      filenames "*.watsup"
+      filenames "*.spectec"
 
       IDENTIFIER = /[A-Za-z_][A-Za-z0-9_']*/
       FUNCTION = /\$[A-Za-z_][A-Za-z0-9_']*/

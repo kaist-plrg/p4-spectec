@@ -138,7 +138,7 @@ impl Fixtures {
     /// requires their outcome, and compares a failure's report with the fixture's snapshot.
     fn check(&self, language: SpecLang) {
         let name_language = format!("{language:?}").to_lowercase();
-        for path in fixtures(self.dir, &[".watsup"]) {
+        for path in fixtures(self.dir, &[".spectec"]) {
             // Build a runner of the specification in the language
             let mut arena = Arena::new();
             let spec = must_pass(

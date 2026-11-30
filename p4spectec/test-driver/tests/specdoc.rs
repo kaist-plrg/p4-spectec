@@ -19,7 +19,7 @@ struct Fixtures {
 impl Fixtures {
     /// Renders each fixture as AsciiDoc, which must warn, and compares the warnings with its snapshot.
     fn check(&self) {
-        for path in fixtures(self.dir, &[".watsup"]) {
+        for path in fixtures(self.dir, &[".spectec"]) {
             // Conversion must pass without warnings before rendering warns
             let (result, warnings) = p4spectec::prosify_with_warnings(std::slice::from_ref(&path));
             let spec_pl = must_pass(&path, "PL conversion", result);

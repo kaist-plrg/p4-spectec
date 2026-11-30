@@ -5,7 +5,7 @@ ROUGE_CSS=style
 ROUGE_LEXER=./resources/rouge/watsup.rb
 
 SPECTEC=bin/p4spectec
-SPECFILES=../../spec/*/*.watsup
+SPECFILES=../../spec/*/*.spectec
 SPEC=P4-16-spec-new
 RELEASE=P4-16-spec-release
 DRAFT=P4-16-spec-draft

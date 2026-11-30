@@ -2,7 +2,7 @@
 //!
 //! `parse_text` accepts a UTF-8 string with fresh variable bindings.
 //! `parse_utf8_bytes` validates raw bytes before parsing them.
-//! `parse_files` reads `.watsup` files in order,
+//! `parse_files` reads `.spectec` files in order,
 //! sharing variable bindings across them,
 //! and returns their definitions as one `Spec`.
 //! `parse_typ` parses a standalone type in the `<mixop>` virtual source,
@@ -106,7 +106,7 @@ fn parse_error(
 
 // - Input paths
 
-/// Adds a file, or the `.watsup` files under a directory, in name order.
+/// Adds a file, or the `.spectec` files under a directory, in name order.
 fn expand_path(path: &Path, files: &mut Vec<PathBuf>) -> Result<(), FrontendError> {
     // Resolve path failures before parsing any collected files
     let metadata = match fs::metadata(path) {
@@ -140,7 +140,7 @@ fn expand_path(path: &Path, files: &mut Vec<PathBuf>) -> Result<(), FrontendErro
                 expand_path(&entry_path, files)?;
             }
         // Only specification files are taken from directories
-        } else if entry_name.ends_with(".watsup") {
+        } else if entry_name.ends_with(".spectec") {
             files.push(entry_path);
         }
     }
@@ -180,7 +180,7 @@ pub fn parse_utf8_bytes(name: Rc<str>, bytes: &[u8]) -> Result<Spec, FrontendErr
 // - Filesystem input
 
 /// Parses files and directories in order,
-/// recursively expanding `.watsup` files in directories
+/// recursively expanding `.spectec` files in directories
 /// while excluding nested `include` directories.
 pub fn parse_files<I, P>(paths: I) -> Result<Spec, FrontendError>
 where

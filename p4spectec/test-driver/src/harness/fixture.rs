@@ -1,7 +1,7 @@
 //! Fixture directories under `tests/p4spectec/` and their snapshots
 //!
 //! `fixtures` enters `tests/p4spectec/` and lists a fixture directory,
-//! so that reports show paths such as `elab/neg/foo.watsup`.
+//! so that reports show paths such as `elab/neg/foo.spectec`.
 //! `check` renders a fixture's reports and compares them with the snapshot beside it;
 //! a fixture with no reports and no snapshot passes,
 //! so a passing fixture keeps a snapshot only when it warns.

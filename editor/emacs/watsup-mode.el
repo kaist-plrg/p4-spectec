@@ -116,7 +116,7 @@ Nested block comments (; ... ;) are applied by `watsup-syntax-propertize'.")
   (setq-local indent-line-function 'indent-relative))
 
 ;;;###autoload
-(add-to-list 'auto-mode-alist '("\\.watsup\\'" . watsup-mode))
+(add-to-list 'auto-mode-alist '("\\.spectec\\'" . watsup-mode))
 
 (provide 'watsup-mode)
 

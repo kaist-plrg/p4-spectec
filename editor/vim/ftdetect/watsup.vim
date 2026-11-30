@@ -1,1 +1,1 @@
-au BufRead,BufNewFile *.watsup set filetype=watsup
+au BufRead,BufNewFile *.spectec set filetype=watsup

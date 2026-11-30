@@ -1,7 +1,7 @@
 //! Splicing errors and warnings of AsciiDoc skeletons
 //!
 //! Each fixture under `tests/p4spectec/splice/neg` is a skeleton
-//! that must fail to splice against `tests/p4spectec/splice/minimal.watsup`;
+//! that must fail to splice against `tests/p4spectec/splice/minimal.spectec`;
 //! each under `tests/p4spectec/splice/pos` must splice.
 //! The warnings and any error are compared with the snapshot `<stem>.snap` beside the skeleton.
 
@@ -56,7 +56,7 @@ impl Fixtures {
 // = Tests
 
 const NEG: Fixtures =
-    Fixtures { dir: "splice/neg", spec: "splice/minimal.watsup", outcome: Outcome::Fail };
+    Fixtures { dir: "splice/neg", spec: "splice/minimal.spectec", outcome: Outcome::Fail };
 
 #[test]
 fn neg() {
@@ -64,7 +64,7 @@ fn neg() {
 }
 
 const POS: Fixtures =
-    Fixtures { dir: "splice/pos", spec: "splice/minimal.watsup", outcome: Outcome::Pass };
+    Fixtures { dir: "splice/pos", spec: "splice/minimal.spectec", outcome: Outcome::Pass };
 
 #[test]
 fn pos() {

@@ -18,7 +18,7 @@ struct Fixtures {
 impl Fixtures {
     /// Converts each fixture to AL, which must fail, and compares the error with its snapshot.
     fn check(&self) {
-        for path in fixtures(self.dir, &[".watsup"]) {
+        for path in fixtures(self.dir, &[".spectec"]) {
             let spec_il =
                 must_pass(&path, "elaboration", p4spectec::elab(std::slice::from_ref(&path)));
             match pass::algo::convert(spec_il) {
