@@ -2,12 +2,11 @@ require "rouge"
 
 module Rouge
   module Lexers
-    class Watsup < RegexLexer
-      title "Watsup"
+    class Spectec < RegexLexer
+      title "SpecTec"
       desc "SpecTec language definition language"
-      tag "watsup"
-      aliases "spectec"
-      filenames "*.watsup"
+      tag "spectec"
+      filenames "*.spectec"
 
       IDENTIFIER = /[A-Za-z_][A-Za-z0-9_']*/
       FUNCTION = /\$[A-Za-z_][A-Za-z0-9_']*/

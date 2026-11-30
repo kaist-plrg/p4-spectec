@@ -18,7 +18,7 @@ struct Fixtures {
 impl Fixtures {
     /// Converts each fixture to PL, which must fail, and compares the error with its snapshot.
     fn check(&self) {
-        for path in fixtures(self.dir, &[".watsup"]) {
+        for path in fixtures(self.dir, &[".spectec"]) {
             let spec_sl = must_pass(
                 &path,
                 "structuring",

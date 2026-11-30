@@ -81,14 +81,14 @@ Every test file already picks up every file in its directories, so a new input n
 
 | To check | Add | Run |
 |---|---|---|
-| a spec parse error | `tests/p4spectec/parse/neg/<name>.watsup` | `make test-parse` |
-| an elaboration error | `tests/p4spectec/elab/neg/<name>.watsup` | `make test-elab` |
-| an elaboration warning | `tests/p4spectec/elab/pos/<name>.watsup` | `make test-elab` |
-| an AL / SL / PL conversion error | `tests/p4spectec/{algo,structure,prose}/neg/<name>.watsup` | `make test-algo`, ... |
-| an AsciiDoc rendering warning | `tests/p4spectec/specdoc/neg/<name>.watsup` | `make test-specdoc` |
+| a spec parse error | `tests/p4spectec/parse/neg/<name>.spectec` | `make test-parse` |
+| an elaboration error | `tests/p4spectec/elab/neg/<name>.spectec` | `make test-elab` |
+| an elaboration warning | `tests/p4spectec/elab/pos/<name>.spectec` | `make test-elab` |
+| an AL / SL / PL conversion error | `tests/p4spectec/{algo,structure,prose}/neg/<name>.spectec` | `make test-algo`, ... |
+| an AsciiDoc rendering warning | `tests/p4spectec/specdoc/neg/<name>.spectec` | `make test-specdoc` |
 | a splicing error or warning | `tests/p4spectec/splice/{neg,pos}/<name>.adoc` | `make test-splice` |
-| a runtime error | `tests/p4spectec/run/neg/<name>.watsup`, where `R` applied to `1` fails | `make test-run` |
-| a relation that must hold | `tests/p4spectec/run/pos/<name>.watsup` with a `Main` that holds | `make test-run` |
+| a runtime error | `tests/p4spectec/run/neg/<name>.spectec`, where `R` applied to `1` fails | `make test-run` |
+| a relation that must hold | `tests/p4spectec/run/pos/<name>.spectec` with a `Main` that holds | `make test-run` |
 | a simulation error | `tests/p4spectec/sim/neg/<name>.p4` (ebpf) and `<name>.stf` | `make test-sim` |
 | a P4 parse error | `tests/p4spectec/p4parse/neg/<name>.p4` | `make test-p4parse` |
 | a rejected command line | `tests/p4spectec/cli/command/<name>.args`, one argument per line | `make test-cli` |

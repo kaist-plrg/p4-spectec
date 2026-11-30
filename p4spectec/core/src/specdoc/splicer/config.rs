@@ -5,7 +5,7 @@
 //! A prose marker adds the `prose-algorithm` role to its sidebar
 
 /// Opens a collapsible source listing for HTML output.
-pub(super) const PREFIX_SOURCE: &str = "ifdef::backend-html5[]\n.Click to view the specification source\n[%collapsible]\n====\n[source,watsup]\n----\n";
+pub(super) const PREFIX_SOURCE: &str = "ifdef::backend-html5[]\n.Click to view the specification source\n[%collapsible]\n====\n[source,spectec]\n----\n";
 /// Closes the listing and adds the empty block used for source spacing.
 pub(super) const SUFFIX_SOURCE: &str = "\n----\n====\n\n[.empty]\n--\n\n\n--\n\nendif::[]";
 /// Opens a collapsible LaTeX block for HTML output.

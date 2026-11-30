@@ -29,7 +29,7 @@ impl Fixtures {
     /// Structures each fixture, which must fail, and compares the error with its snapshot.
     fn check(&self) {
         let without_rule_groups = matches!(self.rule_groups, RuleGroups::Without);
-        for path in fixtures(self.dir, &[".watsup"]) {
+        for path in fixtures(self.dir, &[".spectec"]) {
             let spec_al =
                 must_pass(&path, "AL conversion", p4spectec::algo(std::slice::from_ref(&path)));
             match pass::structure::convert(spec_al, without_rule_groups) {

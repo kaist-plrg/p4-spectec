@@ -26,7 +26,7 @@ impl Fixtures {
     /// Elaborates each fixture, requires the outcome of the fixtures,
     /// and compares the warnings and any error with the fixture's snapshot.
     fn check(&self) {
-        for path in fixtures(self.dir, &[".watsup"]) {
+        for path in fixtures(self.dir, &[".spectec"]) {
             let spec_el = must_pass(&path, "parsing", parse_files([&path]));
             let (result, mut reports) = pass::elaborate::convert_with_warnings(spec_el);
             match (self.outcome, result) {

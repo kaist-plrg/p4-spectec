@@ -1,6 +1,6 @@
 //! Parse errors of specification sources
 //!
-//! Each fixture under `tests/p4spectec/parse/neg` is a `.watsup` source, or a `.mixop` notation type,
+//! Each fixture under `tests/p4spectec/parse/neg` is a `.spectec` source, or a `.mixop` notation type,
 //! that must fail to parse;
 //! its error is compared with the snapshot `<stem>.snap` beside it.
 
@@ -37,7 +37,7 @@ struct Fixtures {
 impl Fixtures {
     /// Parses each fixture, which must fail, and compares the error with its snapshot.
     fn check(&self) {
-        for path in fixtures(self.dir, &[".watsup", ".mixop"]) {
+        for path in fixtures(self.dir, &[".spectec", ".mixop"]) {
             match parse(&path) {
                 Ok(()) => panic!("{}: parsing unexpectedly passed", path.display()),
                 Err(report) => {

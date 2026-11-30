@@ -1,9 +1,9 @@
-;;; watsup-mode.el --- Major mode for Watsup specification language -*- lexical-binding: t; -*-
+;;; spectec-mode.el --- Major mode for SpecTec specification language -*- lexical-binding: t; -*-
 ;;; Commentary:
 ;; Syntax reference: p4spectec/core/src/frontend/lexer.rs
 ;;; Code:
 
-(defvar watsup-mode-syntax-table
+(defvar spectec-mode-syntax-table
   (let ((st (make-syntax-table)))
     ;; Line comments ;; ... newline (comment style a)
     (modify-syntax-entry ?\; ". 12" st)
@@ -15,33 +15,33 @@
     (modify-syntax-entry ?' "w" st)
     (modify-syntax-entry ?$ "w" st)
     st)
-  "Syntax table for `watsup-mode'.
-Nested block comments (; ... ;) are applied by `watsup-syntax-propertize'.")
+  "Syntax table for `spectec-mode'.
+Nested block comments (; ... ;) are applied by `spectec-syntax-propertize'.")
 
 ;; Nested block comments (; ... ;) as comment style b (so newline, which ends
 ;; the style-a ;; line comment, does not terminate them).  The `n' flag makes
 ;; them nest; delimiter chars are tagged only when they form (; or ;), so the
 ;; ;; line comment above is left untouched.
-(defconst watsup-syntax-propertize
+(defconst spectec-syntax-propertize
   (syntax-propertize-rules
    ("\\((\\)\\(;\\)" (1 ". 1nb") (2 ". 2nb"))
    ("\\(;\\)\\()\\)" (1 ". 3nb") (2 ". 4nb")))
   "Assign nestable style-b comment syntax to (; and ;) delimiters.")
 
-(defconst watsup-keywords
+(defconst spectec-keywords
   '("syntax" "extern" "tbl" "relation" "rulegroup" "rule" "var"
     "builtin" "dec" "def" "if" "otherwise" "debug")
-  "Watsup keywords.")
+  "SpecTec keywords.")
 
-(defconst watsup-types
+(defconst spectec-types
   '("bool" "nat" "int" "text")
-  "Watsup built-in types.")
+  "SpecTec built-in types.")
 
-(defconst watsup-constants
+(defconst spectec-constants
   '("eps" "true" "false")
-  "Watsup constants.")
+  "SpecTec constants.")
 
-(defconst watsup-font-lock-keywords
+(defconst spectec-font-lock-keywords
   (list
    ;; Comments (;; and nested (; ;)) are fontified from syntax, not here.
 
@@ -52,9 +52,9 @@ Nested block comments (; ... ;) are applied by `watsup-syntax-propertize'.")
    '("\\_<hint\\ze(" . font-lock-preprocessor-face)
 
    ;; Keywords / types / constants
-   `(,(regexp-opt watsup-keywords 'symbols) . font-lock-keyword-face)
-   `(,(regexp-opt watsup-types 'symbols) . font-lock-type-face)
-   `(,(regexp-opt watsup-constants 'symbols) . font-lock-constant-face)
+   `(,(regexp-opt spectec-keywords 'symbols) . font-lock-keyword-face)
+   `(,(regexp-opt spectec-types 'symbols) . font-lock-type-face)
+   `(,(regexp-opt spectec-constants 'symbols) . font-lock-constant-face)
 
    ;; Function names after dec/def (may be $-prefixed)
    '("\\_<\\(?:dec\\|def\\)\\s-+\\(\\$?[a-zA-Z_][a-zA-Z0-9_']*\\)"
@@ -101,23 +101,23 @@ Nested block comments (; ... ;) are applied by `watsup-syntax-propertize'.")
    '("==>\\|<=>\\|~>\\*\\|~>\\|=>_\\|->_\\|=>\\|->\\|=/=\\|<=\\|>=\\|:=\\|::\\|:/\\|<:\\|<-\\|>(\\|~~\\|/\\\\\\|\\\\/\\|\\+\\+\\|--\\|\\.\\.\\.\\|\\.\\.\\||-\\|-|\\|##"
      . font-lock-builtin-face)
    '("[:;,.|=<>~?^$#*/\\\\+-]" . font-lock-builtin-face))
-  "Keyword highlighting for Watsup mode.")
+  "Keyword highlighting for SpecTec mode.")
 
 ;;;###autoload
-(define-derived-mode watsup-mode prog-mode "Watsup"
-  "Major mode for editing Watsup specification files."
-  :syntax-table watsup-mode-syntax-table
+(define-derived-mode spectec-mode prog-mode "SpecTec"
+  "Major mode for editing SpecTec specification files."
+  :syntax-table spectec-mode-syntax-table
   (setq-local comment-start ";; ")
   (setq-local comment-end "")
   (setq-local comment-start-skip ";;+[ \t]*\\|(;[ \t]*")
   (setq-local parse-sexp-lookup-properties t)
-  (setq-local syntax-propertize-function watsup-syntax-propertize)
-  (setq-local font-lock-defaults '(watsup-font-lock-keywords))
+  (setq-local syntax-propertize-function spectec-syntax-propertize)
+  (setq-local font-lock-defaults '(spectec-font-lock-keywords))
   (setq-local indent-line-function 'indent-relative))
 
 ;;;###autoload
-(add-to-list 'auto-mode-alist '("\\.watsup\\'" . watsup-mode))
+(add-to-list 'auto-mode-alist '("\\.spectec\\'" . spectec-mode))
 
-(provide 'watsup-mode)
+(provide 'spectec-mode)
 
-;;; watsup-mode.el ends here
+;;; spectec-mode.el ends here
