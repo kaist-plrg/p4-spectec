@@ -2,7 +2,7 @@
 
 ROUGE_STYLE=github
 ROUGE_CSS=style
-ROUGE_LEXER=./resources/rouge/watsup.rb
+ROUGE_LEXER=./resources/rouge/spectec.rb
 
 SPECTEC=bin/p4spectec
 SPECFILES=../../spec/*/*.spectec
