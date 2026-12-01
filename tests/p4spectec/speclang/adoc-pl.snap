@@ -588,7 +588,7 @@ xref:is_externConstructorPrototype[$is_externConstructorPrototype(externConstruc
 xref:is_externMethodPrototype[$is_externMethodPrototype(externConstructorOrMethodPrototype)]
 
 . Let ``bool`` be xref:is_externConstructorPrototype[``$is_externConstructorPrototype(externConstructorOrMethodPrototype)``].+++<sub class="bk-mark">[FAIL]</sub>+++
-. Return ``~bool``.
+. Return not ``bool``.
 
 xref:flatten_externConstructorOrMethodPrototypeList[``externConstructorOrMethodPrototypeList'`` flattened]
 
@@ -1213,7 +1213,7 @@ xref:is_monomorphic_typeDefIR[``typeDefIR`` is monomorphic]
 xref:is_polymorphic_typeDefIR[``typeDefIR`` is polymorphic]
 
 . Let ``bool`` be xref:is_monomorphic_typeDefIR[``typeDefIR`` is monomorphic].+++<sub class="bk-mark">[FAIL]</sub>+++
-. Return ``~bool``.
+. Return not ``bool``.
 
 xref:signature_of_builtinMethodTypeIR[$signature_of_builtinMethodTypeIR(builtinMethodTypeIR)]
 
@@ -1710,7 +1710,7 @@ Let ``typeIR~free~^{asterisk}^`` be the resulting list.
 Let ``bound^{asterisk}^`` be the resulting list.
 . Let ``B~capture~`` be xref:unions_set[the union of the sets ``bound^{asterisk}^``].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Let ``typeParameterIR~fresh~^{asterisk}^`` be xref:fresh_typeIds[the length of ``typeParameterIR^{asterisk}^`` fresh type variables].+++<sub class="bk-mark">[FAIL]</sub>+++
-. Check that ``~``xref:in_set[``$in_set<typeId>(typeParameterIR~fresh~,`` ``B~capture~)``], for all ``typeParameterIR~fresh~`` in ``typeParameterIR~fresh~^{asterisk}^``.+++<sub class="bk-mark">[FAIL]</sub>+++
+. Check that xref:in_set[``typeParameterIR~fresh~`` is not an element of the set ``B~capture~``], for all ``typeParameterIR~fresh~`` in ``typeParameterIR~fresh~^{asterisk}^``.+++<sub class="bk-mark">[FAIL]</sub>+++
 . Let ``theta~fresh~`` be xref:adds_map[``theta`` where each of ``typeParameterIR^{asterisk}^`` to ``(`` ``{nbsp}~NAME~`` ``typeParameterIR~fresh~`` ``)^{asterisk}^`` are added].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Return ( ``theta~fresh~``, ``typeParameterIR~fresh~^{asterisk}^`` ).
 
@@ -1741,7 +1741,7 @@ Let ``typeIR~free~^{asterisk}^`` be the resulting list.
 Let ``bound^{asterisk}^`` be the resulting list.
 . Let ``B~capture~`` be xref:unions_set[the union of the sets ``bound^{asterisk}^``].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Let ``typeId~fresh~^{asterisk}^`` be xref:fresh_typeIds[the length of ``typeParameterIR~expl~^{asterisk}^`` concatenated with ``typeParameterIR~impl~^{asterisk}^`` fresh type variables].+++<sub class="bk-mark">[FAIL]</sub>+++
-. Check that ``~``xref:in_set[``$in_set<typeId>(typeId~fresh~,`` ``B~capture~)``], for all ``typeId~fresh~`` in ``typeId~fresh~^{asterisk}^``.+++<sub class="bk-mark">[FAIL]</sub>+++
+. Check that xref:in_set[``typeId~fresh~`` is not an element of the set ``B~capture~``], for all ``typeId~fresh~`` in ``typeId~fresh~^{asterisk}^``.+++<sub class="bk-mark">[FAIL]</sub>+++
 . Check that ``0`` ``{plus}`` ``the`` ``length`` ``of`` ``typeParameterIR~expl~^{asterisk}^`` is less than or equal to the length of ``typeId~fresh~^{asterisk}^``.
 . Let ``typeParameterIR~expl_fresh~^{asterisk}^`` be ``typeId~fresh~^{asterisk}^[0`` ``:`` ``the`` ``length`` ``of`` ``typeParameterIR~expl~^{asterisk}^]``.
 . Check that ``the`` ``length`` ``of`` ``typeParameterIR~expl~^{asterisk}^`` ``{plus}`` ``the`` ``length`` ``of`` ``typeParameterIR~impl~^{asterisk}^`` is less than or equal to the length of ``typeId~fresh~^{asterisk}^``.
@@ -2611,7 +2611,7 @@ xref:un_lnot[``+'!'+`` ``value``]
 
 . Check that ``value`` has type ``boolValue``.
 . Let ``{nbsp}~B~`` ``b`` be ``value``.
-. Return ``{nbsp}~B~`` ``~b``.
+. Return ``{nbsp}~B~`` ``{tilde}b``.
 
 xref:un_plus[``{apos}{plus}{apos}`` ``value``]
 
@@ -3355,7 +3355,7 @@ Let ``bool''''''''''''''^{asterisk}^`` be the resulting list.
 xref:bin_ne[``value~l~`` ``+'!='+`` ``value~r~``]
 
 . Let ``bool`` be xref:bin_eq[``value~l~`` ``+'=='+`` ``value~r~``].+++<sub class="bk-mark">[FAIL]</sub>+++
-. Return ``~bool``.
+. Return not ``bool``.
 
 xref:bin_band[``value`` ``+'&'+`` ``value'``]
 
@@ -4703,7 +4703,7 @@ Let ``b~default~^{asterisk}^`` be the resulting list.
 --
 +
 Let ``b~optional~^{asterisk}^`` be the resulting list.
- .. If ``~``xref:exists_[``$exists_(b~default~^{asterisk}^)``] ``/\`` xref:exists_[``$exists_(b~optional~^{asterisk}^)``]:+++<sub class="bk-mark">[<a href="#func:match_overloaded_unnamed-else">→ ⋅</a>]</sub>+++
+ .. If not (xref:exists_[some of ``b~default~^{asterisk}^`` is true] and xref:exists_[some of ``b~optional~^{asterisk}^`` is true]):+++<sub class="bk-mark">[<a href="#func:match_overloaded_unnamed-else">→ ⋅</a>]</sub>+++
   ... +++<span class="bk-arm-anchor" id="bk-42-arm-1"></span>+++Try:
    .... If the length of ``id~param~^{asterisk}^`` is equal to ``n~arg~``:
     ..... Return xref:callTargetMatch[``+MATCH+`` with defaults ``·`` and optionals ``·``].
@@ -7889,7 +7889,7 @@ xref:add_var_t[``TC`` where ``id`` to ``varTypeIR`` is added to the ``p`` layer]
 
 . If ``p`` matches pattern ``+GLOBAL+``:
  .. Let ``typeFrame`` be ``TC.+GLOBAL+.+FRAME+``.
- .. Check that ``~``xref:in_set[``$in_set<id>(id,`` ``$dom_map<id,`` ``varTypeIR>(typeFrame))``].+++<sub class="bk-mark">[FAIL]</sub>+++
+ .. Check that xref:in_set[``id`` is not an element of the set the domain of the map ``typeFrame``].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Let ``typeIR`` be the type of ``varTypeIR``.
  .. Let ``typeIR~unroll~`` be xref:unroll_typeIR[``typeIR`` with typedefs unrolled].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Check that if ``id`` is equal to ``"main"``, then ``typeIR~unroll~`` has type ``packageObjectTypeIR``.
@@ -7898,7 +7898,7 @@ xref:add_var_t[``TC`` where ``id`` to ``varTypeIR`` is added to the ``p`` layer]
  .. Return ``TC'``.
 . Else if ``p`` matches pattern ``+BLOCK+``:
  .. Let ``typeFrame`` be ``TC.+BLOCK+.+FRAME+``.
- .. Check that ``~``xref:in_set[``$in_set<id>(id,`` ``$dom_map<id,`` ``varTypeIR>(typeFrame))``].+++<sub class="bk-mark">[FAIL]</sub>+++
+ .. Check that xref:in_set[``id`` is not an element of the set the domain of the map ``typeFrame``].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Check that ``id`` is not equal to ``"main"``.
  .. Let ``typeFrame~update~`` be xref:add_map[``TC.+BLOCK+.+FRAME+`` where ``id`` to ``varTypeIR`` is added].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Let ``TC'`` be ``TC`` with ``+BLOCK+.+FRAME+`` set to ``typeFrame~update~``.
@@ -7907,7 +7907,7 @@ xref:add_var_t[``TC`` where ``id`` to ``varTypeIR`` is added to the ``p`` layer]
  .. Let ``typeFrame'^{asterisk}^`` be ``TC.+LOCAL+.+FRAMES+``.
  .. Check that ``typeFrame'^{asterisk}^`` is a non-empty list.
  .. Let ``typeFrame~h~`` ``{two-colons}`` ``typeFrame~t~^{asterisk}^`` be ``typeFrame'^{asterisk}^``.
- .. Check that ``~``xref:in_set[``$in_set<id>(id,`` ``$dom_map<id,`` ``varTypeIR>(typeFrame~h~))``].+++<sub class="bk-mark">[FAIL]</sub>+++
+ .. Check that xref:in_set[``id`` is not an element of the set the domain of the map ``typeFrame~h~``].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Check that ``id`` is not equal to ``"main"``.
  .. Let ``typeFrame~h_update~`` be xref:add_map[``typeFrame~h~`` where ``id`` to ``varTypeIR`` is added].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Let ``typeFrame^{asterisk}^`` be ``typeFrame~h_update~`` ``{two-colons}`` ``typeFrame~t~^{asterisk}^``.
@@ -7966,19 +7966,19 @@ xref:add_typeDef_t[``TC`` where ``typeId`` to ``typeDefIR`` is added to the ``p`
 
 . If ``p`` matches pattern ``+GLOBAL+``:
  .. Let ``typeDefEnv`` be ``TC.+GLOBAL+.+TYPE+``.
- .. Check that ``~``xref:in_set[``$in_set<typeId>(typeId,`` ``$dom_map<typeId,`` ``typeDefIR>(typeDefEnv))``].+++<sub class="bk-mark">[FAIL]</sub>+++
+ .. Check that xref:in_set[``typeId`` is not an element of the set the domain of the map ``typeDefEnv``].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Let ``typeDefEnv~update~`` be xref:add_map[``typeDefEnv`` where ``typeId`` to ``typeDefIR`` is added].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Let ``TC'`` be ``TC`` with ``+GLOBAL+.+TYPE+`` set to ``typeDefEnv~update~``.
  .. Return ``TC'``.
 . Else if ``p`` matches pattern ``+BLOCK+``:
  .. Let ``typeDefEnv`` be ``TC.+BLOCK+.+TYPE+``.
- .. Check that ``~``xref:in_set[``$in_set<typeId>(typeId,`` ``$dom_map<typeId,`` ``typeDefIR>(typeDefEnv))``].+++<sub class="bk-mark">[FAIL]</sub>+++
+ .. Check that xref:in_set[``typeId`` is not an element of the set the domain of the map ``typeDefEnv``].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Let ``typeDefEnv~update~`` be xref:add_map[``typeDefEnv`` where ``typeId`` to ``typeDefIR`` is added].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Let ``TC'`` be ``TC`` with ``+BLOCK+.+TYPE+`` set to ``typeDefEnv~update~``.
  .. Return ``TC'``.
 . Else:
  .. Let ``typeDefEnv`` be ``TC.+LOCAL+.+TYPE+``.
- .. Check that ``~``xref:in_set[``$in_set<typeId>(typeId,`` ``$dom_map<typeId,`` ``typeDefIR>(typeDefEnv))``].+++<sub class="bk-mark">[FAIL]</sub>+++
+ .. Check that xref:in_set[``typeId`` is not an element of the set the domain of the map ``typeDefEnv``].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Let ``typeDefEnv~update~`` be xref:add_map[``typeDefEnv`` where ``typeId`` to ``typeDefIR`` is added].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Let ``TC'`` be ``TC`` with ``+LOCAL+.+TYPE+`` set to ``typeDefEnv~update~``.
  .. Return ``TC'``.
@@ -8004,13 +8004,13 @@ xref:add_callableDef_overload_t[``TC`` where ``callableId`` to ``callableTypeDef
 
 . If ``p`` matches pattern ``+GLOBAL+``:
  .. Let ``callableTypeDefEnv`` be ``TC.+GLOBAL+.+CALLABLE+``.
- .. Check that ``~``xref:in_set[``$in_set<callableId>(callableId,`` ``$dom_map<callableId,`` ``callableTypeDefIR>(callableTypeDefEnv))``].+++<sub class="bk-mark">[FAIL]</sub>+++
+ .. Check that xref:in_set[``callableId`` is not an element of the set the domain of the map ``callableTypeDefEnv``].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Let ``callableTypeDefEnv~update~`` be xref:add_map[``callableTypeDefEnv`` where ``callableId`` to ``callableTypeDefIR`` is added].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Let ``TC'`` be ``TC`` with ``+GLOBAL+.+CALLABLE+`` set to ``callableTypeDefEnv~update~``.
  .. Return ``TC'``.
 . Else if ``p`` matches pattern ``+BLOCK+``:
  .. Let ``callableTypeDefEnv`` be ``TC.+BLOCK+.+CALLABLE+``.
- .. Check that ``~``xref:in_set[``$in_set<callableId>(callableId,`` ``$dom_map<callableId,`` ``callableTypeDefIR>(callableTypeDefEnv))``].+++<sub class="bk-mark">[FAIL]</sub>+++
+ .. Check that xref:in_set[``callableId`` is not an element of the set the domain of the map ``callableTypeDefEnv``].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Let ``callableTypeDefEnv~update~`` be xref:add_map[``callableTypeDefEnv`` where ``callableId`` to ``callableTypeDefIR`` is added].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Let ``TC'`` be ``TC`` with ``+BLOCK+.+CALLABLE+`` set to ``callableTypeDefEnv~update~``.
  .. Return ``TC'``.
@@ -8021,7 +8021,7 @@ xref:add_callableDef_non_overload_t[``TC`` where ``callableId`` to ``callableTyp
  .. Let ``callableTypeDefEnv`` be ``TC.+GLOBAL+.+CALLABLE+``.
  .. Let ``nameIR`` ``+`(+`` ``++_++^{asterisk}^`` ``+`)+`` be ``callableId``.
  .. Let ``+`{+`` ``(`` ``nameIR~k~`` ``+`(+`` ``++_++^{asterisk}^`` ``+`)+`` ``)^{asterisk}^`` ``+`}+`` be xref:dom_map[the domain of the map ``callableTypeDefEnv``].+++<sub class="bk-mark">[FAIL]</sub>+++
- .. Check that ``~``xref:in_set[``$in_set<nameIR>(nameIR,`` ``+`{+`` ``nameIR~k~^{asterisk}^`` ``+`}+)``].+++<sub class="bk-mark">[FAIL]</sub>+++
+ .. Check that xref:in_set[``nameIR`` is not an element of the set ``+`{+`` ``nameIR~k~^{asterisk}^`` ``+`}+``].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Let ``callableTypeDefEnv~update~`` be xref:add_map[``callableTypeDefEnv`` where ``callableId`` to ``callableTypeDefIR`` is added].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Let ``TC'`` be ``TC`` with ``+GLOBAL+.+CALLABLE+`` set to ``callableTypeDefEnv~update~``.
  .. Return ``TC'``.
@@ -8029,7 +8029,7 @@ xref:add_callableDef_non_overload_t[``TC`` where ``callableId`` to ``callableTyp
  .. Let ``callableTypeDefEnv`` be ``TC.+BLOCK+.+CALLABLE+``.
  .. Let ``nameIR`` ``+`(+`` ``++_++^{asterisk}^`` ``+`)+`` be ``callableId``.
  .. Let ``+`{+`` ``(`` ``nameIR~k~`` ``+`(+`` ``++_++^{asterisk}^`` ``+`)+`` ``)^{asterisk}^`` ``+`}+`` be xref:dom_map[the domain of the map ``callableTypeDefEnv``].+++<sub class="bk-mark">[FAIL]</sub>+++
- .. Check that ``~``xref:in_set[``$in_set<nameIR>(nameIR,`` ``+`{+`` ``nameIR~k~^{asterisk}^`` ``+`}+)``].+++<sub class="bk-mark">[FAIL]</sub>+++
+ .. Check that xref:in_set[``nameIR`` is not an element of the set ``+`{+`` ``nameIR~k~^{asterisk}^`` ``+`}+``].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Let ``callableTypeDefEnv~update~`` be xref:add_map[``callableTypeDefEnv`` where ``callableId`` to ``callableTypeDefIR`` is added].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Let ``TC'`` be ``TC`` with ``+BLOCK+.+CALLABLE+`` set to ``callableTypeDefEnv~update~``.
  .. Return ``TC'``.
@@ -8037,7 +8037,7 @@ xref:add_callableDef_non_overload_t[``TC`` where ``callableId`` to ``callableTyp
 xref:add_constructorDef_t[Where ``callableId`` to ``constructorTypeDefIR`` is added to ``TC``]
 
 . Let ``constructorTypeDefEnv`` be ``TC.+GLOBAL+.+CONSTRUCTOR+``.
-. Check that ``~``xref:in_set[``$in_set<callableId>(callableId,`` ``$dom_map<callableId,`` ``constructorTypeDefIR>(constructorTypeDefEnv))``].+++<sub class="bk-mark">[FAIL]</sub>+++
+. Check that xref:in_set[``callableId`` is not an element of the set the domain of the map ``constructorTypeDefEnv``].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Let ``constructorTypeDefEnv~update~`` be xref:add_map[``constructorTypeDefEnv`` where ``callableId`` to ``constructorTypeDefIR`` is added].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Let ``TC'`` be ``TC`` with ``+GLOBAL+.+CONSTRUCTOR+`` set to ``constructorTypeDefEnv~update~``.
 . Return ``TC'``.
@@ -8047,7 +8047,7 @@ xref:add_constructorDef_non_overload_t[Where ``callableId`` to ``constructorType
 . Let ``constructorTypeDefEnv`` be ``TC.+GLOBAL+.+CONSTRUCTOR+``.
 . Let ``nameIR`` ``+`(+`` ``++_++^{asterisk}^`` ``+`)+`` be ``callableId``.
 . Let ``+`{+`` ``(`` ``nameIR~k~`` ``+`(+`` ``++_++^{asterisk}^`` ``+`)+`` ``)^{asterisk}^`` ``+`}+`` be xref:dom_map[the domain of the map ``constructorTypeDefEnv``].+++<sub class="bk-mark">[FAIL]</sub>+++
-. Check that ``~``xref:in_set[``$in_set<nameIR>(nameIR,`` ``+`{+`` ``nameIR~k~^{asterisk}^`` ``+`}+)``].+++<sub class="bk-mark">[FAIL]</sub>+++
+. Check that xref:in_set[``nameIR`` is not an element of the set ``+`{+`` ``nameIR~k~^{asterisk}^`` ``+`}+``].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Let ``constructorTypeDefEnv~update~`` be xref:add_map[``constructorTypeDefEnv`` where ``callableId`` to ``constructorTypeDefIR`` is added].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Let ``TC'`` be ``TC`` with ``+GLOBAL+.+CONSTRUCTOR+`` set to ``constructorTypeDefEnv~update~``.
 . Return ``TC'``.
@@ -8365,7 +8365,7 @@ Let ``tableEntryIR~updated~^{asterisk}^`` be the resulting list.
       ....... Let ``tableEntryIR~t_updated~^{asterisk}^`` be xref:set_priorities_of_tableEntryListIR'[``$set_priorities_of_tableEntryListIR'(TBLC,`` ``n,`` ``tableEntryIR~t~^{asterisk}^)``].+++<sub class="bk-mark">[<a href="#bk-84-arm-2">→ iv</a>]</sub>+++
       ....... Return ``tableEntryIR~h_updated~`` ``{two-colons}`` ``tableEntryIR~t_updated~^{asterisk}^``.
   ... +++<span class="bk-arm-anchor" id="bk-84-arm-2"></span>+++Then, try:
-   .... Check that ``~TBLC.+ENTRIES+.+CONST+``.
+   .... Check that not ``TBLC.+ENTRIES+.+CONST+``.
    .... Let ``tableEntryPriorityOptIR`` be xref:tableEntryPriorityOptIR_of_tableEntryIR[the priority of ``tableEntryIR~h~``].+++<sub class="bk-mark">[FAIL]</sub>+++
    .... Check that ``tableEntryPriorityOptIR`` is defined.
    .... Let ``+PRIORITY+`` ``+'='+`` ``integerLiteral`` ``+':'+`` be ``tableEntryPriorityOptIR``.
@@ -8658,7 +8658,7 @@ xref:ReturnType_wf[``typeIR~ret~`` is a well-formed return type, with bound type
 
 . If xref:Type_wf[``typeIR~ret~`` is a well-formed type, with bound type variables ``B``]:
  .. Let ``typeIR~unroll~`` be xref:unroll_typeIR[``typeIR~ret~`` with typedefs unrolled].+++<sub class="bk-mark">[FAIL]</sub>+++
- .. Check that ``~typeIR~unroll~`` ``=`` ``+INT+`` and ``typeIR~unroll~`` does not have type ``synthesizedTypeIR`` and ``typeIR~unroll~`` does not have type ``objectTypeIR``.
+ .. Check that not (``typeIR~unroll~`` is equal to ``+INT+``) and ``typeIR~unroll~`` does not have type ``synthesizedTypeIR`` and ``typeIR~unroll~`` does not have type ``objectTypeIR``.
  .. Then, the relation holds.
 
 ReturnType_wf dispatch:
@@ -9830,7 +9830,7 @@ xref:Type_ok[Typing ``prefixedTypeName`` ``+`<+`` ``typeArgumentList`` ``+`>+``,
 
 . Let ``typeIR~base~`` and fresh type variables ``typeId~fresh~^{asterisk}^`` be the result of xref:Type_ok[typing ``type``, under context ``TC`` at ``p``].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Let ``typeIR~base'~`` be xref:unroll_typeIR[``typeIR~base~`` with typedefs unrolled].+++<sub class="bk-mark">[FAIL]</sub>+++
-. Check that ``~typeIR~base'~`` ``has`` ``type`` ``headerTypeIR`` ``\/`` ``typeIR~base'~`` ``has`` ``type`` ``headerUnionTypeIR``.
+. Check that not (``typeIR~base'~`` has type ``headerTypeIR`` or ``typeIR~base'~`` has type ``headerUnionTypeIR``).
 . Let ``typedExpressionIR~size~`` be the result of xref:Expr_ok[typing ``expression~size~``, under context ``TC`` at ``p``].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Check that xref:ctk_of_typedExpressionIR[the compile-time known-ness of ``typedExpressionIR~size~``] is ``+LCTK+``.+++<sub class="bk-mark">[FAIL]</sub>+++
 . Let ``value`` be the result of xref:Expr_eval_lctk[local compile-time evaluation of ``typedExpressionIR~size~``, under context ``TC`` at ``p``].+++<sub class="bk-mark">[FAIL]</sub>+++
@@ -13059,7 +13059,7 @@ xref:Call_action_partial_ok[Typing partial action call on ``parameterIR^{asteris
 . Let ``(`` ``parameterIR~data~^{asterisk}^,`` ``parameterIR~control~^{asterisk}^`` ``)`` be xref:split_dataplane_parameters[``parameterIR^{asterisk}^`` split into data-plane and control-plane parameters].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Check that the length of ``parameterIR~data~^{asterisk}^`` is equal to the length of ``argumentIR^{asterisk}^``.
 . Let ``typedExpressionIR~sub~^{asterisk}^`` be xref:subexpressions_of_argumentListIR[the sub-expressions of ``argumentIR^{asterisk}^``].+++<sub class="bk-mark">[FAIL]</sub>+++
-. Check that xref:forall_[all ``~$is_table_application(typedExpressionIR~sub~)^{asterisk}^`` are true].+++<sub class="bk-mark">[FAIL]</sub>+++
+. Check that xref:forall_[all ``{tilde}$is_table_application(typedExpressionIR~sub~)^{asterisk}^`` are true].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Let casted ``argumentIR~cast~^{asterisk}^`` be the result of xref:Call_convention_ok[checking calling convention of ``argumentIR^{asterisk}^`` applied on ``parameterIR~data~^{asterisk}^``, under context ``TC`` and action context ``+ACTION+`` at ``+LOCAL+``].+++<sub class="bk-mark">[FAIL]</sub>+++
 . The result is parameters ``parameterIR~data~^{asterisk}^`` for data-plane, ``parameterIR~control~^{asterisk}^`` for control-plane, and casted ``argumentIR~cast~^{asterisk}^``.
 
@@ -13133,7 +13133,7 @@ xref:Call_action_default_ok[Typing action call on ``parameterIR^{asterisk}^`` wi
 
 . Let ``(`` ``parameterIR~data~^{asterisk}^,`` ``parameterIR~control~^{asterisk}^`` ``)`` be xref:split_dataplane_parameters[``parameterIR^{asterisk}^`` split into data-plane and control-plane parameters].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Let ``typedExpressionIR~sub~^{asterisk}^`` be xref:subexpressions_of_argumentListIR[the sub-expressions of ``argumentIR^{asterisk}^``].+++<sub class="bk-mark">[FAIL]</sub>+++
-. Check that xref:forall_[all ``~$is_table_application(typedExpressionIR~sub~)^{asterisk}^`` are true].+++<sub class="bk-mark">[FAIL]</sub>+++
+. Check that xref:forall_[all ``{tilde}$is_table_application(typedExpressionIR~sub~)^{asterisk}^`` are true].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Let casted ``argumentIR~cast~^{asterisk}^`` be the result of xref:Call_convention_ok[checking calling convention of ``argumentIR^{asterisk}^`` applied on ``parameterIR^{asterisk}^``, under context ``TC`` and action context ``+ACTION+`` at ``+LOCAL+``].+++<sub class="bk-mark">[FAIL]</sub>+++
 . The result is parameters ``parameterIR~data~^{asterisk}^`` for data-plane, ``parameterIR~control~^{asterisk}^`` for control-plane,and casted ``argumentIR~cast~^{asterisk}^``.
 
@@ -15892,7 +15892,7 @@ xref:ObjectDecl_ok[Typing ``objectDeclaration`` under context ``TC~0~`` with ``t
  .. Let ``varTypeIR'^?^`` be xref:find_var_t[the type of variable ``{nbsp}~BARE~`` ``nameIR`` from the ``p`` layer of ``TC~1~``].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Check that ``varTypeIR'^?^`` is defined.
  .. Let ``varTypeIR`` be ``varTypeIR'^?^``.
- .. Check that ``~``xref:in_set[``$in_set<id>(nameIR,`` ``$dom_map<id,`` ``varTypeIR>(typeFrame))``].+++<sub class="bk-mark">[FAIL]</sub>+++
+ .. Check that xref:in_set[``nameIR`` is not an element of the set the domain of the map ``typeFrame``].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Let ``typeFrame~init~`` be xref:update_map[the map ``typeFrame`` with the value for ``nameIR`` is updated to ``varTypeIR``].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. The result is ``typeFrame~init~`` and ``externMethodTypeDefEnv`` of the object declaration and ``instantiationIR``.
 . Else:
@@ -17110,7 +17110,7 @@ xref:empty_store[An empty store]
 
 xref:add_store[``store`` where ``objectId`` to ``object`` is added]
 
-. Check that ``~``xref:in_set[``$in_set<objectId>(objectId,`` ``$dom_map<objectId,`` ``object>(store))``].+++<sub class="bk-mark">[FAIL]</sub>+++
+. Check that xref:in_set[``objectId`` is not an element of the set the domain of the map ``store``].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Let ``store'`` be xref:add_map[``store`` where ``objectId`` to ``object`` is added].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Return ``store'``.
 
@@ -17158,18 +17158,18 @@ xref:inherit_i[An instantiation context same as ``IC`` up to the ``p`` layer]
 xref:add_var_i[``IC`` where ``id`` to ``value`` is added to the ``p`` layer]
 
 . If ``p`` matches pattern ``+GLOBAL+``:
- .. Check that ``~``xref:in_set[``$in_set<id>(id,`` ``$dom_map<id,`` ``value>(IC.+GLOBAL+.+FRAME+))``].+++<sub class="bk-mark">[FAIL]</sub>+++
+ .. Check that xref:in_set[``id`` is not an element of the set the domain of the map ``IC.+GLOBAL+.+FRAME+``].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Let ``frame`` be xref:add_map[``IC.+GLOBAL+.+FRAME+`` where ``id`` to ``value`` is added].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Return ``IC`` with ``+GLOBAL+.+FRAME+`` set to ``frame``.
 . Else if ``p`` matches pattern ``+BLOCK+``:
- .. Check that ``~``xref:in_set[``$in_set<id>(id,`` ``$dom_map<id,`` ``value>(IC.+BLOCK+.+FRAME+))``].+++<sub class="bk-mark">[FAIL]</sub>+++
+ .. Check that xref:in_set[``id`` is not an element of the set the domain of the map ``IC.+BLOCK+.+FRAME+``].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Let ``frame`` be xref:add_map[``IC.+BLOCK+.+FRAME+`` where ``id`` to ``value`` is added].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Return ``IC`` with ``+BLOCK+.+FRAME+`` set to ``frame``.
 . Else:
  .. Let ``frame^{asterisk}^`` be ``IC.+LOCAL+.+FRAMES+``.
  .. Check that ``frame^{asterisk}^`` is a non-empty list.
  .. Let ``frame~h~`` ``{two-colons}`` ``frame~t~^{asterisk}^`` be ``frame^{asterisk}^``.
- .. Check that ``~``xref:in_set[``$in_set<id>(id,`` ``$dom_map<id,`` ``value>(frame~h~))``].+++<sub class="bk-mark">[FAIL]</sub>+++
+ .. Check that xref:in_set[``id`` is not an element of the set the domain of the map ``frame~h~``].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Let ``frame~h'~`` be xref:add_map[``frame~h~`` where ``id`` to ``value`` is added].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Return ``IC`` with ``+LOCAL+.+FRAMES+`` set to ``frame~h'~`` ``{two-colons}`` ``frame~t~^{asterisk}^``.
 
@@ -17194,7 +17194,7 @@ xref:add_typeDef_i[``IC`` where ``typeId`` to ``typeDefIR`` is added to the ``p`
 
 xref:add_parserState_i[``IC`` where ``nameIR`` to ``parserStateIR`` is added]
 
-. Check that ``~``xref:in_set[``$in_set<nameIR>(nameIR,`` ``$dom_map<nameIR,`` ``parserStateIR>(IC.+BLOCK+.+STATE+))``].+++<sub class="bk-mark">[FAIL]</sub>+++
+. Check that xref:in_set[``nameIR`` is not an element of the set the domain of the map ``IC.+BLOCK+.+STATE+``].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Let ``stateEnv`` be xref:add_map[``IC.+BLOCK+.+STATE+`` where ``nameIR`` to ``parserStateIR`` is added].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Return ``IC`` with ``+BLOCK+.+STATE+`` set to ``stateEnv``.
 
@@ -17222,11 +17222,11 @@ xref:add_types_i[$add_types_i(p, IC, typeId^{asterisk}^, typeIR^{asterisk}^)]
 xref:add_callableDef_overload_i[``IC`` where ``callableId`` to ``callableDef`` is added as an overloaded callable to the ``p`` layer]
 
 . If ``p`` matches pattern ``+GLOBAL+``:
- .. Check that ``~``xref:in_set[``$in_set<callableId>(callableId,`` ``$dom_map<callableId,`` ``callableDef>(IC.+GLOBAL+.+CALLABLE+))``].+++<sub class="bk-mark">[FAIL]</sub>+++
+ .. Check that xref:in_set[``callableId`` is not an element of the set the domain of the map ``IC.+GLOBAL+.+CALLABLE+``].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Let ``callableDefEnv`` be xref:add_map[``IC.+GLOBAL+.+CALLABLE+`` where ``callableId`` to ``callableDef`` is added].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Return ``IC`` with ``+GLOBAL+.+CALLABLE+`` set to ``callableDefEnv``.
 . Else if ``p`` matches pattern ``+BLOCK+``:
- .. Check that ``~``xref:in_set[``$in_set<callableId>(callableId,`` ``$dom_map<callableId,`` ``callableDef>(IC.+BLOCK+.+CALLABLE+))``].+++<sub class="bk-mark">[FAIL]</sub>+++
+ .. Check that xref:in_set[``callableId`` is not an element of the set the domain of the map ``IC.+BLOCK+.+CALLABLE+``].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Let ``callableDefEnv`` be xref:add_map[``IC.+BLOCK+.+CALLABLE+`` where ``callableId`` to ``callableDef`` is added].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Return ``IC`` with ``+BLOCK+.+CALLABLE+`` set to ``callableDefEnv``.
 
@@ -17235,13 +17235,13 @@ xref:add_callableDef_non_overload_i[``IC`` where ``callableId`` to ``callableDef
 . If ``p`` matches pattern ``+GLOBAL+``:
  .. Let ``id`` ``+`(+`` ``++_++^{asterisk}^`` ``+`)+`` be ``callableId``.
  .. Let ``+`{+`` ``(`` ``id~k~`` ``+`(+`` ``++_++^{asterisk}^`` ``+`)+`` ``)^{asterisk}^`` ``+`}+`` be xref:dom_map[the domain of the map ``IC.+GLOBAL+.+CALLABLE+``].+++<sub class="bk-mark">[FAIL]</sub>+++
- .. Check that ``~``xref:in_set[``$in_set<id>(id,`` ``+`{+`` ``id~k~^{asterisk}^`` ``+`}+)``].+++<sub class="bk-mark">[FAIL]</sub>+++
+ .. Check that xref:in_set[``id`` is not an element of the set ``+`{+`` ``id~k~^{asterisk}^`` ``+`}+``].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Let ``callableDefEnv`` be xref:add_map[``IC.+GLOBAL+.+CALLABLE+`` where ``callableId`` to ``callableDef`` is added].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Return ``IC`` with ``+GLOBAL+.+CALLABLE+`` set to ``callableDefEnv``.
 . Else if ``p`` matches pattern ``+BLOCK+``:
  .. Let ``id`` ``+`(+`` ``++_++^{asterisk}^`` ``+`)+`` be ``callableId``.
  .. Let ``+`{+`` ``(`` ``id~k~`` ``+`(+`` ``++_++^{asterisk}^`` ``+`)+`` ``)^{asterisk}^`` ``+`}+`` be xref:dom_map[the domain of the map ``IC.+BLOCK+.+CALLABLE+``].+++<sub class="bk-mark">[FAIL]</sub>+++
- .. Check that ``~``xref:in_set[``$in_set<id>(id,`` ``+`{+`` ``id~k~^{asterisk}^`` ``+`}+)``].+++<sub class="bk-mark">[FAIL]</sub>+++
+ .. Check that xref:in_set[``id`` is not an element of the set ``+`{+`` ``id~k~^{asterisk}^`` ``+`}+``].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Let ``callableDefEnv`` be xref:add_map[``IC.+BLOCK+.+CALLABLE+`` where ``callableId`` to ``callableDef`` is added].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Return ``IC`` with ``+BLOCK+.+CALLABLE+`` set to ``callableDefEnv``.
 
@@ -19965,7 +19965,7 @@ xref:Lvalue_eval[Evaluating ``typedLvalueIR`` ``+'.'+`` ``nameIR`` with note ``l
   ... +++<span class="bk-arm-anchor" id="bk-189-arm-4"></span>+++Then, try:
    .... Let ``n~size~`` be the length of ``value~element~^{asterisk}^``.
    .... Check that ``nameIR`` is equal to ``"last"``.
-   .... Check that ``~n~idx~`` ``<`` ``1`` ``\/`` ``n~idx~`` ``>`` ``n~size~``.
+   .... Check that not (``n~idx~`` is less than ``1`` or ``n~idx~`` is greater than ``n~size~``).
    .... Let ``storageReferenceResult`` be ``{nbsp}~CONT~`` ``storageReference`` ``+'.'+`` ``nameIR``.
    .... The result is context ``EC~1~``, state ``ARCH~1~``, and result ``storageReferenceResult``.
  .. Else:
@@ -20056,7 +20056,7 @@ xref:Lvalue_read[Reading from ``storageReference`` ``+'.'+`` ``nameIR``, under c
   ... The result is value ``value``.
  .. Else if ``nameIR`` is equal to ``"last"``:
   ... Let ``n~size~`` be the length of ``value~element~^{asterisk}^``.
-  ... Check that ``~n~idx~`` ``<`` ``1`` ``\/`` ``n~idx~`` ``>`` ``n~size~``.
+  ... Check that not (``n~idx~`` is less than ``1`` or ``n~idx~`` is greater than ``n~size~``).
   ... Let ``i`` be ``n~idx~`` ``-`` ``1``.
   ... Check that ``i`` has type ``nat``.
   ... Let ``n~idx_last~`` be ``i``.
@@ -20198,8 +20198,8 @@ xref:Lvalue_write[Writing ``value`` to ``storageReference`` ``+'.'+`` ``nameIR``
  .. Let ``fieldValue~update~^{asterisk}^`` be xref:update_fieldValue[``$update_fieldValue(fieldValue^{asterisk}^,`` ``nameIR,`` ``value)``].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Check that ``value`` has type ``headerValue``.
  .. Let ``+HEADER+`` ``++_++`` ``+`{+`` ``b~valid_new~`` ``+';'+`` ``++_++^{asterisk}^`` ``+`}+`` be ``value``.
- .. Let ``b~toggled~`` be ``~b~valid_old~`` and ``b~valid_new~`` or ``b~valid_old~`` and ``~b~valid_new~``.
- .. If ``~b~toggled~``:
+ .. Let ``b~toggled~`` be not ``b~valid_old~`` and ``b~valid_new~`` or ``b~valid_old~`` and not ``b~valid_new~``.
+ .. If not ``b~toggled~``:
   ... Let ``headerUnionValue~base_update~`` be ``+HEADER_UNION+`` ``typeId`` ``+`{+`` ``fieldValue~update~^{asterisk}^`` ``+`}+``.
   ... Let context ``EC~1~`` be the result of xref:Lvalue_write[writing ``headerUnionValue~base_update~`` to ``storageReference``, under context ``EC~0~`` and state ``ARCH`` at ``p``].+++<sub class="bk-mark">[FAIL]</sub>+++
   ... The result is context ``EC~1~``.
@@ -20798,8 +20798,8 @@ xref:Table_eval[``EC~0~`` ``ARCH~0~`` ``+|-+`` ``typeId`` ``TBL`` ``+:+`` ``%`` 
   ... If let ``exitResult`` of type ``exitResult`` be ``statementResult``:
    .... The result is ``EC~3~``, ``ARCH~3~``, and ``+EXIT+``.
   ... Else if let ``continueEmptyResult`` of type ``continueEmptyResult`` be ``statementResult``:
-   .... Let ``b~hit~`` be ``~tableMatch^{asterisk}^`` ``=`` ``·``.
-   .... Let ``b~miss~`` be ``~b~hit~``.
+   .... Let ``b~hit~`` be not (``tableMatch^{asterisk}^`` is equal to ``·``).
+   .... Let ``b~miss~`` be not ``b~hit~``.
    .... Let ``nameIR`` be xref:flatten_prefixedNameIR[the string form of  ``prefixedNameIR``].+++<sub class="bk-mark">[FAIL]</sub>+++
    .... Let ``tableMetadataEnumValue`` be ``+TABLE_ENUM+`` ``{quot}action_list({quot}`` ``{pp}`` ``typeId`` ``{pp}`` ``{quot}){quot}`` ``+'.'+`` ``nameIR``.
    .... Let ``tableMetadataStructValue`` be ``+TABLE_STRUCT+`` ``{quot}apply_result({quot}`` ``{pp}`` ``typeId`` ``{pp}`` ``{quot}){quot}`` ``+`{+`` ``+HIT+`` ``{nbsp}~B~`` ``b~hit~`` ``+';'+`` ``+MISS+`` ``{nbsp}~B~`` ``b~miss~`` ``+';'+`` ``+ACTION_RUN+`` ``tableMetadataEnumValue`` ``+';'+`` ``+`}+``.
@@ -22912,7 +22912,7 @@ xref:TableObject_create_entry_key[``EC`` ``+|-+`` ``(`` ``nameIR~key~,`` ``"lpm"
  .. Let ``tableKeyValueInterface`` be ``tableKeyValueInterface'^?^``.
  .. If let ``{nbsp}~HEX~`` ``text~key_value~`` be ``tableKeyValueInterface``:
   ... Let ``text~key_value_prefix~`` be xref:strip_suffix_rec[the text ``text~key_value~`` with the suffix ``"*"`` removed many times as possible].+++<sub class="bk-mark">[<a href="#TableObject_create_entry_key-lpm-bin">→ lpm-bin</a>]</sub>+++
-  ... If ``~``xref:contains[``$contains(text~key_value_prefix~,`` ``"*")``]:+++<sub class="bk-mark">[<a href="#TableObject_create_entry_key-lpm-bin">→ lpm-bin</a>]</sub>+++
+  ... If not (xref:contains[the text ``text~key_value_prefix~`` contains ``"*"``]):+++<sub class="bk-mark">[<a href="#TableObject_create_entry_key-lpm-bin">→ lpm-bin</a>]</sub>+++
    .... Let ``text~key_base_value~`` be xref:replace_text[the text ``text~key_value~`` with all occurrences of ``"*"`` replaced by ``"0"``].+++<sub class="bk-mark">[<a href="#TableObject_create_entry_key-lpm-bin">→ lpm-bin</a>]</sub>+++
    .... Let ``i~key_base_value~`` be xref:text_to_int[``$text_to_int("0x"`` ``{pp}`` ``text~key_base_value~)``].+++<sub class="bk-mark">[<a href="#TableObject_create_entry_key-lpm-bin">→ lpm-bin</a>]</sub>+++
    .... Let ``typedExpressionIR~base~`` be xref:typedExpressionIR[``+D+`` ``i~key_base_value~`` annotated with a pair of type ``+INT+`` and compile-time known-ness ``+DYN+``].
@@ -22935,7 +22935,7 @@ xref:TableObject_create_entry_key[``EC`` ``+|-+`` ``(`` ``nameIR~key~,`` ``"lpm"
  .. Let ``tableKeyValueInterface`` be ``tableKeyValueInterface'^?^``.
  .. If let ``{nbsp}~BIN~`` ``text~key_value~`` be ``tableKeyValueInterface``:
   ... Let ``text~key_value_prefix~`` be xref:strip_suffix_rec[the text ``text~key_value~`` with the suffix ``"*"`` removed many times as possible].+++<sub class="bk-mark">[<a href="#TableObject_create_entry_key-lpm-prefix">→ lpm-prefix</a>]</sub>+++
-  ... If ``~``xref:contains[``$contains(text~key_value_prefix~,`` ``"*")``]:+++<sub class="bk-mark">[<a href="#TableObject_create_entry_key-lpm-prefix">→ lpm-prefix</a>]</sub>+++
+  ... If not (xref:contains[the text ``text~key_value_prefix~`` contains ``"*"``]):+++<sub class="bk-mark">[<a href="#TableObject_create_entry_key-lpm-prefix">→ lpm-prefix</a>]</sub>+++
    .... Let ``text~key_base_value~`` be xref:replace_text[the text ``text~key_value~`` with all occurrences of ``"*"`` replaced by ``"0"``].+++<sub class="bk-mark">[<a href="#TableObject_create_entry_key-lpm-prefix">→ lpm-prefix</a>]</sub>+++
    .... Let ``i~key_base_value~`` be xref:text_to_int[``$text_to_int("0b"`` ``{pp}`` ``text~key_base_value~)``].+++<sub class="bk-mark">[<a href="#TableObject_create_entry_key-lpm-prefix">→ lpm-prefix</a>]</sub>+++
    .... Let ``typedExpressionIR~base~`` be xref:typedExpressionIR[``+D+`` ``i~key_base_value~`` annotated with a pair of type ``+INT+`` and compile-time known-ness ``+DYN+``].
@@ -22986,7 +22986,7 @@ xref:TableObject_create_entry_key[``EC`` ``+|-+`` ``(`` ``nameIR~key~,`` ``"opti
 . Let ``tableKeyValueInterface`` be ``tableKeyValueInterface'^?^``.
 . Check that ``tableKeyValueInterface`` matches pattern ``{nbsp}~BIN~`` ``%``.
 . Let ``{nbsp}~BIN~`` ``text~key_value~`` be ``tableKeyValueInterface``.
-. Check that ``~``xref:contains[``$contains(text~key_value~,`` ``"*")``] or xref:strip_suffix_rec[the text ``text~key_value~`` with the suffix ``"*"`` removed many times as possible] is equal to ``""``.+++<sub class="bk-mark">[FAIL]</sub>+++
+. Check that not (xref:contains[the text ``text~key_value~`` contains ``"*"``]) or xref:strip_suffix_rec[the text ``text~key_value~`` with the suffix ``"*"`` removed many times as possible] is equal to ``""``.+++<sub class="bk-mark">[FAIL]</sub>+++
 . Let ``text~key_base_value~`` be xref:replace_text[the text ``text~key_value~`` with all occurrences of ``"*"`` replaced by ``"0"``].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Let ``i~key_base_value~`` be xref:text_to_int[``$text_to_int("0b"`` ``{pp}`` ``text~key_base_value~)``].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Let ``typedExpressionIR~base~`` be xref:typedExpressionIR[``+D+`` ``i~key_base_value~`` annotated with a pair of type ``+INT+`` and compile-time known-ness ``+DYN+``].

@@ -426,6 +426,23 @@ fn string_of_cmpop(op: pl::CmpOp) -> &'static str {
     }
 }
 
+// - Negation scopes
+//
+//   b \/ c, n < m, v <: datum   -> compound
+//   b, $f(b)                    -> not compound
+
+/// Tests whether an operand needs parentheses to stay within a negation.
+fn is_compound_exp(exp: &pl::Exp) -> bool {
+    matches!(
+        exp.node.node,
+        ExpKind::Bin(..)
+            | ExpKind::Cmp(..)
+            | ExpKind::Sub(..)
+            | ExpKind::Match(..)
+            | ExpKind::Mem(..)
+    )
+}
+
 // == Expressions as code
 
 impl Code {
@@ -507,11 +524,19 @@ impl Code {
 
     // - Unary expressions
     //
-    //   ~b   -> ``~b``
+    //   ~b          -> ``{tilde}b``
+    //   ~(b \/ c)   -> ``{tilde}(b`` ``\/`` ``c)``
 
     fn of_un_exp(op: &pl::UnOp, exp_inner: &pl::Exp) -> Code {
+        // A bare tilde would open an AsciiDoc subscript
+        let text_op = Print::to_string(op).replace('~', "{tilde}");
         let code_inner = Code::of_exp(exp_inner);
-        Code::seq([Code::token(Print::to_string(op)), code_inner])
+        let code_inner = if is_compound_exp(exp_inner) {
+            Code::seq([Code::token("("), code_inner, Code::token(")")])
+        } else {
+            code_inner
+        };
+        Code::seq([Code::token(text_op), code_inner])
     }
 
     // - Binary expressions
@@ -870,11 +895,16 @@ impl Prose {
     //
     //   Match(direction_h, _EMPTY)   -> ``direction~h~`` does not match pattern ``{nbsp}~EMPTY~``
     //   nameIR_h <- nameIR'*         -> ``nameIR~h~`` is not in ``nameIR'^{asterisk}^``
+    //   b                            -> not ``b``
+    //   b \/ c                       -> not (``b`` or ``c``)
+    //   $f(b)                        -> not (``b`` is f), with a prose hint but no prose_false hint for f
 
-    /// Describes the readable negation of a partial check when available.
-    fn of_negated_exp(exp: &pl::Exp) -> Option<Prose> {
-        match &exp.node.node {
-            ExpKind::Match(exp_elem, pattern) => {
+    /// Describes the negation of a check, reading it as `not ...` when the check
+    /// has no negated form of its own.
+    fn of_negated_exp(exp: &pl::Exp) -> Prose {
+        match (&exp.node.node, &exp.hints.node.prose_false) {
+            // Pattern match
+            (ExpKind::Match(exp_elem, pattern), _) => {
                 let prose_elem = Prose::of_exp(exp_elem);
                 let code_pattern = Code::of_pattern(pattern);
                 let proses = [
@@ -882,9 +912,10 @@ impl Prose {
                     Prose::text(" does not match pattern "),
                     Prose::code(code_pattern),
                 ];
-                Some(Prose::seq(proses))
+                Prose::seq(proses)
             }
-            ExpKind::Sub(exp_elem, typ) => {
+            // Subtype check
+            (ExpKind::Sub(exp_elem, typ), _) => {
                 let code_elem = Code::of_exp(exp_elem);
                 let code_typ = Code::of_typ(typ);
                 let proses = [
@@ -892,21 +923,18 @@ impl Prose {
                     Prose::text(" does not have type "),
                     Prose::code(code_typ),
                 ];
-                Some(Prose::seq(proses))
+                Prose::seq(proses)
             }
-            ExpKind::Mem(exp_elem, exp_set) => {
+            // Membership
+            (ExpKind::Mem(exp_elem, exp_set), _) => {
                 let code_elem = Code::of_exp(exp_elem);
                 let code_set = Code::of_exp(exp_set);
                 let proses =
                     [Prose::code(code_elem), Prose::text(" is not in "), Prose::code(code_set)];
-                Some(Prose::seq(proses))
+                Prose::seq(proses)
             }
-            ExpKind::Call(id, _, args) => {
-                // Unhinted calls fall back to negated code
-                let Some(hint) = &exp.hints.node.prose_false else {
-                    let code_exp = Code::of_exp(exp);
-                    return Some(Prose::code(Code::seq([Code::token("~"), code_exp])));
-                };
+            // Call with a prose_false hint
+            (ExpKind::Call(id, _, args), Some(hint)) => {
                 let prose_call = alternate(
                     hint,
                     &|text_body| reindent_lines(0, text_body),
@@ -917,23 +945,33 @@ impl Prose {
                 let link = Link::Subject(Subject::Function(
                     crate::phrase! { node: id.node.clone(), span: hint.span },
                 ));
-                Some(Prose::link(link, prose_call))
+                Prose::link(link, prose_call)
             }
-            _ => None,
+            // Any other check, parenthesized when it reads as a clause
+            _ => {
+                let prose_exp = Prose::of_exp(exp);
+                let hints = &exp.hints.node;
+                let is_hinted_call = matches!(exp.node.node, ExpKind::Call(..))
+                    && (hints.prose_in.is_some() || hints.prose_true.is_some());
+                let prose_exp = if is_compound_exp(exp) || is_hinted_call {
+                    Prose::seq([Prose::text("("), prose_exp, Prose::text(")")])
+                } else {
+                    prose_exp
+                };
+                Prose::seq([Prose::text("not "), prose_exp])
+            }
         }
     }
 
     // - Unary expressions
     //
     //   ~(nameIR_h <- nameIR'*)   -> ``nameIR~h~`` is not in ``nameIR'^{asterisk}^``
-    //   ~b                        -> ``~b``
+    //   ~b                        -> not ``b``
 
     fn of_un_exp(op: &pl::UnOp, exp_inner: &pl::Exp) -> Prose {
         // Boolean negation prefers the readable negated check
-        if let pl::UnOp::Bool(BoolUnOp::Not) = op
-            && let Some(prose_negated) = Prose::of_negated_exp(exp_inner)
-        {
-            return prose_negated;
+        if let pl::UnOp::Bool(BoolUnOp::Not) = op {
+            return Prose::of_negated_exp(exp_inner);
         }
 
         Prose::code(Code::of_un_exp(op, exp_inner))
@@ -1441,11 +1479,7 @@ impl Prose {
     //   n <- m*, guarded by false   -> ``n`` is not in ``m^{asterisk}^``
 
     fn of_false_guard(exp_scrut: &pl::Exp) -> Prose {
-        // Checks without readable negation fall back to negated code
-        Prose::of_negated_exp(exp_scrut).unwrap_or_else(|| {
-            let code_scrut = Code::of_exp(exp_scrut);
-            Prose::code(Code::seq([Code::token("~"), code_scrut]))
-        })
+        Prose::of_negated_exp(exp_scrut)
     }
 
     // - Comparison guards
