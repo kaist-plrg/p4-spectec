@@ -637,7 +637,7 @@ impl Code {
 
     // - Struct expressions
     //
-    //   {LEFT n, RIGHT m}   -> ``+{++LEFT+`` ``n,`` ``+RIGHT+`` ``m+}+``
+    //   {LEFT n, RIGHT m}   -> ``{+LEFT+`` ``n,`` ``+RIGHT+`` ``m}``
 
     fn of_str_exp(fields: &[(pl::Atom, pl::Exp)]) -> Code {
         let codes_field = fields.iter().map(|(atom, exp_field)| {
@@ -646,7 +646,7 @@ impl Code {
             Code::seq([Code::token(text_atom), Code::token(" "), code_field])
         });
         let code_fields = Code::join(", ", codes_field);
-        Code::seq([Code::token("+{+"), code_fields, Code::token("+}+")])
+        Code::seq([Code::token("{"), code_fields, Code::token("}")])
     }
 
     // - Option expressions
@@ -1109,7 +1109,7 @@ impl Prose {
 
     // - Struct expressions
     //
-    //   {LEFT n, RIGHT m}   -> +{++LEFT+ ``n``, +RIGHT+ ``m``+}+
+    //   {LEFT n, RIGHT m}   -> {+LEFT+ ``n``, +RIGHT+ ``m``}
 
     fn of_str_exp(fields: &[(pl::Atom, pl::Exp)]) -> Prose {
         let proses_field = fields.iter().map(|(atom, exp_field)| {
@@ -1118,7 +1118,7 @@ impl Prose {
             Prose::seq([Prose::text(text_atom), Prose::text(" "), prose_field])
         });
         let prose_fields = Prose::join(", ", proses_field);
-        Prose::seq([Prose::text("+{+"), prose_fields, Prose::text("+}+")])
+        Prose::seq([Prose::text("{"), prose_fields, Prose::text("}")])
     }
 
     // - Option expressions
@@ -2174,7 +2174,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     // - Let instructions
     //
     //   -- if m = $(n + 1)            -> . Let ``m`` be ``n`` ``{plus}`` ``1``.
-    //   -- if {LEFT n, RIGHT m} = p   -> . Let ``+{++LEFT+`` ``n,`` ``+RIGHT+`` ``m+}+`` be ``p``.
+    //   -- if {LEFT n, RIGHT m} = p   -> . Let ``{+LEFT+`` ``n,`` ``+RIGHT+`` ``m}`` be ``p``.
 
     /// Renders a binding and any instruction iterations around it.
     fn render_let_instr(level: usize, prose_fallthrough: Prose, let_instr: &pl::LetInstr) -> Block {
