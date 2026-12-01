@@ -508,11 +508,15 @@ impl Code {
 
     // - Text expressions
     //
-    //   "a\nb"   -> ``"a\nb"``
+    //   "a\nb"   -> ``{quot}a{backslash}nb{quot}``
 
     fn of_text_exp(text_value: &str) -> Code {
-        let text_escaped = escape_text(text_value);
-        Code::token(format!("\"{text_escaped}\""))
+        // Quotes could pair into AsciiDoc curved quotes across code spans,
+        // and a backslash would escape an attribute reference after it
+        let text_escaped = escape_text(text_value)
+            .replace('\\', "{backslash}")
+            .replace('"', "{quot}");
+        Code::token(format!("{{quot}}{text_escaped}{{quot}}"))
     }
 
     // - Variable expressions
