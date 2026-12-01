@@ -62,10 +62,11 @@ impl Code {
     fn of_binding(exp: &pl::Exp) -> Code {
         match &exp.node.node {
             ExpKind::Case(not_exp) => Code::of_mixfix(not_exp.as_ref().as_ref(), &Code::of_binding),
+            // Space the brackets, as list expressions do, so their passthroughs never abut
             ExpKind::List(exps) => Code::seq([
-                Code::token("+[+"),
+                Code::token("+[+ "),
                 Code::join(", ", exps.iter().map(Code::of_binding)),
-                Code::token("+]+"),
+                Code::token(" +]+"),
             ]),
             ExpKind::Opt(Some(exp)) => {
                 Code::seq([Code::token("?("), Code::of_binding(exp), Code::token(")")])
