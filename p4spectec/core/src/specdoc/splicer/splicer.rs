@@ -203,14 +203,15 @@ impl<'spec, SpliceKind: Kind<'spec>> Splice for Splicer<'spec, SpliceKind> {
             if let Some(anchor) = SpliceKind::anchor(anchor_ctx, &key.node.to_anchor(anchor_ctx))
                 && anchor_ctx.claim_anchor(&anchor)
             {
+                // Keep raw HTML anchors out of the PDF backend, which prints them verbatim
                 if headers.is_empty() {
-                    headers.push_str("++++\n");
+                    headers.push_str("ifdef::backend-html5[]\n++++\n");
                 }
                 headers.push_str(&format!("<span id=\"{anchor}\"></span>\n"));
             }
         }
         if !headers.is_empty() {
-            headers.push_str("++++\n");
+            headers.push_str("++++\nendif::[]\n");
         }
         let text = SpliceKind::render(anchor_ctx, warnings, &values)?;
         Ok(format!("{headers}{}{text}{}", SpliceKind::PREFIX, SpliceKind::SUFFIX))
