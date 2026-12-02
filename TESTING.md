@@ -1,6 +1,8 @@
 # Testing
 
 All tests live in `p4spectec/test-driver/tests/*.rs` and run with [cargo-nextest](https://nexte.st).
+Paths below are relative to `p4-16/spectec/` of a p4-spec checkout, where `p4spectec/` is this repository.
+Inputs under `p4spectec/tests/` change here; `tests/speclang/` and `tests/p4/` change in p4-spec.
 Their inputs:
 
 ```

@@ -15,18 +15,37 @@ concurrency:
   group: rust-ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # Tests run in a p4-spec checkout, with this commit in place of its submodule p4-16/spectec/p4spectec
+  P4SPEC_REPOSITORY: kaist-plrg/p4-spec
+  P4SPEC_REF: main
+
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
     timeout-minutes: 180
+    defaults:
+      run:
+        working-directory: p4-spec/p4-16/spectec
 
     steps:
-      - uses: actions/checkout@v5
+      - name: Check out p4-spec
+        uses: actions/checkout@v5
         with:
-          submodules: true
+          repository: ${{ env.P4SPEC_REPOSITORY }}
+          ref: ${{ env.P4SPEC_REF }}
+          path: p4-spec
+
+      - name: Check out this commit as the toolchain submodule of p4-spec
+        uses: actions/checkout@v5
+        with:
+          path: p4-spec/p4-16/spectec/p4spectec
+
+      - name: Check out the p4c submodule of p4-spec
+        run: git submodule update --init --depth 1 tests/p4/p4c
 
       - name: Select the pinned Rust toolchain
-        working-directory: p4spectec
+        working-directory: p4-spec/p4-16/spectec/p4spectec
         run: rustup show
 
       - name: Cache Rust dependencies and build output
@@ -35,8 +54,8 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            p4spectec/target
-          key: rust-${{ runner.os }}-${{ hashFiles('p4spectec/rust-toolchain.toml', '**/Cargo.lock') }}
+            p4-spec/p4-16/spectec/p4spectec/target
+          key: rust-${{ runner.os }}-${{ hashFiles('p4-spec/p4-16/spectec/p4spectec/rust-toolchain.toml', 'p4-spec/p4-16/spectec/p4spectec/Cargo.lock') }}
 
       - name: Install native dependencies
         run: |
@@ -56,4 +75,6 @@ jobs:
         run: make test PROFILE=ci
 
       - name: Check that acceptance leaves fixtures unchanged
-        run: git diff --exit-code -- p4spectec/test-driver p4spectec/tests tests
+        run: |
+          git -C p4spectec diff --exit-code -- test-driver tests
+          git diff --exit-code -- tests

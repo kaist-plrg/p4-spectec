@@ -18,6 +18,26 @@ parser and numerics implementation, and
 [Wasm-SpecTec](https://github.com/Wasm-DSL/spectec), especially the specification
 parser and the high-level architecture of the tool.
 
+## Repository layout
+
+This repository holds the toolchain: a Rust workspace with the fixtures of its tests.
+The P4 specification it mechanizes lives in
+[p4lang/p4-spec](https://github.com/p4lang/p4-spec) under `p4-16/spectec/`,
+together with the generated documents' sources and the P4 test corpora,
+and pins this repository as its submodule `p4-16/spectec/p4spectec`.
+
+Every command below runs from `p4-16/spectec/` of a p4-spec checkout:
+
+```shell
+git clone https://github.com/p4lang/p4-spec
+cd p4-spec
+git submodule update --init p4-16/spectec/p4spectec p4-16/spectec/tests/p4/p4c
+cd p4-16/spectec
+```
+
+To work on the toolchain, commit inside `p4spectec/` and open the pull request here;
+a p4-spec pull request then moves the submodule.
+
 ## Tutorial
 
 * [Mechanizing the Nano-P4 Specification with P4-SpecTec](https://kaist-plrg.github.io/nano-p4-tutorial/):
@@ -51,10 +71,9 @@ On Linux, install the native build tools with your package manager, for example
 Xcode command line tools with `xcode-select --install`. On Windows, use WSL2
 and the Linux instructions.
 
-Initialize the `p4c` submodule for its P4 include files and test corpus:
+With both submodules initialized:
 
 ```shell
-git submodule update --init p4c
 make build
 ```
 
@@ -77,7 +96,7 @@ make build CARGO_TARGET_DIR=target
 
 A `Dockerfile` provides a development environment with the pinned toolchain
 and the document dependencies below.
-Initialize the `p4c` submodule first, then build and enter the image:
+Build and enter the image:
 
 ```shell
 docker build -t p4spectec .

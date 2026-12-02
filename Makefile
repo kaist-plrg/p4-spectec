@@ -1,44 +1,73 @@
-SPEC = bin/p4spectec
-RUST_DIR = p4spectec
-# Resolve an override before entering the Rust crate or documentation directories
-override CARGO_TARGET_DIR := $(if $(CARGO_TARGET_DIR),$(CARGO_TARGET_DIR),$(RUST_DIR)/target)
-ifeq ($(filter /%,$(CARGO_TARGET_DIR)),)
-override CARGO_TARGET_DIR := $(CURDIR)/$(CARGO_TARGET_DIR)
+# Rust builds and integration tests
+
+CARGO := cargo
+TARGET_DIR := $(if $(CARGO_TARGET_DIR),$(CARGO_TARGET_DIR),target)
+ifeq ($(filter /%,$(TARGET_DIR)),)
+TARGET_DIR := $(CURDIR)/$(TARGET_DIR)
 endif
-export CARGO_TARGET_DIR
 
-.DEFAULT_GOAL := build
-# Root workflows share the installed executable and generated document sections
-# Recursive Rust tests still use the caller's parallel job count
-.NOTPARALLEL:
+.PHONY: build release debug fmt fmt-check lint rustdoc clean
 
-.PHONY: build release debug fmt fmt-check lint rustdoc test clean
+debug:
+	$(CARGO) build --locked -p p4spectec-cli --target-dir "$(TARGET_DIR)"
 
-build release debug:
-	$(MAKE) -C $(RUST_DIR) CARGO_TARGET_DIR="$(CARGO_TARGET_DIR)" $@
-	mkdir -p $(dir $(SPEC))
-	rm -f ./$(SPEC)
-	cp "$(CARGO_TARGET_DIR)/$(if $(filter debug,$@),debug,release)/p4spectec" ./$(SPEC)
+build release:
+	$(CARGO) build --locked --release -p p4spectec-cli --target-dir "$(TARGET_DIR)"
 
-fmt fmt-check lint rustdoc test:
-	$(MAKE) -C $(RUST_DIR) CARGO_TARGET_DIR="$(CARGO_TARGET_DIR)" $@
+fmt:
+	$(CARGO) fmt --all
 
-# Test aliases of the Rust crate, e.g. `make test-run-sl`
-test-%:
-	$(MAKE) -C $(RUST_DIR) CARGO_TARGET_DIR="$(CARGO_TARGET_DIR)" $@
+fmt-check:
+	$(CARGO) fmt --all --check
 
-# Specification documents
-.PHONY: p4spec-draft p4spec-draft-html p4spec-release p4spec-release-html
+lint:
+	$(CARGO) clippy --locked --workspace --all-targets --no-deps --target-dir "$(TARGET_DIR)"
 
-p4spec-draft:
-	$(MAKE) -C docs/p4 CARGO_TARGET_DIR="$(CARGO_TARGET_DIR)" draft
-p4spec-draft-html:
-	$(MAKE) -C docs/p4 CARGO_TARGET_DIR="$(CARGO_TARGET_DIR)" draft-html
-p4spec-release:
-	$(MAKE) -C docs/p4 CARGO_TARGET_DIR="$(CARGO_TARGET_DIR)" release
-p4spec-release-html:
-	$(MAKE) -C docs/p4 CARGO_TARGET_DIR="$(CARGO_TARGET_DIR)" release-html
+rustdoc:
+	RUSTDOCFLAGS="-D warnings" $(CARGO) doc --locked --no-deps -p p4spectec -p p4spectec-sim --target-dir "$(TARGET_DIR)"
 
 clean:
-	rm -f ./$(SPEC)
-	$(MAKE) -C $(RUST_DIR) CARGO_TARGET_DIR="$(CARGO_TARGET_DIR)" clean
+	$(CARGO) clean --target-dir "$(TARGET_DIR)"
+
+.DEFAULT_GOAL := test
+
+# Integration tests under test-driver/tests, run by cargo-nextest
+# FILTER=EXPR selects tests by a nextest filterset, e.g. FILTER='binary(run)'
+# PROFILE=NAME selects a profile of .config/nextest.toml (CI uses `ci`)
+# INSTA_UPDATE=always rewrites snapshots instead of comparing with them
+.PHONY: test
+
+test:
+	$(CARGO) nextest run --locked --release --workspace --target-dir "$(TARGET_DIR)" $(if $(PROFILE),--profile $(PROFILE)) $(if $(FILTER),-E '$(value FILTER)')
+
+# test-<alias> runs the tests of the filterset FILTER_<alias>, e.g. `make test-sim-p4c-v1model-sl`
+FILTER_speclang := binary(speclang)
+FILTER_parse := binary(parse)
+FILTER_elab := binary(elab)
+FILTER_algo := binary(algo)
+FILTER_structure := binary(structure)
+FILTER_prose := binary(prose)
+FILTER_specdoc := binary(specdoc)
+FILTER_splice := binary(splice)
+FILTER_run := binary(run)
+FILTER_sim := binary(sim)
+FILTER_p4parse := binary(p4parse)
+FILTER_cli := binary(cli)
+
+LANGUAGES := al sl pl
+RUN_SUITES := p4c-pos p4c-neg regression-pos regression-neg
+SIM_SUITES := p4c-v1model p4c-ebpf p4c-psa p4testgen-v1model p4testgen-ebpf \
+  custom-v1model regression-v1model regression-ebpf
+
+# Every language of run.rs or sim.rs, and each suite of them in one language
+$(foreach language,$(LANGUAGES),\
+  $(eval FILTER_run-$(language) := binary(run) & test(_$(language)))\
+  $(eval FILTER_sim-$(language) := binary(sim) & test(_$(language)))\
+  $(foreach suite,$(RUN_SUITES),\
+    $(eval FILTER_run-$(suite)-$(language) := binary(run) & test(=$(subst -,_,$(suite))_$(language))))\
+  $(foreach suite,$(SIM_SUITES),\
+    $(eval FILTER_sim-$(suite)-$(language) := binary(sim) & test(=$(subst -,_,$(suite))_$(language)))))
+
+test-%:
+	$(if $(FILTER_$*),,$(error unknown test alias $*))
+	$(MAKE) test FILTER='$(FILTER_$*)'

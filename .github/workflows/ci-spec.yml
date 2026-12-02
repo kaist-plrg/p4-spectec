@@ -15,16 +15,34 @@ concurrency:
   group: rust-spec-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # Tests run in a p4-spec checkout, with this commit in place of its submodule p4-16/spectec/p4spectec
+  P4SPEC_REPOSITORY: kaist-plrg/p4-spec
+  P4SPEC_REF: main
+
 jobs:
   generate-specification:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: p4-spec/p4-16/spectec
 
     steps:
-      - uses: actions/checkout@v5
+      - name: Check out p4-spec
+        uses: actions/checkout@v5
+        with:
+          repository: ${{ env.P4SPEC_REPOSITORY }}
+          ref: ${{ env.P4SPEC_REF }}
+          path: p4-spec
+
+      - name: Check out this commit as the toolchain submodule of p4-spec
+        uses: actions/checkout@v5
+        with:
+          path: p4-spec/p4-16/spectec/p4spectec
 
       - name: Select the pinned Rust toolchain
-        working-directory: p4spectec
+        working-directory: p4-spec/p4-16/spectec/p4spectec
         run: rustup show
 
       - name: Cache Rust dependencies and build output
@@ -33,8 +51,8 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            p4spectec/target
-          key: rust-spec-${{ runner.os }}-${{ hashFiles('p4spectec/rust-toolchain.toml', '**/Cargo.lock') }}
+            p4-spec/p4-16/spectec/p4spectec/target
+          key: rust-spec-${{ runner.os }}-${{ hashFiles('p4-spec/p4-16/spectec/p4spectec/rust-toolchain.toml', 'p4-spec/p4-16/spectec/p4spectec/Cargo.lock') }}
 
       - name: Install native and document dependencies
         run: |
@@ -71,7 +89,7 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v5
         with:
-          path: _site
+          path: p4-spec/p4-16/spectec/_site
 
   deploy-pages:
     needs: generate-specification
