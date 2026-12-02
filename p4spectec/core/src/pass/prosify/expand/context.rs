@@ -25,4 +25,10 @@ impl<'a> Context<'a> {
     pub(super) fn add_free(&mut self, id: Id) {
         self.frees.insert(id);
     }
+
+    pub(super) fn add_frees(&mut self, ids: &IdSet) {
+        for id in ids.iter().cloned() {
+            self.add_free(id);
+        }
+    }
 }

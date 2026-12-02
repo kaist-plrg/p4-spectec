@@ -7,8 +7,24 @@
 //! For example, the rule application `R($f($g(x)))` becomes
 //! `let a = $g(x); let b = $f(a); R(b)`: one let per call, innermost first,
 //! naming each intermediate result before it is used.
+//!
+//! A lifted let wraps only its own instruction,
+//! so sibling case arms reuse names:
+//!
+//! ```text
+//! case x of { A: return $f(y)  B: return $g(z) }
+//!
+//! becomes
+//!
+//! case x of { A: let a = $f(y) { return a }  B: let a = $g(z) { return a } }
+//! ```
+//!
+//! A let lifted from an instruction with a block
+//! avoids the names in that block:
+//! `if $p(x) { return $f(y) }` becomes
+//! `let b = $p(x) { if b { let a = $f(y) { return a } } }`.
 
-use crate::lang::traits::free::FreeIds;
+use crate::lang::{common::ds::set::IdSet, traits::free::FreeIds};
 
 use crate::lang::sl::ast as sl;
 
@@ -19,28 +35,53 @@ use super::{context::Context, lift};
 // == Instructions
 
 /// Expands nested blocks and calls owned by an instruction.
-fn expand_instr(ctx: &mut Context<'_>, instr_sl: sl::Instr) -> sl::Instr {
+///
+/// Returns the names the instruction reserves, with the instruction;
+/// the enclosing instruction's calls must avoid those names.
+fn expand_instr(ctx: &Context<'_>, instr_sl: sl::Instr) -> (IdSet, sl::Instr) {
     // Expand existing child blocks before introducing let instructions
-    let instr_kind_sl = expand_instr_kind(ctx, instr_sl.node);
+    let mut ids_nested = IdSet::new();
+    let instr_kind_sl = expand_instr_kind(ctx, &mut ids_nested, instr_sl.node);
     let instr_sl = crate::phrase! { node: instr_kind_sl, span: instr_sl.span };
-    let (instr_sl, lifted) = lift::lift_instr(ctx, instr_sl);
+    // Avoid the names bound in the child blocks
+    let mut ctx_instr = ctx.clone();
+    ctx_instr.add_frees(&ids_nested);
+    let (instr_sl, lifted) = lift::lift_instr(&mut ctx_instr, instr_sl);
     if !lifted {
-        return instr_sl;
+        return (ctx_instr.frees, instr_sl);
     }
     // Process nested calls exposed inside the generated let instructions
-    expand_instr(ctx, instr_sl)
+    expand_instr(&ctx_instr, instr_sl)
 }
 
 /// Expands the blocks nested in one instruction kind.
-fn expand_instr_kind(ctx: &mut Context<'_>, instr_kind_sl: sl::InstrKind) -> sl::InstrKind {
+fn expand_instr_kind(
+    ctx: &Context<'_>,
+    ids_nested: &mut IdSet,
+    instr_kind_sl: sl::InstrKind,
+) -> sl::InstrKind {
     match instr_kind_sl {
-        sl::InstrKind::Let(instr_sl) => sl::InstrKind::Let(expand_let_instr(ctx, instr_sl)),
-        sl::InstrKind::Rule(instr_sl) => sl::InstrKind::Rule(expand_rule_instr(ctx, instr_sl)),
-        sl::InstrKind::If(instr_sl) => sl::InstrKind::If(expand_if_instr(ctx, instr_sl)),
-        sl::InstrKind::Hold(instr_sl) => sl::InstrKind::Hold(expand_hold_instr(ctx, instr_sl)),
-        sl::InstrKind::Case(instr_sl) => sl::InstrKind::Case(expand_case_instr(ctx, instr_sl)),
-        sl::InstrKind::Group(instr_sl) => sl::InstrKind::Group(expand_group_instr(ctx, instr_sl)),
-        sl::InstrKind::Debug(instr_sl) => sl::InstrKind::Debug(expand_debug_instr(ctx, instr_sl)),
+        sl::InstrKind::Let(instr_sl) => {
+            sl::InstrKind::Let(expand_let_instr(ctx, ids_nested, instr_sl))
+        }
+        sl::InstrKind::Rule(instr_sl) => {
+            sl::InstrKind::Rule(expand_rule_instr(ctx, ids_nested, instr_sl))
+        }
+        sl::InstrKind::If(instr_sl) => {
+            sl::InstrKind::If(expand_if_instr(ctx, ids_nested, instr_sl))
+        }
+        sl::InstrKind::Hold(instr_sl) => {
+            sl::InstrKind::Hold(expand_hold_instr(ctx, ids_nested, instr_sl))
+        }
+        sl::InstrKind::Case(instr_sl) => {
+            sl::InstrKind::Case(expand_case_instr(ctx, ids_nested, instr_sl))
+        }
+        sl::InstrKind::Group(instr_sl) => {
+            sl::InstrKind::Group(expand_group_instr(ctx, ids_nested, instr_sl))
+        }
+        sl::InstrKind::Debug(instr_sl) => {
+            sl::InstrKind::Debug(expand_debug_instr(ctx, ids_nested, instr_sl))
+        }
         sl::InstrKind::Result(instr_sl) => sl::InstrKind::Result(instr_sl),
         sl::InstrKind::Return(instr_sl) => sl::InstrKind::Return(instr_sl),
     }
@@ -49,47 +90,67 @@ fn expand_instr_kind(ctx: &mut Context<'_>, instr_kind_sl: sl::InstrKind) -> sl:
 // - Let instruction
 
 /// Expands the body of a let.
-fn expand_let_instr(ctx: &mut Context<'_>, mut instr_sl: sl::LetInstr) -> sl::LetInstr {
-    instr_sl.block = expand_block(ctx, instr_sl.block);
+fn expand_let_instr(
+    ctx: &Context<'_>,
+    ids_nested: &mut IdSet,
+    mut instr_sl: sl::LetInstr,
+) -> sl::LetInstr {
+    instr_sl.block = expand_block(ctx, ids_nested, instr_sl.block);
     instr_sl
 }
 
 // - Rule instruction
 
 /// Expands the body of a rule call.
-fn expand_rule_instr(ctx: &mut Context<'_>, mut instr_sl: sl::RuleInstr) -> sl::RuleInstr {
-    instr_sl.block = expand_block(ctx, instr_sl.block);
+fn expand_rule_instr(
+    ctx: &Context<'_>,
+    ids_nested: &mut IdSet,
+    mut instr_sl: sl::RuleInstr,
+) -> sl::RuleInstr {
+    instr_sl.block = expand_block(ctx, ids_nested, instr_sl.block);
     instr_sl
 }
 
 // - If instruction
 
 /// Expands the then-block.
-fn expand_if_instr(ctx: &mut Context<'_>, mut instr_sl: sl::IfInstr) -> sl::IfInstr {
-    instr_sl.block = expand_block(ctx, instr_sl.block);
+fn expand_if_instr(
+    ctx: &Context<'_>,
+    ids_nested: &mut IdSet,
+    mut instr_sl: sl::IfInstr,
+) -> sl::IfInstr {
+    instr_sl.block = expand_block(ctx, ids_nested, instr_sl.block);
     instr_sl
 }
 
 // - Hold instruction
 
 /// Expands the branches of a hold.
-fn expand_hold_instr(ctx: &mut Context<'_>, mut instr_sl: sl::HoldInstr) -> sl::HoldInstr {
-    instr_sl.hold_case = expand_hold_case(ctx, instr_sl.hold_case);
+fn expand_hold_instr(
+    ctx: &Context<'_>,
+    ids_nested: &mut IdSet,
+    mut instr_sl: sl::HoldInstr,
+) -> sl::HoldInstr {
+    instr_sl.hold_case = expand_hold_case(ctx, ids_nested, instr_sl.hold_case);
     instr_sl
 }
 
 /// Expands whichever branches a hold has.
-fn expand_hold_case(ctx: &mut Context<'_>, hold_case_sl: sl::HoldCase) -> sl::HoldCase {
+fn expand_hold_case(
+    ctx: &Context<'_>,
+    ids_nested: &mut IdSet,
+    hold_case_sl: sl::HoldCase,
+) -> sl::HoldCase {
     match hold_case_sl {
         sl::HoldCase::Both(block_hold_sl, block_not_hold_sl) => sl::HoldCase::Both(
-            expand_block(ctx, block_hold_sl),
-            expand_block(ctx, block_not_hold_sl),
+            expand_block(ctx, ids_nested, block_hold_sl),
+            expand_block(ctx, ids_nested, block_not_hold_sl),
         ),
         sl::HoldCase::Hold(block_sl, dangle) => {
-            sl::HoldCase::Hold(expand_block(ctx, block_sl), dangle)
+            sl::HoldCase::Hold(expand_block(ctx, ids_nested, block_sl), dangle)
         }
         sl::HoldCase::NotHold(block_sl, dangle) => {
-            sl::HoldCase::NotHold(expand_block(ctx, block_sl), dangle)
+            sl::HoldCase::NotHold(expand_block(ctx, ids_nested, block_sl), dangle)
         }
     }
 }
@@ -97,10 +158,14 @@ fn expand_hold_case(ctx: &mut Context<'_>, hold_case_sl: sl::HoldCase) -> sl::Ho
 // - Case instruction
 
 /// Expands every arm's block.
-fn expand_case_instr(ctx: &mut Context<'_>, mut instr_sl: sl::CaseInstr) -> sl::CaseInstr {
+fn expand_case_instr(
+    ctx: &Context<'_>,
+    ids_nested: &mut IdSet,
+    mut instr_sl: sl::CaseInstr,
+) -> sl::CaseInstr {
     for case_sl in &mut instr_sl.cases {
         let block_sl = sl::Block { instrs: std::mem::take(&mut case_sl.block.instrs) };
-        case_sl.block = expand_block(ctx, block_sl);
+        case_sl.block = expand_block(ctx, ids_nested, block_sl);
     }
     instr_sl
 }
@@ -108,27 +173,43 @@ fn expand_case_instr(ctx: &mut Context<'_>, mut instr_sl: sl::CaseInstr) -> sl::
 // - Group instruction
 
 /// Expands a rule group's body.
-fn expand_group_instr(ctx: &mut Context<'_>, mut instr_sl: sl::GroupInstr) -> sl::GroupInstr {
-    instr_sl.block = expand_block(ctx, instr_sl.block);
+fn expand_group_instr(
+    ctx: &Context<'_>,
+    ids_nested: &mut IdSet,
+    mut instr_sl: sl::GroupInstr,
+) -> sl::GroupInstr {
+    instr_sl.block = expand_block(ctx, ids_nested, instr_sl.block);
     instr_sl
 }
 
 // - Debug instruction
 
 /// Expands the instruction a debug wraps.
-fn expand_debug_instr(ctx: &mut Context<'_>, mut instr_sl: sl::DebugInstr) -> sl::DebugInstr {
-    instr_sl.instr = Box::new(expand_instr(ctx, *instr_sl.instr));
+fn expand_debug_instr(
+    ctx: &Context<'_>,
+    ids_nested: &mut IdSet,
+    mut instr_sl: sl::DebugInstr,
+) -> sl::DebugInstr {
+    let (ids_inner, instr_inner_sl) = expand_instr(ctx, *instr_sl.instr);
+    ids_nested.append(ids_inner);
+    instr_sl.instr = Box::new(instr_inner_sl);
     instr_sl
 }
 
 // - Block
 
-/// Expands each instruction of a block in order.
-fn expand_block(ctx: &mut Context<'_>, block_sl: sl::Block) -> sl::Block {
+/// Expands each instruction of a block from the same names.
+///
+/// Collects the names every instruction reserves into `ids_nested`.
+fn expand_block(ctx: &Context<'_>, ids_nested: &mut IdSet, block_sl: sl::Block) -> sl::Block {
     let instrs = block_sl
         .instrs
         .into_iter()
-        .map(|instr_sl| expand_instr(ctx, instr_sl))
+        .map(|instr_sl| {
+            let (ids_instr, instr_sl) = expand_instr(ctx, instr_sl);
+            ids_nested.append(ids_instr);
+            instr_sl
+        })
         .collect();
     sl::Block { instrs }
 }
@@ -157,14 +238,13 @@ fn expand_defined_rel_def(menv: &MEnv, mut def_rel_sl: sl::DefinedRel) -> sl::De
     if let Some(block_else_sl) = &def_rel_sl.block_else {
         ids_used.append(block_else_sl.free_ids());
     }
+    let ctx = Context::new(menv, ids_used);
 
-    // Give the main and otherwise blocks independent fresh-name scopes
-    let mut ctx_body = Context::new(menv, ids_used.clone());
-    def_rel_sl.block = expand_block(&mut ctx_body, def_rel_sl.block);
-    let mut ctx_else = Context::new(menv, ids_used);
+    // The main and otherwise blocks start from the same names
+    def_rel_sl.block = expand_block(&ctx, &mut IdSet::new(), def_rel_sl.block);
     def_rel_sl.block_else = def_rel_sl
         .block_else
-        .map(|block_else_sl| expand_block(&mut ctx_else, block_else_sl));
+        .map(|block_else_sl| expand_block(&ctx, &mut IdSet::new(), block_else_sl));
     def_rel_sl
 }
 
@@ -203,8 +283,8 @@ fn expand_table_row(menv: &MEnv, mut row_sl: sl::TableRow) -> sl::TableRow {
         .free_ids()
         .union(row_sl.exp.free_ids())
         .union(row_sl.block.free_ids());
-    let mut ctx = Context::new(menv, ids_used);
-    row_sl.block = expand_block(&mut ctx, row_sl.block);
+    let ctx = Context::new(menv, ids_used);
+    row_sl.block = expand_block(&ctx, &mut IdSet::new(), row_sl.block);
     row_sl
 }
 
@@ -220,14 +300,13 @@ fn expand_defined_func_def(menv: &MEnv, mut def_func_sl: sl::DefinedFunc) -> sl:
     if let Some(block_else_sl) = &def_func_sl.block_else {
         ids_used.append(block_else_sl.free_ids());
     }
+    let ctx = Context::new(menv, ids_used);
 
-    // Give the main and otherwise blocks independent fresh-name scopes
-    let mut ctx_body = Context::new(menv, ids_used.clone());
-    def_func_sl.block = expand_block(&mut ctx_body, def_func_sl.block);
-    let mut ctx_else = Context::new(menv, ids_used);
+    // The main and otherwise blocks start from the same names
+    def_func_sl.block = expand_block(&ctx, &mut IdSet::new(), def_func_sl.block);
     def_func_sl.block_else = def_func_sl
         .block_else
-        .map(|block_else_sl| expand_block(&mut ctx_else, block_else_sl));
+        .map(|block_else_sl| expand_block(&ctx, &mut IdSet::new(), block_else_sl));
     def_func_sl
 }
 

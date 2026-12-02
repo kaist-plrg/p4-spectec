@@ -3093,9 +3093,9 @@ Arm 2:
 
       2. (Let (id)*{id <- id*} be $callableId'((nonEmptyParameterList as parameterList))) [FAIL]
 
-      3. (Let nameIR' be $name(name)) [FAIL]
+      3. (Let nameIR be $name(name)) [FAIL]
 
-      4. Return (id)*{id <- id*} ++ [nameIR']
+      4. Return (id)*{id <- id*} ++ [nameIR]
 
 def $constructorId(name, constructorParameterListOpt)
 
@@ -3381,9 +3381,9 @@ def $update_headerUnion((fieldValue')*{fieldValue' <- fieldValue'*}, nameIR)
 
           2. (Let value_field_h_update be ((HEADER typeId `{ false ';' (fieldValue)*{fieldValue <- fieldValue*} `}) as value))
 
-          3. (Let (fieldValue''')*{fieldValue''' <- fieldValue'''*} be $update_headerUnion((fieldValue_t)*{fieldValue_t <- fieldValue_t*}, nameIR)) [FAIL]
+          3. (Let (fieldValue'')*{fieldValue'' <- fieldValue''*} be $update_headerUnion((fieldValue_t)*{fieldValue_t <- fieldValue_t*}, nameIR)) [FAIL]
 
-          4. Return (value_field_h_update nameIR_field_h ';') :: (fieldValue''')*{fieldValue''' <- fieldValue'''*}
+          4. Return (value_field_h_update nameIR_field_h ';') :: (fieldValue'')*{fieldValue'' <- fieldValue''*}
 
 def $isValid_header(value)
 
@@ -3493,9 +3493,9 @@ Arm 1:
 
                 1. (Let (b_t)*{b_t <- b_t*} be (b)*{b <- b*}[w : n_t])
 
-                2. (Let i''' be $bits_to_int_signed((b_h)*{b_h <- b_h*})) [→ next]
+                2. (Let i'' be $bits_to_int_signed((b_h)*{b_h <- b_h*})) [→ next]
 
-                3. (Let i be $int_to_bitstr((w as int), i''')) [→ next]
+                3. (Let i be $int_to_bitstr((w as int), i'')) [→ next]
 
                 4. Return (((w S i) as value), (b_t)*{b_t <- b_t*})
 
@@ -3575,9 +3575,9 @@ Arm 2:
 
                 1. (Let (b_t)*{b_t <- b_t*} be (b)*{b <- b*}[n_var : n_t])
 
-                2. (Let i'''' be $bits_to_int_signed((b_h)*{b_h <- b_h*})) [FAIL]
+                2. (Let i'' be $bits_to_int_signed((b_h)*{b_h <- b_h*})) [FAIL]
 
-                3. (Let i' be $int_to_bitstr((n_var as int), i'''')) [FAIL]
+                3. (Let i' be $int_to_bitstr((n_var as int), i'')) [FAIL]
 
                 4. Return (((n_max '.' n_var V i') as value), (b_t)*{b_t <- b_t*})
 
@@ -3657,15 +3657,15 @@ Arm 1:
 
     4. Case (% has type headerStackValue, let (HEADER_STACK `[ (value_element)*{value_element <- value_element*} `( _nat `) `]) = %)
 
-      1. (Let (b'')*{b'' <- b''*} be $write_bits_from_value(value_element))*{value_element <- value_element*, b''* -> b''**} [→ next]
+      1. (Let (b')*{b' <- b'*} be $write_bits_from_value(value_element))*{value_element <- value_element*, b'* -> b'**} [→ next]
 
-      2. Return $concat_<bool>(((b'')*{b'' <- b''*})*{b''* <- b''**}) [→ next]
+      2. Return $concat_<bool>(((b')*{b' <- b'*})*{b'* <- b'**}) [→ next]
 
     5. Case (% has type structValue, let (STRUCT _typeId `{ ((value_field id_field ';'))*{id_field <- id_field*, value_field <- value_field*} `}) = %)
 
-      1. (Let (b''')*{b''' <- b'''*} be $write_bits_from_value(value_field))*{value_field <- value_field*, b'''* -> b'''**} [→ next]
+      1. (Let (b')*{b' <- b'*} be $write_bits_from_value(value_field))*{value_field <- value_field*, b'* -> b'**} [→ next]
 
-      2. Return $concat_<bool>(((b''')*{b''' <- b'''*})*{b'''* <- b'''**}) [→ next]
+      2. Return $concat_<bool>(((b')*{b' <- b'*})*{b'* <- b'**}) [→ next]
 
     6. Case (% has type headerValue)
 
@@ -3677,9 +3677,9 @@ Arm 1:
 
         2. If ((b = true)), then
 
-          1. (Let (b'''')*{b'''' <- b''''*} be $write_bits_from_value(value_field))*{value_field <- value_field*, b''''* -> b''''**} [→ next]
+          1. (Let (b')*{b' <- b'*} be $write_bits_from_value(value_field))*{value_field <- value_field*, b'* -> b'**} [→ next]
 
-          2. Return $concat_<bool>(((b'''')*{b'''' <- b''''*})*{b''''* <- b''''**}) [→ next]
+          2. Return $concat_<bool>(((b')*{b' <- b'*})*{b'* <- b'**}) [→ next]
 
         2. Else Dangling
 
@@ -3695,9 +3695,9 @@ Arm 1:
 
     7. Case (% has type headerUnionValue, let (HEADER_UNION _typeId `{ ((value id ';'))*{id <- id*, value <- value*} `}) = %)
 
-      1. (Let (b''''')*{b''''' <- b'''''*} be $write_bits_from_value(value))*{value <- value*, b'''''* -> b'''''**} [→ next]
+      1. (Let (b')*{b' <- b'*} be $write_bits_from_value(value))*{value <- value*, b'* -> b'**} [→ next]
 
-      2. Return $concat_<bool>(((b''''')*{b''''' <- b'''''*})*{b'''''* <- b'''''**}) [→ next]
+      2. Return $concat_<bool>(((b')*{b' <- b'*})*{b'* <- b'**}) [→ next]
 
     8. Case (% has type enumValue, let enumValue = %)
 
@@ -5063,39 +5063,39 @@ def $free_typeIR(typeIR')
 
   9. Case (% has type structTypeIR, let (STRUCT _typeId `< (typeArgumentIR)*{typeArgumentIR <- typeArgumentIR*} `> `{ ((_annotationList typeIR_field _nameIR ';'))*{_annotationList <- _annotationList*, _nameIR <- _nameIR*, typeIR_field <- typeIR_field*} `}) = %)
 
-    1. (Let B'' be $free_typeIR(typeArgumentIR))*{typeArgumentIR <- typeArgumentIR*, B'' -> B''*} [FAIL]
+    1. (Let B' be $free_typeIR(typeArgumentIR))*{typeArgumentIR <- typeArgumentIR*, B' -> B'*} [FAIL]
 
-    2. (Let set be $unions_set<typeId>((B'')*{B'' <- B''*})) [FAIL]
+    2. (Let set be $unions_set<typeId>((B')*{B' <- B'*})) [FAIL]
 
-    3. (Let B' be $free_typeIR(typeIR_field))*{typeIR_field <- typeIR_field*, B' -> B'*} [FAIL]
+    3. (Let B be $free_typeIR(typeIR_field))*{typeIR_field <- typeIR_field*, B -> B*} [FAIL]
 
-    4. (Let set' be $unions_set<typeId>((B')*{B' <- B'*})) [FAIL]
+    4. (Let set' be $unions_set<typeId>((B)*{B <- B*})) [FAIL]
 
     5. Return $union_set<typeId>(set, set') [FAIL]
 
   10. Case (% has type headerTypeIR, let (HEADER _typeId `< (typeArgumentIR)*{typeArgumentIR <- typeArgumentIR*} `> `{ ((_annotationList typeIR_field _nameIR ';'))*{_annotationList <- _annotationList*, _nameIR <- _nameIR*, typeIR_field <- typeIR_field*} `}) = %)
 
-    1. (Let B'''' be $free_typeIR(typeArgumentIR))*{typeArgumentIR <- typeArgumentIR*, B'''' -> B''''*} [FAIL]
+    1. (Let B' be $free_typeIR(typeArgumentIR))*{typeArgumentIR <- typeArgumentIR*, B' -> B'*} [FAIL]
 
-    2. (Let set'' be $unions_set<typeId>((B'''')*{B'''' <- B''''*})) [FAIL]
+    2. (Let set be $unions_set<typeId>((B')*{B' <- B'*})) [FAIL]
 
-    3. (Let B''' be $free_typeIR(typeIR_field))*{typeIR_field <- typeIR_field*, B''' -> B'''*} [FAIL]
+    3. (Let B be $free_typeIR(typeIR_field))*{typeIR_field <- typeIR_field*, B -> B*} [FAIL]
 
-    4. (Let set''' be $unions_set<typeId>((B''')*{B''' <- B'''*})) [FAIL]
+    4. (Let set' be $unions_set<typeId>((B)*{B <- B*})) [FAIL]
 
-    5. Return $union_set<typeId>(set'', set''') [FAIL]
+    5. Return $union_set<typeId>(set, set') [FAIL]
 
   11. Case (% has type headerUnionTypeIR, let (HEADER_UNION _typeId `< (typeArgumentIR)*{typeArgumentIR <- typeArgumentIR*} `> `{ ((_annotationList typeIR_field _nameIR ';'))*{_annotationList <- _annotationList*, _nameIR <- _nameIR*, typeIR_field <- typeIR_field*} `}) = %)
 
-    1. (Let B'''''' be $free_typeIR(typeArgumentIR))*{typeArgumentIR <- typeArgumentIR*, B'''''' -> B''''''*} [FAIL]
+    1. (Let B' be $free_typeIR(typeArgumentIR))*{typeArgumentIR <- typeArgumentIR*, B' -> B'*} [FAIL]
 
-    2. (Let set'''' be $unions_set<typeId>((B'''''')*{B'''''' <- B''''''*})) [FAIL]
+    2. (Let set be $unions_set<typeId>((B')*{B' <- B'*})) [FAIL]
 
-    3. (Let B''''' be $free_typeIR(typeIR_field))*{typeIR_field <- typeIR_field*, B''''' -> B'''''*} [FAIL]
+    3. (Let B be $free_typeIR(typeIR_field))*{typeIR_field <- typeIR_field*, B -> B*} [FAIL]
 
-    4. (Let set''''' be $unions_set<typeId>((B''''')*{B''''' <- B'''''*})) [FAIL]
+    4. (Let set' be $unions_set<typeId>((B)*{B <- B*})) [FAIL]
 
-    5. Return $union_set<typeId>(set'''', set''''') [FAIL]
+    5. Return $union_set<typeId>(set, set') [FAIL]
 
   12. Case (% has type simpleEnumTypeIR)
 
@@ -5107,51 +5107,51 @@ def $free_typeIR(typeIR')
 
   14. Case (% has type externObjectTypeIR, let (EXTERN _typeId `< (typeArgumentIR)*{typeArgumentIR <- typeArgumentIR*} `> (`{ ((_callableId ':' externMethodTypeDefIR))*{_callableId <- _callableId*, externMethodTypeDefIR <- externMethodTypeDefIR*} `})) = %)
 
-    1. (Let B'''''''' be $free_typeIR(typeArgumentIR))*{typeArgumentIR <- typeArgumentIR*, B'''''''' -> B''''''''*} [FAIL]
+    1. (Let B' be $free_typeIR(typeArgumentIR))*{typeArgumentIR <- typeArgumentIR*, B' -> B'*} [FAIL]
 
-    2. (Let set'''''' be $unions_set<typeId>((B'''''''')*{B'''''''' <- B''''''''*})) [FAIL]
+    2. (Let set be $unions_set<typeId>((B')*{B' <- B'*})) [FAIL]
 
-    3. (Let B''''''' be $free_callableTypeDefIR((externMethodTypeDefIR as callableTypeDefIR)))*{externMethodTypeDefIR <- externMethodTypeDefIR*, B''''''' -> B'''''''*} [FAIL]
+    3. (Let B be $free_callableTypeDefIR((externMethodTypeDefIR as callableTypeDefIR)))*{externMethodTypeDefIR <- externMethodTypeDefIR*, B -> B*} [FAIL]
 
-    4. (Let set''''''' be $unions_set<typeId>((B''''''')*{B''''''' <- B'''''''*})) [FAIL]
+    4. (Let set' be $unions_set<typeId>((B)*{B <- B*})) [FAIL]
 
-    5. Return $union_set<typeId>(set'''''', set''''''') [FAIL]
+    5. Return $union_set<typeId>(set, set') [FAIL]
 
   15. Case (% has type parserObjectTypeIR, let (PARSER _typeId `< (typeArgumentIR)*{typeArgumentIR <- typeArgumentIR*} `> `( (parameterIR)*{parameterIR <- parameterIR*} `)) = %)
 
-    1. (Let B'''''''''' be $free_typeIR(typeArgumentIR))*{typeArgumentIR <- typeArgumentIR*, B'''''''''' -> B''''''''''*} [FAIL]
+    1. (Let B' be $free_typeIR(typeArgumentIR))*{typeArgumentIR <- typeArgumentIR*, B' -> B'*} [FAIL]
 
-    2. (Let set'''''''' be $unions_set<typeId>((B'''''''''')*{B'''''''''' <- B''''''''''*})) [FAIL]
+    2. (Let set be $unions_set<typeId>((B')*{B' <- B'*})) [FAIL]
 
-    3. (Let B''''''''' be $free_parameterIR(parameterIR))*{parameterIR <- parameterIR*, B''''''''' -> B'''''''''*} [FAIL]
+    3. (Let B be $free_parameterIR(parameterIR))*{parameterIR <- parameterIR*, B -> B*} [FAIL]
 
-    4. (Let set''''''''' be $unions_set<typeId>((B''''''''')*{B''''''''' <- B'''''''''*})) [FAIL]
+    4. (Let set' be $unions_set<typeId>((B)*{B <- B*})) [FAIL]
 
-    5. Return $union_set<typeId>(set'''''''', set''''''''') [FAIL]
+    5. Return $union_set<typeId>(set, set') [FAIL]
 
   16. Case (% has type controlObjectTypeIR, let (CONTROL _typeId `< (typeArgumentIR)*{typeArgumentIR <- typeArgumentIR*} `> `( (parameterIR)*{parameterIR <- parameterIR*} `)) = %)
 
-    1. (Let B'''''''''''' be $free_typeIR(typeArgumentIR))*{typeArgumentIR <- typeArgumentIR*, B'''''''''''' -> B''''''''''''*} [FAIL]
+    1. (Let B' be $free_typeIR(typeArgumentIR))*{typeArgumentIR <- typeArgumentIR*, B' -> B'*} [FAIL]
 
-    2. (Let set'''''''''' be $unions_set<typeId>((B'''''''''''')*{B'''''''''''' <- B''''''''''''*})) [FAIL]
+    2. (Let set be $unions_set<typeId>((B')*{B' <- B'*})) [FAIL]
 
-    3. (Let B''''''''''' be $free_parameterIR(parameterIR))*{parameterIR <- parameterIR*, B''''''''''' -> B'''''''''''*} [FAIL]
+    3. (Let B be $free_parameterIR(parameterIR))*{parameterIR <- parameterIR*, B -> B*} [FAIL]
 
-    4. (Let set''''''''''' be $unions_set<typeId>((B''''''''''')*{B''''''''''' <- B'''''''''''*})) [FAIL]
+    4. (Let set' be $unions_set<typeId>((B)*{B <- B*})) [FAIL]
 
-    5. Return $union_set<typeId>(set'''''''''', set''''''''''') [FAIL]
+    5. Return $union_set<typeId>(set, set') [FAIL]
 
   17. Case (% has type packageObjectTypeIR, let (PACKAGE _typeId `< (typeArgumentIR)*{typeArgumentIR <- typeArgumentIR*} `> `{ (typeIR)*{typeIR <- typeIR*} `}) = %)
 
-    1. (Let B'''''''''''''' be $free_typeIR(typeArgumentIR))*{typeArgumentIR <- typeArgumentIR*, B'''''''''''''' -> B''''''''''''''*} [FAIL]
+    1. (Let B' be $free_typeIR(typeArgumentIR))*{typeArgumentIR <- typeArgumentIR*, B' -> B'*} [FAIL]
 
-    2. (Let set'''''''''''' be $unions_set<typeId>((B'''''''''''''')*{B'''''''''''''' <- B''''''''''''''*})) [FAIL]
+    2. (Let set be $unions_set<typeId>((B')*{B' <- B'*})) [FAIL]
 
-    3. (Let B''''''''''''' be $free_typeIR(typeIR))*{typeIR <- typeIR*, B''''''''''''' -> B'''''''''''''*} [FAIL]
+    3. (Let B be $free_typeIR(typeIR))*{typeIR <- typeIR*, B -> B*} [FAIL]
 
-    4. (Let set''''''''''''' be $unions_set<typeId>((B''''''''''''')*{B''''''''''''' <- B'''''''''''''*})) [FAIL]
+    4. (Let set' be $unions_set<typeId>((B)*{B <- B*})) [FAIL]
 
-    5. Return $union_set<typeId>(set'''''''''''', set''''''''''''') [FAIL]
+    5. Return $union_set<typeId>(set, set') [FAIL]
 
   18. Case (% has type tableObjectTypeIR)
 
@@ -5171,15 +5171,15 @@ def $free_typeIR(typeIR')
 
       1. Case (% matches pattern SEQ `< % `>, let (SEQ `< (typeIR)*{typeIR <- typeIR*} `>) = %)
 
-        1. (Let B''''''''''''''' be $free_typeIR(typeIR))*{typeIR <- typeIR*, B''''''''''''''' -> B'''''''''''''''*} [FAIL]
+        1. (Let B be $free_typeIR(typeIR))*{typeIR <- typeIR*, B -> B*} [FAIL]
 
-        2. Return $unions_set<typeId>((B''''''''''''''')*{B''''''''''''''' <- B'''''''''''''''*}) [FAIL]
+        2. Return $unions_set<typeId>((B)*{B <- B*}) [FAIL]
 
       2. Case (% matches pattern SEQ `< % ',' '...' `>, let (SEQ `< (typeIR)*{typeIR <- typeIR*} ',' '...' `>) = %)
 
-        1. (Let B'''''''''''''''' be $free_typeIR(typeIR))*{typeIR <- typeIR*, B'''''''''''''''' -> B''''''''''''''''*} [FAIL]
+        1. (Let B be $free_typeIR(typeIR))*{typeIR <- typeIR*, B -> B*} [FAIL]
 
-        2. Return $unions_set<typeId>((B'''''''''''''''')*{B'''''''''''''''' <- B''''''''''''''''*}) [FAIL]
+        2. Return $unions_set<typeId>((B)*{B <- B*}) [FAIL]
 
   22. Case (% has type recordTypeIR, let recordTypeIR = %)
 
@@ -5187,15 +5187,15 @@ def $free_typeIR(typeIR')
 
       1. Case (% matches pattern RECORD `{ % `}, let (RECORD `{ ((_annotationList typeIR _nameIR ';'))*{_annotationList <- _annotationList*, _nameIR <- _nameIR*, typeIR <- typeIR*} `}) = %)
 
-        1. (Let B''''''''''''''''' be $free_typeIR(typeIR))*{typeIR <- typeIR*, B''''''''''''''''' -> B'''''''''''''''''*} [FAIL]
+        1. (Let B be $free_typeIR(typeIR))*{typeIR <- typeIR*, B -> B*} [FAIL]
 
-        2. Return $unions_set<typeId>((B''''''''''''''''')*{B''''''''''''''''' <- B'''''''''''''''''*}) [FAIL]
+        2. Return $unions_set<typeId>((B)*{B <- B*}) [FAIL]
 
       2. Case (% matches pattern RECORD `{ % ',' '...' `}, let (RECORD `{ ((_annotationList typeIR _nameIR ';'))*{_annotationList <- _annotationList*, _nameIR <- _nameIR*, typeIR <- typeIR*} ',' '...' `}) = %)
 
-        1. (Let B'''''''''''''''''' be $free_typeIR(typeIR))*{typeIR <- typeIR*, B'''''''''''''''''' -> B''''''''''''''''''*} [FAIL]
+        1. (Let B be $free_typeIR(typeIR))*{typeIR <- typeIR*, B -> B*} [FAIL]
 
-        2. Return $unions_set<typeId>((B'''''''''''''''''')*{B'''''''''''''''''' <- B''''''''''''''''''*}) [FAIL]
+        2. Return $unions_set<typeId>((B)*{B <- B*}) [FAIL]
 
   23. Case (% has type setTypeIR, let (SET `< typeIR `>) = %)
 
@@ -5241,9 +5241,9 @@ def $free_callableTypeIR(callableTypeIR)
 
   2. Case (% has type definedFunctionTypeIR, let (FUNCTION _nameIR `( (parameterIR)*{parameterIR <- parameterIR*} `) ':' typeIR) = %)
 
-    1. (Let B' be $free_parameterIR(parameterIR))*{parameterIR <- parameterIR*, B' -> B'*} [FAIL]
+    1. (Let B be $free_parameterIR(parameterIR))*{parameterIR <- parameterIR*, B -> B*} [FAIL]
 
-    2. (Let B_params be $unions_set<typeId>((B')*{B' <- B'*})) [FAIL]
+    2. (Let B_params be $unions_set<typeId>((B)*{B <- B*})) [FAIL]
 
     3. (Let B_ret be $free_typeIR(typeIR)) [FAIL]
 
@@ -5251,9 +5251,9 @@ def $free_callableTypeIR(callableTypeIR)
 
   3. Case (% has type externFunctionTypeIR, let (EXTERN_FUNCTION _nameIR `( (parameterIR)*{parameterIR <- parameterIR*} `) ':' typeIR) = %)
 
-    1. (Let B'' be $free_parameterIR(parameterIR))*{parameterIR <- parameterIR*, B'' -> B''*} [FAIL]
+    1. (Let B be $free_parameterIR(parameterIR))*{parameterIR <- parameterIR*, B -> B*} [FAIL]
 
-    2. (Let B_params be $unions_set<typeId>((B'')*{B'' <- B''*})) [FAIL]
+    2. (Let B_params be $unions_set<typeId>((B)*{B <- B*})) [FAIL]
 
     3. (Let B_ret be $free_typeIR(typeIR)) [FAIL]
 
@@ -5269,9 +5269,9 @@ def $free_callableTypeIR(callableTypeIR)
 
       1. Case (% matches pattern EXTERN_METHOD % `( % `) ':' %, let (EXTERN_METHOD _nameIR `( (parameterIR)*{parameterIR <- parameterIR*} `) ':' typeIR) = %)
 
-        1. (Let B''' be $free_parameterIR(parameterIR))*{parameterIR <- parameterIR*, B''' -> B'''*} [FAIL]
+        1. (Let B be $free_parameterIR(parameterIR))*{parameterIR <- parameterIR*, B -> B*} [FAIL]
 
-        2. (Let B_params be $unions_set<typeId>((B''')*{B''' <- B'''*})) [FAIL]
+        2. (Let B_params be $unions_set<typeId>((B)*{B <- B*})) [FAIL]
 
         3. (Let B_ret be $free_typeIR(typeIR)) [FAIL]
 
@@ -5279,9 +5279,9 @@ def $free_callableTypeIR(callableTypeIR)
 
       2. Case (% matches pattern EXTERN_METHOD ABSTRACT % `( % `) ':' %, let (EXTERN_METHOD ABSTRACT _nameIR `( (parameterIR)*{parameterIR <- parameterIR*} `) ':' typeIR) = %)
 
-        1. (Let B'''' be $free_parameterIR(parameterIR))*{parameterIR <- parameterIR*, B'''' -> B''''*} [FAIL]
+        1. (Let B be $free_parameterIR(parameterIR))*{parameterIR <- parameterIR*, B -> B*} [FAIL]
 
-        2. (Let B_params be $unions_set<typeId>((B'''')*{B'''' <- B''''*})) [FAIL]
+        2. (Let B_params be $unions_set<typeId>((B)*{B <- B*})) [FAIL]
 
         3. (Let B_ret be $free_typeIR(typeIR)) [FAIL]
 
@@ -5289,17 +5289,17 @@ def $free_callableTypeIR(callableTypeIR)
 
   6. Case (% has type parserApplyMethodTypeIR, let (PARSER_APPLY `( (parameterIR)*{parameterIR <- parameterIR*} `)) = %)
 
-    1. (Let B''''' be $free_parameterIR(parameterIR))*{parameterIR <- parameterIR*, B''''' -> B'''''*} [FAIL]
+    1. (Let B be $free_parameterIR(parameterIR))*{parameterIR <- parameterIR*, B -> B*} [FAIL]
 
-    2. (Let B_params be $unions_set<typeId>((B''''')*{B''''' <- B'''''*})) [FAIL]
+    2. (Let B_params be $unions_set<typeId>((B)*{B <- B*})) [FAIL]
 
     3. Return B_params
 
   7. Case (% has type controlApplyMethodTypeIR, let (CONTROL_APPLY `( (parameterIR)*{parameterIR <- parameterIR*} `)) = %)
 
-    1. (Let B'''''' be $free_parameterIR(parameterIR))*{parameterIR <- parameterIR*, B'''''' -> B''''''*} [FAIL]
+    1. (Let B be $free_parameterIR(parameterIR))*{parameterIR <- parameterIR*, B -> B*} [FAIL]
 
-    2. (Let B_params be $unions_set<typeId>((B'''''')*{B'''''' <- B''''''*})) [FAIL]
+    2. (Let B_params be $unions_set<typeId>((B)*{B <- B*})) [FAIL]
 
     3. Return B_params
 
@@ -6672,9 +6672,9 @@ def $un_bnot(value)
 
       1. (Let i' be $bneg(i)) [FAIL]
 
-      2. (Let i'''' be $pow2(w)) [FAIL]
+      2. (Let i''' be $pow2(w)) [FAIL]
 
-      3. (Let i'' be $ite<int>((i' >= (0 as int)), i', (i'''' + i'))) [FAIL]
+      3. (Let i'' be $ite<int>((i' >= (0 as int)), i', (i''' + i'))) [FAIL]
 
       4. Return ((w S i'') as value)
 
@@ -6730,9 +6730,9 @@ def $un_minus(value)
 
     3. Case (% matches pattern % S %, let (w S i) = %)
 
-      1. (Let i''' be $bitstr_to_int((w as int), -i)) [FAIL]
+      1. (Let i'' be $bitstr_to_int((w as int), -i)) [FAIL]
 
-      2. (Let i' be $int_to_bitstr((w as int), i''')) [FAIL]
+      2. (Let i' be $int_to_bitstr((w as int), i'')) [FAIL]
 
       3. Return ((w S i') as value)
 
@@ -6784,33 +6784,33 @@ def $bin_op(binop, value_l, value_r)
 
   11. Case (% matches pattern '>=')
 
-    1. (Let b' be $bin_ge(value_l, value_r)) [FAIL]
+    1. (Let b be $bin_ge(value_l, value_r)) [FAIL]
 
-    2. Return ((_B b') as value)
+    2. Return ((_B b) as value)
 
   12. Case (% matches pattern '<')
 
-    1. (Let b'' be $bin_lt(value_l, value_r)) [FAIL]
+    1. (Let b be $bin_lt(value_l, value_r)) [FAIL]
 
-    2. Return ((_B b'') as value)
+    2. Return ((_B b) as value)
 
   13. Case (% matches pattern '>')
 
-    1. (Let b''' be $bin_gt(value_l, value_r)) [FAIL]
+    1. (Let b be $bin_gt(value_l, value_r)) [FAIL]
 
-    2. Return ((_B b''') as value)
+    2. Return ((_B b) as value)
 
   14. Case (% matches pattern '==')
 
-    1. (Let b'''' be $bin_eq(value_l, value_r)) [FAIL]
+    1. (Let b be $bin_eq(value_l, value_r)) [FAIL]
 
-    2. Return ((_B b'''') as value)
+    2. Return ((_B b) as value)
 
   15. Case (% matches pattern '!=')
 
-    1. (Let b''''' be $bin_ne(value_l, value_r)) [FAIL]
+    1. (Let b be $bin_ne(value_l, value_r)) [FAIL]
 
-    2. Return ((_B b''''') as value)
+    2. Return ((_B b) as value)
 
   16. Case (% matches pattern '&')
 
@@ -7304,17 +7304,17 @@ def $bin_shl(value, value')
 
           2. Case (% matches pattern % W %, let (w_r W i_r) = %)
 
-            1. (Let i'' be $shl(i_l, i_r)) [FAIL]
+            1. (Let i' be $shl(i_l, i_r)) [FAIL]
 
-            2. Return ((D i'') as value)
+            2. Return ((D i') as value)
 
           3. Case (% matches pattern % S %, let (w_r S i_r) = %)
 
             1. (Let i_r' be $bitstr_to_int((w_r as int), i_r)) [FAIL]
 
-            2. (Let i''' be $shl(i_l, i_r')) [FAIL]
+            2. (Let i' be $shl(i_l, i_r')) [FAIL]
 
-            3. Return ((D i''') as value)
+            3. Return ((D i') as value)
 
     2. Case (% matches pattern % W %, let (w_l W i_l) = %)
 
@@ -7326,15 +7326,15 @@ def $bin_shl(value, value')
 
           1. Case (% matches pattern D %, let (D i_r) = %)
 
-            1. (Let i'''' be $bitstr_to_int((w_l as int), i_r)) [FAIL]
+            1. (Let i' be $bitstr_to_int((w_l as int), i_r)) [FAIL]
 
-            2. Return $bin_shl(((w_l W i_l) as value), ((w_l W i'''') as value)) [FAIL]
+            2. Return $bin_shl(((w_l W i_l) as value), ((w_l W i') as value)) [FAIL]
 
           2. Case (% matches pattern % W %, let (w_r W i_r) = %)
 
-            1. (Let i''''' be $shl(i_l, i_r)) [FAIL]
+            1. (Let i' be $shl(i_l, i_r)) [FAIL]
 
-            2. (Let i be $int_to_bitstr((w_l as int), i''''')) [FAIL]
+            2. (Let i be $int_to_bitstr((w_l as int), i')) [FAIL]
 
             3. Return ((w_l W i) as value)
 
@@ -7342,9 +7342,9 @@ def $bin_shl(value, value')
 
             1. (Let i_r' be $bitstr_to_int((w_r as int), i_r)) [FAIL]
 
-            2. (Let i'''''' be $shl(i_l, i_r')) [FAIL]
+            2. (Let i' be $shl(i_l, i_r')) [FAIL]
 
-            3. (Let i be $int_to_bitstr((w_l as int), i'''''')) [FAIL]
+            3. (Let i be $int_to_bitstr((w_l as int), i')) [FAIL]
 
             4. Return ((w_l W i) as value)
 
@@ -7358,17 +7358,17 @@ def $bin_shl(value, value')
 
           1. Case (% matches pattern D %, let (D i_r) = %)
 
-            1. (Let i''''''' be $bitstr_to_int((w_l as int), i_r)) [FAIL]
+            1. (Let i' be $bitstr_to_int((w_l as int), i_r)) [FAIL]
 
-            2. Return $bin_shl(((w_l S i_l) as value), ((w_l S i''''''') as value)) [FAIL]
+            2. Return $bin_shl(((w_l S i_l) as value), ((w_l S i') as value)) [FAIL]
 
           2. Case (% matches pattern % W %, let (w_r W i_r) = %)
 
             1. (Let i_l' be $bitstr_to_int((w_l as int), i_l)) [FAIL]
 
-            2. (Let i'''''''' be $shl(i_l', i_r)) [FAIL]
+            2. (Let i' be $shl(i_l', i_r)) [FAIL]
 
-            3. (Let i be $int_to_bitstr((w_l as int), i'''''''')) [FAIL]
+            3. (Let i be $int_to_bitstr((w_l as int), i')) [FAIL]
 
             4. Return ((w_l S i) as value)
 
@@ -7378,9 +7378,9 @@ def $bin_shl(value, value')
 
             2. (Let i_r' be $bitstr_to_int((w_r as int), i_r)) [FAIL]
 
-            3. (Let i''''''''' be $shl(i_l', i_r')) [FAIL]
+            3. (Let i' be $shl(i_l', i_r')) [FAIL]
 
-            4. (Let i be $int_to_bitstr((w_l as int), i''''''''')) [FAIL]
+            4. (Let i be $int_to_bitstr((w_l as int), i')) [FAIL]
 
             5. Return ((w_l S i) as value)
 
@@ -7408,17 +7408,17 @@ def $bin_shr(value, value')
 
           2. Case (% matches pattern % W %, let (w_r W i_r) = %)
 
-            1. (Let i'''' be $shr(i_l, i_r)) [FAIL]
+            1. (Let i''' be $shr(i_l, i_r)) [FAIL]
 
-            2. Return ((D i'''') as value)
+            2. Return ((D i''') as value)
 
           3. Case (% matches pattern % S %, let (w_r S i_r) = %)
 
             1. (Let i_r' be $bitstr_to_int((w_r as int), i_r)) [FAIL]
 
-            2. (Let i''''' be $shr(i_l, i_r')) [FAIL]
+            2. (Let i''' be $shr(i_l, i_r')) [FAIL]
 
-            3. Return ((D i''''') as value)
+            3. Return ((D i''') as value)
 
     2. Case (% matches pattern % W %, let (w_l W i_l) = %)
 
@@ -7430,15 +7430,15 @@ def $bin_shr(value, value')
 
           1. Case (% matches pattern D %, let (D i_r) = %)
 
-            1. (Let i'''''' be $bitstr_to_int((w_l as int), i_r)) [FAIL]
+            1. (Let i''' be $bitstr_to_int((w_l as int), i_r)) [FAIL]
 
-            2. Return $bin_shr(((w_l W i_l) as value), ((w_l W i'''''') as value)) [FAIL]
+            2. Return $bin_shr(((w_l W i_l) as value), ((w_l W i''') as value)) [FAIL]
 
           2. Case (% matches pattern % W %, let (w_r W i_r) = %)
 
-            1. (Let i''''''' be $shr(i_l, i_r)) [FAIL]
+            1. (Let i''' be $shr(i_l, i_r)) [FAIL]
 
-            2. (Let i be $int_to_bitstr((w_l as int), i''''''')) [FAIL]
+            2. (Let i be $int_to_bitstr((w_l as int), i''')) [FAIL]
 
             3. Return ((w_l W i) as value)
 
@@ -7446,9 +7446,9 @@ def $bin_shr(value, value')
 
             1. (Let i_r' be $bitstr_to_int((w_r as int), i_r)) [FAIL]
 
-            2. (Let i'''''''' be $shr(i_l, i_r')) [FAIL]
+            2. (Let i''' be $shr(i_l, i_r')) [FAIL]
 
-            3. (Let i be $int_to_bitstr((w_l as int), i'''''''')) [FAIL]
+            3. (Let i be $int_to_bitstr((w_l as int), i''')) [FAIL]
 
             4. Return ((w_l W i) as value)
 
@@ -7474,9 +7474,9 @@ def $bin_shr(value, value')
 
                 2. If let w_l' of type nat be i, then
 
-                  1. (Let i''''''''' be $pow2(w_l')) [→ next]
+                  1. (Let i''' be $pow2(w_l')) [→ next]
 
-                  2. (Let i' be $shr_arith(i_l, i_r, i''''''''')) [→ next]
+                  2. (Let i' be $shr_arith(i_l, i_r, i''')) [→ next]
 
                   3. (Let i'' be $int_to_bitstr((w_l as int), i')) [→ next]
 
@@ -7510,9 +7510,9 @@ def $bin_shr(value, value')
 
                 2. If let w_l' of type nat be i, then
 
-                  1. (Let i'''''''''' be $pow2(w_l')) [→ next]
+                  1. (Let i''' be $pow2(w_l')) [→ next]
 
-                  2. (Let i' be $shr_arith(i_l, i_r, i'''''''''')) [→ next]
+                  2. (Let i' be $shr_arith(i_l, i_r, i''')) [→ next]
 
                   3. (Let i'' be $int_to_bitstr((w_l as int), i')) [→ next]
 
@@ -7548,9 +7548,9 @@ def $bin_shr(value, value')
 
                 2. If let w_l' of type nat be i, then
 
-                  1. (Let i''''''''''' be $pow2(w_l')) [→ next]
+                  1. (Let i''' be $pow2(w_l')) [→ next]
 
-                  2. (Let i' be $shr_arith(i_l, i_r, i''''''''''')) [→ next]
+                  2. (Let i' be $shr_arith(i_l, i_r, i''')) [→ next]
 
                   3. (Let i'' be $int_to_bitstr((w_l as int), i')) [→ next]
 
@@ -7890,11 +7890,11 @@ Arm 1:
 
         1. If ((|(value_a)*{value_a <- value_a*}| = |(value_b)*{value_b <- value_b*}|)), then
 
-          1. (Let b'' be $bin_eq(value_a, value_b))*{value_a <- value_a*, value_b <- value_b*, b'' -> b''*} [→ next]
+          1. (Let b' be $bin_eq(value_a, value_b))*{value_a <- value_a*, value_b <- value_b*, b' -> b'*} [→ next]
 
-          2. (Let b' be $forall_((b'')*{b'' <- b''*})) [→ next]
+          2. (Let b be $forall_((b')*{b' <- b'*})) [→ next]
 
-          3. Return ((|(value_a)*{value_a <- value_a*}| = |(value_b)*{value_b <- value_b*}|) /\ b')
+          3. Return ((|(value_a)*{value_a <- value_a*}| = |(value_b)*{value_b <- value_b*}|) /\ b)
 
         1. Else Dangling
 
@@ -7922,9 +7922,9 @@ Arm 1:
 
               1. If ((|(value_a)*{value_a <- value_a*}| = |(value_b)*{value_b <- value_b*}|)), then
 
-                1. (Let b''' be $bin_eq(value_a, value_b))*{value_a <- value_a*, value_b <- value_b*, b''' -> b'''*} [→ next]
+                1. (Let b be $bin_eq(value_a, value_b))*{value_a <- value_a*, value_b <- value_b*, b -> b*} [→ next]
 
-                2. Return $forall_((b''')*{b''' <- b'''*}) [→ next]
+                2. Return $forall_((b)*{b <- b*}) [→ next]
 
               1. Else Dangling
 
@@ -7952,9 +7952,9 @@ Arm 1:
 
           1. If ((|(value_a)*{value_a <- value_a*}| = |(value_b)*{value_b <- value_b*}|)), then
 
-            1. (Let b'''' be $bin_eq(value_a, value_b))*{value_a <- value_a*, value_b <- value_b*, b'''' -> b''''*} [→ next]
+            1. (Let b be $bin_eq(value_a, value_b))*{value_a <- value_a*, value_b <- value_b*, b -> b*} [→ next]
 
-            2. Return $forall_((b'''')*{b'''' <- b''''*}) [→ next]
+            2. Return $forall_((b)*{b <- b*}) [→ next]
 
           1. Else Dangling
 
@@ -7978,9 +7978,9 @@ Arm 1:
 
           1. If ((|(value_a)*{value_a <- value_a*}| = |(value_b)*{value_b <- value_b*}|)), then
 
-            1. (Let b''''' be $bin_eq(value_a, value_b))*{value_a <- value_a*, value_b <- value_b*, b''''' -> b'''''*} [→ next]
+            1. (Let b be $bin_eq(value_a, value_b))*{value_a <- value_a*, value_b <- value_b*, b -> b*} [→ next]
 
-            2. Return $forall_((b''''')*{b''''' <- b'''''*}) [→ next]
+            2. Return $forall_((b)*{b <- b*}) [→ next]
 
           1. Else Dangling
 
@@ -7996,13 +7996,13 @@ Arm 1:
 
         3. If ((|(value_field_a)*{value_field_a <- value_field_a*}| = |(value_field_b)*{value_field_b <- value_field_b*}|)), then
 
-          1. (Let b'''''''' be $bin_eq(value_field_a, value_field_b))*{value_field_a <- value_field_a*, value_field_b <- value_field_b*, b'''''''' -> b''''''''*} [→ next]
+          1. (Let b'' be $bin_eq(value_field_a, value_field_b))*{value_field_a <- value_field_a*, value_field_b <- value_field_b*, b'' -> b''*} [→ next]
 
-          2. (Let b'''''' be $forall_((b'''''''')*{b'''''''' <- b''''''''*})) [→ next]
+          2. (Let b be $forall_((b'')*{b'' <- b''*})) [→ next]
 
-          3. (Let b''''''' be $forall_(((nameIR_field_a = nameIR_field_b))*{nameIR_field_a <- nameIR_field_a*, nameIR_field_b <- nameIR_field_b*})) [→ next]
+          3. (Let b' be $forall_(((nameIR_field_a = nameIR_field_b))*{nameIR_field_a <- nameIR_field_a*, nameIR_field_b <- nameIR_field_b*})) [→ next]
 
-          4. Return ((((typeId_a = typeId_b) /\ (|(fieldValue_a)*{fieldValue_a <- fieldValue_a*}| = |(fieldValue_b)*{fieldValue_b <- fieldValue_b*}|)) /\ b'''''') /\ b''''''')
+          4. Return ((((typeId_a = typeId_b) /\ (|(fieldValue_a)*{fieldValue_a <- fieldValue_a*}| = |(fieldValue_b)*{fieldValue_b <- fieldValue_b*}|)) /\ b) /\ b')
 
         3. Else Dangling
 
@@ -8018,13 +8018,13 @@ Arm 1:
 
         3. If ((|(value_field_a)*{value_field_a <- value_field_a*}| = |(value_field_b)*{value_field_b <- value_field_b*}|)), then
 
-          1. (Let b''''''''''' be $bin_eq(value_field_a, value_field_b))*{value_field_a <- value_field_a*, value_field_b <- value_field_b*, b''''''''''' -> b'''''''''''*} [→ next]
+          1. (Let b'' be $bin_eq(value_field_a, value_field_b))*{value_field_a <- value_field_a*, value_field_b <- value_field_b*, b'' -> b''*} [→ next]
 
-          2. (Let b''''''''' be $forall_((b''''''''''')*{b''''''''''' <- b'''''''''''*})) [→ next]
+          2. (Let b be $forall_((b'')*{b'' <- b''*})) [→ next]
 
-          3. (Let b'''''''''' be $forall_(((nameIR_field_a = nameIR_field_b))*{nameIR_field_a <- nameIR_field_a*, nameIR_field_b <- nameIR_field_b*})) [→ next]
+          3. (Let b' be $forall_(((nameIR_field_a = nameIR_field_b))*{nameIR_field_a <- nameIR_field_a*, nameIR_field_b <- nameIR_field_b*})) [→ next]
 
-          4. Return ((((typeId_a = typeId_b) /\ (|(fieldValue_a)*{fieldValue_a <- fieldValue_a*}| = |(fieldValue_b)*{fieldValue_b <- fieldValue_b*}|)) /\ b''''''''') /\ b'''''''''')
+          4. Return ((((typeId_a = typeId_b) /\ (|(fieldValue_a)*{fieldValue_a <- fieldValue_a*}| = |(fieldValue_b)*{fieldValue_b <- fieldValue_b*}|)) /\ b) /\ b')
 
         3. Else Dangling
 
@@ -8040,13 +8040,13 @@ Arm 1:
 
         3. If ((|(value_field_a)*{value_field_a <- value_field_a*}| = |(value_field_b)*{value_field_b <- value_field_b*}|)), then
 
-          1. (Let b'''''''''''''' be $bin_eq(value_field_a, value_field_b))*{value_field_a <- value_field_a*, value_field_b <- value_field_b*, b'''''''''''''' -> b''''''''''''''*} [→ next]
+          1. (Let b'' be $bin_eq(value_field_a, value_field_b))*{value_field_a <- value_field_a*, value_field_b <- value_field_b*, b'' -> b''*} [→ next]
 
-          2. (Let b'''''''''''' be $forall_((b'''''''''''''')*{b'''''''''''''' <- b''''''''''''''*})) [→ next]
+          2. (Let b be $forall_((b'')*{b'' <- b''*})) [→ next]
 
-          3. (Let b''''''''''''' be $forall_(((nameIR_field_a = nameIR_field_b))*{nameIR_field_a <- nameIR_field_a*, nameIR_field_b <- nameIR_field_b*})) [→ next]
+          3. (Let b' be $forall_(((nameIR_field_a = nameIR_field_b))*{nameIR_field_a <- nameIR_field_a*, nameIR_field_b <- nameIR_field_b*})) [→ next]
 
-          4. Return ((((typeId_a = typeId_b) /\ (|(fieldValue_a)*{fieldValue_a <- fieldValue_a*}| = |(fieldValue_b)*{fieldValue_b <- fieldValue_b*}|)) /\ b'''''''''''') /\ b''''''''''''')
+          4. Return ((((typeId_a = typeId_b) /\ (|(fieldValue_a)*{fieldValue_a <- fieldValue_a*}| = |(fieldValue_b)*{fieldValue_b <- fieldValue_b*}|)) /\ b) /\ b')
 
         3. Else Dangling
 
@@ -8074,9 +8074,9 @@ Arm 1:
 
             1. If let (typeId_b '.' _nameIR' '.' value_field_b) be enumValue' matching pattern % '.' % '.' %, then
 
-              1. (Let b''''''''''''''' be $bin_eq(value_field_a, value_field_b)) [→ next]
+              1. (Let b be $bin_eq(value_field_a, value_field_b)) [→ next]
 
-              2. Return ((typeId_a = typeId_b) /\ b''''''''''''''')
+              2. Return ((typeId_a = typeId_b) /\ b)
 
             1. Else Dangling
 
@@ -8160,9 +8160,9 @@ def $bin_band(value, value')
 
             2. (Let i_r' be $bitstr_to_int((w as int), i_r)) [FAIL]
 
-            3. (Let i'' be $band(i_l', i_r')) [FAIL]
+            3. (Let i' be $band(i_l', i_r')) [FAIL]
 
-            4. (Let i be $int_to_bitstr((w as int), i'')) [FAIL]
+            4. (Let i be $int_to_bitstr((w as int), i')) [FAIL]
 
             5. Return ((w S i) as value)
 
@@ -8210,9 +8210,9 @@ def $bin_bxor(value, value')
 
             2. (Let i_r' be $bitstr_to_int((w as int), i_r)) [FAIL]
 
-            3. (Let i'' be $bxor(i_l', i_r')) [FAIL]
+            3. (Let i' be $bxor(i_l', i_r')) [FAIL]
 
-            4. (Let i be $int_to_bitstr((w as int), i'')) [FAIL]
+            4. (Let i be $int_to_bitstr((w as int), i')) [FAIL]
 
             5. Return ((w S i) as value)
 
@@ -8260,9 +8260,9 @@ def $bin_bor(value, value')
 
             2. (Let i_r' be $bitstr_to_int((w as int), i_r)) [FAIL]
 
-            3. (Let i'' be $bor(i_l', i_r')) [FAIL]
+            3. (Let i' be $bor(i_l', i_r')) [FAIL]
 
-            4. (Let i be $int_to_bitstr((w as int), i'')) [FAIL]
+            4. (Let i be $int_to_bitstr((w as int), i')) [FAIL]
 
             5. Return ((w S i) as value)
 
@@ -8524,37 +8524,37 @@ def $default(typeIR')
 
   11. Case (% has type arrayTypeIR, let (ARRAY typeIR `[ n_s `]) = %)
 
-    1. (Let value'' be $default(typeIR)) [FAIL]
+    1. (Let value' be $default(typeIR)) [FAIL]
 
-    2. (Let (value)*{value <- value*} be $repeat_<value>(value'', n_s)) [FAIL]
+    2. (Let (value)*{value <- value*} be $repeat_<value>(value', n_s)) [FAIL]
 
     3. Return ((ARRAY `[ (value)*{value <- value*} `]) as value)
 
   12. Case (% has type headerStackTypeIR, let (HEADER_STACK typeIR `[ n_s `]) = %)
 
-    1. (Let value''' be $default(typeIR)) [FAIL]
+    1. (Let value' be $default(typeIR)) [FAIL]
 
-    2. (Let (value)*{value <- value*} be $repeat_<value>(value''', n_s)) [FAIL]
+    2. (Let (value)*{value <- value*} be $repeat_<value>(value', n_s)) [FAIL]
 
     3. Return ((HEADER_STACK `[ (value)*{value <- value*} `( 0 `) `]) as value)
 
   13. Case (% has type structTypeIR, let (STRUCT typeId `< (_typeArgumentIR)*{_typeArgumentIR <- _typeArgumentIR*} `> `{ ((_annotationList typeIR_f id_f ';'))*{_annotationList <- _annotationList*, id_f <- id_f*, typeIR_f <- typeIR_f*} `}) = %)
 
-    1. (Let value'''' be $default(typeIR_f))*{typeIR_f <- typeIR_f*, value'''' -> value''''*} [FAIL]
+    1. (Let value' be $default(typeIR_f))*{typeIR_f <- typeIR_f*, value' -> value'*} [FAIL]
 
-    2. Return ((STRUCT typeId `{ ((value'''' id_f ';'))*{value'''' <- value''''*, id_f <- id_f*} `}) as value)
+    2. Return ((STRUCT typeId `{ ((value' id_f ';'))*{value' <- value'*, id_f <- id_f*} `}) as value)
 
   14. Case (% has type headerTypeIR, let (HEADER typeId `< (_typeArgumentIR)*{_typeArgumentIR <- _typeArgumentIR*} `> `{ ((_annotationList typeIR_f id_f ';'))*{_annotationList <- _annotationList*, id_f <- id_f*, typeIR_f <- typeIR_f*} `}) = %)
 
-    1. (Let value''''' be $default(typeIR_f))*{typeIR_f <- typeIR_f*, value''''' -> value'''''*} [FAIL]
+    1. (Let value' be $default(typeIR_f))*{typeIR_f <- typeIR_f*, value' -> value'*} [FAIL]
 
-    2. Return ((HEADER typeId `{ false ';' ((value''''' id_f ';'))*{value''''' <- value'''''*, id_f <- id_f*} `}) as value)
+    2. Return ((HEADER typeId `{ false ';' ((value' id_f ';'))*{value' <- value'*, id_f <- id_f*} `}) as value)
 
   15. Case (% has type headerUnionTypeIR, let (HEADER_UNION typeId `< (_typeArgumentIR)*{_typeArgumentIR <- _typeArgumentIR*} `> `{ ((_annotationList typeIR_f id_f ';'))*{_annotationList <- _annotationList*, id_f <- id_f*, typeIR_f <- typeIR_f*} `}) = %)
 
-    1. (Let value'''''' be $default(typeIR_f))*{typeIR_f <- typeIR_f*, value'''''' -> value''''''*} [FAIL]
+    1. (Let value' be $default(typeIR_f))*{typeIR_f <- typeIR_f*, value' -> value'*} [FAIL]
 
-    2. Return ((HEADER_UNION typeId `{ ((value'''''' id_f ';'))*{value'''''' <- value''''''*, id_f <- id_f*} `}) as value)
+    2. Return ((HEADER_UNION typeId `{ ((value' id_f ';'))*{value' <- value'*, id_f <- id_f*} `}) as value)
 
   16. Case (% has type simpleEnumTypeIR, let (ENUM typeId `{ (id)*{id <- id*} `}) = %)
 
@@ -8836,15 +8836,15 @@ def $cast_int(typeIR', integerValue)
 
         2. Case (% matches pattern % W %, let (w W i) = %)
 
-          1. (Let value' be $cast_op(typeIR, ((w W i) as value))) [FAIL]
+          1. (Let value be $cast_op(typeIR, ((w W i) as value))) [FAIL]
 
-          2. Return ((SET `{ value' `}) as value)
+          2. Return ((SET `{ value `}) as value)
 
         3. Case (% matches pattern % S %, let (w S i) = %)
 
-          1. (Let value'' be $cast_op(typeIR, ((w S i) as value))) [FAIL]
+          1. (Let value be $cast_op(typeIR, ((w S i) as value))) [FAIL]
 
-          2. Return ((SET `{ value'' `}) as value)
+          2. Return ((SET `{ value `}) as value)
 
 1. Else Dangling
 
@@ -8916,9 +8916,9 @@ Arm 2:
 
     1. (Let (SET `< typeIR `>) be (typeIR' as setTypeIR))
 
-    2. (Let value'' be $cast_op(typeIR, (tupleValue as value))) [FAIL]
+    2. (Let value' be $cast_op(typeIR, (tupleValue as value))) [FAIL]
 
-    3. Return ((SET `{ value'' `}) as value)
+    3. Return ((SET `{ value' `}) as value)
 
 def $cast_array(typeIR, (ARRAY `[ (value)*{value <- value*} `]))
 
@@ -9028,9 +9028,9 @@ def $cast_sequence(typeIR', sequenceValue)
 
       1. (Let (SEQ `( (value)*{value <- value*} `)) be sequenceValue)
 
-      2. (Let value'' be $cast_op(typeIR, value))*{value <- value*, value'' -> value''*} [FAIL]
+      2. (Let value' be $cast_op(typeIR, value))*{value <- value*, value' -> value'*} [FAIL]
 
-      3. Return ((LIST `[ (value'')*{value'' <- value''*} `]) as value)
+      3. Return ((LIST `[ (value')*{value' <- value'*} `]) as value)
 
   3. Case (% has type tupleTypeIR, let (TUPLE `< (typeIR)*{typeIR <- typeIR*} `>) = %)
 
@@ -9040,9 +9040,9 @@ def $cast_sequence(typeIR', sequenceValue)
 
         1. Check ((|(typeIR)*{typeIR <- typeIR*}| = |(value)*{value <- value*}|))
 
-          1. (Let value''' be $cast_op(typeIR, value))*{typeIR <- typeIR*, value <- value*, value''' -> value'''*} [FAIL]
+          1. (Let value' be $cast_op(typeIR, value))*{typeIR <- typeIR*, value <- value*, value' -> value'*} [FAIL]
 
-          2. Return ((TUPLE `( (value''')*{value''' <- value'''*} `)) as value)
+          2. Return ((TUPLE `( (value')*{value' <- value'*} `)) as value)
 
       2. Case (% matches pattern SEQ `( % ',' '...' `), let (SEQ `( (value)*{value <- value*} ',' '...' `)) = %)
 
@@ -9070,9 +9070,9 @@ def $cast_sequence(typeIR', sequenceValue)
 
           2. Check ((|(typeIR)*{typeIR <- typeIR*}| = |(value)*{value <- value*}|))
 
-            1. (Let value'''' be $cast_op(typeIR, value))*{typeIR <- typeIR*, value <- value*, value'''' -> value''''*} [FAIL]
+            1. (Let value' be $cast_op(typeIR, value))*{typeIR <- typeIR*, value <- value*, value' -> value'*} [FAIL]
 
-            2. Return ((SEQ `( (value'''')*{value'''' <- value''''*} `)) as value)
+            2. Return ((SEQ `( (value')*{value' <- value'*} `)) as value)
 
       2. Case (% matches pattern SEQ `< % ',' '...' `>, let (SEQ `< (typeIR)*{typeIR <- typeIR*} ',' '...' `>) = %)
 
@@ -9106,9 +9106,9 @@ def $cast_sequence(typeIR', sequenceValue)
 
           1. (Let n_rest be (i as nat))
 
-          2. (Let value''''' be $default(typeIR)) [FAIL]
+          2. (Let value' be $default(typeIR)) [FAIL]
 
-          3. (Let (value_rest)*{value_rest <- value_rest*} be $repeat_<value>(value''''', n_rest)) [FAIL]
+          3. (Let (value_rest)*{value_rest <- value_rest*} be $repeat_<value>(value', n_rest)) [FAIL]
 
           4. (Let (value_cast)*{value_cast <- value_cast*} be (value_given)*{value_given <- value_given*} ++ (value_rest)*{value_rest <- value_rest*})
 
@@ -9136,9 +9136,9 @@ def $cast_sequence(typeIR', sequenceValue)
 
           1. (Let n_rest be (i as nat))
 
-          2. (Let value'''''' be $default(typeIR)) [FAIL]
+          2. (Let value' be $default(typeIR)) [FAIL]
 
-          3. (Let (value_rest)*{value_rest <- value_rest*} be $repeat_<value>(value'''''', n_rest)) [FAIL]
+          3. (Let (value_rest)*{value_rest <- value_rest*} be $repeat_<value>(value', n_rest)) [FAIL]
 
           4. (Let (value_cast)*{value_cast <- value_cast*} be (value_given)*{value_given <- value_given*} ++ (value_rest)*{value_rest <- value_rest*})
 
@@ -9642,27 +9642,27 @@ def $sizeof_minSizeInBits'(typeIR')
 
   9. Case (% has type arrayTypeIR, let (ARRAY typeIR `[ n_size `]) = %)
 
-    1. (Let nat' be $sizeof_minSizeInBits'(typeIR)) [FAIL]
+    1. (Let nat be $sizeof_minSizeInBits'(typeIR)) [FAIL]
 
-    2. Return (nat' * n_size)
+    2. Return (nat * n_size)
 
   10. Case (% has type headerStackTypeIR, let (HEADER_STACK typeIR `[ n_size `]) = %)
 
-    1. (Let nat'' be $sizeof_minSizeInBits'(typeIR)) [FAIL]
+    1. (Let nat be $sizeof_minSizeInBits'(typeIR)) [FAIL]
 
-    2. Return (nat'' * n_size)
+    2. Return (nat * n_size)
 
   11. Case (% has type structTypeIR, let (STRUCT _typeId `< (_typeArgumentIR)*{_typeArgumentIR <- _typeArgumentIR*} `> `{ ((_annotationList typeIR _nameIR ';'))*{_annotationList <- _annotationList*, _nameIR <- _nameIR*, typeIR <- typeIR*} `}) = %)
 
-    1. (Let nat''' be $sizeof_minSizeInBits'(typeIR))*{typeIR <- typeIR*, nat''' -> nat'''*} [FAIL]
+    1. (Let nat be $sizeof_minSizeInBits'(typeIR))*{typeIR <- typeIR*, nat -> nat*} [FAIL]
 
-    2. Return $sum_nat((nat''')*{nat''' <- nat'''*}) [FAIL]
+    2. Return $sum_nat((nat)*{nat <- nat*}) [FAIL]
 
   12. Case (% has type headerTypeIR, let (HEADER _typeId `< (_typeArgumentIR)*{_typeArgumentIR <- _typeArgumentIR*} `> `{ ((_annotationList typeIR _nameIR ';'))*{_annotationList <- _annotationList*, _nameIR <- _nameIR*, typeIR <- typeIR*} `}) = %)
 
-    1. (Let nat'''' be $sizeof_minSizeInBits'(typeIR))*{typeIR <- typeIR*, nat'''' -> nat''''*} [FAIL]
+    1. (Let nat be $sizeof_minSizeInBits'(typeIR))*{typeIR <- typeIR*, nat -> nat*} [FAIL]
 
-    2. Return $sum_nat((nat'''')*{nat'''' <- nat''''*}) [FAIL]
+    2. Return $sum_nat((nat)*{nat <- nat*}) [FAIL]
 
   13. Case (% has type headerUnionTypeIR)
 
@@ -9684,9 +9684,9 @@ def $sizeof_minSizeInBits'(typeIR')
 
       2. Check (((typeIR)*{typeIR <- typeIR*} matches pattern _ :: _))
 
-        1. (Let nat''''' be $sizeof_minSizeInBits'(typeIR))*{typeIR <- typeIR*, nat''''' -> nat'''''*} [FAIL]
+        1. (Let nat be $sizeof_minSizeInBits'(typeIR))*{typeIR <- typeIR*, nat -> nat*} [FAIL]
 
-        2. Return $max_nat((nat''''')*{nat''''' <- nat'''''*}) [FAIL]
+        2. Return $max_nat((nat)*{nat <- nat*}) [FAIL]
 
 1. Else Dangling
 
@@ -9744,27 +9744,27 @@ def $sizeof_maxSizeInBits'(typeIR')
 
   9. Case (% has type arrayTypeIR, let (ARRAY typeIR `[ n_size `]) = %)
 
-    1. (Let nat' be $sizeof_maxSizeInBits'(typeIR)) [FAIL]
+    1. (Let nat be $sizeof_maxSizeInBits'(typeIR)) [FAIL]
 
-    2. Return (nat' * n_size)
+    2. Return (nat * n_size)
 
   10. Case (% has type headerStackTypeIR, let (HEADER_STACK typeIR `[ n_size `]) = %)
 
-    1. (Let nat'' be $sizeof_maxSizeInBits'(typeIR)) [FAIL]
+    1. (Let nat be $sizeof_maxSizeInBits'(typeIR)) [FAIL]
 
-    2. Return (nat'' * n_size)
+    2. Return (nat * n_size)
 
   11. Case (% has type structTypeIR, let (STRUCT _typeId `< (_typeArgumentIR)*{_typeArgumentIR <- _typeArgumentIR*} `> `{ ((_annotationList typeIR _nameIR ';'))*{_annotationList <- _annotationList*, _nameIR <- _nameIR*, typeIR <- typeIR*} `}) = %)
 
-    1. (Let nat''' be $sizeof_maxSizeInBits'(typeIR))*{typeIR <- typeIR*, nat''' -> nat'''*} [FAIL]
+    1. (Let nat be $sizeof_maxSizeInBits'(typeIR))*{typeIR <- typeIR*, nat -> nat*} [FAIL]
 
-    2. Return $sum_nat((nat''')*{nat''' <- nat'''*}) [FAIL]
+    2. Return $sum_nat((nat)*{nat <- nat*}) [FAIL]
 
   12. Case (% has type headerTypeIR, let (HEADER _typeId `< (_typeArgumentIR)*{_typeArgumentIR <- _typeArgumentIR*} `> `{ ((_annotationList typeIR _nameIR ';'))*{_annotationList <- _annotationList*, _nameIR <- _nameIR*, typeIR <- typeIR*} `}) = %)
 
-    1. (Let nat'''' be $sizeof_maxSizeInBits'(typeIR))*{typeIR <- typeIR*, nat'''' -> nat''''*} [FAIL]
+    1. (Let nat be $sizeof_maxSizeInBits'(typeIR))*{typeIR <- typeIR*, nat -> nat*} [FAIL]
 
-    2. Return $sum_nat((nat'''')*{nat'''' <- nat''''*}) [FAIL]
+    2. Return $sum_nat((nat)*{nat <- nat*}) [FAIL]
 
   13. Case (% has type headerUnionTypeIR)
 
@@ -9786,9 +9786,9 @@ def $sizeof_maxSizeInBits'(typeIR')
 
       2. Check (((typeIR)*{typeIR <- typeIR*} matches pattern _ :: _))
 
-        1. (Let nat''''' be $sizeof_maxSizeInBits'(typeIR))*{typeIR <- typeIR*, nat''''' -> nat'''''*} [FAIL]
+        1. (Let nat be $sizeof_maxSizeInBits'(typeIR))*{typeIR <- typeIR*, nat -> nat*} [FAIL]
 
-        2. Return $max_nat((nat''''')*{nat''''' <- nat'''''*}) [FAIL]
+        2. Return $max_nat((nat)*{nat <- nat*}) [FAIL]
 
 1. Else Dangling
 
@@ -9816,9 +9816,9 @@ def $prefixedNonTypeName(prefixedNonTypeName)
 
   2. Case (% matches pattern _ID '.' %, let (_ID '.' nonTypeName) = %)
 
-    1. (Let nameIR' be $name((nonTypeName as name))) [FAIL]
+    1. (Let nameIR be $name((nonTypeName as name))) [FAIL]
 
-    2. Return ('.' nameIR')
+    2. Return ('.' nameIR)
 
 def $prefixedTypeName(prefixedTypeName)
 
@@ -9832,9 +9832,9 @@ def $prefixedTypeName(prefixedTypeName)
 
   2. Case (% matches pattern _TID '.' %, let (_TID '.' typeName) = %)
 
-    1. (Let nameIR' be $name((typeName as name))) [FAIL]
+    1. (Let nameIR be $name((typeName as name))) [FAIL]
 
-    2. Return ('.' nameIR')
+    2. Return ('.' nameIR)
 
 def $flatten_prefixedNameIR(prefixedNameIR)
 
@@ -10806,15 +10806,15 @@ def $match_overloaded_named<V>((callTargetId ':' V), (nameIR_f `( (id_arg)*{id_a
 
           1. (Let (`{ (id_param_omitted)*{id_param_omitted <- id_param_omitted*} `}) be $diff_set<id>((`{ (id_param)*{id_param <- id_param*} `}), (`{ (id_arg)*{id_arg <- id_arg*} `}))) [→ otherwise]
 
-          2. (Let b'' be $is_default_parameterIR(parameterIR))*{parameterIR <- parameterIR*, b'' -> b''*} [→ otherwise]
+          2. (Let b' be $is_default_parameterIR(parameterIR))*{parameterIR <- parameterIR*, b' -> b'*} [→ otherwise]
 
-          3. (Let (id_default_param)*{id_default_param <- id_default_param*} be $filter_<id>((id_param)*{id_param <- id_param*}, (b'')*{b'' <- b''*})) [→ otherwise]
+          3. (Let (id_default_param)*{id_default_param <- id_default_param*} be $filter_<id>((id_param)*{id_param <- id_param*}, (b')*{b' <- b'*})) [→ otherwise]
 
           4. (Let (id_default)*{id_default <- id_default*} be $filter_<id>((id_param_omitted)*{id_param_omitted <- id_param_omitted*}, (id_param_omitted is in (id_default_param)*{id_default_param <- id_default_param*})*{id_param_omitted <- id_param_omitted*})) [→ otherwise]
 
-          5. (Let b' be $is_optional_parameterIR(parameterIR))*{parameterIR <- parameterIR*, b' -> b'*} [→ otherwise]
+          5. (Let b be $is_optional_parameterIR(parameterIR))*{parameterIR <- parameterIR*, b -> b*} [→ otherwise]
 
-          6. (Let (id_optional_param)*{id_optional_param <- id_optional_param*} be $filter_<id>((id_param)*{id_param <- id_param*}, (b')*{b' <- b'*})) [→ otherwise]
+          6. (Let (id_optional_param)*{id_optional_param <- id_optional_param*} be $filter_<id>((id_param)*{id_param <- id_param*}, (b)*{b <- b*})) [→ otherwise]
 
           7. (Let (id_optional)*{id_optional <- id_optional*} be $filter_<id>((id_param_omitted)*{id_param_omitted <- id_param_omitted*}, (id_param_omitted is in (id_optional_param)*{id_optional_param <- id_optional_param*})*{id_param_omitted <- id_param_omitted*})) [→ otherwise]
 
@@ -11266,13 +11266,13 @@ def $subexpressions_of_expressionIR(expressionIR)
 
   3. Case (% has type ternaryExpressionIR, let (typedExpressionIR_cond '?' typedExpressionIR_then ':' typedExpressionIR_else) = %)
 
-    1. (Let typedExpressionListIR''' be $subexpressions_of_typedExpressionIR(typedExpressionIR_cond)) [→ otherwise]
+    1. (Let typedExpressionListIR' be $subexpressions_of_typedExpressionIR(typedExpressionIR_cond)) [→ otherwise]
 
-    2. (Let typedExpressionListIR'''' be $subexpressions_of_typedExpressionIR(typedExpressionIR_then)) [→ otherwise]
+    2. (Let typedExpressionListIR'' be $subexpressions_of_typedExpressionIR(typedExpressionIR_then)) [→ otherwise]
 
-    3. (Let typedExpressionListIR''''' be $subexpressions_of_typedExpressionIR(typedExpressionIR_else)) [→ otherwise]
+    3. (Let typedExpressionListIR''' be $subexpressions_of_typedExpressionIR(typedExpressionIR_else)) [→ otherwise]
 
-    4. Return typedExpressionListIR''' ++ typedExpressionListIR'''' ++ typedExpressionListIR'''''
+    4. Return typedExpressionListIR' ++ typedExpressionListIR'' ++ typedExpressionListIR'''
 
   4. Case (% has type castExpressionIR, let (`( typeIR `) typedExpressionIR) = %)
 
@@ -11310,23 +11310,23 @@ def $subexpressions_of_expressionIR(expressionIR)
 
   8. Case (% has type indexAccessExpressionIR, let (typedExpressionIR_base `[ typedExpressionIR_index `]) = %)
 
-    1. (Let typedExpressionListIR'''''' be $subexpressions_of_typedExpressionIR(typedExpressionIR_base)) [→ otherwise]
+    1. (Let typedExpressionListIR' be $subexpressions_of_typedExpressionIR(typedExpressionIR_base)) [→ otherwise]
 
-    2. (Let typedExpressionListIR''''''' be $subexpressions_of_typedExpressionIR(typedExpressionIR_index)) [→ otherwise]
+    2. (Let typedExpressionListIR'' be $subexpressions_of_typedExpressionIR(typedExpressionIR_index)) [→ otherwise]
 
-    3. Return typedExpressionListIR'''''' ++ typedExpressionListIR'''''''
+    3. Return typedExpressionListIR' ++ typedExpressionListIR''
 
   9. Case (% has type sliceAccessExpressionIR, let (typedExpressionIR_base `[ typedExpressionIR_hi sliceop typedExpressionIR_lo `]) = %)
 
     1. If ((sliceop matches pattern ':')), then
 
-      1. (Let typedExpressionListIR'''''''' be $subexpressions_of_typedExpressionIR(typedExpressionIR_base)) [→ otherwise]
+      1. (Let typedExpressionListIR' be $subexpressions_of_typedExpressionIR(typedExpressionIR_base)) [→ otherwise]
 
-      2. (Let typedExpressionListIR''''''''' be $subexpressions_of_typedExpressionIR(typedExpressionIR_hi)) [→ otherwise]
+      2. (Let typedExpressionListIR'' be $subexpressions_of_typedExpressionIR(typedExpressionIR_hi)) [→ otherwise]
 
-      3. (Let typedExpressionListIR'''''''''' be $subexpressions_of_typedExpressionIR(typedExpressionIR_lo)) [→ otherwise]
+      3. (Let typedExpressionListIR''' be $subexpressions_of_typedExpressionIR(typedExpressionIR_lo)) [→ otherwise]
 
-      4. Return typedExpressionListIR'''''''' ++ typedExpressionListIR''''''''' ++ typedExpressionListIR''''''''''
+      4. Return typedExpressionListIR' ++ typedExpressionListIR'' ++ typedExpressionListIR'''
 
   10. Case (% has type callExpressionIR, let callExpressionIR = %)
 
@@ -23781,9 +23781,9 @@ relation Parameter_ok: p TC |- (annotationList direction type name initializerOp
 
       1. (Type_ok: p TC |- (type as typeOrVoid) : typeIR '#' (typeId_fresh)*{typeId_fresh <- typeId_fresh*}) [FAIL]
 
-      2. (Let B'' be $bound(p, TC)) [FAIL]
+      2. (Let B' be $bound(p, TC)) [FAIL]
 
-      3. (Let B be $union_set<typeId>(B'', (`{ (typeId_fresh)*{typeId_fresh <- typeId_fresh*} `}))) [FAIL]
+      3. (Let B be $union_set<typeId>(B', (`{ (typeId_fresh)*{typeId_fresh <- typeId_fresh*} `}))) [FAIL]
 
       4. If (Type_wf: B |- typeIR) holds, then
 
@@ -23943,9 +23943,9 @@ relation ExternMethod_ok: TC_0 typeId_extern |- externMethodPrototype : %
 
           3. (Let externMethodTypeDefIR be (EXTERN_METHOD ABSTRACT nameIR `< (typeId_expl)*{typeId_expl <- typeId_expl*} ',' (typeId_impl)*{typeId_impl <- typeId_impl*} `> `( (parameterIR)*{parameterIR <- parameterIR*} `) ':' typeIR_ret))
 
-          4. (Let B' be $bound((BLOCK), TC_0)) [FAIL]
+          4. (Let B be $bound((BLOCK), TC_0)) [FAIL]
 
-          5. If (CallableTypeDef_wf: B' |- (externMethodTypeDefIR as callableTypeDefIR)) holds, then
+          5. If (CallableTypeDef_wf: B |- (externMethodTypeDefIR as callableTypeDefIR)) holds, then
 
             1. (Let externMethodPrototypeIR be (annotationList ABSTRACT (typeIR_ret nameIR `< (typeId_expl)*{typeId_expl <- typeId_expl*} ',' (typeId_impl)*{typeId_impl <- typeId_impl*} `> `( (parameterIR)*{parameterIR <- parameterIR*} `)) ';'))
 
@@ -25283,9 +25283,9 @@ relation VarDecl_ok: p TC_0 |- (annotationList type name initializerOpt ';') : %
 
       2. Check (((typeId)*{typeId <- typeId*} matches pattern []))
 
-        1. (Let B' be $bound(p, TC_0)) [FAIL]
+        1. (Let B be $bound(p, TC_0)) [FAIL]
 
-        2. If (Type_wf: B' |- typeIR) holds, then
+        2. If (Type_wf: B |- typeIR) holds, then
 
           1. Check ($is_assignable_typeIR(typeIR)) [FAIL]
 
@@ -25627,9 +25627,9 @@ relation Decl_ok: TC_0 |- declaration : % %
 
             4. (Let callableTypeDefIR be ((PARSER_APPLY `( (parameterIR)*{parameterIR <- parameterIR*} `)) as callableTypeDefIR))
 
-            5. (Let B''' be $bound((BLOCK), TC_1)) [FAIL]
+            5. (Let B'' be $bound((BLOCK), TC_1)) [FAIL]
 
-            6. If (CallableTypeDef_wf: B''' |- callableTypeDefIR) holds, then
+            6. If (CallableTypeDef_wf: B'' |- callableTypeDefIR) holds, then
 
               1. (Let nameIR be $name(name)) [FAIL]
 
@@ -25641,9 +25641,9 @@ relation Decl_ok: TC_0 |- declaration : % %
 
               5. (Let constructorTypeDefIR be (CONSTRUCTOR `< [] ',' [] `> `( (constructorParameterIR)*{constructorParameterIR <- constructorParameterIR*} `) ':' typeIR_parser))
 
-              6. (Let B'' be $bound((GLOBAL), TC_0)) [FAIL]
+              6. (Let B' be $bound((GLOBAL), TC_0)) [FAIL]
 
-              7. If (ConstructorTypeDef_wf: B'' |- constructorTypeDefIR) holds, then
+              7. If (ConstructorTypeDef_wf: B' |- constructorTypeDefIR) holds, then
 
                 1. (Let TC_6 be $add_constructorDef_t(TC_0, constructorId, constructorTypeDefIR)) [FAIL]
 
@@ -25681,9 +25681,9 @@ relation Decl_ok: TC_0 |- declaration : % %
 
             5. (Let callableTypeDefIR be ((CONTROL_APPLY `( (parameterIR)*{parameterIR <- parameterIR*} `)) as callableTypeDefIR))
 
-            6. (Let B''''' be $bound((BLOCK), TC_1)) [FAIL]
+            6. (Let B'' be $bound((BLOCK), TC_1)) [FAIL]
 
-            7. If (CallableTypeDef_wf: B''''' |- callableTypeDefIR) holds, then
+            7. If (CallableTypeDef_wf: B'' |- callableTypeDefIR) holds, then
 
               1. (Let nameIR be $name(name)) [FAIL]
 
@@ -25695,9 +25695,9 @@ relation Decl_ok: TC_0 |- declaration : % %
 
               5. (Let constructorTypeDefIR be (CONSTRUCTOR `< [] ',' [] `> `( (constructorParameterIR)*{constructorParameterIR <- constructorParameterIR*} `) ':' typeIR_control))
 
-              6. (Let B'''' be $bound((GLOBAL), TC_0)) [FAIL]
+              6. (Let B' be $bound((GLOBAL), TC_0)) [FAIL]
 
-              7. If (ConstructorTypeDef_wf: B'''' |- constructorTypeDefIR) holds, then
+              7. If (ConstructorTypeDef_wf: B' |- constructorTypeDefIR) holds, then
 
                 1. (Let TC_7 be $add_constructorDef_t(TC_0, constructorId, constructorTypeDefIR)) [FAIL]
 
@@ -25725,9 +25725,9 @@ relation Decl_ok: TC_0 |- declaration : % %
 
           4. (Let enumTypeDefIR be ((ENUM nameIR `{ (nameIR_field)*{nameIR_field <- nameIR_field*} `}) as enumTypeIR))
 
-          5. (Let B'''''' be $bound((GLOBAL), TC_0)) [FAIL]
+          5. (Let B' be $bound((GLOBAL), TC_0)) [FAIL]
 
-          6. If (TypeDef_wf: B'''''' |- (enumTypeDefIR as typeDefIR)) holds, then
+          6. If (TypeDef_wf: B' |- (enumTypeDefIR as typeDefIR)) holds, then
 
             1. (Let TC_1 be $add_typeDef_t((GLOBAL), TC_0, nameIR, (enumTypeDefIR as typeDefIR))) [FAIL]
 
@@ -25801,9 +25801,9 @@ relation Decl_ok: TC_0 |- declaration : % %
 
         3. (Let structTypeDefIR be (STRUCT nameIR `< (typeId)*{typeId <- typeId*} `> `{ ((annotationList_field typeIR_field nameIR_field ';'))*{annotationList_field <- annotationList_field*, nameIR_field <- nameIR_field*, typeIR_field <- typeIR_field*} `}))
 
-        4. (Let B''''''' be $bound((GLOBAL), TC_0)) [FAIL]
+        4. (Let B' be $bound((GLOBAL), TC_0)) [FAIL]
 
-        5. If (TypeDef_wf: B''''''' |- (structTypeDefIR as typeDefIR)) holds, then
+        5. If (TypeDef_wf: B' |- (structTypeDefIR as typeDefIR)) holds, then
 
           1. (Let TC_2 be $add_typeDef_t((GLOBAL), TC_0, nameIR, (structTypeDefIR as typeDefIR))) [FAIL]
 
@@ -25831,9 +25831,9 @@ relation Decl_ok: TC_0 |- declaration : % %
 
         3. (Let headerTypeDefIR be (HEADER nameIR `< (typeId)*{typeId <- typeId*} `> `{ ((annotationList_f typeIR_f nameIR_f ';'))*{annotationList_f <- annotationList_f*, nameIR_f <- nameIR_f*, typeIR_f <- typeIR_f*} `}))
 
-        4. (Let B'''''''' be $bound((GLOBAL), TC_0)) [FAIL]
+        4. (Let B' be $bound((GLOBAL), TC_0)) [FAIL]
 
-        5. If (TypeDef_wf: B'''''''' |- (headerTypeDefIR as typeDefIR)) holds, then
+        5. If (TypeDef_wf: B' |- (headerTypeDefIR as typeDefIR)) holds, then
 
           1. (Let TC_2 be $add_typeDef_t((GLOBAL), TC_0, nameIR, (headerTypeDefIR as typeDefIR))) [FAIL]
 
@@ -25861,9 +25861,9 @@ relation Decl_ok: TC_0 |- declaration : % %
 
         3. (Let headerUnionTypeDefIR be (HEADER_UNION nameIR `< (typeId)*{typeId <- typeId*} `> `{ ((annotationList_f typeIR_f nameIR_f ';'))*{annotationList_f <- annotationList_f*, nameIR_f <- nameIR_f*, typeIR_f <- typeIR_f*} `}))
 
-        4. (Let B''''''''' be $bound((GLOBAL), TC_0)) [FAIL]
+        4. (Let B' be $bound((GLOBAL), TC_0)) [FAIL]
 
-        5. If (TypeDef_wf: B''''''''' |- (headerUnionTypeDefIR as typeDefIR)) holds, then
+        5. If (TypeDef_wf: B' |- (headerUnionTypeDefIR as typeDefIR)) holds, then
 
           1. (Let TC_2 be $add_typeDef_t((GLOBAL), TC_0, nameIR, (headerUnionTypeDefIR as typeDefIR))) [FAIL]
 
@@ -25943,9 +25943,9 @@ relation Decl_ok: TC_0 |- declaration : % %
 
                         3. (Let typedefTypeIR be (TYPEDEF nameIR typeIR))
 
-                        4. (Let B'''''''''' be $bound((GLOBAL), TC_0)) [FAIL]
+                        4. (Let B' be $bound((GLOBAL), TC_0)) [FAIL]
 
-                        5. If (TypeDef_wf: B'''''''''' |- (typedefTypeIR as typeDefIR)) holds, then
+                        5. If (TypeDef_wf: B' |- (typedefTypeIR as typeDefIR)) holds, then
 
                           1. (Let TC_2 be $add_typeDef_t((GLOBAL), TC_1, nameIR, (typedefTypeIR as typeDefIR))) [FAIL]
 
@@ -25965,9 +25965,9 @@ relation Decl_ok: TC_0 |- declaration : % %
 
                           3. (Let typedefTypeIR be (TYPEDEF nameIR typeIR))
 
-                          4. (Let B''''''''''' be $bound((GLOBAL), TC_0)) [FAIL]
+                          4. (Let B' be $bound((GLOBAL), TC_0)) [FAIL]
 
-                          5. If (TypeDef_wf: B''''''''''' |- (typedefTypeIR as typeDefIR)) holds, then
+                          5. If (TypeDef_wf: B' |- (typedefTypeIR as typeDefIR)) holds, then
 
                             1. (Let TC_2 be $add_typeDef_t((GLOBAL), TC_1, nameIR, (typedefTypeIR as typeDefIR))) [FAIL]
 
@@ -26019,9 +26019,9 @@ relation Decl_ok: TC_0 |- declaration : % %
 
       5. (Let parserObjectTypeDefIR be (PARSER nameIR `< (typeId_expl)*{typeId_expl <- typeId_expl*} ',' (typeId_impl)*{typeId_impl <- typeId_impl*} `> `( (parameterIR)*{parameterIR <- parameterIR*} `)))
 
-      6. (Let B'''''''''''' be $bound((GLOBAL), TC_0)) [FAIL]
+      6. (Let B' be $bound((GLOBAL), TC_0)) [FAIL]
 
-      7. If (TypeDef_wf: B'''''''''''' |- (parserObjectTypeDefIR as typeDefIR)) holds, then
+      7. If (TypeDef_wf: B' |- (parserObjectTypeDefIR as typeDefIR)) holds, then
 
         1. (Let TC_4 be $add_typeDef_t((GLOBAL), TC_0, nameIR, (parserObjectTypeDefIR as typeDefIR))) [FAIL]
 
@@ -26045,9 +26045,9 @@ relation Decl_ok: TC_0 |- declaration : % %
 
       5. (Let controlObjectTypeDefIR be (CONTROL nameIR `< (typeId_expl)*{typeId_expl <- typeId_expl*} ',' (typeId_impl)*{typeId_impl <- typeId_impl*} `> `( (parameterIR)*{parameterIR <- parameterIR*} `)))
 
-      6. (Let B''''''''''''' be $bound((GLOBAL), TC_0)) [FAIL]
+      6. (Let B' be $bound((GLOBAL), TC_0)) [FAIL]
 
-      7. If (TypeDef_wf: B''''''''''''' |- (controlObjectTypeDefIR as typeDefIR)) holds, then
+      7. If (TypeDef_wf: B' |- (controlObjectTypeDefIR as typeDefIR)) holds, then
 
         1. (Let TC_4 be $add_typeDef_t((GLOBAL), TC_0, nameIR, (controlObjectTypeDefIR as typeDefIR))) [FAIL]
 
@@ -28177,9 +28177,9 @@ relation ForInitStmt_ok: TC |- forInitStatement : % %
 
           2. Check (((typeId)*{typeId <- typeId*} matches pattern []))
 
-            1. (Let B' be $bound((LOCAL), TC)) [FAIL]
+            1. (Let B be $bound((LOCAL), TC)) [FAIL]
 
-            2. If (Type_wf: B' |- typeIR) holds, then
+            2. If (Type_wf: B |- typeIR) holds, then
 
               1. Check ($is_assignable_typeIR(typeIR)) [FAIL]
 
@@ -34568,9 +34568,9 @@ Arm 2:
 
                   1. (Let [value_l, value_r] be (value)*{value <- value*})
 
-                  2. (Let value'''' be $bin_op(binop, value_l, value_r)) [→ next]
+                  2. (Let value''' be $bin_op(binop, value_l, value_r)) [→ next]
 
-                  3. (Let expressionResult be ((_CONT value'''') as expressionResult))
+                  3. (Let expressionResult be ((_CONT value''') as expressionResult))
 
                   4. Result in: % % % |- % : EC_1 ARCH_1 expressionResult
 
@@ -35136,9 +35136,9 @@ Arm 2:
 
                   1. (Let [value_base, value_hi, value_lo] be (value)*{value <- value*})
 
-                  2. (Let value''''' be $bitacc_range_op(value_base, value_hi, value_lo)) [FAIL]
+                  2. (Let value''' be $bitacc_range_op(value_base, value_hi, value_lo)) [FAIL]
 
-                  3. (Let expressionResult be ((_CONT value''''') as expressionResult))
+                  3. (Let expressionResult be ((_CONT value''') as expressionResult))
 
                   4. Result in: % % % |- % : EC_1 ARCH_1 expressionResult
 
@@ -35154,9 +35154,9 @@ Arm 2:
 
                   1. (Let [value_base, value_l, value_w] be (value)*{value <- value*})
 
-                  2. (Let value'''''' be $bitacc_offset_op(value_base, value_l, value_w)) [FAIL]
+                  2. (Let value''' be $bitacc_offset_op(value_base, value_l, value_w)) [FAIL]
 
-                  3. (Let expressionResult be ((_CONT value'''''') as expressionResult))
+                  3. (Let expressionResult be ((_CONT value''') as expressionResult))
 
                   4. Result in: % % % |- % : EC_1 ARCH_1 expressionResult
 
@@ -38779,11 +38779,11 @@ def $match_keyset(setValue, value_key)
 
   5. Case (% matches pattern SET `{ % '..' % `}, let (SET `{ value_base '..' value_limit `}) = %)
 
-    1. (Let b' be $bin_le(value_base, value_key)) [FAIL]
+    1. (Let b be $bin_le(value_base, value_key)) [FAIL]
 
-    2. (Let b'' be $bin_le(value_key, value_limit)) [FAIL]
+    2. (Let b' be $bin_le(value_key, value_limit)) [FAIL]
 
-    3. Return (b' /\ b'')
+    3. Return (b /\ b')
 
 syntax simpleKeysetExpressionResult =
    | _CONT setValue (from continueResult<setValue>)
