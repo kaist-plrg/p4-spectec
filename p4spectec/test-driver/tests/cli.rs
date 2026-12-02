@@ -1,9 +1,9 @@
 //! Parsing and validation of the product's command line
 //!
-//! A `Fixtures` names a directory under `tests/p4spectec`
+//! A `Fixtures` names a directory under `p4spectec/tests`
 //! whose `.args` files hold one argument per line,
 //! each a command line the product must reject before running any command.
-//! Its test runs each in the test process from `tests/p4spectec`
+//! Its test runs each in the test process from `p4spectec/tests`
 //! and compares its stderr with the snapshot `<stem>.snap` beside the argument file.
 //! `INSTA_UPDATE=always` rewrites the snapshot instead.
 
@@ -18,12 +18,12 @@ use std::{
 
 // = Helpers
 
-/// Returns `tests/p4spectec`, the directory the product runs from.
+/// Returns `p4spectec/tests`, the directory the product runs from.
 fn root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/p4spectec")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests")
 }
 
-/// Returns the argument files of `dir`, relative to `tests/p4spectec`, sorted.
+/// Returns the argument files of `dir`, relative to `p4spectec/tests`, sorted.
 fn args_files(dir: &str) -> Vec<PathBuf> {
     let mut paths: Vec<PathBuf> = fs::read_dir(root().join(dir))
         .expect("command directory")
@@ -36,7 +36,7 @@ fn args_files(dir: &str) -> Vec<PathBuf> {
     paths
 }
 
-/// Runs the command line with the arguments of `path` from `tests/p4spectec`,
+/// Runs the command line with the arguments of `path` from `p4spectec/tests`,
 /// requires it to fail, and compares its stderr with the snapshot beside `path`.
 fn check(path: &Path) {
     let text = fs::read_to_string(root().join(path)).expect("argument file");
@@ -74,9 +74,9 @@ fn check(path: &Path) {
 
 // = Suites
 
-/// One directory of rejected command lines under `tests/p4spectec/`.
+/// One directory of rejected command lines under `p4spectec/tests/`.
 struct Fixtures {
-    /// Holds the `.args` files, relative to `tests/p4spectec`.
+    /// Holds the `.args` files, relative to `p4spectec/tests`.
     dir: &'static str,
 }
 

@@ -5,7 +5,7 @@
 //! Programs listed under the test's exclusion directories are skipped.
 //! Each corpus test prepares the unparser once, runs its corpus from the repository root,
 //! and checks that every program not excluded passes.
-//! Each fixture test instead parses each program under `tests/p4spectec/p4parse`, which must fail,
+//! Each fixture test instead parses each program under `p4spectec/tests/p4parse`, which must fail,
 //! and compares the error with the snapshot `<stem>.snap`.
 
 use std::path::{Path, PathBuf};
@@ -111,9 +111,9 @@ impl Suite {
     }
 }
 
-/// One directory of programs under `tests/p4spectec/`.
+/// One directory of programs under `p4spectec/tests/`.
 struct Fixtures {
-    /// Holds the programs, relative to `tests/p4spectec/`.
+    /// Holds the programs, relative to `p4spectec/tests/`.
     dir: &'static str,
 }
 

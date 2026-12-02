@@ -202,7 +202,7 @@ make test-elab                # one test file
 make test PROFILE=ci          # the tests CI runs
 ```
 
-- Each test file `<name>.rs` keeps its inputs and expected outputs under `tests/p4spectec/<name>/`.
+- Each test file `<name>.rs` keeps its inputs and expected outputs under `p4spectec/tests/<name>/`, except `speclang.rs`, which snapshots `spec/` under `tests/speclang/`.
 - P4 and STF corpora live under `tests/p4/`, with `tests/p4/excludes/` listing skipped cases and `tests/p4/patches/` replacing some.
 - A changed output fails its test and leaves `<name>.snap.new`; `INSTA_UPDATE=always make test` accepts every change.
 - Each corpus test writes one line per case to `logs/<test>.log`.

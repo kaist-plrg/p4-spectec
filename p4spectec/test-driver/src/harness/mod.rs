@@ -1,9 +1,9 @@
 //! Test infrastructure shared by every suite
 //!
-//! `root` and `collect` locate test inputs,
+//! `root` locates the specification and the P4 corpora, `collect` lists test inputs,
 //! and `Outcome` names what a case must reach.
 //! `corpus` runs corpora,
-//! `fixture` lists a fixture directory under `tests/p4spectec/` and checks its snapshots,
+//! `fixture` lists a fixture directory under `p4spectec/tests/` and checks its snapshots,
 //! and `output` silences interpreter stdout.
 //! Nothing here depends on a particular suite.
 

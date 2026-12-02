@@ -1,10 +1,11 @@
 # Testing
 
 All tests live in `p4spectec/test-driver/tests/*.rs` and run with [cargo-nextest](https://nexte.st).
-Their inputs live under `tests/`:
+Their inputs:
 
 ```
-tests/p4spectec/<name>/   small hand-written inputs of <name>.rs, each with a .snap beside it
+p4spectec/tests/<name>/   small hand-written inputs of <name>.rs, each with a .snap beside it
+tests/speclang/           the spec printed at each stage, checked by speclang.rs
 tests/p4/                 P4 and STF programs (p4c, regression, custom, p4testgen)
 tests/p4/excludes/        known failures, skipped by the P4 tests
 ```
@@ -81,22 +82,22 @@ Every test file already picks up every file in its directories, so a new input n
 
 | To check | Add | Run |
 |---|---|---|
-| a spec parse error | `tests/p4spectec/parse/neg/<name>.spectec` | `make test-parse` |
-| an elaboration error | `tests/p4spectec/elab/neg/<name>.spectec` | `make test-elab` |
-| an elaboration warning | `tests/p4spectec/elab/pos/<name>.spectec` | `make test-elab` |
-| an AL / SL / PL conversion error | `tests/p4spectec/{algo,structure,prose}/neg/<name>.spectec` | `make test-algo`, ... |
-| an AsciiDoc rendering warning | `tests/p4spectec/specdoc/neg/<name>.spectec` | `make test-specdoc` |
-| a splicing error or warning | `tests/p4spectec/splice/{neg,pos}/<name>.adoc` | `make test-splice` |
-| a runtime error | `tests/p4spectec/run/neg/<name>.spectec`, where `R` applied to `1` fails | `make test-run` |
-| a relation that must hold | `tests/p4spectec/run/pos/<name>.spectec` with a `Main` that holds | `make test-run` |
-| a simulation error | `tests/p4spectec/sim/neg/<name>.p4` (ebpf) and `<name>.stf` | `make test-sim` |
-| a P4 parse error | `tests/p4spectec/p4parse/neg/<name>.p4` | `make test-p4parse` |
-| a rejected command line | `tests/p4spectec/cli/command/<name>.args`, one argument per line | `make test-cli` |
+| a spec parse error | `p4spectec/tests/parse/neg/<name>.spectec` | `make test-parse` |
+| an elaboration error | `p4spectec/tests/elab/neg/<name>.spectec` | `make test-elab` |
+| an elaboration warning | `p4spectec/tests/elab/pos/<name>.spectec` | `make test-elab` |
+| an AL / SL / PL conversion error | `p4spectec/tests/{algo,structure,prose}/neg/<name>.spectec` | `make test-algo`, ... |
+| an AsciiDoc rendering warning | `p4spectec/tests/specdoc/neg/<name>.spectec` | `make test-specdoc` |
+| a splicing error or warning | `p4spectec/tests/splice/{neg,pos}/<name>.adoc` | `make test-splice` |
+| a runtime error | `p4spectec/tests/run/neg/<name>.spectec`, where `R` applied to `1` fails | `make test-run` |
+| a relation that must hold | `p4spectec/tests/run/pos/<name>.spectec` with a `Main` that holds | `make test-run` |
+| a simulation error | `p4spectec/tests/sim/neg/<name>.p4` (ebpf) and `<name>.stf` | `make test-sim` |
+| a P4 parse error | `p4spectec/tests/p4parse/neg/<name>.p4` | `make test-p4parse` |
+| a rejected command line | `p4spectec/tests/cli/command/<name>.args`, one argument per line | `make test-cli` |
 | a P4 program that must type-check | `tests/p4/regression/pos/<name>.p4` | `make test-run-regression-pos-sl` |
 | a P4 program that must be rejected | `tests/p4/regression/neg/<name>.p4` | `make test-run-regression-neg-sl` |
 | a packet test | `tests/p4/regression/sim/<name>.p4` and `<name>.stf` | `make test-sim-regression-v1model-sl` |
 
-For an input under `tests/p4spectec/`, run its test once with `INSTA_UPDATE=always` to create the `.snap`, check it, and commit both files.
+For an input under `p4spectec/tests/`, run its test once with `INSTA_UPDATE=always` to create the `.snap`, check it, and commit both files.
 A passing input (`pos`) gets a `.snap` only if it prints warnings.
 
 A P4 program under `tests/p4/` has no snapshot: it only has to pass (or fail, for `neg`).

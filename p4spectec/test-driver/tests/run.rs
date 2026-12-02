@@ -5,7 +5,7 @@
 //! Programs listed under the test's exclusion directories are skipped.
 //! Each corpus test prepares the specification once, runs its corpus from the repository root,
 //! and checks that every program not excluded reaches the suite's outcome.
-//! Each fixture test instead applies a relation of each specification under `tests/p4spectec/run`:
+//! Each fixture test instead applies a relation of each specification under `p4spectec/tests/run`:
 //! `R` to 1 must fail, with its error compared to the snapshot `<stem>.snap`
 //! (or `<stem>.<language>.snap`), and `Main` must hold.
 
@@ -121,9 +121,9 @@ impl Suite {
     }
 }
 
-/// One directory of specifications under `tests/p4spectec/`, each applying one relation.
+/// One directory of specifications under `p4spectec/tests/`, each applying one relation.
 struct Fixtures {
-    /// Holds the specifications, relative to `tests/p4spectec/`.
+    /// Holds the specifications, relative to `p4spectec/tests/`.
     dir: &'static str,
     /// Names the relation applied in each specification.
     relation: &'static str,

@@ -2,7 +2,7 @@
 //!
 //! A `Suite` names a snapshot and how to print or render the sources under `spec/`;
 //! its test converts them from the repository root
-//! and compares the text with `tests/p4spectec/speclang/<name>.snap`.
+//! and compares the text with `tests/speclang/<name>.snap`.
 //! `INSTA_UPDATE=always` rewrites the snapshot instead.
 
 use std::path::PathBuf;
@@ -36,7 +36,7 @@ fn check(name: &str, text: &str) {
         .collect::<Vec<_>>()
         .join("\n");
     insta::with_settings!({
-        snapshot_path => harness::root().join("tests/p4spectec/speclang"),
+        snapshot_path => harness::root().join("tests/speclang"),
         prepend_module_to_snapshot => false,
         omit_expression => true,
     }, {
@@ -139,7 +139,7 @@ impl Output {
 
 /// One printing or rendering of the specification.
 struct Suite {
-    /// Names the snapshot `tests/p4spectec/speclang/<name>.snap`.
+    /// Names the snapshot `tests/speclang/<name>.snap`.
     name: &'static str,
     /// Names how the specification is printed or rendered.
     output: Output,

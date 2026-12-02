@@ -1,8 +1,8 @@
 //! Elaboration errors and warnings of specification sources
 //!
-//! Each fixture under `tests/p4spectec/elab/neg` must parse and fail to elaborate;
+//! Each fixture under `p4spectec/tests/elab/neg` must parse and fail to elaborate;
 //! its warnings and error are compared with the snapshot `<stem>.snap` beside it.
-//! Each fixture under `tests/p4spectec/elab/pos` must elaborate;
+//! Each fixture under `p4spectec/tests/elab/pos` must elaborate;
 //! its warnings, if any, are compared with its snapshot.
 
 use p4spectec::{diagnostic::RenderConfig, frontend::parse::parse_files, pass};
@@ -14,9 +14,9 @@ use p4spectec_test::harness::{
 
 // = Suites
 
-/// One directory under `tests/p4spectec/`.
+/// One directory under `p4spectec/tests/`.
 struct Fixtures {
-    /// Holds the fixtures, relative to `tests/p4spectec/`.
+    /// Holds the fixtures, relative to `p4spectec/tests/`.
     dir: &'static str,
     /// Names whether elaboration must pass or fail.
     outcome: Outcome,

@@ -1,6 +1,6 @@
 //! SL conversion errors of specification sources
 //!
-//! Each fixture under `tests/p4spectec/structure/neg` must convert to AL and fail to structure,
+//! Each fixture under `p4spectec/tests/structure/neg` must convert to AL and fail to structure,
 //! with rule groups and without them alike;
 //! its error is compared with the snapshot `<stem>.snap` beside it.
 
@@ -17,9 +17,9 @@ enum RuleGroups {
     Without,
 }
 
-/// One directory under `tests/p4spectec/`.
+/// One directory under `p4spectec/tests/`.
 struct Fixtures {
-    /// Holds the fixtures, relative to `tests/p4spectec/`.
+    /// Holds the fixtures, relative to `p4spectec/tests/`.
     dir: &'static str,
     /// Names whether structuring keeps rule groups.
     rule_groups: RuleGroups,

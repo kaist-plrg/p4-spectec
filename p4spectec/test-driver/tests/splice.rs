@@ -1,8 +1,8 @@
 //! Splicing errors and warnings of AsciiDoc skeletons
 //!
-//! Each fixture under `tests/p4spectec/splice/neg` is a skeleton
-//! that must fail to splice against `tests/p4spectec/splice/minimal.spectec`;
-//! each under `tests/p4spectec/splice/pos` must splice.
+//! Each fixture under `p4spectec/tests/splice/neg` is a skeleton
+//! that must fail to splice against `p4spectec/tests/splice/minimal.spectec`;
+//! each under `p4spectec/tests/splice/pos` must splice.
 //! The warnings and any error are compared with the snapshot `<stem>.snap` beside the skeleton.
 
 use std::path::PathBuf;
@@ -16,11 +16,11 @@ use p4spectec_test::harness::{
 
 // = Suites
 
-/// One directory of skeletons under `tests/p4spectec/`.
+/// One directory of skeletons under `p4spectec/tests/`.
 struct Fixtures {
-    /// Holds the skeletons, relative to `tests/p4spectec/`.
+    /// Holds the skeletons, relative to `p4spectec/tests/`.
     dir: &'static str,
-    /// Names the specification the skeletons splice against, relative to `tests/p4spectec/`.
+    /// Names the specification the skeletons splice against, relative to `p4spectec/tests/`.
     spec: &'static str,
     /// Names whether splicing must pass or fail.
     outcome: Outcome,

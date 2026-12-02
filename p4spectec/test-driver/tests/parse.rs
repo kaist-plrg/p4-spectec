@@ -1,6 +1,6 @@
 //! Parse errors of specification sources
 //!
-//! Each fixture under `tests/p4spectec/parse/neg` is a `.spectec` source, or a `.mixop` notation type,
+//! Each fixture under `p4spectec/tests/parse/neg` is a `.spectec` source, or a `.mixop` notation type,
 //! that must fail to parse;
 //! its error is compared with the snapshot `<stem>.snap` beside it.
 
@@ -28,9 +28,9 @@ fn parse(path: &Path) -> Result<(), Box<Report>> {
 
 // = Suites
 
-/// One directory under `tests/p4spectec/`.
+/// One directory under `p4spectec/tests/`.
 struct Fixtures {
-    /// Holds the fixtures, relative to `tests/p4spectec/`.
+    /// Holds the fixtures, relative to `p4spectec/tests/`.
     dir: &'static str,
 }
 

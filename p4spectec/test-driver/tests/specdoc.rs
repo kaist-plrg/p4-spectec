@@ -1,6 +1,6 @@
 //! AsciiDoc rendering warnings of specification sources
 //!
-//! Each fixture under `tests/p4spectec/specdoc/neg` must convert to PL without warnings
+//! Each fixture under `p4spectec/tests/specdoc/neg` must convert to PL without warnings
 //! and warn when rendered as AsciiDoc;
 //! its warnings are compared with the snapshot `<stem>.snap` beside it.
 
@@ -10,9 +10,9 @@ use p4spectec_test::harness::fixture::{check, fixtures, must_pass};
 
 // = Suites
 
-/// One directory under `tests/p4spectec/`.
+/// One directory under `p4spectec/tests/`.
 struct Fixtures {
-    /// Holds the fixtures, relative to `tests/p4spectec/`.
+    /// Holds the fixtures, relative to `p4spectec/tests/`.
     dir: &'static str,
 }
 

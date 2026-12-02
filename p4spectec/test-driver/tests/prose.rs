@@ -1,6 +1,6 @@
 //! PL conversion errors of specification sources
 //!
-//! Each fixture under `tests/p4spectec/prose/neg` must structure and fail to convert to PL;
+//! Each fixture under `p4spectec/tests/prose/neg` must structure and fail to convert to PL;
 //! its error is compared with the snapshot `<stem>.snap` beside it.
 
 use p4spectec::{diagnostic::RenderConfig, pass};
@@ -9,9 +9,9 @@ use p4spectec_test::harness::fixture::{check, fixtures, must_pass};
 
 // = Suites
 
-/// One directory under `tests/p4spectec/`.
+/// One directory under `p4spectec/tests/`.
 struct Fixtures {
-    /// Holds the fixtures, relative to `tests/p4spectec/`.
+    /// Holds the fixtures, relative to `p4spectec/tests/`.
     dir: &'static str,
 }
 

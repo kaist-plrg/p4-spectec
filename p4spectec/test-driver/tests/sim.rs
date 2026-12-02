@@ -8,7 +8,7 @@
 //! Pairs naming a file listed under the test's exclusion directories are skipped.
 //! Each corpus test prepares the simulator once, runs its pairs from the repository root,
 //! and checks that every pair not excluded passes.
-//! Each fixture test instead simulates each program under `tests/p4spectec/sim` with the STF test of its stem,
+//! Each fixture test instead simulates each program under `p4spectec/tests/sim` with the STF test of its stem,
 //! which must fail, and compares the error with the snapshot `<stem>.snap`.
 
 use std::{
@@ -166,9 +166,9 @@ impl Suite {
     }
 }
 
-/// One directory of programs under `tests/p4spectec/`, each with the STF test of its stem.
+/// One directory of programs under `p4spectec/tests/`, each with the STF test of its stem.
 struct Fixtures {
-    /// Holds the programs and tests, relative to `tests/p4spectec/`.
+    /// Holds the programs and tests, relative to `p4spectec/tests/`.
     dir: &'static str,
     /// Names the architecture the programs are simulated on.
     arch: &'static str,
@@ -189,7 +189,7 @@ impl Fixtures {
             "simulator build",
             p4spectec_sim::build(spec, self.arch, CONFIG),
         );
-        let paths_include = [PathBuf::from("../p4/p4c/p4include")];
+        let paths_include = [PathBuf::from("../../tests/p4/p4c/p4include")];
         for path in paths {
             match simulator.run_stf_test(&paths_include, &path, &path.with_extension("stf"), |_| {})
             {

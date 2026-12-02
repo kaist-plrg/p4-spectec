@@ -1,6 +1,6 @@
-//! Fixture directories under `tests/p4spectec/` and their snapshots
+//! Fixture directories under `p4spectec/tests/` and their snapshots
 //!
-//! `fixtures` enters `tests/p4spectec/` and lists a fixture directory,
+//! `fixtures` enters `p4spectec/tests/` and lists a fixture directory,
 //! so that reports show paths such as `elab/neg/foo.spectec`.
 //! `check` renders a fixture's reports and compares them with the snapshot beside it;
 //! a fixture with no reports and no snapshot passes,
@@ -13,13 +13,14 @@ use std::{
 
 use p4spectec::diagnostic::{DisplayStyle, RenderConfig, Renderer, Report};
 
-use super::{collect, root};
+use super::collect;
 
-/// Enters `tests/p4spectec/` and lists the files of `dir` ending in one of `suffixes`.
+/// Enters `p4spectec/tests/` and lists the files of `dir` ending in one of `suffixes`.
 ///
-/// Paths are relative to `tests/p4spectec/`.
+/// Paths are relative to `p4spectec/tests/`.
 pub fn fixtures(dir: &str, suffixes: &[&str]) -> Vec<PathBuf> {
-    std::env::set_current_dir(root().join("tests/p4spectec")).expect("enter tests/p4spectec");
+    let dir_fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests");
+    std::env::set_current_dir(dir_fixtures).expect("enter p4spectec/tests");
     let mut paths: Vec<PathBuf> = suffixes
         .iter()
         .flat_map(|suffix| collect(Path::new(dir), suffix).expect("fixture directory"))
