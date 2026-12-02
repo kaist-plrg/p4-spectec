@@ -374,25 +374,33 @@ fn upstream_group_instr(changed: &mut bool, frees: &IdSet, instr_ol: GroupInstr)
 
 // - Let instruction
 
-/// Proposes names for the let's binders, keeps the used ones, and renames.
+/// Revives used underscore binders of a let, then the nested binders.
+///
+/// `let _x = e { let _y = f(_x) { return _y } }`
+/// becomes `let x = e { let y = f(x) { return y } }`.
 fn upstream_let_instr(changed: &mut bool, frees: &IdSet, instr_ol: LetInstr) -> InstrKind {
     let LetInstr { exp_l, exp_r, iter_instrs, block } = instr_ol;
     // Propose names for the binders, keep those the body used
     let ids_bound = underscores(exp_l.free_ids());
-    let (_, renamer) = candid_renamer(frees.clone(), &ids_bound);
+    let (frees, renamer) = candid_renamer(frees.clone(), &ids_bound);
     let mut ids_revive = IdSet::new();
     let block = downstream_block(&renamer, changed, &mut ids_revive, block);
     let renamer = renamer.filter(|id, _| ids_revive.contains(id));
     let exp_l = renamer.rename_exp(changed, exp_l);
     let iter_instrs = renamer.rename_iterinstrs_bind(changed, iter_instrs);
     let block = renamer.rename_block(changed, block);
+    // Nested binders avoid the names proposed here
+    let block = upstream_block(changed, &frees, block);
     let instr = LetInstr { exp_l, exp_r, iter_instrs, block };
     InstrKind::Let(instr)
 }
 
 // - Rule instruction
 
-/// Proposes names for the rule call's outputs, keeps used ones, and renames.
+/// Revives used underscore outputs of a rule call, then the nested binders.
+///
+/// `R(e; _x, _y) { let _z = f(_x) { return _z } }`
+/// becomes `R(e; x, _y) { let z = f(x) { return z } }`.
 fn upstream_rule_instr(changed: &mut bool, frees: &IdSet, instr_ol: RuleInstr) -> InstrKind {
     let RuleInstr { id, not_exp, input_hint, iter_instrs, block } = instr_ol;
     let exps = not_exp.args().to_vec();
@@ -401,7 +409,7 @@ fn upstream_rule_instr(changed: &mut bool, frees: &IdSet, instr_ol: RuleInstr) -
         input::split(&input_hint, exps).expect("validated relation hints and argument counts");
     // Propose names for the output binders, keep those the body used
     let ids_bound = underscores(exps_output.as_slice().free_ids());
-    let (_, renamer) = candid_renamer(frees.clone(), &ids_bound);
+    let (frees, renamer) = candid_renamer(frees.clone(), &ids_bound);
     let mut ids_revive = IdSet::new();
     let block = downstream_block(&renamer, changed, &mut ids_revive, block);
     let renamer = renamer.filter(|id, _| ids_revive.contains(id));
@@ -412,6 +420,8 @@ fn upstream_rule_instr(changed: &mut bool, frees: &IdSet, instr_ol: RuleInstr) -
     let not_exp = notation::Mixfix::new(Rc::clone(not_exp.mixop()), exps)
         .expect("validated arguments preserve the mixfix arity");
     let iter_instrs = renamer.rename_iterinstrs_bind(changed, iter_instrs);
+    // Nested binders avoid the names proposed here
+    let block = upstream_block(changed, &frees, block);
     let instr = RuleInstr { id, not_exp, input_hint, iter_instrs, block };
     InstrKind::Rule(instr)
 }
