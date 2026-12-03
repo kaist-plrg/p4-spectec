@@ -40338,9 +40338,11 @@ relation TableObject_create_entry_key: EC |- (nameIR_key, t, typeIR) '@' (tableK
 
               4. (Let i_key_mask_value be $text_to_int("0x" ++ text_key_mask_value')) [→ group ternary-bin]
 
-              5. (Let (typedExpressionIR')?{typedExpressionIR' <- typedExpressionIR'?} be $cast_control_plane(EC, typedExpressionIR_base, typeIR)) [→ group ternary-bin]
+              5. (Let typedExpressionIR_mask be (((D i_key_mask_value) as expressionIR) '#' (`( ((INT) as typeIR) (DYN) `))))
 
-              6. If (((typedExpressionIR')?{typedExpressionIR' <- typedExpressionIR'?} matches pattern (_))), then
+              6. (Let (typedExpressionIR')?{typedExpressionIR' <- typedExpressionIR'?} be $cast_control_plane(EC, typedExpressionIR_mask, typeIR)) [→ group ternary-bin]
+
+              7. If (((typedExpressionIR')?{typedExpressionIR' <- typedExpressionIR'?} matches pattern (_))), then
 
                 1. (Let ?(typedExpressionIR_mask_cast) be (typedExpressionIR')?{typedExpressionIR' <- typedExpressionIR'?})
 
@@ -40348,7 +40350,7 @@ relation TableObject_create_entry_key: EC |- (nameIR_key, t, typeIR) '@' (tableK
 
                 3. Result in: % |- % '@' % : simpleKeysetExpressionIR
 
-              6. Else Dangling
+              7. Else Dangling
 
             5. Else Dangling
 
@@ -40388,9 +40390,11 @@ relation TableObject_create_entry_key: EC |- (nameIR_key, t, typeIR) '@' (tableK
 
               4. (Let i_key_mask_value be $text_to_int("0b" ++ text_key_mask_value')) [FAIL]
 
-              5. (Let (typedExpressionIR')?{typedExpressionIR' <- typedExpressionIR'?} be $cast_control_plane(EC, typedExpressionIR_base, typeIR)) [FAIL]
+              5. (Let typedExpressionIR_mask be (((D i_key_mask_value) as expressionIR) '#' (`( ((INT) as typeIR) (DYN) `))))
 
-              6. Check (((typedExpressionIR')?{typedExpressionIR' <- typedExpressionIR'?} matches pattern (_)))
+              6. (Let (typedExpressionIR')?{typedExpressionIR' <- typedExpressionIR'?} be $cast_control_plane(EC, typedExpressionIR_mask, typeIR)) [FAIL]
+
+              7. Check (((typedExpressionIR')?{typedExpressionIR' <- typedExpressionIR'?} matches pattern (_)))
 
                 1. (Let ?(typedExpressionIR_mask_cast) be (typedExpressionIR')?{typedExpressionIR' <- typedExpressionIR'?})
 
@@ -40436,9 +40440,11 @@ relation TableObject_create_entry_key: EC |- (nameIR_key, t, typeIR) '@' (tableK
 
                 4. (Let i_key_mask_value be $text_to_int("0x" ++ text_key_mask_value')) [→ group lpm-bin]
 
-                5. (Let (typedExpressionIR')?{typedExpressionIR' <- typedExpressionIR'?} be $cast_control_plane(EC, typedExpressionIR_base, typeIR)) [→ group lpm-bin]
+                5. (Let typedExpressionIR_mask be (((D i_key_mask_value) as expressionIR) '#' (`( ((INT) as typeIR) (DYN) `))))
 
-                6. If (((typedExpressionIR')?{typedExpressionIR' <- typedExpressionIR'?} matches pattern (_))), then
+                6. (Let (typedExpressionIR')?{typedExpressionIR' <- typedExpressionIR'?} be $cast_control_plane(EC, typedExpressionIR_mask, typeIR)) [→ group lpm-bin]
+
+                7. If (((typedExpressionIR')?{typedExpressionIR' <- typedExpressionIR'?} matches pattern (_))), then
 
                   1. (Let ?(typedExpressionIR_mask_cast) be (typedExpressionIR')?{typedExpressionIR' <- typedExpressionIR'?})
 
@@ -40446,7 +40452,7 @@ relation TableObject_create_entry_key: EC |- (nameIR_key, t, typeIR) '@' (tableK
 
                   3. Result in: % |- % '@' % : simpleKeysetExpressionIR
 
-                6. Else Dangling
+                7. Else Dangling
 
               5. Else Dangling
 
@@ -40490,9 +40496,11 @@ relation TableObject_create_entry_key: EC |- (nameIR_key, t, typeIR) '@' (tableK
 
                 4. (Let i_key_mask_value be $text_to_int("0b" ++ text_key_mask_value')) [→ group lpm-prefix]
 
-                5. (Let (typedExpressionIR')?{typedExpressionIR' <- typedExpressionIR'?} be $cast_control_plane(EC, typedExpressionIR_base, typeIR)) [→ group lpm-prefix]
+                5. (Let typedExpressionIR_mask be (((D i_key_mask_value) as expressionIR) '#' (`( ((INT) as typeIR) (DYN) `))))
 
-                6. If (((typedExpressionIR')?{typedExpressionIR' <- typedExpressionIR'?} matches pattern (_))), then
+                6. (Let (typedExpressionIR')?{typedExpressionIR' <- typedExpressionIR'?} be $cast_control_plane(EC, typedExpressionIR_mask, typeIR)) [→ group lpm-prefix]
+
+                7. If (((typedExpressionIR')?{typedExpressionIR' <- typedExpressionIR'?} matches pattern (_))), then
 
                   1. (Let ?(typedExpressionIR_mask_cast) be (typedExpressionIR')?{typedExpressionIR' <- typedExpressionIR'?})
 
@@ -40500,7 +40508,7 @@ relation TableObject_create_entry_key: EC |- (nameIR_key, t, typeIR) '@' (tableK
 
                   3. Result in: % |- % '@' % : simpleKeysetExpressionIR
 
-                6. Else Dangling
+                7. Else Dangling
 
               5. Else Dangling
 
@@ -40554,9 +40562,11 @@ relation TableObject_create_entry_key: EC |- (nameIR_key, t, typeIR) '@' (tableK
 
                   4. (Let i_key_mask_value be (i' - i''))
 
-                  5. (Let (typedExpressionIR')?{typedExpressionIR' <- typedExpressionIR'?} be $cast_control_plane(EC, typedExpressionIR_base, typeIR)) [FAIL]
+                  5. (Let typedExpressionIR_mask be (((D i_key_mask_value) as expressionIR) '#' (`( ((INT) as typeIR) (DYN) `))))
 
-                  6. Check (((typedExpressionIR')?{typedExpressionIR' <- typedExpressionIR'?} matches pattern (_)))
+                  6. (Let (typedExpressionIR')?{typedExpressionIR' <- typedExpressionIR'?} be $cast_control_plane(EC, typedExpressionIR_mask, typeIR)) [FAIL]
+
+                  7. Check (((typedExpressionIR')?{typedExpressionIR' <- typedExpressionIR'?} matches pattern (_)))
 
                     1. (Let ?(typedExpressionIR_mask_cast) be (typedExpressionIR')?{typedExpressionIR' <- typedExpressionIR'?})
 
@@ -40598,9 +40608,11 @@ relation TableObject_create_entry_key: EC |- (nameIR_key, t, typeIR) '@' (tableK
 
               4. (Let i_key_mask_value be $text_to_int("0b" ++ text_key_mask_value')) [FAIL]
 
-              5. (Let (typedExpressionIR')?{typedExpressionIR' <- typedExpressionIR'?} be $cast_control_plane(EC, typedExpressionIR_base, typeIR)) [FAIL]
+              5. (Let typedExpressionIR_mask be (((D i_key_mask_value) as expressionIR) '#' (`( ((INT) as typeIR) (DYN) `))))
 
-              6. Check (((typedExpressionIR')?{typedExpressionIR' <- typedExpressionIR'?} matches pattern (_)))
+              6. (Let (typedExpressionIR')?{typedExpressionIR' <- typedExpressionIR'?} be $cast_control_plane(EC, typedExpressionIR_mask, typeIR)) [FAIL]
+
+              7. Check (((typedExpressionIR')?{typedExpressionIR' <- typedExpressionIR'?} matches pattern (_)))
 
                 1. (Let ?(typedExpressionIR_mask_cast) be (typedExpressionIR')?{typedExpressionIR' <- typedExpressionIR'?})
 
