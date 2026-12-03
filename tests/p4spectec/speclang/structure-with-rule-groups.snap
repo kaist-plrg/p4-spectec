@@ -37154,37 +37154,27 @@ relation Constructor_call: p IC STO_0 |- constructorDef `< typeArgumentIR*{typeA
 
                                   1. (Let externMethodDef be callableDef as externMethodDef)*{callableDef <- callableDef*, externMethodDef -> externMethodDef*}
 
-                                    1. (Let _annotationList' _direction' _typeIR' id _parameterInitializerOptIR' be constructorParameterIR_default)*{constructorParameterIR_default <- constructorParameterIR_default*, _annotationList' -> _annotationList'*, _direction' -> _direction'*, _parameterInitializerOptIR' -> _parameterInitializerOptIR'*, _typeIR' -> _typeIR'*, id -> id*}
+                                    1. (Let id_cparam*{id_cparam <- id_cparam*} be id_aligned*{id_aligned <- id_aligned*} ++ id_default*{id_default <- id_default*})
 
-                                      1. If ((|id_default*{id_default <- id_default*}| = |id*{id <- id*}|)), then
+                                      1. (Let value?{value <- value?} be $find_map<id, value>(IC_callee_4.BLOCK.FRAME, id_cparam))*{id_cparam <- id_cparam*, value? -> value?*}
 
-                                        1. If ((id = id_default))*{id_default <- id_default*, id <- id*}, then
+                                        1. If (value?{value <- value?} matches (_))*{value? <- value?*}, then
 
-                                          1. (Let id_cparam*{id_cparam <- id_cparam*} be id_aligned*{id_aligned <- id_aligned*} ++ id_default*{id_default <- id_default*})
+                                          1. (Let ?(value_cparam) be value?{value <- value?})*{value? <- value?*, value_cparam -> value_cparam*}
 
-                                            1. (Let value?{value <- value?} be $find_map<id, value>(IC_callee_4.BLOCK.FRAME, id_cparam))*{id_cparam <- id_cparam*, value? -> value?*}
+                                            1. (Let objectState be $init_objectState(nameIR, typeArgumentIR*{typeArgumentIR <- typeArgumentIR*}, id_cparam*{id_cparam <- id_cparam*}, value_cparam*{value_cparam <- value_cparam*}))
 
-                                              1. If (value?{value <- value?} matches (_))*{value? <- value?*}, then
+                                              1. (Let theta_extern be IC_callee_4.BLOCK.TYPE)
 
-                                                1. (Let ?(value_cparam) be value?{value <- value?})*{value? <- value?*, value_cparam -> value_cparam*}
+                                                1. (Let frame_extern be IC_callee_4.BLOCK.FRAME)
 
-                                                  1. (Let objectState be $init_objectState(nameIR, typeArgumentIR*{typeArgumentIR <- typeArgumentIR*}, id_cparam*{id_cparam <- id_cparam*}, value_cparam*{value_cparam <- value_cparam*}))
+                                                  1. (Let externMethodDefEnv_extern be `{ callableId ':' externMethodDef*{callableId <- callableId*, externMethodDef <- externMethodDef*} `})
 
-                                                    1. (Let theta_extern be IC_callee_4.BLOCK.TYPE)
+                                                    1. (Let object_extern be EXTERN nameIR `< theta_extern `> `{ objectState frame_extern externMethodDefEnv_extern `} as object)
 
-                                                      1. (Let frame_extern be IC_callee_4.BLOCK.FRAME)
-
-                                                        1. (Let externMethodDefEnv_extern be `{ callableId ':' externMethodDef*{callableId <- callableId*, externMethodDef <- externMethodDef*} `})
-
-                                                          1. (Let object_extern be EXTERN nameIR `< theta_extern `> `{ objectState frame_extern externMethodDefEnv_extern `} as object)
-
-                                                            1. Result in: % % % |- % `< % `> `( % '#' % '#' % `) : STO_2 object_extern
-
-                                              1. Else Dangling
+                                                      1. Result in: % % % |- % `< % `> `( % '#' % '#' % `) : STO_2 object_extern
 
                                         1. Else Dangling
-
-                                      1. Else Dangling
 
                                 1. Else Dangling
 
