@@ -1,3 +1,5 @@
+syntax typedExpressionIR
+
 ;;
 ;; Names
 ;;
@@ -27,11 +29,25 @@ syntax nameListIR = nameIR*
 ;; Type parameters
 ;;
 
+syntax typeParameterIR = typeId
+
 syntax typeParameterListIR = typeParameterIR*
 
 ;;
 ;; Parameters
 ;;
+
+syntax initializerIR = '=' typedExpressionIR
+syntax constantInitializerIR = '=' _VALUE value
+
+syntax parameterInitializerIR =
+  | initializerIR
+  | constantInitializerIR
+syntax parameterInitializerOptIR = parameterInitializerIR?
+
+syntax parameterIR =
+  annotationList direction typeIR id parameterInitializerOptIR
+  hint(prose_fields "annotations" "direction" "type" "name" "default initializer")
 
 syntax parameterListIR = parameterIR*
 
@@ -40,6 +56,18 @@ syntax parameterListIR = parameterIR*
 ;;
 
 syntax constructorParameterListIR = parameterIR*
+
+;;
+;; Extern method type definitions
+;;
+
+syntax externMethodTypeDefIR =
+  | EXTERN_METHOD nameIR
+      `< typeParameterIR* ',' typeParameterIR* `>
+      `( parameterIR* `) ':' typeIR
+  | EXTERN_METHOD ABSTRACT nameIR
+      `< typeParameterIR* ',' typeParameterIR* `>
+      `( parameterIR* `) ':' typeIR
 
 ;;
 ;; Value key-value pairs
