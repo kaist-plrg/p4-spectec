@@ -511,6 +511,24 @@ fn write_instr_with<Tier>(
             output.write_char(')')?;
             instr.node.note.print(output)
         }
+        // `(DestructEach (fields) = e)` with its one iteration
+        InstrKind::DestructEach(DestructEachInstr { fields, exp: exp_r, iter }) => {
+            write_order(output)?;
+            output.write_str("(DestructEach (")?;
+            for (index, (_, var)) in fields.iter().enumerate() {
+                if index != 0 {
+                    output.write_str(", ")?;
+                }
+                var.print(output)?;
+            }
+            output.write_str(") = ")?;
+            exp_r.print(output)?;
+            output.write_char(')')?;
+            let vars_bind: Vec<Var> = fields.iter().map(|(_, var)| var.clone()).collect();
+            let vars_bound = iter.vars_bound.clone();
+            InstrIter { iter: iter.iter, vars_bound, vars_bind }.print(output)?;
+            instr.node.note.print(output)
+        }
         // The tier's own step; only steps without blocks carry a note
         InstrKind::Tier(TierInstr { tier }) => {
             tier_printer(output, tier, short, level, index)?;

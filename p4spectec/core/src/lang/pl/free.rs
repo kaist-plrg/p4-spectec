@@ -103,6 +103,7 @@ impl<Tier: FreeIds> FreeIds for InstrKind<Tier> {
             Self::LetEach(instr) => instr.free_ids(),
             Self::Debug(instr) => instr.free_ids(),
             Self::Destruct(instr) => instr.free_ids(),
+            Self::DestructEach(instr) => instr.free_ids(),
             Self::Tier(instr) => instr.free_ids(),
         }
     }
@@ -174,6 +175,13 @@ impl FreeIds for DestructInstr {
             .iter()
             .fold(IdSet::new(), |free, (_, exp)| free.union(exp.free_ids()))
             .union(self.exp.free_ids())
+    }
+}
+
+impl FreeIds for DestructEachInstr {
+    fn free_ids(&self) -> IdSet {
+        let ids_field = IdSet::from_iter(self.fields.iter().map(|(_, var)| var.id.clone()));
+        ids_field.union(self.exp.free_ids())
     }
 }
 

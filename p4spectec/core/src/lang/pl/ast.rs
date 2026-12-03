@@ -255,6 +255,8 @@ pub enum InstrKind<Tier, P: Stage = Source> {
     Debug(DebugInstr<P>),
     /// Shorthand: bind several fields of one value at once.
     Destruct(DestructInstr<P>),
+    /// Shorthand: bind lists by destructuring one value per element of an iteration.
+    DestructEach(DestructEachInstr<P>),
     /// The tier's own instruction.
     Tier(TierInstr<Tier>),
 }
@@ -332,6 +334,14 @@ pub struct DebugInstr<P: Stage = Source> {
 pub struct DestructInstr<P: Stage = Source> {
     pub bindings: Vec<(Option<String>, P::Exp)>,
     pub exp: P::Exp,
+}
+#[derive(Clone, Debug, PartialEq)]
+/// Bind each field variable, named when shown, from `exp` once per element,
+/// collecting the variables one dimension up.
+pub struct DestructEachInstr<P: Stage = Source> {
+    pub fields: Vec<(Option<String>, P::Var)>,
+    pub exp: P::Exp,
+    pub iter: EachIter<P::Var>,
 }
 #[derive(Clone, Debug, PartialEq)]
 /// The tier-specific instruction.

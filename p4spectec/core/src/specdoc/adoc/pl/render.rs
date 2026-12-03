@@ -1673,6 +1673,9 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             pl::InstrKind::Destruct(destruct_instr) => {
                 Self::render_destruct_instr(level, prose_fallthrough, destruct_instr)
             }
+            pl::InstrKind::DestructEach(destruct_each_instr) => {
+                Self::render_destruct_each_instr(level, prose_fallthrough, destruct_each_instr)
+            }
             pl::InstrKind::Tier(tier_instr) => {
                 self.render_tier_instr(ctx, level, render_tier, instr, tier_instr)
             }
@@ -2439,6 +2442,8 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     // - Destruct instructions
     //
     //   one named projection   -> . Let ``expressionIR`` be the expression of ``typedExpressionIR``.
+    //   iterated projection    -> . Let ``typeIR^{asterisk}^`` be the type of ``parameterIR``,
+    //                               for each ``parameterIR`` in ``parameterIR^{asterisk}^``.
 
     /// Renders named destructuring projections.
     fn render_destruct_instr(
@@ -2447,20 +2452,58 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         destruct_instr: &pl::DestructInstr,
     ) -> Block {
         // Discard unnamed projections from the prose binding
-        let projections: Vec<(&String, &pl::Exp)> = destruct_instr
+        let projections = destruct_instr
             .bindings
             .iter()
-            .filter_map(|(name, exp)| name.as_ref().map(|name| (name, exp)))
+            .filter_map(|(name, exp)| name.as_ref().map(|name| (name, Prose::of_exp(exp))))
             .collect();
+        let prose_source = Prose::of_exp(&destruct_instr.exp);
+        Self::render_destructure(level, prose_fallthrough, projections, prose_source, Prose::Empty)
+    }
+
+    /// Renders named projections collected over an each-iteration.
+    fn render_destruct_each_instr(
+        level: usize,
+        prose_fallthrough: Prose,
+        destruct_each_instr: &pl::DestructEachInstr,
+    ) -> Block {
+        let pl::DestructEachInstr { fields, exp, iter } = destruct_each_instr;
+        // Show each named field as its collected variable
+        let projections = fields
+            .iter()
+            .filter_map(|(name, var)| {
+                name.as_ref()
+                    .map(|name| (name, Prose::of_out_itervars(iter.iter, &[var])))
+            })
+            .collect();
+        let prose_suffix = Prose::of_eachiter_suffix(iter);
+        Self::render_destructure(
+            level,
+            prose_fallthrough,
+            projections,
+            Prose::of_exp(exp),
+            prose_suffix,
+        )
+    }
+
+    /// Renders "Let t be the name of e" for one projection, or a list for several.
+    fn render_destructure(
+        level: usize,
+        prose_fallthrough: Prose,
+        projections: Vec<(&String, Prose)>,
+        prose_source: Prose,
+        prose_suffix: Prose,
+    ) -> Block {
         // Use dedicated singular prose for one named projection
-        if let [(name, exp_target)] = projections.as_slice() {
-            let prose_target = Prose::of_exp(exp_target);
-            let prose_source = Prose::of_exp(&destruct_instr.exp);
+        if let [(name, _)] = projections.as_slice() {
+            let text_name = format!(" be the {name} of ");
+            let (_, prose_target) = projections.into_iter().next().expect("one projection");
             let prose_head = Prose::seq([
                 Prose::text("Let "),
                 prose_target,
-                Prose::text(format!(" be the {name} of ")),
+                Prose::text(text_name),
                 prose_source,
+                prose_suffix,
                 Prose::text("."),
                 prose_fallthrough,
             ]);
@@ -2468,17 +2511,16 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         }
 
         // Pair multiple targets with their projection names
-        let proses_target = projections
-            .iter()
-            .map(|(_, exp)| Prose::of_exp(exp))
-            .collect();
-        let prose_targets = Prose::of_list(proses_target);
         let proses_name = projections
             .iter()
             .map(|(name, _)| Prose::text(format!("the {name}")))
             .collect();
         let prose_names = Prose::of_list(proses_name);
-        let prose_source = Prose::of_exp(&destruct_instr.exp);
+        let proses_target = projections
+            .into_iter()
+            .map(|(_, prose_target)| prose_target)
+            .collect();
+        let prose_targets = Prose::of_list(proses_target);
         let prose_head = Prose::seq([
             Prose::text("Let "),
             prose_targets,
@@ -2486,6 +2528,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             prose_names,
             Prose::text(" of "),
             prose_source,
+            prose_suffix,
             Prose::text("."),
             prose_fallthrough,
         ]);

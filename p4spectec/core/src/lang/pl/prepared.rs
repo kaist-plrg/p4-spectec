@@ -40,6 +40,7 @@ pub type LetInstr = source::LetInstr<Prepared>;
 pub type LetEachInstr = source::LetEachInstr<Prepared>;
 pub type DebugInstr = source::DebugInstr<Prepared>;
 pub type DestructInstr = source::DestructInstr<Prepared>;
+pub type DestructEachInstr = source::DestructEachInstr<Prepared>;
 pub type InstrIter = PremIter;
 pub type EachIter = source::EachIter<Var>;
 

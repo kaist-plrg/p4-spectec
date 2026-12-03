@@ -10663,7 +10663,7 @@ def $align_parameterListIR((parameterIR)*{parameterIR <- parameterIR*}, (argumen
 
 1. (Let ((parameterIR_given)*{parameterIR_given <- parameterIR_given*}, (parameterIR_default)*{parameterIR_default <- parameterIR_default*}, (parameterIR_optional)*{parameterIR_optional <- parameterIR_optional*}) be $partition_parameterListIR((parameterIR)*{parameterIR <- parameterIR*}, (nameIR_default)*{nameIR_default <- nameIR_default*}, (nameIR_optional)*{nameIR_optional <- nameIR_optional*})) [FAIL]
 
-2. (Let (_annotationList _direction _typeIR nameIR_given _parameterInitializerOptIR) be parameterIR_given)*{parameterIR_given <- parameterIR_given*, _annotationList -> _annotationList*, _direction -> _direction*, _parameterInitializerOptIR -> _parameterInitializerOptIR*, _typeIR -> _typeIR*, nameIR_given -> nameIR_given*}
+2. (DestructEach (_annotationList, _direction, _typeIR, nameIR_given, _parameterInitializerOptIR) = parameterIR_given)*{parameterIR_given <- parameterIR_given*, _annotationList -> _annotationList*, _direction -> _direction*, _typeIR -> _typeIR*, nameIR_given -> nameIR_given*, _parameterInitializerOptIR -> _parameterInitializerOptIR*}
 
 3. (Let (parameterIR_given_aligned)*{parameterIR_given_aligned <- parameterIR_given_aligned*} be $align_parameterListIR_given((`{ ((nameIR_given ':' parameterIR_given))*{nameIR_given <- nameIR_given*, parameterIR_given <- parameterIR_given*} `}), (parameterIR_given)*{parameterIR_given <- parameterIR_given*}, (argumentIR)*{argumentIR <- argumentIR*})) [FAIL]
 
@@ -17522,7 +17522,7 @@ relation CallableType_wf: B |- callableTypeIR
 
         1. Check (~$is_optional_parameterIR(parameterIR))*{parameterIR <- parameterIR*} [FAIL]
 
-          1. (Let (_annotationList direction typeIR _id _parameterInitializerOptIR) be parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _id -> _id*, _parameterInitializerOptIR -> _parameterInitializerOptIR*, direction -> direction*, typeIR -> typeIR*}
+          1. (DestructEach (_annotationList, direction, typeIR, _id, _parameterInitializerOptIR) = parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, direction -> direction*, typeIR -> typeIR*, _id -> _id*, _parameterInitializerOptIR -> _parameterInitializerOptIR*}
 
           2. Check ($directionless_trailing((direction)*{direction <- direction*})) [FAIL]
 
@@ -17540,7 +17540,7 @@ relation CallableType_wf: B |- callableTypeIR
 
         1. Check (~$is_optional_parameterIR(parameterIR))*{parameterIR <- parameterIR*} [FAIL]
 
-          1. (Let (_annotationList _direction typeIR _id _parameterInitializerOptIR) be parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, _id -> _id*, _parameterInitializerOptIR -> _parameterInitializerOptIR*, typeIR -> typeIR*}
+          1. (DestructEach (_annotationList, _direction, typeIR, _id, _parameterInitializerOptIR) = parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, typeIR -> typeIR*, _id -> _id*, _parameterInitializerOptIR -> _parameterInitializerOptIR*}
 
           2. Check ($nestable_definedFunction(typeIR))*{typeIR <- typeIR*} [FAIL]
 
@@ -17558,7 +17558,7 @@ relation CallableType_wf: B |- callableTypeIR
 
       1. If (ParameterType_wf: B |- parameterIR)*{parameterIR <- parameterIR*} holds, then
 
-        1. (Let (_annotationList _direction typeIR _id _parameterInitializerOptIR) be parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, _id -> _id*, _parameterInitializerOptIR -> _parameterInitializerOptIR*, typeIR -> typeIR*}
+        1. (DestructEach (_annotationList, _direction, typeIR, _id, _parameterInitializerOptIR) = parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, typeIR -> typeIR*, _id -> _id*, _parameterInitializerOptIR -> _parameterInitializerOptIR*}
 
         2. Check ($nestable_externFunction(typeIR))*{typeIR <- typeIR*} [FAIL]
 
@@ -17586,7 +17586,7 @@ relation CallableType_wf: B |- callableTypeIR
 
           1. If (ParameterType_wf: B |- parameterIR)*{parameterIR <- parameterIR*} holds, then
 
-            1. (Let (_annotationList _direction typeIR _id _parameterInitializerOptIR) be parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, _id -> _id*, _parameterInitializerOptIR -> _parameterInitializerOptIR*, typeIR -> typeIR*}
+            1. (DestructEach (_annotationList, _direction, typeIR, _id, _parameterInitializerOptIR) = parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, typeIR -> typeIR*, _id -> _id*, _parameterInitializerOptIR -> _parameterInitializerOptIR*}
 
             2. Check ($nestable_externMethod(typeIR))*{typeIR <- typeIR*} [FAIL]
 
@@ -17604,7 +17604,7 @@ relation CallableType_wf: B |- callableTypeIR
 
             1. Check (~$is_optional_parameterIR(parameterIR))*{parameterIR <- parameterIR*} [FAIL]
 
-              1. (Let (_annotationList _direction typeIR _id _parameterInitializerOptIR) be parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, _id -> _id*, _parameterInitializerOptIR -> _parameterInitializerOptIR*, typeIR -> typeIR*}
+              1. (DestructEach (_annotationList, _direction, typeIR, _id, _parameterInitializerOptIR) = parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, typeIR -> typeIR*, _id -> _id*, _parameterInitializerOptIR -> _parameterInitializerOptIR*}
 
               2. Check ($nestable_externMethod(typeIR))*{typeIR <- typeIR*} [FAIL]
 
@@ -17624,7 +17624,7 @@ relation CallableType_wf: B |- callableTypeIR
 
         1. Check (~$is_optional_parameterIR(parameterIR))*{parameterIR <- parameterIR*} [FAIL]
 
-          1. (Let (_annotationList _direction typeIR _id _parameterInitializerOptIR) be parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, _id -> _id*, _parameterInitializerOptIR -> _parameterInitializerOptIR*, typeIR -> typeIR*}
+          1. (DestructEach (_annotationList, _direction, typeIR, _id, _parameterInitializerOptIR) = parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, typeIR -> typeIR*, _id -> _id*, _parameterInitializerOptIR -> _parameterInitializerOptIR*}
 
           2. Check ($nestable_parserApplyMethod(typeIR))*{typeIR <- typeIR*} [FAIL]
 
@@ -17640,7 +17640,7 @@ relation CallableType_wf: B |- callableTypeIR
 
         1. Check (~$is_optional_parameterIR(parameterIR))*{parameterIR <- parameterIR*} [FAIL]
 
-          1. (Let (_annotationList _direction typeIR _id _parameterInitializerOptIR) be parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, _id -> _id*, _parameterInitializerOptIR -> _parameterInitializerOptIR*, typeIR -> typeIR*}
+          1. (DestructEach (_annotationList, _direction, typeIR, _id, _parameterInitializerOptIR) = parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, typeIR -> typeIR*, _id -> _id*, _parameterInitializerOptIR -> _parameterInitializerOptIR*}
 
           2. Check ($nestable_controlApplyMethod(typeIR))*{typeIR <- typeIR*} [FAIL]
 
@@ -17704,7 +17704,7 @@ Arm 1:
 
         2. If ((typeIR' has type externObjectTypeIR)), then
 
-          1. (Let (_annotationList _direction typeIR _id _parameterInitializerOptIR) be parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, _id -> _id*, _parameterInitializerOptIR -> _parameterInitializerOptIR*, typeIR -> typeIR*}
+          1. (DestructEach (_annotationList, _direction, typeIR, _id, _parameterInitializerOptIR) = parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, typeIR -> typeIR*, _id -> _id*, _parameterInitializerOptIR -> _parameterInitializerOptIR*}
 
           2. If ($nestable_constructor_extern(typeIR))*{typeIR <- typeIR*}, then [→ group parserObjectTypeIR]
 
@@ -17732,7 +17732,7 @@ Arm 2:
 
           2. If ((typeIR' has type parserObjectTypeIR)), then
 
-            1. (Let (_annotationList _direction typeIR _id _parameterInitializerOptIR) be parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, _id -> _id*, _parameterInitializerOptIR -> _parameterInitializerOptIR*, typeIR -> typeIR*}
+            1. (DestructEach (_annotationList, _direction, typeIR, _id, _parameterInitializerOptIR) = parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, typeIR -> typeIR*, _id -> _id*, _parameterInitializerOptIR -> _parameterInitializerOptIR*}
 
             2. If ($nestable_constructor_parser(typeIR))*{typeIR <- typeIR*}, then [→ group controlObjectTypeIR]
 
@@ -17762,7 +17762,7 @@ Arm 3:
 
           2. If ((typeIR' has type controlObjectTypeIR)), then
 
-            1. (Let (_annotationList _direction typeIR _id _parameterInitializerOptIR) be parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, _id -> _id*, _parameterInitializerOptIR -> _parameterInitializerOptIR*, typeIR -> typeIR*}
+            1. (DestructEach (_annotationList, _direction, typeIR, _id, _parameterInitializerOptIR) = parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, typeIR -> typeIR*, _id -> _id*, _parameterInitializerOptIR -> _parameterInitializerOptIR*}
 
             2. If ($nestable_constructor_control(typeIR))*{typeIR <- typeIR*}, then [→ group tableObjectTypeIR]
 
@@ -17810,7 +17810,7 @@ Arm 5:
 
         2. Check ((typeIR' has type packageObjectTypeIR))
 
-          1. (Let (_annotationList _direction typeIR _id _parameterInitializerOptIR) be parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, _id -> _id*, _parameterInitializerOptIR -> _parameterInitializerOptIR*, typeIR -> typeIR*}
+          1. (DestructEach (_annotationList, _direction, typeIR, _id, _parameterInitializerOptIR) = parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, typeIR -> typeIR*, _id -> _id*, _parameterInitializerOptIR -> _parameterInitializerOptIR*}
 
           2. Check ($nestable_constructor_package(typeIR))*{typeIR <- typeIR*} [FAIL]
 
@@ -19651,7 +19651,7 @@ Arm 4:
 
                     1. (Let boolTypeIR be (typeIR as boolTypeIR))
 
-                    2. (Let (_annotationList _direction _typeIR nameIR_param _parameterInitializerOptIR) be parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, _parameterInitializerOptIR -> _parameterInitializerOptIR*, _typeIR -> _typeIR*, nameIR_param -> nameIR_param*}
+                    2. (DestructEach (_annotationList, _direction, _typeIR, nameIR_param, _parameterInitializerOptIR) = parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, _typeIR -> _typeIR*, nameIR_param -> nameIR_param*, _parameterInitializerOptIR -> _parameterInitializerOptIR*}
 
                     3. (Let TC_callee_0 be $empty_typingContext) [FAIL]
 
@@ -19661,7 +19661,7 @@ Arm 4:
 
                       1. (Argument_eval_lctk: p TC |- argumentIR ~> value_argument)*{argumentIR <- argumentIR*, value_argument -> value_argument*} [FAIL]
 
-                      2. (Let (_annotationList' direction_param_aligned typeIR_param_aligned nameIR_param_aligned _parameterInitializerOptIR') be parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*, _annotationList' -> _annotationList'*, _parameterInitializerOptIR' -> _parameterInitializerOptIR'*, direction_param_aligned -> direction_param_aligned*, nameIR_param_aligned -> nameIR_param_aligned*, typeIR_param_aligned -> typeIR_param_aligned*}
+                      2. (DestructEach (_annotationList', direction_param_aligned, typeIR_param_aligned, nameIR_param_aligned, _parameterInitializerOptIR') = parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*, _annotationList' -> _annotationList'*, direction_param_aligned -> direction_param_aligned*, typeIR_param_aligned -> typeIR_param_aligned*, nameIR_param_aligned -> nameIR_param_aligned*, _parameterInitializerOptIR' -> _parameterInitializerOptIR'*}
 
                       3. Check (((|(direction_param_aligned)*{direction_param_aligned <- direction_param_aligned*}| = |(typeIR_param_aligned)*{typeIR_param_aligned <- typeIR_param_aligned*}|) /\ (|(typeIR_param_aligned)*{typeIR_param_aligned <- typeIR_param_aligned*}| = |(value_argument)*{value_argument <- value_argument*}|)))
 
@@ -26055,7 +26055,7 @@ relation Decl_ok: TC_0 |- declaration : % %
 
       5. (Let nameIR be $name(name)) [FAIL]
 
-      6. (Let (_annotationList _direction typeIR_package_inner _id _parameterInitializerOptIR) be constructorParameterIR)*{constructorParameterIR <- constructorParameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, _id -> _id*, _parameterInitializerOptIR -> _parameterInitializerOptIR*, typeIR_package_inner -> typeIR_package_inner*}
+      6. (DestructEach (_annotationList, _direction, typeIR_package_inner, _id, _parameterInitializerOptIR) = constructorParameterIR)*{constructorParameterIR <- constructorParameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, typeIR_package_inner -> typeIR_package_inner*, _id -> _id*, _parameterInitializerOptIR -> _parameterInitializerOptIR*}
 
       7. (Let packageObjectTypeDefIR be (PACKAGE nameIR `< (typeId_expl)*{typeId_expl <- typeId_expl*} ',' (typeId_impl)*{typeId_impl <- typeId_impl*} `> `{ (typeIR_package_inner)*{typeIR_package_inner <- typeIR_package_inner*} `}))
 
@@ -26697,7 +26697,7 @@ relation CallableType_ok: p TC |- callableTargetIR' `< (typeArgumentIR)*{typeArg
 
                 1. (Let parserApplyMethodTypeIR be (PARSER_APPLY `( (parameterIR)*{parameterIR <- parameterIR*} `)))
 
-                2. (Let (_annotationList _direction _typeIR id_param _parameterInitializerOptIR) be parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, _parameterInitializerOptIR -> _parameterInitializerOptIR*, _typeIR -> _typeIR*, id_param -> id_param*}
+                2. (DestructEach (_annotationList, _direction, _typeIR, id_param, _parameterInitializerOptIR) = parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, _typeIR -> _typeIR*, id_param -> id_param*, _parameterInitializerOptIR -> _parameterInitializerOptIR*}
 
                 3. (Let callableId be ("apply" `( (id_param)*{id_param <- id_param*} `)))
 
@@ -26727,7 +26727,7 @@ relation CallableType_ok: p TC |- callableTargetIR' `< (typeArgumentIR)*{typeArg
 
                 1. (Let controlApplyMethodTypeIR be (CONTROL_APPLY `( (parameterIR)*{parameterIR <- parameterIR*} `)))
 
-                2. (Let (_annotationList _direction _typeIR id_param _parameterInitializerOptIR) be parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, _parameterInitializerOptIR -> _parameterInitializerOptIR*, _typeIR -> _typeIR*, id_param -> id_param*}
+                2. (DestructEach (_annotationList, _direction, _typeIR, id_param, _parameterInitializerOptIR) = parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, _typeIR -> _typeIR*, id_param -> id_param*, _parameterInitializerOptIR -> _parameterInitializerOptIR*}
 
                 3. (Let callableId be ("apply" `( (id_param)*{id_param <- id_param*} `)))
 
@@ -30166,9 +30166,9 @@ Arm 1:
 
       1. If let (PARSER _typeId' `< (_typeArgumentIR')*{_typeArgumentIR' <- _typeArgumentIR'*} `> `( (parameterIR_arg)*{parameterIR_arg <- parameterIR_arg*} `)) of type parserObjectTypeIR be typeIR_arg', then
 
-        1. (Let (_annotationList direction typeIR_param _id _parameterInitializerOptIR) be parameterIR_param)*{parameterIR_param <- parameterIR_param*, _annotationList -> _annotationList*, _id -> _id*, _parameterInitializerOptIR -> _parameterInitializerOptIR*, direction -> direction*, typeIR_param -> typeIR_param*}
+        1. (DestructEach (_annotationList, direction, typeIR_param, _id, _parameterInitializerOptIR) = parameterIR_param)*{parameterIR_param <- parameterIR_param*, _annotationList -> _annotationList*, direction -> direction*, typeIR_param -> typeIR_param*, _id -> _id*, _parameterInitializerOptIR -> _parameterInitializerOptIR*}
 
-        2. (Let (_annotationList' direction' typeIR_arg _id' _parameterInitializerOptIR') be parameterIR_arg)*{parameterIR_arg <- parameterIR_arg*, _annotationList' -> _annotationList'*, _id' -> _id'*, _parameterInitializerOptIR' -> _parameterInitializerOptIR'*, direction' -> direction'*, typeIR_arg -> typeIR_arg*}
+        2. (DestructEach (_annotationList', direction', typeIR_arg, _id', _parameterInitializerOptIR') = parameterIR_arg)*{parameterIR_arg <- parameterIR_arg*, _annotationList' -> _annotationList'*, direction' -> direction'*, typeIR_arg -> typeIR_arg*, _id' -> _id'*, _parameterInitializerOptIR' -> _parameterInitializerOptIR'*}
 
         3. If ((|(direction)*{direction <- direction*}| = |(direction')*{direction' <- direction'*}|)), then
 
@@ -30180,9 +30180,9 @@ Arm 1:
 
       1. If let (CONTROL _typeId' `< (_typeArgumentIR')*{_typeArgumentIR' <- _typeArgumentIR'*} `> `( (parameterIR_arg)*{parameterIR_arg <- parameterIR_arg*} `)) of type controlObjectTypeIR be typeIR_arg', then
 
-        1. (Let (_annotationList direction typeIR_param _id _parameterInitializerOptIR) be parameterIR_param)*{parameterIR_param <- parameterIR_param*, _annotationList -> _annotationList*, _id -> _id*, _parameterInitializerOptIR -> _parameterInitializerOptIR*, direction -> direction*, typeIR_param -> typeIR_param*}
+        1. (DestructEach (_annotationList, direction, typeIR_param, _id, _parameterInitializerOptIR) = parameterIR_param)*{parameterIR_param <- parameterIR_param*, _annotationList -> _annotationList*, direction -> direction*, typeIR_param -> typeIR_param*, _id -> _id*, _parameterInitializerOptIR -> _parameterInitializerOptIR*}
 
-        2. (Let (_annotationList' direction' typeIR_arg _id' _parameterInitializerOptIR') be parameterIR_arg)*{parameterIR_arg <- parameterIR_arg*, _annotationList' -> _annotationList'*, _id' -> _id'*, _parameterInitializerOptIR' -> _parameterInitializerOptIR'*, direction' -> direction'*, typeIR_arg -> typeIR_arg*}
+        2. (DestructEach (_annotationList', direction', typeIR_arg, _id', _parameterInitializerOptIR') = parameterIR_arg)*{parameterIR_arg <- parameterIR_arg*, _annotationList' -> _annotationList'*, direction' -> direction'*, typeIR_arg -> typeIR_arg*, _id' -> _id'*, _parameterInitializerOptIR' -> _parameterInitializerOptIR'*}
 
         3. If ((|(direction)*{direction <- direction*}| = |(direction')*{direction' <- direction'*}|)), then
 
@@ -30684,7 +30684,7 @@ def $callable_tableApplyMethod(p, TC)
 
 def $callableId_IR(nameIR, (parameterIR)*{parameterIR <- parameterIR*})
 
-1. (Let (_annotationList _direction _typeIR id _parameterInitializerOptIR) be parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, _parameterInitializerOptIR -> _parameterInitializerOptIR*, _typeIR -> _typeIR*, id -> id*}
+1. (DestructEach (_annotationList, _direction, _typeIR, id, _parameterInitializerOptIR) = parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, _typeIR -> _typeIR*, id -> id*, _parameterInitializerOptIR -> _parameterInitializerOptIR*}
 
 2. Return (nameIR `( (id)*{id <- id*} `))
 
@@ -33172,7 +33172,7 @@ relation Decl_inst: IC_0 STO |- declarationIR : % %
 
     1. Group packageTypeDeclarationIR: IC_0 STO |- ((annotationList PACKAGE nameIR `< typeParameterListIR ',' typeParameterListIR_inferred `> `( (parameterIR)*{parameterIR <- parameterIR*} `) ';') as declarationIR) : % %
 
-      1. (Let (_annotationList _direction typeIR _id _parameterInitializerOptIR) be parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, _id -> _id*, _parameterInitializerOptIR -> _parameterInitializerOptIR*, typeIR -> typeIR*}
+      1. (DestructEach (_annotationList, _direction, typeIR, _id, _parameterInitializerOptIR) = parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, typeIR -> typeIR*, _id -> _id*, _parameterInitializerOptIR -> _parameterInitializerOptIR*}
 
       2. (Let packageObjectTypeDefIR be (PACKAGE nameIR `< typeParameterListIR ',' typeParameterListIR_inferred `> `{ (typeIR)*{typeIR <- typeIR*} `}))
 
@@ -33398,7 +33398,7 @@ relation Constructor_call: p IC STO_0 |- constructorDef `< (typeArgumentIR)*{typ
 
         3. (Let (GIVEN (constructorParameterIR_aligned)*{constructorParameterIR_aligned <- constructorParameterIR_aligned*} DEFAULT (constructorParameterIR_default)*{constructorParameterIR_default <- constructorParameterIR_default*} OPTIONAL (_parameterIR)*{_parameterIR <- _parameterIR*}) be $align_parameterListIR((constructorParameterIR)*{constructorParameterIR <- constructorParameterIR*}, (argumentIR)*{argumentIR <- argumentIR*}, (id_default)*{id_default <- id_default*}, (id_optional)*{id_optional <- id_optional*})) [FAIL]
 
-        4. (Let (_annotationList _direction _typeIR id_aligned _parameterInitializerOptIR) be constructorParameterIR_aligned)*{constructorParameterIR_aligned <- constructorParameterIR_aligned*, _annotationList -> _annotationList*, _direction -> _direction*, _parameterInitializerOptIR -> _parameterInitializerOptIR*, _typeIR -> _typeIR*, id_aligned -> id_aligned*}
+        4. (DestructEach (_annotationList, _direction, _typeIR, id_aligned, _parameterInitializerOptIR) = constructorParameterIR_aligned)*{constructorParameterIR_aligned <- constructorParameterIR_aligned*, _annotationList -> _annotationList*, _direction -> _direction*, _typeIR -> _typeIR*, id_aligned -> id_aligned*, _parameterInitializerOptIR -> _parameterInitializerOptIR*}
 
         5. (Copy_in_inst: STO_0 p IC (argumentIR)*{argumentIR <- argumentIR*} '@' p_callee IC_callee_1 (id_aligned)*{id_aligned <- id_aligned*} ~> STO_1 IC_callee_2) [FAIL]
 
@@ -33450,7 +33450,7 @@ relation Constructor_call: p IC STO_0 |- constructorDef `< (typeArgumentIR)*{typ
 
         3. (Let (GIVEN (constructorParameterIR_aligned)*{constructorParameterIR_aligned <- constructorParameterIR_aligned*} DEFAULT (constructorParameterIR_default)*{constructorParameterIR_default <- constructorParameterIR_default*} OPTIONAL (_parameterIR)*{_parameterIR <- _parameterIR*}) be $align_parameterListIR((constructorParameterIR)*{constructorParameterIR <- constructorParameterIR*}, (argumentIR)*{argumentIR <- argumentIR*}, (id_default)*{id_default <- id_default*}, (id_optional)*{id_optional <- id_optional*})) [FAIL]
 
-        4. (Let (_annotationList _direction _typeIR id_aligned _parameterInitializerOptIR) be constructorParameterIR_aligned)*{constructorParameterIR_aligned <- constructorParameterIR_aligned*, _annotationList -> _annotationList*, _direction -> _direction*, _parameterInitializerOptIR -> _parameterInitializerOptIR*, _typeIR -> _typeIR*, id_aligned -> id_aligned*}
+        4. (DestructEach (_annotationList, _direction, _typeIR, id_aligned, _parameterInitializerOptIR) = constructorParameterIR_aligned)*{constructorParameterIR_aligned <- constructorParameterIR_aligned*, _annotationList -> _annotationList*, _direction -> _direction*, _typeIR -> _typeIR*, id_aligned -> id_aligned*, _parameterInitializerOptIR -> _parameterInitializerOptIR*}
 
         5. (Copy_in_inst: STO_0 p IC (argumentIR)*{argumentIR <- argumentIR*} '@' p_callee IC_callee_1 (id_aligned)*{id_aligned <- id_aligned*} ~> STO_1 IC_callee_2) [FAIL]
 
@@ -33486,7 +33486,7 @@ relation Constructor_call: p IC STO_0 |- constructorDef `< (typeArgumentIR)*{typ
 
         3. (Let (GIVEN (constructorParameterIR_aligned)*{constructorParameterIR_aligned <- constructorParameterIR_aligned*} DEFAULT (constructorParameterIR_default)*{constructorParameterIR_default <- constructorParameterIR_default*} OPTIONAL (_parameterIR)*{_parameterIR <- _parameterIR*}) be $align_parameterListIR((constructorParameterIR)*{constructorParameterIR <- constructorParameterIR*}, (argumentIR)*{argumentIR <- argumentIR*}, (id_default)*{id_default <- id_default*}, (id_optional)*{id_optional <- id_optional*})) [FAIL]
 
-        4. (Let (_annotationList _direction _typeIR id_aligned _parameterInitializerOptIR) be constructorParameterIR_aligned)*{constructorParameterIR_aligned <- constructorParameterIR_aligned*, _annotationList -> _annotationList*, _direction -> _direction*, _parameterInitializerOptIR -> _parameterInitializerOptIR*, _typeIR -> _typeIR*, id_aligned -> id_aligned*}
+        4. (DestructEach (_annotationList, _direction, _typeIR, id_aligned, _parameterInitializerOptIR) = constructorParameterIR_aligned)*{constructorParameterIR_aligned <- constructorParameterIR_aligned*, _annotationList -> _annotationList*, _direction -> _direction*, _typeIR -> _typeIR*, id_aligned -> id_aligned*, _parameterInitializerOptIR -> _parameterInitializerOptIR*}
 
         5. (Copy_in_inst: STO_0 p IC (argumentIR)*{argumentIR <- argumentIR*} '@' p_callee IC_callee_1 (id_aligned)*{id_aligned <- id_aligned*} ~> STO_1 IC_callee_2) [FAIL]
 
@@ -33524,7 +33524,7 @@ relation Constructor_call: p IC STO_0 |- constructorDef `< (typeArgumentIR)*{typ
 
         2. (Let (GIVEN (constructorParameterIR_aligned)*{constructorParameterIR_aligned <- constructorParameterIR_aligned*} DEFAULT (constructorParameterIR_default)*{constructorParameterIR_default <- constructorParameterIR_default*} OPTIONAL (_parameterIR)*{_parameterIR <- _parameterIR*}) be $align_parameterListIR((constructorParameterIR)*{constructorParameterIR <- constructorParameterIR*}, (argumentIR)*{argumentIR <- argumentIR*}, (id_default)*{id_default <- id_default*}, (id_optional)*{id_optional <- id_optional*})) [FAIL]
 
-        3. (Let (_annotationList _direction _typeIR id_aligned _parameterInitializerOptIR) be constructorParameterIR_aligned)*{constructorParameterIR_aligned <- constructorParameterIR_aligned*, _annotationList -> _annotationList*, _direction -> _direction*, _parameterInitializerOptIR -> _parameterInitializerOptIR*, _typeIR -> _typeIR*, id_aligned -> id_aligned*}
+        3. (DestructEach (_annotationList, _direction, _typeIR, id_aligned, _parameterInitializerOptIR) = constructorParameterIR_aligned)*{constructorParameterIR_aligned <- constructorParameterIR_aligned*, _annotationList -> _annotationList*, _direction -> _direction*, _typeIR -> _typeIR*, id_aligned -> id_aligned*, _parameterInitializerOptIR -> _parameterInitializerOptIR*}
 
         4. (Copy_in_inst: STO_0 p IC (argumentIR)*{argumentIR <- argumentIR*} '@' p_callee IC_callee_1 (id_aligned)*{id_aligned <- id_aligned*} ~> STO_1 IC_callee_2) [FAIL]
 
@@ -37813,7 +37813,7 @@ relation Copy_in_default: (parameterIR)*{parameterIR <- parameterIR*} '@' p_call
 
 1. Group : (parameterIR)*{parameterIR <- parameterIR*} '@' p_callee EC_callee_0 ~> %
 
-  1. (Let (_annotationList _direction _typeIR nameIR parameterInitializerOptIR) be parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, _typeIR -> _typeIR*, nameIR -> nameIR*, parameterInitializerOptIR -> parameterInitializerOptIR*}
+  1. (DestructEach (_annotationList, _direction, _typeIR, nameIR, parameterInitializerOptIR) = parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, _typeIR -> _typeIR*, nameIR -> nameIR*, parameterInitializerOptIR -> parameterInitializerOptIR*}
 
   2. Check ((parameterInitializerOptIR matches pattern (_)))*{parameterInitializerOptIR <- parameterInitializerOptIR*}
 
@@ -38015,7 +38015,7 @@ Arm 1:
 
               1. (Copy_in_default: (parameterIR_default)*{parameterIR_default <- parameterIR_default*} '@' (LOCAL) EC_callee_2 ~> EC_callee_3) [→ group builtinPushFrontMethodCallee]
 
-              2. (Let (_annotationList _direction _typeIR nameIR_param _parameterInitializerOptIR) be parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, _parameterInitializerOptIR -> _parameterInitializerOptIR*, _typeIR -> _typeIR*, nameIR_param -> nameIR_param*}
+              2. (DestructEach (_annotationList, _direction, _typeIR, nameIR_param, _parameterInitializerOptIR) = parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, _typeIR -> _typeIR*, nameIR_param -> nameIR_param*, _parameterInitializerOptIR -> _parameterInitializerOptIR*}
 
               3. (ExternFunctionCall_eval: EC_callee_3 ARCH_1 |- nameIR `( (nameIR_param)*{nameIR_param <- nameIR_param*} `) : EC_callee_4 ARCH_2 callResult) [→ group builtinPushFrontMethodCallee]
 
@@ -38481,7 +38481,7 @@ Arm 1:
 
                     1. (Copy_in_default: (parameterIR_default)*{parameterIR_default <- parameterIR_default*} '@' (LOCAL) EC_callee_4 ~> EC_callee_5) [→ group parserApplyMethodCallee]
 
-                    2. (Let (_annotationList _direction _typeIR nameIR_param _parameterInitializerOptIR) be parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, _parameterInitializerOptIR -> _parameterInitializerOptIR*, _typeIR -> _typeIR*, nameIR_param -> nameIR_param*}
+                    2. (DestructEach (_annotationList, _direction, _typeIR, nameIR_param, _parameterInitializerOptIR) = parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, _typeIR -> _typeIR*, nameIR_param -> nameIR_param*, _parameterInitializerOptIR -> _parameterInitializerOptIR*}
 
                     3. (ExternMethodCall_eval: EC_callee_5 ARCH_1 |- objectId '.' nameIR `( (nameIR_param)*{nameIR_param <- nameIR_param*} `) : EC_callee_6 ARCH_2 callResult) [→ group parserApplyMethodCallee]
 
@@ -40620,7 +40620,7 @@ relation TableObject_create_entry_keyset: EC |- (KEY '=' `{ (tableKeyIR)*{tableK
 
 def $alias_to_original_lookup_map((parameterIR)*{parameterIR <- parameterIR*})
 
-1. (Let (annotationList _direction _typeIR id _parameterInitializerOptIR) be parameterIR)*{parameterIR <- parameterIR*, _direction -> _direction*, _parameterInitializerOptIR -> _parameterInitializerOptIR*, _typeIR -> _typeIR*, annotationList -> annotationList*, id -> id*}
+1. (DestructEach (annotationList, _direction, _typeIR, id, _parameterInitializerOptIR) = parameterIR)*{parameterIR <- parameterIR*, annotationList -> annotationList*, _direction -> _direction*, _typeIR -> _typeIR*, id -> id*, _parameterInitializerOptIR -> _parameterInitializerOptIR*}
 
 2. (Let (annotation)*{annotation <- annotation*} be $flatten_annotationList(annotationList))*{annotationList <- annotationList*, annotation* -> annotation**} [FAIL]
 
@@ -40652,7 +40652,7 @@ def $align_tableActionArgumentInterfaces((parameterIR)*{parameterIR <- parameter
 
     1. (Let ?(nameIR_arg_resolved) be (nameIR)?{nameIR <- nameIR?})*{nameIR? <- nameIR?*, nameIR_arg_resolved -> nameIR_arg_resolved*}
 
-    2. (Let (_annotationList _direction _typeIR nameIR_param _parameterInitializerOptIR) be parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, _parameterInitializerOptIR -> _parameterInitializerOptIR*, _typeIR -> _typeIR*, nameIR_param -> nameIR_param*}
+    2. (DestructEach (_annotationList, _direction, _typeIR, nameIR_param, _parameterInitializerOptIR) = parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, _typeIR -> _typeIR*, nameIR_param -> nameIR_param*, _parameterInitializerOptIR -> _parameterInitializerOptIR*}
 
     3. Check ($sub_set<nameIR>((`{ (nameIR_arg_resolved)*{nameIR_arg_resolved <- nameIR_arg_resolved*} `}), (`{ (nameIR_param)*{nameIR_param <- nameIR_param*} `}))) [FAIL]
 
@@ -40794,7 +40794,7 @@ Arm 1:
 
       3. (Let (i_arg_aligned)*{i_arg_aligned <- i_arg_aligned*} be $align_tableActionArgumentInterfaces((parameterIR_control)*{parameterIR_control <- parameterIR_control*}, (tableActionArgumentInterface_update)*{tableActionArgumentInterface_update <- tableActionArgumentInterface_update*})) [→ group unqualified]
 
-      4. (Let (_annotationList _direction typeIR_param _id _parameterInitializerOptIR) be parameterIR_control)*{parameterIR_control <- parameterIR_control*, _annotationList -> _annotationList*, _direction -> _direction*, _id -> _id*, _parameterInitializerOptIR -> _parameterInitializerOptIR*, typeIR_param -> typeIR_param*}
+      4. (DestructEach (_annotationList, _direction, typeIR_param, _id, _parameterInitializerOptIR) = parameterIR_control)*{parameterIR_control <- parameterIR_control*, _annotationList -> _annotationList*, _direction -> _direction*, typeIR_param -> typeIR_param*, _id -> _id*, _parameterInitializerOptIR -> _parameterInitializerOptIR*}
 
       5. (LetEach typedExpressionIR_arg be (((D i_arg_aligned) as expressionIR) '#' (`( ((INT) as typeIR) (DYN) `))))*{i_arg_aligned <- i_arg_aligned*, typedExpressionIR_arg -> typedExpressionIR_arg*}
 
@@ -40832,7 +40832,7 @@ Arm 2:
 
         3. (Let (i_arg_aligned)*{i_arg_aligned <- i_arg_aligned*} be $align_tableActionArgumentInterfaces((parameterIR_control)*{parameterIR_control <- parameterIR_control*}, (tableActionArgumentInterface_update)*{tableActionArgumentInterface_update <- tableActionArgumentInterface_update*})) [FAIL]
 
-        4. (Let (_annotationList _direction typeIR_param _id _parameterInitializerOptIR) be parameterIR_control)*{parameterIR_control <- parameterIR_control*, _annotationList -> _annotationList*, _direction -> _direction*, _id -> _id*, _parameterInitializerOptIR -> _parameterInitializerOptIR*, typeIR_param -> typeIR_param*}
+        4. (DestructEach (_annotationList, _direction, typeIR_param, _id, _parameterInitializerOptIR) = parameterIR_control)*{parameterIR_control <- parameterIR_control*, _annotationList -> _annotationList*, _direction -> _direction*, typeIR_param -> typeIR_param*, _id -> _id*, _parameterInitializerOptIR -> _parameterInitializerOptIR*}
 
         5. (LetEach typedExpressionIR_arg be (((D i_arg_aligned) as expressionIR) '#' (`( ((INT) as typeIR) (DYN) `))))*{i_arg_aligned <- i_arg_aligned*, typedExpressionIR_arg -> typedExpressionIR_arg*}
 

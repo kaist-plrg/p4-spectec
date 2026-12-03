@@ -197,6 +197,10 @@ fn visible(exp: &pl::Exp) -> bool {
 }
 
 /// Folds `let C(x, y) = e` with a `prose_fields` hint into a destructuring.
+///
+/// Under one iteration, every field must be a variable the iteration collects:
+/// `(let C(_t, t) = p)*{p <- p*, _t -> _t*, t -> t*}` becomes a destruct-each,
+/// which the renderer shows as "Let t* be the type of p, for each p in p*".
 fn shorten_destruct<Tier>(instr: &mut pl::Instr<Tier>) {
     let Some(field_names) = instr
         .hints
@@ -210,9 +214,6 @@ fn shorten_destruct<Tier>(instr: &mut pl::Instr<Tier>) {
     let pl::InstrKind::Let(pl::LetInstr { exp_l, exp_r, iter_instrs }) = &instr.node.node else {
         return;
     };
-    if !iter_instrs.is_empty() {
-        return;
-    }
     let pl::ExpKind::Case(not_exp) = &exp_l.node.node else {
         return;
     };
@@ -221,12 +222,65 @@ fn shorten_destruct<Tier>(instr: &mut pl::Instr<Tier>) {
     if exps.len() != field_names.len() || exps.iter().all(|exp| !visible(exp)) {
         return;
     }
-    let bindings = exps
+    let names = exps
         .iter()
         .zip(field_names)
-        .map(|(exp, name)| (visible(exp).then(|| name.node.clone()), exp.clone()))
-        .collect();
-    instr.node.node = pl::InstrKind::Destruct(pl::DestructInstr { bindings, exp: exp_r.clone() });
+        .map(|(exp, name)| visible(exp).then(|| name.node.clone()));
+    // Destructure directly, or once per element of a single iteration
+    let instr_kind = match iter_instrs.as_slice() {
+        [] => shorten_destruct_instr(exps, names, exp_r),
+        [iter_instr] => {
+            let Some(instr_kind) = shorten_destruct_each_instr(exps, names, exp_r, iter_instr)
+            else {
+                return;
+            };
+            instr_kind
+        }
+        _ => return,
+    };
+    instr.node.node = instr_kind;
+}
+
+/// Pairs each field name with its pattern.
+fn shorten_destruct_instr<Tier>(
+    exps: &[pl::Exp],
+    names: impl Iterator<Item = Option<String>>,
+    exp_r: &pl::Exp,
+) -> pl::InstrKind<Tier> {
+    let bindings = names.zip(exps.iter().cloned()).collect();
+    pl::InstrKind::Destruct(pl::DestructInstr { bindings, exp: exp_r.clone() })
+}
+
+/// Pairs each field name with the collected variable the field binds.
+///
+/// Fails unless every field is a variable and the iteration collects exactly those.
+fn shorten_destruct_each_instr<Tier>(
+    exps: &[pl::Exp],
+    names: impl Iterator<Item = Option<String>>,
+    exp_r: &pl::Exp,
+    iter_instr: &pl::InstrIter,
+) -> Option<pl::InstrKind<Tier>> {
+    // Each field must be a variable the iteration collects
+    let fields: Vec<_> = exps
+        .iter()
+        .zip(names)
+        .map(|(exp, name)| {
+            let pl::ExpKind::Id(id) = &exp.node.node else {
+                return None;
+            };
+            let var = iter_instr
+                .vars_bind
+                .iter()
+                .find(|var| var.id.node == id.node)?;
+            Some((name, var.clone()))
+        })
+        .collect::<Option<_>>()?;
+    // The iteration must collect nothing else
+    if fields.len() != iter_instr.vars_bind.len() {
+        return None;
+    }
+    let iter = pl::EachIter { iter: iter_instr.iter, vars_bound: iter_instr.vars_bound.clone() };
+    Some(pl::InstrKind::DestructEach(pl::DestructEachInstr { fields, exp: exp_r.clone(), iter }))
 }
 
 // - Dispatch instruction
@@ -270,7 +324,8 @@ fn shorten_dispatch_instr_kind(
         kind @ (pl::InstrKind::Let(_)
         | pl::InstrKind::LetEach(_)
         | pl::InstrKind::Debug(_)
-        | pl::InstrKind::Destruct(_)) => kind,
+        | pl::InstrKind::Destruct(_)
+        | pl::InstrKind::DestructEach(_)) => kind,
     }
 }
 
@@ -368,7 +423,8 @@ fn shorten_group_instr_kind(
         kind @ (pl::InstrKind::Let(_)
         | pl::InstrKind::LetEach(_)
         | pl::InstrKind::Debug(_)
-        | pl::InstrKind::Destruct(_)) => kind,
+        | pl::InstrKind::Destruct(_)
+        | pl::InstrKind::DestructEach(_)) => kind,
     }
 }
 

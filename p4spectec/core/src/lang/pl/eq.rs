@@ -187,6 +187,9 @@ where
             (InstrKind::Destruct(instr_l), InstrKind::Destruct(instr_r)) => {
                 instr_l.syntax_eq(instr_r)
             }
+            (InstrKind::DestructEach(instr_l), InstrKind::DestructEach(instr_r)) => {
+                instr_l.syntax_eq(instr_r)
+            }
             (InstrKind::Tier(instr_l), InstrKind::Tier(instr_r)) => instr_l.syntax_eq(instr_r),
             _ => false,
         }
@@ -286,6 +289,21 @@ impl SyntaxEq for DestructInstr {
                 |((name_l, exp_l), (name_r, exp_r))| name_l == name_r && exp_l.syntax_eq(exp_r),
             )
             && self.exp.syntax_eq(&other.exp)
+    }
+}
+
+impl SyntaxEq for DestructEachInstr {
+    fn syntax_eq(&self, other: &Self) -> bool {
+        self.fields.len() == other.fields.len()
+            && self
+                .fields
+                .iter()
+                .zip(&other.fields)
+                .all(|((name_l, var_l), (name_r, var_r))| {
+                    name_l == name_r && var_l.syntax_eq(var_r)
+                })
+            && self.exp.syntax_eq(&other.exp)
+            && self.iter.syntax_eq(&other.iter)
     }
 }
 

@@ -284,6 +284,7 @@ where
             pl::InstrKind::LetEach(instr) => ast::InstrKind::LetEach(instr.prepare(ctx)),
             pl::InstrKind::Debug(instr) => ast::InstrKind::Debug(instr.prepare(ctx)),
             pl::InstrKind::Destruct(instr) => ast::InstrKind::Destruct(instr.prepare(ctx)),
+            pl::InstrKind::DestructEach(instr) => ast::InstrKind::DestructEach(instr.prepare(ctx)),
             pl::InstrKind::Tier(instr) => ast::InstrKind::Tier(instr.prepare(ctx)),
         }
     }
@@ -463,6 +464,23 @@ impl Prepare<PrepareContext<'_>> for pl::DestructInstr {
         }
         let exp = self.exp.prepare(&mut ctx.il());
         ast::DestructInstr { bindings, exp }
+    }
+}
+
+// - Destruct-each instruction
+
+impl Prepare<PrepareContext<'_>> for pl::DestructEachInstr {
+    type Output = ast::DestructEachInstr;
+
+    fn prepare(self, ctx: &mut PrepareContext<'_>) -> Self::Output {
+        let exp = self.exp.prepare(&mut ctx.il());
+        let (names, vars): (Vec<_>, Vec<_>) = self.fields.into_iter().unzip();
+        // Prepare as the full iteration, so each variable gets its outer variable
+        let pl::EachIter { iter, vars_bound } = self.iter;
+        let iter_instr = pl::InstrIter { iter, vars_bound, vars_bind: vars };
+        let ast::InstrIter { iter, vars_bound, vars_bind } = iter_instr.prepare(&mut ctx.il());
+        let fields = names.into_iter().zip(vars_bind).collect();
+        ast::DestructEachInstr { fields, exp, iter: ast::EachIter { iter, vars_bound } }
     }
 }
 

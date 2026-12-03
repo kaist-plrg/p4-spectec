@@ -161,6 +161,7 @@ fn classify_instr_kind<Tier>(
         pl::InstrKind::LetEach(instr) => classify_let_each_instr(cont, instr),
         pl::InstrKind::Debug(instr) => classify_debug_instr(cont, instr),
         pl::InstrKind::Destruct(instr) => classify_destruct_instr(cont, instr),
+        pl::InstrKind::DestructEach(instr) => classify_destruct_each_instr(cont, instr),
         pl::InstrKind::Tier(instr) => classify_tier_instr(cont, classify_tier, instr),
     }
 }
@@ -283,6 +284,16 @@ fn classify_destruct_instr<Tier>(
 ) -> Classified<Tier> {
     let fallthrough = cont.fallthrough_mismatch(&instr_destruct.exp);
     (pl::InstrKind::Destruct(instr_destruct), fallthrough)
+}
+
+// - Destruct-each instruction
+
+fn classify_destruct_each_instr<Tier>(
+    cont: &Continuation,
+    instr_destruct_each: pl::DestructEachInstr,
+) -> Classified<Tier> {
+    let fallthrough = cont.fallthrough_mismatch(&instr_destruct_each.exp);
+    (pl::InstrKind::DestructEach(instr_destruct_each), fallthrough)
 }
 
 // - Tier instruction

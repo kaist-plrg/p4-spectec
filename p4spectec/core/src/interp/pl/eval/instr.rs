@@ -157,6 +157,7 @@ fn eval_instr<'global, Tier, Iface: Interface, Ext: Extern>(
         ast::InstrKind::LetEach(instr) => eval_let_each_instr(runner_ctx, ctx, instr),
         ast::InstrKind::Debug(instr) => eval_debug_instr(runner_ctx, ctx, instr),
         ast::InstrKind::Destruct(instr) => eval_destruct_instr(runner_ctx, ctx, instr),
+        ast::InstrKind::DestructEach(instr) => eval_destruct_each_instr(runner_ctx, ctx, instr),
         ast::InstrKind::Tier(instr) => eval_tier(runner_ctx, ctx, &instr.tier),
     })
 }
@@ -650,6 +651,36 @@ fn eval_destruct_instr<'global, Iface: Interface, Ext: Extern>(
         .collect::<Vec<_>>();
     // Bind each extracted field to its pattern
     unwrap!(assign::assign_exps(runner_ctx.arena_mut(), &mut ctx, &exps, &values));
+    ok!((ctx, Flow::Cont(vec![])))
+}
+
+// - Destruct-each instruction
+
+/// Binds the fields of a case value per element and collects them one dimension up.
+fn eval_destruct_each_instr<'global, Iface: Interface, Ext: Extern>(
+    runner_ctx: &mut RunnerContext<'_, PlInterp, Iface, Ext>,
+    ctx: Context<'global>,
+    instr: &ast::DestructEachInstr,
+) -> Backtrack<(Context<'global>, Flow)> {
+    let vars: Vec<ast::Var> = instr.fields.iter().map(|(_, var)| var.clone()).collect();
+    // Extend the current block with the field variables collected from each element
+    let ctx = unwrap!(iter::yield_vars(
+        runner_ctx,
+        ctx,
+        &Span::default(),
+        instr.iter.iter,
+        &instr.iter.vars_bound,
+        &vars,
+        |runner_ctx, mut ctx| {
+            let value = unwrap!(eval_exp(runner_ctx, &ctx, &instr.exp));
+            let value_case = value::get::case(runner_ctx.arena(), &value)
+                .expect("destructuring value must be a case");
+            for (var, value_field) in vars.iter().zip(value_case.args()) {
+                ctx.add_value_at_slot(var.slot, *value_field);
+            }
+            ok!(ctx)
+        }
+    ));
     ok!((ctx, Flow::Cont(vec![])))
 }
 

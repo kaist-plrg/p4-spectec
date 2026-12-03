@@ -71,7 +71,8 @@ pub fn collect_rule_groups(block: &DispatchBlock) -> Vec<RuleGroup<'_>> {
             InstrKind::Let(_)
             | InstrKind::LetEach(_)
             | InstrKind::Debug(_)
-            | InstrKind::Destruct(_) => {}
+            | InstrKind::Destruct(_)
+            | InstrKind::DestructEach(_) => {}
         }
     }
     rule_groups
