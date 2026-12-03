@@ -6909,20 +6909,11 @@ def $match_overloaded_named<V>(
   -- (if (b_default = $is_default_parameterIR(parameterIR)))*
   -- (if (b_optional = $is_optional_parameterIR(parameterIR)))*
   -- if $(|id_param*| > |id_arg*|)
-  -- if `{ id_param_omitted* `} = $diff_set<id>(`{ id_param* `}, `{ id_arg* `})
-  -- if id_default_param*
-      = $filter_<id>(id_param*, $is_default_parameterIR(parameterIR)*)
+  -- (if (id_param <- id_arg* \/ b_default \/ b_optional))*
   -- if id_default*
-      = $filter_<id>(
-          id_param_omitted*,
-          (id_param_omitted <- id_default_param*)*)
-  -- if id_optional_param*
-      = $filter_<id>(id_param*, $is_optional_parameterIR(parameterIR)*)
+      = $filter_<id>(id_param*, (~(id_param <- id_arg*) /\ b_default)*)
   -- if id_optional*
-      = $filter_<id>(
-          id_param_omitted*,
-          (id_param_omitted <- id_optional_param*)*)
-  -- if $eq_set<id>(`{ id_default* ++ id_optional* `}, `{ id_param_omitted* `})
+      = $filter_<id>(id_param*, (~(id_param <- id_arg*) /\ b_optional)*)
 
 
 

@@ -5769,12 +5769,9 @@ def $match_overloaded_named<V>(pair<callTargetId, V>, namedCallTargetKey, $get_p
   -- (if (b_default = $is_default_parameterIR(parameterIR)))*{b_default <- b_default*, parameterIR <- parameterIR*}
   -- (if (b_optional = $is_optional_parameterIR(parameterIR)))*{b_optional <- b_optional*, parameterIR <- parameterIR*}
   -- if (|id_param*{id_param <- id_param*}| > |id_arg*{id_arg <- id_arg*}|)
-  -- if (`{ id_param_omitted*{id_param_omitted <- id_param_omitted*} `} = $diff_set<id>(`{ id_param*{id_param <- id_param*} `}, `{ id_arg*{id_arg <- id_arg*} `}))
-  -- if (id_default_param*{id_default_param <- id_default_param*} = $filter_<id>(id_param*{id_param <- id_param*}, $is_default_parameterIR(parameterIR)*{parameterIR <- parameterIR*}))
-  -- if (id_default*{id_default <- id_default*} = $filter_<id>(id_param_omitted*{id_param_omitted <- id_param_omitted*}, id_param_omitted <- id_default_param*{id_default_param <- id_default_param*}*{id_param_omitted <- id_param_omitted*}))
-  -- if (id_optional_param*{id_optional_param <- id_optional_param*} = $filter_<id>(id_param*{id_param <- id_param*}, $is_optional_parameterIR(parameterIR)*{parameterIR <- parameterIR*}))
-  -- if (id_optional*{id_optional <- id_optional*} = $filter_<id>(id_param_omitted*{id_param_omitted <- id_param_omitted*}, id_param_omitted <- id_optional_param*{id_optional_param <- id_optional_param*}*{id_param_omitted <- id_param_omitted*}))
-  -- if $eq_set<id>(`{ id_default*{id_default <- id_default*} ++ id_optional*{id_optional <- id_optional*} `}, `{ id_param_omitted*{id_param_omitted <- id_param_omitted*} `})
+  -- (if ((id_param <- id_arg*{id_arg <- id_arg*} \/ b_default) \/ b_optional))*{b_default <- b_default*, b_optional <- b_optional*, id_param <- id_param*}
+  -- if (id_default*{id_default <- id_default*} = $filter_<id>(id_param*{id_param <- id_param*}, (~id_param <- id_arg*{id_arg <- id_arg*} /\ b_default)*{b_default <- b_default*, id_param <- id_param*}))
+  -- if (id_optional*{id_optional <- id_optional*} = $filter_<id>(id_param*{id_param <- id_param*}, (~id_param <- id_arg*{id_arg <- id_arg*} /\ b_optional)*{b_optional <- b_optional*, id_param <- id_param*}))
 
   clause -1 : (callTargetId ':' V, nameIR_f `( id_arg*{id_arg <- id_arg*} `), $get_parameterListIR) = NOMATCH
 
