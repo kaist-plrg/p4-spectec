@@ -86,7 +86,7 @@ pub trait ReadContext {
             .map(|value| arena.value.kind(value.node))
         {
             Some(ValueKind::Func(id_global)) => {
-                crate::phrase!(node: Rc::clone(&id_global.node), span: id.span)
+                crate::phrase!(node: Rc::clone(&id_global.id.node), span: id.span)
             }
             Some(_) => unreachable!("function parameter must hold a function value"),
             None => id.clone(),

@@ -30,7 +30,9 @@ fn eval_arg<'global, Interp: Invoker<Iface, Ext>, Iface: Interface, Ext: Extern>
 ) -> Backtrack<Value> {
     let result = match &arg.node {
         ast::ArgKind::Exp(exp) => eval_exp(runner_ctx, ctx, exp),
-        ast::ArgKind::Def(id) => eval_def_arg(runner_ctx.arena_mut(), ctx, id, &arg.span),
+        ast::ArgKind::Def(ref_func) => {
+            eval_def_arg(runner_ctx.arena_mut(), ctx, ref_func, &arg.span)
+        }
     };
     result.with_frame(arg.span, || {
         format!("while evaluating argument {}", arg.view(&runner_ctx.arena().mixop).to_string())
@@ -56,19 +58,25 @@ pub(crate) fn eval_args<'global, Interp: Invoker<Iface, Ext>, Iface: Interface, 
 fn eval_def_arg(
     arena: &mut Arena,
     ctx: &impl ReadContext,
-    id: &ast::Id,
+    ref_func: &ast::FuncRef,
     span: &Span,
 ) -> Backtrack<Value> {
-    // A function parameter passes on the value it holds, like a variable
-    if let Some(value) = ctx.find_func_param_opt(id) {
-        return ok!(value);
-    }
+    let qid = match ref_func {
+        // A function parameter passes on the value it holds, like a variable
+        ast::FuncRef::Local(id) => {
+            let value = ctx
+                .find_func_param_opt(id)
+                .expect("prepared function parameter");
+            return ok!(value);
+        }
+        ast::FuncRef::Global(qid) => qid,
+    };
     // A global function becomes a value naming it, typed by its signature
-    let typ_func = unwrap_from_result!(ctx.find_func_typ(id), span);
+    let typ_func = unwrap_from_result!(ctx.find_func_typ(&qid.id), span);
     let value = unwrap_from_result!(
         value::make::func(
             arena,
-            id.clone(),
+            qid.clone(),
             typ_func.tparams,
             typ_func.typs_params,
             *typ_func.typ_ret,

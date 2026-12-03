@@ -481,7 +481,9 @@ impl Code {
                 Code::of_slice_exp(exp_base, exp_idx, exp_len)
             }
             ExpKind::Upd(exp_base, path, exp_field) => Code::of_upd_exp(exp_base, path, exp_field),
-            ExpKind::Call(id, targs, args) => Code::of_call_exp(&exp.hints.span, id, targs, args),
+            ExpKind::Call(id, targs, args) => {
+                Code::of_call_exp(&exp.hints.span, id.id(), targs, args)
+            }
             ExpKind::Iter(exp_inner, iter_exp) => Code::of_iter_exp(exp_inner, iter_exp),
         }
     }
@@ -854,7 +856,7 @@ impl Prose {
                 Prose::of_slice_exp(exp_base, exp_idx, exp_len)
             }
             ExpKind::Upd(exp_base, path, exp_field) => Prose::of_upd_exp(exp_base, path, exp_field),
-            ExpKind::Call(id, targs, args) => Prose::of_call_exp(exp, id, targs, args),
+            ExpKind::Call(id, targs, args) => Prose::of_call_exp(exp, id.id(), targs, args),
             ExpKind::Iter(exp_inner, iter_exp) => Prose::of_iter_exp(exp_inner, iter_exp),
         }
     }
@@ -948,7 +950,7 @@ impl Prose {
                     false,
                 );
                 let link = Link::Subject(Subject::Function(
-                    crate::phrase! { node: id.node.clone(), span: hint.span },
+                    crate::phrase! { node: id.id().node.clone(), span: hint.span },
                 ));
                 Prose::link(link, prose_call)
             }
@@ -1425,7 +1427,7 @@ impl Code {
     fn of_arg(arg: &pl::Arg) -> Code {
         match &arg.node {
             pl::ArgKind::Exp(exp) => Code::of_exp(exp),
-            pl::ArgKind::Def(id) => Code::token(string_of_defid(id)),
+            pl::ArgKind::Def(id) => Code::token(string_of_defid(id.id())),
         }
     }
 
@@ -1444,7 +1446,7 @@ impl Prose {
     fn of_arg(arg: &pl::Arg) -> Prose {
         match &arg.node {
             pl::ArgKind::Exp(exp) => Prose::of_exp(exp),
-            pl::ArgKind::Def(id) => Prose::code(Code::token(string_of_defid(id))),
+            pl::ArgKind::Def(id) => Prose::code(Code::token(string_of_defid(id.id()))),
         }
     }
 }
@@ -1985,7 +1987,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             .as_ref()
             .map_or(&instr.hints.span, |hint| &hint.span);
         let link = Link::Subject(Subject::Relation(
-            crate::phrase! { node: hold_instr.id.node.clone(), span: *span },
+            crate::phrase! { node: hold_instr.id.id.node.clone(), span: *span },
         ));
         let prose_cond = match hint_opt {
             // Hinted relations describe the branch condition in prose
@@ -2165,7 +2167,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         let prose_dispatch = Prose::of_group_dispatch(
             self.anchor_ctx,
             span,
-            &group_instr.id_rel,
+            &group_instr.id_rel.id,
             &group_instr.id_group,
         );
         // A lone dispatch folds onto its heading
@@ -2248,7 +2250,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             _ => &instr.hints.span,
         };
         let link = Link::Subject(Subject::Relation(
-            crate::phrase! { node: rule_instr.id.node.clone(), span: *span },
+            crate::phrase! { node: rule_instr.id.id.node.clone(), span: *span },
         ));
         let prose_rule = if let (Some(hint_input), Some(hint_output)) =
             (&instr.hints.node.prose_in, &instr.hints.node.prose_out)
@@ -2856,7 +2858,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         };
         let span = hint_opt.map_or(&instr.hints.span, |hint| &hint.span);
         let link = Link::Subject(Subject::Relation(
-            crate::phrase! { node: group_instr.id_rel.node.clone(), span: *span },
+            crate::phrase! { node: group_instr.id_rel.id.node.clone(), span: *span },
         ));
         let prose_title = Prose::link(link, prose_body);
         // Render the group body below its linked title
@@ -2987,7 +2989,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         for rule_group in rule_groups {
             let text_group = self.render_rulegroup(
                 rule_group.hints,
-                rule_group.id_rel,
+                &rule_group.id_rel.id,
                 rule_group.rel_signature,
                 rule_group.exps_input,
                 rule_group.block,

@@ -14,7 +14,7 @@
 //! block, so the prose reads as consecutive numbered steps.
 
 use crate::lang::{
-    common::{ds::set::IdSet, source::Span},
+    common::{QRef, ds::set::IdSet, source::Span},
     hints::{alter, fields, input},
     traits::at::At,
 };
@@ -567,13 +567,13 @@ fn prosify_update_exp(
 fn prosify_call_exp(
     ctx: &Context,
     exp_sl: &sl::Exp,
-    id_func: &sl::Id,
+    func_ref: &sl::FuncRef,
     targs: &[sl::Targ],
     args_sl: &[sl::Arg],
 ) -> Result<pl::Exp, ProseError> {
     let args_pl = prosify_args(ctx, args_sl)?;
-    let hints = build_func_hints(ctx, id_func, args_sl.len())?;
-    let exp_kind_pl = pl::ExpKind::Call(id_func.clone(), targs.to_vec(), args_pl);
+    let hints = build_func_hints(ctx, func_ref, args_sl.len())?;
+    let exp_kind_pl = pl::ExpKind::Call(func_ref.clone(), targs.to_vec(), args_pl);
     Ok(crate::annotated_note_phrase! {
         node: exp_kind_pl,
         note: exp_sl.note.clone(),
@@ -1510,11 +1510,11 @@ fn prosify_rel_def(
 /// expressions are invented from the signature types for the summary line.
 fn build_rel_hints(
     ctx: &Context,
-    id_rel: &sl::Id,
+    qid_rel: &sl::QId,
     rel_signature: &sl::RelSignature,
 ) -> Result<annot::Hints, ProseError> {
     // Resolve the declaration before selecting templates for this signature
-    let Some(hints_rel) = ctx.hints_rel(id_rel) else {
+    let Some(hints_rel) = ctx.hints_rel(qid_rel) else {
         return Ok(annot::Hints::default());
     };
     let prose_out = hints_rel
@@ -1580,7 +1580,7 @@ fn prosify_extern_rel_def(
     def_rel_sl: sl::ExternRel,
     span: Span,
 ) -> Result<pl::Def, ProseError> {
-    let hints = build_rel_hints(ctx, &def_rel_sl.id, &def_rel_sl.rel_signature)?;
+    let hints = build_rel_hints(ctx, &ctx.qualify(&def_rel_sl.id), &def_rel_sl.rel_signature)?;
     let exps_input_pl = prosify_exps(ctx, &def_rel_sl.exps_input)?;
     let def_rel_pl = pl::ExternRel {
         id: def_rel_sl.id,
@@ -1604,9 +1604,9 @@ fn prosify_defined_rel_def(
     def_rel_sl: sl::DefinedRel,
     span: Span,
 ) -> Result<pl::Def, ProseError> {
-    let hints = build_rel_hints(ctx, &def_rel_sl.id, &def_rel_sl.rel_signature)?;
+    let hints = build_rel_hints(ctx, &ctx.qualify(&def_rel_sl.id), &def_rel_sl.rel_signature)?;
     // The body looks up its definition's hints by this name
-    ctx.set_namespace(def_rel_sl.id.clone());
+    ctx.set_namespace(ctx.qualify(&def_rel_sl.id));
     let exps_input_pl = prosify_exps(ctx, &def_rel_sl.exps_input)?;
     let block_pl = prosify_dispatch_block(ctx, def_rel_sl.block)?;
     let block_else_opt_pl = match def_rel_sl.block_else {
@@ -1653,11 +1653,11 @@ fn prosify_func_def(
 /// Selects and validates a function's input and condition templates.
 fn build_func_hints(
     ctx: &Context,
-    id_func: &sl::Id,
+    func_ref: &sl::FuncRef,
     num_args: usize,
 ) -> Result<annot::Hints, ProseError> {
     // Resolve the declaration that owns the function templates
-    let Some(hints_func) = ctx.hints_func(id_func) else {
+    let Some(hints_func) = ctx.hints_func(func_ref) else {
         return Ok(annot::Hints::default());
     };
     // Function rendering consumes input and condition templates
@@ -1685,7 +1685,11 @@ fn prosify_extern_func_def(
     def_func_sl: sl::ExternFunc,
     span: Span,
 ) -> Result<pl::Def, ProseError> {
-    let hints = build_func_hints(ctx, &def_func_sl.id, def_func_sl.params.len())?;
+    let hints = build_func_hints(
+        ctx,
+        &QRef::Global(ctx.qualify(&def_func_sl.id)),
+        def_func_sl.params.len(),
+    )?;
     let params_pl = prosify_params(ctx, &def_func_sl.params)?;
     let def_func_pl = pl::ExternFunc {
         id: def_func_sl.id,
@@ -1710,7 +1714,11 @@ fn prosify_builtin_func_def(
     def_func_sl: sl::BuiltinFunc,
     span: Span,
 ) -> Result<pl::Def, ProseError> {
-    let hints = build_func_hints(ctx, &def_func_sl.id, def_func_sl.params.len())?;
+    let hints = build_func_hints(
+        ctx,
+        &QRef::Global(ctx.qualify(&def_func_sl.id)),
+        def_func_sl.params.len(),
+    )?;
     let params_pl = prosify_params(ctx, &def_func_sl.params)?;
     let def_func_pl = pl::BuiltinFunc {
         id: def_func_sl.id,
@@ -1735,9 +1743,13 @@ fn prosify_table_func_def(
     def_func_sl: sl::TableFunc,
     span: Span,
 ) -> Result<pl::Def, ProseError> {
-    let hints = build_func_hints(ctx, &def_func_sl.id, def_func_sl.params.len())?;
+    let hints = build_func_hints(
+        ctx,
+        &QRef::Global(ctx.qualify(&def_func_sl.id)),
+        def_func_sl.params.len(),
+    )?;
     // The body looks up its definition's hints by this name
-    ctx.set_namespace(def_func_sl.id.clone());
+    ctx.set_namespace(ctx.qualify(&def_func_sl.id));
     let params_pl = prosify_params(ctx, &def_func_sl.params)?;
     let mut rows_pl = Vec::with_capacity(def_func_sl.table_rows.len());
     for row_sl in def_func_sl.table_rows {
@@ -1767,9 +1779,13 @@ fn prosify_defined_func_def(
     def_func_sl: sl::DefinedFunc,
     span: Span,
 ) -> Result<pl::Def, ProseError> {
-    let hints = build_func_hints(ctx, &def_func_sl.id, def_func_sl.params.len())?;
+    let hints = build_func_hints(
+        ctx,
+        &QRef::Global(ctx.qualify(&def_func_sl.id)),
+        def_func_sl.params.len(),
+    )?;
     // The body looks up its definition's hints by this name
-    ctx.set_namespace(def_func_sl.id.clone());
+    ctx.set_namespace(ctx.qualify(&def_func_sl.id));
     let params_pl = prosify_params(ctx, &def_func_sl.params)?;
     let block_pl = prosify_group_block(ctx, def_func_sl.block)?;
     let block_else_opt_pl = match def_func_sl.block_else {
@@ -1818,6 +1834,7 @@ pub(super) fn prosify_spec(spec_sl: sl::Spec) -> Result<pl::Spec, ProseError> {
     let spec_sl = super::expand::expand_spec(ctx.menv(), spec_sl);
     let mut spec_pl = Vec::with_capacity(spec_sl.len());
     for module_sl in spec_sl {
+        ctx.enter_module(module_sl.id);
         let mut defs_pl = Vec::with_capacity(module_sl.defs.len());
         for def_sl in module_sl.defs {
             defs_pl.push(prosify_def(&mut ctx, def_sl)?);

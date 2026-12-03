@@ -360,7 +360,7 @@ fn eval_hold_instr<'global, Tier, Iface: Interface, Ext: Extern>(
     let cond =
         unwrap!(eval_cond_iter(runner_ctx, &ctx, &instr.iter_exps, &mut |runner_ctx, ctx| {
             let values = unwrap!(eval_exps(runner_ctx, ctx, instr.not_exp.args()));
-            match PlInterp::invoke_rel(runner_ctx, ctx, &instr.id, &values) {
+            match PlInterp::invoke_rel(runner_ctx, ctx, &instr.id.id, &values) {
                 // A match means it holds
                 ok!(_) => ok!(true),
                 // Keep the reason if this hold condition fails
@@ -383,9 +383,9 @@ fn eval_hold_instr<'global, Tier, Iface: Interface, Ext: Extern>(
         ast::HoldCase::NotHold(block, _) if !cond => evaluate_block(runner_ctx, ctx, block),
         // A failed hold condition retains its relation failure
         ast::HoldCase::Hold(..) => {
-            let diagnostic = error::prem::hold_condition_unmet(instr.id.node.to_string());
+            let diagnostic = error::prem::hold_condition_unmet(instr.id.id.node.to_string());
             let report = Report::from(diagnostic)
-                .with_span(&instr.id.span)
+                .with_span(&instr.id.id.span)
                 .with_children(errors);
             ok!((ctx, Flow::Cont(vec![report])))
         }
@@ -393,8 +393,8 @@ fn eval_hold_instr<'global, Tier, Iface: Interface, Ext: Extern>(
         ast::HoldCase::NotHold(..) => ok!((
             ctx,
             Flow::cont(
-                instr.id.span,
-                error::prem::not_hold_condition_unmet(instr.id.node.to_string()),
+                instr.id.id.span,
+                error::prem::not_hold_condition_unmet(instr.id.id.node.to_string()),
             )
         )),
     }
@@ -529,7 +529,7 @@ fn eval_rule_instr<'global, Iface: Interface, Ext: Extern>(
         &instr.iter_instrs,
         &mut |runner_ctx, mut ctx| {
             let values = unwrap!(eval_exps(runner_ctx, &ctx, &instr.exps_input));
-            let values = unwrap!(PlInterp::invoke_rel(runner_ctx, &ctx, &instr.id, &values));
+            let values = unwrap!(PlInterp::invoke_rel(runner_ctx, &ctx, &instr.id.id, &values));
             // Extend the local bindings with relation outputs
             unwrap!(assign::assign_exps(
                 runner_ctx.arena_mut(),

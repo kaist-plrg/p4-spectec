@@ -50,7 +50,7 @@ use super::{
         Backtrack, choose_sequential, fatal, finish, mismatch, success, unavailable, unwrap,
         unwrap_from_result,
     },
-    context::{Context, qref},
+    context::{Context, qid, qref},
     dimension,
     error::{self, ElabError},
     expect::{ExpExpect, NotExpect, StructExpect},
@@ -1236,7 +1236,7 @@ fn infer_call_exp(
     let args_il =
         unwrap!(elab_args(ctx, &params_il, args, ArgMode::Call, span, id, &span_declaration));
     let exp_il = note_phrase! {
-        node: il::ExpKind::Call(id.clone(), targs_il, args_il),
+        node: il::ExpKind::Call(qref_def, targs_il, args_il),
         note: typ_ret_il.node,
         span: *span,
     };
@@ -2383,7 +2383,7 @@ fn elab_arg(
             if let Err(error) = ctx.add_defined_func(QRef::Local(id_arg.clone()), defined_func_il) {
                 return fatal!(error: error);
             }
-            let arg_il = il::ArgKind::Def(id_arg.clone());
+            let arg_il = il::ArgKind::Def(QRef::Local(id_arg.clone()));
             let arg_il = phrase!(node: arg_il, span: arg.span);
             success!(arg_il)
         }
@@ -2447,7 +2447,7 @@ fn elab_arg(
                     span_arg_declaration,
                 ));
             }
-            let arg_il = il::ArgKind::Def(id_arg.clone());
+            let arg_il = il::ArgKind::Def(qref_arg);
             let arg_il = phrase!(node: arg_il, span: arg.span);
             success!(arg_il)
         }
@@ -2594,8 +2594,8 @@ fn elab_var_prem(ctx: &mut Context, prem: &el::VarPrem) -> Backtrack<()> {
 
 /// Elaborates a rule premise; one without outputs becomes a holding check.
 fn elab_rule_prem(ctx: &mut Context, prem: &el::RulePrem) -> Backtrack<il::PremKind> {
-    let qref_rel = qref(&prem.rel);
-    let (not_typ_il, input_hint) = match ctx.find_rel_signature(&qref_rel) {
+    let qid_rel = qid(&prem.rel);
+    let (not_typ_il, input_hint) = match ctx.find_rel_signature(&QRef::Global(qid_rel.clone())) {
         Ok((not_typ_il, input_hint)) => (not_typ_il.clone(), input_hint.clone()),
         Err(error) => return fatal!(error: error),
     };
@@ -2612,13 +2612,10 @@ fn elab_rule_prem(ctx: &mut Context, prem: &el::RulePrem) -> Backtrack<il::PremK
     };
     // A premise without outputs only checks that the relation holds
     if conditional {
-        success!(il::PremKind::IfHold(il::IfHoldPrem {
-            id: prem.rel.id().clone(),
-            not_exp: not_exp_il
-        }))
+        success!(il::PremKind::IfHold(il::IfHoldPrem { id: qid_rel.clone(), not_exp: not_exp_il }))
     } else {
         success!(il::PremKind::Rule(il::RulePrem {
-            id: prem.rel.id().clone(),
+            id: qid_rel.clone(),
             not_exp: not_exp_il,
             input_hint,
         }))
@@ -2629,8 +2626,8 @@ fn elab_rule_prem(ctx: &mut Context, prem: &el::RulePrem) -> Backtrack<il::PremK
 
 /// Elaborates a negated rule premise, which may not yield outputs.
 fn elab_rule_not_prem(ctx: &mut Context, prem: &el::RuleNotPrem) -> Backtrack<il::PremKind> {
-    let qref_rel = qref(&prem.rel);
-    let (not_typ_il, input_hint) = match ctx.find_rel_signature(&qref_rel) {
+    let qid_rel = qid(&prem.rel);
+    let (not_typ_il, input_hint) = match ctx.find_rel_signature(&QRef::Global(qid_rel.clone())) {
         Ok((not_typ_il, input_hint)) => (not_typ_il.clone(), input_hint.clone()),
         Err(error) => return fatal!(error: error),
     };
@@ -2653,10 +2650,7 @@ fn elab_rule_not_prem(ctx: &mut Context, prem: &el::RuleNotPrem) -> Backtrack<il
             &not_typ_il.span,
         ));
     }
-    success!(il::PremKind::IfNotHold(il::IfNotHoldPrem {
-        id: prem.rel.id().clone(),
-        not_exp: not_exp_il
-    }))
+    success!(il::PremKind::IfNotHold(il::IfNotHoldPrem { id: qid_rel, not_exp: not_exp_il }))
 }
 
 // - Conditional premise elaboration

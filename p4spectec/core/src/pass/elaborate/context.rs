@@ -68,7 +68,17 @@ pub(super) struct Context {
 pub(super) fn qref(reference: &el::Ref) -> QRef {
     match reference {
         el::Ref::Bare(id) => QRef::Local(id.clone()),
-        el::Ref::Qualified(path, id) => QRef::Global(QId::new(ModId::from_path(path), id.clone())),
+        el::Ref::Qualified(..) => QRef::Global(qid(reference)),
+    }
+}
+
+/// Reads the declaration a resolved reference names, for a namespace without locals.
+///
+/// Relations have no local binders, so `resolve` qualifies every reference to one.
+pub(super) fn qid(reference: &el::Ref) -> QId {
+    match reference {
+        el::Ref::Qualified(path, id) => QId::new(ModId::from_path(path), id.clone()),
+        el::Ref::Bare(_) => unreachable!("resolve qualifies every relation reference"),
     }
 }
 

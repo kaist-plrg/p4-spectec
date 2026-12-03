@@ -99,7 +99,9 @@ pub(crate) fn eval_exp<'global, Interp: Invoker<Iface, Ext>, Iface: Interface, E
         ast::ExpKind::Upd(exp_base, path, exp_upd) => {
             eval_upd_exp(runner_ctx, ctx, exp_base, path, exp_upd)
         }
-        ast::ExpKind::Call(id, targs, args) => eval_call_exp(runner_ctx, ctx, id, targs, args),
+        ast::ExpKind::Call(ref_func, targs, args) => {
+            eval_call_exp(runner_ctx, ctx, ref_func.id(), targs, args)
+        }
         ast::ExpKind::Iter(exp_inner, exp_iter) => {
             eval_iter_exp(runner_ctx, ctx, exp, exp_inner, exp_iter)
         }

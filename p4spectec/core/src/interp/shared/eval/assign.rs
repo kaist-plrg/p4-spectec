@@ -400,7 +400,7 @@ pub fn assign_arg<Ctx: WriteContext>(
 ) -> Backtrack<()> {
     match &arg.node {
         ast::ArgKind::Exp(exp) => assign_exp_arg(arena, ctx, exp, value),
-        ast::ArgKind::Def(id) => assign_def_arg(ctx, id, value),
+        ast::ArgKind::Def(ref_func) => assign_def_arg(ctx, ref_func.id(), value),
     }
 }
 

@@ -298,10 +298,10 @@ impl Prepare<PrepareContext<'_>> for source::ArgKind {
                 let exp = exp.prepare(&mut ctx.il_exp_iter_for(ExpIterFor::Assign));
                 ArgKind::Exp(exp)
             }
-            source::ArgKind::Def(id) => {
+            source::ArgKind::Def(ref_func) => {
                 // The parameter holds its function value in a slot
-                ctx.layout.resolve_func(&id);
-                ArgKind::Def(id)
+                ctx.layout.resolve_func(ref_func.id());
+                ArgKind::Def(ref_func)
             }
         }
     }

@@ -10,9 +10,10 @@ use crate::lang::data::value::flat::zipper::{Comp, Decomp};
 use super::{ast as source, stage::Stage};
 
 pub use super::ast::{
-    Atom, BinOp, CmpOp, DefinedTyp, ExternTyp, FuncTyp, Hint, Id, Iter, ListPattern, Num, NumOp,
-    OpTyp, OptPattern, Param, ParamKind, TParam, Targ, TargKind, Text, Typ, TypDef, TypField,
-    TypKind, TypOrigin, TypOriginKind, UnOp, Value, ValueCase, ValueField, ValueKind, VarDef,
+    Atom, BinOp, CmpOp, DefinedTyp, ExternTyp, FuncRef, FuncTyp, Hint, Id, Iter, ListPattern, Num,
+    NumOp, OpTyp, OptPattern, Param, ParamKind, QId, TParam, Targ, TargKind, Text, Typ, TypDef,
+    TypField, TypKind, TypOrigin, TypOriginKind, UnOp, Value, ValueCase, ValueField, ValueKind,
+    VarDef,
 };
 pub use super::stage::Prepared;
 
@@ -90,7 +91,7 @@ pub enum RelResult {
 /// A function call made in place of the function that concludes with it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TailFunc {
-    pub id: Id,
+    pub id: FuncRef,
     pub targs: Vec<Targ>,
     pub args: Vec<Arg>,
 }
@@ -98,7 +99,7 @@ pub struct TailFunc {
 /// A relation call made in place of the relation that concludes with its outputs.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TailRel {
-    pub id: Id,
+    pub id: QId,
     pub exps_input: Vec<Exp>,
 }
 

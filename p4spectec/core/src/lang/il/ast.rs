@@ -38,6 +38,12 @@ pub type Text = String;
 /// An identifier with its span.
 pub type Id = common::Id;
 
+/// A global definition's name, qualified by its module.
+pub type QId = common::QId;
+
+/// A function reference: a global function or a function parameter.
+pub type FuncRef = common::FuncRef;
+
 // Atoms
 
 /// A notation atom with its span.
@@ -199,7 +205,7 @@ pub enum ExpKind<P: Stage = Source> {
     /// `exp [` path `=` exp `]`
     Upd(Box<Exp<P>>, Box<Path<P>>, Box<Exp<P>>),
     /// `$id<` targ* `>(` arg* `)`
-    Call(Id, Vec<Targ>, Vec<Arg<P>>),
+    Call(FuncRef, Vec<Targ>, Vec<Arg<P>>),
     /// `exp iterexp`
     Iter(Box<Exp<P>>, P::ExpIter),
 }
@@ -302,7 +308,7 @@ pub enum ArgKind<P: Stage = Source> {
     /// `exp`
     Exp(Box<Exp<P>>),
     /// `$id`
-    Def(Id),
+    Def(FuncRef),
 }
 
 // Type arguments
@@ -320,7 +326,7 @@ pub type Prem = Phrase<PremKind>;
 /// The relation `id` derives `not_exp`; the hint marks the input arguments.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RulePrem {
-    pub id: Id,
+    pub id: QId,
     pub not_exp: NotExp,
     pub input_hint: InputHint,
 }
@@ -334,14 +340,14 @@ pub struct IfPrem {
 /// The relation applies to `not_exp`, without binding its outputs.
 #[derive(Clone, Debug, PartialEq)]
 pub struct IfHoldPrem {
-    pub id: Id,
+    pub id: QId,
     pub not_exp: NotExp,
 }
 
 /// The relation does not apply to `not_exp`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct IfNotHoldPrem {
-    pub id: Id,
+    pub id: QId,
     pub not_exp: NotExp,
 }
 

@@ -103,7 +103,7 @@ impl Print for ModId {
 // == Qualified identifiers
 
 /// A global definition's name: its module and its id there.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct QId {
     /// The module that declares the definition.
     pub module: ModId,
@@ -144,7 +144,7 @@ impl SyntaxCmp for QId {
 ///
 /// Function and type references take this form,
 /// since parameters bind functions and type parameters bind types.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum QRef {
     /// A definition in some module.
     Global(QId),

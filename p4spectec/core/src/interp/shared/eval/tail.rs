@@ -34,10 +34,10 @@ pub(crate) fn eval_tail_func<
     ctx: &Interp::Context<'global>,
     tail: &ast::TailFunc,
 ) -> Backtrack<(ast::Id, Vec<ast::Typ>, Vec<Value>)> {
-    let targs = unwrap_from_result!(resolve_targs(ctx, &tail.targs), &tail.id.span);
+    let targs = unwrap_from_result!(resolve_targs(ctx, &tail.targs), &tail.id.id().span);
     let values = unwrap!(eval_args(runner_ctx, ctx, &tail.args));
     // A call through a function parameter is made to the global definition its value names
-    let id = ctx.resolve_func_id(runner_ctx.arena(), &tail.id);
+    let id = ctx.resolve_func_id(runner_ctx.arena(), tail.id.id());
     ok!((id, targs.into_owned(), values))
 }
 
@@ -48,5 +48,5 @@ pub(crate) fn eval_tail_rel<'global, Interp: Invoker<Iface, Ext>, Iface: Interfa
     tail: &ast::TailRel,
 ) -> Backtrack<(ast::Id, Vec<Value>)> {
     let values = unwrap!(eval_exps(runner_ctx, ctx, &tail.exps_input));
-    ok!((tail.id.clone(), values))
+    ok!((tail.id.id.clone(), values))
 }
