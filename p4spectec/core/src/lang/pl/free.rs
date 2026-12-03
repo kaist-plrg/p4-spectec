@@ -100,6 +100,7 @@ impl<Tier: FreeIds> FreeIds for InstrKind<Tier> {
             Self::Hold(instr) => instr.free_ids(),
             Self::Case(instr) => instr.free_ids(),
             Self::Let(instr) => instr.free_ids(),
+            Self::LetEach(instr) => instr.free_ids(),
             Self::Debug(instr) => instr.free_ids(),
             Self::Destruct(instr) => instr.free_ids(),
             Self::Tier(instr) => instr.free_ids(),
@@ -152,6 +153,12 @@ impl<Tier: FreeIds> FreeIds for CaseInstr<Tier> {
 impl FreeIds for LetInstr {
     fn free_ids(&self) -> IdSet {
         self.exp_l.free_ids().union(self.exp_r.free_ids())
+    }
+}
+
+impl FreeIds for LetEachInstr {
+    fn free_ids(&self) -> IdSet {
+        IdSet::from([self.var.id.clone()]).union(self.exp_r.free_ids())
     }
 }
 

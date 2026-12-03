@@ -476,6 +476,19 @@ fn write_instr_with<Tier>(
             iter_instrs.as_slice().print(output)?;
             instr.node.note.print(output)
         }
+        // `(LetEach x be e)` with its one iteration
+        InstrKind::LetEach(LetEachInstr { var, exp_r, iter }) => {
+            write_order(output)?;
+            output.write_str("(LetEach ")?;
+            var.print(output)?;
+            output.write_str(" be ")?;
+            exp_r.print(output)?;
+            output.write_char(')')?;
+            let vars_bound = iter.vars_bound.clone();
+            InstrIter { iter: iter.iter, vars_bound, vars_bind: vec![var.clone()] }
+                .print(output)?;
+            instr.node.note.print(output)
+        }
         // `Debug:` and the expression
         InstrKind::Debug(DebugInstr { exp }) => {
             write_order(output)?;

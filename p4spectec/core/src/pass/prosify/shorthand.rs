@@ -1,5 +1,6 @@
 //! Recognize conditional bindings and hinted destructuring in prose instructions
 //!
+//! A let binding one variable under one iteration becomes LetEach
 //! A let over case notation with a matching `prose_fields` hint becomes Destruct
 //! Binding analysis has already renamed repeated binders and extracted checks
 //! `if v matches C; let C(x) = v` becomes an explicit conditional binding
@@ -156,6 +157,34 @@ fn shorten_case_instr<Tier>(
     pl::InstrKind::Case(instr_case)
 }
 
+// == Let-each
+
+/// Folds `(let t = e)*{p <- p*, t -> t*}` binding one variable into a let-each.
+///
+/// The renderer shows it in one sentence:
+/// "Let t* be e, for each p in p*".
+fn shorten_let_each<Tier>(instr: &mut pl::Instr<Tier>) {
+    let pl::InstrKind::Let(pl::LetInstr { exp_l, exp_r, iter_instrs }) = &instr.node.node else {
+        return;
+    };
+    // One iteration whose only output is the bound variable itself
+    let [iter_instr] = iter_instrs.as_slice() else {
+        return;
+    };
+    let pl::ExpKind::Id(id) = &exp_l.node.node else {
+        return;
+    };
+    let [var] = iter_instr.vars_bind.as_slice() else {
+        return;
+    };
+    if var.id.node != id.node {
+        return;
+    }
+    let iter = pl::EachIter { iter: iter_instr.iter, vars_bound: iter_instr.vars_bound.clone() };
+    instr.node.node =
+        pl::InstrKind::LetEach(pl::LetEachInstr { var: var.clone(), exp_r: exp_r.clone(), iter });
+}
+
 // == Destructuring
 
 /// Whether a bound expression is shown; `_`-prefixed names are hidden.
@@ -205,6 +234,7 @@ fn shorten_destruct<Tier>(instr: &mut pl::Instr<Tier>) {
 /// Shortens a dispatch-tier instruction.
 fn shorten_dispatch_instr(mut instr: pl::Instr<pl::DispatchInstr>) -> pl::Instr<pl::DispatchInstr> {
     shorten_destruct(&mut instr);
+    shorten_let_each(&mut instr);
     instr.node.node = shorten_dispatch_instr_kind(instr.node.node);
     instr
 }
@@ -237,9 +267,10 @@ fn shorten_dispatch_instr_kind(
             pl::InstrKind::Tier(pl::TierInstr { tier })
         }
         // Leaves have no blocks
-        kind @ (pl::InstrKind::Let(_) | pl::InstrKind::Debug(_) | pl::InstrKind::Destruct(_)) => {
-            kind
-        }
+        kind @ (pl::InstrKind::Let(_)
+        | pl::InstrKind::LetEach(_)
+        | pl::InstrKind::Debug(_)
+        | pl::InstrKind::Destruct(_)) => kind,
     }
 }
 
@@ -301,6 +332,7 @@ fn shorten_dispatch_tier(instr_dispatch: pl::DispatchInstr) -> pl::DispatchInstr
 /// Shortens a group-tier instruction.
 fn shorten_group_instr(mut instr: pl::Instr<pl::GroupInstr>) -> pl::Instr<pl::GroupInstr> {
     shorten_destruct(&mut instr);
+    shorten_let_each(&mut instr);
     instr.node.node = shorten_group_instr_kind(instr.node.node);
     instr
 }
@@ -333,9 +365,10 @@ fn shorten_group_instr_kind(
             pl::InstrKind::Tier(pl::TierInstr { tier })
         }
         // Leaves have no blocks
-        kind @ (pl::InstrKind::Let(_) | pl::InstrKind::Debug(_) | pl::InstrKind::Destruct(_)) => {
-            kind
-        }
+        kind @ (pl::InstrKind::Let(_)
+        | pl::InstrKind::LetEach(_)
+        | pl::InstrKind::Debug(_)
+        | pl::InstrKind::Destruct(_)) => kind,
     }
 }
 

@@ -249,6 +249,8 @@ pub enum InstrKind<Tier, P: Stage = Source> {
     Case(CaseInstr<Tier, P>),
     /// Bind a pattern.
     Let(LetInstr<P>),
+    /// Shorthand: bind a list by mapping one expression over an iteration.
+    LetEach(LetEachInstr<P>),
     /// Print an expression.
     Debug(DebugInstr<P>),
     /// Shorthand: bind several fields of one value at once.
@@ -314,6 +316,13 @@ pub struct LetInstr<P: Stage = Source> {
     pub iter_instrs: Vec<InstrIter<P::Var>>,
 }
 #[derive(Clone, Debug, PartialEq)]
+/// Bind `var` to `exp_r` once per element, collecting `var` one dimension up.
+pub struct LetEachInstr<P: Stage = Source> {
+    pub var: P::Var,
+    pub exp_r: P::Exp,
+    pub iter: EachIter<P::Var>,
+}
+#[derive(Clone, Debug, PartialEq)]
 /// Print the expression.
 pub struct DebugInstr<P: Stage = Source> {
     pub exp: P::Exp,
@@ -336,6 +345,12 @@ pub struct Block<Tier, P: Stage = Source> {
     pub instrs: Vec<Instr<Tier, P>>,
 }
 pub type InstrIter<V = Var> = sl::ast::InstrIter<V>;
+#[derive(Clone, Debug, PartialEq)]
+/// An iteration reading `vars_bound` once per element; its instruction names the outputs.
+pub struct EachIter<V = Var> {
+    pub iter: Iter,
+    pub vars_bound: Vec<V>,
+}
 
 // Relations
 

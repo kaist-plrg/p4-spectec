@@ -154,6 +154,7 @@ fn eval_instr<'global, Tier, Iface: Interface, Ext: Extern>(
         ast::InstrKind::Hold(instr) => eval_hold_instr(runner_ctx, ctx, evaluate_block, instr),
         ast::InstrKind::Case(instr) => eval_case_instr(runner_ctx, ctx, evaluate_block, instr),
         ast::InstrKind::Let(instr) => eval_let_instr(runner_ctx, ctx, instr),
+        ast::InstrKind::LetEach(instr) => eval_let_each_instr(runner_ctx, ctx, instr),
         ast::InstrKind::Debug(instr) => eval_debug_instr(runner_ctx, ctx, instr),
         ast::InstrKind::Destruct(instr) => eval_destruct_instr(runner_ctx, ctx, instr),
         ast::InstrKind::Tier(instr) => eval_tier(runner_ctx, ctx, &instr.tier),
@@ -508,6 +509,31 @@ fn eval_let_instr<'global, Iface: Interface, Ext: Extern>(
         &mut |runner_ctx, mut ctx| {
             let value = unwrap!(eval_exp(runner_ctx, &ctx, &instr.exp_r));
             unwrap!(assign::assign_exp(runner_ctx.arena_mut(), &mut ctx, &instr.exp_l, value));
+            ok!(ctx)
+        }
+    ));
+    ok!((ctx, Flow::Cont(vec![])))
+}
+
+// - Let-each instruction
+
+/// Binds the value once per element, like a let under one iteration.
+fn eval_let_each_instr<'global, Iface: Interface, Ext: Extern>(
+    runner_ctx: &mut RunnerContext<'_, PlInterp, Iface, Ext>,
+    ctx: Context<'global>,
+    instr: &ast::LetEachInstr,
+) -> Backtrack<(Context<'global>, Flow)> {
+    // Extend the current block with the variable collected from each element
+    let ctx = unwrap!(iter::yield_vars(
+        runner_ctx,
+        ctx,
+        &Span::default(),
+        instr.iter.iter,
+        &instr.iter.vars_bound,
+        std::slice::from_ref(&instr.var),
+        |runner_ctx, mut ctx| {
+            let value = unwrap!(eval_exp(runner_ctx, &ctx, &instr.exp_r));
+            ctx.add_value_at_slot(instr.var.slot, value);
             ok!(ctx)
         }
     ));

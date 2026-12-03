@@ -281,6 +281,7 @@ where
             pl::InstrKind::Hold(instr) => ast::InstrKind::Hold(instr.prepare(ctx)),
             pl::InstrKind::Case(instr) => ast::InstrKind::Case(instr.prepare(ctx)),
             pl::InstrKind::Let(instr) => ast::InstrKind::Let(instr.prepare(ctx)),
+            pl::InstrKind::LetEach(instr) => ast::InstrKind::LetEach(instr.prepare(ctx)),
             pl::InstrKind::Debug(instr) => ast::InstrKind::Debug(instr.prepare(ctx)),
             pl::InstrKind::Destruct(instr) => ast::InstrKind::Destruct(instr.prepare(ctx)),
             pl::InstrKind::Tier(instr) => ast::InstrKind::Tier(instr.prepare(ctx)),
@@ -419,6 +420,22 @@ impl Prepare<PrepareContext<'_>> for pl::LetInstr {
         let exp_r = self.exp_r.prepare(&mut ctx.il());
         let iter_instrs = self.iter_instrs.prepare(&mut ctx.il());
         ast::LetInstr { exp_l, exp_r, iter_instrs }
+    }
+}
+
+// - Let-each instruction
+
+impl Prepare<PrepareContext<'_>> for pl::LetEachInstr {
+    type Output = ast::LetEachInstr;
+
+    fn prepare(self, ctx: &mut PrepareContext<'_>) -> Self::Output {
+        let exp_r = self.exp_r.prepare(&mut ctx.il());
+        // Prepare as the full iteration, so the variable gets its outer variable
+        let pl::EachIter { iter, vars_bound } = self.iter;
+        let iter_instr = pl::InstrIter { iter, vars_bound, vars_bind: vec![self.var] };
+        let ast::InstrIter { iter, vars_bound, vars_bind } = iter_instr.prepare(&mut ctx.il());
+        let [var] = <[_; 1]>::try_from(vars_bind).expect("a let-each binds one variable");
+        ast::LetEachInstr { var, exp_r, iter: ast::EachIter { iter, vars_bound } }
     }
 }
 

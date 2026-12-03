@@ -158,6 +158,7 @@ fn classify_instr_kind<Tier>(
         pl::InstrKind::Hold(instr) => classify_hold_instr(cont, classify_tier, instr),
         pl::InstrKind::Case(instr) => classify_case_instr(cont, classify_tier, instr),
         pl::InstrKind::Let(instr) => classify_let_instr(cont, instr),
+        pl::InstrKind::LetEach(instr) => classify_let_each_instr(cont, instr),
         pl::InstrKind::Debug(instr) => classify_debug_instr(cont, instr),
         pl::InstrKind::Destruct(instr) => classify_destruct_instr(cont, instr),
         pl::InstrKind::Tier(instr) => classify_tier_instr(cont, classify_tier, instr),
@@ -252,6 +253,16 @@ fn classify_case_instr<Tier>(
 fn classify_let_instr<Tier>(cont: &Continuation, instr_let: pl::LetInstr) -> Classified<Tier> {
     let fallthrough = cont.fallthrough_mismatch(&instr_let.exp_r);
     (pl::InstrKind::Let(instr_let), fallthrough)
+}
+
+// - Let-each instruction
+
+fn classify_let_each_instr<Tier>(
+    cont: &Continuation,
+    instr_let_each: pl::LetEachInstr,
+) -> Classified<Tier> {
+    let fallthrough = cont.fallthrough_mismatch(&instr_let_each.exp_r);
+    (pl::InstrKind::LetEach(instr_let_each), fallthrough)
 }
 
 // - Debug instruction

@@ -37,9 +37,11 @@ pub type CheckInstr<Tier> = source::CheckInstr<Tier, Prepared>;
 pub type HoldInstr<Tier> = source::HoldInstr<Tier, Prepared>;
 pub type CaseInstr<Tier> = source::CaseInstr<Tier, Prepared>;
 pub type LetInstr = source::LetInstr<Prepared>;
+pub type LetEachInstr = source::LetEachInstr<Prepared>;
 pub type DebugInstr = source::DebugInstr<Prepared>;
 pub type DestructInstr = source::DestructInstr<Prepared>;
 pub type InstrIter = PremIter;
+pub type EachIter = source::EachIter<Var>;
 
 // - Blocks
 

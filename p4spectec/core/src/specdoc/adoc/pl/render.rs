@@ -1664,6 +1664,9 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             pl::InstrKind::Let(let_instr) => {
                 Self::render_let_instr(level, prose_fallthrough, let_instr)
             }
+            pl::InstrKind::LetEach(let_each_instr) => {
+                Self::render_let_each_instr(level, prose_fallthrough, let_each_instr)
+            }
             pl::InstrKind::Debug(debug_instr) => {
                 Self::render_debug_instr(level, prose_fallthrough, debug_instr)
             }
@@ -1809,6 +1812,17 @@ impl Prose {
         }
 
         let prose_vars = Prose::of_list(proses);
+        Prose::seq([Prose::text(", for each "), prose_vars])
+    }
+
+    /// Renders the `, for each` suffix of an each-iteration.
+    fn of_eachiter_suffix(each_iter: &pl::EachIter) -> Prose {
+        // Omit the quantifier when no variables are bound
+        if each_iter.vars_bound.is_empty() {
+            return Prose::Empty;
+        }
+
+        let prose_vars = Prose::of_in_itervars(each_iter.iter, &each_iter.vars_bound);
         Prose::seq([Prose::text(", for each "), prose_vars])
     }
 }
@@ -2219,6 +2233,30 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             ]);
             Block::item_unordered(level, prose_head)
         })
+    }
+
+    // - Let-each instructions
+    //
+    //   -- (if m = $(n + 1))*   -> . Let ``m^{asterisk}^`` be ``n`` ``{plus}`` ``1``,
+    //                                for each ``n`` in ``n^{asterisk}^``.
+
+    /// Renders a let-each as one binding with its iterator suffix.
+    fn render_let_each_instr(
+        level: usize,
+        prose_fallthrough: Prose,
+        let_each_instr: &pl::LetEachInstr,
+    ) -> Block {
+        let pl::LetEachInstr { var, exp_r, iter } = let_each_instr;
+        let prose_head = Prose::seq([
+            Prose::text("Let "),
+            Prose::of_out_itervars(iter.iter, &[var]),
+            Prose::text(" be "),
+            Prose::of_exp(exp_r),
+            Prose::of_eachiter_suffix(iter),
+            Prose::text("."),
+            prose_fallthrough,
+        ]);
+        Block::item_ordered(level, prose_head)
     }
 
     // - Rule instructions
