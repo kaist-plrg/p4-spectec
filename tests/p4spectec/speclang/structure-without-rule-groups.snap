@@ -37162,6 +37162,10 @@ def $update_objectState_e(ARCH_0, objectId, objectState)
 
   1. Return ?()
 
+def $uninit(typeIR)
+
+1. Return $default(typeIR)
+
 def $break_tie(b, tableActionReferenceIR*{tableActionReferenceIR <- tableActionReferenceIR*})
 
 1. Case analysis on b (total)
@@ -39200,7 +39204,7 @@ relation Stmt_eval: p EC ARCH |- statementIR' : % % %
 
                         1. (Let typeIR_subst be $subst_type_e(LOCAL, EC, typeIR))
 
-                          1. (Let value_init be $default(typeIR_subst))
+                          1. (Let value_init be $uninit(typeIR_subst))
 
                             1. (Let EC_3 be $add_var_e(LOCAL, EC_2, _BARE nameIR, value_init))
 
@@ -39982,7 +39986,7 @@ relation VarDecl_eval: p EC_0 ARCH |- annotationList typeIR nameIR initializerIR
 
     1. (Let typeIR_subst be $subst_type_e(LOCAL, EC_0, typeIR))
 
-      1. (Let value_init be $default(typeIR_subst))
+      1. (Let value_init be $uninit(typeIR_subst))
 
         1. (Let EC_1 be $add_var_e(p, EC_0, _BARE nameIR, value_init))
 
@@ -40692,7 +40696,7 @@ relation Copy_in_arg: ARCH_0 |- p_caller EC_caller_0 _annotationList direction t
 
             1. (Let typeIR_subst be $subst_type_e(p_callee, EC_callee_0, typeIR))
 
-              1. (Let value_init be $default(typeIR_subst))
+              1. (Let value_init be $uninit(typeIR_subst))
 
                 1. (Let EC_callee_1 be $add_var_e(p_callee, EC_callee_0, _BARE nameIR, value_init))
 
@@ -42022,7 +42026,7 @@ relation ForInitStmt_eval: EC_0 ARCH |- forInitStatementIR : % % %
 
         1. (Let typeIR_subst be $subst_type_e(LOCAL, EC_0, typeIR))
 
-          1. (Let value_init be $default(typeIR_subst))
+          1. (Let value_init be $uninit(typeIR_subst))
 
             1. (Let EC_1 be $add_var_e(LOCAL, EC_0, _BARE nameIR, value_init))
 
@@ -42960,7 +42964,7 @@ relation DefinedFunctionBody_eval: EC_0 ARCH_0 |- blockStatementIR : % % %
 
 relation Var_init: EC_0 |- typeIR nameIR : %
 
-1. (Let value be $default(typeIR))
+1. (Let value be $uninit(typeIR))
 
   1. (Let EC_1 be $add_var_e(GLOBAL, EC_0, _BARE nameIR, value))
 

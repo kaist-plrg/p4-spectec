@@ -35,10 +35,10 @@ pub trait P4Ops {
     /// The runner the operations call the specification through.
     fn host(&mut self) -> &mut dyn SpecHost;
 
-    /// The value a variable of type `typ` starts with; calls `$default`.
+    /// The value a variable of type `typ` starts with; calls `$uninit`.
     fn default_of(&mut self, typ: &P4Type) -> Result<P4Value, ExternError> {
         let host = self.host();
-        let value = func::default(host, typ.0.0)?;
+        let value = func::uninit(host, typ.0.0)?;
         P4Value::from_spec(host.arena_mut(), &value)
     }
 
