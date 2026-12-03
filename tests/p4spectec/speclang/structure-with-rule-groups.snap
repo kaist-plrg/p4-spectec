@@ -22501,1242 +22501,6 @@ relation TypeArgumentList_ok: p TC |- typeArgumentList : % '#' %
 
       1. Result in: % % |- % : typeArgumentIR*{typeArgumentIR <- typeArgumentIR*} '#' typeId_impl*{typeId_impl <- typeId_impl*}
 
-syntax castResult =
-   | OK typeIR* (from castResult)
-   | FAIL (from castResult)
-
-relation Cast_expl: typeIR_a -> typeIR_b : %
-
-1. Group : typeIR_a -> typeIR_b : %
-
-  1. (Let typeIR_a_unroll be $unroll_typeIR(typeIR_a))
-
-    1. (Let typeIR_b_unroll be $unroll_typeIR(typeIR_b))
-
-      1. If (Type_alpha: typeIR_a_unroll ~~ typeIR_b_unroll) holds, then
-
-        1. Result in: % -> % : OK [typeIR_b]
-
-      1. Else,
-
-        1. (Cast_expl_neq: typeIR_a_unroll -> typeIR_b_unroll : castResult)
-
-          1. Result in: % -> % : castResult
-
-relation Cast_expl_neq: typeIR -> typeIR' : %
-
-1. Case analysis on typeIR
-
-  1. Case (% has type boolTypeIR)
-
-    1. (Let boolTypeIR be typeIR as boolTypeIR)
-
-      1. If ((typeIR' = BIT `< 1 `> as typeIR)), then
-
-        1. Group boolean-fixBit: BOOL as typeIR -> BIT `< 1 `> as typeIR : %
-
-          1. Result in: % -> % : OK [BIT `< 1 `> as typeIR]
-
-  2. Case (% has type intTypeIR)
-
-    1. (Let intTypeIR be typeIR as intTypeIR)
-
-      1. Group arbitraryInt: INT as typeIR -> typeIR' : %
-
-        1. If ((typeIR' = BOOL as typeIR)), then
-
-          1. Result in: % -> % : OK [BOOL as typeIR]
-
-        2. Case analysis on typeIR'
-
-          1. Case (% has type fixedIntTypeIR)
-
-            1. (Let INT `< w `> be typeIR' as fixedIntTypeIR)
-
-              1. Result in: % -> % : OK [INT `< w `> as typeIR]
-
-          2. Case (% has type fixedBitTypeIR)
-
-            1. (Let BIT `< w `> be typeIR' as fixedBitTypeIR)
-
-              1. Result in: % -> % : OK [BIT `< w `> as typeIR]
-
-  3. Case (% has type fixedIntTypeIR)
-
-    1. (Let INT `< nat `> be typeIR as fixedIntTypeIR)
-
-      1. Group fixInt: INT `< nat `> as typeIR -> typeIR' : %
-
-        1. Case analysis on typeIR'
-
-          1. Case (% = INT as typeIR)
-
-            1. Result in: % -> % : OK [INT as typeIR]
-
-          2. Case (% = BIT `< nat `> as typeIR)
-
-            1. Result in: % -> % : OK [BIT `< nat `> as typeIR]
-
-        2. If (typeIR' <: fixedIntTypeIR), then
-
-          1. (Let INT `< w_b `> be typeIR' as fixedIntTypeIR)
-
-            1. Result in: % -> % : OK [INT `< w_b `> as typeIR]
-
-  4. Case (% has type fixedBitTypeIR)
-
-    1. (Let BIT `< nat `> be typeIR as fixedBitTypeIR)
-
-      1. Group fixBit: BIT `< nat `> as typeIR -> typeIR' : %
-
-        1. If ((nat = 1)), then
-
-          1. If ((typeIR' = BOOL as typeIR)), then
-
-            1. Result in: % -> % : OK [BOOL as typeIR]
-
-        2. Case analysis on typeIR'
-
-          1. Case (% = INT as typeIR)
-
-            1. Result in: % -> % : OK [INT as typeIR]
-
-          2. Case (% = INT `< nat `> as typeIR)
-
-            1. Result in: % -> % : OK [INT `< nat `> as typeIR]
-
-        3. If (typeIR' <: fixedBitTypeIR), then
-
-          1. (Let BIT `< w_b `> be typeIR' as fixedBitTypeIR)
-
-            1. Result in: % -> % : OK [BIT `< w_b `> as typeIR]
-
-2. Group newTypeIR: typeIR -> typeIR' : %
-
-  1. If (typeIR <: newTypeIR), then
-
-    1. (Let newTypeIR_a be typeIR as newTypeIR)
-
-      1. (Let TYPE _typeId typeIR_a be newTypeIR_a)
-
-        1. (Cast_impl: typeIR_a -> typeIR' : castResult)
-
-          1. If (castResult matches OK %), then
-
-            1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)
-
-              1. (Let typeIR_cast'*{typeIR_cast' <- typeIR_cast'*} be typeIR_a :: typeIR_cast*{typeIR_cast <- typeIR_cast*})
-
-                1. Result in: % -> % : OK typeIR_cast'*{typeIR_cast' <- typeIR_cast'*}
-
-      2. If (typeIR' <: newTypeIR), then
-
-        1. (Let newTypeIR_b be typeIR' as newTypeIR)
-
-          1. (Let TYPE _typeId typeIR_a be newTypeIR_a)
-
-            1. (Let TYPE _typeId' typeIR_b be newTypeIR_b)
-
-              1. (Cast_impl: typeIR_a -> newTypeIR_b as typeIR : castResult)
-
-                1. If (castResult matches FAIL), then
-
-                  1. (Cast_impl: newTypeIR_a as typeIR -> typeIR_b : castResult')
-
-                    1. If (castResult' matches OK %), then
-
-                      1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult')
-
-                        1. (Let typeIR_cast'*{typeIR_cast' <- typeIR_cast'*} be typeIR_cast*{typeIR_cast <- typeIR_cast*} ++ [newTypeIR_b] as typeIR*)
-
-                          1. Result in: % -> % : OK typeIR_cast'*{typeIR_cast' <- typeIR_cast'*}
-
-  2. If (typeIR' <: newTypeIR), then
-
-    1. (Let newTypeIR_b be typeIR' as newTypeIR)
-
-      1. If (~typeIR <: newTypeIR), then
-
-        1. (Let TYPE _typeId typeIR_b be newTypeIR_b)
-
-          1. (Cast_impl: typeIR -> typeIR_b : castResult)
-
-            1. If (castResult matches OK %), then
-
-              1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)
-
-                1. (Let typeIR_cast'*{typeIR_cast' <- typeIR_cast'*} be typeIR_cast*{typeIR_cast <- typeIR_cast*} ++ [newTypeIR_b] as typeIR*)
-
-                  1. Result in: % -> % : OK typeIR_cast'*{typeIR_cast' <- typeIR_cast'*}
-
-3. Group enumTypeIR-serializable: typeIR -> typeIR' : %
-
-  1. If (typeIR <: serializableEnumTypeIR), then
-
-    1. (Let serializableEnumTypeIR_a be typeIR as serializableEnumTypeIR)
-
-      1. (Let ENUM _typeId `< typeIR_a `> `{ _valueFieldIR*{_valueFieldIR <- _valueFieldIR*} `} be serializableEnumTypeIR_a)
-
-        1. (Cast_impl: typeIR_a -> typeIR' : castResult)
-
-          1. If (castResult matches OK %), then
-
-            1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)
-
-              1. (Let typeIR_cast'*{typeIR_cast' <- typeIR_cast'*} be typeIR_a :: typeIR_cast*{typeIR_cast <- typeIR_cast*})
-
-                1. Result in: % -> % : OK typeIR_cast'*{typeIR_cast' <- typeIR_cast'*}
-
-      2. If (typeIR' <: serializableEnumTypeIR), then
-
-        1. (Let serializableEnumTypeIR_b be typeIR' as serializableEnumTypeIR)
-
-          1. (Let ENUM _typeId `< typeIR_a `> `{ _valueFieldIR*{_valueFieldIR <- _valueFieldIR*} `} be serializableEnumTypeIR_a)
-
-            1. (Let ENUM _typeId' `< typeIR_b `> `{ _valueFieldIR'*{_valueFieldIR' <- _valueFieldIR'*} `} be serializableEnumTypeIR_b)
-
-              1. (Cast_impl: typeIR_a -> serializableEnumTypeIR_b as typeIR : castResult)
-
-                1. If (castResult matches FAIL), then
-
-                  1. (Cast_impl: serializableEnumTypeIR_a as typeIR -> typeIR_b : castResult')
-
-                    1. If (castResult' matches OK %), then
-
-                      1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult')
-
-                        1. (Let typeIR_cast'*{typeIR_cast' <- typeIR_cast'*} be typeIR_cast*{typeIR_cast <- typeIR_cast*} ++ [serializableEnumTypeIR_b] as typeIR*)
-
-                          1. Result in: % -> % : OK typeIR_cast'*{typeIR_cast' <- typeIR_cast'*}
-
-  2. If (typeIR' <: serializableEnumTypeIR), then
-
-    1. (Let serializableEnumTypeIR_b be typeIR' as serializableEnumTypeIR)
-
-      1. If (~typeIR <: serializableEnumTypeIR), then
-
-        1. (Let ENUM _typeId `< typeIR_b `> `{ _valueFieldIR*{_valueFieldIR <- _valueFieldIR*} `} be serializableEnumTypeIR_b)
-
-          1. (Cast_impl: typeIR -> typeIR_b : castResult)
-
-            1. If (castResult matches OK %), then
-
-              1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)
-
-                1. (Let typeIR_cast'*{typeIR_cast' <- typeIR_cast'*} be typeIR_cast*{typeIR_cast <- typeIR_cast*} ++ [serializableEnumTypeIR_b] as typeIR*)
-
-                  1. Result in: % -> % : OK typeIR_cast'*{typeIR_cast' <- typeIR_cast'*}
-
-4. Case analysis on typeIR
-
-  1. Case (% has type defaultTypeIR)
-
-    1. (Let defaultTypeIR be typeIR as defaultTypeIR)
-
-      1. Group defaultTypeIR: DEFAULT as typeIR -> typeIR' : %
-
-        1. If ($is_defaultable_typeIR(typeIR')), then
-
-          1. Result in: % -> % : OK [typeIR']
-
-  2. Case (% has type invalidHeaderTypeIR)
-
-    1. (Let invalidHeaderTypeIR be typeIR as invalidHeaderTypeIR)
-
-      1. Group invalidHeaderTypeIR: HEADER_INVALID as typeIR -> typeIR' : %
-
-        1. Case analysis on typeIR'
-
-          1. Case (% has type headerTypeIR)
-
-            1. (Let headerTypeIR be typeIR' as headerTypeIR)
-
-              1. Result in: % -> % : OK [headerTypeIR] as typeIR*
-
-          2. Case (% has type headerUnionTypeIR)
-
-            1. (Let headerUnionTypeIR be typeIR' as headerUnionTypeIR)
-
-              1. Result in: % -> % : OK [headerUnionTypeIR] as typeIR*
-
-  3. Case (% has type sequenceTypeIR)
-
-    1. (Let sequenceTypeIR be typeIR as sequenceTypeIR)
-
-      1. Case analysis on sequenceTypeIR (total)
-
-        1. Case (% matches pattern SEQ `< % `>)
-
-          1. (Let SEQ `< typeIR_a*{typeIR_a <- typeIR_a*} `> be sequenceTypeIR)
-
-            1. Group sequenceTypeIR-non-default: SEQ `< typeIR_a*{typeIR_a <- typeIR_a*} `> as typeIR -> typeIR' : %
-
-              1. Case analysis on typeIR'
-
-                1. Case (% has type listTypeIR)
-
-                  1. (Let listTypeIR be typeIR' as listTypeIR)
-
-                    1. (Let LIST `< typeIR_b `> be listTypeIR)
-
-                      1. (Cast_expl: typeIR_a -> typeIR_b : castResult)*{typeIR_a <- typeIR_a*, castResult -> castResult*}
-
-                        1. If (castResult matches OK %)*{castResult <- castResult*}, then
-
-                          1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
-
-                            1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, listTypeIR as typeIR))
-
-                              1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
-
-                2. Case (% has type tupleTypeIR)
-
-                  1. (Let tupleTypeIR be typeIR' as tupleTypeIR)
-
-                    1. (Let TUPLE `< typeIR_b*{typeIR_b <- typeIR_b*} `> be tupleTypeIR)
-
-                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| = |typeIR_b*{typeIR_b <- typeIR_b*}|)), then
-
-                        1. (Cast_expl: typeIR_a -> typeIR_b : castResult)*{typeIR_a <- typeIR_a*, typeIR_b <- typeIR_b*, castResult -> castResult*}
-
-                          1. If (castResult matches OK %)*{castResult <- castResult*}, then
-
-                            1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
-
-                              1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, tupleTypeIR as typeIR))
-
-                                1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
-
-                3. Case (% has type arrayTypeIR)
-
-                  1. (Let arrayTypeIR be typeIR' as arrayTypeIR)
-
-                    1. (Let ARRAY typeIR_b `[ n_size `] be arrayTypeIR)
-
-                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| = n_size)), then
-
-                        1. (Cast_expl: typeIR_a -> typeIR_b : castResult)*{typeIR_a <- typeIR_a*, castResult -> castResult*}
-
-                          1. If (castResult matches OK %)*{castResult <- castResult*}, then
-
-                            1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
-
-                              1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, arrayTypeIR as typeIR))
-
-                                1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
-
-                4. Case (% has type headerStackTypeIR)
-
-                  1. (Let headerStackTypeIR be typeIR' as headerStackTypeIR)
-
-                    1. (Let HEADER_STACK typeIR_b `[ n_size `] be headerStackTypeIR)
-
-                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| = n_size)), then
-
-                        1. (Cast_expl: typeIR_a -> typeIR_b : castResult)*{typeIR_a <- typeIR_a*, castResult -> castResult*}
-
-                          1. If (castResult matches OK %)*{castResult <- castResult*}, then
-
-                            1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
-
-                              1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, headerStackTypeIR as typeIR))
-
-                                1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
-
-                5. Case (% has type structTypeIR)
-
-                  1. (Let structTypeIR be typeIR' as structTypeIR)
-
-                    1. (Let STRUCT _typeId `< _typeArgumentIR*{_typeArgumentIR <- _typeArgumentIR*} `> `{ _annotationList typeIR_field_b _nameIR ';'*{_annotationList <- _annotationList*, _nameIR <- _nameIR*, typeIR_field_b <- typeIR_field_b*} `} be structTypeIR)
-
-                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| = |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|)), then
-
-                        1. (Cast_expl: typeIR_a -> typeIR_field_b : castResult)*{typeIR_a <- typeIR_a*, typeIR_field_b <- typeIR_field_b*, castResult -> castResult*}
-
-                          1. If (castResult matches OK %)*{castResult <- castResult*}, then
-
-                            1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
-
-                              1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, structTypeIR as typeIR))
-
-                                1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
-
-                6. Case (% has type headerTypeIR)
-
-                  1. (Let headerTypeIR be typeIR' as headerTypeIR)
-
-                    1. (Let HEADER _typeId `< _typeArgumentIR*{_typeArgumentIR <- _typeArgumentIR*} `> `{ _annotationList typeIR_field_b _nameIR ';'*{_annotationList <- _annotationList*, _nameIR <- _nameIR*, typeIR_field_b <- typeIR_field_b*} `} be headerTypeIR)
-
-                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| = |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|)), then
-
-                        1. (Cast_expl: typeIR_a -> typeIR_field_b : castResult)*{typeIR_a <- typeIR_a*, typeIR_field_b <- typeIR_field_b*, castResult -> castResult*}
-
-                          1. If (castResult matches OK %)*{castResult <- castResult*}, then
-
-                            1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
-
-                              1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, headerTypeIR as typeIR))
-
-                                1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
-
-        2. Case (% matches pattern SEQ `< % ',' '...' `>)
-
-          1. (Let SEQ `< typeIR_a*{typeIR_a <- typeIR_a*} ',' '...' `> be sequenceTypeIR)
-
-            1. Group sequenceTypeIR-default: SEQ `< typeIR_a*{typeIR_a <- typeIR_a*} ',' '...' `> as typeIR -> typeIR' : %
-
-              1. Case analysis on typeIR'
-
-                1. Case (% has type tupleTypeIR)
-
-                  1. (Let tupleTypeIR be typeIR' as tupleTypeIR)
-
-                    1. (Let TUPLE `< typeIR_b*{typeIR_b <- typeIR_b*} `> be tupleTypeIR)
-
-                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| < |typeIR_b*{typeIR_b <- typeIR_b*}|)), then
-
-                        1. (Let (typeIR_b_non_default*{typeIR_b_non_default <- typeIR_b_non_default*}, typeIR_b_default*{typeIR_b_default <- typeIR_b_default*}) be $partition_<typeIR>(typeIR_b*{typeIR_b <- typeIR_b*}, |typeIR_a*{typeIR_a <- typeIR_a*}|))
-
-                          1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| = |typeIR_b_non_default*{typeIR_b_non_default <- typeIR_b_non_default*}|)), then
-
-                            1. (Cast_expl: typeIR_a -> typeIR_b_non_default : castResult)*{typeIR_a <- typeIR_a*, typeIR_b_non_default <- typeIR_b_non_default*, castResult -> castResult*}
-
-                              1. If (castResult matches OK %)*{castResult <- castResult*}, then
-
-                                1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
-
-                                  1. If ($is_defaultable_typeIR(typeIR_b_default))*{typeIR_b_default <- typeIR_b_default*}, then
-
-                                    1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR_default(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, tupleTypeIR as typeIR))
-
-                                      1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
-
-                2. Case (% has type arrayTypeIR)
-
-                  1. (Let arrayTypeIR be typeIR' as arrayTypeIR)
-
-                    1. (Let ARRAY typeIR_b `[ n_size `] be arrayTypeIR)
-
-                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| < n_size)), then
-
-                        1. (Cast_expl: typeIR_a -> typeIR_b : castResult)*{typeIR_a <- typeIR_a*, castResult -> castResult*}
-
-                          1. If (castResult matches OK %)*{castResult <- castResult*}, then
-
-                            1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
-
-                              1. If ($is_defaultable_typeIR(typeIR_b)), then
-
-                                1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR_default(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, arrayTypeIR as typeIR))
-
-                                  1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
-
-                3. Case (% has type headerStackTypeIR)
-
-                  1. (Let headerStackTypeIR be typeIR' as headerStackTypeIR)
-
-                    1. (Let HEADER_STACK typeIR_b `[ n_size `] be headerStackTypeIR)
-
-                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| < n_size)), then
-
-                        1. (Cast_expl: typeIR_a -> typeIR_b : castResult)*{typeIR_a <- typeIR_a*, castResult -> castResult*}
-
-                          1. If (castResult matches OK %)*{castResult <- castResult*}, then
-
-                            1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
-
-                              1. If ($is_defaultable_typeIR(typeIR_b)), then
-
-                                1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR_default(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, headerStackTypeIR as typeIR))
-
-                                  1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
-
-                4. Case (% has type structTypeIR)
-
-                  1. (Let structTypeIR be typeIR' as structTypeIR)
-
-                    1. (Let STRUCT _typeId `< _typeArgumentIR*{_typeArgumentIR <- _typeArgumentIR*} `> `{ _annotationList typeIR_field_b _nameIR ';'*{_annotationList <- _annotationList*, _nameIR <- _nameIR*, typeIR_field_b <- typeIR_field_b*} `} be structTypeIR)
-
-                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| < |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|)), then
-
-                        1. (Let (typeIR_field_b_non_default*{typeIR_field_b_non_default <- typeIR_field_b_non_default*}, typeIR_field_b_default*{typeIR_field_b_default <- typeIR_field_b_default*}) be $partition_<typeIR>(typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}, |typeIR_a*{typeIR_a <- typeIR_a*}|))
-
-                          1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| = |typeIR_field_b_non_default*{typeIR_field_b_non_default <- typeIR_field_b_non_default*}|)), then
-
-                            1. (Cast_expl: typeIR_a -> typeIR_field_b_non_default : castResult)*{typeIR_a <- typeIR_a*, typeIR_field_b_non_default <- typeIR_field_b_non_default*, castResult -> castResult*}
-
-                              1. If (castResult matches OK %)*{castResult <- castResult*}, then
-
-                                1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
-
-                                  1. If ($is_defaultable_typeIR(typeIR_field_b_default))*{typeIR_field_b_default <- typeIR_field_b_default*}, then
-
-                                    1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR_default(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, structTypeIR as typeIR))
-
-                                      1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
-
-                5. Case (% has type headerTypeIR)
-
-                  1. (Let headerTypeIR be typeIR' as headerTypeIR)
-
-                    1. (Let HEADER _typeId `< _typeArgumentIR*{_typeArgumentIR <- _typeArgumentIR*} `> `{ _annotationList typeIR_field_b _nameIR ';'*{_annotationList <- _annotationList*, _nameIR <- _nameIR*, typeIR_field_b <- typeIR_field_b*} `} be headerTypeIR)
-
-                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| < |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|)), then
-
-                        1. (Let (typeIR_field_b_non_default*{typeIR_field_b_non_default <- typeIR_field_b_non_default*}, typeIR_field_b_default*{typeIR_field_b_default <- typeIR_field_b_default*}) be $partition_<typeIR>(typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}, |typeIR_a*{typeIR_a <- typeIR_a*}|))
-
-                          1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| = |typeIR_field_b_non_default*{typeIR_field_b_non_default <- typeIR_field_b_non_default*}|)), then
-
-                            1. (Cast_expl: typeIR_a -> typeIR_field_b_non_default : castResult)*{typeIR_a <- typeIR_a*, typeIR_field_b_non_default <- typeIR_field_b_non_default*, castResult -> castResult*}
-
-                              1. If (castResult matches OK %)*{castResult <- castResult*}, then
-
-                                1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
-
-                                  1. If ($is_defaultable_typeIR(typeIR_field_b_default))*{typeIR_field_b_default <- typeIR_field_b_default*}, then
-
-                                    1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR_default(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, headerTypeIR as typeIR))
-
-                                      1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
-
-  4. Case (% has type recordTypeIR)
-
-    1. (Let recordTypeIR be typeIR as recordTypeIR)
-
-      1. Case analysis on recordTypeIR (total)
-
-        1. Case (% matches pattern RECORD `{ % `})
-
-          1. (Let RECORD `{ fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*} `} be recordTypeIR)
-
-            1. Group recordTypeIR-non-default: RECORD `{ fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*} `} as typeIR -> typeIR' : %
-
-              1. Case analysis on typeIR'
-
-                1. Case (% has type structTypeIR)
-
-                  1. (Let structTypeIR be typeIR' as structTypeIR)
-
-                    1. (Let _annotationList typeIR_field_a id_field_a ';'*{_annotationList <- _annotationList*, id_field_a <- id_field_a*, typeIR_field_a <- typeIR_field_a*} be fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*})
-
-                      1. (Let STRUCT _typeId `< _typeArgumentIR*{_typeArgumentIR <- _typeArgumentIR*} `> `{ _annotationList' typeIR_field_b id_field_b ';'*{_annotationList' <- _annotationList'*, id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `} be structTypeIR)
-
-                        1. If ($eq_set<id>(`{ id_field_a*{id_field_a <- id_field_a*} `}, `{ id_field_b*{id_field_b <- id_field_b*} `})), then
-
-                          1. If ((|id_field_a*{id_field_a <- id_field_a*}| = |typeIR_field_a*{typeIR_field_a <- typeIR_field_a*}|))*{id_field_a <- id_field_a*}, then
-
-                            1. (Let typeIR''?{typeIR'' <- typeIR''?} be $find_map<id, typeIR>(`{ id_field_a ':' typeIR_field_a*{id_field_a <- id_field_a*, typeIR_field_a <- typeIR_field_a*} `}, id_field_a))*{id_field_a <- id_field_a*, typeIR''? -> typeIR''?*}
-
-                              1. If (typeIR''?{typeIR'' <- typeIR''?} matches (_))*{typeIR''? <- typeIR''?*}, then
-
-                                1. (Let ?(typeIR_field_a_aligned) be typeIR''?{typeIR'' <- typeIR''?})*{typeIR''? <- typeIR''?*, typeIR_field_a_aligned -> typeIR_field_a_aligned*}
-
-                                  1. If ((|id_field_b*{id_field_b <- id_field_b*}| = |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|))*{id_field_a <- id_field_a*}, then
-
-                                    1. (Let typeIR'''?{typeIR''' <- typeIR'''?} be $find_map<id, typeIR>(`{ id_field_b ':' typeIR_field_b*{id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `}, id_field_a))*{id_field_a <- id_field_a*, typeIR'''? -> typeIR'''?*}
-
-                                      1. If (typeIR'''?{typeIR''' <- typeIR'''?} matches (_))*{typeIR'''? <- typeIR'''?*}, then
-
-                                        1. (Let ?(typeIR_field_b_aligned) be typeIR'''?{typeIR''' <- typeIR'''?})*{typeIR'''? <- typeIR'''?*, typeIR_field_b_aligned -> typeIR_field_b_aligned*}
-
-                                          1. (Cast_expl: typeIR_field_a_aligned -> typeIR_field_b_aligned : castResult)*{typeIR_field_a_aligned <- typeIR_field_a_aligned*, typeIR_field_b_aligned <- typeIR_field_b_aligned*, castResult -> castResult*}
-
-                                            1. If (castResult matches OK %)*{castResult <- castResult*}, then
-
-                                              1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
-
-                                                1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_recordTypeIR(fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, structTypeIR as typeIR))
-
-                                                  1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
-
-                2. Case (% has type headerTypeIR)
-
-                  1. (Let headerTypeIR be typeIR' as headerTypeIR)
-
-                    1. (Let _annotationList typeIR_field_a id_field_a ';'*{_annotationList <- _annotationList*, id_field_a <- id_field_a*, typeIR_field_a <- typeIR_field_a*} be fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*})
-
-                      1. (Let HEADER _typeId `< _typeArgumentIR*{_typeArgumentIR <- _typeArgumentIR*} `> `{ _annotationList' typeIR_field_b id_field_b ';'*{_annotationList' <- _annotationList'*, id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `} be headerTypeIR)
-
-                        1. If ($eq_set<id>(`{ id_field_a*{id_field_a <- id_field_a*} `}, `{ id_field_b*{id_field_b <- id_field_b*} `})), then
-
-                          1. If ((|id_field_a*{id_field_a <- id_field_a*}| = |typeIR_field_a*{typeIR_field_a <- typeIR_field_a*}|))*{id_field_a <- id_field_a*}, then
-
-                            1. (Let typeIR''?{typeIR'' <- typeIR''?} be $find_map<id, typeIR>(`{ id_field_a ':' typeIR_field_a*{id_field_a <- id_field_a*, typeIR_field_a <- typeIR_field_a*} `}, id_field_a))*{id_field_a <- id_field_a*, typeIR''? -> typeIR''?*}
-
-                              1. If (typeIR''?{typeIR'' <- typeIR''?} matches (_))*{typeIR''? <- typeIR''?*}, then
-
-                                1. (Let ?(typeIR_field_a_aligned) be typeIR''?{typeIR'' <- typeIR''?})*{typeIR''? <- typeIR''?*, typeIR_field_a_aligned -> typeIR_field_a_aligned*}
-
-                                  1. If ((|id_field_b*{id_field_b <- id_field_b*}| = |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|))*{id_field_a <- id_field_a*}, then
-
-                                    1. (Let typeIR'''?{typeIR''' <- typeIR'''?} be $find_map<id, typeIR>(`{ id_field_b ':' typeIR_field_b*{id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `}, id_field_a))*{id_field_a <- id_field_a*, typeIR'''? -> typeIR'''?*}
-
-                                      1. If (typeIR'''?{typeIR''' <- typeIR'''?} matches (_))*{typeIR'''? <- typeIR'''?*}, then
-
-                                        1. (Let ?(typeIR_field_b_aligned) be typeIR'''?{typeIR''' <- typeIR'''?})*{typeIR'''? <- typeIR'''?*, typeIR_field_b_aligned -> typeIR_field_b_aligned*}
-
-                                          1. (Cast_expl: typeIR_field_a_aligned -> typeIR_field_b_aligned : castResult)*{typeIR_field_a_aligned <- typeIR_field_a_aligned*, typeIR_field_b_aligned <- typeIR_field_b_aligned*, castResult -> castResult*}
-
-                                            1. If (castResult matches OK %)*{castResult <- castResult*}, then
-
-                                              1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
-
-                                                1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_recordTypeIR(fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, headerTypeIR as typeIR))
-
-                                                  1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
-
-        2. Case (% matches pattern RECORD `{ % ',' '...' `})
-
-          1. (Let RECORD `{ fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*} ',' '...' `} be recordTypeIR)
-
-            1. Group recordTypeIR-default: RECORD `{ fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*} ',' '...' `} as typeIR -> typeIR' : %
-
-              1. Case analysis on typeIR'
-
-                1. Case (% has type structTypeIR)
-
-                  1. (Let structTypeIR be typeIR' as structTypeIR)
-
-                    1. (Let _annotationList typeIR_field_a id_field_a ';'*{_annotationList <- _annotationList*, id_field_a <- id_field_a*, typeIR_field_a <- typeIR_field_a*} be fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*})
-
-                      1. (Let STRUCT _typeId `< _typeArgumentIR*{_typeArgumentIR <- _typeArgumentIR*} `> `{ _annotationList' typeIR_field_b id_field_b ';'*{_annotationList' <- _annotationList'*, id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `} be structTypeIR)
-
-                        1. If ($sub_set<id>(`{ id_field_a*{id_field_a <- id_field_a*} `}, `{ id_field_b*{id_field_b <- id_field_b*} `})), then
-
-                          1. If ((|id_field_a*{id_field_a <- id_field_a*}| = |typeIR_field_a*{typeIR_field_a <- typeIR_field_a*}|))*{id_field_a <- id_field_a*}, then
-
-                            1. (Let typeIR''?{typeIR'' <- typeIR''?} be $find_map<id, typeIR>(`{ id_field_a ':' typeIR_field_a*{id_field_a <- id_field_a*, typeIR_field_a <- typeIR_field_a*} `}, id_field_a))*{id_field_a <- id_field_a*, typeIR''? -> typeIR''?*}
-
-                              1. If (typeIR''?{typeIR'' <- typeIR''?} matches (_))*{typeIR''? <- typeIR''?*}, then
-
-                                1. (Let ?(typeIR_field_a_aligned) be typeIR''?{typeIR'' <- typeIR''?})*{typeIR''? <- typeIR''?*, typeIR_field_a_aligned -> typeIR_field_a_aligned*}
-
-                                  1. If ((|id_field_b*{id_field_b <- id_field_b*}| = |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|))*{id_field_a <- id_field_a*}, then
-
-                                    1. (Let typeIR'''?{typeIR''' <- typeIR'''?} be $find_map<id, typeIR>(`{ id_field_b ':' typeIR_field_b*{id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `}, id_field_a))*{id_field_a <- id_field_a*, typeIR'''? -> typeIR'''?*}
-
-                                      1. If (typeIR'''?{typeIR''' <- typeIR'''?} matches (_))*{typeIR'''? <- typeIR'''?*}, then
-
-                                        1. (Let ?(typeIR_field_b_non_default_aligned) be typeIR'''?{typeIR''' <- typeIR'''?})*{typeIR'''? <- typeIR'''?*, typeIR_field_b_non_default_aligned -> typeIR_field_b_non_default_aligned*}
-
-                                          1. (Cast_expl: typeIR_field_a_aligned -> typeIR_field_b_non_default_aligned : castResult)*{typeIR_field_a_aligned <- typeIR_field_a_aligned*, typeIR_field_b_non_default_aligned <- typeIR_field_b_non_default_aligned*, castResult -> castResult*}
-
-                                            1. If (castResult matches OK %)*{castResult <- castResult*}, then
-
-                                              1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
-
-                                                1. (Let `{ id_default*{id_default <- id_default*} `} be $diff_set<id>(`{ id_field_b*{id_field_b <- id_field_b*} `}, `{ id_field_a*{id_field_a <- id_field_a*} `}))
-
-                                                  1. If ((|id_field_b*{id_field_b <- id_field_b*}| = |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|))*{id_default <- id_default*}, then
-
-                                                    1. (Let typeIR''''?{typeIR'''' <- typeIR''''?} be $find_map<id, typeIR>(`{ id_field_b ':' typeIR_field_b*{id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `}, id_default))*{id_default <- id_default*, typeIR''''? -> typeIR''''?*}
-
-                                                      1. If (typeIR''''?{typeIR'''' <- typeIR''''?} matches (_))*{typeIR''''? <- typeIR''''?*}, then
-
-                                                        1. (Let ?(typeIR_field_b_default) be typeIR''''?{typeIR'''' <- typeIR''''?})*{typeIR''''? <- typeIR''''?*, typeIR_field_b_default -> typeIR_field_b_default*}
-
-                                                          1. If ($is_defaultable_typeIR(typeIR_field_b_default))*{typeIR_field_b_default <- typeIR_field_b_default*}, then
-
-                                                            1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_recordTypeIR_default(fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, structTypeIR as typeIR))
-
-                                                              1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
-
-                2. Case (% has type headerTypeIR)
-
-                  1. (Let headerTypeIR be typeIR' as headerTypeIR)
-
-                    1. (Let _annotationList typeIR_field_a id_field_a ';'*{_annotationList <- _annotationList*, id_field_a <- id_field_a*, typeIR_field_a <- typeIR_field_a*} be fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*})
-
-                      1. (Let HEADER _typeId `< _typeArgumentIR*{_typeArgumentIR <- _typeArgumentIR*} `> `{ _annotationList' typeIR_field_b id_field_b ';'*{_annotationList' <- _annotationList'*, id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `} be headerTypeIR)
-
-                        1. If ($sub_set<id>(`{ id_field_a*{id_field_a <- id_field_a*} `}, `{ id_field_b*{id_field_b <- id_field_b*} `})), then
-
-                          1. If ((|id_field_a*{id_field_a <- id_field_a*}| = |typeIR_field_a*{typeIR_field_a <- typeIR_field_a*}|))*{id_field_a <- id_field_a*}, then
-
-                            1. (Let typeIR''?{typeIR'' <- typeIR''?} be $find_map<id, typeIR>(`{ id_field_a ':' typeIR_field_a*{id_field_a <- id_field_a*, typeIR_field_a <- typeIR_field_a*} `}, id_field_a))*{id_field_a <- id_field_a*, typeIR''? -> typeIR''?*}
-
-                              1. If (typeIR''?{typeIR'' <- typeIR''?} matches (_))*{typeIR''? <- typeIR''?*}, then
-
-                                1. (Let ?(typeIR_field_a_aligned) be typeIR''?{typeIR'' <- typeIR''?})*{typeIR''? <- typeIR''?*, typeIR_field_a_aligned -> typeIR_field_a_aligned*}
-
-                                  1. If ((|id_field_b*{id_field_b <- id_field_b*}| = |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|))*{id_field_a <- id_field_a*}, then
-
-                                    1. (Let typeIR'''?{typeIR''' <- typeIR'''?} be $find_map<id, typeIR>(`{ id_field_b ':' typeIR_field_b*{id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `}, id_field_a))*{id_field_a <- id_field_a*, typeIR'''? -> typeIR'''?*}
-
-                                      1. If (typeIR'''?{typeIR''' <- typeIR'''?} matches (_))*{typeIR'''? <- typeIR'''?*}, then
-
-                                        1. (Let ?(typeIR_field_b_non_default_aligned) be typeIR'''?{typeIR''' <- typeIR'''?})*{typeIR'''? <- typeIR'''?*, typeIR_field_b_non_default_aligned -> typeIR_field_b_non_default_aligned*}
-
-                                          1. (Cast_expl: typeIR_field_a_aligned -> typeIR_field_b_non_default_aligned : castResult)*{typeIR_field_a_aligned <- typeIR_field_a_aligned*, typeIR_field_b_non_default_aligned <- typeIR_field_b_non_default_aligned*, castResult -> castResult*}
-
-                                            1. If (castResult matches OK %)*{castResult <- castResult*}, then
-
-                                              1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
-
-                                                1. (Let `{ id_default*{id_default <- id_default*} `} be $diff_set<id>(`{ id_field_b*{id_field_b <- id_field_b*} `}, `{ id_field_a*{id_field_a <- id_field_a*} `}))
-
-                                                  1. If ((|id_field_b*{id_field_b <- id_field_b*}| = |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|))*{id_default <- id_default*}, then
-
-                                                    1. (Let typeIR''''?{typeIR'''' <- typeIR''''?} be $find_map<id, typeIR>(`{ id_field_b ':' typeIR_field_b*{id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `}, id_default))*{id_default <- id_default*, typeIR''''? -> typeIR''''?*}
-
-                                                      1. If (typeIR''''?{typeIR'''' <- typeIR''''?} matches (_))*{typeIR''''? <- typeIR''''?*}, then
-
-                                                        1. (Let ?(typeIR_field_b_default) be typeIR''''?{typeIR'''' <- typeIR''''?})*{typeIR''''? <- typeIR''''?*, typeIR_field_b_default -> typeIR_field_b_default*}
-
-                                                          1. If ($is_defaultable_typeIR(typeIR_field_b_default))*{typeIR_field_b_default <- typeIR_field_b_default*}, then
-
-                                                            1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_recordTypeIR_default(fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, headerTypeIR as typeIR))
-
-                                                              1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
-
-5. Otherwise,
-
-  1. Group fail: typeIR -> typeIR' : %
-
-    1. Result in: % -> % : FAIL
-
-relation Cast_impl: typeIR_a -> typeIR_b : %
-
-1. Group : typeIR_a -> typeIR_b : %
-
-  1. (Let typeIR_a_unroll be $unroll_typeIR(typeIR_a))
-
-    1. (Let typeIR_b_unroll be $unroll_typeIR(typeIR_b))
-
-      1. If (Type_alpha: typeIR_a_unroll ~~ typeIR_b_unroll) holds, then
-
-        1. Result in: % -> % : OK []
-
-      1. Else,
-
-        1. (Cast_impl_neq: typeIR_a_unroll -> typeIR_b_unroll : castResult)
-
-          1. Result in: % -> % : castResult
-
-relation Cast_impl_neq: typeIR -> typeIR' : %
-
-1. Case analysis on typeIR
-
-  1. Case (% has type intTypeIR)
-
-    1. (Let intTypeIR be typeIR as intTypeIR)
-
-      1. Group arbitraryInt: INT as typeIR -> typeIR' : %
-
-        1. Case analysis on typeIR'
-
-          1. Case (% has type fixedIntTypeIR)
-
-            1. (Let INT `< w `> be typeIR' as fixedIntTypeIR)
-
-              1. Result in: % -> % : OK [INT `< w `> as typeIR]
-
-          2. Case (% has type fixedBitTypeIR)
-
-            1. (Let BIT `< w `> be typeIR' as fixedBitTypeIR)
-
-              1. Result in: % -> % : OK [BIT `< w `> as typeIR]
-
-  2. Case (% has type serializableEnumTypeIR)
-
-    1. (Let ENUM typeId `< typeIR_a `> `{ valueFieldIR*{valueFieldIR <- valueFieldIR*} `} be typeIR as serializableEnumTypeIR)
-
-      1. Group enumTypeIR-serializable: ENUM typeId `< typeIR_a `> `{ valueFieldIR*{valueFieldIR <- valueFieldIR*} `} as typeIR -> typeIR' : %
-
-        1. (Cast_impl: typeIR_a -> typeIR' : castResult)
-
-          1. If (castResult matches OK %), then
-
-            1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)
-
-              1. Result in: % -> % : OK typeIR_a :: typeIR_cast*{typeIR_cast <- typeIR_cast*}
-
-  3. Case (% has type defaultTypeIR)
-
-    1. (Let defaultTypeIR be typeIR as defaultTypeIR)
-
-      1. Group defaultTypeIR: DEFAULT as typeIR -> typeIR' : %
-
-        1. If ($is_defaultable_typeIR(typeIR')), then
-
-          1. Result in: % -> % : OK [typeIR']
-
-  4. Case (% has type invalidHeaderTypeIR)
-
-    1. (Let invalidHeaderTypeIR be typeIR as invalidHeaderTypeIR)
-
-      1. Group invalidHeaderTypeIR: HEADER_INVALID as typeIR -> typeIR' : %
-
-        1. Case analysis on typeIR'
-
-          1. Case (% has type headerTypeIR)
-
-            1. (Let headerTypeIR be typeIR' as headerTypeIR)
-
-              1. Result in: % -> % : OK [headerTypeIR] as typeIR*
-
-          2. Case (% has type headerUnionTypeIR)
-
-            1. (Let headerUnionTypeIR be typeIR' as headerUnionTypeIR)
-
-              1. Result in: % -> % : OK [headerUnionTypeIR] as typeIR*
-
-  5. Case (% has type sequenceTypeIR)
-
-    1. (Let sequenceTypeIR be typeIR as sequenceTypeIR)
-
-      1. Case analysis on sequenceTypeIR (total)
-
-        1. Case (% matches pattern SEQ `< % `>)
-
-          1. (Let SEQ `< typeIR_a*{typeIR_a <- typeIR_a*} `> be sequenceTypeIR)
-
-            1. Group sequenceTypeIR-non-default: SEQ `< typeIR_a*{typeIR_a <- typeIR_a*} `> as typeIR -> typeIR' : %
-
-              1. Case analysis on typeIR'
-
-                1. Case (% has type listTypeIR)
-
-                  1. (Let listTypeIR be typeIR' as listTypeIR)
-
-                    1. (Let LIST `< typeIR_b `> be listTypeIR)
-
-                      1. (Cast_impl: typeIR_a -> typeIR_b : castResult)*{typeIR_a <- typeIR_a*, castResult -> castResult*}
-
-                        1. If (castResult matches OK %)*{castResult <- castResult*}, then
-
-                          1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
-
-                            1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, listTypeIR as typeIR))
-
-                              1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
-
-                2. Case (% has type tupleTypeIR)
-
-                  1. (Let tupleTypeIR be typeIR' as tupleTypeIR)
-
-                    1. (Let TUPLE `< typeIR_b*{typeIR_b <- typeIR_b*} `> be tupleTypeIR)
-
-                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| = |typeIR_b*{typeIR_b <- typeIR_b*}|)), then
-
-                        1. (Cast_impl: typeIR_a -> typeIR_b : castResult)*{typeIR_a <- typeIR_a*, typeIR_b <- typeIR_b*, castResult -> castResult*}
-
-                          1. If (castResult matches OK %)*{castResult <- castResult*}, then
-
-                            1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
-
-                              1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, tupleTypeIR as typeIR))
-
-                                1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
-
-                3. Case (% has type arrayTypeIR)
-
-                  1. (Let arrayTypeIR be typeIR' as arrayTypeIR)
-
-                    1. (Let ARRAY typeIR_b `[ n_size `] be arrayTypeIR)
-
-                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| = n_size)), then
-
-                        1. (Cast_impl: typeIR_a -> typeIR_b : castResult)*{typeIR_a <- typeIR_a*, castResult -> castResult*}
-
-                          1. If (castResult matches OK %)*{castResult <- castResult*}, then
-
-                            1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
-
-                              1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, arrayTypeIR as typeIR))
-
-                                1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
-
-                4. Case (% has type headerStackTypeIR)
-
-                  1. (Let headerStackTypeIR be typeIR' as headerStackTypeIR)
-
-                    1. (Let HEADER_STACK typeIR_b `[ n_size `] be headerStackTypeIR)
-
-                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| = n_size)), then
-
-                        1. (Cast_impl: typeIR_a -> typeIR_b : castResult)*{typeIR_a <- typeIR_a*, castResult -> castResult*}
-
-                          1. If (castResult matches OK %)*{castResult <- castResult*}, then
-
-                            1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
-
-                              1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, headerStackTypeIR as typeIR))
-
-                                1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
-
-                5. Case (% has type structTypeIR)
-
-                  1. (Let structTypeIR be typeIR' as structTypeIR)
-
-                    1. (Let STRUCT _typeId `< _typeArgumentIR*{_typeArgumentIR <- _typeArgumentIR*} `> `{ _annotationList typeIR_field_b _nameIR ';'*{_annotationList <- _annotationList*, _nameIR <- _nameIR*, typeIR_field_b <- typeIR_field_b*} `} be structTypeIR)
-
-                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| = |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|)), then
-
-                        1. (Cast_impl: typeIR_a -> typeIR_field_b : castResult)*{typeIR_a <- typeIR_a*, typeIR_field_b <- typeIR_field_b*, castResult -> castResult*}
-
-                          1. If (castResult matches OK %)*{castResult <- castResult*}, then
-
-                            1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
-
-                              1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, structTypeIR as typeIR))
-
-                                1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
-
-                6. Case (% has type headerTypeIR)
-
-                  1. (Let headerTypeIR be typeIR' as headerTypeIR)
-
-                    1. (Let HEADER _typeId `< _typeArgumentIR*{_typeArgumentIR <- _typeArgumentIR*} `> `{ _annotationList typeIR_field_b _nameIR ';'*{_annotationList <- _annotationList*, _nameIR <- _nameIR*, typeIR_field_b <- typeIR_field_b*} `} be headerTypeIR)
-
-                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| = |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|)), then
-
-                        1. (Cast_impl: typeIR_a -> typeIR_field_b : castResult)*{typeIR_a <- typeIR_a*, typeIR_field_b <- typeIR_field_b*, castResult -> castResult*}
-
-                          1. If (castResult matches OK %)*{castResult <- castResult*}, then
-
-                            1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
-
-                              1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, headerTypeIR as typeIR))
-
-                                1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
-
-                7. Case (% has type sequenceTypeIR)
-
-                  1. (Let sequenceTypeIR_b be typeIR' as sequenceTypeIR)
-
-                    1. If (sequenceTypeIR_b matches SEQ `< % `>), then
-
-                      1. (Let SEQ `< typeIR_b*{typeIR_b <- typeIR_b*} `> be sequenceTypeIR_b)
-
-                        1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| = |typeIR_b*{typeIR_b <- typeIR_b*}|)), then
-
-                          1. (Cast_impl: typeIR_a -> typeIR_b : castResult)*{typeIR_a <- typeIR_a*, typeIR_b <- typeIR_b*, castResult -> castResult*}
-
-                            1. If (castResult matches OK %)*{castResult <- castResult*}, then
-
-                              1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
-
-                                1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, sequenceTypeIR_b as typeIR))
-
-                                  1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
-
-        2. Case (% matches pattern SEQ `< % ',' '...' `>)
-
-          1. (Let SEQ `< typeIR_a*{typeIR_a <- typeIR_a*} ',' '...' `> be sequenceTypeIR)
-
-            1. Group sequenceTypeIR-default: SEQ `< typeIR_a*{typeIR_a <- typeIR_a*} ',' '...' `> as typeIR -> typeIR' : %
-
-              1. Case analysis on typeIR'
-
-                1. Case (% has type tupleTypeIR)
-
-                  1. (Let tupleTypeIR be typeIR' as tupleTypeIR)
-
-                    1. (Let TUPLE `< typeIR_b*{typeIR_b <- typeIR_b*} `> be tupleTypeIR)
-
-                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| < |typeIR_b*{typeIR_b <- typeIR_b*}|)), then
-
-                        1. (Let (typeIR_b_non_default*{typeIR_b_non_default <- typeIR_b_non_default*}, typeIR_b_default*{typeIR_b_default <- typeIR_b_default*}) be $partition_<typeIR>(typeIR_b*{typeIR_b <- typeIR_b*}, |typeIR_a*{typeIR_a <- typeIR_a*}|))
-
-                          1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| = |typeIR_b_non_default*{typeIR_b_non_default <- typeIR_b_non_default*}|)), then
-
-                            1. (Cast_impl: typeIR_a -> typeIR_b_non_default : castResult)*{typeIR_a <- typeIR_a*, typeIR_b_non_default <- typeIR_b_non_default*, castResult -> castResult*}
-
-                              1. If (castResult matches OK %)*{castResult <- castResult*}, then
-
-                                1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
-
-                                  1. If ($is_defaultable_typeIR(typeIR_b_default))*{typeIR_b_default <- typeIR_b_default*}, then
-
-                                    1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR_default(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, tupleTypeIR as typeIR))
-
-                                      1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
-
-                2. Case (% has type arrayTypeIR)
-
-                  1. (Let arrayTypeIR be typeIR' as arrayTypeIR)
-
-                    1. (Let ARRAY typeIR_b `[ n_size `] be arrayTypeIR)
-
-                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| < n_size)), then
-
-                        1. (Cast_impl: typeIR_a -> typeIR_b : castResult)*{typeIR_a <- typeIR_a*, castResult -> castResult*}
-
-                          1. If (castResult matches OK %)*{castResult <- castResult*}, then
-
-                            1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
-
-                              1. If ($is_defaultable_typeIR(typeIR_b)), then
-
-                                1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR_default(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, arrayTypeIR as typeIR))
-
-                                  1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
-
-                3. Case (% has type headerStackTypeIR)
-
-                  1. (Let headerStackTypeIR be typeIR' as headerStackTypeIR)
-
-                    1. (Let HEADER_STACK typeIR_b `[ n_size `] be headerStackTypeIR)
-
-                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| < n_size)), then
-
-                        1. (Cast_impl: typeIR_a -> typeIR_b : castResult)*{typeIR_a <- typeIR_a*, castResult -> castResult*}
-
-                          1. If (castResult matches OK %)*{castResult <- castResult*}, then
-
-                            1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
-
-                              1. If ($is_defaultable_typeIR(typeIR_b)), then
-
-                                1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR_default(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, headerStackTypeIR as typeIR))
-
-                                  1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
-
-                4. Case (% has type structTypeIR)
-
-                  1. (Let structTypeIR be typeIR' as structTypeIR)
-
-                    1. (Let STRUCT _typeId `< _typeArgumentIR*{_typeArgumentIR <- _typeArgumentIR*} `> `{ _annotationList typeIR_field_b _nameIR ';'*{_annotationList <- _annotationList*, _nameIR <- _nameIR*, typeIR_field_b <- typeIR_field_b*} `} be structTypeIR)
-
-                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| < |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|)), then
-
-                        1. (Let (typeIR_field_b_non_default*{typeIR_field_b_non_default <- typeIR_field_b_non_default*}, typeIR_field_b_default*{typeIR_field_b_default <- typeIR_field_b_default*}) be $partition_<typeIR>(typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}, |typeIR_a*{typeIR_a <- typeIR_a*}|))
-
-                          1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| = |typeIR_field_b_non_default*{typeIR_field_b_non_default <- typeIR_field_b_non_default*}|)), then
-
-                            1. (Cast_impl: typeIR_a -> typeIR_field_b_non_default : castResult)*{typeIR_a <- typeIR_a*, typeIR_field_b_non_default <- typeIR_field_b_non_default*, castResult -> castResult*}
-
-                              1. If (castResult matches OK %)*{castResult <- castResult*}, then
-
-                                1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
-
-                                  1. If ($is_defaultable_typeIR(typeIR_field_b_default))*{typeIR_field_b_default <- typeIR_field_b_default*}, then
-
-                                    1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR_default(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, structTypeIR as typeIR))
-
-                                      1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
-
-                5. Case (% has type headerTypeIR)
-
-                  1. (Let headerTypeIR be typeIR' as headerTypeIR)
-
-                    1. (Let HEADER _typeId `< _typeArgumentIR*{_typeArgumentIR <- _typeArgumentIR*} `> `{ _annotationList typeIR_field_b _nameIR ';'*{_annotationList <- _annotationList*, _nameIR <- _nameIR*, typeIR_field_b <- typeIR_field_b*} `} be headerTypeIR)
-
-                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| < |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|)), then
-
-                        1. (Let (typeIR_field_b_non_default*{typeIR_field_b_non_default <- typeIR_field_b_non_default*}, typeIR_field_b_default*{typeIR_field_b_default <- typeIR_field_b_default*}) be $partition_<typeIR>(typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}, |typeIR_a*{typeIR_a <- typeIR_a*}|))
-
-                          1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| = |typeIR_field_b_non_default*{typeIR_field_b_non_default <- typeIR_field_b_non_default*}|)), then
-
-                            1. (Cast_impl: typeIR_a -> typeIR_field_b_non_default : castResult)*{typeIR_a <- typeIR_a*, typeIR_field_b_non_default <- typeIR_field_b_non_default*, castResult -> castResult*}
-
-                              1. If (castResult matches OK %)*{castResult <- castResult*}, then
-
-                                1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
-
-                                  1. If ($is_defaultable_typeIR(typeIR_field_b_default))*{typeIR_field_b_default <- typeIR_field_b_default*}, then
-
-                                    1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR_default(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, headerTypeIR as typeIR))
-
-                                      1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
-
-  6. Case (% has type recordTypeIR)
-
-    1. (Let recordTypeIR be typeIR as recordTypeIR)
-
-      1. Case analysis on recordTypeIR (total)
-
-        1. Case (% matches pattern RECORD `{ % `})
-
-          1. (Let RECORD `{ fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*} `} be recordTypeIR)
-
-            1. Group recordTypeIR-non-default: RECORD `{ fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*} `} as typeIR -> typeIR' : %
-
-              1. Case analysis on typeIR'
-
-                1. Case (% has type structTypeIR)
-
-                  1. (Let structTypeIR be typeIR' as structTypeIR)
-
-                    1. (Let annotationList_a typeIR_field_a id_field_a ';'*{annotationList_a <- annotationList_a*, id_field_a <- id_field_a*, typeIR_field_a <- typeIR_field_a*} be fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*})
-
-                      1. (Let STRUCT _typeId `< _typeArgumentIR*{_typeArgumentIR <- _typeArgumentIR*} `> `{ _annotationList typeIR_field_b id_field_b ';'*{_annotationList <- _annotationList*, id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `} be structTypeIR)
-
-                        1. If ($eq_set<id>(`{ id_field_a*{id_field_a <- id_field_a*} `}, `{ id_field_b*{id_field_b <- id_field_b*} `})), then
-
-                          1. If ((|id_field_a*{id_field_a <- id_field_a*}| = |typeIR_field_a*{typeIR_field_a <- typeIR_field_a*}|))*{id_field_a <- id_field_a*}, then
-
-                            1. (Let typeIR''?{typeIR'' <- typeIR''?} be $find_map<id, typeIR>(`{ id_field_a ':' typeIR_field_a*{id_field_a <- id_field_a*, typeIR_field_a <- typeIR_field_a*} `}, id_field_a))*{id_field_a <- id_field_a*, typeIR''? -> typeIR''?*}
-
-                              1. If (typeIR''?{typeIR'' <- typeIR''?} matches (_))*{typeIR''? <- typeIR''?*}, then
-
-                                1. (Let ?(typeIR_field_a_aligned) be typeIR''?{typeIR'' <- typeIR''?})*{typeIR''? <- typeIR''?*, typeIR_field_a_aligned -> typeIR_field_a_aligned*}
-
-                                  1. If ((|id_field_b*{id_field_b <- id_field_b*}| = |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|))*{id_field_a <- id_field_a*}, then
-
-                                    1. (Let typeIR'''?{typeIR''' <- typeIR'''?} be $find_map<id, typeIR>(`{ id_field_b ':' typeIR_field_b*{id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `}, id_field_a))*{id_field_a <- id_field_a*, typeIR'''? -> typeIR'''?*}
-
-                                      1. If (typeIR'''?{typeIR''' <- typeIR'''?} matches (_))*{typeIR'''? <- typeIR'''?*}, then
-
-                                        1. (Let ?(typeIR_field_b_aligned) be typeIR'''?{typeIR''' <- typeIR'''?})*{typeIR'''? <- typeIR'''?*, typeIR_field_b_aligned -> typeIR_field_b_aligned*}
-
-                                          1. (Cast_impl: typeIR_field_a_aligned -> typeIR_field_b_aligned : castResult)*{typeIR_field_a_aligned <- typeIR_field_a_aligned*, typeIR_field_b_aligned <- typeIR_field_b_aligned*, castResult -> castResult*}
-
-                                            1. If (castResult matches OK %)*{castResult <- castResult*}, then
-
-                                              1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
-
-                                                1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_recordTypeIR(fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, structTypeIR as typeIR))
-
-                                                  1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
-
-                2. Case (% has type headerTypeIR)
-
-                  1. (Let headerTypeIR be typeIR' as headerTypeIR)
-
-                    1. (Let annotationList_a typeIR_field_a id_field_a ';'*{annotationList_a <- annotationList_a*, id_field_a <- id_field_a*, typeIR_field_a <- typeIR_field_a*} be fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*})
-
-                      1. (Let HEADER _typeId `< _typeArgumentIR*{_typeArgumentIR <- _typeArgumentIR*} `> `{ _annotationList typeIR_field_b id_field_b ';'*{_annotationList <- _annotationList*, id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `} be headerTypeIR)
-
-                        1. If ($eq_set<id>(`{ id_field_a*{id_field_a <- id_field_a*} `}, `{ id_field_b*{id_field_b <- id_field_b*} `})), then
-
-                          1. If ((|id_field_a*{id_field_a <- id_field_a*}| = |typeIR_field_a*{typeIR_field_a <- typeIR_field_a*}|))*{id_field_a <- id_field_a*}, then
-
-                            1. (Let typeIR''?{typeIR'' <- typeIR''?} be $find_map<id, typeIR>(`{ id_field_a ':' typeIR_field_a*{id_field_a <- id_field_a*, typeIR_field_a <- typeIR_field_a*} `}, id_field_a))*{id_field_a <- id_field_a*, typeIR''? -> typeIR''?*}
-
-                              1. If (typeIR''?{typeIR'' <- typeIR''?} matches (_))*{typeIR''? <- typeIR''?*}, then
-
-                                1. (Let ?(typeIR_field_a_aligned) be typeIR''?{typeIR'' <- typeIR''?})*{typeIR''? <- typeIR''?*, typeIR_field_a_aligned -> typeIR_field_a_aligned*}
-
-                                  1. If ((|id_field_b*{id_field_b <- id_field_b*}| = |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|))*{id_field_a <- id_field_a*}, then
-
-                                    1. (Let typeIR'''?{typeIR''' <- typeIR'''?} be $find_map<id, typeIR>(`{ id_field_b ':' typeIR_field_b*{id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `}, id_field_a))*{id_field_a <- id_field_a*, typeIR'''? -> typeIR'''?*}
-
-                                      1. If (typeIR'''?{typeIR''' <- typeIR'''?} matches (_))*{typeIR'''? <- typeIR'''?*}, then
-
-                                        1. (Let ?(typeIR_field_b_aligned) be typeIR'''?{typeIR''' <- typeIR'''?})*{typeIR'''? <- typeIR'''?*, typeIR_field_b_aligned -> typeIR_field_b_aligned*}
-
-                                          1. (Cast_impl: typeIR_field_a_aligned -> typeIR_field_b_aligned : castResult)*{typeIR_field_a_aligned <- typeIR_field_a_aligned*, typeIR_field_b_aligned <- typeIR_field_b_aligned*, castResult -> castResult*}
-
-                                            1. If (castResult matches OK %)*{castResult <- castResult*}, then
-
-                                              1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
-
-                                                1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_recordTypeIR(fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, headerTypeIR as typeIR))
-
-                                                  1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
-
-        2. Case (% matches pattern RECORD `{ % ',' '...' `})
-
-          1. (Let RECORD `{ fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*} ',' '...' `} be recordTypeIR)
-
-            1. Group recordTypeIR-default: RECORD `{ fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*} ',' '...' `} as typeIR -> typeIR' : %
-
-              1. Case analysis on typeIR'
-
-                1. Case (% has type structTypeIR)
-
-                  1. (Let structTypeIR be typeIR' as structTypeIR)
-
-                    1. (Let annotationList_a typeIR_field_a id_field_a ';'*{annotationList_a <- annotationList_a*, id_field_a <- id_field_a*, typeIR_field_a <- typeIR_field_a*} be fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*})
-
-                      1. (Let STRUCT _typeId `< _typeArgumentIR*{_typeArgumentIR <- _typeArgumentIR*} `> `{ _annotationList typeIR_field_b id_field_b ';'*{_annotationList <- _annotationList*, id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `} be structTypeIR)
-
-                        1. If ($sub_set<id>(`{ id_field_a*{id_field_a <- id_field_a*} `}, `{ id_field_b*{id_field_b <- id_field_b*} `})), then
-
-                          1. If ((|id_field_a*{id_field_a <- id_field_a*}| = |typeIR_field_a*{typeIR_field_a <- typeIR_field_a*}|))*{id_field_a <- id_field_a*}, then
-
-                            1. (Let typeIR''?{typeIR'' <- typeIR''?} be $find_map<id, typeIR>(`{ id_field_a ':' typeIR_field_a*{id_field_a <- id_field_a*, typeIR_field_a <- typeIR_field_a*} `}, id_field_a))*{id_field_a <- id_field_a*, typeIR''? -> typeIR''?*}
-
-                              1. If (typeIR''?{typeIR'' <- typeIR''?} matches (_))*{typeIR''? <- typeIR''?*}, then
-
-                                1. (Let ?(typeIR_field_a_aligned) be typeIR''?{typeIR'' <- typeIR''?})*{typeIR''? <- typeIR''?*, typeIR_field_a_aligned -> typeIR_field_a_aligned*}
-
-                                  1. If ((|id_field_b*{id_field_b <- id_field_b*}| = |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|))*{id_field_a <- id_field_a*}, then
-
-                                    1. (Let typeIR'''?{typeIR''' <- typeIR'''?} be $find_map<id, typeIR>(`{ id_field_b ':' typeIR_field_b*{id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `}, id_field_a))*{id_field_a <- id_field_a*, typeIR'''? -> typeIR'''?*}
-
-                                      1. If (typeIR'''?{typeIR''' <- typeIR'''?} matches (_))*{typeIR'''? <- typeIR'''?*}, then
-
-                                        1. (Let ?(typeIR_field_b_non_default_aligned) be typeIR'''?{typeIR''' <- typeIR'''?})*{typeIR'''? <- typeIR'''?*, typeIR_field_b_non_default_aligned -> typeIR_field_b_non_default_aligned*}
-
-                                          1. (Cast_impl: typeIR_field_a_aligned -> typeIR_field_b_non_default_aligned : castResult)*{typeIR_field_a_aligned <- typeIR_field_a_aligned*, typeIR_field_b_non_default_aligned <- typeIR_field_b_non_default_aligned*, castResult -> castResult*}
-
-                                            1. If (castResult matches OK %)*{castResult <- castResult*}, then
-
-                                              1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
-
-                                                1. (Let `{ id_default*{id_default <- id_default*} `} be $diff_set<id>(`{ id_field_b*{id_field_b <- id_field_b*} `}, `{ id_field_a*{id_field_a <- id_field_a*} `}))
-
-                                                  1. If ((|id_field_b*{id_field_b <- id_field_b*}| = |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|))*{id_default <- id_default*}, then
-
-                                                    1. (Let typeIR''''?{typeIR'''' <- typeIR''''?} be $find_map<id, typeIR>(`{ id_field_b ':' typeIR_field_b*{id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `}, id_default))*{id_default <- id_default*, typeIR''''? -> typeIR''''?*}
-
-                                                      1. If (typeIR''''?{typeIR'''' <- typeIR''''?} matches (_))*{typeIR''''? <- typeIR''''?*}, then
-
-                                                        1. (Let ?(typeIR_field_b_default) be typeIR''''?{typeIR'''' <- typeIR''''?})*{typeIR''''? <- typeIR''''?*, typeIR_field_b_default -> typeIR_field_b_default*}
-
-                                                          1. If ($is_defaultable_typeIR(typeIR_field_b_default))*{typeIR_field_b_default <- typeIR_field_b_default*}, then
-
-                                                            1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_recordTypeIR_default(fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, structTypeIR as typeIR))
-
-                                                              1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
-
-                2. Case (% has type headerTypeIR)
-
-                  1. (Let headerTypeIR be typeIR' as headerTypeIR)
-
-                    1. (Let annotationList_a typeIR_field_a id_field_a ';'*{annotationList_a <- annotationList_a*, id_field_a <- id_field_a*, typeIR_field_a <- typeIR_field_a*} be fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*})
-
-                      1. (Let HEADER _typeId `< _typeArgumentIR*{_typeArgumentIR <- _typeArgumentIR*} `> `{ _annotationList typeIR_field_b id_field_b ';'*{_annotationList <- _annotationList*, id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `} be headerTypeIR)
-
-                        1. If ($sub_set<id>(`{ id_field_a*{id_field_a <- id_field_a*} `}, `{ id_field_b*{id_field_b <- id_field_b*} `})), then
-
-                          1. If ((|id_field_a*{id_field_a <- id_field_a*}| = |typeIR_field_a*{typeIR_field_a <- typeIR_field_a*}|))*{id_field_a <- id_field_a*}, then
-
-                            1. (Let typeIR''?{typeIR'' <- typeIR''?} be $find_map<id, typeIR>(`{ id_field_a ':' typeIR_field_a*{id_field_a <- id_field_a*, typeIR_field_a <- typeIR_field_a*} `}, id_field_a))*{id_field_a <- id_field_a*, typeIR''? -> typeIR''?*}
-
-                              1. If (typeIR''?{typeIR'' <- typeIR''?} matches (_))*{typeIR''? <- typeIR''?*}, then
-
-                                1. (Let ?(typeIR_field_a_aligned) be typeIR''?{typeIR'' <- typeIR''?})*{typeIR''? <- typeIR''?*, typeIR_field_a_aligned -> typeIR_field_a_aligned*}
-
-                                  1. If ((|id_field_b*{id_field_b <- id_field_b*}| = |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|))*{id_field_a <- id_field_a*}, then
-
-                                    1. (Let typeIR'''?{typeIR''' <- typeIR'''?} be $find_map<id, typeIR>(`{ id_field_b ':' typeIR_field_b*{id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `}, id_field_a))*{id_field_a <- id_field_a*, typeIR'''? -> typeIR'''?*}
-
-                                      1. If (typeIR'''?{typeIR''' <- typeIR'''?} matches (_))*{typeIR'''? <- typeIR'''?*}, then
-
-                                        1. (Let ?(typeIR_field_b_non_default_aligned) be typeIR'''?{typeIR''' <- typeIR'''?})*{typeIR'''? <- typeIR'''?*, typeIR_field_b_non_default_aligned -> typeIR_field_b_non_default_aligned*}
-
-                                          1. (Cast_impl: typeIR_field_a_aligned -> typeIR_field_b_non_default_aligned : castResult)*{typeIR_field_a_aligned <- typeIR_field_a_aligned*, typeIR_field_b_non_default_aligned <- typeIR_field_b_non_default_aligned*, castResult -> castResult*}
-
-                                            1. If (castResult matches OK %)*{castResult <- castResult*}, then
-
-                                              1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
-
-                                                1. (Let `{ id_default*{id_default <- id_default*} `} be $diff_set<id>(`{ id_field_b*{id_field_b <- id_field_b*} `}, `{ id_field_a*{id_field_a <- id_field_a*} `}))
-
-                                                  1. If ((|id_field_b*{id_field_b <- id_field_b*}| = |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|))*{id_default <- id_default*}, then
-
-                                                    1. (Let typeIR''''?{typeIR'''' <- typeIR''''?} be $find_map<id, typeIR>(`{ id_field_b ':' typeIR_field_b*{id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `}, id_default))*{id_default <- id_default*, typeIR''''? -> typeIR''''?*}
-
-                                                      1. If (typeIR''''?{typeIR'''' <- typeIR''''?} matches (_))*{typeIR''''? <- typeIR''''?*}, then
-
-                                                        1. (Let ?(typeIR_field_b_default) be typeIR''''?{typeIR'''' <- typeIR''''?})*{typeIR''''? <- typeIR''''?*, typeIR_field_b_default -> typeIR_field_b_default*}
-
-                                                          1. If ($is_defaultable_typeIR(typeIR_field_b_default))*{typeIR_field_b_default <- typeIR_field_b_default*}, then
-
-                                                            1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_recordTypeIR_default(fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, headerTypeIR as typeIR))
-
-                                                              1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
-
-2. Otherwise,
-
-  1. Group fail: typeIR -> typeIR' : %
-
-    1. Result in: % -> % : FAIL
-
 relation Expr_ok: p TC |- expression'' : %
 
 1. Group literalExpression: p TC |- expression'' : %
@@ -30150,6 +28914,1242 @@ relation Inst_ok: p TC instctxt |- constructorTypeIR `< typeArgumentIR*{typeArgu
                   1. Else Dangling
 
                 1. Else Dangling
+
+syntax castResult =
+   | OK typeIR* (from castResult)
+   | FAIL (from castResult)
+
+relation Cast_expl: typeIR_a -> typeIR_b : %
+
+1. Group : typeIR_a -> typeIR_b : %
+
+  1. (Let typeIR_a_unroll be $unroll_typeIR(typeIR_a))
+
+    1. (Let typeIR_b_unroll be $unroll_typeIR(typeIR_b))
+
+      1. If (Type_alpha: typeIR_a_unroll ~~ typeIR_b_unroll) holds, then
+
+        1. Result in: % -> % : OK [typeIR_b]
+
+      1. Else,
+
+        1. (Cast_expl_neq: typeIR_a_unroll -> typeIR_b_unroll : castResult)
+
+          1. Result in: % -> % : castResult
+
+relation Cast_expl_neq: typeIR -> typeIR' : %
+
+1. Case analysis on typeIR
+
+  1. Case (% has type boolTypeIR)
+
+    1. (Let boolTypeIR be typeIR as boolTypeIR)
+
+      1. If ((typeIR' = BIT `< 1 `> as typeIR)), then
+
+        1. Group boolean-fixBit: BOOL as typeIR -> BIT `< 1 `> as typeIR : %
+
+          1. Result in: % -> % : OK [BIT `< 1 `> as typeIR]
+
+  2. Case (% has type intTypeIR)
+
+    1. (Let intTypeIR be typeIR as intTypeIR)
+
+      1. Group arbitraryInt: INT as typeIR -> typeIR' : %
+
+        1. If ((typeIR' = BOOL as typeIR)), then
+
+          1. Result in: % -> % : OK [BOOL as typeIR]
+
+        2. Case analysis on typeIR'
+
+          1. Case (% has type fixedIntTypeIR)
+
+            1. (Let INT `< w `> be typeIR' as fixedIntTypeIR)
+
+              1. Result in: % -> % : OK [INT `< w `> as typeIR]
+
+          2. Case (% has type fixedBitTypeIR)
+
+            1. (Let BIT `< w `> be typeIR' as fixedBitTypeIR)
+
+              1. Result in: % -> % : OK [BIT `< w `> as typeIR]
+
+  3. Case (% has type fixedIntTypeIR)
+
+    1. (Let INT `< nat `> be typeIR as fixedIntTypeIR)
+
+      1. Group fixInt: INT `< nat `> as typeIR -> typeIR' : %
+
+        1. Case analysis on typeIR'
+
+          1. Case (% = INT as typeIR)
+
+            1. Result in: % -> % : OK [INT as typeIR]
+
+          2. Case (% = BIT `< nat `> as typeIR)
+
+            1. Result in: % -> % : OK [BIT `< nat `> as typeIR]
+
+        2. If (typeIR' <: fixedIntTypeIR), then
+
+          1. (Let INT `< w_b `> be typeIR' as fixedIntTypeIR)
+
+            1. Result in: % -> % : OK [INT `< w_b `> as typeIR]
+
+  4. Case (% has type fixedBitTypeIR)
+
+    1. (Let BIT `< nat `> be typeIR as fixedBitTypeIR)
+
+      1. Group fixBit: BIT `< nat `> as typeIR -> typeIR' : %
+
+        1. If ((nat = 1)), then
+
+          1. If ((typeIR' = BOOL as typeIR)), then
+
+            1. Result in: % -> % : OK [BOOL as typeIR]
+
+        2. Case analysis on typeIR'
+
+          1. Case (% = INT as typeIR)
+
+            1. Result in: % -> % : OK [INT as typeIR]
+
+          2. Case (% = INT `< nat `> as typeIR)
+
+            1. Result in: % -> % : OK [INT `< nat `> as typeIR]
+
+        3. If (typeIR' <: fixedBitTypeIR), then
+
+          1. (Let BIT `< w_b `> be typeIR' as fixedBitTypeIR)
+
+            1. Result in: % -> % : OK [BIT `< w_b `> as typeIR]
+
+2. Group newTypeIR: typeIR -> typeIR' : %
+
+  1. If (typeIR <: newTypeIR), then
+
+    1. (Let newTypeIR_a be typeIR as newTypeIR)
+
+      1. (Let TYPE _typeId typeIR_a be newTypeIR_a)
+
+        1. (Cast_impl: typeIR_a -> typeIR' : castResult)
+
+          1. If (castResult matches OK %), then
+
+            1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)
+
+              1. (Let typeIR_cast'*{typeIR_cast' <- typeIR_cast'*} be typeIR_a :: typeIR_cast*{typeIR_cast <- typeIR_cast*})
+
+                1. Result in: % -> % : OK typeIR_cast'*{typeIR_cast' <- typeIR_cast'*}
+
+      2. If (typeIR' <: newTypeIR), then
+
+        1. (Let newTypeIR_b be typeIR' as newTypeIR)
+
+          1. (Let TYPE _typeId typeIR_a be newTypeIR_a)
+
+            1. (Let TYPE _typeId' typeIR_b be newTypeIR_b)
+
+              1. (Cast_impl: typeIR_a -> newTypeIR_b as typeIR : castResult)
+
+                1. If (castResult matches FAIL), then
+
+                  1. (Cast_impl: newTypeIR_a as typeIR -> typeIR_b : castResult')
+
+                    1. If (castResult' matches OK %), then
+
+                      1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult')
+
+                        1. (Let typeIR_cast'*{typeIR_cast' <- typeIR_cast'*} be typeIR_cast*{typeIR_cast <- typeIR_cast*} ++ [newTypeIR_b] as typeIR*)
+
+                          1. Result in: % -> % : OK typeIR_cast'*{typeIR_cast' <- typeIR_cast'*}
+
+  2. If (typeIR' <: newTypeIR), then
+
+    1. (Let newTypeIR_b be typeIR' as newTypeIR)
+
+      1. If (~typeIR <: newTypeIR), then
+
+        1. (Let TYPE _typeId typeIR_b be newTypeIR_b)
+
+          1. (Cast_impl: typeIR -> typeIR_b : castResult)
+
+            1. If (castResult matches OK %), then
+
+              1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)
+
+                1. (Let typeIR_cast'*{typeIR_cast' <- typeIR_cast'*} be typeIR_cast*{typeIR_cast <- typeIR_cast*} ++ [newTypeIR_b] as typeIR*)
+
+                  1. Result in: % -> % : OK typeIR_cast'*{typeIR_cast' <- typeIR_cast'*}
+
+3. Group enumTypeIR-serializable: typeIR -> typeIR' : %
+
+  1. If (typeIR <: serializableEnumTypeIR), then
+
+    1. (Let serializableEnumTypeIR_a be typeIR as serializableEnumTypeIR)
+
+      1. (Let ENUM _typeId `< typeIR_a `> `{ _valueFieldIR*{_valueFieldIR <- _valueFieldIR*} `} be serializableEnumTypeIR_a)
+
+        1. (Cast_impl: typeIR_a -> typeIR' : castResult)
+
+          1. If (castResult matches OK %), then
+
+            1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)
+
+              1. (Let typeIR_cast'*{typeIR_cast' <- typeIR_cast'*} be typeIR_a :: typeIR_cast*{typeIR_cast <- typeIR_cast*})
+
+                1. Result in: % -> % : OK typeIR_cast'*{typeIR_cast' <- typeIR_cast'*}
+
+      2. If (typeIR' <: serializableEnumTypeIR), then
+
+        1. (Let serializableEnumTypeIR_b be typeIR' as serializableEnumTypeIR)
+
+          1. (Let ENUM _typeId `< typeIR_a `> `{ _valueFieldIR*{_valueFieldIR <- _valueFieldIR*} `} be serializableEnumTypeIR_a)
+
+            1. (Let ENUM _typeId' `< typeIR_b `> `{ _valueFieldIR'*{_valueFieldIR' <- _valueFieldIR'*} `} be serializableEnumTypeIR_b)
+
+              1. (Cast_impl: typeIR_a -> serializableEnumTypeIR_b as typeIR : castResult)
+
+                1. If (castResult matches FAIL), then
+
+                  1. (Cast_impl: serializableEnumTypeIR_a as typeIR -> typeIR_b : castResult')
+
+                    1. If (castResult' matches OK %), then
+
+                      1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult')
+
+                        1. (Let typeIR_cast'*{typeIR_cast' <- typeIR_cast'*} be typeIR_cast*{typeIR_cast <- typeIR_cast*} ++ [serializableEnumTypeIR_b] as typeIR*)
+
+                          1. Result in: % -> % : OK typeIR_cast'*{typeIR_cast' <- typeIR_cast'*}
+
+  2. If (typeIR' <: serializableEnumTypeIR), then
+
+    1. (Let serializableEnumTypeIR_b be typeIR' as serializableEnumTypeIR)
+
+      1. If (~typeIR <: serializableEnumTypeIR), then
+
+        1. (Let ENUM _typeId `< typeIR_b `> `{ _valueFieldIR*{_valueFieldIR <- _valueFieldIR*} `} be serializableEnumTypeIR_b)
+
+          1. (Cast_impl: typeIR -> typeIR_b : castResult)
+
+            1. If (castResult matches OK %), then
+
+              1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)
+
+                1. (Let typeIR_cast'*{typeIR_cast' <- typeIR_cast'*} be typeIR_cast*{typeIR_cast <- typeIR_cast*} ++ [serializableEnumTypeIR_b] as typeIR*)
+
+                  1. Result in: % -> % : OK typeIR_cast'*{typeIR_cast' <- typeIR_cast'*}
+
+4. Case analysis on typeIR
+
+  1. Case (% has type defaultTypeIR)
+
+    1. (Let defaultTypeIR be typeIR as defaultTypeIR)
+
+      1. Group defaultTypeIR: DEFAULT as typeIR -> typeIR' : %
+
+        1. If ($is_defaultable_typeIR(typeIR')), then
+
+          1. Result in: % -> % : OK [typeIR']
+
+  2. Case (% has type invalidHeaderTypeIR)
+
+    1. (Let invalidHeaderTypeIR be typeIR as invalidHeaderTypeIR)
+
+      1. Group invalidHeaderTypeIR: HEADER_INVALID as typeIR -> typeIR' : %
+
+        1. Case analysis on typeIR'
+
+          1. Case (% has type headerTypeIR)
+
+            1. (Let headerTypeIR be typeIR' as headerTypeIR)
+
+              1. Result in: % -> % : OK [headerTypeIR] as typeIR*
+
+          2. Case (% has type headerUnionTypeIR)
+
+            1. (Let headerUnionTypeIR be typeIR' as headerUnionTypeIR)
+
+              1. Result in: % -> % : OK [headerUnionTypeIR] as typeIR*
+
+  3. Case (% has type sequenceTypeIR)
+
+    1. (Let sequenceTypeIR be typeIR as sequenceTypeIR)
+
+      1. Case analysis on sequenceTypeIR (total)
+
+        1. Case (% matches pattern SEQ `< % `>)
+
+          1. (Let SEQ `< typeIR_a*{typeIR_a <- typeIR_a*} `> be sequenceTypeIR)
+
+            1. Group sequenceTypeIR-non-default: SEQ `< typeIR_a*{typeIR_a <- typeIR_a*} `> as typeIR -> typeIR' : %
+
+              1. Case analysis on typeIR'
+
+                1. Case (% has type listTypeIR)
+
+                  1. (Let listTypeIR be typeIR' as listTypeIR)
+
+                    1. (Let LIST `< typeIR_b `> be listTypeIR)
+
+                      1. (Cast_expl: typeIR_a -> typeIR_b : castResult)*{typeIR_a <- typeIR_a*, castResult -> castResult*}
+
+                        1. If (castResult matches OK %)*{castResult <- castResult*}, then
+
+                          1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
+
+                            1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, listTypeIR as typeIR))
+
+                              1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
+
+                2. Case (% has type tupleTypeIR)
+
+                  1. (Let tupleTypeIR be typeIR' as tupleTypeIR)
+
+                    1. (Let TUPLE `< typeIR_b*{typeIR_b <- typeIR_b*} `> be tupleTypeIR)
+
+                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| = |typeIR_b*{typeIR_b <- typeIR_b*}|)), then
+
+                        1. (Cast_expl: typeIR_a -> typeIR_b : castResult)*{typeIR_a <- typeIR_a*, typeIR_b <- typeIR_b*, castResult -> castResult*}
+
+                          1. If (castResult matches OK %)*{castResult <- castResult*}, then
+
+                            1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
+
+                              1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, tupleTypeIR as typeIR))
+
+                                1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
+
+                3. Case (% has type arrayTypeIR)
+
+                  1. (Let arrayTypeIR be typeIR' as arrayTypeIR)
+
+                    1. (Let ARRAY typeIR_b `[ n_size `] be arrayTypeIR)
+
+                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| = n_size)), then
+
+                        1. (Cast_expl: typeIR_a -> typeIR_b : castResult)*{typeIR_a <- typeIR_a*, castResult -> castResult*}
+
+                          1. If (castResult matches OK %)*{castResult <- castResult*}, then
+
+                            1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
+
+                              1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, arrayTypeIR as typeIR))
+
+                                1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
+
+                4. Case (% has type headerStackTypeIR)
+
+                  1. (Let headerStackTypeIR be typeIR' as headerStackTypeIR)
+
+                    1. (Let HEADER_STACK typeIR_b `[ n_size `] be headerStackTypeIR)
+
+                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| = n_size)), then
+
+                        1. (Cast_expl: typeIR_a -> typeIR_b : castResult)*{typeIR_a <- typeIR_a*, castResult -> castResult*}
+
+                          1. If (castResult matches OK %)*{castResult <- castResult*}, then
+
+                            1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
+
+                              1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, headerStackTypeIR as typeIR))
+
+                                1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
+
+                5. Case (% has type structTypeIR)
+
+                  1. (Let structTypeIR be typeIR' as structTypeIR)
+
+                    1. (Let STRUCT _typeId `< _typeArgumentIR*{_typeArgumentIR <- _typeArgumentIR*} `> `{ _annotationList typeIR_field_b _nameIR ';'*{_annotationList <- _annotationList*, _nameIR <- _nameIR*, typeIR_field_b <- typeIR_field_b*} `} be structTypeIR)
+
+                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| = |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|)), then
+
+                        1. (Cast_expl: typeIR_a -> typeIR_field_b : castResult)*{typeIR_a <- typeIR_a*, typeIR_field_b <- typeIR_field_b*, castResult -> castResult*}
+
+                          1. If (castResult matches OK %)*{castResult <- castResult*}, then
+
+                            1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
+
+                              1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, structTypeIR as typeIR))
+
+                                1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
+
+                6. Case (% has type headerTypeIR)
+
+                  1. (Let headerTypeIR be typeIR' as headerTypeIR)
+
+                    1. (Let HEADER _typeId `< _typeArgumentIR*{_typeArgumentIR <- _typeArgumentIR*} `> `{ _annotationList typeIR_field_b _nameIR ';'*{_annotationList <- _annotationList*, _nameIR <- _nameIR*, typeIR_field_b <- typeIR_field_b*} `} be headerTypeIR)
+
+                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| = |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|)), then
+
+                        1. (Cast_expl: typeIR_a -> typeIR_field_b : castResult)*{typeIR_a <- typeIR_a*, typeIR_field_b <- typeIR_field_b*, castResult -> castResult*}
+
+                          1. If (castResult matches OK %)*{castResult <- castResult*}, then
+
+                            1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
+
+                              1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, headerTypeIR as typeIR))
+
+                                1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
+
+        2. Case (% matches pattern SEQ `< % ',' '...' `>)
+
+          1. (Let SEQ `< typeIR_a*{typeIR_a <- typeIR_a*} ',' '...' `> be sequenceTypeIR)
+
+            1. Group sequenceTypeIR-default: SEQ `< typeIR_a*{typeIR_a <- typeIR_a*} ',' '...' `> as typeIR -> typeIR' : %
+
+              1. Case analysis on typeIR'
+
+                1. Case (% has type tupleTypeIR)
+
+                  1. (Let tupleTypeIR be typeIR' as tupleTypeIR)
+
+                    1. (Let TUPLE `< typeIR_b*{typeIR_b <- typeIR_b*} `> be tupleTypeIR)
+
+                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| < |typeIR_b*{typeIR_b <- typeIR_b*}|)), then
+
+                        1. (Let (typeIR_b_non_default*{typeIR_b_non_default <- typeIR_b_non_default*}, typeIR_b_default*{typeIR_b_default <- typeIR_b_default*}) be $partition_<typeIR>(typeIR_b*{typeIR_b <- typeIR_b*}, |typeIR_a*{typeIR_a <- typeIR_a*}|))
+
+                          1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| = |typeIR_b_non_default*{typeIR_b_non_default <- typeIR_b_non_default*}|)), then
+
+                            1. (Cast_expl: typeIR_a -> typeIR_b_non_default : castResult)*{typeIR_a <- typeIR_a*, typeIR_b_non_default <- typeIR_b_non_default*, castResult -> castResult*}
+
+                              1. If (castResult matches OK %)*{castResult <- castResult*}, then
+
+                                1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
+
+                                  1. If ($is_defaultable_typeIR(typeIR_b_default))*{typeIR_b_default <- typeIR_b_default*}, then
+
+                                    1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR_default(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, tupleTypeIR as typeIR))
+
+                                      1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
+
+                2. Case (% has type arrayTypeIR)
+
+                  1. (Let arrayTypeIR be typeIR' as arrayTypeIR)
+
+                    1. (Let ARRAY typeIR_b `[ n_size `] be arrayTypeIR)
+
+                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| < n_size)), then
+
+                        1. (Cast_expl: typeIR_a -> typeIR_b : castResult)*{typeIR_a <- typeIR_a*, castResult -> castResult*}
+
+                          1. If (castResult matches OK %)*{castResult <- castResult*}, then
+
+                            1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
+
+                              1. If ($is_defaultable_typeIR(typeIR_b)), then
+
+                                1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR_default(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, arrayTypeIR as typeIR))
+
+                                  1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
+
+                3. Case (% has type headerStackTypeIR)
+
+                  1. (Let headerStackTypeIR be typeIR' as headerStackTypeIR)
+
+                    1. (Let HEADER_STACK typeIR_b `[ n_size `] be headerStackTypeIR)
+
+                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| < n_size)), then
+
+                        1. (Cast_expl: typeIR_a -> typeIR_b : castResult)*{typeIR_a <- typeIR_a*, castResult -> castResult*}
+
+                          1. If (castResult matches OK %)*{castResult <- castResult*}, then
+
+                            1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
+
+                              1. If ($is_defaultable_typeIR(typeIR_b)), then
+
+                                1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR_default(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, headerStackTypeIR as typeIR))
+
+                                  1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
+
+                4. Case (% has type structTypeIR)
+
+                  1. (Let structTypeIR be typeIR' as structTypeIR)
+
+                    1. (Let STRUCT _typeId `< _typeArgumentIR*{_typeArgumentIR <- _typeArgumentIR*} `> `{ _annotationList typeIR_field_b _nameIR ';'*{_annotationList <- _annotationList*, _nameIR <- _nameIR*, typeIR_field_b <- typeIR_field_b*} `} be structTypeIR)
+
+                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| < |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|)), then
+
+                        1. (Let (typeIR_field_b_non_default*{typeIR_field_b_non_default <- typeIR_field_b_non_default*}, typeIR_field_b_default*{typeIR_field_b_default <- typeIR_field_b_default*}) be $partition_<typeIR>(typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}, |typeIR_a*{typeIR_a <- typeIR_a*}|))
+
+                          1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| = |typeIR_field_b_non_default*{typeIR_field_b_non_default <- typeIR_field_b_non_default*}|)), then
+
+                            1. (Cast_expl: typeIR_a -> typeIR_field_b_non_default : castResult)*{typeIR_a <- typeIR_a*, typeIR_field_b_non_default <- typeIR_field_b_non_default*, castResult -> castResult*}
+
+                              1. If (castResult matches OK %)*{castResult <- castResult*}, then
+
+                                1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
+
+                                  1. If ($is_defaultable_typeIR(typeIR_field_b_default))*{typeIR_field_b_default <- typeIR_field_b_default*}, then
+
+                                    1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR_default(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, structTypeIR as typeIR))
+
+                                      1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
+
+                5. Case (% has type headerTypeIR)
+
+                  1. (Let headerTypeIR be typeIR' as headerTypeIR)
+
+                    1. (Let HEADER _typeId `< _typeArgumentIR*{_typeArgumentIR <- _typeArgumentIR*} `> `{ _annotationList typeIR_field_b _nameIR ';'*{_annotationList <- _annotationList*, _nameIR <- _nameIR*, typeIR_field_b <- typeIR_field_b*} `} be headerTypeIR)
+
+                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| < |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|)), then
+
+                        1. (Let (typeIR_field_b_non_default*{typeIR_field_b_non_default <- typeIR_field_b_non_default*}, typeIR_field_b_default*{typeIR_field_b_default <- typeIR_field_b_default*}) be $partition_<typeIR>(typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}, |typeIR_a*{typeIR_a <- typeIR_a*}|))
+
+                          1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| = |typeIR_field_b_non_default*{typeIR_field_b_non_default <- typeIR_field_b_non_default*}|)), then
+
+                            1. (Cast_expl: typeIR_a -> typeIR_field_b_non_default : castResult)*{typeIR_a <- typeIR_a*, typeIR_field_b_non_default <- typeIR_field_b_non_default*, castResult -> castResult*}
+
+                              1. If (castResult matches OK %)*{castResult <- castResult*}, then
+
+                                1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
+
+                                  1. If ($is_defaultable_typeIR(typeIR_field_b_default))*{typeIR_field_b_default <- typeIR_field_b_default*}, then
+
+                                    1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR_default(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, headerTypeIR as typeIR))
+
+                                      1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
+
+  4. Case (% has type recordTypeIR)
+
+    1. (Let recordTypeIR be typeIR as recordTypeIR)
+
+      1. Case analysis on recordTypeIR (total)
+
+        1. Case (% matches pattern RECORD `{ % `})
+
+          1. (Let RECORD `{ fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*} `} be recordTypeIR)
+
+            1. Group recordTypeIR-non-default: RECORD `{ fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*} `} as typeIR -> typeIR' : %
+
+              1. Case analysis on typeIR'
+
+                1. Case (% has type structTypeIR)
+
+                  1. (Let structTypeIR be typeIR' as structTypeIR)
+
+                    1. (Let _annotationList typeIR_field_a id_field_a ';'*{_annotationList <- _annotationList*, id_field_a <- id_field_a*, typeIR_field_a <- typeIR_field_a*} be fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*})
+
+                      1. (Let STRUCT _typeId `< _typeArgumentIR*{_typeArgumentIR <- _typeArgumentIR*} `> `{ _annotationList' typeIR_field_b id_field_b ';'*{_annotationList' <- _annotationList'*, id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `} be structTypeIR)
+
+                        1. If ($eq_set<id>(`{ id_field_a*{id_field_a <- id_field_a*} `}, `{ id_field_b*{id_field_b <- id_field_b*} `})), then
+
+                          1. If ((|id_field_a*{id_field_a <- id_field_a*}| = |typeIR_field_a*{typeIR_field_a <- typeIR_field_a*}|))*{id_field_a <- id_field_a*}, then
+
+                            1. (Let typeIR''?{typeIR'' <- typeIR''?} be $find_map<id, typeIR>(`{ id_field_a ':' typeIR_field_a*{id_field_a <- id_field_a*, typeIR_field_a <- typeIR_field_a*} `}, id_field_a))*{id_field_a <- id_field_a*, typeIR''? -> typeIR''?*}
+
+                              1. If (typeIR''?{typeIR'' <- typeIR''?} matches (_))*{typeIR''? <- typeIR''?*}, then
+
+                                1. (Let ?(typeIR_field_a_aligned) be typeIR''?{typeIR'' <- typeIR''?})*{typeIR''? <- typeIR''?*, typeIR_field_a_aligned -> typeIR_field_a_aligned*}
+
+                                  1. If ((|id_field_b*{id_field_b <- id_field_b*}| = |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|))*{id_field_a <- id_field_a*}, then
+
+                                    1. (Let typeIR'''?{typeIR''' <- typeIR'''?} be $find_map<id, typeIR>(`{ id_field_b ':' typeIR_field_b*{id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `}, id_field_a))*{id_field_a <- id_field_a*, typeIR'''? -> typeIR'''?*}
+
+                                      1. If (typeIR'''?{typeIR''' <- typeIR'''?} matches (_))*{typeIR'''? <- typeIR'''?*}, then
+
+                                        1. (Let ?(typeIR_field_b_aligned) be typeIR'''?{typeIR''' <- typeIR'''?})*{typeIR'''? <- typeIR'''?*, typeIR_field_b_aligned -> typeIR_field_b_aligned*}
+
+                                          1. (Cast_expl: typeIR_field_a_aligned -> typeIR_field_b_aligned : castResult)*{typeIR_field_a_aligned <- typeIR_field_a_aligned*, typeIR_field_b_aligned <- typeIR_field_b_aligned*, castResult -> castResult*}
+
+                                            1. If (castResult matches OK %)*{castResult <- castResult*}, then
+
+                                              1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
+
+                                                1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_recordTypeIR(fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, structTypeIR as typeIR))
+
+                                                  1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
+
+                2. Case (% has type headerTypeIR)
+
+                  1. (Let headerTypeIR be typeIR' as headerTypeIR)
+
+                    1. (Let _annotationList typeIR_field_a id_field_a ';'*{_annotationList <- _annotationList*, id_field_a <- id_field_a*, typeIR_field_a <- typeIR_field_a*} be fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*})
+
+                      1. (Let HEADER _typeId `< _typeArgumentIR*{_typeArgumentIR <- _typeArgumentIR*} `> `{ _annotationList' typeIR_field_b id_field_b ';'*{_annotationList' <- _annotationList'*, id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `} be headerTypeIR)
+
+                        1. If ($eq_set<id>(`{ id_field_a*{id_field_a <- id_field_a*} `}, `{ id_field_b*{id_field_b <- id_field_b*} `})), then
+
+                          1. If ((|id_field_a*{id_field_a <- id_field_a*}| = |typeIR_field_a*{typeIR_field_a <- typeIR_field_a*}|))*{id_field_a <- id_field_a*}, then
+
+                            1. (Let typeIR''?{typeIR'' <- typeIR''?} be $find_map<id, typeIR>(`{ id_field_a ':' typeIR_field_a*{id_field_a <- id_field_a*, typeIR_field_a <- typeIR_field_a*} `}, id_field_a))*{id_field_a <- id_field_a*, typeIR''? -> typeIR''?*}
+
+                              1. If (typeIR''?{typeIR'' <- typeIR''?} matches (_))*{typeIR''? <- typeIR''?*}, then
+
+                                1. (Let ?(typeIR_field_a_aligned) be typeIR''?{typeIR'' <- typeIR''?})*{typeIR''? <- typeIR''?*, typeIR_field_a_aligned -> typeIR_field_a_aligned*}
+
+                                  1. If ((|id_field_b*{id_field_b <- id_field_b*}| = |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|))*{id_field_a <- id_field_a*}, then
+
+                                    1. (Let typeIR'''?{typeIR''' <- typeIR'''?} be $find_map<id, typeIR>(`{ id_field_b ':' typeIR_field_b*{id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `}, id_field_a))*{id_field_a <- id_field_a*, typeIR'''? -> typeIR'''?*}
+
+                                      1. If (typeIR'''?{typeIR''' <- typeIR'''?} matches (_))*{typeIR'''? <- typeIR'''?*}, then
+
+                                        1. (Let ?(typeIR_field_b_aligned) be typeIR'''?{typeIR''' <- typeIR'''?})*{typeIR'''? <- typeIR'''?*, typeIR_field_b_aligned -> typeIR_field_b_aligned*}
+
+                                          1. (Cast_expl: typeIR_field_a_aligned -> typeIR_field_b_aligned : castResult)*{typeIR_field_a_aligned <- typeIR_field_a_aligned*, typeIR_field_b_aligned <- typeIR_field_b_aligned*, castResult -> castResult*}
+
+                                            1. If (castResult matches OK %)*{castResult <- castResult*}, then
+
+                                              1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
+
+                                                1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_recordTypeIR(fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, headerTypeIR as typeIR))
+
+                                                  1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
+
+        2. Case (% matches pattern RECORD `{ % ',' '...' `})
+
+          1. (Let RECORD `{ fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*} ',' '...' `} be recordTypeIR)
+
+            1. Group recordTypeIR-default: RECORD `{ fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*} ',' '...' `} as typeIR -> typeIR' : %
+
+              1. Case analysis on typeIR'
+
+                1. Case (% has type structTypeIR)
+
+                  1. (Let structTypeIR be typeIR' as structTypeIR)
+
+                    1. (Let _annotationList typeIR_field_a id_field_a ';'*{_annotationList <- _annotationList*, id_field_a <- id_field_a*, typeIR_field_a <- typeIR_field_a*} be fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*})
+
+                      1. (Let STRUCT _typeId `< _typeArgumentIR*{_typeArgumentIR <- _typeArgumentIR*} `> `{ _annotationList' typeIR_field_b id_field_b ';'*{_annotationList' <- _annotationList'*, id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `} be structTypeIR)
+
+                        1. If ($sub_set<id>(`{ id_field_a*{id_field_a <- id_field_a*} `}, `{ id_field_b*{id_field_b <- id_field_b*} `})), then
+
+                          1. If ((|id_field_a*{id_field_a <- id_field_a*}| = |typeIR_field_a*{typeIR_field_a <- typeIR_field_a*}|))*{id_field_a <- id_field_a*}, then
+
+                            1. (Let typeIR''?{typeIR'' <- typeIR''?} be $find_map<id, typeIR>(`{ id_field_a ':' typeIR_field_a*{id_field_a <- id_field_a*, typeIR_field_a <- typeIR_field_a*} `}, id_field_a))*{id_field_a <- id_field_a*, typeIR''? -> typeIR''?*}
+
+                              1. If (typeIR''?{typeIR'' <- typeIR''?} matches (_))*{typeIR''? <- typeIR''?*}, then
+
+                                1. (Let ?(typeIR_field_a_aligned) be typeIR''?{typeIR'' <- typeIR''?})*{typeIR''? <- typeIR''?*, typeIR_field_a_aligned -> typeIR_field_a_aligned*}
+
+                                  1. If ((|id_field_b*{id_field_b <- id_field_b*}| = |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|))*{id_field_a <- id_field_a*}, then
+
+                                    1. (Let typeIR'''?{typeIR''' <- typeIR'''?} be $find_map<id, typeIR>(`{ id_field_b ':' typeIR_field_b*{id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `}, id_field_a))*{id_field_a <- id_field_a*, typeIR'''? -> typeIR'''?*}
+
+                                      1. If (typeIR'''?{typeIR''' <- typeIR'''?} matches (_))*{typeIR'''? <- typeIR'''?*}, then
+
+                                        1. (Let ?(typeIR_field_b_non_default_aligned) be typeIR'''?{typeIR''' <- typeIR'''?})*{typeIR'''? <- typeIR'''?*, typeIR_field_b_non_default_aligned -> typeIR_field_b_non_default_aligned*}
+
+                                          1. (Cast_expl: typeIR_field_a_aligned -> typeIR_field_b_non_default_aligned : castResult)*{typeIR_field_a_aligned <- typeIR_field_a_aligned*, typeIR_field_b_non_default_aligned <- typeIR_field_b_non_default_aligned*, castResult -> castResult*}
+
+                                            1. If (castResult matches OK %)*{castResult <- castResult*}, then
+
+                                              1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
+
+                                                1. (Let `{ id_default*{id_default <- id_default*} `} be $diff_set<id>(`{ id_field_b*{id_field_b <- id_field_b*} `}, `{ id_field_a*{id_field_a <- id_field_a*} `}))
+
+                                                  1. If ((|id_field_b*{id_field_b <- id_field_b*}| = |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|))*{id_default <- id_default*}, then
+
+                                                    1. (Let typeIR''''?{typeIR'''' <- typeIR''''?} be $find_map<id, typeIR>(`{ id_field_b ':' typeIR_field_b*{id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `}, id_default))*{id_default <- id_default*, typeIR''''? -> typeIR''''?*}
+
+                                                      1. If (typeIR''''?{typeIR'''' <- typeIR''''?} matches (_))*{typeIR''''? <- typeIR''''?*}, then
+
+                                                        1. (Let ?(typeIR_field_b_default) be typeIR''''?{typeIR'''' <- typeIR''''?})*{typeIR''''? <- typeIR''''?*, typeIR_field_b_default -> typeIR_field_b_default*}
+
+                                                          1. If ($is_defaultable_typeIR(typeIR_field_b_default))*{typeIR_field_b_default <- typeIR_field_b_default*}, then
+
+                                                            1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_recordTypeIR_default(fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, structTypeIR as typeIR))
+
+                                                              1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
+
+                2. Case (% has type headerTypeIR)
+
+                  1. (Let headerTypeIR be typeIR' as headerTypeIR)
+
+                    1. (Let _annotationList typeIR_field_a id_field_a ';'*{_annotationList <- _annotationList*, id_field_a <- id_field_a*, typeIR_field_a <- typeIR_field_a*} be fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*})
+
+                      1. (Let HEADER _typeId `< _typeArgumentIR*{_typeArgumentIR <- _typeArgumentIR*} `> `{ _annotationList' typeIR_field_b id_field_b ';'*{_annotationList' <- _annotationList'*, id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `} be headerTypeIR)
+
+                        1. If ($sub_set<id>(`{ id_field_a*{id_field_a <- id_field_a*} `}, `{ id_field_b*{id_field_b <- id_field_b*} `})), then
+
+                          1. If ((|id_field_a*{id_field_a <- id_field_a*}| = |typeIR_field_a*{typeIR_field_a <- typeIR_field_a*}|))*{id_field_a <- id_field_a*}, then
+
+                            1. (Let typeIR''?{typeIR'' <- typeIR''?} be $find_map<id, typeIR>(`{ id_field_a ':' typeIR_field_a*{id_field_a <- id_field_a*, typeIR_field_a <- typeIR_field_a*} `}, id_field_a))*{id_field_a <- id_field_a*, typeIR''? -> typeIR''?*}
+
+                              1. If (typeIR''?{typeIR'' <- typeIR''?} matches (_))*{typeIR''? <- typeIR''?*}, then
+
+                                1. (Let ?(typeIR_field_a_aligned) be typeIR''?{typeIR'' <- typeIR''?})*{typeIR''? <- typeIR''?*, typeIR_field_a_aligned -> typeIR_field_a_aligned*}
+
+                                  1. If ((|id_field_b*{id_field_b <- id_field_b*}| = |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|))*{id_field_a <- id_field_a*}, then
+
+                                    1. (Let typeIR'''?{typeIR''' <- typeIR'''?} be $find_map<id, typeIR>(`{ id_field_b ':' typeIR_field_b*{id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `}, id_field_a))*{id_field_a <- id_field_a*, typeIR'''? -> typeIR'''?*}
+
+                                      1. If (typeIR'''?{typeIR''' <- typeIR'''?} matches (_))*{typeIR'''? <- typeIR'''?*}, then
+
+                                        1. (Let ?(typeIR_field_b_non_default_aligned) be typeIR'''?{typeIR''' <- typeIR'''?})*{typeIR'''? <- typeIR'''?*, typeIR_field_b_non_default_aligned -> typeIR_field_b_non_default_aligned*}
+
+                                          1. (Cast_expl: typeIR_field_a_aligned -> typeIR_field_b_non_default_aligned : castResult)*{typeIR_field_a_aligned <- typeIR_field_a_aligned*, typeIR_field_b_non_default_aligned <- typeIR_field_b_non_default_aligned*, castResult -> castResult*}
+
+                                            1. If (castResult matches OK %)*{castResult <- castResult*}, then
+
+                                              1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
+
+                                                1. (Let `{ id_default*{id_default <- id_default*} `} be $diff_set<id>(`{ id_field_b*{id_field_b <- id_field_b*} `}, `{ id_field_a*{id_field_a <- id_field_a*} `}))
+
+                                                  1. If ((|id_field_b*{id_field_b <- id_field_b*}| = |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|))*{id_default <- id_default*}, then
+
+                                                    1. (Let typeIR''''?{typeIR'''' <- typeIR''''?} be $find_map<id, typeIR>(`{ id_field_b ':' typeIR_field_b*{id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `}, id_default))*{id_default <- id_default*, typeIR''''? -> typeIR''''?*}
+
+                                                      1. If (typeIR''''?{typeIR'''' <- typeIR''''?} matches (_))*{typeIR''''? <- typeIR''''?*}, then
+
+                                                        1. (Let ?(typeIR_field_b_default) be typeIR''''?{typeIR'''' <- typeIR''''?})*{typeIR''''? <- typeIR''''?*, typeIR_field_b_default -> typeIR_field_b_default*}
+
+                                                          1. If ($is_defaultable_typeIR(typeIR_field_b_default))*{typeIR_field_b_default <- typeIR_field_b_default*}, then
+
+                                                            1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_recordTypeIR_default(fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, headerTypeIR as typeIR))
+
+                                                              1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
+
+5. Otherwise,
+
+  1. Group fail: typeIR -> typeIR' : %
+
+    1. Result in: % -> % : FAIL
+
+relation Cast_impl: typeIR_a -> typeIR_b : %
+
+1. Group : typeIR_a -> typeIR_b : %
+
+  1. (Let typeIR_a_unroll be $unroll_typeIR(typeIR_a))
+
+    1. (Let typeIR_b_unroll be $unroll_typeIR(typeIR_b))
+
+      1. If (Type_alpha: typeIR_a_unroll ~~ typeIR_b_unroll) holds, then
+
+        1. Result in: % -> % : OK []
+
+      1. Else,
+
+        1. (Cast_impl_neq: typeIR_a_unroll -> typeIR_b_unroll : castResult)
+
+          1. Result in: % -> % : castResult
+
+relation Cast_impl_neq: typeIR -> typeIR' : %
+
+1. Case analysis on typeIR
+
+  1. Case (% has type intTypeIR)
+
+    1. (Let intTypeIR be typeIR as intTypeIR)
+
+      1. Group arbitraryInt: INT as typeIR -> typeIR' : %
+
+        1. Case analysis on typeIR'
+
+          1. Case (% has type fixedIntTypeIR)
+
+            1. (Let INT `< w `> be typeIR' as fixedIntTypeIR)
+
+              1. Result in: % -> % : OK [INT `< w `> as typeIR]
+
+          2. Case (% has type fixedBitTypeIR)
+
+            1. (Let BIT `< w `> be typeIR' as fixedBitTypeIR)
+
+              1. Result in: % -> % : OK [BIT `< w `> as typeIR]
+
+  2. Case (% has type serializableEnumTypeIR)
+
+    1. (Let ENUM typeId `< typeIR_a `> `{ valueFieldIR*{valueFieldIR <- valueFieldIR*} `} be typeIR as serializableEnumTypeIR)
+
+      1. Group enumTypeIR-serializable: ENUM typeId `< typeIR_a `> `{ valueFieldIR*{valueFieldIR <- valueFieldIR*} `} as typeIR -> typeIR' : %
+
+        1. (Cast_impl: typeIR_a -> typeIR' : castResult)
+
+          1. If (castResult matches OK %), then
+
+            1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)
+
+              1. Result in: % -> % : OK typeIR_a :: typeIR_cast*{typeIR_cast <- typeIR_cast*}
+
+  3. Case (% has type defaultTypeIR)
+
+    1. (Let defaultTypeIR be typeIR as defaultTypeIR)
+
+      1. Group defaultTypeIR: DEFAULT as typeIR -> typeIR' : %
+
+        1. If ($is_defaultable_typeIR(typeIR')), then
+
+          1. Result in: % -> % : OK [typeIR']
+
+  4. Case (% has type invalidHeaderTypeIR)
+
+    1. (Let invalidHeaderTypeIR be typeIR as invalidHeaderTypeIR)
+
+      1. Group invalidHeaderTypeIR: HEADER_INVALID as typeIR -> typeIR' : %
+
+        1. Case analysis on typeIR'
+
+          1. Case (% has type headerTypeIR)
+
+            1. (Let headerTypeIR be typeIR' as headerTypeIR)
+
+              1. Result in: % -> % : OK [headerTypeIR] as typeIR*
+
+          2. Case (% has type headerUnionTypeIR)
+
+            1. (Let headerUnionTypeIR be typeIR' as headerUnionTypeIR)
+
+              1. Result in: % -> % : OK [headerUnionTypeIR] as typeIR*
+
+  5. Case (% has type sequenceTypeIR)
+
+    1. (Let sequenceTypeIR be typeIR as sequenceTypeIR)
+
+      1. Case analysis on sequenceTypeIR (total)
+
+        1. Case (% matches pattern SEQ `< % `>)
+
+          1. (Let SEQ `< typeIR_a*{typeIR_a <- typeIR_a*} `> be sequenceTypeIR)
+
+            1. Group sequenceTypeIR-non-default: SEQ `< typeIR_a*{typeIR_a <- typeIR_a*} `> as typeIR -> typeIR' : %
+
+              1. Case analysis on typeIR'
+
+                1. Case (% has type listTypeIR)
+
+                  1. (Let listTypeIR be typeIR' as listTypeIR)
+
+                    1. (Let LIST `< typeIR_b `> be listTypeIR)
+
+                      1. (Cast_impl: typeIR_a -> typeIR_b : castResult)*{typeIR_a <- typeIR_a*, castResult -> castResult*}
+
+                        1. If (castResult matches OK %)*{castResult <- castResult*}, then
+
+                          1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
+
+                            1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, listTypeIR as typeIR))
+
+                              1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
+
+                2. Case (% has type tupleTypeIR)
+
+                  1. (Let tupleTypeIR be typeIR' as tupleTypeIR)
+
+                    1. (Let TUPLE `< typeIR_b*{typeIR_b <- typeIR_b*} `> be tupleTypeIR)
+
+                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| = |typeIR_b*{typeIR_b <- typeIR_b*}|)), then
+
+                        1. (Cast_impl: typeIR_a -> typeIR_b : castResult)*{typeIR_a <- typeIR_a*, typeIR_b <- typeIR_b*, castResult -> castResult*}
+
+                          1. If (castResult matches OK %)*{castResult <- castResult*}, then
+
+                            1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
+
+                              1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, tupleTypeIR as typeIR))
+
+                                1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
+
+                3. Case (% has type arrayTypeIR)
+
+                  1. (Let arrayTypeIR be typeIR' as arrayTypeIR)
+
+                    1. (Let ARRAY typeIR_b `[ n_size `] be arrayTypeIR)
+
+                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| = n_size)), then
+
+                        1. (Cast_impl: typeIR_a -> typeIR_b : castResult)*{typeIR_a <- typeIR_a*, castResult -> castResult*}
+
+                          1. If (castResult matches OK %)*{castResult <- castResult*}, then
+
+                            1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
+
+                              1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, arrayTypeIR as typeIR))
+
+                                1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
+
+                4. Case (% has type headerStackTypeIR)
+
+                  1. (Let headerStackTypeIR be typeIR' as headerStackTypeIR)
+
+                    1. (Let HEADER_STACK typeIR_b `[ n_size `] be headerStackTypeIR)
+
+                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| = n_size)), then
+
+                        1. (Cast_impl: typeIR_a -> typeIR_b : castResult)*{typeIR_a <- typeIR_a*, castResult -> castResult*}
+
+                          1. If (castResult matches OK %)*{castResult <- castResult*}, then
+
+                            1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
+
+                              1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, headerStackTypeIR as typeIR))
+
+                                1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
+
+                5. Case (% has type structTypeIR)
+
+                  1. (Let structTypeIR be typeIR' as structTypeIR)
+
+                    1. (Let STRUCT _typeId `< _typeArgumentIR*{_typeArgumentIR <- _typeArgumentIR*} `> `{ _annotationList typeIR_field_b _nameIR ';'*{_annotationList <- _annotationList*, _nameIR <- _nameIR*, typeIR_field_b <- typeIR_field_b*} `} be structTypeIR)
+
+                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| = |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|)), then
+
+                        1. (Cast_impl: typeIR_a -> typeIR_field_b : castResult)*{typeIR_a <- typeIR_a*, typeIR_field_b <- typeIR_field_b*, castResult -> castResult*}
+
+                          1. If (castResult matches OK %)*{castResult <- castResult*}, then
+
+                            1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
+
+                              1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, structTypeIR as typeIR))
+
+                                1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
+
+                6. Case (% has type headerTypeIR)
+
+                  1. (Let headerTypeIR be typeIR' as headerTypeIR)
+
+                    1. (Let HEADER _typeId `< _typeArgumentIR*{_typeArgumentIR <- _typeArgumentIR*} `> `{ _annotationList typeIR_field_b _nameIR ';'*{_annotationList <- _annotationList*, _nameIR <- _nameIR*, typeIR_field_b <- typeIR_field_b*} `} be headerTypeIR)
+
+                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| = |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|)), then
+
+                        1. (Cast_impl: typeIR_a -> typeIR_field_b : castResult)*{typeIR_a <- typeIR_a*, typeIR_field_b <- typeIR_field_b*, castResult -> castResult*}
+
+                          1. If (castResult matches OK %)*{castResult <- castResult*}, then
+
+                            1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
+
+                              1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, headerTypeIR as typeIR))
+
+                                1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
+
+                7. Case (% has type sequenceTypeIR)
+
+                  1. (Let sequenceTypeIR_b be typeIR' as sequenceTypeIR)
+
+                    1. If (sequenceTypeIR_b matches SEQ `< % `>), then
+
+                      1. (Let SEQ `< typeIR_b*{typeIR_b <- typeIR_b*} `> be sequenceTypeIR_b)
+
+                        1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| = |typeIR_b*{typeIR_b <- typeIR_b*}|)), then
+
+                          1. (Cast_impl: typeIR_a -> typeIR_b : castResult)*{typeIR_a <- typeIR_a*, typeIR_b <- typeIR_b*, castResult -> castResult*}
+
+                            1. If (castResult matches OK %)*{castResult <- castResult*}, then
+
+                              1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
+
+                                1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, sequenceTypeIR_b as typeIR))
+
+                                  1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
+
+        2. Case (% matches pattern SEQ `< % ',' '...' `>)
+
+          1. (Let SEQ `< typeIR_a*{typeIR_a <- typeIR_a*} ',' '...' `> be sequenceTypeIR)
+
+            1. Group sequenceTypeIR-default: SEQ `< typeIR_a*{typeIR_a <- typeIR_a*} ',' '...' `> as typeIR -> typeIR' : %
+
+              1. Case analysis on typeIR'
+
+                1. Case (% has type tupleTypeIR)
+
+                  1. (Let tupleTypeIR be typeIR' as tupleTypeIR)
+
+                    1. (Let TUPLE `< typeIR_b*{typeIR_b <- typeIR_b*} `> be tupleTypeIR)
+
+                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| < |typeIR_b*{typeIR_b <- typeIR_b*}|)), then
+
+                        1. (Let (typeIR_b_non_default*{typeIR_b_non_default <- typeIR_b_non_default*}, typeIR_b_default*{typeIR_b_default <- typeIR_b_default*}) be $partition_<typeIR>(typeIR_b*{typeIR_b <- typeIR_b*}, |typeIR_a*{typeIR_a <- typeIR_a*}|))
+
+                          1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| = |typeIR_b_non_default*{typeIR_b_non_default <- typeIR_b_non_default*}|)), then
+
+                            1. (Cast_impl: typeIR_a -> typeIR_b_non_default : castResult)*{typeIR_a <- typeIR_a*, typeIR_b_non_default <- typeIR_b_non_default*, castResult -> castResult*}
+
+                              1. If (castResult matches OK %)*{castResult <- castResult*}, then
+
+                                1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
+
+                                  1. If ($is_defaultable_typeIR(typeIR_b_default))*{typeIR_b_default <- typeIR_b_default*}, then
+
+                                    1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR_default(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, tupleTypeIR as typeIR))
+
+                                      1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
+
+                2. Case (% has type arrayTypeIR)
+
+                  1. (Let arrayTypeIR be typeIR' as arrayTypeIR)
+
+                    1. (Let ARRAY typeIR_b `[ n_size `] be arrayTypeIR)
+
+                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| < n_size)), then
+
+                        1. (Cast_impl: typeIR_a -> typeIR_b : castResult)*{typeIR_a <- typeIR_a*, castResult -> castResult*}
+
+                          1. If (castResult matches OK %)*{castResult <- castResult*}, then
+
+                            1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
+
+                              1. If ($is_defaultable_typeIR(typeIR_b)), then
+
+                                1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR_default(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, arrayTypeIR as typeIR))
+
+                                  1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
+
+                3. Case (% has type headerStackTypeIR)
+
+                  1. (Let headerStackTypeIR be typeIR' as headerStackTypeIR)
+
+                    1. (Let HEADER_STACK typeIR_b `[ n_size `] be headerStackTypeIR)
+
+                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| < n_size)), then
+
+                        1. (Cast_impl: typeIR_a -> typeIR_b : castResult)*{typeIR_a <- typeIR_a*, castResult -> castResult*}
+
+                          1. If (castResult matches OK %)*{castResult <- castResult*}, then
+
+                            1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
+
+                              1. If ($is_defaultable_typeIR(typeIR_b)), then
+
+                                1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR_default(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, headerStackTypeIR as typeIR))
+
+                                  1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
+
+                4. Case (% has type structTypeIR)
+
+                  1. (Let structTypeIR be typeIR' as structTypeIR)
+
+                    1. (Let STRUCT _typeId `< _typeArgumentIR*{_typeArgumentIR <- _typeArgumentIR*} `> `{ _annotationList typeIR_field_b _nameIR ';'*{_annotationList <- _annotationList*, _nameIR <- _nameIR*, typeIR_field_b <- typeIR_field_b*} `} be structTypeIR)
+
+                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| < |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|)), then
+
+                        1. (Let (typeIR_field_b_non_default*{typeIR_field_b_non_default <- typeIR_field_b_non_default*}, typeIR_field_b_default*{typeIR_field_b_default <- typeIR_field_b_default*}) be $partition_<typeIR>(typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}, |typeIR_a*{typeIR_a <- typeIR_a*}|))
+
+                          1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| = |typeIR_field_b_non_default*{typeIR_field_b_non_default <- typeIR_field_b_non_default*}|)), then
+
+                            1. (Cast_impl: typeIR_a -> typeIR_field_b_non_default : castResult)*{typeIR_a <- typeIR_a*, typeIR_field_b_non_default <- typeIR_field_b_non_default*, castResult -> castResult*}
+
+                              1. If (castResult matches OK %)*{castResult <- castResult*}, then
+
+                                1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
+
+                                  1. If ($is_defaultable_typeIR(typeIR_field_b_default))*{typeIR_field_b_default <- typeIR_field_b_default*}, then
+
+                                    1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR_default(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, structTypeIR as typeIR))
+
+                                      1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
+
+                5. Case (% has type headerTypeIR)
+
+                  1. (Let headerTypeIR be typeIR' as headerTypeIR)
+
+                    1. (Let HEADER _typeId `< _typeArgumentIR*{_typeArgumentIR <- _typeArgumentIR*} `> `{ _annotationList typeIR_field_b _nameIR ';'*{_annotationList <- _annotationList*, _nameIR <- _nameIR*, typeIR_field_b <- typeIR_field_b*} `} be headerTypeIR)
+
+                      1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| < |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|)), then
+
+                        1. (Let (typeIR_field_b_non_default*{typeIR_field_b_non_default <- typeIR_field_b_non_default*}, typeIR_field_b_default*{typeIR_field_b_default <- typeIR_field_b_default*}) be $partition_<typeIR>(typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}, |typeIR_a*{typeIR_a <- typeIR_a*}|))
+
+                          1. If ((|typeIR_a*{typeIR_a <- typeIR_a*}| = |typeIR_field_b_non_default*{typeIR_field_b_non_default <- typeIR_field_b_non_default*}|)), then
+
+                            1. (Cast_impl: typeIR_a -> typeIR_field_b_non_default : castResult)*{typeIR_a <- typeIR_a*, typeIR_field_b_non_default <- typeIR_field_b_non_default*, castResult -> castResult*}
+
+                              1. If (castResult matches OK %)*{castResult <- castResult*}, then
+
+                                1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
+
+                                  1. If ($is_defaultable_typeIR(typeIR_field_b_default))*{typeIR_field_b_default <- typeIR_field_b_default*}, then
+
+                                    1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_sequenceTypeIR_default(typeIR_a*{typeIR_a <- typeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, headerTypeIR as typeIR))
+
+                                      1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
+
+  6. Case (% has type recordTypeIR)
+
+    1. (Let recordTypeIR be typeIR as recordTypeIR)
+
+      1. Case analysis on recordTypeIR (total)
+
+        1. Case (% matches pattern RECORD `{ % `})
+
+          1. (Let RECORD `{ fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*} `} be recordTypeIR)
+
+            1. Group recordTypeIR-non-default: RECORD `{ fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*} `} as typeIR -> typeIR' : %
+
+              1. Case analysis on typeIR'
+
+                1. Case (% has type structTypeIR)
+
+                  1. (Let structTypeIR be typeIR' as structTypeIR)
+
+                    1. (Let annotationList_a typeIR_field_a id_field_a ';'*{annotationList_a <- annotationList_a*, id_field_a <- id_field_a*, typeIR_field_a <- typeIR_field_a*} be fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*})
+
+                      1. (Let STRUCT _typeId `< _typeArgumentIR*{_typeArgumentIR <- _typeArgumentIR*} `> `{ _annotationList typeIR_field_b id_field_b ';'*{_annotationList <- _annotationList*, id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `} be structTypeIR)
+
+                        1. If ($eq_set<id>(`{ id_field_a*{id_field_a <- id_field_a*} `}, `{ id_field_b*{id_field_b <- id_field_b*} `})), then
+
+                          1. If ((|id_field_a*{id_field_a <- id_field_a*}| = |typeIR_field_a*{typeIR_field_a <- typeIR_field_a*}|))*{id_field_a <- id_field_a*}, then
+
+                            1. (Let typeIR''?{typeIR'' <- typeIR''?} be $find_map<id, typeIR>(`{ id_field_a ':' typeIR_field_a*{id_field_a <- id_field_a*, typeIR_field_a <- typeIR_field_a*} `}, id_field_a))*{id_field_a <- id_field_a*, typeIR''? -> typeIR''?*}
+
+                              1. If (typeIR''?{typeIR'' <- typeIR''?} matches (_))*{typeIR''? <- typeIR''?*}, then
+
+                                1. (Let ?(typeIR_field_a_aligned) be typeIR''?{typeIR'' <- typeIR''?})*{typeIR''? <- typeIR''?*, typeIR_field_a_aligned -> typeIR_field_a_aligned*}
+
+                                  1. If ((|id_field_b*{id_field_b <- id_field_b*}| = |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|))*{id_field_a <- id_field_a*}, then
+
+                                    1. (Let typeIR'''?{typeIR''' <- typeIR'''?} be $find_map<id, typeIR>(`{ id_field_b ':' typeIR_field_b*{id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `}, id_field_a))*{id_field_a <- id_field_a*, typeIR'''? -> typeIR'''?*}
+
+                                      1. If (typeIR'''?{typeIR''' <- typeIR'''?} matches (_))*{typeIR'''? <- typeIR'''?*}, then
+
+                                        1. (Let ?(typeIR_field_b_aligned) be typeIR'''?{typeIR''' <- typeIR'''?})*{typeIR'''? <- typeIR'''?*, typeIR_field_b_aligned -> typeIR_field_b_aligned*}
+
+                                          1. (Cast_impl: typeIR_field_a_aligned -> typeIR_field_b_aligned : castResult)*{typeIR_field_a_aligned <- typeIR_field_a_aligned*, typeIR_field_b_aligned <- typeIR_field_b_aligned*, castResult -> castResult*}
+
+                                            1. If (castResult matches OK %)*{castResult <- castResult*}, then
+
+                                              1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
+
+                                                1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_recordTypeIR(fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, structTypeIR as typeIR))
+
+                                                  1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
+
+                2. Case (% has type headerTypeIR)
+
+                  1. (Let headerTypeIR be typeIR' as headerTypeIR)
+
+                    1. (Let annotationList_a typeIR_field_a id_field_a ';'*{annotationList_a <- annotationList_a*, id_field_a <- id_field_a*, typeIR_field_a <- typeIR_field_a*} be fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*})
+
+                      1. (Let HEADER _typeId `< _typeArgumentIR*{_typeArgumentIR <- _typeArgumentIR*} `> `{ _annotationList typeIR_field_b id_field_b ';'*{_annotationList <- _annotationList*, id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `} be headerTypeIR)
+
+                        1. If ($eq_set<id>(`{ id_field_a*{id_field_a <- id_field_a*} `}, `{ id_field_b*{id_field_b <- id_field_b*} `})), then
+
+                          1. If ((|id_field_a*{id_field_a <- id_field_a*}| = |typeIR_field_a*{typeIR_field_a <- typeIR_field_a*}|))*{id_field_a <- id_field_a*}, then
+
+                            1. (Let typeIR''?{typeIR'' <- typeIR''?} be $find_map<id, typeIR>(`{ id_field_a ':' typeIR_field_a*{id_field_a <- id_field_a*, typeIR_field_a <- typeIR_field_a*} `}, id_field_a))*{id_field_a <- id_field_a*, typeIR''? -> typeIR''?*}
+
+                              1. If (typeIR''?{typeIR'' <- typeIR''?} matches (_))*{typeIR''? <- typeIR''?*}, then
+
+                                1. (Let ?(typeIR_field_a_aligned) be typeIR''?{typeIR'' <- typeIR''?})*{typeIR''? <- typeIR''?*, typeIR_field_a_aligned -> typeIR_field_a_aligned*}
+
+                                  1. If ((|id_field_b*{id_field_b <- id_field_b*}| = |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|))*{id_field_a <- id_field_a*}, then
+
+                                    1. (Let typeIR'''?{typeIR''' <- typeIR'''?} be $find_map<id, typeIR>(`{ id_field_b ':' typeIR_field_b*{id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `}, id_field_a))*{id_field_a <- id_field_a*, typeIR'''? -> typeIR'''?*}
+
+                                      1. If (typeIR'''?{typeIR''' <- typeIR'''?} matches (_))*{typeIR'''? <- typeIR'''?*}, then
+
+                                        1. (Let ?(typeIR_field_b_aligned) be typeIR'''?{typeIR''' <- typeIR'''?})*{typeIR'''? <- typeIR'''?*, typeIR_field_b_aligned -> typeIR_field_b_aligned*}
+
+                                          1. (Cast_impl: typeIR_field_a_aligned -> typeIR_field_b_aligned : castResult)*{typeIR_field_a_aligned <- typeIR_field_a_aligned*, typeIR_field_b_aligned <- typeIR_field_b_aligned*, castResult -> castResult*}
+
+                                            1. If (castResult matches OK %)*{castResult <- castResult*}, then
+
+                                              1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
+
+                                                1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_recordTypeIR(fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, headerTypeIR as typeIR))
+
+                                                  1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
+
+        2. Case (% matches pattern RECORD `{ % ',' '...' `})
+
+          1. (Let RECORD `{ fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*} ',' '...' `} be recordTypeIR)
+
+            1. Group recordTypeIR-default: RECORD `{ fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*} ',' '...' `} as typeIR -> typeIR' : %
+
+              1. Case analysis on typeIR'
+
+                1. Case (% has type structTypeIR)
+
+                  1. (Let structTypeIR be typeIR' as structTypeIR)
+
+                    1. (Let annotationList_a typeIR_field_a id_field_a ';'*{annotationList_a <- annotationList_a*, id_field_a <- id_field_a*, typeIR_field_a <- typeIR_field_a*} be fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*})
+
+                      1. (Let STRUCT _typeId `< _typeArgumentIR*{_typeArgumentIR <- _typeArgumentIR*} `> `{ _annotationList typeIR_field_b id_field_b ';'*{_annotationList <- _annotationList*, id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `} be structTypeIR)
+
+                        1. If ($sub_set<id>(`{ id_field_a*{id_field_a <- id_field_a*} `}, `{ id_field_b*{id_field_b <- id_field_b*} `})), then
+
+                          1. If ((|id_field_a*{id_field_a <- id_field_a*}| = |typeIR_field_a*{typeIR_field_a <- typeIR_field_a*}|))*{id_field_a <- id_field_a*}, then
+
+                            1. (Let typeIR''?{typeIR'' <- typeIR''?} be $find_map<id, typeIR>(`{ id_field_a ':' typeIR_field_a*{id_field_a <- id_field_a*, typeIR_field_a <- typeIR_field_a*} `}, id_field_a))*{id_field_a <- id_field_a*, typeIR''? -> typeIR''?*}
+
+                              1. If (typeIR''?{typeIR'' <- typeIR''?} matches (_))*{typeIR''? <- typeIR''?*}, then
+
+                                1. (Let ?(typeIR_field_a_aligned) be typeIR''?{typeIR'' <- typeIR''?})*{typeIR''? <- typeIR''?*, typeIR_field_a_aligned -> typeIR_field_a_aligned*}
+
+                                  1. If ((|id_field_b*{id_field_b <- id_field_b*}| = |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|))*{id_field_a <- id_field_a*}, then
+
+                                    1. (Let typeIR'''?{typeIR''' <- typeIR'''?} be $find_map<id, typeIR>(`{ id_field_b ':' typeIR_field_b*{id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `}, id_field_a))*{id_field_a <- id_field_a*, typeIR'''? -> typeIR'''?*}
+
+                                      1. If (typeIR'''?{typeIR''' <- typeIR'''?} matches (_))*{typeIR'''? <- typeIR'''?*}, then
+
+                                        1. (Let ?(typeIR_field_b_non_default_aligned) be typeIR'''?{typeIR''' <- typeIR'''?})*{typeIR'''? <- typeIR'''?*, typeIR_field_b_non_default_aligned -> typeIR_field_b_non_default_aligned*}
+
+                                          1. (Cast_impl: typeIR_field_a_aligned -> typeIR_field_b_non_default_aligned : castResult)*{typeIR_field_a_aligned <- typeIR_field_a_aligned*, typeIR_field_b_non_default_aligned <- typeIR_field_b_non_default_aligned*, castResult -> castResult*}
+
+                                            1. If (castResult matches OK %)*{castResult <- castResult*}, then
+
+                                              1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
+
+                                                1. (Let `{ id_default*{id_default <- id_default*} `} be $diff_set<id>(`{ id_field_b*{id_field_b <- id_field_b*} `}, `{ id_field_a*{id_field_a <- id_field_a*} `}))
+
+                                                  1. If ((|id_field_b*{id_field_b <- id_field_b*}| = |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|))*{id_default <- id_default*}, then
+
+                                                    1. (Let typeIR''''?{typeIR'''' <- typeIR''''?} be $find_map<id, typeIR>(`{ id_field_b ':' typeIR_field_b*{id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `}, id_default))*{id_default <- id_default*, typeIR''''? -> typeIR''''?*}
+
+                                                      1. If (typeIR''''?{typeIR'''' <- typeIR''''?} matches (_))*{typeIR''''? <- typeIR''''?*}, then
+
+                                                        1. (Let ?(typeIR_field_b_default) be typeIR''''?{typeIR'''' <- typeIR''''?})*{typeIR''''? <- typeIR''''?*, typeIR_field_b_default -> typeIR_field_b_default*}
+
+                                                          1. If ($is_defaultable_typeIR(typeIR_field_b_default))*{typeIR_field_b_default <- typeIR_field_b_default*}, then
+
+                                                            1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_recordTypeIR_default(fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, structTypeIR as typeIR))
+
+                                                              1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
+
+                2. Case (% has type headerTypeIR)
+
+                  1. (Let headerTypeIR be typeIR' as headerTypeIR)
+
+                    1. (Let annotationList_a typeIR_field_a id_field_a ';'*{annotationList_a <- annotationList_a*, id_field_a <- id_field_a*, typeIR_field_a <- typeIR_field_a*} be fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*})
+
+                      1. (Let HEADER _typeId `< _typeArgumentIR*{_typeArgumentIR <- _typeArgumentIR*} `> `{ _annotationList typeIR_field_b id_field_b ';'*{_annotationList <- _annotationList*, id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `} be headerTypeIR)
+
+                        1. If ($sub_set<id>(`{ id_field_a*{id_field_a <- id_field_a*} `}, `{ id_field_b*{id_field_b <- id_field_b*} `})), then
+
+                          1. If ((|id_field_a*{id_field_a <- id_field_a*}| = |typeIR_field_a*{typeIR_field_a <- typeIR_field_a*}|))*{id_field_a <- id_field_a*}, then
+
+                            1. (Let typeIR''?{typeIR'' <- typeIR''?} be $find_map<id, typeIR>(`{ id_field_a ':' typeIR_field_a*{id_field_a <- id_field_a*, typeIR_field_a <- typeIR_field_a*} `}, id_field_a))*{id_field_a <- id_field_a*, typeIR''? -> typeIR''?*}
+
+                              1. If (typeIR''?{typeIR'' <- typeIR''?} matches (_))*{typeIR''? <- typeIR''?*}, then
+
+                                1. (Let ?(typeIR_field_a_aligned) be typeIR''?{typeIR'' <- typeIR''?})*{typeIR''? <- typeIR''?*, typeIR_field_a_aligned -> typeIR_field_a_aligned*}
+
+                                  1. If ((|id_field_b*{id_field_b <- id_field_b*}| = |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|))*{id_field_a <- id_field_a*}, then
+
+                                    1. (Let typeIR'''?{typeIR''' <- typeIR'''?} be $find_map<id, typeIR>(`{ id_field_b ':' typeIR_field_b*{id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `}, id_field_a))*{id_field_a <- id_field_a*, typeIR'''? -> typeIR'''?*}
+
+                                      1. If (typeIR'''?{typeIR''' <- typeIR'''?} matches (_))*{typeIR'''? <- typeIR'''?*}, then
+
+                                        1. (Let ?(typeIR_field_b_non_default_aligned) be typeIR'''?{typeIR''' <- typeIR'''?})*{typeIR'''? <- typeIR'''?*, typeIR_field_b_non_default_aligned -> typeIR_field_b_non_default_aligned*}
+
+                                          1. (Cast_impl: typeIR_field_a_aligned -> typeIR_field_b_non_default_aligned : castResult)*{typeIR_field_a_aligned <- typeIR_field_a_aligned*, typeIR_field_b_non_default_aligned <- typeIR_field_b_non_default_aligned*, castResult -> castResult*}
+
+                                            1. If (castResult matches OK %)*{castResult <- castResult*}, then
+
+                                              1. (Let OK typeIR_cast*{typeIR_cast <- typeIR_cast*} be castResult)*{castResult <- castResult*, typeIR_cast* -> typeIR_cast**}
+
+                                                1. (Let `{ id_default*{id_default <- id_default*} `} be $diff_set<id>(`{ id_field_b*{id_field_b <- id_field_b*} `}, `{ id_field_a*{id_field_a <- id_field_a*} `}))
+
+                                                  1. If ((|id_field_b*{id_field_b <- id_field_b*}| = |typeIR_field_b*{typeIR_field_b <- typeIR_field_b*}|))*{id_default <- id_default*}, then
+
+                                                    1. (Let typeIR''''?{typeIR'''' <- typeIR''''?} be $find_map<id, typeIR>(`{ id_field_b ':' typeIR_field_b*{id_field_b <- id_field_b*, typeIR_field_b <- typeIR_field_b*} `}, id_default))*{id_default <- id_default*, typeIR''''? -> typeIR''''?*}
+
+                                                      1. If (typeIR''''?{typeIR'''' <- typeIR''''?} matches (_))*{typeIR''''? <- typeIR''''?*}, then
+
+                                                        1. (Let ?(typeIR_field_b_default) be typeIR''''?{typeIR'''' <- typeIR''''?})*{typeIR''''? <- typeIR''''?*, typeIR_field_b_default -> typeIR_field_b_default*}
+
+                                                          1. If ($is_defaultable_typeIR(typeIR_field_b_default))*{typeIR_field_b_default <- typeIR_field_b_default*}, then
+
+                                                            1. (Let typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*} be $chain_casts_recordTypeIR_default(fieldTypeIR_a*{fieldTypeIR_a <- fieldTypeIR_a*}, typeIR_cast*{typeIR_cast <- typeIR_cast*}*{typeIR_cast* <- typeIR_cast**}, headerTypeIR as typeIR))
+
+                                                              1. Result in: % -> % : OK typeIR_cast_agg*{typeIR_cast_agg <- typeIR_cast_agg*}
+
+2. Otherwise,
+
+  1. Group fail: typeIR -> typeIR' : %
+
+    1. Result in: % -> % : FAIL
 
 def $chain_casts(typeIR_cur*{typeIR_cur <- typeIR_cur*}, typeIR_chain*{typeIR_chain <- typeIR_chain*}*{typeIR_chain* <- typeIR_chain**})
 
