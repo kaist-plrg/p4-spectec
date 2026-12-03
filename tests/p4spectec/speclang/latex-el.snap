@@ -34105,6 +34105,30 @@ source: test-driver/tests/speclang.rs
 \mathrm{update\_objectState\_e}\left(\mathsf{ARCH}, \mathsf{objectId}, \mathsf{objectState}\right) & = & \epsilon \quad \text{if}\,\mathrm{otherwise}
 \end{aligned}
 
+\mathrm{break\_tie}\left(\mathbb{B}, {\mathsf{tableActionReferenceIR}}^{\ast}\right) : \mathsf{tableActionReferenceIR}
+
+\mathrlap{\displaystyle \begin{array}{rcl}
+\mathrm{break\_tie}\left(\mathsf{true}, {\mathsf{tableActionReferenceIR}}^{\ast}\right) & = & {\mathsf{tableActionReferenceIR}}_{\mathsf{last}} \\
+\mathrlap{\displaystyle \quad\text{if}\,\begin{array}{l}
+{\mathsf{tableActionReferenceIR}}_{\mathsf{last}} \mathbin{::} \mathsf{\_} \\
+\quad\quad= \mathrm{rev\_}\left\langle\mathsf{tableActionReferenceIR}\right\rangle\left({\mathsf{tableActionReferenceIR}}^{\ast}\right)
+\end{array}}\smash{\hphantom{\begin{array}{r}
+\mathrm{break\_tie}\left(\mathsf{true}, {\mathsf{tableActionReferenceIR}}^{\ast}\right)
+\end{array}}} &  &
+\end{array}}\smash{\hphantom{\begin{array}{l}
+\begin{array}{rcl}
+\mathrm{break\_tie}\left(\mathsf{true}, {\mathsf{tableActionReferenceIR}}^{\ast}\right) & = & {\mathsf{tableActionReferenceIR}}_{\mathsf{last}}
+\end{array} \\
+\quad\text{if}\,\begin{array}{l}
+{\mathsf{tableActionReferenceIR}}_{\mathsf{last}} \mathbin{::} \mathsf{\_} \\
+\quad\quad= \mathrm{rev\_}\left\langle\mathsf{tableActionReferenceIR}\right\rangle\left({\mathsf{tableActionReferenceIR}}^{\ast}\right)
+\end{array}
+\end{array}}}
+
+\begin{aligned}
+\mathrm{break\_tie}\left(\mathsf{false}, {\mathsf{tableActionReferenceIR}}_{\mathsf{h}} \mathbin{::} \mathsf{\_}\right) & = & {\mathsf{tableActionReferenceIR}}_{\mathsf{h}}
+\end{aligned}
+
 
 
 \begin{aligned}
@@ -37326,56 +37350,34 @@ source: test-driver/tests/speclang.rs
 \end{array}}}
 
 \mathrlap{\displaystyle \begin{array}{rcl}
-\mathrm{select\_action}\left(\mathsf{TBL}, {\mathsf{tableMatch}}^{\ast}\right) & = & {\mathsf{tableActionReferenceIR}}_{\mathsf{h}} \\
+\mathrm{select\_action}\left(\mathsf{TBL}, {\mathsf{tableMatch}}^{\ast}\right) & = & \mathrm{break\_tie}\left({\mathsf{b}}_{\mathsf{largest}}, {{\mathsf{tableActionReferenceIR}}_{\mathsf{tie}}}^{\ast}\right) \\
 \mathrlap{\displaystyle \quad\text{if}\,\begin{array}{r@{\quad}l}
 {\scriptstyle\mathtt{(1)}} & \left|{\mathsf{tableMatch}}^{\ast}\right| > 1 \\
 {\scriptstyle\mathtt{(2)}} & {\left(\left({\mathsf{n}}_{\mathsf{priority}}\,\mathbin{\mathtt{:}}\,\mathsf{tableActionReferenceIR} = \mathsf{tableMatch}\right)\right)}^{\ast} \\
-{\scriptstyle\mathtt{(3)}} & {\left({\mathsf{n}}_{\mathsf{priority\_sorted}}, {\mathsf{tableActionReferenceIR}}_{\mathsf{sorted}}\right)}^{\ast} \\
- & \quad\quad= \mathrm{sort\_}\left\langle\mathsf{tableActionReferenceIR}\right\rangle\left({\left({\mathsf{n}}_{\mathsf{priority}}, \mathsf{tableActionReferenceIR}\right)}^{\ast}\right) \\
-{\scriptstyle\mathtt{(4)}} & \mathrm{largest\_priority\_wins}\left(\mathsf{TBL}\right) \\
-{\scriptstyle\mathtt{(5)}} & {\mathsf{tableActionReferenceIR}}_{\mathsf{h}} \mathbin{::} \mathsf{\_} \\
- & \quad\quad= \mathrm{rev\_}\left\langle\mathsf{tableActionReferenceIR}\right\rangle\left({{\mathsf{tableActionReferenceIR}}_{\mathsf{sorted}}}^{\ast}\right)
+{\scriptstyle\mathtt{(3)}} & {\mathsf{b}}_{\mathsf{largest}} = \mathrm{largest\_priority\_wins}\left(\mathsf{TBL}\right) \\
+{\scriptstyle\mathtt{(4)}} & {\mathsf{n}}_{\mathsf{priority\_win}} = \mathrm{ite}\left\langle\mathbb{N}\right\rangle\left({\mathsf{b}}_{\mathsf{largest}}, \mathrm{max\_nat}\left({{\mathsf{n}}_{\mathsf{priority}}}^{\ast}\right), \mathrm{min\_nat}\left({{\mathsf{n}}_{\mathsf{priority}}}^{\ast}\right)\right) \\
+{\scriptstyle\mathtt{(5)}} & {{\mathsf{tableActionReferenceIR}}_{\mathsf{tie}}}^{\ast} \\
+ & \quad\quad= \mathrm{filter\_}\left\langle\mathsf{tableActionReferenceIR}\right\rangle\left(\begin{array}{l}
+{\mathsf{tableActionReferenceIR}}^{\ast}, \\
+\quad\quad{\left({\mathsf{n}}_{\mathsf{priority}} = {\mathsf{n}}_{\mathsf{priority\_win}}\right)}^{\ast}
+\end{array}\right)
 \end{array}}\smash{\hphantom{\begin{array}{r}
 \mathrm{select\_action}\left(\mathsf{TBL}, {\mathsf{tableMatch}}^{\ast}\right)
 \end{array}}} &  &
 \end{array}}\smash{\hphantom{\begin{array}{l}
 \begin{array}{rcl}
-\mathrm{select\_action}\left(\mathsf{TBL}, {\mathsf{tableMatch}}^{\ast}\right) & = & {\mathsf{tableActionReferenceIR}}_{\mathsf{h}}
+\mathrm{select\_action}\left(\mathsf{TBL}, {\mathsf{tableMatch}}^{\ast}\right) & = & \mathrm{break\_tie}\left({\mathsf{b}}_{\mathsf{largest}}, {{\mathsf{tableActionReferenceIR}}_{\mathsf{tie}}}^{\ast}\right)
 \end{array} \\
 \quad\text{if}\,\begin{array}{r@{\quad}l}
 {\scriptstyle\mathtt{(1)}} & \left|{\mathsf{tableMatch}}^{\ast}\right| > 1 \\
 {\scriptstyle\mathtt{(2)}} & {\left(\left({\mathsf{n}}_{\mathsf{priority}}\,\mathbin{\mathtt{:}}\,\mathsf{tableActionReferenceIR} = \mathsf{tableMatch}\right)\right)}^{\ast} \\
-{\scriptstyle\mathtt{(3)}} & {\left({\mathsf{n}}_{\mathsf{priority\_sorted}}, {\mathsf{tableActionReferenceIR}}_{\mathsf{sorted}}\right)}^{\ast} \\
- & \quad\quad= \mathrm{sort\_}\left\langle\mathsf{tableActionReferenceIR}\right\rangle\left({\left({\mathsf{n}}_{\mathsf{priority}}, \mathsf{tableActionReferenceIR}\right)}^{\ast}\right) \\
-{\scriptstyle\mathtt{(4)}} & \mathrm{largest\_priority\_wins}\left(\mathsf{TBL}\right) \\
-{\scriptstyle\mathtt{(5)}} & {\mathsf{tableActionReferenceIR}}_{\mathsf{h}} \mathbin{::} \mathsf{\_} \\
- & \quad\quad= \mathrm{rev\_}\left\langle\mathsf{tableActionReferenceIR}\right\rangle\left({{\mathsf{tableActionReferenceIR}}_{\mathsf{sorted}}}^{\ast}\right)
-\end{array}
-\end{array}}}
-
-\mathrlap{\displaystyle \begin{array}{rcl}
-\mathrm{select\_action}\left(\mathsf{TBL}, {\mathsf{tableMatch}}^{\ast}\right) & = & {\mathsf{tableActionReferenceIR}}_{\mathsf{h}} \\
-\mathrlap{\displaystyle \quad\text{if}\,\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \left|{\mathsf{tableMatch}}^{\ast}\right| > 1 \\
-{\scriptstyle\mathtt{(2)}} & {\left(\left({\mathsf{n}}_{\mathsf{priority}}\,\mathbin{\mathtt{:}}\,\mathsf{tableActionReferenceIR} = \mathsf{tableMatch}\right)\right)}^{\ast} \\
-{\scriptstyle\mathtt{(3)}} & {\left({\mathsf{n}}_{\mathsf{priority\_sorted}}, {\mathsf{tableActionReferenceIR}}_{\mathsf{sorted}}\right)}^{\ast} \\
- & \quad\quad= \mathrm{sort\_}\left\langle\mathsf{tableActionReferenceIR}\right\rangle\left({\left({\mathsf{n}}_{\mathsf{priority}}, \mathsf{tableActionReferenceIR}\right)}^{\ast}\right) \\
-{\scriptstyle\mathtt{(4)}} & \neg \mathrm{largest\_priority\_wins}\left(\mathsf{TBL}\right) \\
-{\scriptstyle\mathtt{(5)}} & {\mathsf{tableActionReferenceIR}}_{\mathsf{h}} \mathbin{::} \mathsf{\_} = {{\mathsf{tableActionReferenceIR}}_{\mathsf{sorted}}}^{\ast}
-\end{array}}\smash{\hphantom{\begin{array}{r}
-\mathrm{select\_action}\left(\mathsf{TBL}, {\mathsf{tableMatch}}^{\ast}\right)
-\end{array}}} &  &
-\end{array}}\smash{\hphantom{\begin{array}{l}
-\begin{array}{rcl}
-\mathrm{select\_action}\left(\mathsf{TBL}, {\mathsf{tableMatch}}^{\ast}\right) & = & {\mathsf{tableActionReferenceIR}}_{\mathsf{h}}
-\end{array} \\
-\quad\text{if}\,\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \left|{\mathsf{tableMatch}}^{\ast}\right| > 1 \\
-{\scriptstyle\mathtt{(2)}} & {\left(\left({\mathsf{n}}_{\mathsf{priority}}\,\mathbin{\mathtt{:}}\,\mathsf{tableActionReferenceIR} = \mathsf{tableMatch}\right)\right)}^{\ast} \\
-{\scriptstyle\mathtt{(3)}} & {\left({\mathsf{n}}_{\mathsf{priority\_sorted}}, {\mathsf{tableActionReferenceIR}}_{\mathsf{sorted}}\right)}^{\ast} \\
- & \quad\quad= \mathrm{sort\_}\left\langle\mathsf{tableActionReferenceIR}\right\rangle\left({\left({\mathsf{n}}_{\mathsf{priority}}, \mathsf{tableActionReferenceIR}\right)}^{\ast}\right) \\
-{\scriptstyle\mathtt{(4)}} & \neg \mathrm{largest\_priority\_wins}\left(\mathsf{TBL}\right) \\
-{\scriptstyle\mathtt{(5)}} & {\mathsf{tableActionReferenceIR}}_{\mathsf{h}} \mathbin{::} \mathsf{\_} = {{\mathsf{tableActionReferenceIR}}_{\mathsf{sorted}}}^{\ast}
+{\scriptstyle\mathtt{(3)}} & {\mathsf{b}}_{\mathsf{largest}} = \mathrm{largest\_priority\_wins}\left(\mathsf{TBL}\right) \\
+{\scriptstyle\mathtt{(4)}} & {\mathsf{n}}_{\mathsf{priority\_win}} = \mathrm{ite}\left\langle\mathbb{N}\right\rangle\left({\mathsf{b}}_{\mathsf{largest}}, \mathrm{max\_nat}\left({{\mathsf{n}}_{\mathsf{priority}}}^{\ast}\right), \mathrm{min\_nat}\left({{\mathsf{n}}_{\mathsf{priority}}}^{\ast}\right)\right) \\
+{\scriptstyle\mathtt{(5)}} & {{\mathsf{tableActionReferenceIR}}_{\mathsf{tie}}}^{\ast} \\
+ & \quad\quad= \mathrm{filter\_}\left\langle\mathsf{tableActionReferenceIR}\right\rangle\left(\begin{array}{l}
+{\mathsf{tableActionReferenceIR}}^{\ast}, \\
+\quad\quad{\left({\mathsf{n}}_{\mathsf{priority}} = {\mathsf{n}}_{\mathsf{priority\_win}}\right)}^{\ast}
+\end{array}\right)
 \end{array}
 \end{array}}}
 
