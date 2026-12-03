@@ -1419,13 +1419,9 @@ def $expression_as_expressionNonBrace(expression')
 
     1. (Let expression_base `[ expression_hi sliceop expression_lo `] be expression' as sliceAccessExpression)
 
-      1. If (sliceop matches ':'), then
+      1. (Let expressionNonBrace_base be $expression_as_expressionNonBrace(expression_base))
 
-        1. (Let expressionNonBrace_base be $expression_as_expressionNonBrace(expression_base))
-
-          1. Return expressionNonBrace_base `[ expression_hi ':' expression_lo `] as expressionNonBrace
-
-      1. Else Dangling
+        1. Return expressionNonBrace_base `[ expression_hi sliceop expression_lo `] as expressionNonBrace
 
   11. Case (% has type callExpression)
 
@@ -13916,35 +13912,31 @@ def $lift_indexAccessExpressionIR(typedExpressionIR_base `[ typedExpressionIR_in
 
 def $lift_sliceAccessExpressionIR(typedExpressionIR_base `[ typedExpressionIR_hi sliceop typedExpressionIR_lo `])
 
-1. If (sliceop matches ':'), then
+1. (Let expression?{expression <- expression?} be $lift_typedExpressionIR(typedExpressionIR_base))
 
-  1. (Let expression?{expression <- expression?} be $lift_typedExpressionIR(typedExpressionIR_base))
+  1. If (expression?{expression <- expression?} matches (_)), then
 
-    1. If (expression?{expression <- expression?} matches (_)), then
+    1. (Let ?(expression_base) be expression?{expression <- expression?})
 
-      1. (Let ?(expression_base) be expression?{expression <- expression?})
+      1. (Let expression'?{expression' <- expression'?} be $lift_typedExpressionIR(typedExpressionIR_hi))
 
-        1. (Let expression'?{expression' <- expression'?} be $lift_typedExpressionIR(typedExpressionIR_hi))
+        1. If (expression'?{expression' <- expression'?} matches (_)), then
 
-          1. If (expression'?{expression' <- expression'?} matches (_)), then
+          1. (Let ?(expression_hi) be expression'?{expression' <- expression'?})
 
-            1. (Let ?(expression_hi) be expression'?{expression' <- expression'?})
+            1. (Let expression''?{expression'' <- expression''?} be $lift_typedExpressionIR(typedExpressionIR_lo))
 
-              1. (Let expression''?{expression'' <- expression''?} be $lift_typedExpressionIR(typedExpressionIR_lo))
+              1. If (expression''?{expression'' <- expression''?} matches (_)), then
 
-                1. If (expression''?{expression'' <- expression''?} matches (_)), then
+                1. (Let ?(expression_lo) be expression''?{expression'' <- expression''?})
 
-                  1. (Let ?(expression_lo) be expression''?{expression'' <- expression''?})
+                  1. Return ?(expression_base `[ expression_hi sliceop expression_lo `])
 
-                    1. Return ?(expression_base `[ expression_hi ':' expression_lo `])
+              1. Else Dangling
 
-                1. Else Dangling
+        1. Else Dangling
 
-          1. Else Dangling
-
-    1. Else Dangling
-
-1. Else Dangling
+  1. Else Dangling
 
 def $lift_accessExpressionIR(accessExpressionIR)
 
@@ -14936,35 +14928,31 @@ def $lift_typedLvalueIR(lvalueIR '#' _lvalueNoteIR)
 
     1. (Let typedLvalueIR `[ typedExpressionIR_hi sliceop typedExpressionIR_lo `] be lvalueIR)
 
-      1. If (sliceop matches ':'), then
+      1. (Let lvalue'?{lvalue' <- lvalue'?} be $lift_typedLvalueIR(typedLvalueIR))
 
-        1. (Let lvalue'?{lvalue' <- lvalue'?} be $lift_typedLvalueIR(typedLvalueIR))
+        1. If (lvalue'?{lvalue' <- lvalue'?} matches (_)), then
 
-          1. If (lvalue'?{lvalue' <- lvalue'?} matches (_)), then
+          1. (Let ?(lvalue) be lvalue'?{lvalue' <- lvalue'?})
 
-            1. (Let ?(lvalue) be lvalue'?{lvalue' <- lvalue'?})
+            1. (Let expression?{expression <- expression?} be $lift_typedExpressionIR(typedExpressionIR_hi))
 
-              1. (Let expression?{expression <- expression?} be $lift_typedExpressionIR(typedExpressionIR_hi))
+              1. If (expression?{expression <- expression?} matches (_)), then
 
-                1. If (expression?{expression <- expression?} matches (_)), then
+                1. (Let ?(expression_hi) be expression?{expression <- expression?})
 
-                  1. (Let ?(expression_hi) be expression?{expression <- expression?})
+                  1. (Let expression'?{expression' <- expression'?} be $lift_typedExpressionIR(typedExpressionIR_lo))
 
-                    1. (Let expression'?{expression' <- expression'?} be $lift_typedExpressionIR(typedExpressionIR_lo))
+                    1. If (expression'?{expression' <- expression'?} matches (_)), then
 
-                      1. If (expression'?{expression' <- expression'?} matches (_)), then
+                      1. (Let ?(expression_lo) be expression'?{expression' <- expression'?})
 
-                        1. (Let ?(expression_lo) be expression'?{expression' <- expression'?})
+                        1. Return ?(lvalue `[ expression_hi sliceop expression_lo `])
 
-                          1. Return ?(lvalue `[ expression_hi ':' expression_lo `])
+                    1. Else Dangling
 
-                      1. Else Dangling
+              1. Else Dangling
 
-                1. Else Dangling
-
-          1. Else Dangling
-
-      1. Else Dangling
+        1. Else Dangling
 
   5. Case (% matches pattern `( % `))
 
@@ -37154,37 +37142,27 @@ relation Constructor_call: p IC STO_0 |- constructorDef `< typeArgumentIR*{typeA
 
                                   1. (Let externMethodDef be callableDef as externMethodDef)*{callableDef <- callableDef*, externMethodDef -> externMethodDef*}
 
-                                    1. (Let _annotationList' _direction' _typeIR' id _parameterInitializerOptIR' be constructorParameterIR_default)*{constructorParameterIR_default <- constructorParameterIR_default*, _annotationList' -> _annotationList'*, _direction' -> _direction'*, _parameterInitializerOptIR' -> _parameterInitializerOptIR'*, _typeIR' -> _typeIR'*, id -> id*}
+                                    1. (Let id_cparam*{id_cparam <- id_cparam*} be id_aligned*{id_aligned <- id_aligned*} ++ id_default*{id_default <- id_default*})
 
-                                      1. If ((|id_default*{id_default <- id_default*}| = |id*{id <- id*}|)), then
+                                      1. (Let value?{value <- value?} be $find_map<id, value>(IC_callee_4.BLOCK.FRAME, id_cparam))*{id_cparam <- id_cparam*, value? -> value?*}
 
-                                        1. If ((id = id_default))*{id_default <- id_default*, id <- id*}, then
+                                        1. If (value?{value <- value?} matches (_))*{value? <- value?*}, then
 
-                                          1. (Let id_cparam*{id_cparam <- id_cparam*} be id_aligned*{id_aligned <- id_aligned*} ++ id_default*{id_default <- id_default*})
+                                          1. (Let ?(value_cparam) be value?{value <- value?})*{value? <- value?*, value_cparam -> value_cparam*}
 
-                                            1. (Let value?{value <- value?} be $find_map<id, value>(IC_callee_4.BLOCK.FRAME, id_cparam))*{id_cparam <- id_cparam*, value? -> value?*}
+                                            1. (Let objectState be $init_objectState(nameIR, typeArgumentIR*{typeArgumentIR <- typeArgumentIR*}, id_cparam*{id_cparam <- id_cparam*}, value_cparam*{value_cparam <- value_cparam*}))
 
-                                              1. If (value?{value <- value?} matches (_))*{value? <- value?*}, then
+                                              1. (Let theta_extern be IC_callee_4.BLOCK.TYPE)
 
-                                                1. (Let ?(value_cparam) be value?{value <- value?})*{value? <- value?*, value_cparam -> value_cparam*}
+                                                1. (Let frame_extern be IC_callee_4.BLOCK.FRAME)
 
-                                                  1. (Let objectState be $init_objectState(nameIR, typeArgumentIR*{typeArgumentIR <- typeArgumentIR*}, id_cparam*{id_cparam <- id_cparam*}, value_cparam*{value_cparam <- value_cparam*}))
+                                                  1. (Let externMethodDefEnv_extern be `{ callableId ':' externMethodDef*{callableId <- callableId*, externMethodDef <- externMethodDef*} `})
 
-                                                    1. (Let theta_extern be IC_callee_4.BLOCK.TYPE)
+                                                    1. (Let object_extern be EXTERN nameIR `< theta_extern `> `{ objectState frame_extern externMethodDefEnv_extern `} as object)
 
-                                                      1. (Let frame_extern be IC_callee_4.BLOCK.FRAME)
-
-                                                        1. (Let externMethodDefEnv_extern be `{ callableId ':' externMethodDef*{callableId <- callableId*, externMethodDef <- externMethodDef*} `})
-
-                                                          1. (Let object_extern be EXTERN nameIR `< theta_extern `> `{ objectState frame_extern externMethodDefEnv_extern `} as object)
-
-                                                            1. Result in: % % % |- % `< % `> `( % '#' % '#' % `) : STO_2 object_extern
-
-                                              1. Else Dangling
+                                                      1. Result in: % % % |- % `< % `> `( % '#' % '#' % `) : STO_2 object_extern
 
                                         1. Else Dangling
-
-                                      1. Else Dangling
 
                                 1. Else Dangling
 
@@ -44762,17 +44740,19 @@ relation TableObject_create_entry_key: EC |- (nameIR_key, t, typeIR) '@' tableKe
 
                                 1. (Let i_key_mask_value be $text_to_int("0x" ++ text_key_mask_value'))
 
-                                  1. (Let typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} be $cast_control_plane(EC, typedExpressionIR_base, typeIR))
+                                  1. (Let typedExpressionIR_mask be D i_key_mask_value as expressionIR '#' `( INT as typeIR DYN `))
 
-                                    1. If (typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} matches (_)), then
+                                    1. (Let typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} be $cast_control_plane(EC, typedExpressionIR_mask, typeIR))
 
-                                      1. (Let ?(typedExpressionIR_mask_cast) be typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?})
+                                      1. If (typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} matches (_)), then
 
-                                        1. (Let simpleKeysetExpressionIR be typedExpressionIR_base_cast '&&&' typedExpressionIR_mask_cast)
+                                        1. (Let ?(typedExpressionIR_mask_cast) be typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?})
 
-                                          1. Result in: % |- % '@' % : simpleKeysetExpressionIR
+                                          1. (Let simpleKeysetExpressionIR be typedExpressionIR_base_cast '&&&' typedExpressionIR_mask_cast)
 
-                                    1. Else Dangling
+                                            1. Result in: % |- % '@' % : simpleKeysetExpressionIR
+
+                                      1. Else Dangling
 
                         1. Else Dangling
 
@@ -44810,17 +44790,19 @@ relation TableObject_create_entry_key: EC |- (nameIR_key, t, typeIR) '@' tableKe
 
                                 1. (Let i_key_mask_value be $text_to_int("0b" ++ text_key_mask_value'))
 
-                                  1. (Let typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} be $cast_control_plane(EC, typedExpressionIR_base, typeIR))
+                                  1. (Let typedExpressionIR_mask be D i_key_mask_value as expressionIR '#' `( INT as typeIR DYN `))
 
-                                    1. If (typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} matches (_)), then
+                                    1. (Let typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} be $cast_control_plane(EC, typedExpressionIR_mask, typeIR))
 
-                                      1. (Let ?(typedExpressionIR_mask_cast) be typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?})
+                                      1. If (typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} matches (_)), then
 
-                                        1. (Let simpleKeysetExpressionIR be typedExpressionIR_base_cast '&&&' typedExpressionIR_mask_cast)
+                                        1. (Let ?(typedExpressionIR_mask_cast) be typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?})
 
-                                          1. Result in: % |- % '@' % : simpleKeysetExpressionIR
+                                          1. (Let simpleKeysetExpressionIR be typedExpressionIR_base_cast '&&&' typedExpressionIR_mask_cast)
 
-                                    1. Else Dangling
+                                            1. Result in: % |- % '@' % : simpleKeysetExpressionIR
+
+                                      1. Else Dangling
 
                         1. Else Dangling
 
@@ -44864,17 +44846,19 @@ relation TableObject_create_entry_key: EC |- (nameIR_key, t, typeIR) '@' tableKe
 
                                     1. (Let i_key_mask_value be $text_to_int("0x" ++ text_key_mask_value'))
 
-                                      1. (Let typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} be $cast_control_plane(EC, typedExpressionIR_base, typeIR))
+                                      1. (Let typedExpressionIR_mask be D i_key_mask_value as expressionIR '#' `( INT as typeIR DYN `))
 
-                                        1. If (typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} matches (_)), then
+                                        1. (Let typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} be $cast_control_plane(EC, typedExpressionIR_mask, typeIR))
 
-                                          1. (Let ?(typedExpressionIR_mask_cast) be typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?})
+                                          1. If (typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} matches (_)), then
 
-                                            1. (Let simpleKeysetExpressionIR be typedExpressionIR_base_cast '&&&' typedExpressionIR_mask_cast)
+                                            1. (Let ?(typedExpressionIR_mask_cast) be typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?})
 
-                                              1. Result in: % |- % '@' % : simpleKeysetExpressionIR
+                                              1. (Let simpleKeysetExpressionIR be typedExpressionIR_base_cast '&&&' typedExpressionIR_mask_cast)
 
-                                        1. Else Dangling
+                                                1. Result in: % |- % '@' % : simpleKeysetExpressionIR
+
+                                          1. Else Dangling
 
                             1. Else Dangling
 
@@ -44918,17 +44902,19 @@ relation TableObject_create_entry_key: EC |- (nameIR_key, t, typeIR) '@' tableKe
 
                                     1. (Let i_key_mask_value be $text_to_int("0b" ++ text_key_mask_value'))
 
-                                      1. (Let typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} be $cast_control_plane(EC, typedExpressionIR_base, typeIR))
+                                      1. (Let typedExpressionIR_mask be D i_key_mask_value as expressionIR '#' `( INT as typeIR DYN `))
 
-                                        1. If (typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} matches (_)), then
+                                        1. (Let typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} be $cast_control_plane(EC, typedExpressionIR_mask, typeIR))
 
-                                          1. (Let ?(typedExpressionIR_mask_cast) be typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?})
+                                          1. If (typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} matches (_)), then
 
-                                            1. (Let simpleKeysetExpressionIR be typedExpressionIR_base_cast '&&&' typedExpressionIR_mask_cast)
+                                            1. (Let ?(typedExpressionIR_mask_cast) be typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?})
 
-                                              1. Result in: % |- % '@' % : simpleKeysetExpressionIR
+                                              1. (Let simpleKeysetExpressionIR be typedExpressionIR_base_cast '&&&' typedExpressionIR_mask_cast)
 
-                                        1. Else Dangling
+                                                1. Result in: % |- % '@' % : simpleKeysetExpressionIR
+
+                                          1. Else Dangling
 
                             1. Else Dangling
 
@@ -44976,17 +44962,19 @@ relation TableObject_create_entry_key: EC |- (nameIR_key, t, typeIR) '@' tableKe
 
                                         1. (Let i_key_mask_value be ($pow2(n_key_type_width) - $pow2(n_key_remaining_width)))
 
-                                          1. (Let typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} be $cast_control_plane(EC, typedExpressionIR_base, typeIR))
+                                          1. (Let typedExpressionIR_mask be D i_key_mask_value as expressionIR '#' `( INT as typeIR DYN `))
 
-                                            1. If (typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} matches (_)), then
+                                            1. (Let typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} be $cast_control_plane(EC, typedExpressionIR_mask, typeIR))
 
-                                              1. (Let ?(typedExpressionIR_mask_cast) be typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?})
+                                              1. If (typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} matches (_)), then
 
-                                                1. (Let simpleKeysetExpressionIR be typedExpressionIR_base_cast '&&&' typedExpressionIR_mask_cast)
+                                                1. (Let ?(typedExpressionIR_mask_cast) be typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?})
 
-                                                  1. Result in: % |- % '@' % : simpleKeysetExpressionIR
+                                                  1. (Let simpleKeysetExpressionIR be typedExpressionIR_base_cast '&&&' typedExpressionIR_mask_cast)
 
-                                            1. Else Dangling
+                                                    1. Result in: % |- % '@' % : simpleKeysetExpressionIR
+
+                                              1. Else Dangling
 
                                     1. Else Dangling
 
@@ -45032,17 +45020,19 @@ relation TableObject_create_entry_key: EC |- (nameIR_key, t, typeIR) '@' tableKe
 
                                   1. (Let i_key_mask_value be $text_to_int("0b" ++ text_key_mask_value'))
 
-                                    1. (Let typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} be $cast_control_plane(EC, typedExpressionIR_base, typeIR))
+                                    1. (Let typedExpressionIR_mask be D i_key_mask_value as expressionIR '#' `( INT as typeIR DYN `))
 
-                                      1. If (typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} matches (_)), then
+                                      1. (Let typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} be $cast_control_plane(EC, typedExpressionIR_mask, typeIR))
 
-                                        1. (Let ?(typedExpressionIR_mask_cast) be typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?})
+                                        1. If (typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} matches (_)), then
 
-                                          1. (Let simpleKeysetExpressionIR be typedExpressionIR_base_cast '&&&' typedExpressionIR_mask_cast)
+                                          1. (Let ?(typedExpressionIR_mask_cast) be typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?})
 
-                                            1. Result in: % |- % '@' % : simpleKeysetExpressionIR
+                                            1. (Let simpleKeysetExpressionIR be typedExpressionIR_base_cast '&&&' typedExpressionIR_mask_cast)
 
-                                      1. Else Dangling
+                                              1. Result in: % |- % '@' % : simpleKeysetExpressionIR
+
+                                        1. Else Dangling
 
                           1. Else Dangling
 

@@ -396,9 +396,8 @@ xref:expression_as_expressionNonBrace[The non-brace expression corresponding to 
  .. Let ``expressionNonBrace~base~`` be xref:expression_as_expressionNonBrace[the non-brace expression corresponding to ``expression~base~``].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Return ``expressionNonBrace~base~`` ``+`[+`` ``expression~index~`` ``+`]+``.
 . Else if let ``expression~base~`` ``+`[+`` ``expression~hi~`` ``sliceop`` ``expression~lo~`` ``+`]+`` of type ``sliceAccessExpression`` be ``expression'``:
- .. Check that ``sliceop`` is ``+':'+``.
  .. Let ``expressionNonBrace~base~`` be xref:expression_as_expressionNonBrace[the non-brace expression corresponding to ``expression~base~``].+++<sub class="bk-mark">[FAIL]</sub>+++
- .. Return ``expressionNonBrace~base~`` ``+`[+`` ``expression~hi~`` ``+':'+`` ``expression~lo~`` ``+`]+``.
+ .. Return ``expressionNonBrace~base~`` ``+`[+`` ``expression~hi~`` ``sliceop`` ``expression~lo~`` ``+`]+``.
 . Else if let ``callExpression`` of type ``callExpression`` be ``expression'``:
  .. If let ``callTarget`` ``+`(+`` ``argumentList`` ``+`)+`` be ``callExpression``:
   ... If let ``expression`` of type ``expression`` be ``callTarget``:
@@ -5768,7 +5767,6 @@ xref:lift_memberAccessExpressionIR[$lift_memberAccessExpressionIR(memberAccessBa
 
 <<lift_sliceAccessExpressionIR,$lift_sliceAccessExpressionIR(typedExpressionIR~base~ +`[+ typedExpressionIR~hi~ sliceop typedExpressionIR~lo~ +`]+)>>
 
-. Check that ``sliceop`` is ``+':'+``.
 . Let ``expression^?^`` be xref:lift_typedExpressionIR[``$lift_typedExpressionIR(typedExpressionIR~base~)``].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Check that ``expression^?^`` is defined.
 . Let ``expression~base~`` be ``expression^?^``.
@@ -5778,7 +5776,7 @@ xref:lift_memberAccessExpressionIR[$lift_memberAccessExpressionIR(memberAccessBa
 . Let ``expression''^?^`` be xref:lift_typedExpressionIR[``$lift_typedExpressionIR(typedExpressionIR~lo~)``].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Check that ``expression''^?^`` is defined.
 . Let ``expression~lo~`` be ``expression''^?^``.
-. Return ``expression~base~`` ``+`[+`` ``expression~hi~`` ``+':'+`` ``expression~lo~`` ``+`]+``.
+. Return ``expression~base~`` ``+`[+`` ``expression~hi~`` ``sliceop`` ``expression~lo~`` ``+`]+``.
 
 xref:lift_accessExpressionIR[$lift_accessExpressionIR(accessExpressionIR)]
 
@@ -6259,7 +6257,6 @@ xref:lift_typedLvalueIR[$lift_typedLvalueIR(lvalueIR +'#'+ ++_++)]
   ... Let ``expression`` be ``expression'^?^``.
   ... Return ``lvalue`` ``+`[+`` ``expression`` ``+`]+``.
  .. Else if let ``typedLvalueIR`` ``+`[+`` ``typedExpressionIR~hi~`` ``sliceop`` ``typedExpressionIR~lo~`` ``+`]+`` be ``lvalueIR``:
-  ... Check that ``sliceop`` is ``+':'+``.
   ... Let ``lvalue'^?^`` be xref:lift_typedLvalueIR[``$lift_typedLvalueIR(typedLvalueIR)``].+++<sub class="bk-mark">[FAIL]</sub>+++
   ... Check that ``lvalue'^?^`` is defined.
   ... Let ``lvalue`` be ``lvalue'^?^``.
@@ -6269,7 +6266,7 @@ xref:lift_typedLvalueIR[$lift_typedLvalueIR(lvalueIR +'#'+ ++_++)]
   ... Let ``expression'^?^`` be xref:lift_typedExpressionIR[``$lift_typedExpressionIR(typedExpressionIR~lo~)``].+++<sub class="bk-mark">[FAIL]</sub>+++
   ... Check that ``expression'^?^`` is defined.
   ... Let ``expression~lo~`` be ``expression'^?^``.
-  ... Return ``lvalue`` ``+`[+`` ``expression~hi~`` ``+':'+`` ``expression~lo~`` ``+`]+``.
+  ... Return ``lvalue`` ``+`[+`` ``expression~hi~`` ``sliceop`` ``expression~lo~`` ``+`]+``.
  .. Else:
   ... Let ``+`(+`` ``typedLvalueIR`` ``+`)+`` be ``lvalueIR``.
   ... Let ``lvalue'^?^`` be xref:lift_typedLvalueIR[``$lift_typedLvalueIR(typedLvalueIR)``].+++<sub class="bk-mark">[FAIL]</sub>+++
@@ -18840,15 +18837,6 @@ Let ``id~aligned~^{asterisk}^`` be the resulting list.
 --
 +
 Let ``externMethodDef^{asterisk}^`` be the resulting list.
-. For each ``constructorParameterIR~default~`` in ``constructorParameterIR~default~^{asterisk}^``:
-+
---
- ** Let ``++_++`` ``++_++`` ``++_++`` ``id`` ``++_++`` be ``constructorParameterIR~default~``.
---
-+
-Let ``id^{asterisk}^`` be the resulting list.
-. Check that the length of ``id~default~^{asterisk}^`` is equal to the length of ``id^{asterisk}^``.
-. Check that ``id`` is equal to ``id~default~``, for all ``id~default~`` in ``id~default~^{asterisk}^`` and ``id`` in ``id^{asterisk}^``.
 . Let ``id~cparam~^{asterisk}^`` be ``id~aligned~^{asterisk}^`` concatenated with ``id~default~^{asterisk}^``.
 . For each ``id~cparam~`` in ``id~cparam~^{asterisk}^``:+++<sub class="bk-mark">[FAIL]</sub>+++
 +
@@ -22809,7 +22797,8 @@ xref:TableObject_create_entry_key[``EC`` ``+|-+`` ``(`` ``nameIR~key~,`` ``{quot
    .... Let ``text~key_mask_value~`` be xref:replace_text_except[the text ``text~key_value~`` with all occurrences of ``{quot}*{quot}`` not replaced by ``{quot}F{quot}``].+++<sub class="bk-mark">[<a href="#TableObject_create_entry_key-ternary-bin">→ ternary-bin</a>]</sub>+++
    .... Let ``text~key_mask_value'~`` be xref:replace_text[the text ``text~key_mask_value~`` with all occurrences of ``{quot}*{quot}`` replaced by ``{quot}0{quot}``].+++<sub class="bk-mark">[<a href="#TableObject_create_entry_key-ternary-bin">→ ternary-bin</a>]</sub>+++
    .... Let ``i~key_mask_value~`` be xref:text_to_int[``$text_to_int({quot}0x{quot}`` ``{pp}`` ``text~key_mask_value'~)``].+++<sub class="bk-mark">[<a href="#TableObject_create_entry_key-ternary-bin">→ ternary-bin</a>]</sub>+++
-   .... Let ``typedExpressionIR'^?^`` be xref:cast_control_plane[``typedExpressionIR~base~`` from control plane cast to ``typeIR`` in ``EC``].+++<sub class="bk-mark">[<a href="#TableObject_create_entry_key-ternary-bin">→ ternary-bin</a>]</sub>+++
+   .... Let ``typedExpressionIR~mask~`` be xref:typedExpressionIR[``+D+`` ``i~key_mask_value~`` annotated with a pair of type ``+INT+`` and compile-time known-ness ``+DYN+``].
+   .... Let ``typedExpressionIR'^?^`` be xref:cast_control_plane[``typedExpressionIR~mask~`` from control plane cast to ``typeIR`` in ``EC``].+++<sub class="bk-mark">[<a href="#TableObject_create_entry_key-ternary-bin">→ ternary-bin</a>]</sub>+++
    .... If ``typedExpressionIR'^?^`` is defined:
     ..... Let ``typedExpressionIR~mask_cast~`` be ``typedExpressionIR'^?^``.
     ..... Let ``simpleKeysetExpressionIR`` be ``typedExpressionIR~base_cast~`` ``+'&&&'+`` ``typedExpressionIR~mask_cast~``.
@@ -22831,7 +22820,8 @@ xref:TableObject_create_entry_key[``EC`` ``+|-+`` ``(`` ``nameIR~key~,`` ``{quot
 . Let ``text~key_mask_value~`` be xref:replace_text_except[the text ``text~key_value~`` with all occurrences of ``{quot}*{quot}`` not replaced by ``{quot}1{quot}``].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Let ``text~key_mask_value'~`` be xref:replace_text[the text ``text~key_mask_value~`` with all occurrences of ``{quot}*{quot}`` replaced by ``{quot}0{quot}``].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Let ``i~key_mask_value~`` be xref:text_to_int[``$text_to_int({quot}0b{quot}`` ``{pp}`` ``text~key_mask_value'~)``].+++<sub class="bk-mark">[FAIL]</sub>+++
-. Let ``typedExpressionIR'^?^`` be xref:cast_control_plane[``typedExpressionIR~base~`` from control plane cast to ``typeIR`` in ``EC``].+++<sub class="bk-mark">[FAIL]</sub>+++
+. Let ``typedExpressionIR~mask~`` be xref:typedExpressionIR[``+D+`` ``i~key_mask_value~`` annotated with a pair of type ``+INT+`` and compile-time known-ness ``+DYN+``].
+. Let ``typedExpressionIR'^?^`` be xref:cast_control_plane[``typedExpressionIR~mask~`` from control plane cast to ``typeIR`` in ``EC``].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Check that ``typedExpressionIR'^?^`` is defined.
 . Let ``typedExpressionIR~mask_cast~`` be ``typedExpressionIR'^?^``.
 . Let ``simpleKeysetExpressionIR`` be ``typedExpressionIR~base_cast~`` ``+'&&&'+`` ``typedExpressionIR~mask_cast~``.
@@ -22854,7 +22844,8 @@ xref:TableObject_create_entry_key[``EC`` ``+|-+`` ``(`` ``nameIR~key~,`` ``{quot
     ..... Let ``text~key_mask_value~`` be xref:replace_text_except[the text ``text~key_value~`` with all occurrences of ``{quot}*{quot}`` not replaced by ``{quot}F{quot}``].+++<sub class="bk-mark">[<a href="#TableObject_create_entry_key-lpm-bin">→ lpm-bin</a>]</sub>+++
     ..... Let ``text~key_mask_value'~`` be xref:replace_text[the text ``text~key_mask_value~`` with all occurrences of ``{quot}*{quot}`` replaced by ``{quot}0{quot}``].+++<sub class="bk-mark">[<a href="#TableObject_create_entry_key-lpm-bin">→ lpm-bin</a>]</sub>+++
     ..... Let ``i~key_mask_value~`` be xref:text_to_int[``$text_to_int({quot}0x{quot}`` ``{pp}`` ``text~key_mask_value'~)``].+++<sub class="bk-mark">[<a href="#TableObject_create_entry_key-lpm-bin">→ lpm-bin</a>]</sub>+++
-    ..... Let ``typedExpressionIR'^?^`` be xref:cast_control_plane[``typedExpressionIR~base~`` from control plane cast to ``typeIR`` in ``EC``].+++<sub class="bk-mark">[<a href="#TableObject_create_entry_key-lpm-bin">→ lpm-bin</a>]</sub>+++
+    ..... Let ``typedExpressionIR~mask~`` be xref:typedExpressionIR[``+D+`` ``i~key_mask_value~`` annotated with a pair of type ``+INT+`` and compile-time known-ness ``+DYN+``].
+    ..... Let ``typedExpressionIR'^?^`` be xref:cast_control_plane[``typedExpressionIR~mask~`` from control plane cast to ``typeIR`` in ``EC``].+++<sub class="bk-mark">[<a href="#TableObject_create_entry_key-lpm-bin">→ lpm-bin</a>]</sub>+++
     ..... If ``typedExpressionIR'^?^`` is defined:
      ...... Let ``typedExpressionIR~mask_cast~`` be ``typedExpressionIR'^?^``.
      ...... Let ``simpleKeysetExpressionIR`` be ``typedExpressionIR~base_cast~`` ``+'&&&'+`` ``typedExpressionIR~mask_cast~``.
@@ -22877,7 +22868,8 @@ xref:TableObject_create_entry_key[``EC`` ``+|-+`` ``(`` ``nameIR~key~,`` ``{quot
     ..... Let ``text~key_mask_value~`` be xref:replace_text_except[the text ``text~key_value~`` with all occurrences of ``{quot}*{quot}`` not replaced by ``{quot}1{quot}``].+++<sub class="bk-mark">[<a href="#TableObject_create_entry_key-lpm-prefix">→ lpm-prefix</a>]</sub>+++
     ..... Let ``text~key_mask_value'~`` be xref:replace_text[the text ``text~key_mask_value~`` with all occurrences of ``{quot}*{quot}`` replaced by ``{quot}0{quot}``].+++<sub class="bk-mark">[<a href="#TableObject_create_entry_key-lpm-prefix">→ lpm-prefix</a>]</sub>+++
     ..... Let ``i~key_mask_value~`` be xref:text_to_int[``$text_to_int({quot}0b{quot}`` ``{pp}`` ``text~key_mask_value'~)``].+++<sub class="bk-mark">[<a href="#TableObject_create_entry_key-lpm-prefix">→ lpm-prefix</a>]</sub>+++
-    ..... Let ``typedExpressionIR'^?^`` be xref:cast_control_plane[``typedExpressionIR~base~`` from control plane cast to ``typeIR`` in ``EC``].+++<sub class="bk-mark">[<a href="#TableObject_create_entry_key-lpm-prefix">→ lpm-prefix</a>]</sub>+++
+    ..... Let ``typedExpressionIR~mask~`` be xref:typedExpressionIR[``+D+`` ``i~key_mask_value~`` annotated with a pair of type ``+INT+`` and compile-time known-ness ``+DYN+``].
+    ..... Let ``typedExpressionIR'^?^`` be xref:cast_control_plane[``typedExpressionIR~mask~`` from control plane cast to ``typeIR`` in ``EC``].+++<sub class="bk-mark">[<a href="#TableObject_create_entry_key-lpm-prefix">→ lpm-prefix</a>]</sub>+++
     ..... If ``typedExpressionIR'^?^`` is defined:
      ...... Let ``typedExpressionIR~mask_cast~`` be ``typedExpressionIR'^?^``.
      ...... Let ``simpleKeysetExpressionIR`` be ``typedExpressionIR~base_cast~`` ``+'&&&'+`` ``typedExpressionIR~mask_cast~``.
@@ -22905,7 +22897,8 @@ xref:TableObject_create_entry_key[``EC`` ``+|-+`` ``(`` ``nameIR~key~,`` ``{quot
 . Let ``i'`` be xref:pow2[2 to the power of ``n~key_type_width~``].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Let ``i''`` be xref:pow2[2 to the power of ``n~key_remaining_width~``].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Let ``i~key_mask_value~`` be ``i'`` ``-`` ``i''``.
-. Let ``typedExpressionIR'^?^`` be xref:cast_control_plane[``typedExpressionIR~base~`` from control plane cast to ``typeIR`` in ``EC``].+++<sub class="bk-mark">[FAIL]</sub>+++
+. Let ``typedExpressionIR~mask~`` be xref:typedExpressionIR[``+D+`` ``i~key_mask_value~`` annotated with a pair of type ``+INT+`` and compile-time known-ness ``+DYN+``].
+. Let ``typedExpressionIR'^?^`` be xref:cast_control_plane[``typedExpressionIR~mask~`` from control plane cast to ``typeIR`` in ``EC``].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Check that ``typedExpressionIR'^?^`` is defined.
 . Let ``typedExpressionIR~mask_cast~`` be ``typedExpressionIR'^?^``.
 . Let ``simpleKeysetExpressionIR`` be ``typedExpressionIR~base_cast~`` ``+'&&&'+`` ``typedExpressionIR~mask_cast~``.
@@ -22928,7 +22921,8 @@ xref:TableObject_create_entry_key[``EC`` ``+|-+`` ``(`` ``nameIR~key~,`` ``{quot
 . Let ``text~key_mask_value~`` be xref:replace_text_except[the text ``text~key_value~`` with all occurrences of ``{quot}*{quot}`` not replaced by ``{quot}1{quot}``].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Let ``text~key_mask_value'~`` be xref:replace_text[the text ``text~key_mask_value~`` with all occurrences of ``{quot}*{quot}`` replaced by ``{quot}0{quot}``].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Let ``i~key_mask_value~`` be xref:text_to_int[``$text_to_int({quot}0b{quot}`` ``{pp}`` ``text~key_mask_value'~)``].+++<sub class="bk-mark">[FAIL]</sub>+++
-. Let ``typedExpressionIR'^?^`` be xref:cast_control_plane[``typedExpressionIR~base~`` from control plane cast to ``typeIR`` in ``EC``].+++<sub class="bk-mark">[FAIL]</sub>+++
+. Let ``typedExpressionIR~mask~`` be xref:typedExpressionIR[``+D+`` ``i~key_mask_value~`` annotated with a pair of type ``+INT+`` and compile-time known-ness ``+DYN+``].
+. Let ``typedExpressionIR'^?^`` be xref:cast_control_plane[``typedExpressionIR~mask~`` from control plane cast to ``typeIR`` in ``EC``].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Check that ``typedExpressionIR'^?^`` is defined.
 . Let ``typedExpressionIR~mask_cast~`` be ``typedExpressionIR'^?^``.
 . Let ``simpleKeysetExpressionIR`` be ``typedExpressionIR~base_cast~`` ``+'&&&'+`` ``typedExpressionIR~mask_cast~``.

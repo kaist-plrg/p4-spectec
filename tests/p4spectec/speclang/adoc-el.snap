@@ -896,8 +896,8 @@ def $expression_as_expressionNonBrace(expression_base `[ expression_index `])
       = $expression_as_expressionNonBrace(expression_base)
 
 def $expression_as_expressionNonBrace(
-    expression_base `[ expression_hi ':' expression_lo `])
-  = expressionNonBrace_base `[ expression_hi ':' expression_lo `]
+    expression_base `[ expression_hi sliceop expression_lo `])
+  = expressionNonBrace_base `[ expression_hi sliceop expression_lo `]
   -- if expressionNonBrace_base
       = $expression_as_expressionNonBrace(expression_base)
 
@@ -8131,8 +8131,9 @@ dec $lift_sliceAccessExpressionIR(sliceAccessExpressionIR)
   : sliceAccessExpression?
 
 def $lift_sliceAccessExpressionIR(
-    typedExpressionIR_base `[ typedExpressionIR_hi ':' typedExpressionIR_lo `])
-  = expression_base `[ expression_hi ':' expression_lo `]
+    typedExpressionIR_base
+    `[ typedExpressionIR_hi sliceop typedExpressionIR_lo `])
+  = expression_base `[ expression_hi sliceop expression_lo `]
   -- if expression_base = $lift_typedExpressionIR(typedExpressionIR_base)
   -- if expression_hi = $lift_typedExpressionIR(typedExpressionIR_hi)
   -- if expression_lo = $lift_typedExpressionIR(typedExpressionIR_lo)
@@ -8821,8 +8822,9 @@ def $lift_typedLvalueIR((typedLvalueIR `[ typedExpressionIR `]) '#' _)
   -- if expression = $lift_typedExpressionIR(typedExpressionIR)
 
 def $lift_typedLvalueIR(
-    (typedLvalueIR `[ typedExpressionIR_hi ':' typedExpressionIR_lo `]) '#' _)
-  = lvalue `[ expression_hi ':' expression_lo `]
+    (typedLvalueIR `[ typedExpressionIR_hi sliceop typedExpressionIR_lo `]) '#'
+    _)
+  = lvalue `[ expression_hi sliceop expression_lo `]
   -- if lvalue = $lift_typedLvalueIR(typedLvalueIR)
   -- if expression_hi = $lift_typedExpressionIR(typedExpressionIR_hi)
   -- if expression_lo = $lift_typedExpressionIR(typedExpressionIR_lo)
@@ -23303,7 +23305,6 @@ rule Constructor_call/externConstructorDef:
           ~> STO_2 IC_callee_3
   -- ExternMethods_inst: IC_callee_3 |- externMethodPrototypeIR* : IC_callee_4
   -- if `{ (callableId ':' externMethodDef)* `} = IC_callee_4.BLOCK.CALLABLE
-  -- (if (_ _ _ id_default _ = constructorParameterIR_default))*
   -- if id_cparam* = id_aligned* ++ id_default*
   -- (if (
     value_cparam = $find_map<id, value>(IC_callee_4.BLOCK.FRAME, id_cparam)))*
@@ -29109,7 +29110,7 @@ rule TableObject_create_entry_key/ternary-hex:
   -- if i_key_mask_value = $text_to_int("0x" ++ text_key_mask_value')
   -- if typedExpressionIR_mask = (D i_key_mask_value) '#' `( INT DYN `)
   -- if typedExpressionIR_mask_cast
-      = $cast_control_plane(EC, typedExpressionIR_base, typeIR)
+      = $cast_control_plane(EC, typedExpressionIR_mask, typeIR)
   -- if simpleKeysetExpressionIR
       = typedExpressionIR_base_cast '&&&' typedExpressionIR_mask_cast
 
@@ -29129,7 +29130,7 @@ rule TableObject_create_entry_key/ternary-bin:
   -- if i_key_mask_value = $text_to_int("0b" ++ text_key_mask_value')
   -- if typedExpressionIR_mask = (D i_key_mask_value) '#' `( INT DYN `)
   -- if typedExpressionIR_mask_cast
-      = $cast_control_plane(EC, typedExpressionIR_base, typeIR)
+      = $cast_control_plane(EC, typedExpressionIR_mask, typeIR)
   -- if simpleKeysetExpressionIR
       = typedExpressionIR_base_cast '&&&' typedExpressionIR_mask_cast
 
@@ -29151,7 +29152,7 @@ rule TableObject_create_entry_key/lpm-hex:
   -- if i_key_mask_value = $text_to_int("0x" ++ text_key_mask_value')
   -- if typedExpressionIR_mask = (D i_key_mask_value) '#' `( INT DYN `)
   -- if typedExpressionIR_mask_cast
-      = $cast_control_plane(EC, typedExpressionIR_base, typeIR)
+      = $cast_control_plane(EC, typedExpressionIR_mask, typeIR)
   -- if simpleKeysetExpressionIR
       = typedExpressionIR_base_cast '&&&' typedExpressionIR_mask_cast
 
@@ -29173,7 +29174,7 @@ rule TableObject_create_entry_key/lpm-bin:
   -- if i_key_mask_value = $text_to_int("0b" ++ text_key_mask_value')
   -- if typedExpressionIR_mask = (D i_key_mask_value) '#' `( INT DYN `)
   -- if typedExpressionIR_mask_cast
-      = $cast_control_plane(EC, typedExpressionIR_base, typeIR)
+      = $cast_control_plane(EC, typedExpressionIR_mask, typeIR)
   -- if simpleKeysetExpressionIR
       = typedExpressionIR_base_cast '&&&' typedExpressionIR_mask_cast
 
@@ -29196,7 +29197,7 @@ rule TableObject_create_entry_key/lpm-prefix:
       = $($pow2(n_key_type_width) - $pow2(n_key_remaining_width))
   -- if typedExpressionIR_mask = (D i_key_mask_value) '#' `( INT DYN `)
   -- if typedExpressionIR_mask_cast
-      = $cast_control_plane(EC, typedExpressionIR_base, typeIR)
+      = $cast_control_plane(EC, typedExpressionIR_mask, typeIR)
   -- if simpleKeysetExpressionIR
       = typedExpressionIR_base_cast '&&&' typedExpressionIR_mask_cast
 
@@ -29218,7 +29219,7 @@ rule TableObject_create_entry_key/optional:
   -- if i_key_mask_value = $text_to_int("0b" ++ text_key_mask_value')
   -- if typedExpressionIR_mask = (D i_key_mask_value) '#' `( INT DYN `)
   -- if typedExpressionIR_mask_cast
-      = $cast_control_plane(EC, typedExpressionIR_base, typeIR)
+      = $cast_control_plane(EC, typedExpressionIR_mask, typeIR)
   -- if simpleKeysetExpressionIR
       = typedExpressionIR_base_cast '&&&' typedExpressionIR_mask_cast
 

@@ -1148,10 +1148,9 @@ def $expression_as_expressionNonBrace(expression) : expressionNonBrace =
   -- let expression_base `[ expression_index `] = expression as indexAccessExpression
   -- let expressionNonBrace_base = $expression_as_expressionNonBrace(expression_base)
 
-  clause 10 : (expression) = expressionNonBrace_base `[ expression_hi ':' expression_lo `] as expressionNonBrace
+  clause 10 : (expression) = expressionNonBrace_base `[ expression_hi sliceop expression_lo `] as expressionNonBrace
   -- if expression <: sliceAccessExpression
   -- let expression_base `[ expression_hi sliceop expression_lo `] = expression as sliceAccessExpression
-  -- if sliceop matches ':'
   -- let expressionNonBrace_base = $expression_as_expressionNonBrace(expression_base)
 
   clause 11 : (expression') = expressionNonBrace as callTargetNonBrace `( argumentList `) as expressionNonBrace
@@ -9730,8 +9729,7 @@ def $lift_indexAccessExpressionIR(indexAccessExpressionIR) : indexAccessExpressi
 
 def $lift_sliceAccessExpressionIR(sliceAccessExpressionIR) : sliceAccessExpression? =
 
-  clause 0 : (typedExpressionIR_base `[ typedExpressionIR_hi sliceop typedExpressionIR_lo `]) = ?(expression_base `[ expression_hi ':' expression_lo `])
-  -- if sliceop matches ':'
+  clause 0 : (typedExpressionIR_base `[ typedExpressionIR_hi sliceop typedExpressionIR_lo `]) = ?(expression_base `[ expression_hi sliceop expression_lo `])
   -- let expression?{expression <- expression?} = $lift_typedExpressionIR(typedExpressionIR_base)
   -- if expression?{expression <- expression?} matches (_)
   -- let ?(expression_base) = expression?{expression <- expression?}
@@ -10277,10 +10275,9 @@ def $lift_typedLvalueIR(typedLvalueIR) : lvalue? =
   -- if expression'?{expression' <- expression'?} matches (_)
   -- let ?(expression) = expression'?{expression' <- expression'?}
 
-  clause 5 : (lvalueIR '#' _lvalueNoteIR) = ?(lvalue `[ expression_hi ':' expression_lo `])
+  clause 5 : (lvalueIR '#' _lvalueNoteIR) = ?(lvalue `[ expression_hi sliceop expression_lo `])
   -- if lvalueIR matches % `[ % % % `]
   -- let typedLvalueIR `[ typedExpressionIR_hi sliceop typedExpressionIR_lo `] = lvalueIR
-  -- if sliceop matches ':'
   -- let lvalue'?{lvalue' <- lvalue'?} = $lift_typedLvalueIR(typedLvalueIR)
   -- if lvalue'?{lvalue' <- lvalue'?} matches (_)
   -- let ?(lvalue) = lvalue'?{lvalue' <- lvalue'?}
@@ -27245,9 +27242,6 @@ relation Constructor_call: cursor instContext store |- constructorDef `< typeArg
     -- let `{ callableId ':' callableDef*{callableId <- callableId*, callableDef <- callableDef*} `} = IC_callee_4.BLOCK.CALLABLE
     -- (if callableDef <: externMethodDef)*{callableDef <- callableDef*}
     -- (let externMethodDef = callableDef as externMethodDef)*{callableDef <- callableDef*, externMethodDef -> externMethodDef*}
-    -- (let _annotationList' _direction' _typeIR' id _parameterInitializerOptIR' = constructorParameterIR_default)*{constructorParameterIR_default <- constructorParameterIR_default*, _annotationList' -> _annotationList'*, _direction' -> _direction'*, _parameterInitializerOptIR' -> _parameterInitializerOptIR'*, _typeIR' -> _typeIR'*, id -> id*}
-    -- if (|id_default*{id_default <- id_default*}| = |id*{id <- id*}|)
-    -- (if (id = id_default))*{id_default <- id_default*, id <- id*}
     -- let id_cparam*{id_cparam <- id_cparam*} = id_aligned*{id_aligned <- id_aligned*} ++ id_default*{id_default <- id_default*}
     -- (let value?{value <- value?} = $find_map<id, value>(IC_callee_4.BLOCK.FRAME, id_cparam))*{id_cparam <- id_cparam*, value? -> value?*}
     -- (if value?{value <- value?} matches (_))*{value? <- value?*}
@@ -33842,7 +33836,7 @@ relation TableObject_create_entry_key: evalContext |- (nameIR, nameIR, typeIR) '
     -- let text_key_mask_value' = $replace_text(text_key_mask_value, "*", "0")
     -- let i_key_mask_value = $text_to_int("0x" ++ text_key_mask_value')
     -- let typedExpressionIR_mask = D i_key_mask_value as expressionIR '#' `( INT as typeIR DYN `)
-    -- let typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} = $cast_control_plane(EC, typedExpressionIR_base, typeIR)
+    -- let typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} = $cast_control_plane(EC, typedExpressionIR_mask, typeIR)
     -- if typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} matches (_)
     -- let ?(typedExpressionIR_mask_cast) = typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?}
     -- let simpleKeysetExpressionIR = typedExpressionIR_base_cast '&&&' typedExpressionIR_mask_cast
@@ -33874,7 +33868,7 @@ relation TableObject_create_entry_key: evalContext |- (nameIR, nameIR, typeIR) '
     -- let text_key_mask_value' = $replace_text(text_key_mask_value, "*", "0")
     -- let i_key_mask_value = $text_to_int("0b" ++ text_key_mask_value')
     -- let typedExpressionIR_mask = D i_key_mask_value as expressionIR '#' `( INT as typeIR DYN `)
-    -- let typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} = $cast_control_plane(EC, typedExpressionIR_base, typeIR)
+    -- let typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} = $cast_control_plane(EC, typedExpressionIR_mask, typeIR)
     -- if typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} matches (_)
     -- let ?(typedExpressionIR_mask_cast) = typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?}
     -- let simpleKeysetExpressionIR = typedExpressionIR_base_cast '&&&' typedExpressionIR_mask_cast
@@ -33908,7 +33902,7 @@ relation TableObject_create_entry_key: evalContext |- (nameIR, nameIR, typeIR) '
     -- let text_key_mask_value' = $replace_text(text_key_mask_value, "*", "0")
     -- let i_key_mask_value = $text_to_int("0x" ++ text_key_mask_value')
     -- let typedExpressionIR_mask = D i_key_mask_value as expressionIR '#' `( INT as typeIR DYN `)
-    -- let typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} = $cast_control_plane(EC, typedExpressionIR_base, typeIR)
+    -- let typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} = $cast_control_plane(EC, typedExpressionIR_mask, typeIR)
     -- if typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} matches (_)
     -- let ?(typedExpressionIR_mask_cast) = typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?}
     -- let simpleKeysetExpressionIR = typedExpressionIR_base_cast '&&&' typedExpressionIR_mask_cast
@@ -33942,7 +33936,7 @@ relation TableObject_create_entry_key: evalContext |- (nameIR, nameIR, typeIR) '
     -- let text_key_mask_value' = $replace_text(text_key_mask_value, "*", "0")
     -- let i_key_mask_value = $text_to_int("0b" ++ text_key_mask_value')
     -- let typedExpressionIR_mask = D i_key_mask_value as expressionIR '#' `( INT as typeIR DYN `)
-    -- let typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} = $cast_control_plane(EC, typedExpressionIR_base, typeIR)
+    -- let typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} = $cast_control_plane(EC, typedExpressionIR_mask, typeIR)
     -- if typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} matches (_)
     -- let ?(typedExpressionIR_mask_cast) = typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?}
     -- let simpleKeysetExpressionIR = typedExpressionIR_base_cast '&&&' typedExpressionIR_mask_cast
@@ -33978,7 +33972,7 @@ relation TableObject_create_entry_key: evalContext |- (nameIR, nameIR, typeIR) '
     -- let ?(typedExpressionIR_base_cast) = typedExpressionIR?{typedExpressionIR <- typedExpressionIR?}
     -- let i_key_mask_value = ($pow2(n_key_type_width) - $pow2(n_key_remaining_width))
     -- let typedExpressionIR_mask = D i_key_mask_value as expressionIR '#' `( INT as typeIR DYN `)
-    -- let typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} = $cast_control_plane(EC, typedExpressionIR_base, typeIR)
+    -- let typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} = $cast_control_plane(EC, typedExpressionIR_mask, typeIR)
     -- if typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} matches (_)
     -- let ?(typedExpressionIR_mask_cast) = typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?}
     -- let simpleKeysetExpressionIR = typedExpressionIR_base_cast '&&&' typedExpressionIR_mask_cast
@@ -34011,7 +34005,7 @@ relation TableObject_create_entry_key: evalContext |- (nameIR, nameIR, typeIR) '
     -- let text_key_mask_value' = $replace_text(text_key_mask_value, "*", "0")
     -- let i_key_mask_value = $text_to_int("0b" ++ text_key_mask_value')
     -- let typedExpressionIR_mask = D i_key_mask_value as expressionIR '#' `( INT as typeIR DYN `)
-    -- let typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} = $cast_control_plane(EC, typedExpressionIR_base, typeIR)
+    -- let typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} = $cast_control_plane(EC, typedExpressionIR_mask, typeIR)
     -- if typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?} matches (_)
     -- let ?(typedExpressionIR_mask_cast) = typedExpressionIR'?{typedExpressionIR' <- typedExpressionIR'?}
     -- let simpleKeysetExpressionIR = typedExpressionIR_base_cast '&&&' typedExpressionIR_mask_cast
