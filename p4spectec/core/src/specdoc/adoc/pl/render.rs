@@ -615,7 +615,7 @@ impl Code {
                 Code::seq([code_scrut, Code::token(format!(" is a list of length {num_elems}"))])
             }
             Pattern::Opt(OptPattern::None) => Code::seq([code_scrut, Code::token(" is none")]),
-            Pattern::Opt(OptPattern::Some) => Code::seq([code_scrut, Code::token(" is defined")]),
+            Pattern::Opt(OptPattern::Some) => Code::seq([code_scrut, Code::token(" is some")]),
             Pattern::Case(_) => {
                 let code_pattern = Code::of_pattern(pattern);
                 Code::seq([code_scrut, Code::token(" matches pattern "), code_pattern])
@@ -1065,7 +1065,7 @@ impl Prose {
                 Prose::seq([prose_scrut, Prose::text(format!(" is a list of length {num_elems}"))])
             }
             Pattern::Opt(OptPattern::None) => Prose::seq([prose_scrut, Prose::text(" is none")]),
-            Pattern::Opt(OptPattern::Some) => Prose::seq([prose_scrut, Prose::text(" is defined")]),
+            Pattern::Opt(OptPattern::Some) => Prose::seq([prose_scrut, Prose::text(" is some")]),
             Pattern::Case(_) => {
                 let code_pattern = Code::of_pattern(pattern);
                 Prose::seq([
@@ -1650,6 +1650,9 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             pl::InstrKind::Check(check_instr) => {
                 self.render_check_instr(ctx, level, render_tier, prose_fallthrough, check_instr)
             }
+            pl::InstrKind::CheckLetMatch(instr) => {
+                self.render_check_let_match_instr(ctx, level, render_tier, prose_fallthrough, instr)
+            }
             pl::InstrKind::Hold(hold_instr) => self.render_hold_instr(
                 ctx,
                 level,
@@ -1664,11 +1667,17 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             pl::InstrKind::Let(let_instr) => {
                 Self::render_let_instr(level, prose_fallthrough, let_instr)
             }
+            pl::InstrKind::LetEach(let_each_instr) => {
+                Self::render_let_each_instr(level, prose_fallthrough, let_each_instr)
+            }
             pl::InstrKind::Debug(debug_instr) => {
                 Self::render_debug_instr(level, prose_fallthrough, debug_instr)
             }
             pl::InstrKind::Destruct(destruct_instr) => {
                 Self::render_destruct_instr(level, prose_fallthrough, destruct_instr)
+            }
+            pl::InstrKind::DestructEach(destruct_each_instr) => {
+                Self::render_destruct_each_instr(level, prose_fallthrough, destruct_each_instr)
             }
             pl::InstrKind::Tier(tier_instr) => {
                 self.render_tier_instr(ctx, level, render_tier, instr, tier_instr)
@@ -1811,6 +1820,17 @@ impl Prose {
         let prose_vars = Prose::of_list(proses);
         Prose::seq([Prose::text(", for each "), prose_vars])
     }
+
+    /// Renders the `, for each` suffix of an each-iteration.
+    fn of_eachiter_suffix(each_iter: &pl::EachIter) -> Prose {
+        // Omit the quantifier when no variables are bound
+        if each_iter.vars_bound.is_empty() {
+            return Prose::Empty;
+        }
+
+        let prose_vars = Prose::of_in_itervars(each_iter.iter, &each_iter.vars_bound);
+        Prose::seq([Prose::text(", for each "), prose_vars])
+    }
 }
 
 impl<'ctx, 'a> Renderer<'ctx, 'a> {
@@ -1936,11 +1956,45 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         prose_fallthrough: Prose,
         instr: &pl::IfLetMatchInstr<Tier>,
     ) -> Block {
-        let prose_binding = Prose::of_binding(&instr.exp_l, &instr.exp_r, Prose::text(""));
+        // Read an option unwrap as "let some y be e"
+        let prose_binding = match (&instr.pattern, &instr.exp_l.node.node) {
+            (Pattern::Opt(OptPattern::Some), ExpKind::Opt(Some(exp_value))) => Prose::seq([
+                Prose::text("let some "),
+                Prose::of_exp(exp_value),
+                Prose::text(" be "),
+                Prose::of_exp(&instr.exp_r),
+            ]),
+            _ => Prose::of_binding(&instr.exp_l, &instr.exp_r, Prose::text("")),
+        };
         let prose_head =
             Prose::seq([Prose::text("If "), prose_binding, Prose::text(":"), prose_fallthrough]);
         let block_head = Block::item_ordered(level, prose_head);
         self.render_instrs(ctx, level + 1, Some(block_head), render_tier, &instr.block)
+    }
+
+    /// Renders a required pattern binding followed by its body at the same level.
+    fn render_check_let_match_instr<Tier>(
+        &mut self,
+        ctx: &Context,
+        level: usize,
+        render_tier: RenderTier<'ctx, 'a, Tier>,
+        prose_fallthrough: Prose,
+        instr: &pl::CheckLetMatchInstr<Tier>,
+    ) -> Block {
+        // Read an option unwrap as "let some y be e"
+        let prose_binding = match (&instr.pattern, &instr.exp_l.node.node) {
+            (Pattern::Opt(OptPattern::Some), ExpKind::Opt(Some(exp_value))) => Prose::seq([
+                Prose::text("let some "),
+                Prose::of_exp(exp_value),
+                Prose::text(" be "),
+                Prose::of_exp(&instr.exp_r),
+            ]),
+            _ => Prose::of_binding(&instr.exp_l, &instr.exp_r, Prose::text("")),
+        };
+        let prose_head =
+            Prose::seq([prose_binding, Prose::text("."), prose_fallthrough]).capitalize_first();
+        let block_head = Block::item_ordered(level, prose_head);
+        self.render_continuation(ctx, level, block_head, render_tier, &instr.block)
     }
 
     /// Renders a required condition followed by its body at the same level.
@@ -2221,6 +2275,30 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         })
     }
 
+    // - Let-each instructions
+    //
+    //   -- (if m = $(n + 1))*   -> . Let ``m^{asterisk}^`` be ``n`` ``{plus}`` ``1``,
+    //                                for each ``n`` in ``n^{asterisk}^``.
+
+    /// Renders a let-each as one binding with its iterator suffix.
+    fn render_let_each_instr(
+        level: usize,
+        prose_fallthrough: Prose,
+        let_each_instr: &pl::LetEachInstr,
+    ) -> Block {
+        let pl::LetEachInstr { var, exp_r, iter } = let_each_instr;
+        let prose_head = Prose::seq([
+            Prose::text("Let "),
+            Prose::of_out_itervars(iter.iter, &[var]),
+            Prose::text(" be "),
+            Prose::of_exp(exp_r),
+            Prose::of_eachiter_suffix(iter),
+            Prose::text("."),
+            prose_fallthrough,
+        ]);
+        Block::item_ordered(level, prose_head)
+    }
+
     // - Rule instructions
     //
     //   -- Double: n_t* ~> m*   -> . Let xref:Double[``n~t~^{asterisk}^`` ``+~>+`` ``m^{asterisk}^``].
@@ -2401,6 +2479,8 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     // - Destruct instructions
     //
     //   one named projection   -> . Let ``expressionIR`` be the expression of ``typedExpressionIR``.
+    //   iterated projection    -> . Let ``typeIR^{asterisk}^`` be the type of ``parameterIR``,
+    //                               for each ``parameterIR`` in ``parameterIR^{asterisk}^``.
 
     /// Renders named destructuring projections.
     fn render_destruct_instr(
@@ -2409,20 +2489,58 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         destruct_instr: &pl::DestructInstr,
     ) -> Block {
         // Discard unnamed projections from the prose binding
-        let projections: Vec<(&String, &pl::Exp)> = destruct_instr
+        let projections = destruct_instr
             .bindings
             .iter()
-            .filter_map(|(name, exp)| name.as_ref().map(|name| (name, exp)))
+            .filter_map(|(name, exp)| name.as_ref().map(|name| (name, Prose::of_exp(exp))))
             .collect();
+        let prose_source = Prose::of_exp(&destruct_instr.exp);
+        Self::render_destructure(level, prose_fallthrough, projections, prose_source, Prose::Empty)
+    }
+
+    /// Renders named projections collected over an each-iteration.
+    fn render_destruct_each_instr(
+        level: usize,
+        prose_fallthrough: Prose,
+        destruct_each_instr: &pl::DestructEachInstr,
+    ) -> Block {
+        let pl::DestructEachInstr { fields, exp, iter } = destruct_each_instr;
+        // Show each named field as its collected variable
+        let projections = fields
+            .iter()
+            .filter_map(|(name, var)| {
+                name.as_ref()
+                    .map(|name| (name, Prose::of_out_itervars(iter.iter, &[var])))
+            })
+            .collect();
+        let prose_suffix = Prose::of_eachiter_suffix(iter);
+        Self::render_destructure(
+            level,
+            prose_fallthrough,
+            projections,
+            Prose::of_exp(exp),
+            prose_suffix,
+        )
+    }
+
+    /// Renders "Let t be the name of e" for one projection, or a list for several.
+    fn render_destructure(
+        level: usize,
+        prose_fallthrough: Prose,
+        projections: Vec<(&String, Prose)>,
+        prose_source: Prose,
+        prose_suffix: Prose,
+    ) -> Block {
         // Use dedicated singular prose for one named projection
-        if let [(name, exp_target)] = projections.as_slice() {
-            let prose_target = Prose::of_exp(exp_target);
-            let prose_source = Prose::of_exp(&destruct_instr.exp);
+        if let [(name, _)] = projections.as_slice() {
+            let text_name = format!(" be the {name} of ");
+            let (_, prose_target) = projections.into_iter().next().expect("one projection");
             let prose_head = Prose::seq([
                 Prose::text("Let "),
                 prose_target,
-                Prose::text(format!(" be the {name} of ")),
+                Prose::text(text_name),
                 prose_source,
+                prose_suffix,
                 Prose::text("."),
                 prose_fallthrough,
             ]);
@@ -2430,17 +2548,16 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         }
 
         // Pair multiple targets with their projection names
-        let proses_target = projections
-            .iter()
-            .map(|(_, exp)| Prose::of_exp(exp))
-            .collect();
-        let prose_targets = Prose::of_list(proses_target);
         let proses_name = projections
             .iter()
             .map(|(name, _)| Prose::text(format!("the {name}")))
             .collect();
         let prose_names = Prose::of_list(proses_name);
-        let prose_source = Prose::of_exp(&destruct_instr.exp);
+        let proses_target = projections
+            .into_iter()
+            .map(|(_, prose_target)| prose_target)
+            .collect();
+        let prose_targets = Prose::of_list(proses_target);
         let prose_head = Prose::seq([
             Prose::text("Let "),
             prose_targets,
@@ -2448,6 +2565,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             prose_names,
             Prose::text(" of "),
             prose_source,
+            prose_suffix,
             Prose::text("."),
             prose_fallthrough,
         ]);

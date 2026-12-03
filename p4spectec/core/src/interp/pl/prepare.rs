@@ -278,11 +278,16 @@ where
             pl::InstrKind::IfLetSub(instr) => ast::InstrKind::IfLetSub(instr.prepare(ctx)),
             pl::InstrKind::IfLetMatch(instr) => ast::InstrKind::IfLetMatch(instr.prepare(ctx)),
             pl::InstrKind::Check(instr) => ast::InstrKind::Check(instr.prepare(ctx)),
+            pl::InstrKind::CheckLetMatch(instr) => {
+                ast::InstrKind::CheckLetMatch(instr.prepare(ctx))
+            }
             pl::InstrKind::Hold(instr) => ast::InstrKind::Hold(instr.prepare(ctx)),
             pl::InstrKind::Case(instr) => ast::InstrKind::Case(instr.prepare(ctx)),
             pl::InstrKind::Let(instr) => ast::InstrKind::Let(instr.prepare(ctx)),
+            pl::InstrKind::LetEach(instr) => ast::InstrKind::LetEach(instr.prepare(ctx)),
             pl::InstrKind::Debug(instr) => ast::InstrKind::Debug(instr.prepare(ctx)),
             pl::InstrKind::Destruct(instr) => ast::InstrKind::Destruct(instr.prepare(ctx)),
+            pl::InstrKind::DestructEach(instr) => ast::InstrKind::DestructEach(instr.prepare(ctx)),
             pl::InstrKind::Tier(instr) => ast::InstrKind::Tier(instr.prepare(ctx)),
         }
     }
@@ -346,6 +351,25 @@ where
         let exp_r = self.exp_r.prepare(&mut ctx.il());
         let block = self.block.prepare(ctx);
         ast::IfLetMatchInstr { pattern, exp_l, exp_r, block, dangle: self.dangle }
+    }
+}
+
+impl<'a, Tier> Prepare<PrepareContext<'a>> for pl::CheckLetMatchInstr<Tier>
+where
+    Tier: Prepare<PrepareContext<'a>>,
+    pl::Block<Tier>: Prepare<PrepareContext<'a>, Output = ast::Block<Tier::Output>>,
+{
+    type Output = ast::CheckLetMatchInstr<Tier::Output>;
+
+    fn prepare(self, ctx: &mut PrepareContext<'a>) -> Self::Output {
+        let pattern = self.pattern.prepare(&mut ctx.il());
+        // The left side is a pattern the value binds
+        let exp_l = self
+            .exp_l
+            .prepare(&mut ctx.il_exp_iter_for(ExpIterFor::Assign));
+        let exp_r = self.exp_r.prepare(&mut ctx.il());
+        let block = self.block.prepare(ctx);
+        ast::CheckLetMatchInstr { pattern, exp_l, exp_r, block }
     }
 }
 
@@ -422,6 +446,22 @@ impl Prepare<PrepareContext<'_>> for pl::LetInstr {
     }
 }
 
+// - Let-each instruction
+
+impl Prepare<PrepareContext<'_>> for pl::LetEachInstr {
+    type Output = ast::LetEachInstr;
+
+    fn prepare(self, ctx: &mut PrepareContext<'_>) -> Self::Output {
+        let exp_r = self.exp_r.prepare(&mut ctx.il());
+        // Prepare as the full iteration, so the variable gets its outer variable
+        let pl::EachIter { iter, vars_bound } = self.iter;
+        let iter_instr = pl::InstrIter { iter, vars_bound, vars_bind: vec![self.var] };
+        let ast::InstrIter { iter, vars_bound, vars_bind } = iter_instr.prepare(&mut ctx.il());
+        let [var] = <[_; 1]>::try_from(vars_bind).expect("a let-each binds one variable");
+        ast::LetEachInstr { var, exp_r, iter: ast::EachIter { iter, vars_bound } }
+    }
+}
+
 // - Debug instruction
 
 impl Prepare<PrepareContext<'_>> for pl::DebugInstr {
@@ -446,6 +486,23 @@ impl Prepare<PrepareContext<'_>> for pl::DestructInstr {
         }
         let exp = self.exp.prepare(&mut ctx.il());
         ast::DestructInstr { bindings, exp }
+    }
+}
+
+// - Destruct-each instruction
+
+impl Prepare<PrepareContext<'_>> for pl::DestructEachInstr {
+    type Output = ast::DestructEachInstr;
+
+    fn prepare(self, ctx: &mut PrepareContext<'_>) -> Self::Output {
+        let exp = self.exp.prepare(&mut ctx.il());
+        let (names, vars): (Vec<_>, Vec<_>) = self.fields.into_iter().unzip();
+        // Prepare as the full iteration, so each variable gets its outer variable
+        let pl::EachIter { iter, vars_bound } = self.iter;
+        let iter_instr = pl::InstrIter { iter, vars_bound, vars_bind: vars };
+        let ast::InstrIter { iter, vars_bound, vars_bind } = iter_instr.prepare(&mut ctx.il());
+        let fields = names.into_iter().zip(vars_bind).collect();
+        ast::DestructEachInstr { fields, exp, iter: ast::EachIter { iter, vars_bound } }
     }
 }
 

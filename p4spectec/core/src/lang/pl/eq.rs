@@ -177,11 +177,20 @@ where
                 instr_l.syntax_eq(instr_r)
             }
             (InstrKind::Check(instr_l), InstrKind::Check(instr_r)) => instr_l.syntax_eq(instr_r),
+            (InstrKind::CheckLetMatch(instr_l), InstrKind::CheckLetMatch(instr_r)) => {
+                instr_l.syntax_eq(instr_r)
+            }
             (InstrKind::Hold(instr_l), InstrKind::Hold(instr_r)) => instr_l.syntax_eq(instr_r),
             (InstrKind::Case(instr_l), InstrKind::Case(instr_r)) => instr_l.syntax_eq(instr_r),
             (InstrKind::Let(instr_l), InstrKind::Let(instr_r)) => instr_l.syntax_eq(instr_r),
+            (InstrKind::LetEach(instr_l), InstrKind::LetEach(instr_r)) => {
+                instr_l.syntax_eq(instr_r)
+            }
             (InstrKind::Debug(instr_l), InstrKind::Debug(instr_r)) => instr_l.syntax_eq(instr_r),
             (InstrKind::Destruct(instr_l), InstrKind::Destruct(instr_r)) => {
+                instr_l.syntax_eq(instr_r)
+            }
+            (InstrKind::DestructEach(instr_l), InstrKind::DestructEach(instr_r)) => {
                 instr_l.syntax_eq(instr_r)
             }
             (InstrKind::Tier(instr_l), InstrKind::Tier(instr_r)) => instr_l.syntax_eq(instr_r),
@@ -219,6 +228,15 @@ impl<Tier: SyntaxEq> SyntaxEq for IfLetMatchInstr<Tier> {
             && self.exp_r.syntax_eq(&other.exp_r)
             && self.block.syntax_eq(&other.block)
             && self.dangle == other.dangle
+    }
+}
+
+impl<Tier: SyntaxEq> SyntaxEq for CheckLetMatchInstr<Tier> {
+    fn syntax_eq(&self, other: &Self) -> bool {
+        self.pattern.syntax_eq(&other.pattern)
+            && self.exp_l.syntax_eq(&other.exp_l)
+            && self.exp_r.syntax_eq(&other.exp_r)
+            && self.block.syntax_eq(&other.block)
     }
 }
 
@@ -262,6 +280,14 @@ impl SyntaxEq for LetInstr {
     }
 }
 
+impl SyntaxEq for LetEachInstr {
+    fn syntax_eq(&self, other: &Self) -> bool {
+        self.var.syntax_eq(&other.var)
+            && self.exp_r.syntax_eq(&other.exp_r)
+            && self.iter.syntax_eq(&other.iter)
+    }
+}
+
 impl SyntaxEq for DebugInstr {
     fn syntax_eq(&self, other: &Self) -> bool {
         self.exp.syntax_eq(&other.exp)
@@ -278,12 +304,33 @@ impl SyntaxEq for DestructInstr {
     }
 }
 
+impl SyntaxEq for DestructEachInstr {
+    fn syntax_eq(&self, other: &Self) -> bool {
+        self.fields.len() == other.fields.len()
+            && self
+                .fields
+                .iter()
+                .zip(&other.fields)
+                .all(|((name_l, var_l), (name_r, var_r))| {
+                    name_l == name_r && var_l.syntax_eq(var_r)
+                })
+            && self.exp.syntax_eq(&other.exp)
+            && self.iter.syntax_eq(&other.iter)
+    }
+}
+
 impl<Tier> SyntaxEq for TierInstr<Tier>
 where
     Tier: SyntaxEq,
 {
     fn syntax_eq(&self, other: &Self) -> bool {
         self.tier.syntax_eq(&other.tier)
+    }
+}
+
+impl SyntaxEq for EachIter {
+    fn syntax_eq(&self, other: &Self) -> bool {
+        self.iter.syntax_eq(&other.iter) && self.vars_bound.syntax_eq(&other.vars_bound)
     }
 }
 

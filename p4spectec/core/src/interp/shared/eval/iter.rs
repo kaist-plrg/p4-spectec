@@ -90,9 +90,29 @@ where
 /// Runs `eval` per element and gathers its bindings one iteration outward.
 pub fn r#yield<Ctx, Interp, Iface, Ext>(
     runner_ctx: &mut RunnerContext<'_, Interp, Iface, Ext>,
-    mut ctx: Ctx,
+    ctx: Ctx,
     span: &Span,
     prem_iter: &ast::PremIter,
+    eval: impl FnMut(&mut RunnerContext<'_, Interp, Iface, Ext>, Ctx) -> Backtrack<Ctx>,
+) -> Backtrack<Ctx>
+where
+    Ctx: IterContext,
+    Interp: Interpreter<Iface, Ext>,
+    Iface: Interface,
+    Ext: Extern,
+{
+    let ast::PremIter { iter, vars_bound, vars_bind } = prem_iter;
+    yield_vars(runner_ctx, ctx, span, *iter, vars_bound, vars_bind, eval)
+}
+
+/// Runs `eval` per element of `vars_bound` and gathers `vars_bind` one iteration outward.
+pub fn yield_vars<Ctx, Interp, Iface, Ext>(
+    runner_ctx: &mut RunnerContext<'_, Interp, Iface, Ext>,
+    mut ctx: Ctx,
+    span: &Span,
+    iter: ast::Iter,
+    vars_bound: &[ast::Var],
+    vars_bind: &[ast::Var],
     mut eval: impl FnMut(&mut RunnerContext<'_, Interp, Iface, Ext>, Ctx) -> Backtrack<Ctx>,
 ) -> Backtrack<Ctx>
 where
@@ -101,12 +121,10 @@ where
     Iface: Interface,
     Ext: Extern,
 {
-    let vars_bound = &prem_iter.vars_bound;
-    let vars_bind = &prem_iter.vars_bind;
     let vars_bound_outer = iterate_vars(vars_bound);
     let vars_bind_outer = iterate_vars(vars_bind);
     let mut values_bind_by_var = vec![Vec::new(); vars_bind.len()];
-    match prem_iter.iter {
+    match iter {
         // Option: run once when inputs are present; outputs become options
         ast::Iter::Opt => {
             let values = unwrap_from_result!(

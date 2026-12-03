@@ -12024,19 +12024,13 @@ def $match_overloaded_named<V>(callTargetId ':' V, nameIR_f `( id_arg*{id_arg <-
 
               1. If ((|id_param*{id_param <- id_param*}| > |id_arg*{id_arg <- id_arg*}|)), then
 
-                1. (Let `{ id_param_omitted*{id_param_omitted <- id_param_omitted*} `} be $diff_set<id>(`{ id_param*{id_param <- id_param*} `}, `{ id_arg*{id_arg <- id_arg*} `}))
+                1. If (((id_param <- id_arg*{id_arg <- id_arg*} \/ b_default) \/ b_optional))*{b_default <- b_default*, b_optional <- b_optional*, id_param <- id_param*}, then
 
-                  1. (Let id_default_param*{id_default_param <- id_default_param*} be $filter_<id>(id_param*{id_param <- id_param*}, $is_default_parameterIR(parameterIR)*{parameterIR <- parameterIR*}))
+                  1. (Let id_default*{id_default <- id_default*} be $filter_<id>(id_param*{id_param <- id_param*}, (~id_param <- id_arg*{id_arg <- id_arg*} /\ b_default)*{b_default <- b_default*, id_param <- id_param*}))
 
-                    1. (Let id_default*{id_default <- id_default*} be $filter_<id>(id_param_omitted*{id_param_omitted <- id_param_omitted*}, id_param_omitted <- id_default_param*{id_default_param <- id_default_param*}*{id_param_omitted <- id_param_omitted*}))
+                    1. (Let id_optional*{id_optional <- id_optional*} be $filter_<id>(id_param*{id_param <- id_param*}, (~id_param <- id_arg*{id_arg <- id_arg*} /\ b_optional)*{b_optional <- b_optional*, id_param <- id_param*}))
 
-                      1. (Let id_optional_param*{id_optional_param <- id_optional_param*} be $filter_<id>(id_param*{id_param <- id_param*}, $is_optional_parameterIR(parameterIR)*{parameterIR <- parameterIR*}))
-
-                        1. (Let id_optional*{id_optional <- id_optional*} be $filter_<id>(id_param_omitted*{id_param_omitted <- id_param_omitted*}, id_param_omitted <- id_optional_param*{id_optional_param <- id_optional_param*}*{id_param_omitted <- id_param_omitted*}))
-
-                          1. If ($eq_set<id>(`{ id_default*{id_default <- id_default*} ++ id_optional*{id_optional <- id_optional*} `}, `{ id_param_omitted*{id_param_omitted <- id_param_omitted*} `})), then
-
-                            1. Return MATCH id_default*{id_default <- id_default*} id_optional*{id_optional <- id_optional*}
+                      1. Return MATCH id_default*{id_default <- id_default*} id_optional*{id_optional <- id_optional*}
 
 2. Otherwise,
 
@@ -37054,23 +37048,37 @@ def $find_table_qualified_e(ARCH, objectId)
 
   1. Return ?()
 
+def $find_table_ids_e(STO, id)
+
+1. (Let `{ pair*{pair <- pair*} `} be STO)
+
+  1. If (pair*{pair <- pair*} matches _ :: _), then
+
+    1. (Let objectId ':' object :: objectId_t ':' object_t*{objectId_t <- objectId_t*, object_t <- object_t*} be pair*{pair <- pair*})
+
+      1. Case analysis on $is_table_named(objectId, object, id) (total)
+
+        1. Case true
+
+          1. Return objectId :: $find_table_ids_e(`{ objectId_t ':' object_t*{objectId_t <- objectId_t*, object_t <- object_t*} `}, id)
+
+        2. Case false
+
+          1. Return $find_table_ids_e(`{ objectId_t ':' object_t*{objectId_t <- objectId_t*, object_t <- object_t*} `}, id)
+
+2. Otherwise,
+
+  1. Return []
+
 def $find_table_unqualified_e(ARCH, id)
 
-1. (Let `{ objectId ':' object*{object <- object*, objectId <- objectId*} `} be ARCH.STORE)
+1. (Let objectId'*{objectId' <- objectId'*} be $find_table_ids_e(ARCH.STORE, id))
 
-  1. (Let object_id?{object_id <- object_id?} be $ite<object?>($is_table_named(objectId, object, id), ?(object), ?()))*{object <- object*, objectId <- objectId*, object_id? -> object_id?*}
+  1. If (objectId'*{objectId' <- objectId'*} matches [ _/1 ]), then
 
-    1. (Let object''?{object'' <- object''?}*{object''? <- object''?*} be $filter_<object?>(object_id?{object_id <- object_id?}*{object_id? <- object_id?*}, (object_id?{object_id <- object_id?} =/= ?())*{object_id? <- object_id?*}))
+    1. (Let [objectId] be objectId'*{objectId' <- objectId'*})
 
-      1. If (object''?{object'' <- object''?}*{object''? <- object''?*} matches [ _/1 ]), then
-
-        1. (Let [object'?{object' <- object'?}] be object''?{object'' <- object''?}*{object''? <- object''?*})
-
-          1. If (object'?{object' <- object'?} matches (_)), then
-
-            1. (Let ?(object_id_found) be object'?{object' <- object'?})
-
-              1. Return ?(object_id_found)
+      1. Return $find_object_e(ARCH, objectId)
 
 2. Otherwise,
 
@@ -37112,27 +37120,17 @@ def $update_object_qualified_e(ARCH_0, objectId, object)
 
 def $update_table_unqualified_e(ARCH_0, id, object)
 
-1. (Let `{ objectId ':' object_stored*{objectId <- objectId*, object_stored <- object_stored*} `} be ARCH_0.STORE)
+1. (Let objectId'*{objectId' <- objectId'*} be $find_table_ids_e(ARCH_0.STORE, id))
 
-  1. (Let objectId_id?{objectId_id <- objectId_id?} be $ite<objectId?>($is_table_named(objectId, object_stored, id), ?(objectId), ?()))*{objectId <- objectId*, object_stored <- object_stored*, objectId_id? -> objectId_id?*}
+  1. If (objectId'*{objectId' <- objectId'*} matches [ _/1 ]), then
 
-    1. (Let objectId''?{objectId'' <- objectId''?}*{objectId''? <- objectId''?*} be $filter_<objectId?>(objectId_id?{objectId_id <- objectId_id?}*{objectId_id? <- objectId_id?*}, (objectId_id?{objectId_id <- objectId_id?} =/= ?())*{objectId_id? <- objectId_id?*}))
+    1. (Let [objectId] be objectId'*{objectId' <- objectId'*})
 
-      1. If (objectId''?{objectId'' <- objectId''?}*{objectId''? <- objectId''?*} matches [ _/1 ]), then
+      1. (Let ARCH_1 be $add_object_e(ARCH_0, objectId, object))
 
-        1. (Let [objectId'?{objectId' <- objectId'?}] be objectId''?{objectId'' <- objectId''?}*{objectId''? <- objectId''?*})
+        1. Return ARCH_1
 
-          1. If (objectId'?{objectId' <- objectId'?} matches (_)), then
-
-            1. (Let ?(objectId_found) be objectId'?{objectId' <- objectId'?})
-
-              1. (Let ARCH_1 be $add_object_e(ARCH_0, objectId_found, object))
-
-                1. Return ARCH_1
-
-          1. Else Dangling
-
-      1. Else Dangling
+  1. Else Dangling
 
 def $update_objectState_e(ARCH_0, objectId, objectState)
 
@@ -41211,13 +41209,11 @@ relation Call_eval: p EC_0 ARCH_0 |- callee '@' `< typeArgumentListIR `> `( argu
 
                           1. (Let value_field _nameIR ';' be fieldValue)*{fieldValue <- fieldValue*, _nameIR -> _nameIR*, value_field -> value_field*}
 
-                            1. (Let fieldValue_valid*{fieldValue_valid <- fieldValue_valid*} be $filter_<fieldValue>(fieldValue*{fieldValue <- fieldValue*}, $isValid_header(value_field)*{value_field <- value_field*}))
+                            1. (Let b_valid be $exists_($isValid_header(value_field)*{value_field <- value_field*}))
 
-                              1. (Let b_valid be (fieldValue_valid*{fieldValue_valid <- fieldValue_valid*} = []))
+                              1. (Let returnResult be RETURN ?(_B b_valid as value))
 
-                                1. (Let returnResult be RETURN ?(_B b_valid as value))
-
-                                  1. Result in: % % % |- % '@' `< % `> `( % `) : EC_0 ARCH_0 returnResult as callResult
+                                1. Result in: % % % |- % '@' `< % `> `( % `) : EC_0 ARCH_0 returnResult as callResult
 
                   1. Else Dangling
 
@@ -42310,71 +42306,43 @@ relation SwitchCases_table_eval: id |- switchCaseIR*{switchCaseIR <- switchCaseI
 
     1. (Let switchCaseIR_h :: switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*} be switchCaseIR*{switchCaseIR <- switchCaseIR*})
 
-      1. Case analysis on switchCaseIR_h (total)
+      1. Case analysis on $match_switchLabelIR_table(id, $switchLabelIR_of_switchCaseIR(switchCaseIR_h)) (total)
+
+        1. Case true
+
+          1. (Let blockStatementIR?{blockStatementIR <- blockStatementIR?} be $first_block_switchCaseIR(switchCaseIR_h :: switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*}))
+
+            1. Result in: % |- % : blockStatementIR?{blockStatementIR <- blockStatementIR?}
+
+        2. Case false
+
+          1. (SwitchCases_table_eval: id |- switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*} : blockStatementIR?{blockStatementIR <- blockStatementIR?})
+
+            1. Result in: % |- % : blockStatementIR?{blockStatementIR <- blockStatementIR?}
+
+def $first_block_switchCaseIR(switchCaseIR''*{switchCaseIR'' <- switchCaseIR''*})
+
+1. Case analysis on switchCaseIR''*{switchCaseIR'' <- switchCaseIR''*} (total)
+
+  1. Case (% matches pattern [])
+
+    1. Return ?()
+
+  2. Case (% matches pattern _ :: _)
+
+    1. (Let switchCaseIR :: switchCaseIR'*{switchCaseIR' <- switchCaseIR'*} be switchCaseIR''*{switchCaseIR'' <- switchCaseIR''*})
+
+      1. Case analysis on switchCaseIR (total)
 
         1. Case (% matches pattern % ':' %)
 
-          1. (Let switchLabelIR_h ':' blockStatementIR_h be switchCaseIR_h)
+          1. (Let _switchLabelIR ':' blockStatementIR be switchCaseIR)
 
-            1. Case analysis on $match_switchLabelIR_table(id, switchLabelIR_h) (total)
-
-              1. Case true
-
-                1. Result in: % |- % : ?(blockStatementIR_h)
-
-              2. Case false
-
-                1. (SwitchCases_table_eval: id |- switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*} : blockStatementIR?{blockStatementIR <- blockStatementIR?})
-
-                  1. Result in: % |- % : blockStatementIR?{blockStatementIR <- blockStatementIR?}
+            1. Return ?(blockStatementIR)
 
         2. Case (% matches pattern % ':')
 
-          1. (Let switchLabelIR_h ':' be switchCaseIR_h)
-
-            1. Case analysis on $match_switchLabelIR_table(id, switchLabelIR_h) (total)
-
-              1. Case true
-
-                1. (Let switchCaseIR'*{switchCaseIR' <- switchCaseIR'*} be $filter_<switchCaseIR>(switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*}, $is_non_fallthrough_switchCaseIR(switchCaseIR_t)*{switchCaseIR_t <- switchCaseIR_t*}))
-
-                  1. If (switchCaseIR'*{switchCaseIR' <- switchCaseIR'*} matches _ :: _), then
-
-                    1. (Let switchCaseIR'' :: _switchCaseIR*{_switchCaseIR <- _switchCaseIR*} be switchCaseIR'*{switchCaseIR' <- switchCaseIR'*})
-
-                      1. If (switchCaseIR'' matches % ':' %), then
-
-                        1. (Let _switchLabelIR ':' blockStatementIR be switchCaseIR'')
-
-                          1. Result in: % |- % : ?(blockStatementIR)
-
-                      1. Else Dangling
-
-                  1. Else Dangling
-
-                2. If ($filter_<switchCaseIR>(switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*}, $is_non_fallthrough_switchCaseIR(switchCaseIR_t)*{switchCaseIR_t <- switchCaseIR_t*}) matches []), then
-
-                  1. Result in: % |- % : ?()
-
-                2. Else Dangling
-
-              2. Case false
-
-                1. (SwitchCases_table_eval: id |- switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*} : blockStatementIR?{blockStatementIR <- blockStatementIR?})
-
-                  1. Result in: % |- % : blockStatementIR?{blockStatementIR <- blockStatementIR?}
-
-def $is_non_fallthrough_switchCaseIR(switchCaseIR)
-
-1. Case analysis on switchCaseIR (total)
-
-  1. Case (% matches pattern % ':' %)
-
-    1. Return true
-
-  2. Case (% matches pattern % ':')
-
-    1. Return false
+          1. Return $first_block_switchCaseIR(switchCaseIR'*{switchCaseIR' <- switchCaseIR'*})
 
 relation Switch_general_eval: EC_0 ARCH_0 |- SWITCH `( value `) `{ switchCaseIR*{switchCaseIR <- switchCaseIR*} `} : % % %
 
@@ -42444,75 +42412,27 @@ relation SwitchCases_general_eval: p EC_0 ARCH_0 value |- switchCaseIR*{switchCa
 
       1. (Let switchCaseIR_h :: switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*} be switchCaseIR*{switchCaseIR <- switchCaseIR*})
 
-        1. Case analysis on switchCaseIR_h (total)
+        1. (SwitchLabel_general_eval: LOCAL EC_0 ARCH_0 |- $switchLabelIR_of_switchCaseIR(switchCaseIR_h) : EC_1 ARCH_1 expressionResult)
 
-          1. Case (% matches pattern % ':' %)
+          1. If (expressionResult <: continueResult<value>), then
 
-            1. (Let switchLabelIR_h ':' blockStatementIR_h be switchCaseIR_h)
+            1. (Let _CONT value_label be expressionResult as continueResult<value>)
 
-              1. (SwitchLabel_general_eval: LOCAL EC_0 ARCH_0 |- switchLabelIR_h : EC_1 ARCH_1 expressionResult)
+              1. Case analysis on $match_switchLabelIR_general(value, value_label) (total)
 
-                1. If (expressionResult <: continueResult<value>), then
+                1. Case true
 
-                  1. (Let _CONT value_label be expressionResult as continueResult<value>)
+                  1. (Let blockStatementIR?{blockStatementIR <- blockStatementIR?} be $first_block_switchCaseIR(switchCaseIR_h :: switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*}))
 
-                    1. Case analysis on $match_switchLabelIR_general(value, value_label) (total)
+                    1. Result in: % % % % |- % : EC_1 ARCH_1 blockStatementIR?{blockStatementIR <- blockStatementIR?}
 
-                      1. Case true
+                2. Case false
 
-                        1. Result in: % % % % |- % : EC_1 ARCH_1 ?(blockStatementIR_h)
+                  1. (SwitchCases_general_eval: LOCAL EC_1 ARCH_1 value |- switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*} : EC_2 ARCH_2 blockStatementIR?{blockStatementIR <- blockStatementIR?})
 
-                      2. Case false
+                    1. Result in: % % % % |- % : EC_2 ARCH_2 blockStatementIR?{blockStatementIR <- blockStatementIR?}
 
-                        1. (SwitchCases_general_eval: LOCAL EC_1 ARCH_1 value |- switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*} : EC_2 ARCH_2 blockStatementIR?{blockStatementIR <- blockStatementIR?})
-
-                          1. Result in: % % % % |- % : EC_2 ARCH_2 blockStatementIR?{blockStatementIR <- blockStatementIR?}
-
-                1. Else Dangling
-
-          2. Case (% matches pattern % ':')
-
-            1. (Let switchLabelIR_h ':' be switchCaseIR_h)
-
-              1. (SwitchLabel_general_eval: LOCAL EC_0 ARCH_0 |- switchLabelIR_h : EC_1 ARCH_1 expressionResult)
-
-                1. If (expressionResult <: continueResult<value>), then
-
-                  1. (Let _CONT value_label be expressionResult as continueResult<value>)
-
-                    1. Case analysis on $match_switchLabelIR_general(value, value_label) (total)
-
-                      1. Case true
-
-                        1. (Let switchCaseIR'*{switchCaseIR' <- switchCaseIR'*} be $filter_<switchCaseIR>(switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*}, $is_non_fallthrough_switchCaseIR(switchCaseIR_t)*{switchCaseIR_t <- switchCaseIR_t*}))
-
-                          1. If (switchCaseIR'*{switchCaseIR' <- switchCaseIR'*} matches _ :: _), then
-
-                            1. (Let switchCaseIR'' :: _switchCaseIR*{_switchCaseIR <- _switchCaseIR*} be switchCaseIR'*{switchCaseIR' <- switchCaseIR'*})
-
-                              1. If (switchCaseIR'' matches % ':' %), then
-
-                                1. (Let _switchLabelIR ':' blockStatementIR be switchCaseIR'')
-
-                                  1. Result in: % % % % |- % : EC_1 ARCH_1 ?(blockStatementIR)
-
-                              1. Else Dangling
-
-                          1. Else Dangling
-
-                        2. If ($filter_<switchCaseIR>(switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*}, $is_non_fallthrough_switchCaseIR(switchCaseIR_t)*{switchCaseIR_t <- switchCaseIR_t*}) matches []), then
-
-                          1. Result in: % % % % |- % : EC_1 ARCH_1 ?()
-
-                        2. Else Dangling
-
-                      2. Case false
-
-                        1. (SwitchCases_general_eval: LOCAL EC_1 ARCH_1 value |- switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*} : EC_2 ARCH_2 blockStatementIR?{blockStatementIR <- blockStatementIR?})
-
-                          1. Result in: % % % % |- % : EC_2 ARCH_2 blockStatementIR?{blockStatementIR <- blockStatementIR?}
-
-                1. Else Dangling
+          1. Else Dangling
 
 1. Else Dangling
 

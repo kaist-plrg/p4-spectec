@@ -97,11 +97,14 @@ impl<Tier: FreeIds> FreeIds for InstrKind<Tier> {
             Self::IfLetSub(instr) => instr.free_ids(),
             Self::IfLetMatch(instr) => instr.free_ids(),
             Self::Check(instr) => instr.free_ids(),
+            Self::CheckLetMatch(instr) => instr.free_ids(),
             Self::Hold(instr) => instr.free_ids(),
             Self::Case(instr) => instr.free_ids(),
             Self::Let(instr) => instr.free_ids(),
+            Self::LetEach(instr) => instr.free_ids(),
             Self::Debug(instr) => instr.free_ids(),
             Self::Destruct(instr) => instr.free_ids(),
+            Self::DestructEach(instr) => instr.free_ids(),
             Self::Tier(instr) => instr.free_ids(),
         }
     }
@@ -123,6 +126,15 @@ impl<Tier: FreeIds> FreeIds for IfLetSubInstr<Tier> {
 }
 
 impl<Tier: FreeIds> FreeIds for IfLetMatchInstr<Tier> {
+    fn free_ids(&self) -> IdSet {
+        self.exp_l
+            .free_ids()
+            .union(self.exp_r.free_ids())
+            .union(self.block.free_ids())
+    }
+}
+
+impl<Tier: FreeIds> FreeIds for CheckLetMatchInstr<Tier> {
     fn free_ids(&self) -> IdSet {
         self.exp_l
             .free_ids()
@@ -155,6 +167,12 @@ impl FreeIds for LetInstr {
     }
 }
 
+impl FreeIds for LetEachInstr {
+    fn free_ids(&self) -> IdSet {
+        IdSet::from([self.var.id.clone()]).union(self.exp_r.free_ids())
+    }
+}
+
 impl FreeIds for DebugInstr {
     fn free_ids(&self) -> IdSet {
         self.exp.free_ids()
@@ -167,6 +185,13 @@ impl FreeIds for DestructInstr {
             .iter()
             .fold(IdSet::new(), |free, (_, exp)| free.union(exp.free_ids()))
             .union(self.exp.free_ids())
+    }
+}
+
+impl FreeIds for DestructEachInstr {
+    fn free_ids(&self) -> IdSet {
+        let ids_field = IdSet::from_iter(self.fields.iter().map(|(_, var)| var.id.clone()));
+        ids_field.union(self.exp.free_ids())
     }
 }
 

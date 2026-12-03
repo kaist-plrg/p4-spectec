@@ -1,14 +1,16 @@
 //! Recognize conditional bindings and hinted destructuring in prose instructions
 //!
+//! A let binding one variable under one iteration becomes LetEach
 //! A let over case notation with a matching `prose_fields` hint becomes Destruct
 //! Binding analysis has already renamed repeated binders and extracted checks
 //! `if v matches C; let C(x) = v` becomes an explicit conditional binding
+//! `let x? = e; check x? matches ?(_) { let ?(y) = x?; ... }` becomes a required binding
 //! Hinted and iterated lets remain intact for their own rendering
 
 use crate::lang::{
     il::ast::{ListPattern, OptPattern, Pattern},
     pl::ast::{self as pl, ExpKind},
-    traits::eq::SyntaxEq,
+    traits::{eq::SyntaxEq, free::FreeIds},
 };
 
 // == Conditional bindings
@@ -156,6 +158,167 @@ fn shorten_case_instr<Tier>(
     pl::InstrKind::Case(instr_case)
 }
 
+// == Option unwraps
+
+/// Views an expression as an option variable, `x` or `x?`, by its name.
+fn as_opt_var_id(exp: &pl::Exp) -> Option<&str> {
+    match &exp.node.node {
+        ExpKind::Id(id) => Some(id.node.as_ref()),
+        ExpKind::Iter(exp_inner, pl::ExpIter { iter: pl::Iter::Opt, .. }) => {
+            match &exp_inner.node.node {
+                ExpKind::Id(id) => Some(id.node.as_ref()),
+                _ => None,
+            }
+        }
+        _ => None,
+    }
+}
+
+/// Takes the option test and its body from an `if` or `check` without iterations.
+fn find_some_test<Tier>(instr: &pl::Instr<Tier>) -> Option<(&pl::Exp, &pl::Block<Tier>)> {
+    let (exp, block) = match &instr.node.node {
+        pl::InstrKind::If(instr_if) if instr_if.iter_exps.is_empty() => {
+            (&instr_if.exp, &instr_if.block)
+        }
+        pl::InstrKind::Check(instr_check) if instr_check.iter_exps.is_empty() => {
+            (&instr_check.exp, &instr_check.block)
+        }
+        _ => return None,
+    };
+    let ExpKind::Match(exp_scrut, Pattern::Opt(OptPattern::Some)) = &exp.node.node else {
+        return None;
+    };
+    Some((exp_scrut, block))
+}
+
+/// Checks that `let x? = e`, its test, and the unwrap in the test's body fold into one binding.
+///
+/// The fold hides the test and the name `x?`,
+/// so the steps must fail to one place and nothing after them may read `x?`.
+fn is_unwrap<Tier: FreeIds>(
+    instr_let: &pl::Instr<Tier>,
+    instr_test: &pl::Instr<Tier>,
+    instrs_after: &[pl::Instr<Tier>],
+) -> bool {
+    // The option is bound by a plain let to a variable
+    let pl::InstrKind::Let(let_opt) = &instr_let.node.node else { return false };
+    if instr_let.hints.node != Default::default() || !let_opt.iter_instrs.is_empty() {
+        return false;
+    }
+    let Some(id_opt) = as_opt_var_id(&let_opt.exp_l) else { return false };
+    // The next step tests that very variable for a value
+    let Some((exp_scrut, block)) = find_some_test(instr_test) else { return false };
+    if as_opt_var_id(exp_scrut) != Some(id_opt) {
+        return false;
+    }
+    // The test's body opens by taking the value out
+    let [instr_unwrap, instrs_cont @ ..] = block.instrs.as_slice() else { return false };
+    let pl::InstrKind::Let(let_unwrap) = &instr_unwrap.node.node else { return false };
+    if !matches!(let_unwrap.exp_l.node.node, ExpKind::Opt(Some(_)))
+        || as_opt_var_id(&let_unwrap.exp_r) != Some(id_opt)
+        || !let_unwrap.iter_instrs.is_empty()
+        || instr_unwrap.node.note.is_some()
+    {
+        return false;
+    }
+    // The test fails where the binding does
+    if instr_test
+        .node
+        .note
+        .as_ref()
+        .is_some_and(|fallthrough| Some(fallthrough) != instr_let.node.note.as_ref())
+    {
+        return false;
+    }
+    // Nothing after the fold reads the option
+    !instrs_cont
+        .free_ids()
+        .union(instrs_after.free_ids())
+        .iter()
+        .any(|id| id.node.as_ref() == id_opt)
+}
+
+/// Folds a validated unwrap into a conditional or required binding.
+fn fold_unwrap<Tier>(
+    instr_let: pl::Instr<Tier>,
+    mut instr_test: pl::Instr<Tier>,
+) -> pl::Instr<Tier> {
+    let pl::InstrKind::Let(let_opt) = instr_let.node.node else {
+        unreachable!("validated option let")
+    };
+    let pattern = Pattern::Opt(OptPattern::Some);
+    instr_test.node.note = instr_let.node.note;
+    instr_test.node.node = match instr_test.node.node {
+        pl::InstrKind::If(mut instr_if) => {
+            let exp_l = take_binding_exp(&mut instr_if.block);
+            pl::InstrKind::IfLetMatch(pl::IfLetMatchInstr {
+                pattern,
+                exp_l,
+                exp_r: let_opt.exp_r,
+                block: instr_if.block,
+                dangle: instr_if.dangle,
+            })
+        }
+        pl::InstrKind::Check(mut instr_check) => {
+            let exp_l = take_binding_exp(&mut instr_check.block);
+            pl::InstrKind::CheckLetMatch(pl::CheckLetMatchInstr {
+                pattern,
+                exp_l,
+                exp_r: let_opt.exp_r,
+                block: instr_check.block,
+            })
+        }
+        _ => unreachable!("validated option test"),
+    };
+    instr_test
+}
+
+/// Folds each `let x? = e` followed by its option test into one binding.
+///
+/// Binding analysis lowers `-- if ?(y) = e` to
+/// `let x? = e; check x? matches ?(_) { let ?(y) = x?; ... }`,
+/// which becomes `check let ?(y) = e matching ?(_) { ... }`, and likewise for `if`.
+fn shorten_unwraps<Tier: FreeIds>(mut instrs: Vec<pl::Instr<Tier>>) -> Vec<pl::Instr<Tier>> {
+    let mut idx = 0;
+    while idx + 1 < instrs.len() {
+        if is_unwrap(&instrs[idx], &instrs[idx + 1], &instrs[idx + 2..]) {
+            let instr_test = instrs.remove(idx + 1);
+            let instr_let = instrs.remove(idx);
+            instrs.insert(idx, fold_unwrap(instr_let, instr_test));
+        }
+        idx += 1;
+    }
+    instrs
+}
+
+// == Let-each
+
+/// Folds `(let t = e)*{p <- p*, t -> t*}` binding one variable into a let-each.
+///
+/// The renderer shows it in one sentence:
+/// "Let t* be e, for each p in p*".
+fn shorten_let_each<Tier>(instr: &mut pl::Instr<Tier>) {
+    let pl::InstrKind::Let(pl::LetInstr { exp_l, exp_r, iter_instrs }) = &instr.node.node else {
+        return;
+    };
+    // One iteration whose only output is the bound variable itself
+    let [iter_instr] = iter_instrs.as_slice() else {
+        return;
+    };
+    let pl::ExpKind::Id(id) = &exp_l.node.node else {
+        return;
+    };
+    let [var] = iter_instr.vars_bind.as_slice() else {
+        return;
+    };
+    if var.id.node != id.node {
+        return;
+    }
+    let iter = pl::EachIter { iter: iter_instr.iter, vars_bound: iter_instr.vars_bound.clone() };
+    instr.node.node =
+        pl::InstrKind::LetEach(pl::LetEachInstr { var: var.clone(), exp_r: exp_r.clone(), iter });
+}
+
 // == Destructuring
 
 /// Whether a bound expression is shown; `_`-prefixed names are hidden.
@@ -168,6 +331,10 @@ fn visible(exp: &pl::Exp) -> bool {
 }
 
 /// Folds `let C(x, y) = e` with a `prose_fields` hint into a destructuring.
+///
+/// Under one iteration, every field must be a variable the iteration collects:
+/// `(let C(_t, t) = p)*{p <- p*, _t -> _t*, t -> t*}` becomes a destruct-each,
+/// which the renderer shows as "Let t* be the type of p, for each p in p*".
 fn shorten_destruct<Tier>(instr: &mut pl::Instr<Tier>) {
     let Some(field_names) = instr
         .hints
@@ -181,9 +348,6 @@ fn shorten_destruct<Tier>(instr: &mut pl::Instr<Tier>) {
     let pl::InstrKind::Let(pl::LetInstr { exp_l, exp_r, iter_instrs }) = &instr.node.node else {
         return;
     };
-    if !iter_instrs.is_empty() {
-        return;
-    }
     let pl::ExpKind::Case(not_exp) = &exp_l.node.node else {
         return;
     };
@@ -192,12 +356,65 @@ fn shorten_destruct<Tier>(instr: &mut pl::Instr<Tier>) {
     if exps.len() != field_names.len() || exps.iter().all(|exp| !visible(exp)) {
         return;
     }
-    let bindings = exps
+    let names = exps
         .iter()
         .zip(field_names)
-        .map(|(exp, name)| (visible(exp).then(|| name.node.clone()), exp.clone()))
-        .collect();
-    instr.node.node = pl::InstrKind::Destruct(pl::DestructInstr { bindings, exp: exp_r.clone() });
+        .map(|(exp, name)| visible(exp).then(|| name.node.clone()));
+    // Destructure directly, or once per element of a single iteration
+    let instr_kind = match iter_instrs.as_slice() {
+        [] => shorten_destruct_instr(exps, names, exp_r),
+        [iter_instr] => {
+            let Some(instr_kind) = shorten_destruct_each_instr(exps, names, exp_r, iter_instr)
+            else {
+                return;
+            };
+            instr_kind
+        }
+        _ => return,
+    };
+    instr.node.node = instr_kind;
+}
+
+/// Pairs each field name with its pattern.
+fn shorten_destruct_instr<Tier>(
+    exps: &[pl::Exp],
+    names: impl Iterator<Item = Option<String>>,
+    exp_r: &pl::Exp,
+) -> pl::InstrKind<Tier> {
+    let bindings = names.zip(exps.iter().cloned()).collect();
+    pl::InstrKind::Destruct(pl::DestructInstr { bindings, exp: exp_r.clone() })
+}
+
+/// Pairs each field name with the collected variable the field binds.
+///
+/// Fails unless every field is a variable and the iteration collects exactly those.
+fn shorten_destruct_each_instr<Tier>(
+    exps: &[pl::Exp],
+    names: impl Iterator<Item = Option<String>>,
+    exp_r: &pl::Exp,
+    iter_instr: &pl::InstrIter,
+) -> Option<pl::InstrKind<Tier>> {
+    // Each field must be a variable the iteration collects
+    let fields: Vec<_> = exps
+        .iter()
+        .zip(names)
+        .map(|(exp, name)| {
+            let pl::ExpKind::Id(id) = &exp.node.node else {
+                return None;
+            };
+            let var = iter_instr
+                .vars_bind
+                .iter()
+                .find(|var| var.id.node == id.node)?;
+            Some((name, var.clone()))
+        })
+        .collect::<Option<_>>()?;
+    // The iteration must collect nothing else
+    if fields.len() != iter_instr.vars_bind.len() {
+        return None;
+    }
+    let iter = pl::EachIter { iter: iter_instr.iter, vars_bound: iter_instr.vars_bound.clone() };
+    Some(pl::InstrKind::DestructEach(pl::DestructEachInstr { fields, exp: exp_r.clone(), iter }))
 }
 
 // - Dispatch instruction
@@ -205,6 +422,7 @@ fn shorten_destruct<Tier>(instr: &mut pl::Instr<Tier>) {
 /// Shortens a dispatch-tier instruction.
 fn shorten_dispatch_instr(mut instr: pl::Instr<pl::DispatchInstr>) -> pl::Instr<pl::DispatchInstr> {
     shorten_destruct(&mut instr);
+    shorten_let_each(&mut instr);
     instr.node.node = shorten_dispatch_instr_kind(instr.node.node);
     instr
 }
@@ -227,6 +445,10 @@ fn shorten_dispatch_instr_kind(
             instr_check.block = shorten_dispatch_block(instr_check.block);
             pl::InstrKind::Check(instr_check)
         }
+        pl::InstrKind::CheckLetMatch(mut instr) => {
+            instr.block = shorten_dispatch_block(instr.block);
+            pl::InstrKind::CheckLetMatch(instr)
+        }
         pl::InstrKind::Hold(mut instr_hold) => {
             instr_hold.hold_case = shorten_dispatch_hold_case(instr_hold.hold_case);
             pl::InstrKind::Hold(instr_hold)
@@ -237,16 +459,17 @@ fn shorten_dispatch_instr_kind(
             pl::InstrKind::Tier(pl::TierInstr { tier })
         }
         // Leaves have no blocks
-        kind @ (pl::InstrKind::Let(_) | pl::InstrKind::Debug(_) | pl::InstrKind::Destruct(_)) => {
-            kind
-        }
+        kind @ (pl::InstrKind::Let(_)
+        | pl::InstrKind::LetEach(_)
+        | pl::InstrKind::Debug(_)
+        | pl::InstrKind::Destruct(_)
+        | pl::InstrKind::DestructEach(_)) => kind,
     }
 }
 
 /// Shortens a dispatch block and its nested bodies.
 fn shorten_dispatch_block(block: pl::DispatchBlock) -> pl::DispatchBlock {
-    let instrs = block
-        .instrs
+    let instrs = shorten_unwraps(block.instrs)
         .into_iter()
         .map(shorten_dispatch_instr)
         .collect();
@@ -301,6 +524,7 @@ fn shorten_dispatch_tier(instr_dispatch: pl::DispatchInstr) -> pl::DispatchInstr
 /// Shortens a group-tier instruction.
 fn shorten_group_instr(mut instr: pl::Instr<pl::GroupInstr>) -> pl::Instr<pl::GroupInstr> {
     shorten_destruct(&mut instr);
+    shorten_let_each(&mut instr);
     instr.node.node = shorten_group_instr_kind(instr.node.node);
     instr
 }
@@ -323,6 +547,10 @@ fn shorten_group_instr_kind(
             instr_check.block = shorten_group_block(instr_check.block);
             pl::InstrKind::Check(instr_check)
         }
+        pl::InstrKind::CheckLetMatch(mut instr) => {
+            instr.block = shorten_group_block(instr.block);
+            pl::InstrKind::CheckLetMatch(instr)
+        }
         pl::InstrKind::Hold(mut instr_hold) => {
             instr_hold.hold_case = shorten_group_hold_case(instr_hold.hold_case);
             pl::InstrKind::Hold(instr_hold)
@@ -333,15 +561,20 @@ fn shorten_group_instr_kind(
             pl::InstrKind::Tier(pl::TierInstr { tier })
         }
         // Leaves have no blocks
-        kind @ (pl::InstrKind::Let(_) | pl::InstrKind::Debug(_) | pl::InstrKind::Destruct(_)) => {
-            kind
-        }
+        kind @ (pl::InstrKind::Let(_)
+        | pl::InstrKind::LetEach(_)
+        | pl::InstrKind::Debug(_)
+        | pl::InstrKind::Destruct(_)
+        | pl::InstrKind::DestructEach(_)) => kind,
     }
 }
 
 /// Shortens a group block and its nested bodies.
 fn shorten_group_block(block: pl::GroupBlock) -> pl::GroupBlock {
-    let instrs = block.instrs.into_iter().map(shorten_group_instr).collect();
+    let instrs = shorten_unwraps(block.instrs)
+        .into_iter()
+        .map(shorten_group_instr)
+        .collect();
     pl::Block { instrs }
 }
 

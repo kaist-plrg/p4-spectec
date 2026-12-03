@@ -391,6 +391,21 @@ fn write_instr_with<Tier>(
             }
             Ok(())
         }
+        InstrKind::CheckLetMatch(CheckLetMatchInstr { exp_l, exp_r, block, pattern }) => {
+            write_order(output)?;
+            output.write_str("Check let ")?;
+            exp_l.print(output)?;
+            output.write_str(" be ")?;
+            exp_r.print(output)?;
+            output.write_str(" matching pattern ")?;
+            pattern.print(output)?;
+            instr.node.note.print(output)?;
+            if !short {
+                output.write_str("\n\n")?;
+                write_block_with(output, block, tier_printer, level + 1, 0)?;
+            }
+            Ok(())
+        }
         InstrKind::Check(CheckInstr { exp, iter_exps, block }) => {
             write_order(output)?;
             output.write_str("Check (")?;
@@ -476,6 +491,19 @@ fn write_instr_with<Tier>(
             iter_instrs.as_slice().print(output)?;
             instr.node.note.print(output)
         }
+        // `(LetEach x be e)` with its one iteration
+        InstrKind::LetEach(LetEachInstr { var, exp_r, iter }) => {
+            write_order(output)?;
+            output.write_str("(LetEach ")?;
+            var.print(output)?;
+            output.write_str(" be ")?;
+            exp_r.print(output)?;
+            output.write_char(')')?;
+            let vars_bound = iter.vars_bound.clone();
+            InstrIter { iter: iter.iter, vars_bound, vars_bind: vec![var.clone()] }
+                .print(output)?;
+            instr.node.note.print(output)
+        }
         // `Debug:` and the expression
         InstrKind::Debug(DebugInstr { exp }) => {
             write_order(output)?;
@@ -496,6 +524,24 @@ fn write_instr_with<Tier>(
             output.write_str(") = ")?;
             exp_r.print(output)?;
             output.write_char(')')?;
+            instr.node.note.print(output)
+        }
+        // `(DestructEach (fields) = e)` with its one iteration
+        InstrKind::DestructEach(DestructEachInstr { fields, exp: exp_r, iter }) => {
+            write_order(output)?;
+            output.write_str("(DestructEach (")?;
+            for (index, (_, var)) in fields.iter().enumerate() {
+                if index != 0 {
+                    output.write_str(", ")?;
+                }
+                var.print(output)?;
+            }
+            output.write_str(") = ")?;
+            exp_r.print(output)?;
+            output.write_char(')')?;
+            let vars_bind: Vec<Var> = fields.iter().map(|(_, var)| var.clone()).collect();
+            let vars_bound = iter.vars_bound.clone();
+            InstrIter { iter: iter.iter, vars_bound, vars_bind }.print(output)?;
             instr.node.note.print(output)
         }
         // The tier's own step; only steps without blocks carry a note

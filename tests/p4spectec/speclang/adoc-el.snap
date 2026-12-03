@@ -6909,20 +6909,11 @@ def $match_overloaded_named<V>(
   -- (if (b_default = $is_default_parameterIR(parameterIR)))*
   -- (if (b_optional = $is_optional_parameterIR(parameterIR)))*
   -- if $(|id_param*| > |id_arg*|)
-  -- if `{ id_param_omitted* `} = $diff_set<id>(`{ id_param* `}, `{ id_arg* `})
-  -- if id_default_param*
-      = $filter_<id>(id_param*, $is_default_parameterIR(parameterIR)*)
+  -- (if (id_param <- id_arg* \/ b_default \/ b_optional))*
   -- if id_default*
-      = $filter_<id>(
-          id_param_omitted*,
-          (id_param_omitted <- id_default_param*)*)
-  -- if id_optional_param*
-      = $filter_<id>(id_param*, $is_optional_parameterIR(parameterIR)*)
+      = $filter_<id>(id_param*, (~(id_param <- id_arg*) /\ b_default)*)
   -- if id_optional*
-      = $filter_<id>(
-          id_param_omitted*,
-          (id_param_omitted <- id_optional_param*)*)
-  -- if $eq_set<id>(`{ id_default* ++ id_optional* `}, `{ id_param_omitted* `})
+      = $filter_<id>(id_param*, (~(id_param <- id_arg*) /\ b_optional)*)
 
 
 
@@ -23815,14 +23806,27 @@ def $find_table_qualified_e(ARCH, objectId) = object
 def $find_table_qualified_e(ARCH, objectId) = eps
   -- otherwise
 
+dec $find_table_ids_e(store, id) : objectId*
+
+def $find_table_ids_e(
+    `{ (objectId ':' object) :: (objectId_t ':' object_t)* `},
+    id)
+  = objectId :: $find_table_ids_e(`{ (objectId_t ':' object_t)* `}, id)
+  -- if $is_table_named(objectId, object, id)
+
+def $find_table_ids_e(
+    `{ (objectId ':' object) :: (objectId_t ':' object_t)* `},
+    id)
+  = $find_table_ids_e(`{ (objectId_t ':' object_t)* `}, id)
+  -- if ~$is_table_named(objectId, object, id)
+
+def $find_table_ids_e(STO, id) = eps
+  -- otherwise
+
 dec $find_table_unqualified_e(arch, id) : object?
 
-def $find_table_unqualified_e(ARCH, id) = object_id_found
-  -- if `{ (objectId ':' object)* `} = ARCH.STORE
-  -- (if (
-    object_id?
-        = $ite<object?>($is_table_named(objectId, object, id), object, eps)))*
-  -- if object_id_found = $filter_<object?>(object_id?*, (object_id? =/= eps)*)
+def $find_table_unqualified_e(ARCH, id) = $find_object_e(ARCH, objectId)
+  -- if [objectId] = $find_table_ids_e(ARCH.STORE, id)
 
 def $find_table_unqualified_e(ARCH, id) = eps
   -- otherwise
@@ -23853,16 +23857,8 @@ def $update_object_qualified_e(ARCH_0, objectId, object) = ARCH_1
 dec $update_table_unqualified_e(arch, id, object) : arch
 
 def $update_table_unqualified_e(ARCH_0, id, object) = ARCH_1
-  -- if `{ (objectId ':' object_stored)* `} = ARCH_0.STORE
-  -- (if (
-    objectId_id?
-        = $ite<objectId?>(
-            $is_table_named(objectId, object_stored, id),
-            objectId,
-            eps)))*
-  -- if objectId_found
-      = $filter_<objectId?>(objectId_id?*, (objectId_id? =/= eps)*)
-  -- if ARCH_1 = $add_object_e(ARCH_0, objectId_found, object)
+  -- if [objectId] = $find_table_ids_e(ARCH_0.STORE, id)
+  -- if ARCH_1 = $add_object_e(ARCH_0, objectId, object)
 
 dec $update_objectState_e(arch, objectId, objectState) : arch?
 
@@ -26228,50 +26224,33 @@ def $match_switchLabelIR_table(id, _) = false
 relation SwitchCases_table_eval:
   id |- switchCaseListIR : blockStatementIR?
 
-dec $is_non_fallthrough_switchCaseIR(switchCaseIR) : bool
+dec $first_block_switchCaseIR(switchCaseIR*) : blockStatementIR?
 
-def $is_non_fallthrough_switchCaseIR(switchLabelIR ':' blockStatementIR) = true
+def $first_block_switchCaseIR(eps) = eps
 
-def $is_non_fallthrough_switchCaseIR(switchLabelIR ':') = false
+def $first_block_switchCaseIR((_ ':' blockStatementIR) :: _) = blockStatementIR
+
+def $first_block_switchCaseIR((_ ':') :: switchCaseIR_t*)
+  = $first_block_switchCaseIR(switchCaseIR_t*)
 
 rulegroup SwitchCases_table_eval {
 
   rule SwitchCases_table_eval/nil:
     id |- eps : eps
 
-  rule SwitchCases_table_eval/cons-non-fallthrough-match:
-    id |- switchCaseIR_h :: switchCaseIR_t* : blockStatementIR_h
-    -- if switchLabelIR_h ':' blockStatementIR_h = switchCaseIR_h
-    -- if $match_switchLabelIR_table(id, switchLabelIR_h)
-
-  rule SwitchCases_table_eval/cons-non-fallthrough-no-match:
+  rule SwitchCases_table_eval/cons-match:
     id |- switchCaseIR_h :: switchCaseIR_t* : blockStatementIR?
-    -- if switchLabelIR_h ':' blockStatementIR_h = switchCaseIR_h
-    -- if ~$match_switchLabelIR_table(id, switchLabelIR_h)
-    -- SwitchCases_table_eval: id |- switchCaseIR_t* : blockStatementIR?
+    -- if $match_switchLabelIR_table(
+        id,
+        $switchLabelIR_of_switchCaseIR(switchCaseIR_h))
+    -- if blockStatementIR?
+        = $first_block_switchCaseIR(switchCaseIR_h :: switchCaseIR_t*)
 
-  rule SwitchCases_table_eval/cons-fallthrough-match:
-    id |- switchCaseIR_h :: switchCaseIR_t* : blockStatementIR
-    -- if switchLabelIR_h ':' = switchCaseIR_h
-    -- if $match_switchLabelIR_table(id, switchLabelIR_h)
-    -- if (_ ':' blockStatementIR) :: _
-        = $filter_<switchCaseIR>(
-            switchCaseIR_t*,
-            $is_non_fallthrough_switchCaseIR(switchCaseIR_t)*)
-
-  rule SwitchCases_table_eval/cons-fallthrough-match-no-block:
-    id |- switchCaseIR_h :: switchCaseIR_t* : eps
-    -- if switchLabelIR_h ':' = switchCaseIR_h
-    -- if $match_switchLabelIR_table(id, switchLabelIR_h)
-    -- if eps
-        = $filter_<switchCaseIR>(
-            switchCaseIR_t*,
-            $is_non_fallthrough_switchCaseIR(switchCaseIR_t)*)
-
-  rule SwitchCases_table_eval/cons-fallthrough-no-match:
+  rule SwitchCases_table_eval/cons-no-match:
     id |- switchCaseIR_h :: switchCaseIR_t* : blockStatementIR?
-    -- if switchLabelIR_h ':' = switchCaseIR_h
-    -- if ~$match_switchLabelIR_table(id, switchLabelIR_h)
+    -- if ~$match_switchLabelIR_table(
+        id,
+        $switchLabelIR_of_switchCaseIR(switchCaseIR_h))
     -- SwitchCases_table_eval: id |- switchCaseIR_t* : blockStatementIR?
 
 }
@@ -26336,55 +26315,24 @@ rulegroup SwitchCases_general_eval {
   rule SwitchCases_general_eval/nil:
     LOCAL EC_0 ARCH_0 value |- eps : EC_0 ARCH_0 eps
 
-  rule SwitchCases_general_eval/cons-non-fallthrough-match:
+  rule SwitchCases_general_eval/cons-match:
     LOCAL EC_0 ARCH_0 value
-        |- (switchCaseIR_h :: switchCaseIR_t*) : EC_1 ARCH_1 blockStatementIR_h
-    -- if switchLabelIR_h ':' blockStatementIR_h = switchCaseIR_h
+        |- (switchCaseIR_h :: switchCaseIR_t*) : EC_1 ARCH_1 blockStatementIR?
     -- SwitchLabel_general_eval:
-        LOCAL EC_0 ARCH_0 |- switchLabelIR_h : EC_1 ARCH_1 (_CONT value_label)
+        LOCAL EC_0 ARCH_0
+            |- $switchLabelIR_of_switchCaseIR(switchCaseIR_h)
+                : EC_1 ARCH_1 (_CONT value_label)
     -- if $match_switchLabelIR_general(value, value_label)
+    -- if blockStatementIR?
+        = $first_block_switchCaseIR(switchCaseIR_h :: switchCaseIR_t*)
 
-  rule SwitchCases_general_eval/cons-non-fallthrough-no-match:
+  rule SwitchCases_general_eval/cons-no-match:
     LOCAL EC_0 ARCH_0 value
         |- (switchCaseIR_h :: switchCaseIR_t*) : EC_2 ARCH_2 blockStatementIR?
-    -- if switchLabelIR_h ':' blockStatementIR_h = switchCaseIR_h
     -- SwitchLabel_general_eval:
-        LOCAL EC_0 ARCH_0 |- switchLabelIR_h : EC_1 ARCH_1 (_CONT value_label)
-    -- if ~$match_switchLabelIR_general(value, value_label)
-    -- SwitchCases_general_eval:
-        LOCAL EC_1 ARCH_1 value
-            |- switchCaseIR_t* : EC_2 ARCH_2 blockStatementIR?
-
-  rule SwitchCases_general_eval/cons-fallthrough-match:
-    LOCAL EC_0 ARCH_0 value
-        |- (switchCaseIR_h :: switchCaseIR_t*) : EC_1 ARCH_1 blockStatementIR
-    -- if switchLabelIR_h ':' = switchCaseIR_h
-    -- SwitchLabel_general_eval:
-        LOCAL EC_0 ARCH_0 |- switchLabelIR_h : EC_1 ARCH_1 (_CONT value_label)
-    -- if $match_switchLabelIR_general(value, value_label)
-    -- if (_ ':' blockStatementIR) :: _
-        = $filter_<switchCaseIR>(
-            switchCaseIR_t*,
-            $is_non_fallthrough_switchCaseIR(switchCaseIR_t)*)
-
-  rule SwitchCases_general_eval/cons-fallthrough-match-no-block:
-    LOCAL EC_0 ARCH_0 value
-        |- (switchCaseIR_h :: switchCaseIR_t*) : EC_1 ARCH_1 eps
-    -- if switchLabelIR_h ':' = switchCaseIR_h
-    -- SwitchLabel_general_eval:
-        LOCAL EC_0 ARCH_0 |- switchLabelIR_h : EC_1 ARCH_1 (_CONT value_label)
-    -- if $match_switchLabelIR_general(value, value_label)
-    -- if eps
-        = $filter_<switchCaseIR>(
-            switchCaseIR_t*,
-            $is_non_fallthrough_switchCaseIR(switchCaseIR_t)*)
-
-  rule SwitchCases_general_eval/cons-fallthrough-no-match:
-    LOCAL EC_0 ARCH_0 value
-        |- (switchCaseIR_h :: switchCaseIR_t*) : EC_2 ARCH_2 blockStatementIR?
-    -- if switchLabelIR_h ':' = switchCaseIR_h
-    -- SwitchLabel_general_eval:
-        LOCAL EC_0 ARCH_0 |- switchLabelIR_h : EC_1 ARCH_1 (_CONT value_label)
+        LOCAL EC_0 ARCH_0
+            |- $switchLabelIR_of_switchCaseIR(switchCaseIR_h)
+                : EC_1 ARCH_1 (_CONT value_label)
     -- if ~$match_switchLabelIR_general(value, value_label)
     -- SwitchCases_general_eval:
         LOCAL EC_1 ARCH_1 value
@@ -28370,9 +28318,7 @@ rule Call_eval/builtinIsValidMethodCallee-header-union:
   -- Lvalue_read: p EC ARCH |- storageReference : headerUnionValue
   -- if HEADER_UNION typeId `{ fieldValue* `} = headerUnionValue
   -- (if (value_field _ ';' = fieldValue))*
-  -- if fieldValue_valid*
-      = $filter_<fieldValue>(fieldValue*, $isValid_header(value_field)*)
-  -- if b_valid = (fieldValue_valid* = eps)
+  -- if b_valid = $exists_($isValid_header(value_field)*)
   -- if returnResult = RETURN (_B b_valid)
 
 

@@ -151,11 +151,16 @@ fn eval_instr<'global, Tier, Iface: Interface, Ext: Extern>(
             eval_if_let_match_instr(runner_ctx, ctx, evaluate_block, instr)
         }
         ast::InstrKind::Check(instr) => eval_check_instr(runner_ctx, ctx, evaluate_block, instr),
+        ast::InstrKind::CheckLetMatch(instr) => {
+            eval_check_let_match_instr(runner_ctx, ctx, evaluate_block, instr)
+        }
         ast::InstrKind::Hold(instr) => eval_hold_instr(runner_ctx, ctx, evaluate_block, instr),
         ast::InstrKind::Case(instr) => eval_case_instr(runner_ctx, ctx, evaluate_block, instr),
         ast::InstrKind::Let(instr) => eval_let_instr(runner_ctx, ctx, instr),
+        ast::InstrKind::LetEach(instr) => eval_let_each_instr(runner_ctx, ctx, instr),
         ast::InstrKind::Debug(instr) => eval_debug_instr(runner_ctx, ctx, instr),
         ast::InstrKind::Destruct(instr) => eval_destruct_instr(runner_ctx, ctx, instr),
+        ast::InstrKind::DestructEach(instr) => eval_destruct_each_instr(runner_ctx, ctx, instr),
         ast::InstrKind::Tier(instr) => eval_tier(runner_ctx, ctx, &instr.tier),
     })
 }
@@ -275,20 +280,69 @@ fn eval_if_let_match_instr<'global, Tier, Iface: Interface, Ext: Extern>(
     ) -> Backtrack<(Context<'global>, Flow)>,
     instr: &ast::IfLetMatchInstr<Tier>,
 ) -> Backtrack<(Context<'global>, Flow)> {
+    eval_let_match(
+        runner_ctx,
+        ctx,
+        evaluate_block,
+        &instr.pattern,
+        &instr.exp_l,
+        &instr.exp_r,
+        &instr.block,
+    )
+}
+
+/// Tests the scrutinee once and continues with its pattern bindings.
+///
+/// A required binding fails as a check does, so it shares the conditional path.
+fn eval_check_let_match_instr<'global, Tier, Iface: Interface, Ext: Extern>(
+    runner_ctx: &mut RunnerContext<'_, PlInterp, Iface, Ext>,
+    ctx: Context<'global>,
+    evaluate_block: &mut impl FnMut(
+        &mut RunnerContext<'_, PlInterp, Iface, Ext>,
+        Context<'global>,
+        &ast::Block<Tier>,
+    ) -> Backtrack<(Context<'global>, Flow)>,
+    instr: &ast::CheckLetMatchInstr<Tier>,
+) -> Backtrack<(Context<'global>, Flow)> {
+    eval_let_match(
+        runner_ctx,
+        ctx,
+        evaluate_block,
+        &instr.pattern,
+        &instr.exp_l,
+        &instr.exp_r,
+        &instr.block,
+    )
+}
+
+/// Matches `exp_r` against the pattern, binds `exp_l`, and runs the block.
+fn eval_let_match<'global, Tier, Iface: Interface, Ext: Extern>(
+    runner_ctx: &mut RunnerContext<'_, PlInterp, Iface, Ext>,
+    ctx: Context<'global>,
+    evaluate_block: &mut impl FnMut(
+        &mut RunnerContext<'_, PlInterp, Iface, Ext>,
+        Context<'global>,
+        &ast::Block<Tier>,
+    ) -> Backtrack<(Context<'global>, Flow)>,
+    pattern: &ast::Pattern,
+    exp_l: &ast::Exp,
+    exp_r: &ast::Exp,
+    block: &ast::Block<Tier>,
+) -> Backtrack<(Context<'global>, Flow)> {
     // Evaluate and test before introducing local bindings
-    let value = unwrap!(eval_exp(runner_ctx, &ctx, &instr.exp_r));
-    if !ops::r#match(runner_ctx.arena(), &instr.pattern, value) {
+    let value = unwrap!(eval_exp(runner_ctx, &ctx, exp_r));
+    if !ops::r#match(runner_ctx.arena(), pattern, value) {
         let text = format!(
             "({} matches pattern {})",
-            instr.exp_r.view(&runner_ctx.arena().mixop).to_string(),
-            instr.pattern.view(&runner_ctx.arena().mixop).to_string()
+            exp_r.view(&runner_ctx.arena().mixop).to_string(),
+            pattern.view(&runner_ctx.arena().mixop).to_string()
         );
-        return ok!((ctx, Flow::cont(instr.exp_r.span, error::prem::condition_unmet(text))));
+        return ok!((ctx, Flow::cont(exp_r.span, error::prem::condition_unmet(text))));
     }
     // Binding and body failures propagate after the condition succeeds
     let mut ctx_local = ctx.clone();
-    unwrap!(assign::assign_exp(runner_ctx.arena_mut(), &mut ctx_local, &instr.exp_l, value));
-    let (_, flow) = unwrap!(evaluate_block(runner_ctx, ctx_local, &instr.block));
+    unwrap!(assign::assign_exp(runner_ctx.arena_mut(), &mut ctx_local, exp_l, value));
+    let (_, flow) = unwrap!(evaluate_block(runner_ctx, ctx_local, block));
     ok!((ctx, flow))
 }
 
@@ -514,6 +568,31 @@ fn eval_let_instr<'global, Iface: Interface, Ext: Extern>(
     ok!((ctx, Flow::Cont(vec![])))
 }
 
+// - Let-each instruction
+
+/// Binds the value once per element, like a let under one iteration.
+fn eval_let_each_instr<'global, Iface: Interface, Ext: Extern>(
+    runner_ctx: &mut RunnerContext<'_, PlInterp, Iface, Ext>,
+    ctx: Context<'global>,
+    instr: &ast::LetEachInstr,
+) -> Backtrack<(Context<'global>, Flow)> {
+    // Extend the current block with the variable collected from each element
+    let ctx = unwrap!(iter::yield_vars(
+        runner_ctx,
+        ctx,
+        &Span::default(),
+        instr.iter.iter,
+        &instr.iter.vars_bound,
+        std::slice::from_ref(&instr.var),
+        |runner_ctx, mut ctx| {
+            let value = unwrap!(eval_exp(runner_ctx, &ctx, &instr.exp_r));
+            ctx.add_value_at_slot(instr.var.slot, value);
+            ok!(ctx)
+        }
+    ));
+    ok!((ctx, Flow::Cont(vec![])))
+}
+
 // - Rule instruction
 
 /// Calls the relation and binds its outputs under the binding iterators.
@@ -624,6 +703,36 @@ fn eval_destruct_instr<'global, Iface: Interface, Ext: Extern>(
         .collect::<Vec<_>>();
     // Bind each extracted field to its pattern
     unwrap!(assign::assign_exps(runner_ctx.arena_mut(), &mut ctx, &exps, &values));
+    ok!((ctx, Flow::Cont(vec![])))
+}
+
+// - Destruct-each instruction
+
+/// Binds the fields of a case value per element and collects them one dimension up.
+fn eval_destruct_each_instr<'global, Iface: Interface, Ext: Extern>(
+    runner_ctx: &mut RunnerContext<'_, PlInterp, Iface, Ext>,
+    ctx: Context<'global>,
+    instr: &ast::DestructEachInstr,
+) -> Backtrack<(Context<'global>, Flow)> {
+    let vars: Vec<ast::Var> = instr.fields.iter().map(|(_, var)| var.clone()).collect();
+    // Extend the current block with the field variables collected from each element
+    let ctx = unwrap!(iter::yield_vars(
+        runner_ctx,
+        ctx,
+        &Span::default(),
+        instr.iter.iter,
+        &instr.iter.vars_bound,
+        &vars,
+        |runner_ctx, mut ctx| {
+            let value = unwrap!(eval_exp(runner_ctx, &ctx, &instr.exp));
+            let value_case = value::get::case(runner_ctx.arena(), &value)
+                .expect("destructuring value must be a case");
+            for (var, value_field) in vars.iter().zip(value_case.args()) {
+                ctx.add_value_at_slot(var.slot, *value_field);
+            }
+            ok!(ctx)
+        }
+    ));
     ok!((ctx, Flow::Cont(vec![])))
 }
 

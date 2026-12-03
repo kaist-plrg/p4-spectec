@@ -243,16 +243,22 @@ pub enum InstrKind<Tier, P: Stage = Source> {
     IfLetMatch(IfLetMatchInstr<Tier, P>),
     /// Require a condition when no continuation can recover from its failure.
     Check(CheckInstr<Tier, P>),
+    /// Require a pattern, bind the value, then continue with the block.
+    CheckLetMatch(CheckLetMatchInstr<Tier, P>),
     /// Run a branch by whether a relation applies.
     Hold(HoldInstr<Tier, P>),
     /// Run the first arm whose guard accepts.
     Case(CaseInstr<Tier, P>),
     /// Bind a pattern.
     Let(LetInstr<P>),
+    /// Shorthand: bind a list by mapping one expression over an iteration.
+    LetEach(LetEachInstr<P>),
     /// Print an expression.
     Debug(DebugInstr<P>),
     /// Shorthand: bind several fields of one value at once.
     Destruct(DestructInstr<P>),
+    /// Shorthand: bind lists by destructuring one value per element of an iteration.
+    DestructEach(DestructEachInstr<P>),
     /// The tier's own instruction.
     Tier(TierInstr<Tier>),
 }
@@ -282,6 +288,14 @@ pub struct IfLetMatchInstr<Tier, P: Stage = Source> {
     pub exp_r: P::Exp,
     pub block: Block<Tier, P>,
     pub dangle: Dangle,
+}
+#[derive(Clone, Debug, PartialEq)]
+/// Bind a value required to match the pattern and continue with the block.
+pub struct CheckLetMatchInstr<Tier, P: Stage = Source> {
+    pub pattern: Pattern<P>,
+    pub exp_l: P::Exp,
+    pub exp_r: P::Exp,
+    pub block: Block<Tier, P>,
 }
 #[derive(Clone, Debug, PartialEq)]
 /// A condition required to reach the conclusion, with bindings scoped to its block.
@@ -314,6 +328,13 @@ pub struct LetInstr<P: Stage = Source> {
     pub iter_instrs: Vec<InstrIter<P::Var>>,
 }
 #[derive(Clone, Debug, PartialEq)]
+/// Bind `var` to `exp_r` once per element, collecting `var` one dimension up.
+pub struct LetEachInstr<P: Stage = Source> {
+    pub var: P::Var,
+    pub exp_r: P::Exp,
+    pub iter: EachIter<P::Var>,
+}
+#[derive(Clone, Debug, PartialEq)]
 /// Print the expression.
 pub struct DebugInstr<P: Stage = Source> {
     pub exp: P::Exp,
@@ -323,6 +344,14 @@ pub struct DebugInstr<P: Stage = Source> {
 pub struct DestructInstr<P: Stage = Source> {
     pub bindings: Vec<(Option<String>, P::Exp)>,
     pub exp: P::Exp,
+}
+#[derive(Clone, Debug, PartialEq)]
+/// Bind each field variable, named when shown, from `exp` once per element,
+/// collecting the variables one dimension up.
+pub struct DestructEachInstr<P: Stage = Source> {
+    pub fields: Vec<(Option<String>, P::Var)>,
+    pub exp: P::Exp,
+    pub iter: EachIter<P::Var>,
 }
 #[derive(Clone, Debug, PartialEq)]
 /// The tier-specific instruction.
@@ -336,6 +365,12 @@ pub struct Block<Tier, P: Stage = Source> {
     pub instrs: Vec<Instr<Tier, P>>,
 }
 pub type InstrIter<V = Var> = sl::ast::InstrIter<V>;
+#[derive(Clone, Debug, PartialEq)]
+/// An iteration reading `vars_bound` once per element; its instruction names the outputs.
+pub struct EachIter<V = Var> {
+    pub iter: Iter,
+    pub vars_bound: Vec<V>,
+}
 
 // Relations
 

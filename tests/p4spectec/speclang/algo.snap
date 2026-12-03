@@ -8632,12 +8632,9 @@ def $match_overloaded_named<V>(pair<callTargetId, V>, namedCallTargetKey, $get_p
   -- (let b_default = $is_default_parameterIR(parameterIR))*{parameterIR <- parameterIR*, b_default -> b_default*}
   -- (let b_optional = $is_optional_parameterIR(parameterIR))*{parameterIR <- parameterIR*, b_optional -> b_optional*}
   -- if (|id_param*{id_param <- id_param*}| > |id_arg*{id_arg <- id_arg*}|)
-  -- let `{ id_param_omitted*{id_param_omitted <- id_param_omitted*} `} = $diff_set<id>(`{ id_param*{id_param <- id_param*} `}, `{ id_arg*{id_arg <- id_arg*} `})
-  -- let id_default_param*{id_default_param <- id_default_param*} = $filter_<id>(id_param*{id_param <- id_param*}, $is_default_parameterIR(parameterIR)*{parameterIR <- parameterIR*})
-  -- let id_default*{id_default <- id_default*} = $filter_<id>(id_param_omitted*{id_param_omitted <- id_param_omitted*}, id_param_omitted <- id_default_param*{id_default_param <- id_default_param*}*{id_param_omitted <- id_param_omitted*})
-  -- let id_optional_param*{id_optional_param <- id_optional_param*} = $filter_<id>(id_param*{id_param <- id_param*}, $is_optional_parameterIR(parameterIR)*{parameterIR <- parameterIR*})
-  -- let id_optional*{id_optional <- id_optional*} = $filter_<id>(id_param_omitted*{id_param_omitted <- id_param_omitted*}, id_param_omitted <- id_optional_param*{id_optional_param <- id_optional_param*}*{id_param_omitted <- id_param_omitted*})
-  -- if $eq_set<id>(`{ id_default*{id_default <- id_default*} ++ id_optional*{id_optional <- id_optional*} `}, `{ id_param_omitted*{id_param_omitted <- id_param_omitted*} `})
+  -- (if ((id_param <- id_arg*{id_arg <- id_arg*} \/ b_default) \/ b_optional))*{b_default <- b_default*, b_optional <- b_optional*, id_param <- id_param*}
+  -- let id_default*{id_default <- id_default*} = $filter_<id>(id_param*{id_param <- id_param*}, (~id_param <- id_arg*{id_arg <- id_arg*} /\ b_default)*{b_default <- b_default*, id_param <- id_param*})
+  -- let id_optional*{id_optional <- id_optional*} = $filter_<id>(id_param*{id_param <- id_param*}, (~id_param <- id_arg*{id_arg <- id_arg*} /\ b_optional)*{b_optional <- b_optional*, id_param <- id_param*})
 
   clause -1 : (callTargetId ':' V, nameIR_f `( id_arg*{id_arg <- id_arg*} `), $get_parameterListIR) = NOMATCH
 
@@ -27895,16 +27892,26 @@ def $find_table_qualified_e(arch, objectId) : object? =
 
   clause -1 : (ARCH, objectId) = ?()
 
+def $find_table_ids_e(store, id) : objectId* =
+
+  clause 0 : (`{ pair*{pair <- pair*} `}, id) = objectId :: $find_table_ids_e(`{ objectId_t ':' object_t*{objectId_t <- objectId_t*, object_t <- object_t*} `}, id)
+  -- if pair*{pair <- pair*} matches _ :: _
+  -- let objectId ':' object :: objectId_t ':' object_t*{objectId_t <- objectId_t*, object_t <- object_t*} = pair*{pair <- pair*}
+  -- if $is_table_named(objectId, object, id)
+
+  clause 1 : (`{ pair*{pair <- pair*} `}, id) = $find_table_ids_e(`{ objectId_t ':' object_t*{objectId_t <- objectId_t*, object_t <- object_t*} `}, id)
+  -- if pair*{pair <- pair*} matches _ :: _
+  -- let objectId ':' object :: objectId_t ':' object_t*{objectId_t <- objectId_t*, object_t <- object_t*} = pair*{pair <- pair*}
+  -- if ~$is_table_named(objectId, object, id)
+
+  clause -1 : (STO, id) = []
+
 def $find_table_unqualified_e(arch, id) : object? =
 
-  clause 0 : (ARCH, id) = ?(object_id_found)
-  -- let `{ objectId ':' object*{object <- object*, objectId <- objectId*} `} = ARCH.STORE
-  -- (let object_id?{object_id <- object_id?} = $ite<object?>($is_table_named(objectId, object, id), ?(object), ?()))*{object <- object*, objectId <- objectId*, object_id? -> object_id?*}
-  -- let object''?{object'' <- object''?}*{object''? <- object''?*} = $filter_<object?>(object_id?{object_id <- object_id?}*{object_id? <- object_id?*}, (object_id?{object_id <- object_id?} =/= ?())*{object_id? <- object_id?*})
-  -- if object''?{object'' <- object''?}*{object''? <- object''?*} matches [ _/1 ]
-  -- let [object'?{object' <- object'?}] = object''?{object'' <- object''?}*{object''? <- object''?*}
-  -- if object'?{object' <- object'?} matches (_)
-  -- let ?(object_id_found) = object'?{object' <- object'?}
+  clause 0 : (ARCH, id) = $find_object_e(ARCH, objectId)
+  -- let objectId'*{objectId' <- objectId'*} = $find_table_ids_e(ARCH.STORE, id)
+  -- if objectId'*{objectId' <- objectId'*} matches [ _/1 ]
+  -- let [objectId] = objectId'*{objectId' <- objectId'*}
 
   clause -1 : (ARCH, id) = ?()
 
@@ -27933,14 +27940,10 @@ def $update_object_qualified_e(arch, objectId, object) : arch =
 def $update_table_unqualified_e(arch, id, object) : arch =
 
   clause 0 : (ARCH_0, id, object) = ARCH_1
-  -- let `{ objectId ':' object_stored*{objectId <- objectId*, object_stored <- object_stored*} `} = ARCH_0.STORE
-  -- (let objectId_id?{objectId_id <- objectId_id?} = $ite<objectId?>($is_table_named(objectId, object_stored, id), ?(objectId), ?()))*{objectId <- objectId*, object_stored <- object_stored*, objectId_id? -> objectId_id?*}
-  -- let objectId''?{objectId'' <- objectId''?}*{objectId''? <- objectId''?*} = $filter_<objectId?>(objectId_id?{objectId_id <- objectId_id?}*{objectId_id? <- objectId_id?*}, (objectId_id?{objectId_id <- objectId_id?} =/= ?())*{objectId_id? <- objectId_id?*})
-  -- if objectId''?{objectId'' <- objectId''?}*{objectId''? <- objectId''?*} matches [ _/1 ]
-  -- let [objectId'?{objectId' <- objectId'?}] = objectId''?{objectId'' <- objectId''?}*{objectId''? <- objectId''?*}
-  -- if objectId'?{objectId' <- objectId'?} matches (_)
-  -- let ?(objectId_found) = objectId'?{objectId' <- objectId'?}
-  -- let ARCH_1 = $add_object_e(ARCH_0, objectId_found, object)
+  -- let objectId'*{objectId' <- objectId'*} = $find_table_ids_e(ARCH_0.STORE, id)
+  -- if objectId'*{objectId' <- objectId'*} matches [ _/1 ]
+  -- let [objectId] = objectId'*{objectId' <- objectId'*}
+  -- let ARCH_1 = $add_object_e(ARCH_0, objectId, object)
 
 def $update_objectState_e(arch, objectId, objectState) : arch? =
 
@@ -31876,8 +31879,7 @@ relation Call_eval: cursor evalContext arch |- callee '@' `< typeArgumentListIR 
     -- let headerUnionValue = value as headerUnionValue
     -- let HEADER_UNION typeId `{ fieldValue*{fieldValue <- fieldValue*} `} = headerUnionValue
     -- (let value_field _nameIR ';' = fieldValue)*{fieldValue <- fieldValue*, _nameIR -> _nameIR*, value_field -> value_field*}
-    -- let fieldValue_valid*{fieldValue_valid <- fieldValue_valid*} = $filter_<fieldValue>(fieldValue*{fieldValue <- fieldValue*}, $isValid_header(value_field)*{value_field <- value_field*})
-    -- let b_valid = (fieldValue_valid*{fieldValue_valid <- fieldValue_valid*} = [])
+    -- let b_valid = $exists_($isValid_header(value_field)*{value_field <- value_field*})
     -- let returnResult = RETURN ?(_B b_valid as value)
     -- output: % % % |- % '@' `< % `> `( % `) : EC ARCH returnResult as callResult
 
@@ -32895,82 +32897,47 @@ relation SwitchCases_table_eval: id |- switchCaseListIR : blockStatementIR?
 
    match
 
-    (signature) id |- switchCaseIR''''*{switchCaseIR'''' <- switchCaseIR''''*} : %
-    id |- switchCaseIR''''*{switchCaseIR'''' <- switchCaseIR''''*} : %
+    (signature) id |- switchCaseIR'*{switchCaseIR' <- switchCaseIR'*} : %
+    id |- switchCaseIR'*{switchCaseIR' <- switchCaseIR'*} : %
 
    paths
 
     rulepath nil
-    -- if (switchCaseIR''''*{switchCaseIR'''' <- switchCaseIR''''*} = [])
+    -- if (switchCaseIR'*{switchCaseIR' <- switchCaseIR'*} = [])
     -- output: % |- % : ?()
 
-    rulepath cons-non-fallthrough-match
-    -- let switchCaseIR'''''*{switchCaseIR''''' <- switchCaseIR'''''*} = switchCaseIR''''*{switchCaseIR'''' <- switchCaseIR''''*}
-    -- if switchCaseIR'''''*{switchCaseIR''''' <- switchCaseIR'''''*} matches _ :: _
-    -- let switchCaseIR_h :: switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*} = switchCaseIR'''''*{switchCaseIR''''' <- switchCaseIR'''''*}
-    -- let switchCaseIR'''''' = switchCaseIR_h
-    -- if switchCaseIR'''''' matches % ':' %
-    -- let switchLabelIR_h ':' blockStatementIR_h = switchCaseIR''''''
-    -- if $match_switchLabelIR_table(id, switchLabelIR_h)
-    -- output: % |- % : ?(blockStatementIR_h)
+    rulepath cons-match
+    -- let switchCaseIR''*{switchCaseIR'' <- switchCaseIR''*} = switchCaseIR'*{switchCaseIR' <- switchCaseIR'*}
+    -- if switchCaseIR''*{switchCaseIR'' <- switchCaseIR''*} matches _ :: _
+    -- let switchCaseIR_h :: switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*} = switchCaseIR''*{switchCaseIR'' <- switchCaseIR''*}
+    -- if $match_switchLabelIR_table(id, $switchLabelIR_of_switchCaseIR(switchCaseIR_h))
+    -- let blockStatementIR?{blockStatementIR <- blockStatementIR?} = $first_block_switchCaseIR(switchCaseIR_h :: switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*})
+    -- output: % |- % : blockStatementIR?{blockStatementIR <- blockStatementIR?}
 
-    rulepath cons-non-fallthrough-no-match
-    -- let switchCaseIR'''''*{switchCaseIR''''' <- switchCaseIR'''''*} = switchCaseIR''''*{switchCaseIR'''' <- switchCaseIR''''*}
-    -- if switchCaseIR'''''*{switchCaseIR''''' <- switchCaseIR'''''*} matches _ :: _
-    -- let switchCaseIR_h :: switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*} = switchCaseIR'''''*{switchCaseIR''''' <- switchCaseIR'''''*}
-    -- let switchCaseIR'''''' = switchCaseIR_h
-    -- if switchCaseIR'''''' matches % ':' %
-    -- let switchLabelIR_h ':' blockStatementIR_h = switchCaseIR''''''
-    -- if ~$match_switchLabelIR_table(id, switchLabelIR_h)
+    rulepath cons-no-match
+    -- let switchCaseIR''*{switchCaseIR'' <- switchCaseIR''*} = switchCaseIR'*{switchCaseIR' <- switchCaseIR'*}
+    -- if switchCaseIR''*{switchCaseIR'' <- switchCaseIR''*} matches _ :: _
+    -- let switchCaseIR_h :: switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*} = switchCaseIR''*{switchCaseIR'' <- switchCaseIR''*}
+    -- if ~$match_switchLabelIR_table(id, $switchLabelIR_of_switchCaseIR(switchCaseIR_h))
     -- SwitchCases_table_eval: id |- switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*} : blockStatementIR?{blockStatementIR <- blockStatementIR?}
     -- output: % |- % : blockStatementIR?{blockStatementIR <- blockStatementIR?}
 
-    rulepath cons-fallthrough-match
-    -- let switchCaseIR'''''*{switchCaseIR''''' <- switchCaseIR'''''*} = switchCaseIR''''*{switchCaseIR'''' <- switchCaseIR''''*}
-    -- if switchCaseIR'''''*{switchCaseIR''''' <- switchCaseIR'''''*} matches _ :: _
-    -- let switchCaseIR_h :: switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*} = switchCaseIR'''''*{switchCaseIR''''' <- switchCaseIR'''''*}
-    -- let switchCaseIR'''''' = switchCaseIR_h
-    -- if switchCaseIR'''''' matches % ':'
-    -- let switchLabelIR_h ':' = switchCaseIR''''''
-    -- if $match_switchLabelIR_table(id, switchLabelIR_h)
-    -- let switchCaseIR''''''''*{switchCaseIR'''''''' <- switchCaseIR''''''''*} = $filter_<switchCaseIR>(switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*}, $is_non_fallthrough_switchCaseIR(switchCaseIR_t)*{switchCaseIR_t <- switchCaseIR_t*})
-    -- if switchCaseIR''''''''*{switchCaseIR'''''''' <- switchCaseIR''''''''*} matches _ :: _
-    -- let switchCaseIR''''''' :: _switchCaseIR*{_switchCaseIR <- _switchCaseIR*} = switchCaseIR''''''''*{switchCaseIR'''''''' <- switchCaseIR''''''''*}
-    -- if switchCaseIR''''''' matches % ':' %
-    -- let _switchLabelIR ':' blockStatementIR = switchCaseIR'''''''
-    -- output: % |- % : ?(blockStatementIR)
+def $first_block_switchCaseIR(switchCaseIR*) : blockStatementIR? =
 
-    rulepath cons-fallthrough-match-no-block
-    -- let switchCaseIR'''''*{switchCaseIR''''' <- switchCaseIR'''''*} = switchCaseIR''''*{switchCaseIR'''' <- switchCaseIR''''*}
-    -- if switchCaseIR'''''*{switchCaseIR''''' <- switchCaseIR'''''*} matches _ :: _
-    -- let switchCaseIR_h :: switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*} = switchCaseIR'''''*{switchCaseIR''''' <- switchCaseIR'''''*}
-    -- let switchCaseIR'''''' = switchCaseIR_h
-    -- if switchCaseIR'''''' matches % ':'
-    -- let switchLabelIR_h ':' = switchCaseIR''''''
-    -- if $match_switchLabelIR_table(id, switchLabelIR_h)
-    -- if ([] = $filter_<switchCaseIR>(switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*}, $is_non_fallthrough_switchCaseIR(switchCaseIR_t)*{switchCaseIR_t <- switchCaseIR_t*}))
-    -- output: % |- % : ?()
+  clause 0 : (switchCaseIR*{switchCaseIR <- switchCaseIR*}) = ?()
+  -- if switchCaseIR*{switchCaseIR <- switchCaseIR*} matches []
 
-    rulepath cons-fallthrough-no-match
-    -- let switchCaseIR'''''*{switchCaseIR''''' <- switchCaseIR'''''*} = switchCaseIR''''*{switchCaseIR'''' <- switchCaseIR''''*}
-    -- if switchCaseIR'''''*{switchCaseIR''''' <- switchCaseIR'''''*} matches _ :: _
-    -- let switchCaseIR_h :: switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*} = switchCaseIR'''''*{switchCaseIR''''' <- switchCaseIR'''''*}
-    -- let switchCaseIR'''''' = switchCaseIR_h
-    -- if switchCaseIR'''''' matches % ':'
-    -- let switchLabelIR_h ':' = switchCaseIR''''''
-    -- if ~$match_switchLabelIR_table(id, switchLabelIR_h)
-    -- SwitchCases_table_eval: id |- switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*} : blockStatementIR?{blockStatementIR <- blockStatementIR?}
-    -- output: % |- % : blockStatementIR?{blockStatementIR <- blockStatementIR?}
-
-def $is_non_fallthrough_switchCaseIR(switchCaseIR) : bool =
-
-  clause 0 : (switchCaseIR) = true
+  clause 1 : (switchCaseIR'*{switchCaseIR' <- switchCaseIR'*}) = ?(blockStatementIR)
+  -- if switchCaseIR'*{switchCaseIR' <- switchCaseIR'*} matches _ :: _
+  -- let switchCaseIR :: _switchCaseIR*{_switchCaseIR <- _switchCaseIR*} = switchCaseIR'*{switchCaseIR' <- switchCaseIR'*}
   -- if switchCaseIR matches % ':' %
-  -- let switchLabelIR ':' blockStatementIR = switchCaseIR
+  -- let _switchLabelIR ':' blockStatementIR = switchCaseIR
 
-  clause 1 : (switchCaseIR) = false
+  clause 2 : (switchCaseIR'*{switchCaseIR' <- switchCaseIR'*}) = $first_block_switchCaseIR(switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*})
+  -- if switchCaseIR'*{switchCaseIR' <- switchCaseIR'*} matches _ :: _
+  -- let switchCaseIR :: switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*} = switchCaseIR'*{switchCaseIR' <- switchCaseIR'*}
   -- if switchCaseIR matches % ':'
-  -- let switchLabelIR ':' = switchCaseIR
+  -- let _switchLabelIR ':' = switchCaseIR
 
 relation Switch_general_eval: evalContext arch |- SWITCH `( value `) `{ switchCaseIR* `} : evalContext arch statementResult
 
@@ -33034,83 +33001,32 @@ relation SwitchCases_general_eval: cursor evalContext arch value |- switchCaseLi
 
    match
 
-    (signature) LOCAL EC_0 ARCH_0 value |- switchCaseIR''''*{switchCaseIR'''' <- switchCaseIR''''*} : % % %
-    p EC_0 ARCH_0 value |- switchCaseIR''''*{switchCaseIR'''' <- switchCaseIR''''*} : % % %
+    (signature) LOCAL EC_0 ARCH_0 value |- switchCaseIR'*{switchCaseIR' <- switchCaseIR'*} : % % %
+    p EC_0 ARCH_0 value |- switchCaseIR'*{switchCaseIR' <- switchCaseIR'*} : % % %
     -- if p matches LOCAL
 
    paths
 
     rulepath nil
-    -- if (switchCaseIR''''*{switchCaseIR'''' <- switchCaseIR''''*} = [])
+    -- if (switchCaseIR'*{switchCaseIR' <- switchCaseIR'*} = [])
     -- output: % % % % |- % : EC_0 ARCH_0 ?()
 
-    rulepath cons-non-fallthrough-match
-    -- let switchCaseIR'''''*{switchCaseIR''''' <- switchCaseIR'''''*} = switchCaseIR''''*{switchCaseIR'''' <- switchCaseIR''''*}
-    -- if switchCaseIR'''''*{switchCaseIR''''' <- switchCaseIR'''''*} matches _ :: _
-    -- let switchCaseIR_h :: switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*} = switchCaseIR'''''*{switchCaseIR''''' <- switchCaseIR'''''*}
-    -- let switchCaseIR'''''' = switchCaseIR_h
-    -- if switchCaseIR'''''' matches % ':' %
-    -- let switchLabelIR_h ':' blockStatementIR_h = switchCaseIR''''''
-    -- SwitchLabel_general_eval: LOCAL EC_0 ARCH_0 |- switchLabelIR_h : EC_1 ARCH_1 expressionResult
+    rulepath cons-match
+    -- let switchCaseIR''*{switchCaseIR'' <- switchCaseIR''*} = switchCaseIR'*{switchCaseIR' <- switchCaseIR'*}
+    -- if switchCaseIR''*{switchCaseIR'' <- switchCaseIR''*} matches _ :: _
+    -- let switchCaseIR_h :: switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*} = switchCaseIR''*{switchCaseIR'' <- switchCaseIR''*}
+    -- SwitchLabel_general_eval: LOCAL EC_0 ARCH_0 |- $switchLabelIR_of_switchCaseIR(switchCaseIR_h) : EC_1 ARCH_1 expressionResult
     -- if expressionResult <: continueResult<value>
     -- let _CONT value_label = expressionResult as continueResult<value>
     -- if $match_switchLabelIR_general(value, value_label)
-    -- output: % % % % |- % : EC_1 ARCH_1 ?(blockStatementIR_h)
+    -- let blockStatementIR?{blockStatementIR <- blockStatementIR?} = $first_block_switchCaseIR(switchCaseIR_h :: switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*})
+    -- output: % % % % |- % : EC_1 ARCH_1 blockStatementIR?{blockStatementIR <- blockStatementIR?}
 
-    rulepath cons-non-fallthrough-no-match
-    -- let switchCaseIR'''''*{switchCaseIR''''' <- switchCaseIR'''''*} = switchCaseIR''''*{switchCaseIR'''' <- switchCaseIR''''*}
-    -- if switchCaseIR'''''*{switchCaseIR''''' <- switchCaseIR'''''*} matches _ :: _
-    -- let switchCaseIR_h :: switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*} = switchCaseIR'''''*{switchCaseIR''''' <- switchCaseIR'''''*}
-    -- let switchCaseIR'''''' = switchCaseIR_h
-    -- if switchCaseIR'''''' matches % ':' %
-    -- let switchLabelIR_h ':' blockStatementIR_h = switchCaseIR''''''
-    -- SwitchLabel_general_eval: LOCAL EC_0 ARCH_0 |- switchLabelIR_h : EC_1 ARCH_1 expressionResult
-    -- if expressionResult <: continueResult<value>
-    -- let _CONT value_label = expressionResult as continueResult<value>
-    -- if ~$match_switchLabelIR_general(value, value_label)
-    -- SwitchCases_general_eval: LOCAL EC_1 ARCH_1 value |- switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*} : EC_2 ARCH_2 blockStatementIR?{blockStatementIR <- blockStatementIR?}
-    -- output: % % % % |- % : EC_2 ARCH_2 blockStatementIR?{blockStatementIR <- blockStatementIR?}
-
-    rulepath cons-fallthrough-match
-    -- let switchCaseIR'''''*{switchCaseIR''''' <- switchCaseIR'''''*} = switchCaseIR''''*{switchCaseIR'''' <- switchCaseIR''''*}
-    -- if switchCaseIR'''''*{switchCaseIR''''' <- switchCaseIR'''''*} matches _ :: _
-    -- let switchCaseIR_h :: switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*} = switchCaseIR'''''*{switchCaseIR''''' <- switchCaseIR'''''*}
-    -- let switchCaseIR'''''' = switchCaseIR_h
-    -- if switchCaseIR'''''' matches % ':'
-    -- let switchLabelIR_h ':' = switchCaseIR''''''
-    -- SwitchLabel_general_eval: LOCAL EC_0 ARCH_0 |- switchLabelIR_h : EC_1 ARCH_1 expressionResult
-    -- if expressionResult <: continueResult<value>
-    -- let _CONT value_label = expressionResult as continueResult<value>
-    -- if $match_switchLabelIR_general(value, value_label)
-    -- let switchCaseIR''''''''*{switchCaseIR'''''''' <- switchCaseIR''''''''*} = $filter_<switchCaseIR>(switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*}, $is_non_fallthrough_switchCaseIR(switchCaseIR_t)*{switchCaseIR_t <- switchCaseIR_t*})
-    -- if switchCaseIR''''''''*{switchCaseIR'''''''' <- switchCaseIR''''''''*} matches _ :: _
-    -- let switchCaseIR''''''' :: _switchCaseIR*{_switchCaseIR <- _switchCaseIR*} = switchCaseIR''''''''*{switchCaseIR'''''''' <- switchCaseIR''''''''*}
-    -- if switchCaseIR''''''' matches % ':' %
-    -- let _switchLabelIR ':' blockStatementIR = switchCaseIR'''''''
-    -- output: % % % % |- % : EC_1 ARCH_1 ?(blockStatementIR)
-
-    rulepath cons-fallthrough-match-no-block
-    -- let switchCaseIR'''''*{switchCaseIR''''' <- switchCaseIR'''''*} = switchCaseIR''''*{switchCaseIR'''' <- switchCaseIR''''*}
-    -- if switchCaseIR'''''*{switchCaseIR''''' <- switchCaseIR'''''*} matches _ :: _
-    -- let switchCaseIR_h :: switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*} = switchCaseIR'''''*{switchCaseIR''''' <- switchCaseIR'''''*}
-    -- let switchCaseIR'''''' = switchCaseIR_h
-    -- if switchCaseIR'''''' matches % ':'
-    -- let switchLabelIR_h ':' = switchCaseIR''''''
-    -- SwitchLabel_general_eval: LOCAL EC_0 ARCH_0 |- switchLabelIR_h : EC_1 ARCH_1 expressionResult
-    -- if expressionResult <: continueResult<value>
-    -- let _CONT value_label = expressionResult as continueResult<value>
-    -- if $match_switchLabelIR_general(value, value_label)
-    -- if ([] = $filter_<switchCaseIR>(switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*}, $is_non_fallthrough_switchCaseIR(switchCaseIR_t)*{switchCaseIR_t <- switchCaseIR_t*}))
-    -- output: % % % % |- % : EC_1 ARCH_1 ?()
-
-    rulepath cons-fallthrough-no-match
-    -- let switchCaseIR'''''*{switchCaseIR''''' <- switchCaseIR'''''*} = switchCaseIR''''*{switchCaseIR'''' <- switchCaseIR''''*}
-    -- if switchCaseIR'''''*{switchCaseIR''''' <- switchCaseIR'''''*} matches _ :: _
-    -- let switchCaseIR_h :: switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*} = switchCaseIR'''''*{switchCaseIR''''' <- switchCaseIR'''''*}
-    -- let switchCaseIR'''''' = switchCaseIR_h
-    -- if switchCaseIR'''''' matches % ':'
-    -- let switchLabelIR_h ':' = switchCaseIR''''''
-    -- SwitchLabel_general_eval: LOCAL EC_0 ARCH_0 |- switchLabelIR_h : EC_1 ARCH_1 expressionResult
+    rulepath cons-no-match
+    -- let switchCaseIR''*{switchCaseIR'' <- switchCaseIR''*} = switchCaseIR'*{switchCaseIR' <- switchCaseIR'*}
+    -- if switchCaseIR''*{switchCaseIR'' <- switchCaseIR''*} matches _ :: _
+    -- let switchCaseIR_h :: switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*} = switchCaseIR''*{switchCaseIR'' <- switchCaseIR''*}
+    -- SwitchLabel_general_eval: LOCAL EC_0 ARCH_0 |- $switchLabelIR_of_switchCaseIR(switchCaseIR_h) : EC_1 ARCH_1 expressionResult
     -- if expressionResult <: continueResult<value>
     -- let _CONT value_label = expressionResult as continueResult<value>
     -- if ~$match_switchLabelIR_general(value, value_label)
