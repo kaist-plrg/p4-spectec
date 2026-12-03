@@ -43,7 +43,7 @@ rulegroup Expr_inst/literalExpressionIR {
 
 rule Expr_inst/referenceExpressionIR:
   p IC STO |- prefixedNameIR '#' _ : STO value
-  -- if value = $find_var_i(prefixedNameIR, p, IC)
+  -- if value = $find_var(prefixedNameIR, p, IC)
 
 ;;;; defaultExpressionIR
 
@@ -180,7 +180,7 @@ rulegroup Expr_inst/recordExpressionIR {
 rule Expr_inst/errorAccessExpressionIR:
   p IC STO |- (ERROR '.' nameIR) '#' _ : STO value_error
   -- if nameIR_error = "error." ++ nameIR
-  -- if value_error = $find_var_i(_BARE nameIR_error, p, IC)
+  -- if value_error = $find_var(_BARE nameIR_error, p, IC)
 
 ;;;;; memberAccessExpressionIR
 ;;;;; syntax memberAccessExpressionIR = memberAccessBaseIR `. nameIR
@@ -193,14 +193,14 @@ rulegroup Expr_inst/memberAccessExpressionIR-type {
   rule Expr_inst/enum:
     p IC STO |- ((TYPE prefixedNameIR) '.' nameIR) '#' _
             : STO (typeId '.' nameIR)
-    -- if typeDefIR_base = $find_typeDef_i(p, IC, prefixedNameIR)
+    -- if typeDefIR_base = $find_typeDef(p, IC, prefixedNameIR)
     -- if typeIR_base = $typeIR_of_typeDefIR(typeDefIR_base)
     -- if ENUM typeId `{ _ `} = $unroll_typeIR(typeIR_base)
 
   rule Expr_inst/serenum:
     p IC STO |- ((TYPE prefixedNameIR) '.' nameIR) '#' _
             : STO (typeId '.' nameIR '.' value)
-    -- if typeDefIR_base = $find_typeDef_i(p, IC, prefixedNameIR)
+    -- if typeDefIR_base = $find_typeDef(p, IC, prefixedNameIR)
     -- if typeIR_base = $typeIR_of_typeDefIR(typeDefIR_base)
     -- if ENUM typeId `< _ `> `{ (id_member '=' value_member ';')* `}
         = $unroll_typeIR(typeIR_base)
@@ -343,7 +343,7 @@ rulegroup Expr_inst/callExpressionIR-callable {
   rule Expr_inst/type-monomorphic:
     p IC STO |- ((TYPE prefixedNameIR '.' nameIR) `< _ `> `( _ `)) '#' _
               : STO $sizeof(typeIR_base, nameIR)
-    -- if typeDefIR_base = $find_typeDef_i(p, IC, prefixedNameIR)
+    -- if typeDefIR_base = $find_typeDef(p, IC, prefixedNameIR)
     -- if $is_monomorphic_typeDefIR(typeDefIR_base)
     -- if typeIR_base = $typeIR_of_typeDefIR(typeDefIR_base)
     -- if nameIR <- [ "minSizeInBits", "minSizeInBytes",
@@ -352,7 +352,7 @@ rulegroup Expr_inst/callExpressionIR-callable {
   rule Expr_inst/type-polymorphic:
     p IC STO |- ((TYPE prefixedNameIR '.' nameIR) `< _ `> `( _ `)) '#' _
               : STO $sizeof(typeIR_base, nameIR)
-    -- if typeDefIR_base = $find_typeDef_i(p, IC, prefixedNameIR)
+    -- if typeDefIR_base = $find_typeDef(p, IC, prefixedNameIR)
     -- if ~$is_monomorphic_typeDefIR(typeDefIR_base)
     -- if (eps, eps) = $typeParameterListIR_of_typeDefIR(typeDefIR_base)
     -- if typeIR_base = $typeIR_of_typeDefIR(typeDefIR_base)

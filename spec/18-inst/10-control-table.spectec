@@ -19,7 +19,7 @@ rule TableAction_inst:
       = prefixedNameIR _ `( argumentListIR `)
   ---- ;; take the control-plane name from the action definition
   -- if (_, _, actionDef)
-      = $find_callableDef_non_overload_i(LOCAL, IC, prefixedNameIR)
+      = $find_callableDef_non_overload(LOCAL, IC, prefixedNameIR)
   -- if _ ACTION _ nameIR_controlPlane `( _ `) _ = actionDef
   -- if tableActionReferenceIR'
       = prefixedNameIR nameIR_controlPlane `( argumentListIR `)
@@ -86,7 +86,7 @@ rulegroup TableProperty_inst/tableCustomPropertyIR {
     IC STO_0 |- annotationList constOptIR CUSTOM nameIR ('=' typedExpressionIR) ';'
               : STO_1 tableCustomPropertyIR_inst
     ---- ;; instantiate expression and replace custom property with evaluated result
-    -- if IC_inner = $enter_path_i(IC, nameIR)
+    -- if IC_inner = $enter_path(IC, nameIR)
     -- Expr_inst: LOCAL IC_inner STO_0 |- typedExpressionIR : STO_1 value
     -- if tableCustomPropertyIR_inst
         = annotationList constOptIR CUSTOM_CONST nameIR ('=' _VALUE value) ';'

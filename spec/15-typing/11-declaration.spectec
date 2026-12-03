@@ -27,7 +27,7 @@ rulegroup VarDecl_ok {
     -- if $is_assignable_typeIR(typeIR)
     ---- ;; update the context
     -- if nameIR = $name(name)
-    -- if TC_1 = $add_var_t(p, TC_0, nameIR, INOUT typeIR DYN eps)
+    -- if TC_1 = $add_var(p, TC_0, nameIR, INOUT typeIR DYN eps)
     ---- ;; create IR
     -- if variableDeclarationIR
         = annotationList typeIR nameIR eps ';'
@@ -50,7 +50,7 @@ rulegroup VarDecl_ok {
         = $cast_unary(typedExpressionIR_init, typeIR)
     ---- ;; update the context
     -- if nameIR = $name(name)
-    -- if TC_1 = $add_var_t(p, TC_0, nameIR, INOUT typeIR DYN eps)
+    -- if TC_1 = $add_var(p, TC_0, nameIR, INOUT typeIR DYN eps)
     ---- ;; create IR
     -- if variableDeclarationIR
         = annotationList typeIR nameIR ('=' typedExpressionIR_init_cast) ';'
@@ -82,7 +82,7 @@ rule ConstDecl_ok:
   -- Expr_eval_lctk: p TC_0 |- typedExpressionIR_value_cast ~> value
   ---- ;; update the context
   -- if nameIR = $name(name) 
-  -- if TC_1 = $add_var_t(p, TC_0, nameIR, _EMPTY typeIR LCTK value)
+  -- if TC_1 = $add_var(p, TC_0, nameIR, _EMPTY typeIR LCTK value)
   ---- ;; create IR
   -- if constantDeclarationIR
       = annotationList CONST typeIR nameIR ('=' _VALUE value) ';'
@@ -135,7 +135,7 @@ rule InstDecl_non_objectInitializer_ok:
   -- if $is_concrete_extern_object(typeIR_object)
   ---- ;; update the context with the instantiated object
   -- if nameIR = $name(name)
-  -- if TC_1 = $add_var_t(p, TC_0, nameIR, _EMPTY typeIR_object CTK eps)
+  -- if TC_1 = $add_var(p, TC_0, nameIR, _EMPTY typeIR_object CTK eps)
   ---- ;; create IR
   -- if constructorTargetIR_inferred = prefixedNameIR `< typeArgumentIR_inferred* `>
   -- if instantiationIR
@@ -169,7 +169,7 @@ rulegroup ObjectDecl_ok {
                             : TC_1 instantiationIR
     ---- ;; add instance
     -- if _ _ _ `( _ `) nameIR _ ';' = instantiationIR
-    -- if varTypeIR = $find_var_t(_BARE nameIR, p, TC_1)
+    -- if varTypeIR = $find_var(_BARE nameIR, p, TC_1)
     -- if ~$in_set<id>(nameIR, $dom_map<id, varTypeIR>(typeFrame))
     -- if typeFrame_init
         = $update_map<id, varTypeIR>(typeFrame, nameIR, varTypeIR)
@@ -343,7 +343,7 @@ rule InstDecl_objectInitializer_ok:
   -- if EXTERN typeId_extern `< typeIR_arg* `> externMethodTypeDefEnv_extern
       = $unroll_typeIR(typeIR_object)
   ---- ;; temporarily add "this" to the context
-  -- if TC_1 = $add_var_t(LOCAL, TC_0, "this", _EMPTY typeIR_object CTK eps)
+  -- if TC_1 = $add_var(LOCAL, TC_0, "this", _EMPTY typeIR_object CTK eps)
   ---- ;; check object initializer
   -- ObjectDeclList_ok:
       p TC_1 |- objectDeclarationList
@@ -358,7 +358,7 @@ rule InstDecl_objectInitializer_ok:
   -- if $is_concrete_extern_object(typeIR_object_init)
   ---- ;; update the context with the instantiated object
   -- if nameIR = $name(name)
-  -- if TC_2 = $add_var_t(p, TC_0, nameIR, _EMPTY typeIR_object_init CTK eps)
+  -- if TC_2 = $add_var(p, TC_0, nameIR, _EMPTY typeIR_object_init CTK eps)
   ---- ;; create IR
   -- if constructorTargetIR_inferred = prefixedNameIR `< typeArgumentIR_inferred* `>
   -- if instantiationIR
@@ -449,7 +449,7 @@ rule FuncDecl_ok:
           `( parameterIR* `) ':' typeIR_ret
   -- CallableTypeDef_wf: $bound(p, TC_0) |- definedFunctionTypeDefIR
   -- if TC_6
-      = $add_callableDef_overload_t(
+      = $add_callableDef_overload(
           p, TC_0, callableId, definedFunctionTypeDefIR)
   ---- ;; create IR
   -- if functionDeclarationIR
@@ -486,7 +486,7 @@ rule ActionDecl_ok:
   -- if nameIR = $name(name)
   -- if actionTypeDefIR = annotationList ACTION nameIR `( parameterIR* `)
   -- CallableTypeDef_wf: $bound(p, TC_0) |- actionTypeDefIR
-  -- if TC_4 = $add_callableDef_non_overload_t(p, TC_0, callableId, actionTypeDefIR)
+  -- if TC_4 = $add_callableDef_non_overload(p, TC_0, callableId, actionTypeDefIR)
   ---- ;; create IR
   -- if actionDeclarationIR
       = annotationList ACTION nameIR `( parameterIR* `) blockStatementIR
@@ -512,7 +512,7 @@ rule Decl_ok/errorDeclaration:
   -- if (nameIR_error = "error." ++ nameIR)*
   -- if (value_error = ERROR '.' nameIR)*
   -- if (varTypeIR = _EMPTY ERROR LCTK value_error)*
-  -- if TC_1 = $add_vars_t(GLOBAL, TC_0, nameIR_error*, varTypeIR*)
+  -- if TC_1 = $add_vars(GLOBAL, TC_0, nameIR_error*, varTypeIR*)
 
 ;;; matchKindDeclaration
 ;;; syntax matchKindDeclaration = MATCH_KIND `{ nameList trailingCommaOpt }
@@ -527,7 +527,7 @@ rule Decl_ok/matchKindDeclaration:
   ---- ;; update the context
   -- if (value_match_kind = MATCH_KIND '.' nameIR)*
   -- if (varTypeIR = _EMPTY MATCH_KIND LCTK value_match_kind)*
-  -- if TC_1 = $add_vars_t(GLOBAL, TC_0, nameIR*, varTypeIR*)
+  -- if TC_1 = $add_vars(GLOBAL, TC_0, nameIR*, varTypeIR*)
 
 ;;; externDeclaration
 ;;; syntax externDeclaration
@@ -558,7 +558,7 @@ rule Decl_ok/externFunctionDeclaration:
           `< typeId_expl* ',' typeId_impl* `>
           `( parameterIR* `) ':' typeIR_ret
   -- CallableTypeDef_wf: $bound(GLOBAL, TC_0) |- externFunctionTypeDefIR
-  -- if TC_4 = $add_callableDef_overload_t(GLOBAL, TC_0, callableId, externFunctionTypeDefIR)
+  -- if TC_4 = $add_callableDef_overload(GLOBAL, TC_0, callableId, externFunctionTypeDefIR)
   ---- ;; create IR
   -- if externFunctionDeclarationIR
       = annotationList EXTERN
@@ -638,11 +638,11 @@ rule Decl_ok/externObjectDeclaration:
   ---- ;; create extern object type and add to context
   -- if typeDefIR_extern
       = EXTERN nameIR `< typeId_expl* ',' eps `> externMethodTypeDefEnv
-  -- if TC_3 = $add_typeDef_t(GLOBAL, TC_0, nameIR, typeDefIR_extern)
+  -- if TC_3 = $add_typeDef(GLOBAL, TC_0, nameIR, typeDefIR_extern)
   ---- ;; set block context again
   -- if TC_4 = TC_3[ .BLOCK.KIND = EXTERN ]
   ---- ;; add type parameters to context again
-  -- if TC_5 = $add_typeParameters_t(BLOCK, TC_4, typeId_expl*)
+  -- if TC_5 = $add_typeParameters(BLOCK, TC_4, typeId_expl*)
   ---- ;; check constructors and add to context
   -- (ExternConstructor_ok:
       TC_5 nameIR |- externConstructorPrototype
@@ -656,7 +656,7 @@ rule Decl_ok/externObjectDeclaration:
           typeId_expl*,
           typeIR_extern,
           externConstructorPrototypeIR))*
-  -- if TC_6 = $add_constructorDefs_t(
+  -- if TC_6 = $add_constructorDefs(
           TC_3,
           constructorId*,
           constructorTypeDefIR*)
@@ -711,7 +711,7 @@ rule Decl_ok/parserDeclaration:
       = CONSTRUCTOR `< eps ',' eps `>
           `( constructorParameterIR* `) ':' typeIR_parser
   -- ConstructorTypeDef_wf: $bound(GLOBAL, TC_0) |- constructorTypeDefIR
-  -- if TC_6 = $add_constructorDef_t(TC_0, constructorId, constructorTypeDefIR)
+  -- if TC_6 = $add_constructorDef(TC_0, constructorId, constructorTypeDefIR)
   ---- ;; create IR
   -- if parserDeclarationIR
       = annotationList PARSER nameIR `< eps ',' eps `>
@@ -764,7 +764,7 @@ rule Decl_ok/controlDeclaration:
       = CONSTRUCTOR `< eps ',' eps `>
           `( constructorParameterIR* `) ':' typeIR_control
   -- ConstructorTypeDef_wf: $bound(GLOBAL, TC_0) |- constructorTypeDefIR
-  -- if TC_7 = $add_constructorDef_t(TC_0, constructorId, constructorTypeDefIR)
+  -- if TC_7 = $add_constructorDef(TC_0, constructorId, constructorTypeDefIR)
   ---- ;; create IR
   -- if controlDeclarationIR
       = annotationList CONTROL nameIR `< eps ',' eps `>
@@ -791,13 +791,13 @@ rule Decl_ok/enumTypeDeclaration-non-serializable:
   -- if (nameIR_field = $name(name_field))*
   -- if enumTypeDefIR = ENUM nameIR `{ nameIR_field* `}
   -- TypeDef_wf: $bound(GLOBAL, TC_0) |- enumTypeDefIR
-  -- if TC_1 = $add_typeDef_t(GLOBAL, TC_0, nameIR, enumTypeDefIR)
+  -- if TC_1 = $add_typeDef(GLOBAL, TC_0, nameIR, enumTypeDefIR)
   ---- ;; add enum field values to the context
   -- if (id_field = nameIR ++ "." ++ nameIR_field)*
   -- if (value_field = nameIR '.' nameIR_field)*
   -- if (varTypeIR = _EMPTY enumTypeDefIR LCTK value_field)*
   -- if TC_2
-      = $add_vars_t(GLOBAL, TC_1, id_field*, varTypeIR*)
+      = $add_vars(GLOBAL, TC_1, id_field*, varTypeIR*)
   ---- ;; create IR
   -- if enumTypeDeclarationIR
       = annotationList ENUM nameIR `{ nameIR_field* `}
@@ -825,7 +825,7 @@ rule Enum_serializable_field_ok:
   ---- ;; temporarily add value to block context
   -- if nameIR = $name(name)
   -- if varTypeIR = _EMPTY typeIR LCTK value
-  -- if TC_1 = $add_var_t(BLOCK, TC_0, nameIR, varTypeIR)
+  -- if TC_1 = $add_var(BLOCK, TC_0, nameIR, varTypeIR)
 
 relation Enum_serializable_fields_ok:
   typingContext nameIR typeIR |- namedExpression*
@@ -890,10 +890,10 @@ rule Decl_ok/enumTypeDeclaration-serializable:
       = ENUM nameIR `< typeIR `> `{ (nameIR_field '=' value_field ';')* `}
   -- if (varTypeIR = _EMPTY enumTypeDefIR LCTK value_field)*
   -- if TC_2
-      = $add_vars_t(GLOBAL, TC_0, id_field*, varTypeIR*)
+      = $add_vars(GLOBAL, TC_0, id_field*, varTypeIR*)
   ---- ;; add enum type to context
   -- TypeDef_wf: B |- enumTypeDefIR
-  -- if TC_3 = $add_typeDef_t(GLOBAL, TC_2, nameIR, enumTypeDefIR)
+  -- if TC_3 = $add_typeDef(GLOBAL, TC_2, nameIR, enumTypeDefIR)
   ---- ;; create IR
   -- if enumTypeDeclarationIR
       = annotationList ENUM typeIR nameIR `{ namedValueIR_field* `}
@@ -918,7 +918,7 @@ rule Decl_ok/structTypeDeclaration:
   -- if structTypeDefIR
       = STRUCT nameIR `< typeId* `> `{ (annotationList_field typeIR_field nameIR_field ';')* `}
   -- TypeDef_wf: $bound(GLOBAL, TC_0) |- structTypeDefIR
-  -- if TC_2 = $add_typeDef_t(GLOBAL, TC_0, nameIR, structTypeDefIR)
+  -- if TC_2 = $add_typeDef(GLOBAL, TC_0, nameIR, structTypeDefIR)
   ---- ;; create IR
   -- if structTypeDeclarationIR
       = annotationList STRUCT nameIR `< typeId* `>
@@ -944,7 +944,7 @@ rule Decl_ok/headerTypeDeclaration:
   -- if headerTypeDefIR
       = HEADER nameIR `< typeId* `> `{ (annotationList_f typeIR_f nameIR_f ';')* `}
   -- TypeDef_wf: $bound(GLOBAL, TC_0) |- headerTypeDefIR
-  -- if TC_2 = $add_typeDef_t(GLOBAL, TC_0, nameIR, headerTypeDefIR)
+  -- if TC_2 = $add_typeDef(GLOBAL, TC_0, nameIR, headerTypeDefIR)
   ---- ;; create IR
   -- if headerTypeDeclarationIR
       = annotationList HEADER nameIR `< typeId* `>
@@ -970,7 +970,7 @@ rule Decl_ok/headerUnionTypeDeclaration:
   -- if headerUnionTypeDefIR
       = HEADER_UNION nameIR `< typeId* `> `{ (annotationList_f typeIR_f nameIR_f ';')* `}
   -- TypeDef_wf: $bound(GLOBAL, TC_0) |- headerUnionTypeDefIR
-  -- if TC_2 = $add_typeDef_t(GLOBAL, TC_0, nameIR, headerUnionTypeDefIR)
+  -- if TC_2 = $add_typeDef(GLOBAL, TC_0, nameIR, headerUnionTypeDefIR)
   ---- ;; create IR
   -- if headerUnionTypeDeclarationIR
       = annotationList HEADER_UNION nameIR `< typeId* `>
@@ -999,7 +999,7 @@ rulegroup Decl_ok/typedefDeclaration-typedef {
     -- if nameIR = $name(name)
     -- if typeDefIR_typedef = TYPEDEF nameIR typeIR
     -- TypeDef_wf: B |- typeDefIR_typedef
-    -- if TC_1 = $add_typeDef_t(GLOBAL, TC_0, nameIR, typeDefIR_typedef)
+    -- if TC_1 = $add_typeDef(GLOBAL, TC_0, nameIR, typeDefIR_typedef)
     ---- ;; create IR
     -- if typedefDeclarationIR
         = annotationList TYPEDEF typeIR nameIR ';'
@@ -1014,7 +1014,7 @@ rulegroup Decl_ok/typedefDeclaration-typedef {
     -- if `{ typeId `}
         = $diff_set<typeId>($dom_map<typeId, typeDefIR>(TC_1.GLOBAL.TYPE),
                          $dom_map<typeId, typeDefIR>(TC_0.GLOBAL.TYPE))
-    -- if typeDefIR = $find_typeDef_t(GLOBAL, TC_1, _BARE typeId)
+    -- if typeDefIR = $find_typeDef(GLOBAL, TC_1, _BARE typeId)
     ---- ;; if the type is monomorphic
     -- if $is_monomorphic_typeDefIR(typeDefIR)
     -- if typeIR = $typeIR_of_typeDefIR(typeDefIR)
@@ -1022,7 +1022,7 @@ rulegroup Decl_ok/typedefDeclaration-typedef {
     -- if nameIR = $name(name)
     -- if typedefTypeIR = TYPEDEF nameIR typeIR
     -- TypeDef_wf: $bound(GLOBAL, TC_0) |- typedefTypeIR
-    -- if TC_2 = $add_typeDef_t(GLOBAL, TC_1, nameIR, typedefTypeIR)
+    -- if TC_2 = $add_typeDef(GLOBAL, TC_1, nameIR, typedefTypeIR)
     ---- ;; create IR
     -- if typedefDeclarationIR
         = annotationList TYPEDEF derivedTypeDeclarationIR nameIR ';'
@@ -1037,7 +1037,7 @@ rulegroup Decl_ok/typedefDeclaration-typedef {
     -- if `{ typeId `}
         = $diff_set<typeId>($dom_map<typeId, typeDefIR>(TC_1.GLOBAL.TYPE),
                          $dom_map<typeId, typeDefIR>(TC_0.GLOBAL.TYPE))
-    -- if typeDefIR = $find_typeDef_t(GLOBAL, TC_1, _BARE typeId)
+    -- if typeDefIR = $find_typeDef(GLOBAL, TC_1, _BARE typeId)
     ---- ;; if the type is polymorphic, yet has no type parameters
     -- if ~$is_monomorphic_typeDefIR(typeDefIR)
     -- if (eps, eps) = $typeParameterListIR_of_typeDefIR(typeDefIR)
@@ -1046,7 +1046,7 @@ rulegroup Decl_ok/typedefDeclaration-typedef {
     -- if typeIR = $specialize_typeDefIR(typeDefIR, eps)
     -- if typedefTypeIR = TYPEDEF nameIR typeIR
     -- TypeDef_wf: $bound(GLOBAL, TC_0) |- typedefTypeIR
-    -- if TC_2 = $add_typeDef_t(GLOBAL, TC_1, nameIR, typedefTypeIR)
+    -- if TC_2 = $add_typeDef(GLOBAL, TC_1, nameIR, typedefTypeIR)
     ---- ;; create IR
     -- if typedefDeclarationIR
         = annotationList TYPEDEF derivedTypeDeclarationIR nameIR ';'
@@ -1067,7 +1067,7 @@ rule Decl_ok/typedefDeclaration-newtype:
   -- if nameIR = $name(name)
   -- if newTypeIR = TYPE nameIR typeIR
   -- TypeDef_wf: B |- newTypeIR
-  -- if TC_1 = $add_typeDef_t(GLOBAL, TC_0, nameIR, newTypeIR)
+  -- if TC_1 = $add_typeDef(GLOBAL, TC_0, nameIR, newTypeIR)
   ---- ;; create IR
   -- if typedefDeclarationIR
       = annotationList TYPE typeIR nameIR ';'
@@ -1092,7 +1092,7 @@ rule Decl_ok/parserTypeDeclaration:
   -- if parserObjectTypeDefIR
       = PARSER nameIR `< typeId_expl* ',' typeId_impl* `> `( parameterIR* `)
   -- TypeDef_wf: $bound(GLOBAL, TC_0) |- parserObjectTypeDefIR
-  -- if TC_4 = $add_typeDef_t(GLOBAL, TC_0, nameIR, parserObjectTypeDefIR)
+  -- if TC_4 = $add_typeDef(GLOBAL, TC_0, nameIR, parserObjectTypeDefIR)
   ---- ;; create IR
   -- if parserTypeDeclarationIR
       = annotationList PARSER nameIR `< typeId_expl* ',' typeId_impl* `> `( parameterIR* `) ';'
@@ -1117,7 +1117,7 @@ rule Decl_ok/controlTypeDeclaration:
   -- if controlObjectTypeDefIR
       = CONTROL nameIR `< typeId_expl* ',' typeId_impl* `> `( parameterIR* `)
   -- TypeDef_wf: $bound(GLOBAL, TC_0) |- controlObjectTypeDefIR
-  -- if TC_4 = $add_typeDef_t(GLOBAL, TC_0, nameIR, controlObjectTypeDefIR)
+  -- if TC_4 = $add_typeDef(GLOBAL, TC_0, nameIR, controlObjectTypeDefIR)
   ---- ;; create IR
   -- if controlTypeDeclarationIR
       = annotationList CONTROL nameIR `< typeId_expl* ',' typeId_impl* `> `( parameterIR* `) ';'
@@ -1146,7 +1146,7 @@ rule Decl_ok/packageTypeDeclaration:
   -- if packageObjectTypeDefIR
       = PACKAGE nameIR `< typeId_expl* ',' typeId_impl* `> `{ typeIR_package_inner* `}
   -- TypeDef_wf: B |- packageObjectTypeDefIR
-  -- if TC_4 = $add_typeDef_t(GLOBAL, TC_0, nameIR, packageObjectTypeDefIR)
+  -- if TC_4 = $add_typeDef(GLOBAL, TC_0, nameIR, packageObjectTypeDefIR)
   ---- ;; update the context with package constructor
   -- if constructorId = $constructorId(name, `( parameterList `))
   -- if typeIR_package = $typeIR_of_typeDefIR(packageObjectTypeDefIR)
@@ -1154,7 +1154,7 @@ rule Decl_ok/packageTypeDeclaration:
       = CONSTRUCTOR `< typeId_expl* ',' typeId_impl* `>
           `( constructorParameterIR* `) ':' typeIR_package
   -- ConstructorTypeDef_wf: B |- constructorTypeDefIR
-  -- if TC_5 = $add_constructorDef_non_overload_t(TC_4, constructorId, constructorTypeDefIR)
+  -- if TC_5 = $add_constructorDef_non_overload(TC_4, constructorId, constructorTypeDefIR)
   ---- ;; create IR
   -- if packageTypeDeclarationIR
       = annotationList PACKAGE nameIR `< typeId_expl* ',' typeId_impl* `>

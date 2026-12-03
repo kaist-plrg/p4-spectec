@@ -51,10 +51,10 @@ rule ControlLocalDecl_inst/tableDeclarationIR:
   ---- ;; determine the table's object id, using name annotation if exists
   -- if objectId = $objectId_of_table(IC_0.PATH, annotationList, nameIR)
   ---- ;; initialize callee context
-  -- if IC_callee_0 = $inherit_i(BLOCK, IC_0)
+  -- if IC_callee_0 = $inherit(BLOCK, IC_0)
   ---- ;; create table frame at the table's object id
   -- if IC_callee_1 = IC_callee_0[ .PATH = objectId ]
-  -- if IC_frame = $enter_i(IC_callee_1)
+  -- if IC_frame = $enter(IC_callee_1)
   ---- ;; insantiate table properties
   -- TableProperties_inst:
       IC_frame STO_0 |- tablePropertyListIR
@@ -66,7 +66,7 @@ rule ControlLocalDecl_inst/tableDeclarationIR:
   ---- ;; bind object to store
   -- if STO_2 = $add_store(STO_1, objectId, object_table)
   ---- ;; add reference to object in value environment
-  -- if IC_1 = $add_var_i(BLOCK, IC_0, nameIR, REF objectId)
+  -- if IC_1 = $add_var(BLOCK, IC_0, nameIR, REF objectId)
   ---- ;; replace declaration with constant declaration holding the reference
   -- if constantDeclarationIR
       = _EMPTY CONST typeIR nameIR ('=' _VALUE (REF objectId)) ';'

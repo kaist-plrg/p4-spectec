@@ -28,10 +28,10 @@ rulegroup ConstructorType_ok {
     p TC |- (prefixedNameIR `< typeArgumentIR* `>) `( argumentIR* `)
           : constructorTypeIR `< '#' typeId_impl* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; if not aliased
-    -- if eps = $find_typeDef_t(p, TC, prefixedNameIR)
+    -- if eps = $find_typeDef(p, TC, prefixedNameIR)
     ---- ;; find and specialize the constructor type definition
     -- if callableId ':' constructorTypeDefIR '#' id_default* '#' id_optional*
-        = $find_constructorDef_overloaded_t(TC, prefixedNameIR, argumentIR*)
+        = $find_constructorDef_overloaded(TC, prefixedNameIR, argumentIR*)
     -- if (constructorTypeIR, typeId_impl*)
         = $specialize_constructorTypeDefIR(constructorTypeDefIR, typeArgumentIR*)
 
@@ -39,11 +39,11 @@ rulegroup ConstructorType_ok {
     p TC |- (prefixedNameIR `< typeArgumentIR* `>) `( argumentIR* `)
           : constructorTypeIR `< '#' typeId_impl* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; if not aliased
-    -- if typeDefIR = $find_typeDef_t(p, TC, prefixedNameIR)
+    -- if typeDefIR = $find_typeDef(p, TC, prefixedNameIR)
     -- if ~(typeDefIR <: typedefTypeIR)
     ---- ;; find and specialize the constructor type definition
     -- if callableId ':' constructorTypeDefIR '#' id_default* '#' id_optional*
-        = $find_constructorDef_overloaded_t(TC, prefixedNameIR, argumentIR*)
+        = $find_constructorDef_overloaded(TC, prefixedNameIR, argumentIR*)
     -- if (constructorTypeIR, typeId_impl*)
         = $specialize_constructorTypeDefIR(constructorTypeDefIR, typeArgumentIR*)
 
@@ -52,11 +52,11 @@ rulegroup ConstructorType_ok {
           : constructorTypeIR `< '#' typeId_impl* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; if aliased, resolve the alias
     -- if TYPEDEF nameIR_alias typeIR_alias
-        = $find_typeDef_t(p, TC, prefixedNameIR)
+        = $find_typeDef(p, TC, prefixedNameIR)
     -- if (nameIR, typeArgumentIR*) = $resolve_type_alias(typeIR_alias)
     ---- ;; find and specialize the constructor type definition
     -- if callableId ':' constructorTypeDefIR '#' id_default* '#' id_optional*
-        = $find_constructorDef_overloaded_t(TC, _BARE nameIR, argumentIR*)
+        = $find_constructorDef_overloaded(TC, _BARE nameIR, argumentIR*)
     -- if (constructorTypeIR, typeId_impl*)
         = $specialize_constructorTypeDefIR(constructorTypeDefIR, typeArgumentIR*)
 

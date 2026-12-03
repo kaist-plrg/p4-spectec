@@ -43,7 +43,7 @@ rulegroup Expr_eval_lctk/literalExpressionIR {
 
 rule Expr_eval_lctk/referenceExpressionIR:
   p TC |- prefixedNameIR '#' _ ~> value
-  -- if value = $find_var_value_t(prefixedNameIR, p, TC)
+  -- if value = $find_var_value(prefixedNameIR, p, TC)
 
 ;;;; defaultExpressionIR
 ;;;; syntax defaultExpressionIR = defaultExpression
@@ -178,7 +178,7 @@ rulegroup Expr_eval_lctk/recordExpressionIR {
 rule Expr_eval_lctk/errorAccessExpressionIR:
   p TC |- (ERROR '.' nameIR) '#' `( _ _ `) ~> value_error
   -- if nameIR_error = "error." ++ nameIR
-  -- if value_error = $find_var_value_t(_BARE nameIR_error, p, TC)
+  -- if value_error = $find_var_value(_BARE nameIR_error, p, TC)
 
 ;;;;; memberAccessExpressionIR
 ;;;;; syntax memberAccessExpressionIR = memberAccessBaseIR `. nameIR
@@ -191,7 +191,7 @@ rulegroup Expr_eval_lctk/memberAccessExpressionIR-type {
   rule Expr_eval_lctk/enum:
     p TC |- ((TYPE prefixedNameIR_base) '.' nameIR) '#' _
          ~> typeId '.' nameIR
-    -- if typeDefIR_base = $find_typeDef_t(p, TC, prefixedNameIR_base)
+    -- if typeDefIR_base = $find_typeDef(p, TC, prefixedNameIR_base)
     -- if $is_monomorphic_typeDefIR(typeDefIR_base)
     -- if typeIR_base = $typeIR_of_typeDefIR(typeDefIR_base)
     -- if ENUM typeId `{ nameIR_field* `} = $unroll_typeIR(typeIR_base)
@@ -200,7 +200,7 @@ rulegroup Expr_eval_lctk/memberAccessExpressionIR-type {
   rule Expr_eval_lctk/serenum:
     p TC |- ((TYPE prefixedNameIR_base) '.' nameIR) '#' _
          ~> typeId '.' nameIR '.' value
-    -- if typeDefIR_base = $find_typeDef_t(p, TC, prefixedNameIR_base)
+    -- if typeDefIR_base = $find_typeDef(p, TC, prefixedNameIR_base)
     -- if $is_monomorphic_typeDefIR(typeDefIR_base)
     -- if typeIR_base = $typeIR_of_typeDefIR(typeDefIR_base)
     -- if ENUM typeId `< typeIR `> `{ (nameIR_field '=' value_field ';')* `}
@@ -343,7 +343,7 @@ rulegroup Expr_eval_lctk/callExpressionIR {
     -- if (varTypeIR
         = direction_param_aligned typeIR_param_aligned LCTK value_argument)*
     -- if TC_callee_1
-        = $add_vars_t(LOCAL, TC_callee_0, nameIR_param_aligned*, varTypeIR*)
+        = $add_vars(LOCAL, TC_callee_0, nameIR_param_aligned*, varTypeIR*)
     ---- ;; call the extern
     -- ExternFunctionCall_eval_lctk:
         TC_callee_1 |- "static_assert" `( nameIR_param* `) ~> boolValue
@@ -360,7 +360,7 @@ rulegroup Expr_eval_lctk/callExpressionIR {
   rule Expr_eval_lctk/size-type-monomorphic:
     p TC |- ((TYPE prefixedNameIR '.' nameIR) `< _ `> `( _ `)) '#' _
         ~> $sizeof(typeIR_base, nameIR)
-    -- if typeDefIR_base = $find_typeDef_t(p, TC, prefixedNameIR)
+    -- if typeDefIR_base = $find_typeDef(p, TC, prefixedNameIR)
     -- if $is_monomorphic_typeDefIR(typeDefIR_base)
     -- if typeIR_base = $typeIR_of_typeDefIR(typeDefIR_base)
     -- if nameIR <- [ "minSizeInBits", "minSizeInBytes",
@@ -369,7 +369,7 @@ rulegroup Expr_eval_lctk/callExpressionIR {
   rule Expr_eval_lctk/size-type-polymorphic:
     p TC |- ((TYPE prefixedNameIR '.' nameIR) `< _ `> `( _ `)) '#' _
         ~> $sizeof(typeIR_base, nameIR)
-    -- if typeDefIR_base = $find_typeDef_t(p, TC, prefixedNameIR)
+    -- if typeDefIR_base = $find_typeDef(p, TC, prefixedNameIR)
     -- if ~$is_monomorphic_typeDefIR(typeDefIR_base)
     -- if (eps, eps) = $typeParameterListIR_of_typeDefIR(typeDefIR_base)
     -- if typeIR_base = $typeIR_of_typeDefIR(typeDefIR_base)
