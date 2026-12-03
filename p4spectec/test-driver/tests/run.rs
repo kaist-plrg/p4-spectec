@@ -8,6 +8,7 @@
 //! Each fixture test instead applies a relation of each specification under `tests/p4spectec/run`:
 //! `R` to 1 must fail, with its error compared to the snapshot `<stem>.snap`
 //! (or `<stem>.<language>.snap`), and `Main` must hold.
+//! Each subdirectory of `run/pos-dir` is one specification of several files.
 
 use std::path::{Path, PathBuf};
 
@@ -32,7 +33,7 @@ use p4spectec_sim::Dummy;
 use p4spectec_test::harness::{
     self, Error, Outcome, Result,
     corpus::{Corpus, Report},
-    fixture::{check, fixtures, frames_short, must_pass},
+    fixture::{Case, check, frames_short, must_pass},
 };
 
 const HEADERS: &str = "tests/p4/excludes/headers";
@@ -125,6 +126,8 @@ impl Suite {
 struct Fixtures {
     /// Holds the specifications, relative to `tests/p4spectec/`.
     dir: &'static str,
+    /// Names whether a specification is one file or one directory of files.
+    case: Case,
     /// Names the relation applied in each specification.
     relation: &'static str,
     /// Holds the natural numbers the relation is applied to.
@@ -138,7 +141,7 @@ impl Fixtures {
     /// requires their outcome, and compares a failure's report with the fixture's snapshot.
     fn check(&self, language: SpecLang) {
         let name_language = format!("{language:?}").to_lowercase();
-        for path in fixtures(self.dir, &[".spectec"]) {
+        for path in self.case.list(self.dir, &[".spectec"]) {
             // Build a runner of the specification in the language
             let mut arena = Arena::new();
             let spec = must_pass(
@@ -281,8 +284,13 @@ fn regression_neg_pl() {
     REGRESSION_NEG.run(SpecLang::Pl);
 }
 
-const FIXTURE_NEG: Fixtures =
-    Fixtures { dir: "run/neg", relation: "R", nats: &[1], outcome: Outcome::Fail };
+const FIXTURE_NEG: Fixtures = Fixtures {
+    dir: "run/neg",
+    case: Case::File,
+    relation: "R",
+    nats: &[1],
+    outcome: Outcome::Fail,
+};
 
 #[test]
 fn fixture_neg_al() {
@@ -299,8 +307,13 @@ fn fixture_neg_pl() {
     FIXTURE_NEG.check(SpecLang::Pl);
 }
 
-const FIXTURE_POS: Fixtures =
-    Fixtures { dir: "run/pos", relation: "Main", nats: &[], outcome: Outcome::Pass };
+const FIXTURE_POS: Fixtures = Fixtures {
+    dir: "run/pos",
+    case: Case::File,
+    relation: "Main",
+    nats: &[],
+    outcome: Outcome::Pass,
+};
 
 #[test]
 fn fixture_pos_al() {
@@ -315,4 +328,27 @@ fn fixture_pos_sl() {
 #[test]
 fn fixture_pos_pl() {
     FIXTURE_POS.check(SpecLang::Pl);
+}
+
+const FIXTURE_POS_DIR: Fixtures = Fixtures {
+    dir: "run/pos-dir",
+    case: Case::Dir,
+    relation: "Main",
+    nats: &[],
+    outcome: Outcome::Pass,
+};
+
+#[test]
+fn fixture_pos_dir_al() {
+    FIXTURE_POS_DIR.check(SpecLang::Al);
+}
+
+#[test]
+fn fixture_pos_dir_sl() {
+    FIXTURE_POS_DIR.check(SpecLang::Sl);
+}
+
+#[test]
+fn fixture_pos_dir_pl() {
+    FIXTURE_POS_DIR.check(SpecLang::Pl);
 }

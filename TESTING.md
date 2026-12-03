@@ -84,11 +84,13 @@ Every test file already picks up every file in its directories, so a new input n
 | a spec parse error | `tests/p4spectec/parse/neg/<name>.spectec` | `make test-parse` |
 | an elaboration error | `tests/p4spectec/elab/neg/<name>.spectec` | `make test-elab` |
 | an elaboration warning | `tests/p4spectec/elab/pos/<name>.spectec` | `make test-elab` |
+| a multi-file elaboration error or warning | `tests/p4spectec/elab/{neg,pos}-dir/<name>/`, files parsed in name order | `make test-elab` |
 | an AL / SL / PL conversion error | `tests/p4spectec/{algo,structure,prose}/neg/<name>.spectec` | `make test-algo`, ... |
 | an AsciiDoc rendering warning | `tests/p4spectec/specdoc/neg/<name>.spectec` | `make test-specdoc` |
 | a splicing error or warning | `tests/p4spectec/splice/{neg,pos}/<name>.adoc` | `make test-splice` |
 | a runtime error | `tests/p4spectec/run/neg/<name>.spectec`, where `R` applied to `1` fails | `make test-run` |
 | a relation that must hold | `tests/p4spectec/run/pos/<name>.spectec` with a `Main` that holds | `make test-run` |
+| a multi-file relation that must hold | `tests/p4spectec/run/pos-dir/<name>/` with a `Main` that holds | `make test-run` |
 | a simulation error | `tests/p4spectec/sim/neg/<name>.p4` (ebpf) and `<name>.stf` | `make test-sim` |
 | a P4 parse error | `tests/p4spectec/p4parse/neg/<name>.p4` | `make test-p4parse` |
 | a rejected command line | `tests/p4spectec/cli/command/<name>.args`, one argument per line | `make test-cli` |
@@ -98,6 +100,7 @@ Every test file already picks up every file in its directories, so a new input n
 
 For an input under `tests/p4spectec/`, run its test once with `INSTA_UPDATE=always` to create the `.snap`, check it, and commit both files.
 A passing input (`pos`) gets a `.snap` only if it prints warnings.
+A directory input `<name>/` keeps its snapshot `<name>.snap` beside the directory.
 
 A P4 program under `tests/p4/` has no snapshot: it only has to pass (or fail, for `neg`).
 If a program fails for a known reason, list its path in a `.exclude` file under `tests/p4/excludes/` instead of deleting it:
@@ -111,7 +114,7 @@ tests/p4/p4c/testdata/p4_16_errors/issue2544_shadowing1.p4
 
 - **A new directory for an existing file**: add a constant and a one-line `#[test]` in that file, next to the others:
   ```rust
-  const POS: Fixtures = Fixtures { dir: "elab/pos", outcome: Outcome::Pass };
+  const POS: Fixtures = Fixtures { dir: "elab/pos", case: Case::File, outcome: Outcome::Pass };
 
   #[test]
   fn pos() {

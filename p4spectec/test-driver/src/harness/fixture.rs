@@ -2,12 +2,15 @@
 //!
 //! `fixtures` enters `tests/p4spectec/` and lists a fixture directory,
 //! so that reports show paths such as `elab/neg/foo.spectec`.
+//! `Case` names whether each case of a directory is one file or one subdirectory,
+//! the latter holding the files of one multi-file specification.
 //! `check` renders a fixture's reports and compares them with the snapshot beside it;
 //! a fixture with no reports and no snapshot passes,
 //! so a passing fixture keeps a snapshot only when it warns.
 
 use std::{
     fmt::Display,
+    fs,
     path::{Path, PathBuf},
 };
 
@@ -25,6 +28,43 @@ pub fn fixtures(dir: &str, suffixes: &[&str]) -> Vec<PathBuf> {
         .flat_map(|suffix| collect(Path::new(dir), suffix).expect("fixture directory"))
         .collect();
     assert!(!paths.is_empty(), "no fixtures in {dir}");
+    paths.sort();
+    paths
+}
+
+/// Shape of the cases of a fixture directory.
+#[derive(Clone, Copy, Debug)]
+pub enum Case {
+    /// Each file ending in a suffix is one case.
+    File,
+    /// Each subdirectory is one case, whose files are parsed in name order.
+    Dir,
+}
+
+impl Case {
+    /// Enters `tests/p4spectec/` and lists the cases of `dir`.
+    ///
+    /// A file case ends in one of `suffixes`;
+    /// a directory case has its snapshot `<case>.snap` beside it.
+    pub fn list(self, dir: &str, suffixes: &[&str]) -> Vec<PathBuf> {
+        match self {
+            Self::File => fixtures(dir, suffixes),
+            Self::Dir => fixture_dirs(dir),
+        }
+    }
+}
+
+/// Enters `tests/p4spectec/` and lists the subdirectories of `dir`, sorted by path.
+///
+/// Paths are relative to `tests/p4spectec/`.
+pub fn fixture_dirs(dir: &str) -> Vec<PathBuf> {
+    std::env::set_current_dir(root().join("tests/p4spectec")).expect("enter tests/p4spectec");
+    let mut paths: Vec<PathBuf> = fs::read_dir(dir)
+        .expect("fixture directory")
+        .map(|entry| entry.expect("fixture directory entry").path())
+        .filter(|path| path.is_dir())
+        .collect();
+    assert!(!paths.is_empty(), "no fixture directories in {dir}");
     paths.sort();
     paths
 }
