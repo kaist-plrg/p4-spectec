@@ -4,12 +4,13 @@
 //! A let over case notation with a matching `prose_fields` hint becomes Destruct
 //! Binding analysis has already renamed repeated binders and extracted checks
 //! `if v matches C; let C(x) = v` becomes an explicit conditional binding
+//! `let x? = e; check x? matches ?(_) { let ?(y) = x?; ... }` becomes a required binding
 //! Hinted and iterated lets remain intact for their own rendering
 
 use crate::lang::{
     il::ast::{ListPattern, OptPattern, Pattern},
     pl::ast::{self as pl, ExpKind},
-    traits::eq::SyntaxEq,
+    traits::{eq::SyntaxEq, free::FreeIds},
 };
 
 // == Conditional bindings
@@ -155,6 +156,139 @@ fn shorten_case_instr<Tier>(
         case.block = shorten_block(block);
     }
     pl::InstrKind::Case(instr_case)
+}
+
+// == Option unwraps
+
+/// Views an expression as an option variable, `x` or `x?`, by its name.
+fn as_opt_var_id(exp: &pl::Exp) -> Option<&str> {
+    match &exp.node.node {
+        ExpKind::Id(id) => Some(id.node.as_ref()),
+        ExpKind::Iter(exp_inner, pl::ExpIter { iter: pl::Iter::Opt, .. }) => {
+            match &exp_inner.node.node {
+                ExpKind::Id(id) => Some(id.node.as_ref()),
+                _ => None,
+            }
+        }
+        _ => None,
+    }
+}
+
+/// Takes the option test and its body from an `if` or `check` without iterations.
+fn find_some_test<Tier>(instr: &pl::Instr<Tier>) -> Option<(&pl::Exp, &pl::Block<Tier>)> {
+    let (exp, block) = match &instr.node.node {
+        pl::InstrKind::If(instr_if) if instr_if.iter_exps.is_empty() => {
+            (&instr_if.exp, &instr_if.block)
+        }
+        pl::InstrKind::Check(instr_check) if instr_check.iter_exps.is_empty() => {
+            (&instr_check.exp, &instr_check.block)
+        }
+        _ => return None,
+    };
+    let ExpKind::Match(exp_scrut, Pattern::Opt(OptPattern::Some)) = &exp.node.node else {
+        return None;
+    };
+    Some((exp_scrut, block))
+}
+
+/// Checks that `let x? = e`, its test, and the unwrap in the test's body fold into one binding.
+///
+/// The fold hides the test and the name `x?`,
+/// so the steps must fail to one place and nothing after them may read `x?`.
+fn is_unwrap<Tier: FreeIds>(
+    instr_let: &pl::Instr<Tier>,
+    instr_test: &pl::Instr<Tier>,
+    instrs_after: &[pl::Instr<Tier>],
+) -> bool {
+    // The option is bound by a plain let to a variable
+    let pl::InstrKind::Let(let_opt) = &instr_let.node.node else { return false };
+    if instr_let.hints.node != Default::default() || !let_opt.iter_instrs.is_empty() {
+        return false;
+    }
+    let Some(id_opt) = as_opt_var_id(&let_opt.exp_l) else { return false };
+    // The next step tests that very variable for a value
+    let Some((exp_scrut, block)) = find_some_test(instr_test) else { return false };
+    if as_opt_var_id(exp_scrut) != Some(id_opt) {
+        return false;
+    }
+    // The test's body opens by taking the value out
+    let [instr_unwrap, instrs_cont @ ..] = block.instrs.as_slice() else { return false };
+    let pl::InstrKind::Let(let_unwrap) = &instr_unwrap.node.node else { return false };
+    if !matches!(let_unwrap.exp_l.node.node, ExpKind::Opt(Some(_)))
+        || as_opt_var_id(&let_unwrap.exp_r) != Some(id_opt)
+        || !let_unwrap.iter_instrs.is_empty()
+        || instr_unwrap.node.note.is_some()
+    {
+        return false;
+    }
+    // The test fails where the binding does
+    if instr_test
+        .node
+        .note
+        .as_ref()
+        .is_some_and(|fallthrough| Some(fallthrough) != instr_let.node.note.as_ref())
+    {
+        return false;
+    }
+    // Nothing after the fold reads the option
+    !instrs_cont
+        .free_ids()
+        .union(instrs_after.free_ids())
+        .iter()
+        .any(|id| id.node.as_ref() == id_opt)
+}
+
+/// Folds a validated unwrap into a conditional or required binding.
+fn fold_unwrap<Tier>(
+    instr_let: pl::Instr<Tier>,
+    mut instr_test: pl::Instr<Tier>,
+) -> pl::Instr<Tier> {
+    let pl::InstrKind::Let(let_opt) = instr_let.node.node else {
+        unreachable!("validated option let")
+    };
+    let pattern = Pattern::Opt(OptPattern::Some);
+    instr_test.node.note = instr_let.node.note;
+    instr_test.node.node = match instr_test.node.node {
+        pl::InstrKind::If(mut instr_if) => {
+            let exp_l = take_binding_exp(&mut instr_if.block);
+            pl::InstrKind::IfLetMatch(pl::IfLetMatchInstr {
+                pattern,
+                exp_l,
+                exp_r: let_opt.exp_r,
+                block: instr_if.block,
+                dangle: instr_if.dangle,
+            })
+        }
+        pl::InstrKind::Check(mut instr_check) => {
+            let exp_l = take_binding_exp(&mut instr_check.block);
+            pl::InstrKind::CheckLetMatch(pl::CheckLetMatchInstr {
+                pattern,
+                exp_l,
+                exp_r: let_opt.exp_r,
+                block: instr_check.block,
+            })
+        }
+        _ => unreachable!("validated option test"),
+    };
+    instr_test
+}
+
+/// Folds each `let x? = e` followed by its option test into one binding.
+///
+/// Binding analysis lowers `-- if ?(y) = e` to
+/// `let x? = e; check x? matches ?(_) { let ?(y) = x?; ... }`,
+/// which becomes `check let ?(y) = e matching ?(_) { ... }`, and likewise for `if`.
+fn shorten_unwraps<Tier: FreeIds>(mut instrs: Vec<pl::Instr<Tier>>) -> Vec<pl::Instr<Tier>> {
+    let mut idx = 0;
+    while idx + 1 < instrs.len() {
+        if is_unwrap(&instrs[idx], &instrs[idx + 1], &instrs[idx + 2..]) {
+            let instr_test = instrs.remove(idx + 1);
+            let instr_let = instrs.remove(idx);
+            instrs.insert(idx, fold_unwrap(instr_let, instr_test));
+        }
+        idx += 1;
+    }
+    instrs
 }
 
 // == Let-each
@@ -311,6 +445,10 @@ fn shorten_dispatch_instr_kind(
             instr_check.block = shorten_dispatch_block(instr_check.block);
             pl::InstrKind::Check(instr_check)
         }
+        pl::InstrKind::CheckLetMatch(mut instr) => {
+            instr.block = shorten_dispatch_block(instr.block);
+            pl::InstrKind::CheckLetMatch(instr)
+        }
         pl::InstrKind::Hold(mut instr_hold) => {
             instr_hold.hold_case = shorten_dispatch_hold_case(instr_hold.hold_case);
             pl::InstrKind::Hold(instr_hold)
@@ -331,8 +469,7 @@ fn shorten_dispatch_instr_kind(
 
 /// Shortens a dispatch block and its nested bodies.
 fn shorten_dispatch_block(block: pl::DispatchBlock) -> pl::DispatchBlock {
-    let instrs = block
-        .instrs
+    let instrs = shorten_unwraps(block.instrs)
         .into_iter()
         .map(shorten_dispatch_instr)
         .collect();
@@ -410,6 +547,10 @@ fn shorten_group_instr_kind(
             instr_check.block = shorten_group_block(instr_check.block);
             pl::InstrKind::Check(instr_check)
         }
+        pl::InstrKind::CheckLetMatch(mut instr) => {
+            instr.block = shorten_group_block(instr.block);
+            pl::InstrKind::CheckLetMatch(instr)
+        }
         pl::InstrKind::Hold(mut instr_hold) => {
             instr_hold.hold_case = shorten_group_hold_case(instr_hold.hold_case);
             pl::InstrKind::Hold(instr_hold)
@@ -430,7 +571,10 @@ fn shorten_group_instr_kind(
 
 /// Shortens a group block and its nested bodies.
 fn shorten_group_block(block: pl::GroupBlock) -> pl::GroupBlock {
-    let instrs = block.instrs.into_iter().map(shorten_group_instr).collect();
+    let instrs = shorten_unwraps(block.instrs)
+        .into_iter()
+        .map(shorten_group_instr)
+        .collect();
     pl::Block { instrs }
 }
 

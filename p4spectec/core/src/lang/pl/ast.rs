@@ -243,6 +243,8 @@ pub enum InstrKind<Tier, P: Stage = Source> {
     IfLetMatch(IfLetMatchInstr<Tier, P>),
     /// Require a condition when no continuation can recover from its failure.
     Check(CheckInstr<Tier, P>),
+    /// Require a pattern, bind the value, then continue with the block.
+    CheckLetMatch(CheckLetMatchInstr<Tier, P>),
     /// Run a branch by whether a relation applies.
     Hold(HoldInstr<Tier, P>),
     /// Run the first arm whose guard accepts.
@@ -286,6 +288,14 @@ pub struct IfLetMatchInstr<Tier, P: Stage = Source> {
     pub exp_r: P::Exp,
     pub block: Block<Tier, P>,
     pub dangle: Dangle,
+}
+#[derive(Clone, Debug, PartialEq)]
+/// Bind a value required to match the pattern and continue with the block.
+pub struct CheckLetMatchInstr<Tier, P: Stage = Source> {
+    pub pattern: Pattern<P>,
+    pub exp_l: P::Exp,
+    pub exp_r: P::Exp,
+    pub block: Block<Tier, P>,
 }
 #[derive(Clone, Debug, PartialEq)]
 /// A condition required to reach the conclusion, with bindings scoped to its block.

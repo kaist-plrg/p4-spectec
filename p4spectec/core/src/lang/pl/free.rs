@@ -97,6 +97,7 @@ impl<Tier: FreeIds> FreeIds for InstrKind<Tier> {
             Self::IfLetSub(instr) => instr.free_ids(),
             Self::IfLetMatch(instr) => instr.free_ids(),
             Self::Check(instr) => instr.free_ids(),
+            Self::CheckLetMatch(instr) => instr.free_ids(),
             Self::Hold(instr) => instr.free_ids(),
             Self::Case(instr) => instr.free_ids(),
             Self::Let(instr) => instr.free_ids(),
@@ -125,6 +126,15 @@ impl<Tier: FreeIds> FreeIds for IfLetSubInstr<Tier> {
 }
 
 impl<Tier: FreeIds> FreeIds for IfLetMatchInstr<Tier> {
+    fn free_ids(&self) -> IdSet {
+        self.exp_l
+            .free_ids()
+            .union(self.exp_r.free_ids())
+            .union(self.block.free_ids())
+    }
+}
+
+impl<Tier: FreeIds> FreeIds for CheckLetMatchInstr<Tier> {
     fn free_ids(&self) -> IdSet {
         self.exp_l
             .free_ids()

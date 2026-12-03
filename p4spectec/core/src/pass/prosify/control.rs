@@ -150,7 +150,9 @@ fn classify_instr_kind<Tier>(
     instr_kind: pl::InstrKind<Tier>,
 ) -> Classified<Tier> {
     match instr_kind {
-        pl::InstrKind::IfLetSub(_) | pl::InstrKind::IfLetMatch(_) => {
+        pl::InstrKind::IfLetSub(_)
+        | pl::InstrKind::IfLetMatch(_)
+        | pl::InstrKind::CheckLetMatch(_) => {
             unreachable!("conditional bindings are introduced after classification")
         }
         pl::InstrKind::If(instr) => classify_if_instr(cont, classify_tier, instr),

@@ -177,6 +177,9 @@ where
                 instr_l.syntax_eq(instr_r)
             }
             (InstrKind::Check(instr_l), InstrKind::Check(instr_r)) => instr_l.syntax_eq(instr_r),
+            (InstrKind::CheckLetMatch(instr_l), InstrKind::CheckLetMatch(instr_r)) => {
+                instr_l.syntax_eq(instr_r)
+            }
             (InstrKind::Hold(instr_l), InstrKind::Hold(instr_r)) => instr_l.syntax_eq(instr_r),
             (InstrKind::Case(instr_l), InstrKind::Case(instr_r)) => instr_l.syntax_eq(instr_r),
             (InstrKind::Let(instr_l), InstrKind::Let(instr_r)) => instr_l.syntax_eq(instr_r),
@@ -225,6 +228,15 @@ impl<Tier: SyntaxEq> SyntaxEq for IfLetMatchInstr<Tier> {
             && self.exp_r.syntax_eq(&other.exp_r)
             && self.block.syntax_eq(&other.block)
             && self.dangle == other.dangle
+    }
+}
+
+impl<Tier: SyntaxEq> SyntaxEq for CheckLetMatchInstr<Tier> {
+    fn syntax_eq(&self, other: &Self) -> bool {
+        self.pattern.syntax_eq(&other.pattern)
+            && self.exp_l.syntax_eq(&other.exp_l)
+            && self.exp_r.syntax_eq(&other.exp_r)
+            && self.block.syntax_eq(&other.block)
     }
 }
 

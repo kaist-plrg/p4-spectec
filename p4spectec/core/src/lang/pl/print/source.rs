@@ -391,6 +391,21 @@ fn write_instr_with<Tier>(
             }
             Ok(())
         }
+        InstrKind::CheckLetMatch(CheckLetMatchInstr { exp_l, exp_r, block, pattern }) => {
+            write_order(output)?;
+            output.write_str("Check let ")?;
+            exp_l.print(output)?;
+            output.write_str(" be ")?;
+            exp_r.print(output)?;
+            output.write_str(" matching pattern ")?;
+            pattern.print(output)?;
+            instr.node.note.print(output)?;
+            if !short {
+                output.write_str("\n\n")?;
+                write_block_with(output, block, tier_printer, level + 1, 0)?;
+            }
+            Ok(())
+        }
         InstrKind::Check(CheckInstr { exp, iter_exps, block }) => {
             write_order(output)?;
             output.write_str("Check (")?;

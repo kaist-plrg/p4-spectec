@@ -615,7 +615,7 @@ impl Code {
                 Code::seq([code_scrut, Code::token(format!(" is a list of length {num_elems}"))])
             }
             Pattern::Opt(OptPattern::None) => Code::seq([code_scrut, Code::token(" is none")]),
-            Pattern::Opt(OptPattern::Some) => Code::seq([code_scrut, Code::token(" is defined")]),
+            Pattern::Opt(OptPattern::Some) => Code::seq([code_scrut, Code::token(" is some")]),
             Pattern::Case(_) => {
                 let code_pattern = Code::of_pattern(pattern);
                 Code::seq([code_scrut, Code::token(" matches pattern "), code_pattern])
@@ -1065,7 +1065,7 @@ impl Prose {
                 Prose::seq([prose_scrut, Prose::text(format!(" is a list of length {num_elems}"))])
             }
             Pattern::Opt(OptPattern::None) => Prose::seq([prose_scrut, Prose::text(" is none")]),
-            Pattern::Opt(OptPattern::Some) => Prose::seq([prose_scrut, Prose::text(" is defined")]),
+            Pattern::Opt(OptPattern::Some) => Prose::seq([prose_scrut, Prose::text(" is some")]),
             Pattern::Case(_) => {
                 let code_pattern = Code::of_pattern(pattern);
                 Prose::seq([
@@ -1650,6 +1650,9 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             pl::InstrKind::Check(check_instr) => {
                 self.render_check_instr(ctx, level, render_tier, prose_fallthrough, check_instr)
             }
+            pl::InstrKind::CheckLetMatch(instr) => {
+                self.render_check_let_match_instr(ctx, level, render_tier, prose_fallthrough, instr)
+            }
             pl::InstrKind::Hold(hold_instr) => self.render_hold_instr(
                 ctx,
                 level,
@@ -1953,11 +1956,45 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         prose_fallthrough: Prose,
         instr: &pl::IfLetMatchInstr<Tier>,
     ) -> Block {
-        let prose_binding = Prose::of_binding(&instr.exp_l, &instr.exp_r, Prose::text(""));
+        // Read an option unwrap as "let some y be e"
+        let prose_binding = match (&instr.pattern, &instr.exp_l.node.node) {
+            (Pattern::Opt(OptPattern::Some), ExpKind::Opt(Some(exp_value))) => Prose::seq([
+                Prose::text("let some "),
+                Prose::of_exp(exp_value),
+                Prose::text(" be "),
+                Prose::of_exp(&instr.exp_r),
+            ]),
+            _ => Prose::of_binding(&instr.exp_l, &instr.exp_r, Prose::text("")),
+        };
         let prose_head =
             Prose::seq([Prose::text("If "), prose_binding, Prose::text(":"), prose_fallthrough]);
         let block_head = Block::item_ordered(level, prose_head);
         self.render_instrs(ctx, level + 1, Some(block_head), render_tier, &instr.block)
+    }
+
+    /// Renders a required pattern binding followed by its body at the same level.
+    fn render_check_let_match_instr<Tier>(
+        &mut self,
+        ctx: &Context,
+        level: usize,
+        render_tier: RenderTier<'ctx, 'a, Tier>,
+        prose_fallthrough: Prose,
+        instr: &pl::CheckLetMatchInstr<Tier>,
+    ) -> Block {
+        // Read an option unwrap as "let some y be e"
+        let prose_binding = match (&instr.pattern, &instr.exp_l.node.node) {
+            (Pattern::Opt(OptPattern::Some), ExpKind::Opt(Some(exp_value))) => Prose::seq([
+                Prose::text("let some "),
+                Prose::of_exp(exp_value),
+                Prose::text(" be "),
+                Prose::of_exp(&instr.exp_r),
+            ]),
+            _ => Prose::of_binding(&instr.exp_l, &instr.exp_r, Prose::text("")),
+        };
+        let prose_head =
+            Prose::seq([prose_binding, Prose::text("."), prose_fallthrough]).capitalize_first();
+        let block_head = Block::item_ordered(level, prose_head);
+        self.render_continuation(ctx, level, block_head, render_tier, &instr.block)
     }
 
     /// Renders a required condition followed by its body at the same level.

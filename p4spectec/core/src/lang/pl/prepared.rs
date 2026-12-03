@@ -33,6 +33,7 @@ pub type InstrKind<Tier> = source::InstrKind<Tier, Prepared>;
 pub type IfInstr<Tier> = source::IfInstr<Tier, Prepared>;
 pub type IfLetSubInstr<Tier> = source::IfLetSubInstr<Tier, Prepared>;
 pub type IfLetMatchInstr<Tier> = source::IfLetMatchInstr<Tier, Prepared>;
+pub type CheckLetMatchInstr<Tier> = source::CheckLetMatchInstr<Tier, Prepared>;
 pub type CheckInstr<Tier> = source::CheckInstr<Tier, Prepared>;
 pub type HoldInstr<Tier> = source::HoldInstr<Tier, Prepared>;
 pub type CaseInstr<Tier> = source::CaseInstr<Tier, Prepared>;

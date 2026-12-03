@@ -278,6 +278,9 @@ where
             pl::InstrKind::IfLetSub(instr) => ast::InstrKind::IfLetSub(instr.prepare(ctx)),
             pl::InstrKind::IfLetMatch(instr) => ast::InstrKind::IfLetMatch(instr.prepare(ctx)),
             pl::InstrKind::Check(instr) => ast::InstrKind::Check(instr.prepare(ctx)),
+            pl::InstrKind::CheckLetMatch(instr) => {
+                ast::InstrKind::CheckLetMatch(instr.prepare(ctx))
+            }
             pl::InstrKind::Hold(instr) => ast::InstrKind::Hold(instr.prepare(ctx)),
             pl::InstrKind::Case(instr) => ast::InstrKind::Case(instr.prepare(ctx)),
             pl::InstrKind::Let(instr) => ast::InstrKind::Let(instr.prepare(ctx)),
@@ -348,6 +351,25 @@ where
         let exp_r = self.exp_r.prepare(&mut ctx.il());
         let block = self.block.prepare(ctx);
         ast::IfLetMatchInstr { pattern, exp_l, exp_r, block, dangle: self.dangle }
+    }
+}
+
+impl<'a, Tier> Prepare<PrepareContext<'a>> for pl::CheckLetMatchInstr<Tier>
+where
+    Tier: Prepare<PrepareContext<'a>>,
+    pl::Block<Tier>: Prepare<PrepareContext<'a>, Output = ast::Block<Tier::Output>>,
+{
+    type Output = ast::CheckLetMatchInstr<Tier::Output>;
+
+    fn prepare(self, ctx: &mut PrepareContext<'a>) -> Self::Output {
+        let pattern = self.pattern.prepare(&mut ctx.il());
+        // The left side is a pattern the value binds
+        let exp_l = self
+            .exp_l
+            .prepare(&mut ctx.il_exp_iter_for(ExpIterFor::Assign));
+        let exp_r = self.exp_r.prepare(&mut ctx.il());
+        let block = self.block.prepare(ctx);
+        ast::CheckLetMatchInstr { pattern, exp_l, exp_r, block }
     }
 }
 

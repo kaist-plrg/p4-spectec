@@ -8,9 +8,9 @@
 use super::{
     annot::Hints,
     ast::{
-        CaseInstr, CheckInstr, DispatchBlock, DispatchInstr, Exp, GroupBlock, HoldCase, HoldInstr,
-        Id, IfInstr, IfLetMatchInstr, IfLetSubInstr, InstrKind, RelSignature, RouteInstr,
-        RuleGroupInstr, TierInstr,
+        CaseInstr, CheckInstr, CheckLetMatchInstr, DispatchBlock, DispatchInstr, Exp, GroupBlock,
+        HoldCase, HoldInstr, Id, IfInstr, IfLetMatchInstr, IfLetSubInstr, InstrKind, RelSignature,
+        RouteInstr, RuleGroupInstr, TierInstr,
     },
 };
 
@@ -32,7 +32,8 @@ pub fn collect_rule_groups(block: &DispatchBlock) -> Vec<RuleGroup<'_>> {
             InstrKind::If(IfInstr { block, .. })
             | InstrKind::IfLetSub(IfLetSubInstr { block, .. })
             | InstrKind::IfLetMatch(IfLetMatchInstr { block, .. })
-            | InstrKind::Check(CheckInstr { block, .. }) => {
+            | InstrKind::Check(CheckInstr { block, .. })
+            | InstrKind::CheckLetMatch(CheckLetMatchInstr { block, .. }) => {
                 rule_groups.extend(collect_rule_groups(block));
             }
             InstrKind::Hold(HoldInstr { hold_case, .. }) => match hold_case {
