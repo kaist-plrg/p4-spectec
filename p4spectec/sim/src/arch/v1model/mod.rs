@@ -79,7 +79,7 @@ const PORT_WIDTH: usize = 9;
 impl Sim<'_, V1Model> {
     /// The `packet_in` object of the current packet.
     fn get_packet_in(&mut self) -> Result<PacketIn, ExternError> {
-        match self.get_object("packet_in")? {
+        match self.get_object("$packet_in")? {
             ObjectState::PacketIn(packet_in) => Ok(packet_in),
             _ => {
                 Err(error::extern_object_undefined("packet_in extern not found".to_owned()).into())

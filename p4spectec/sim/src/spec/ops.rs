@@ -4,7 +4,7 @@
 //! such as `env.max_size_in_bits(&typ)` or `sim.cast(&typ, p4value)`.
 //! `P4Vars` reads and writes P4 variables by name or dotted path,
 //! such as `env.get_local("index")`
-//! or `sim.set_global("standard_metadata.egress_spec", port)`.
+//! or `sim.set_global("$standard_metadata.egress_spec", port)`.
 //! `ExternEnv`, `InitEnv`, and `Sim` implement `P4Ops`,
 //! and `ExternEnv` and `Sim` implement `P4Vars`;
 //! the `impl` blocks at the bottom give each environment the reads only it makes.

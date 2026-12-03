@@ -77,16 +77,16 @@ impl PacketPath {
 /// The name of the `packet_in` object of the ingress or egress pipeline.
 fn packet_in_name(entrypoint: Entrypoint) -> &'static str {
     match entrypoint {
-        Entrypoint::Ingress => "ingress_packet_in",
-        Entrypoint::Egress => "egress_packet_in",
+        Entrypoint::Ingress => "$ingress_packet_in",
+        Entrypoint::Egress => "$egress_packet_in",
     }
 }
 
 /// The name of the `packet_out` object of the ingress or egress pipeline.
 fn packet_out_name(entrypoint: Entrypoint) -> &'static str {
     match entrypoint {
-        Entrypoint::Ingress => "ingress_packet_out",
-        Entrypoint::Egress => "egress_packet_out",
+        Entrypoint::Ingress => "$ingress_packet_out",
+        Entrypoint::Egress => "$egress_packet_out",
     }
 }
 
@@ -132,7 +132,7 @@ fn deparsed_packet(sim: &mut Sim<Psa>, entrypoint: Entrypoint) -> Result<String,
 
 /// Whether the egress port is the 32-bit recirculation port.
 fn is_egress_recirculate(sim: &mut Sim<Psa>) -> Result<bool, ExternError> {
-    match sim.get_global("egress_input_metadata.egress_port")? {
+    match sim.get_global("$egress_input_metadata.egress_port")? {
         P4Value::Bit { width, int: port } => {
             Ok(width == PORT_WIDTH && port == PSA_PORT_RECIRCULATE.into())
         }
@@ -198,10 +198,10 @@ fn init_egress_metadata(
 /// Sets up egress metadata for a normal unicast to the chosen port.
 fn prepare_unicast_ctx(sim: &mut Sim<Psa>) -> Result<(), ExternError> {
     let port: usize = sim
-        .get_global("ingress_output_metadata.egress_port")?
+        .get_global("$ingress_output_metadata.egress_port")?
         .try_into()?;
     let cos: usize = sim
-        .get_global("ingress_output_metadata.class_of_service")?
+        .get_global("$ingress_output_metadata.class_of_service")?
         .try_into()?;
     init_egress_metadata(sim, port, PacketPath::NormalUnicast, cos, 0)
 }
@@ -213,7 +213,7 @@ fn prepare_multicast_ctx(
     port: usize,
 ) -> Result<(), ExternError> {
     let cos: usize = sim
-        .get_global("ingress_output_metadata.class_of_service")?
+        .get_global("$ingress_output_metadata.class_of_service")?
         .try_into()?;
     init_egress_metadata(sim, port, PacketPath::NormalMulticast, cos, instance)
 }
@@ -225,7 +225,7 @@ fn prepare_clone_i2e_ctx(
     port: usize,
 ) -> Result<(), ExternError> {
     let cos: usize = sim
-        .get_global("ingress_output_metadata.class_of_service")?
+        .get_global("$ingress_output_metadata.class_of_service")?
         .try_into()?;
     init_egress_metadata(sim, port, PacketPath::CloneI2E, cos, instance)
 }
@@ -237,7 +237,7 @@ fn prepare_clone_e2e_ctx(
     port: usize,
 ) -> Result<(), ExternError> {
     let cos: usize = sim
-        .get_global("egress_input_metadata.class_of_service")?
+        .get_global("$egress_input_metadata.class_of_service")?
         .try_into()?;
     init_egress_metadata(sim, port, PacketPath::CloneE2E, cos, instance)
 }
@@ -245,7 +245,7 @@ fn prepare_clone_e2e_ctx(
 /// Sets up ingress metadata for a resubmit.
 fn prepare_resubmit_ctx(sim: &mut Sim<Psa>) -> Result<(), ExternError> {
     let port: usize = sim
-        .get_global("ingress_input_metadata.ingress_port")?
+        .get_global("$ingress_input_metadata.ingress_port")?
         .try_into()?;
     init_ingress_metadata(sim, port, PacketPath::Resubmit)
 }
@@ -381,7 +381,7 @@ fn schedule_recirculate(sim: &mut Sim<Psa>) -> Result<(), ExternError> {
 /// Sends the deparsed egress packet out of its egress port.
 fn transmit_packet(sim: &mut Sim<Psa>) -> Result<(), ExternError> {
     let port: usize = sim
-        .get_global("egress_input_metadata.egress_port")?
+        .get_global("$egress_input_metadata.egress_port")?
         .try_into()?;
     let packet = deparsed_packet(sim, Entrypoint::Egress)?;
     sim.transmit(port, packet);
@@ -395,7 +395,7 @@ fn transmit_packet(sim: &mut Sim<Psa>) -> Result<(), ExternError> {
 fn ingress_pipeline(sim: &mut Sim<Psa>) -> Result<(), ExternError> {
     // A parser rejection is visible to the control
     if let BlockResult::Reject(error) = sim.run_block("PSA_ingress_parser")? {
-        sim.set_global("ingress_input_metadata.parser_error", P4Value::Error(error))?;
+        sim.set_global("$ingress_input_metadata.parser_error", P4Value::Error(error))?;
     }
     sim.run_block("PSA_ingress")?;
     // The deparser writes into an empty `ingress_packet_out`
@@ -409,7 +409,7 @@ fn ingress_pipeline(sim: &mut Sim<Psa>) -> Result<(), ExternError> {
 fn egress_pipeline(sim: &mut Sim<Psa>) -> Result<(), ExternError> {
     // A parser rejection is visible to the control
     if let BlockResult::Reject(error) = sim.run_block("PSA_egress_parser")? {
-        sim.set_global("egress_input_metadata.parser_error", P4Value::Error(error))?;
+        sim.set_global("$egress_input_metadata.parser_error", P4Value::Error(error))?;
     }
     sim.run_block("PSA_egress")?;
     // The deparser writes into an empty `egress_packet_out`
@@ -422,27 +422,30 @@ fn egress_pipeline(sim: &mut Sim<Psa>) -> Result<(), ExternError> {
 fn run_pre(sim: &mut Sim<Psa>) -> Result<(), ExternError> {
     // A clone goes to egress whatever happens to the original
     if sim
-        .get_global("ingress_output_metadata.clone")?
+        .get_global("$ingress_output_metadata.clone")?
         .try_into()?
     {
         let session: usize = sim
-            .get_global("ingress_output_metadata.clone_session_id")?
+            .get_global("$ingress_output_metadata.clone_session_id")?
             .try_into()?;
         schedule_clone_i2e(sim, session)?;
     }
     // A dropped packet goes nowhere, though its clone was scheduled
-    if sim.get_global("ingress_output_metadata.drop")?.try_into()? {
+    if sim
+        .get_global("$ingress_output_metadata.drop")?
+        .try_into()?
+    {
         return Ok(());
     }
     // A resubmit replaces the packet's normal continuation
     if sim
-        .get_global("ingress_output_metadata.resubmit")?
+        .get_global("$ingress_output_metadata.resubmit")?
         .try_into()?
     {
         return schedule_resubmit(sim);
     }
     let group: usize = sim
-        .get_global("ingress_output_metadata.multicast_group")?
+        .get_global("$ingress_output_metadata.multicast_group")?
         .try_into()?;
     // A non-zero group multicasts; otherwise unicast
     if group != 0 { schedule_multicast(sim, group) } else { schedule_unicast(sim) }
@@ -451,14 +454,17 @@ fn run_pre(sim: &mut Sim<Psa>) -> Result<(), ExternError> {
 /// The buffering queueing engine: clone, drop, recirculate, or transmit.
 fn run_bqe(sim: &mut Sim<Psa>) -> Result<(), ExternError> {
     // A clone goes to egress whatever happens to the original
-    if sim.get_global("egress_output_metadata.clone")?.try_into()? {
+    if sim
+        .get_global("$egress_output_metadata.clone")?
+        .try_into()?
+    {
         let session: usize = sim
-            .get_global("egress_output_metadata.clone_session_id")?
+            .get_global("$egress_output_metadata.clone_session_id")?
             .try_into()?;
         schedule_clone_e2e(sim, session)?;
     }
     // A dropped packet goes nowhere, though its clone was scheduled
-    if sim.get_global("egress_output_metadata.drop")?.try_into()? {
+    if sim.get_global("$egress_output_metadata.drop")?.try_into()? {
         return Ok(());
     }
     // Recirculation returns the packet to ingress instead of transmitting

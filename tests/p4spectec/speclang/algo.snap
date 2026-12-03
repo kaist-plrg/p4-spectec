@@ -27248,7 +27248,7 @@ relation Constructor_call: cursor instContext store |- constructorDef `< typeArg
     -- (let ?(value_cparam) = value?{value <- value?})*{value? <- value?*, value_cparam -> value_cparam*}
     -- let objectState = $init_objectState(nameIR, typeArgumentIR*{typeArgumentIR <- typeArgumentIR*}, id_cparam*{id_cparam <- id_cparam*}, value_cparam*{value_cparam <- value_cparam*})
     -- let theta_extern = IC_callee_4.BLOCK.TYPE
-    -- let frame_extern = IC_callee_4.BLOCK.FRAME
+    -- let frame_extern = $empty_frame
     -- let externMethodDefEnv_extern = `{ callableId ':' externMethodDef*{callableId <- callableId*, externMethodDef <- externMethodDef*} `}
     -- let object_extern = EXTERN nameIR `< theta_extern `> `{ objectState frame_extern externMethodDefEnv_extern `} as object
     -- output: % % % |- % `< % `> `( % '#' % '#' % `) : STO_2 object_extern
@@ -31919,9 +31919,10 @@ relation Call_eval: cursor evalContext arch |- callee '@' `< typeArgumentListIR 
     -- let EC_callee_2 = EC_callee_1[BLOCK.FRAME = frame]
     -- if (|typeArgumentIR*{typeArgumentIR <- typeArgumentIR*}| = |typeParameterIR*{typeParameterIR <- typeParameterIR*}|)
     -- let EC_callee_3 = EC_callee_2[LOCAL.TYPE = `{ typeParameterIR ':' typeArgumentIR*{typeArgumentIR <- typeArgumentIR*, typeParameterIR <- typeParameterIR*} `}]
+    -- let EC_callee_4 = $add_var_e(LOCAL, EC_callee_3, _BARE "this", REF objectId as value)
     -- let GIVEN parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT parameterIR_default*{parameterIR_default <- parameterIR_default*} OPTIONAL _parameterIR*{_parameterIR <- _parameterIR*} = $align_parameterListIR(parameterIR*{parameterIR <- parameterIR*}, argumentIR*{argumentIR <- argumentIR*}, id_default*{id_default <- id_default*}, id_optional*{id_optional <- id_optional*})
     -- let p_shared = GLOBAL
-    -- Copy_in: p_shared ARCH_0 |- p EC_0 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' LOCAL EC_callee_3 argumentIR*{argumentIR <- argumentIR*} ~> ARCH_1 EC_1 EC_callee_4 '#' copyInResult
+    -- Copy_in: p_shared ARCH_0 |- p EC_0 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' LOCAL EC_callee_4 argumentIR*{argumentIR <- argumentIR*} ~> ARCH_1 EC_1 EC_callee_5 '#' copyInResult
     -- if copyInResult <: abortResult
     -- let abortResult = copyInResult as abortResult
     -- output: % % % |- % '@' `< % `> `( % `) : EC_1 ARCH_1 abortResult as callResult
@@ -31935,14 +31936,15 @@ relation Call_eval: cursor evalContext arch |- callee '@' `< typeArgumentListIR 
     -- let EC_callee_2 = EC_callee_1[BLOCK.FRAME = frame]
     -- if (|typeArgumentIR*{typeArgumentIR <- typeArgumentIR*}| = |typeParameterIR*{typeParameterIR <- typeParameterIR*}|)
     -- let EC_callee_3 = EC_callee_2[LOCAL.TYPE = `{ typeParameterIR ':' typeArgumentIR*{typeArgumentIR <- typeArgumentIR*, typeParameterIR <- typeParameterIR*} `}]
+    -- let EC_callee_4 = $add_var_e(LOCAL, EC_callee_3, _BARE "this", REF objectId as value)
     -- let GIVEN parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT parameterIR_default*{parameterIR_default <- parameterIR_default*} OPTIONAL _parameterIR*{_parameterIR <- _parameterIR*} = $align_parameterListIR(parameterIR*{parameterIR <- parameterIR*}, argumentIR*{argumentIR <- argumentIR*}, id_default*{id_default <- id_default*}, id_optional*{id_optional <- id_optional*})
     -- let p_shared = GLOBAL
-    -- Copy_in: p_shared ARCH_0 |- p EC_0 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' LOCAL EC_callee_3 argumentIR*{argumentIR <- argumentIR*} ~> ARCH_1 EC_1 EC_callee_4 '#' copyInResult
+    -- Copy_in: p_shared ARCH_0 |- p EC_0 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' LOCAL EC_callee_4 argumentIR*{argumentIR <- argumentIR*} ~> ARCH_1 EC_1 EC_callee_5 '#' copyInResult
     -- if copyInResult <: continueResult<storageReference?*>
     -- let _CONT storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} = copyInResult as continueResult<storageReference?*>
-    -- Copy_in_default: parameterIR_default*{parameterIR_default <- parameterIR_default*} '@' LOCAL EC_callee_4 ~> EC_callee_5
-    -- DefinedFunctionBody_eval: EC_callee_5 ARCH_1 |- blockStatementIR : EC_callee_6 ARCH_2 definedFunctionResult
-    -- Copy_out: p_shared ARCH_2 |- p EC_1 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' LOCAL EC_callee_6 storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} ~> EC_2
+    -- Copy_in_default: parameterIR_default*{parameterIR_default <- parameterIR_default*} '@' LOCAL EC_callee_5 ~> EC_callee_6
+    -- DefinedFunctionBody_eval: EC_callee_6 ARCH_1 |- blockStatementIR : EC_callee_7 ARCH_2 definedFunctionResult
+    -- Copy_out: p_shared ARCH_2 |- p EC_1 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' LOCAL EC_callee_7 storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} ~> EC_2
     -- output: % % % |- % '@' `< % `> `( % `) : EC_2 ARCH_2 definedFunctionResult as callResult
 
     rulepath copyin-abort
@@ -34319,16 +34321,16 @@ relation V1Model_init_packet_in: evalContext arch |- objectState : evalContext a
    paths
 
     rulepath
-    -- Extern_init: EC_0 ARCH_0 |- "packet_in" "packet_in" : ARCH_1
-    -- let EC_1 = $add_var_e(GLOBAL, EC_0, _BARE "packet_in", REF ["packet_in"] as value)
-    -- let object'?{object' <- object'?} = $find_object_e(ARCH_1, ["packet_in"])
+    -- Extern_init: EC_0 ARCH_0 |- "packet_in" "$packet_in" : ARCH_1
+    -- let EC_1 = $add_var_e(GLOBAL, EC_0, _BARE "$packet_in", REF ["$packet_in"] as value)
+    -- let object'?{object' <- object'?} = $find_object_e(ARCH_1, ["$packet_in"])
     -- if object'?{object' <- object'?} matches (_)
     -- let ?(object) = object'?{object' <- object'?}
     -- if object <: externObject
     -- let externObject_packet_in = object as externObject
     -- let EXTERN typeId `< theta `> `{ _objectState frame externMethodDefEnv `} = externObject_packet_in
     -- let externObject_packet_in_init = EXTERN typeId `< theta `> `{ objectState_packet_in frame externMethodDefEnv `}
-    -- let ARCH_2 = $add_object_e(ARCH_1, ["packet_in"], externObject_packet_in_init as object)
+    -- let ARCH_2 = $add_object_e(ARCH_1, ["$packet_in"], externObject_packet_in_init as object)
     -- output: % % |- % : EC_1 ARCH_2
 
 relation V1Model_init_packet_out: evalContext arch |- objectState : evalContext arch
@@ -34343,16 +34345,16 @@ relation V1Model_init_packet_out: evalContext arch |- objectState : evalContext 
    paths
 
     rulepath
-    -- Extern_init: EC_0 ARCH_0 |- "packet_out" "packet_out" : ARCH_1
-    -- let EC_1 = $add_var_e(GLOBAL, EC_0, _BARE "packet_out", REF ["packet_out"] as value)
-    -- let object'?{object' <- object'?} = $find_object_e(ARCH_1, ["packet_out"])
+    -- Extern_init: EC_0 ARCH_0 |- "packet_out" "$packet_out" : ARCH_1
+    -- let EC_1 = $add_var_e(GLOBAL, EC_0, _BARE "$packet_out", REF ["$packet_out"] as value)
+    -- let object'?{object' <- object'?} = $find_object_e(ARCH_1, ["$packet_out"])
     -- if object'?{object' <- object'?} matches (_)
     -- let ?(object) = object'?{object' <- object'?}
     -- if object <: externObject
     -- let externObject_packet_out = object as externObject
     -- let EXTERN typeId `< theta `> `{ _objectState frame externMethodDefEnv `} = externObject_packet_out
     -- let externObject_packet_out_init = EXTERN typeId `< theta `> `{ objectState_packet_out frame externMethodDefEnv `}
-    -- let ARCH_2 = $add_object_e(ARCH_1, ["packet_out"], externObject_packet_out_init as object)
+    -- let ARCH_2 = $add_object_e(ARCH_1, ["$packet_out"], externObject_packet_out_init as object)
     -- output: % % |- % : EC_1 ARCH_2
 
 relation V1Model_init_globals: evalContext arch |- int : evalContext
@@ -34378,15 +34380,15 @@ relation V1Model_init_globals: evalContext arch |- int : evalContext
     -- let typeIR'?{typeIR' <- typeIR'?} = $find_map<typeId, typeIR>(theta, "M")
     -- if typeIR'?{typeIR' <- typeIR'?} matches (_)
     -- let ?(typeIR_meta) = typeIR'?{typeIR' <- typeIR'?}
-    -- Var_init: EC_0 |- typeIR_hdr "hdr" : EC_1
-    -- Var_init: EC_1 |- typeIR_meta "meta" : EC_2
+    -- Var_init: EC_0 |- typeIR_hdr "$hdr" : EC_1
+    -- Var_init: EC_1 |- typeIR_meta "$meta" : EC_2
     -- let typeDefIR?{typeDefIR <- typeDefIR?} = $find_typeDef_e(GLOBAL, EC_2, _BARE "standard_metadata_t")
     -- if typeDefIR?{typeDefIR <- typeDefIR?} matches (_)
     -- let ?(typeDefIR_standard_metadata) = typeDefIR?{typeDefIR <- typeDefIR?}
     -- let typeIR_std_meta = $specialize_typeDefIR(typeDefIR_standard_metadata, [])
-    -- Var_init: EC_2 |- typeIR_std_meta "standard_metadata" : EC_3
-    -- let storageReference_port = _BARE "standard_metadata" as storageReference '.' "ingress_port"
-    -- let value_port = 9 W i_port as value
+    -- Var_init: EC_2 |- typeIR_std_meta "$standard_metadata" : EC_3
+    -- let storageReference_port = _BARE "$standard_metadata" as storageReference '.' "ingress_port"
+    -- let value_port = 9 W $int_to_bitstr(9 as int, i_port) as value
     -- Lvalue_write: GLOBAL EC_3 ARCH |- storageReference_port := value_port : EC_4
     -- output: % % |- % : EC_4
 
@@ -34397,7 +34399,7 @@ def $V1Model_setup_packet_in_argument(evalContext) : argumentIR =
   -- if typeDefIR?{typeDefIR <- typeDefIR?} matches (_)
   -- let ?(typeDefIR_packet_in) = typeDefIR?{typeDefIR <- typeDefIR?}
   -- let typeIR_packet_in = $specialize_typeDefIR(typeDefIR_packet_in, [])
-  -- let argumentIR_packet_in = '.' "packet_in" as expressionIR '#' `( typeIR_packet_in CTK `) as argumentIR
+  -- let argumentIR_packet_in = '.' "$packet_in" as expressionIR '#' `( typeIR_packet_in CTK `) as argumentIR
 
 def $V1Model_setup_packet_out_argument(evalContext) : argumentIR =
 
@@ -34406,7 +34408,7 @@ def $V1Model_setup_packet_out_argument(evalContext) : argumentIR =
   -- if typeDefIR?{typeDefIR <- typeDefIR?} matches (_)
   -- let ?(typeDefIR_packet_out) = typeDefIR?{typeDefIR <- typeDefIR?}
   -- let typeIR_packet_out = $specialize_typeDefIR(typeDefIR_packet_out, [])
-  -- let argumentIR_packet_out = '.' "packet_out" as expressionIR '#' `( typeIR_packet_out CTK `) as argumentIR
+  -- let argumentIR_packet_out = '.' "$packet_out" as expressionIR '#' `( typeIR_packet_out CTK `) as argumentIR
 
 def $V1Model_setup_hdr_argument(arch) : argumentIR =
 
@@ -34419,7 +34421,7 @@ def $V1Model_setup_hdr_argument(arch) : argumentIR =
   -- let typeIR?{typeIR <- typeIR?} = $find_map<typeId, typeIR>(theta, "H")
   -- if typeIR?{typeIR <- typeIR?} matches (_)
   -- let ?(typeIR_hdr) = typeIR?{typeIR <- typeIR?}
-  -- let argumentIR_hdr = '.' "hdr" as expressionIR '#' `( typeIR_hdr DYN `) as argumentIR
+  -- let argumentIR_hdr = '.' "$hdr" as expressionIR '#' `( typeIR_hdr DYN `) as argumentIR
 
 def $V1Model_setup_meta_argument(arch) : argumentIR =
 
@@ -34432,7 +34434,7 @@ def $V1Model_setup_meta_argument(arch) : argumentIR =
   -- let typeIR?{typeIR <- typeIR?} = $find_map<typeId, typeIR>(theta, "M")
   -- if typeIR?{typeIR <- typeIR?} matches (_)
   -- let ?(typeIR_meta) = typeIR?{typeIR <- typeIR?}
-  -- let argumentIR_meta = '.' "meta" as expressionIR '#' `( typeIR_meta DYN `) as argumentIR
+  -- let argumentIR_meta = '.' "$meta" as expressionIR '#' `( typeIR_meta DYN `) as argumentIR
 
 def $V1Model_setup_standard_metadata_argument(evalContext) : argumentIR =
 
@@ -34441,7 +34443,7 @@ def $V1Model_setup_standard_metadata_argument(evalContext) : argumentIR =
   -- if typeDefIR?{typeDefIR <- typeDefIR?} matches (_)
   -- let ?(typeDefIR_standard_metadata) = typeDefIR?{typeDefIR <- typeDefIR?}
   -- let typeIR_std_meta = $specialize_typeDefIR(typeDefIR_standard_metadata, [])
-  -- let argumentIR_standard_metadata = '.' "standard_metadata" as expressionIR '#' `( typeIR_std_meta DYN `) as argumentIR
+  -- let argumentIR_standard_metadata = '.' "$standard_metadata" as expressionIR '#' `( typeIR_std_meta DYN `) as argumentIR
 
 def $V1Model_setup_main_callee(evalContext, arch) : typedExpressionIR =
 
@@ -34902,7 +34904,7 @@ relation V1Model_copy_meta_fields: evalContext evalContext arch |- nameIR* : eva
     -- let nameIR'*{nameIR' <- nameIR'*} = nameIR*{nameIR <- nameIR*}
     -- if nameIR'*{nameIR' <- nameIR'*} matches _ :: _
     -- let nameIR_h :: nameIR_t*{nameIR_t <- nameIR_t*} = nameIR'*{nameIR' <- nameIR'*}
-    -- let storageReference_h = _BARE "meta" as storageReference '.' nameIR_h
+    -- let storageReference_h = _BARE "$meta" as storageReference '.' nameIR_h
     -- Lvalue_read: GLOBAL EC_capture ARCH |- storageReference_h : value_h
     -- Lvalue_write: GLOBAL EC_0 ARCH |- storageReference_h := value_h : EC_1
     -- V1Model_copy_meta_fields: EC_capture EC_1 ARCH |- nameIR_t*{nameIR_t <- nameIR_t*} : EC_2
@@ -34928,7 +34930,7 @@ relation V1Model_setup_preserved_meta_fields: evalContext arch |- integerLiteral
     -- let typeIR?{typeIR <- typeIR?} = $find_map<typeId, typeIR>(theta, "M")
     -- if typeIR?{typeIR <- typeIR?} matches (_)
     -- let ?(typeIR_meta) = typeIR?{typeIR <- typeIR?}
-    -- Var_init: EC_0 |- typeIR_meta "meta" : EC_1
+    -- Var_init: EC_0 |- typeIR_meta "$meta" : EC_1
     -- let nameIR_field*{nameIR_field <- nameIR_field*} = $V1Model_meta_fields_of_index(ARCH, integerLiteral_index)
     -- V1Model_copy_meta_fields: EC_0 EC_1 ARCH |- nameIR_field*{nameIR_field <- nameIR_field*} : EC_2
     -- output: % % |- % : EC_2
@@ -34961,16 +34963,16 @@ relation EBPF_init_packet_in: evalContext arch |- objectState : evalContext arch
    paths
 
     rulepath
-    -- Extern_init: EC_0 ARCH_0 |- "packet_in" "packet_in" : ARCH_1
-    -- let EC_1 = $add_var_e(GLOBAL, EC_0, _BARE "packet_in", REF ["packet_in"] as value)
-    -- let object'?{object' <- object'?} = $find_object_e(ARCH_1, ["packet_in"])
+    -- Extern_init: EC_0 ARCH_0 |- "packet_in" "$packet_in" : ARCH_1
+    -- let EC_1 = $add_var_e(GLOBAL, EC_0, _BARE "$packet_in", REF ["$packet_in"] as value)
+    -- let object'?{object' <- object'?} = $find_object_e(ARCH_1, ["$packet_in"])
     -- if object'?{object' <- object'?} matches (_)
     -- let ?(object) = object'?{object' <- object'?}
     -- if object <: externObject
     -- let externObject_packet_in = object as externObject
     -- let EXTERN typeId `< theta `> `{ _objectState frame externMethodDefEnv `} = externObject_packet_in
     -- let externObject_packet_in_init = EXTERN typeId `< theta `> `{ objectState_packet_in frame externMethodDefEnv `}
-    -- let ARCH_2 = $add_object_e(ARCH_1, ["packet_in"], externObject_packet_in_init as object)
+    -- let ARCH_2 = $add_object_e(ARCH_1, ["$packet_in"], externObject_packet_in_init as object)
     -- output: % % |- % : EC_1 ARCH_2
 
 relation EBPF_init_globals: evalContext arch |- evalContext
@@ -34993,8 +34995,8 @@ relation EBPF_init_globals: evalContext arch |- evalContext
     -- let typeIR?{typeIR <- typeIR?} = $find_map<typeId, typeIR>(theta, "H")
     -- if typeIR?{typeIR <- typeIR?} matches (_)
     -- let ?(typeIR_headers) = typeIR?{typeIR <- typeIR?}
-    -- Var_init: EC_0 |- typeIR_headers "headers" : EC_1
-    -- Var_init: EC_1 |- BOOL as typeIR "accept" : EC_2
+    -- Var_init: EC_0 |- typeIR_headers "$headers" : EC_1
+    -- Var_init: EC_1 |- BOOL as typeIR "$accept" : EC_2
     -- output: % % |- EC_2
 
 def $eBPF_setup_packet_in_argument(evalContext) : argumentIR =
@@ -35004,7 +35006,7 @@ def $eBPF_setup_packet_in_argument(evalContext) : argumentIR =
   -- if typeDefIR?{typeDefIR <- typeDefIR?} matches (_)
   -- let ?(typeDefIR_packet_in) = typeDefIR?{typeDefIR <- typeDefIR?}
   -- let typeIR_packet_in = $specialize_typeDefIR(typeDefIR_packet_in, [])
-  -- let argumentIR_packet_in = '.' "packet_in" as expressionIR '#' `( typeIR_packet_in CTK `) as argumentIR
+  -- let argumentIR_packet_in = '.' "$packet_in" as expressionIR '#' `( typeIR_packet_in CTK `) as argumentIR
 
 def $eBPF_setup_headers_argument(arch) : argumentIR =
 
@@ -35017,7 +35019,7 @@ def $eBPF_setup_headers_argument(arch) : argumentIR =
   -- let typeIR?{typeIR <- typeIR?} = $find_map<typeId, typeIR>(theta, "H")
   -- if typeIR?{typeIR <- typeIR?} matches (_)
   -- let ?(typeIR_headers) = typeIR?{typeIR <- typeIR?}
-  -- let argumentIR_headers = '.' "headers" as expressionIR '#' `( typeIR_headers DYN `) as argumentIR
+  -- let argumentIR_headers = '.' "$headers" as expressionIR '#' `( typeIR_headers DYN `) as argumentIR
 
 def $eBPF_setup_main_callee(evalContext, arch) : typedExpressionIR =
 
@@ -35119,7 +35121,7 @@ relation EBPF_filter: evalContext arch |- evalContext arch callResult
 
     rulepath continueEmptyResult
     -- let argumentIR_headers = $eBPF_setup_headers_argument(ARCH_0)
-    -- let argumentIR_accept = '.' "accept" as expressionIR '#' `( BOOL as typeIR DYN `) as argumentIR
+    -- let argumentIR_accept = '.' "$accept" as expressionIR '#' `( BOOL as typeIR DYN `) as argumentIR
     -- let argumentIR*{argumentIR <- argumentIR*} = [argumentIR_headers, argumentIR_accept]
     -- let typedExpressionIR_main = $eBPF_setup_main_callee(EC_0, ARCH_0)
     -- let typedExpressionIR_filt = $eBPF_setup_filter_callee(EC_0, ARCH_0, typedExpressionIR_main)
@@ -35132,7 +35134,7 @@ relation EBPF_filter: evalContext arch |- evalContext arch callResult
 
     rulepath exit
     -- let argumentIR_headers = $eBPF_setup_headers_argument(ARCH_0)
-    -- let argumentIR_accept = '.' "accept" as expressionIR '#' `( BOOL as typeIR DYN `) as argumentIR
+    -- let argumentIR_accept = '.' "$accept" as expressionIR '#' `( BOOL as typeIR DYN `) as argumentIR
     -- let argumentIR*{argumentIR <- argumentIR*} = [argumentIR_headers, argumentIR_accept]
     -- let typedExpressionIR_main = $eBPF_setup_main_callee(EC_0, ARCH_0)
     -- let typedExpressionIR_filt = $eBPF_setup_filter_callee(EC_0, ARCH_0, typedExpressionIR_main)
@@ -35170,7 +35172,7 @@ def $PSA_setup_normal_meta_argument(arch) : argumentIR =
   -- let typeIR?{typeIR <- typeIR?} = $find_map<typeId, typeIR>(theta, "NM")
   -- if typeIR?{typeIR <- typeIR?} matches (_)
   -- let ?(typeIR_normal_meta) = typeIR?{typeIR <- typeIR?}
-  -- let argumentIR_normal_meta = '.' "normal_meta" as expressionIR '#' `( typeIR_normal_meta DYN `) as argumentIR
+  -- let argumentIR_normal_meta = '.' "$normal_meta" as expressionIR '#' `( typeIR_normal_meta DYN `) as argumentIR
 
 def $PSA_setup_clone_i2e_meta_argument(arch) : argumentIR =
 
@@ -35183,7 +35185,7 @@ def $PSA_setup_clone_i2e_meta_argument(arch) : argumentIR =
   -- let typeIR?{typeIR <- typeIR?} = $find_map<typeId, typeIR>(theta, "CI2EM")
   -- if typeIR?{typeIR <- typeIR?} matches (_)
   -- let ?(typeIR_clone_i2e_meta) = typeIR?{typeIR <- typeIR?}
-  -- let argumentIR_clone_i2e_meta = '.' "clone_i2e_meta" as expressionIR '#' `( typeIR_clone_i2e_meta DYN `) as argumentIR
+  -- let argumentIR_clone_i2e_meta = '.' "$clone_i2e_meta" as expressionIR '#' `( typeIR_clone_i2e_meta DYN `) as argumentIR
 
 def $PSA_setup_clone_e2e_meta_argument(arch) : argumentIR =
 
@@ -35196,7 +35198,7 @@ def $PSA_setup_clone_e2e_meta_argument(arch) : argumentIR =
   -- let typeIR?{typeIR <- typeIR?} = $find_map<typeId, typeIR>(theta, "CE2EM")
   -- if typeIR?{typeIR <- typeIR?} matches (_)
   -- let ?(typeIR_clone_e2e_meta) = typeIR?{typeIR <- typeIR?}
-  -- let argumentIR_clone_e2e_meta = '.' "clone_e2e_meta" as expressionIR '#' `( typeIR_clone_e2e_meta DYN `) as argumentIR
+  -- let argumentIR_clone_e2e_meta = '.' "$clone_e2e_meta" as expressionIR '#' `( typeIR_clone_e2e_meta DYN `) as argumentIR
 
 def $PSA_setup_resubmit_meta_argument(arch) : argumentIR =
 
@@ -35209,7 +35211,7 @@ def $PSA_setup_resubmit_meta_argument(arch) : argumentIR =
   -- let typeIR?{typeIR <- typeIR?} = $find_map<typeId, typeIR>(theta, "RESUBM")
   -- if typeIR?{typeIR <- typeIR?} matches (_)
   -- let ?(typeIR_resubmit_meta) = typeIR?{typeIR <- typeIR?}
-  -- let argumentIR_resubmit_meta = '.' "resubmit_meta" as expressionIR '#' `( typeIR_resubmit_meta DYN `) as argumentIR
+  -- let argumentIR_resubmit_meta = '.' "$resubmit_meta" as expressionIR '#' `( typeIR_resubmit_meta DYN `) as argumentIR
 
 def $PSA_setup_recirculate_meta_argument(arch) : argumentIR =
 
@@ -35222,7 +35224,7 @@ def $PSA_setup_recirculate_meta_argument(arch) : argumentIR =
   -- let typeIR?{typeIR <- typeIR?} = $find_map<typeId, typeIR>(theta, "RECIRCM")
   -- if typeIR?{typeIR <- typeIR?} matches (_)
   -- let ?(typeIR_recirculate_meta) = typeIR?{typeIR <- typeIR?}
-  -- let argumentIR_recirculate_meta = '.' "recirculate_meta" as expressionIR '#' `( typeIR_recirculate_meta DYN `) as argumentIR
+  -- let argumentIR_recirculate_meta = '.' "$recirculate_meta" as expressionIR '#' `( typeIR_recirculate_meta DYN `) as argumentIR
 
 def $PSA_setup_main_callee(evalContext, arch) : typedExpressionIR =
 
@@ -35278,16 +35280,16 @@ relation PSA_ingress_init_packet_in: evalContext arch |- objectState : evalConte
    paths
 
     rulepath
-    -- Extern_init: EC_0 ARCH_0 |- "packet_in" "ingress_packet_in" : ARCH_1
-    -- let EC_1 = $add_var_e(GLOBAL, EC_0, _BARE "ingress_packet_in", REF ["ingress_packet_in"] as value)
-    -- let object'?{object' <- object'?} = $find_object_e(ARCH_1, ["ingress_packet_in"])
+    -- Extern_init: EC_0 ARCH_0 |- "packet_in" "$ingress_packet_in" : ARCH_1
+    -- let EC_1 = $add_var_e(GLOBAL, EC_0, _BARE "$ingress_packet_in", REF ["$ingress_packet_in"] as value)
+    -- let object'?{object' <- object'?} = $find_object_e(ARCH_1, ["$ingress_packet_in"])
     -- if object'?{object' <- object'?} matches (_)
     -- let ?(object) = object'?{object' <- object'?}
     -- if object <: externObject
     -- let externObject_packet_in = object as externObject
     -- let EXTERN typeId `< theta `> `{ _objectState frame externMethodDefEnv `} = externObject_packet_in
     -- let externObject_packet_in_init = EXTERN typeId `< theta `> `{ objectState_packet_in frame externMethodDefEnv `}
-    -- let ARCH_2 = $add_object_e(ARCH_1, ["ingress_packet_in"], externObject_packet_in_init as object)
+    -- let ARCH_2 = $add_object_e(ARCH_1, ["$ingress_packet_in"], externObject_packet_in_init as object)
     -- output: % % |- % : EC_1 ARCH_2
 
 relation PSA_ingress_init_packet_out: evalContext arch |- objectState : evalContext arch
@@ -35302,16 +35304,16 @@ relation PSA_ingress_init_packet_out: evalContext arch |- objectState : evalCont
    paths
 
     rulepath
-    -- Extern_init: EC_0 ARCH_0 |- "packet_out" "ingress_packet_out" : ARCH_1
-    -- let EC_1 = $add_var_e(GLOBAL, EC_0, _BARE "ingress_packet_out", REF ["ingress_packet_out"] as value)
-    -- let object'?{object' <- object'?} = $find_object_e(ARCH_1, ["ingress_packet_out"])
+    -- Extern_init: EC_0 ARCH_0 |- "packet_out" "$ingress_packet_out" : ARCH_1
+    -- let EC_1 = $add_var_e(GLOBAL, EC_0, _BARE "$ingress_packet_out", REF ["$ingress_packet_out"] as value)
+    -- let object'?{object' <- object'?} = $find_object_e(ARCH_1, ["$ingress_packet_out"])
     -- if object'?{object' <- object'?} matches (_)
     -- let ?(object) = object'?{object' <- object'?}
     -- if object <: externObject
     -- let externObject_packet_out = object as externObject
     -- let EXTERN typeId `< theta `> `{ _objectState frame externMethodDefEnv `} = externObject_packet_out
     -- let externObject_packet_out_init = EXTERN typeId `< theta `> `{ objectState_packet_out frame externMethodDefEnv `}
-    -- let ARCH_2 = $add_object_e(ARCH_1, ["ingress_packet_out"], externObject_packet_out_init as object)
+    -- let ARCH_2 = $add_object_e(ARCH_1, ["$ingress_packet_out"], externObject_packet_out_init as object)
     -- output: % % |- % : EC_1 ARCH_2
 
 relation PSA_ingress_init_parser_input_metadata: evalContext arch |- int text : evalContext
@@ -35326,10 +35328,10 @@ relation PSA_ingress_init_parser_input_metadata: evalContext arch |- int text : 
    paths
 
     rulepath
-    -- let storageReference_parser_input_port = _BARE "ingress_parser_input_metadata" as storageReference '.' "ingress_port"
-    -- let value_port = 32 W i_port as value
+    -- let storageReference_parser_input_port = _BARE "$ingress_parser_input_metadata" as storageReference '.' "ingress_port"
+    -- let value_port = 32 W $int_to_bitstr(32 as int, i_port) as value
     -- Lvalue_write: GLOBAL EC_0 ARCH |- storageReference_parser_input_port := value_port : EC_1
-    -- let storageReference_parser_input_path = _BARE "ingress_parser_input_metadata" as storageReference '.' "packet_path"
+    -- let storageReference_parser_input_path = _BARE "$ingress_parser_input_metadata" as storageReference '.' "packet_path"
     -- let value_path = "PSA_PacketPath_t" '.' t_path as value
     -- Lvalue_write: GLOBAL EC_1 ARCH |- storageReference_parser_input_path := value_path : EC_2
     -- output: % % |- % % : EC_2
@@ -35346,13 +35348,13 @@ relation PSA_ingress_init_input_metadata: evalContext arch |- int text : evalCon
    paths
 
     rulepath
-    -- let storageReference_input_port = _BARE "ingress_input_metadata" as storageReference '.' "ingress_port"
-    -- let value_port = 32 W i_port as value
+    -- let storageReference_input_port = _BARE "$ingress_input_metadata" as storageReference '.' "ingress_port"
+    -- let value_port = 32 W $int_to_bitstr(32 as int, i_port) as value
     -- Lvalue_write: GLOBAL EC_0 ARCH |- storageReference_input_port := value_port : EC_1
-    -- let storageReference_input_path = _BARE "ingress_input_metadata" as storageReference '.' "packet_path"
+    -- let storageReference_input_path = _BARE "$ingress_input_metadata" as storageReference '.' "packet_path"
     -- let value_path = "PSA_PacketPath_t" '.' t_path as value
     -- Lvalue_write: GLOBAL EC_1 ARCH |- storageReference_input_path := value_path : EC_2
-    -- let storageReference_input_parser_error = _BARE "ingress_input_metadata" as storageReference '.' "parser_error"
+    -- let storageReference_input_parser_error = _BARE "$ingress_input_metadata" as storageReference '.' "parser_error"
     -- let value_parser_error = ERROR '.' "NoError" as value
     -- Lvalue_write: GLOBAL EC_2 ARCH |- storageReference_input_parser_error := value_parser_error : EC_3
     -- output: % % |- % % : EC_3
@@ -35369,19 +35371,19 @@ relation PSA_ingress_init_output_metadata: evalContext arch |- evalContext
    paths
 
     rulepath
-    -- let storageReference_output_cos = _BARE "ingress_output_metadata" as storageReference '.' "class_of_service"
+    -- let storageReference_output_cos = _BARE "$ingress_output_metadata" as storageReference '.' "class_of_service"
     -- let value_cos = 8 W 0 as int as value
     -- Lvalue_write: GLOBAL EC_0 ARCH |- storageReference_output_cos := value_cos : EC_1
-    -- let storageReference_output_clone = _BARE "ingress_output_metadata" as storageReference '.' "clone"
+    -- let storageReference_output_clone = _BARE "$ingress_output_metadata" as storageReference '.' "clone"
     -- let value_clone = _B false as value
     -- Lvalue_write: GLOBAL EC_1 ARCH |- storageReference_output_clone := value_clone : EC_2
-    -- let storageReference_output_drop = _BARE "ingress_output_metadata" as storageReference '.' "drop"
+    -- let storageReference_output_drop = _BARE "$ingress_output_metadata" as storageReference '.' "drop"
     -- let value_drop = _B true as value
     -- Lvalue_write: GLOBAL EC_2 ARCH |- storageReference_output_drop := value_drop : EC_3
-    -- let storageReference_output_resubmit = _BARE "ingress_output_metadata" as storageReference '.' "resubmit"
+    -- let storageReference_output_resubmit = _BARE "$ingress_output_metadata" as storageReference '.' "resubmit"
     -- let value_resubmit = _B false as value
     -- Lvalue_write: GLOBAL EC_3 ARCH |- storageReference_output_resubmit := value_resubmit : EC_4
-    -- let storageReference_output_mc_grp = _BARE "ingress_output_metadata" as storageReference '.' "multicast_group"
+    -- let storageReference_output_mc_grp = _BARE "$ingress_output_metadata" as storageReference '.' "multicast_group"
     -- let value_mc_grp = 32 W 0 as int as value
     -- Lvalue_write: GLOBAL EC_4 ARCH |- storageReference_output_mc_grp := value_mc_grp : EC_5
     -- output: % % |- EC_4
@@ -35426,23 +35428,23 @@ relation PSA_ingress_init_globals: evalContext arch |- int : evalContext
     -- let typeIR'?{typeIR' <- typeIR'?} = $find_map<typeId, typeIR>(theta, "IM")
     -- if typeIR'?{typeIR' <- typeIR'?} matches (_)
     -- let ?(typeIR_user_meta) = typeIR'?{typeIR' <- typeIR'?}
-    -- Var_init: EC_0 |- typeIR_hdr "ingress_hdr" : EC_1
-    -- Var_init: EC_1 |- typeIR_user_meta "ingress_user_meta" : EC_2
+    -- Var_init: EC_0 |- typeIR_hdr "$ingress_hdr" : EC_1
+    -- Var_init: EC_1 |- typeIR_user_meta "$ingress_user_meta" : EC_2
     -- let typeDefIR?{typeDefIR <- typeDefIR?} = $find_typeDef_e(GLOBAL, EC_2, _BARE "psa_ingress_parser_input_metadata_t")
     -- if typeDefIR?{typeDefIR <- typeDefIR?} matches (_)
     -- let ?(typeDefIR_psa_ingress_parser_input_metadata) = typeDefIR?{typeDefIR <- typeDefIR?}
     -- let typeIR_psa_ingress_parser_input_metadata = $specialize_typeDefIR(typeDefIR_psa_ingress_parser_input_metadata, [])
-    -- Var_init: EC_2 |- typeIR_psa_ingress_parser_input_metadata "ingress_parser_input_metadata" : EC_3
+    -- Var_init: EC_2 |- typeIR_psa_ingress_parser_input_metadata "$ingress_parser_input_metadata" : EC_3
     -- let typeDefIR'?{typeDefIR' <- typeDefIR'?} = $find_typeDef_e(GLOBAL, EC_3, _BARE "psa_ingress_input_metadata_t")
     -- if typeDefIR'?{typeDefIR' <- typeDefIR'?} matches (_)
     -- let ?(typeDefIR_psa_ingress_input_metadata) = typeDefIR'?{typeDefIR' <- typeDefIR'?}
     -- let typeIR_psa_ingress_input_metadata = $specialize_typeDefIR(typeDefIR_psa_ingress_input_metadata, [])
-    -- Var_init: EC_3 |- typeIR_psa_ingress_input_metadata "ingress_input_metadata" : EC_4
+    -- Var_init: EC_3 |- typeIR_psa_ingress_input_metadata "$ingress_input_metadata" : EC_4
     -- let typeDefIR''?{typeDefIR'' <- typeDefIR''?} = $find_typeDef_e(GLOBAL, EC_4, _BARE "psa_ingress_output_metadata_t")
     -- if typeDefIR''?{typeDefIR'' <- typeDefIR''?} matches (_)
     -- let ?(typeDefIR_psa_ingress_output_metadata) = typeDefIR''?{typeDefIR'' <- typeDefIR''?}
     -- let typeIR_psa_ingress_output_metadata = $specialize_typeDefIR(typeDefIR_psa_ingress_output_metadata, [])
-    -- Var_init: EC_4 |- typeIR_psa_ingress_output_metadata "ingress_output_metadata" : EC_5
+    -- Var_init: EC_4 |- typeIR_psa_ingress_output_metadata "$ingress_output_metadata" : EC_5
     -- PSA_ingress_init_metadata: EC_5 ARCH |- i_port "NORMAL" : EC_6
     -- let typeIR''?{typeIR'' <- typeIR''?} = $find_map<typeId, typeIR>(theta, "NM")
     -- if typeIR''?{typeIR'' <- typeIR''?} matches (_)
@@ -35456,10 +35458,10 @@ relation PSA_ingress_init_globals: evalContext arch |- int : evalContext
     -- let typeIR'''''?{typeIR''''' <- typeIR'''''?} = $find_map<typeId, typeIR>(theta, "RECIRCM")
     -- if typeIR'''''?{typeIR''''' <- typeIR'''''?} matches (_)
     -- let ?(typeIR_recirculate_meta) = typeIR'''''?{typeIR''''' <- typeIR'''''?}
-    -- Var_init: EC_6 |- typeIR_normal_meta "normal_meta" : EC_7
-    -- Var_init: EC_7 |- typeIR_clone_i2e_meta "clone_i2e_meta" : EC_8
-    -- Var_init: EC_8 |- typeIR_resubmit_meta "resubmit_meta" : EC_9
-    -- Var_init: EC_9 |- typeIR_recirculate_meta "recirculate_meta" : EC_10
+    -- Var_init: EC_6 |- typeIR_normal_meta "$normal_meta" : EC_7
+    -- Var_init: EC_7 |- typeIR_clone_i2e_meta "$clone_i2e_meta" : EC_8
+    -- Var_init: EC_8 |- typeIR_resubmit_meta "$resubmit_meta" : EC_9
+    -- Var_init: EC_9 |- typeIR_recirculate_meta "$recirculate_meta" : EC_10
     -- output: % % |- % : EC_10
 
 def $PSA_setup_ingress_packet_in_argument(evalContext) : argumentIR =
@@ -35469,7 +35471,7 @@ def $PSA_setup_ingress_packet_in_argument(evalContext) : argumentIR =
   -- if typeDefIR?{typeDefIR <- typeDefIR?} matches (_)
   -- let ?(typeDefIR_packet_in) = typeDefIR?{typeDefIR <- typeDefIR?}
   -- let typeIR_packet_in = $specialize_typeDefIR(typeDefIR_packet_in, [])
-  -- let argumentIR_packet_in = '.' "ingress_packet_in" as expressionIR '#' `( typeIR_packet_in CTK `) as argumentIR
+  -- let argumentIR_packet_in = '.' "$ingress_packet_in" as expressionIR '#' `( typeIR_packet_in CTK `) as argumentIR
 
 def $PSA_setup_ingress_packet_out_argument(evalContext) : argumentIR =
 
@@ -35478,7 +35480,7 @@ def $PSA_setup_ingress_packet_out_argument(evalContext) : argumentIR =
   -- if typeDefIR?{typeDefIR <- typeDefIR?} matches (_)
   -- let ?(typeDefIR_packet_out) = typeDefIR?{typeDefIR <- typeDefIR?}
   -- let typeIR_packet_out = $specialize_typeDefIR(typeDefIR_packet_out, [])
-  -- let argumentIR_packet_out = '.' "ingress_packet_out" as expressionIR '#' `( typeIR_packet_out CTK `) as argumentIR
+  -- let argumentIR_packet_out = '.' "$ingress_packet_out" as expressionIR '#' `( typeIR_packet_out CTK `) as argumentIR
 
 def $PSA_setup_ingress_hdr_argument(arch) : argumentIR =
 
@@ -35491,7 +35493,7 @@ def $PSA_setup_ingress_hdr_argument(arch) : argumentIR =
   -- let typeIR?{typeIR <- typeIR?} = $find_map<typeId, typeIR>(theta, "IH")
   -- if typeIR?{typeIR <- typeIR?} matches (_)
   -- let ?(typeIR_hdr) = typeIR?{typeIR <- typeIR?}
-  -- let argumentIR_hdr = '.' "ingress_hdr" as expressionIR '#' `( typeIR_hdr DYN `) as argumentIR
+  -- let argumentIR_hdr = '.' "$ingress_hdr" as expressionIR '#' `( typeIR_hdr DYN `) as argumentIR
 
 def $PSA_setup_ingress_user_meta_argument(arch) : argumentIR =
 
@@ -35504,7 +35506,7 @@ def $PSA_setup_ingress_user_meta_argument(arch) : argumentIR =
   -- let typeIR?{typeIR <- typeIR?} = $find_map<typeId, typeIR>(theta, "IM")
   -- if typeIR?{typeIR <- typeIR?} matches (_)
   -- let ?(typeIR_user_meta) = typeIR?{typeIR <- typeIR?}
-  -- let argumentIR_user_meta = '.' "ingress_user_meta" as expressionIR '#' `( typeIR_user_meta DYN `) as argumentIR
+  -- let argumentIR_user_meta = '.' "$ingress_user_meta" as expressionIR '#' `( typeIR_user_meta DYN `) as argumentIR
 
 def $PSA_setup_ingress_parser_input_metadata_argument(evalContext) : argumentIR =
 
@@ -35513,7 +35515,7 @@ def $PSA_setup_ingress_parser_input_metadata_argument(evalContext) : argumentIR 
   -- if typeDefIR?{typeDefIR <- typeDefIR?} matches (_)
   -- let ?(typeDefIR_parser_input_metadata) = typeDefIR?{typeDefIR <- typeDefIR?}
   -- let typeIR_parser_input_metadata = $specialize_typeDefIR(typeDefIR_parser_input_metadata, [])
-  -- let argumentIR_parser_input_metadata = '.' "ingress_parser_input_metadata" as expressionIR '#' `( typeIR_parser_input_metadata DYN `) as argumentIR
+  -- let argumentIR_parser_input_metadata = '.' "$ingress_parser_input_metadata" as expressionIR '#' `( typeIR_parser_input_metadata DYN `) as argumentIR
 
 def $PSA_setup_ingress_input_metadata_argument(evalContext) : argumentIR =
 
@@ -35522,7 +35524,7 @@ def $PSA_setup_ingress_input_metadata_argument(evalContext) : argumentIR =
   -- if typeDefIR?{typeDefIR <- typeDefIR?} matches (_)
   -- let ?(typeDefIR_input_metadata) = typeDefIR?{typeDefIR <- typeDefIR?}
   -- let typeIR_input_metadata = $specialize_typeDefIR(typeDefIR_input_metadata, [])
-  -- let argumentIR_input_metadata = '.' "ingress_input_metadata" as expressionIR '#' `( typeIR_input_metadata DYN `) as argumentIR
+  -- let argumentIR_input_metadata = '.' "$ingress_input_metadata" as expressionIR '#' `( typeIR_input_metadata DYN `) as argumentIR
 
 def $PSA_setup_ingress_output_metadata_argument(evalContext) : argumentIR =
 
@@ -35531,7 +35533,7 @@ def $PSA_setup_ingress_output_metadata_argument(evalContext) : argumentIR =
   -- if typeDefIR?{typeDefIR <- typeDefIR?} matches (_)
   -- let ?(typeDefIR_output_metadata) = typeDefIR?{typeDefIR <- typeDefIR?}
   -- let typeIR_output_metadata = $specialize_typeDefIR(typeDefIR_output_metadata, [])
-  -- let argumentIR_output_metadata = '.' "ingress_output_metadata" as expressionIR '#' `( typeIR_output_metadata DYN `) as argumentIR
+  -- let argumentIR_output_metadata = '.' "$ingress_output_metadata" as expressionIR '#' `( typeIR_output_metadata DYN `) as argumentIR
 
 def $PSA_setup_ingress_pipeline_callee(evalContext, arch, typedExpressionIR) : typedExpressionIR =
 
@@ -35794,16 +35796,16 @@ relation PSA_egress_init_packet_in: evalContext arch |- objectState : evalContex
    paths
 
     rulepath
-    -- Extern_init: EC_0 ARCH_0 |- "packet_in" "egress_packet_in" : ARCH_1
-    -- let EC_1 = $add_var_e(GLOBAL, EC_0, _BARE "egress_packet_in", REF ["egress_packet_in"] as value)
-    -- let object'?{object' <- object'?} = $find_object_e(ARCH_1, ["egress_packet_in"])
+    -- Extern_init: EC_0 ARCH_0 |- "packet_in" "$egress_packet_in" : ARCH_1
+    -- let EC_1 = $add_var_e(GLOBAL, EC_0, _BARE "$egress_packet_in", REF ["$egress_packet_in"] as value)
+    -- let object'?{object' <- object'?} = $find_object_e(ARCH_1, ["$egress_packet_in"])
     -- if object'?{object' <- object'?} matches (_)
     -- let ?(object) = object'?{object' <- object'?}
     -- if object <: externObject
     -- let externObject_packet_in = object as externObject
     -- let EXTERN typeId `< theta `> `{ _objectState frame externMethodDefEnv `} = externObject_packet_in
     -- let externObject_packet_in_init = EXTERN typeId `< theta `> `{ objectState_packet_in frame externMethodDefEnv `}
-    -- let ARCH_2 = $add_object_e(ARCH_1, ["egress_packet_in"], externObject_packet_in_init as object)
+    -- let ARCH_2 = $add_object_e(ARCH_1, ["$egress_packet_in"], externObject_packet_in_init as object)
     -- output: % % |- % : EC_1 ARCH_2
 
 relation PSA_egress_init_packet_out: evalContext arch |- objectState : evalContext arch
@@ -35818,16 +35820,16 @@ relation PSA_egress_init_packet_out: evalContext arch |- objectState : evalConte
    paths
 
     rulepath
-    -- Extern_init: EC_0 ARCH_0 |- "packet_out" "egress_packet_out" : ARCH_1
-    -- let EC_1 = $add_var_e(GLOBAL, EC_0, _BARE "egress_packet_out", REF ["egress_packet_out"] as value)
-    -- let object'?{object' <- object'?} = $find_object_e(ARCH_1, ["egress_packet_out"])
+    -- Extern_init: EC_0 ARCH_0 |- "packet_out" "$egress_packet_out" : ARCH_1
+    -- let EC_1 = $add_var_e(GLOBAL, EC_0, _BARE "$egress_packet_out", REF ["$egress_packet_out"] as value)
+    -- let object'?{object' <- object'?} = $find_object_e(ARCH_1, ["$egress_packet_out"])
     -- if object'?{object' <- object'?} matches (_)
     -- let ?(object) = object'?{object' <- object'?}
     -- if object <: externObject
     -- let externObject_packet_out = object as externObject
     -- let EXTERN typeId `< theta `> `{ _objectState frame externMethodDefEnv `} = externObject_packet_out
     -- let externObject_packet_out_init = EXTERN typeId `< theta `> `{ objectState_packet_out frame externMethodDefEnv `}
-    -- let ARCH_2 = $add_object_e(ARCH_1, ["egress_packet_out"], externObject_packet_out_init as object)
+    -- let ARCH_2 = $add_object_e(ARCH_1, ["$egress_packet_out"], externObject_packet_out_init as object)
     -- output: % % |- % : EC_1 ARCH_2
 
 relation PSA_egress_init_parser_input_metadata: evalContext arch |- int text : evalContext
@@ -35842,10 +35844,10 @@ relation PSA_egress_init_parser_input_metadata: evalContext arch |- int text : e
    paths
 
     rulepath
-    -- let storageReference_parser_input_port = _BARE "egress_parser_input_metadata" as storageReference '.' "egress_port"
-    -- let value_port = 32 W i_port as value
+    -- let storageReference_parser_input_port = _BARE "$egress_parser_input_metadata" as storageReference '.' "egress_port"
+    -- let value_port = 32 W $int_to_bitstr(32 as int, i_port) as value
     -- Lvalue_write: GLOBAL EC_0 ARCH |- storageReference_parser_input_port := value_port : EC_1
-    -- let storageReference_parser_input_path = _BARE "egress_parser_input_metadata" as storageReference '.' "packet_path"
+    -- let storageReference_parser_input_path = _BARE "$egress_parser_input_metadata" as storageReference '.' "packet_path"
     -- let value_path = "PSA_PacketPath_t" '.' t_path as value
     -- Lvalue_write: GLOBAL EC_1 ARCH |- storageReference_parser_input_path := value_path : EC_2
     -- output: % % |- % % : EC_2
@@ -35862,19 +35864,19 @@ relation PSA_egress_init_input_metadata: evalContext arch |- int text int int : 
    paths
 
     rulepath
-    -- let storageReference_input_cos = _BARE "egress_input_metadata" as storageReference '.' "class_of_service"
-    -- let value_cos = 8 W i_cos as value
+    -- let storageReference_input_cos = _BARE "$egress_input_metadata" as storageReference '.' "class_of_service"
+    -- let value_cos = 8 W $int_to_bitstr(8 as int, i_cos) as value
     -- Lvalue_write: GLOBAL EC_0 ARCH |- storageReference_input_cos := value_cos : EC_1
-    -- let storageReference_input_port = _BARE "egress_input_metadata" as storageReference '.' "egress_port"
-    -- let value_port = 32 W i_port as value
+    -- let storageReference_input_port = _BARE "$egress_input_metadata" as storageReference '.' "egress_port"
+    -- let value_port = 32 W $int_to_bitstr(32 as int, i_port) as value
     -- Lvalue_write: GLOBAL EC_1 ARCH |- storageReference_input_port := value_port : EC_2
-    -- let storageReference_input_path = _BARE "egress_input_metadata" as storageReference '.' "packet_path"
+    -- let storageReference_input_path = _BARE "$egress_input_metadata" as storageReference '.' "packet_path"
     -- let value_path = "PSA_PacketPath_t" '.' t_path as value
     -- Lvalue_write: GLOBAL EC_2 ARCH |- storageReference_input_path := value_path : EC_3
-    -- let storageReference_input_instance = _BARE "egress_input_metadata" as storageReference '.' "instance"
-    -- let value_instance = 16 W i_inst as value
+    -- let storageReference_input_instance = _BARE "$egress_input_metadata" as storageReference '.' "instance"
+    -- let value_instance = 16 W $int_to_bitstr(16 as int, i_inst) as value
     -- Lvalue_write: GLOBAL EC_3 ARCH |- storageReference_input_instance := value_instance : EC_4
-    -- let storageReference_input_parser_error = _BARE "egress_input_metadata" as storageReference '.' "parser_error"
+    -- let storageReference_input_parser_error = _BARE "$egress_input_metadata" as storageReference '.' "parser_error"
     -- let value_parser_error = ERROR '.' "NoError" as value
     -- Lvalue_write: GLOBAL EC_4 ARCH |- storageReference_input_parser_error := value_parser_error : EC_5
     -- output: % % |- % % % % : EC_5
@@ -35891,10 +35893,10 @@ relation PSA_egress_init_output_metadata: evalContext arch |- evalContext
    paths
 
     rulepath
-    -- let storageReference_output_clone = _BARE "egress_output_metadata" as storageReference '.' "clone"
+    -- let storageReference_output_clone = _BARE "$egress_output_metadata" as storageReference '.' "clone"
     -- let value_clone = _B false as value
     -- Lvalue_write: GLOBAL EC_0 ARCH |- storageReference_output_clone := value_clone : EC_1
-    -- let storageReference_output_drop = _BARE "egress_output_metadata" as storageReference '.' "drop"
+    -- let storageReference_output_drop = _BARE "$egress_output_metadata" as storageReference '.' "drop"
     -- let value_drop = _B false as value
     -- Lvalue_write: GLOBAL EC_1 ARCH |- storageReference_output_drop := value_drop : EC_2
     -- output: % % |- EC_2
@@ -35911,8 +35913,8 @@ relation PSA_egress_init_deparser_input_metadata: evalContext arch |- int : eval
    paths
 
     rulepath
-    -- let storageReference_deparser_input_port = _BARE "egress_deparser_input_metadata" as storageReference '.' "egress_port"
-    -- let value_port = 32 W i_port as value
+    -- let storageReference_deparser_input_port = _BARE "$egress_deparser_input_metadata" as storageReference '.' "egress_port"
+    -- let value_port = 32 W $int_to_bitstr(32 as int, i_port) as value
     -- Lvalue_write: GLOBAL EC_0 ARCH |- storageReference_deparser_input_port := value_port : EC_1
     -- output: % % |- % : EC_1
 
@@ -35957,29 +35959,29 @@ relation PSA_egress_init_globals: evalContext arch |- int : evalContext
     -- let typeIR'?{typeIR' <- typeIR'?} = $find_map<typeId, typeIR>(theta, "EM")
     -- if typeIR'?{typeIR' <- typeIR'?} matches (_)
     -- let ?(typeIR_user_meta) = typeIR'?{typeIR' <- typeIR'?}
-    -- Var_init: EC_0 |- typeIR_hdr "egress_hdr" : EC_1
-    -- Var_init: EC_1 |- typeIR_user_meta "egress_user_meta" : EC_2
+    -- Var_init: EC_0 |- typeIR_hdr "$egress_hdr" : EC_1
+    -- Var_init: EC_1 |- typeIR_user_meta "$egress_user_meta" : EC_2
     -- let typeDefIR?{typeDefIR <- typeDefIR?} = $find_typeDef_e(GLOBAL, EC_2, _BARE "psa_egress_parser_input_metadata_t")
     -- if typeDefIR?{typeDefIR <- typeDefIR?} matches (_)
     -- let ?(typeDefIR_psa_egress_parser_input_metadata) = typeDefIR?{typeDefIR <- typeDefIR?}
     -- let typeIR_psa_egress_parser_input_metadata = $specialize_typeDefIR(typeDefIR_psa_egress_parser_input_metadata, [])
-    -- Var_init: EC_2 |- typeIR_psa_egress_parser_input_metadata "egress_parser_input_metadata" : EC_3
+    -- Var_init: EC_2 |- typeIR_psa_egress_parser_input_metadata "$egress_parser_input_metadata" : EC_3
     -- let typeDefIR'?{typeDefIR' <- typeDefIR'?} = $find_typeDef_e(GLOBAL, EC_3, _BARE "psa_egress_input_metadata_t")
     -- if typeDefIR'?{typeDefIR' <- typeDefIR'?} matches (_)
     -- let ?(typeDefIR_psa_egress_input_metadata) = typeDefIR'?{typeDefIR' <- typeDefIR'?}
     -- let typeIR_psa_egress_input_metadata = $specialize_typeDefIR(typeDefIR_psa_egress_input_metadata, [])
-    -- Var_init: EC_3 |- typeIR_psa_egress_input_metadata "egress_input_metadata" : EC_4
+    -- Var_init: EC_3 |- typeIR_psa_egress_input_metadata "$egress_input_metadata" : EC_4
     -- let typeDefIR''?{typeDefIR'' <- typeDefIR''?} = $find_typeDef_e(GLOBAL, EC_4, _BARE "psa_egress_output_metadata_t")
     -- if typeDefIR''?{typeDefIR'' <- typeDefIR''?} matches (_)
     -- let ?(typeDefIR_psa_egress_output_metadata) = typeDefIR''?{typeDefIR'' <- typeDefIR''?}
     -- let typeIR_psa_egress_output_metadata = $specialize_typeDefIR(typeDefIR_psa_egress_output_metadata, [])
-    -- Var_init: EC_4 |- typeIR_psa_egress_output_metadata "egress_output_metadata" : EC_5
+    -- Var_init: EC_4 |- typeIR_psa_egress_output_metadata "$egress_output_metadata" : EC_5
     -- let typeDefIR'''?{typeDefIR''' <- typeDefIR'''?} = $find_typeDef_e(GLOBAL, EC_5, _BARE "psa_egress_deparser_input_metadata_t")
     -- if typeDefIR'''?{typeDefIR''' <- typeDefIR'''?} matches (_)
     -- let ?(typeDefIR_psa_egress_deparser_input_metadata) = typeDefIR'''?{typeDefIR''' <- typeDefIR'''?}
     -- let typeIR_psa_egress_deparser_input_metadata = $specialize_typeDefIR(typeDefIR_psa_egress_deparser_input_metadata, [])
-    -- Var_init: EC_5 |- typeIR_psa_egress_deparser_input_metadata "egress_deparser_input_metadata" : EC_6
-    -- let storageReference_cos = _BARE "ingress_output_metadata" as storageReference '.' "class_of_service"
+    -- Var_init: EC_5 |- typeIR_psa_egress_deparser_input_metadata "$egress_deparser_input_metadata" : EC_6
+    -- let storageReference_cos = _BARE "$ingress_output_metadata" as storageReference '.' "class_of_service"
     -- Lvalue_read: GLOBAL EC_6 ARCH |- storageReference_cos : value
     -- if value <: integerValue
     -- let integerValue_cos = value as integerValue
@@ -35988,7 +35990,7 @@ relation PSA_egress_init_globals: evalContext arch |- int : evalContext
     -- let typeIR''?{typeIR'' <- typeIR''?} = $find_map<typeId, typeIR>(theta, "CE2EM")
     -- if typeIR''?{typeIR'' <- typeIR''?} matches (_)
     -- let ?(typeIR_clone_e2e_meta) = typeIR''?{typeIR'' <- typeIR''?}
-    -- Var_init: EC_7 |- typeIR_clone_e2e_meta "clone_e2e_meta" : EC_8
+    -- Var_init: EC_7 |- typeIR_clone_e2e_meta "$clone_e2e_meta" : EC_8
     -- output: % % |- % : EC_8
 
 def $PSA_setup_egress_packet_in_argument(evalContext) : argumentIR =
@@ -35998,7 +36000,7 @@ def $PSA_setup_egress_packet_in_argument(evalContext) : argumentIR =
   -- if typeDefIR?{typeDefIR <- typeDefIR?} matches (_)
   -- let ?(typeDefIR_packet_in) = typeDefIR?{typeDefIR <- typeDefIR?}
   -- let typeIR_packet_in = $specialize_typeDefIR(typeDefIR_packet_in, [])
-  -- let argumentIR_packet_in = '.' "egress_packet_in" as expressionIR '#' `( typeIR_packet_in CTK `) as argumentIR
+  -- let argumentIR_packet_in = '.' "$egress_packet_in" as expressionIR '#' `( typeIR_packet_in CTK `) as argumentIR
 
 def $PSA_setup_egress_packet_out_argument(evalContext) : argumentIR =
 
@@ -36007,7 +36009,7 @@ def $PSA_setup_egress_packet_out_argument(evalContext) : argumentIR =
   -- if typeDefIR?{typeDefIR <- typeDefIR?} matches (_)
   -- let ?(typeDefIR_packet_out) = typeDefIR?{typeDefIR <- typeDefIR?}
   -- let typeIR_packet_out = $specialize_typeDefIR(typeDefIR_packet_out, [])
-  -- let argumentIR_packet_out = '.' "egress_packet_out" as expressionIR '#' `( typeIR_packet_out CTK `) as argumentIR
+  -- let argumentIR_packet_out = '.' "$egress_packet_out" as expressionIR '#' `( typeIR_packet_out CTK `) as argumentIR
 
 def $PSA_setup_egress_hdr_argument(arch) : argumentIR =
 
@@ -36020,7 +36022,7 @@ def $PSA_setup_egress_hdr_argument(arch) : argumentIR =
   -- let typeIR?{typeIR <- typeIR?} = $find_map<typeId, typeIR>(theta, "EH")
   -- if typeIR?{typeIR <- typeIR?} matches (_)
   -- let ?(typeIR_hdr) = typeIR?{typeIR <- typeIR?}
-  -- let argumentIR_hdr = '.' "egress_hdr" as expressionIR '#' `( typeIR_hdr DYN `) as argumentIR
+  -- let argumentIR_hdr = '.' "$egress_hdr" as expressionIR '#' `( typeIR_hdr DYN `) as argumentIR
 
 def $PSA_setup_egress_user_meta_argument(arch) : argumentIR =
 
@@ -36033,7 +36035,7 @@ def $PSA_setup_egress_user_meta_argument(arch) : argumentIR =
   -- let typeIR?{typeIR <- typeIR?} = $find_map<typeId, typeIR>(theta, "EM")
   -- if typeIR?{typeIR <- typeIR?} matches (_)
   -- let ?(typeIR_user_meta) = typeIR?{typeIR <- typeIR?}
-  -- let argumentIR_user_meta = '.' "egress_user_meta" as expressionIR '#' `( typeIR_user_meta DYN `) as argumentIR
+  -- let argumentIR_user_meta = '.' "$egress_user_meta" as expressionIR '#' `( typeIR_user_meta DYN `) as argumentIR
 
 def $PSA_setup_egress_parser_input_metadata_argument(evalContext) : argumentIR =
 
@@ -36042,7 +36044,7 @@ def $PSA_setup_egress_parser_input_metadata_argument(evalContext) : argumentIR =
   -- if typeDefIR?{typeDefIR <- typeDefIR?} matches (_)
   -- let ?(typeDefIR_parser_input_metadata) = typeDefIR?{typeDefIR <- typeDefIR?}
   -- let typeIR_parser_input_metadata = $specialize_typeDefIR(typeDefIR_parser_input_metadata, [])
-  -- let argumentIR_parser_input_metadata = '.' "egress_parser_input_metadata" as expressionIR '#' `( typeIR_parser_input_metadata DYN `) as argumentIR
+  -- let argumentIR_parser_input_metadata = '.' "$egress_parser_input_metadata" as expressionIR '#' `( typeIR_parser_input_metadata DYN `) as argumentIR
 
 def $PSA_setup_egress_input_metadata_argument(evalContext) : argumentIR =
 
@@ -36051,7 +36053,7 @@ def $PSA_setup_egress_input_metadata_argument(evalContext) : argumentIR =
   -- if typeDefIR?{typeDefIR <- typeDefIR?} matches (_)
   -- let ?(typeDefIR_input_metadata) = typeDefIR?{typeDefIR <- typeDefIR?}
   -- let typeIR_input_metadata = $specialize_typeDefIR(typeDefIR_input_metadata, [])
-  -- let argumentIR_input_metadata = '.' "egress_input_metadata" as expressionIR '#' `( typeIR_input_metadata DYN `) as argumentIR
+  -- let argumentIR_input_metadata = '.' "$egress_input_metadata" as expressionIR '#' `( typeIR_input_metadata DYN `) as argumentIR
 
 def $PSA_setup_egress_output_metadata_argument(evalContext) : argumentIR =
 
@@ -36060,7 +36062,7 @@ def $PSA_setup_egress_output_metadata_argument(evalContext) : argumentIR =
   -- if typeDefIR?{typeDefIR <- typeDefIR?} matches (_)
   -- let ?(typeDefIR_output_metadata) = typeDefIR?{typeDefIR <- typeDefIR?}
   -- let typeIR_output_metadata = $specialize_typeDefIR(typeDefIR_output_metadata, [])
-  -- let argumentIR_output_metadata = '.' "egress_output_metadata" as expressionIR '#' `( typeIR_output_metadata DYN `) as argumentIR
+  -- let argumentIR_output_metadata = '.' "$egress_output_metadata" as expressionIR '#' `( typeIR_output_metadata DYN `) as argumentIR
 
 def $PSA_setup_egress_deparser_input_metadata_argument(evalContext) : argumentIR =
 
@@ -36069,7 +36071,7 @@ def $PSA_setup_egress_deparser_input_metadata_argument(evalContext) : argumentIR
   -- if typeDefIR?{typeDefIR <- typeDefIR?} matches (_)
   -- let ?(typeDefIR_deparser_input_metadata) = typeDefIR?{typeDefIR <- typeDefIR?}
   -- let typeIR_deparser_input_metadata = $specialize_typeDefIR(typeDefIR_deparser_input_metadata, [])
-  -- let argumentIR_deparser_input_metadata = '.' "egress_deparser_input_metadata" as expressionIR '#' `( typeIR_deparser_input_metadata DYN `) as argumentIR
+  -- let argumentIR_deparser_input_metadata = '.' "$egress_deparser_input_metadata" as expressionIR '#' `( typeIR_deparser_input_metadata DYN `) as argumentIR
 
 def $PSA_setup_egress_pipeline_callee(evalContext, arch, typedExpressionIR) : typedExpressionIR =
 

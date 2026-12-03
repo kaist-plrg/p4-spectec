@@ -2,13 +2,13 @@
 //!
 //! `Sim` pairs the runner with the `SimState` of one input packet.
 //! A scheduler reads and writes P4 globals by path through `P4Vars`, as bmv2 does
-//! (`sim.get_global("standard_metadata.egress_spec")`),
+//! (`sim.get_global("$standard_metadata.egress_spec")`),
 //! runs a parser or control block by its specification relation
 //! (`run_block`, which ends with a `BlockResult`), and transmits packets.
 //! The architecture state and the extern objects are Rust values
 //! of the types an architecture names in `Architecture`;
 //! `Sim` reads and writes them inside the specification's state
-//! (`get_arch_state`, `get_object("packet_in")`).
+//! (`get_arch_state`, `get_object("$packet_in")`).
 //!
 //! An extern dispatcher gets a `Sim` over the state its call starts in,
 //! so it reaches that state the same way,

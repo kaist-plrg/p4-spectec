@@ -3,7 +3,7 @@
 //! Each wrapper calls a relation by name and unpacks its outputs.
 //! `Lvalue_read` and `Lvalue_write` take a `Cursor` (`LOCAL` or `GLOBAL`)
 //! and a `StorageReference` built from a dotted path,
-//! `StorageReference::from_path("standard_metadata.egress_spec")`;
+//! `StorageReference::from_path("$standard_metadata.egress_spec")`;
 //! `TableObject_add_entry` and `TableObject_add_default_action`
 //! fill a table from the STF control plane.
 

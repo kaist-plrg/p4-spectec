@@ -62,7 +62,7 @@ impl From<PktInstanceType> for P4Value {
 
 /// The `packet_out` object of the current packet.
 fn get_packet_out(sim: &mut Sim<V1Model>) -> Result<PacketOut, ExternError> {
-    match sim.get_object("packet_out")? {
+    match sim.get_object("$packet_out")? {
         ObjectState::PacketOut(packet_out) => Ok(packet_out),
         _ => Err(error::extern_object_undefined("packet_out extern not found".to_owned()).into()),
     }
@@ -70,7 +70,7 @@ fn get_packet_out(sim: &mut Sim<V1Model>) -> Result<PacketOut, ExternError> {
 
 /// Makes `packet_in` the input of the current packet.
 fn set_packet_in(sim: &mut Sim<V1Model>, packet_in: PacketIn) -> Result<(), ExternError> {
-    sim.set_object("packet_in", ObjectState::PacketIn(packet_in))
+    sim.set_object("$packet_in", ObjectState::PacketIn(packet_in))
 }
 
 /// The deparsed packet: the emitted headers followed by the unparsed payload.
@@ -82,7 +82,7 @@ fn deparsed_packet(sim: &mut Sim<V1Model>) -> Result<String, ExternError> {
 
 /// Whether `egress_spec` holds the 9-bit drop port.
 fn is_dropped(sim: &mut Sim<V1Model>) -> Result<bool, ExternError> {
-    match sim.get_global("standard_metadata.egress_spec")? {
+    match sim.get_global("$standard_metadata.egress_spec")? {
         P4Value::Bit { width, int: port } => {
             Ok(width == PORT_WIDTH && port == DEFAULT_DROP_PORT.into())
         }
@@ -118,7 +118,7 @@ fn prepare_resubmit_ctx(sim: &mut Sim<V1Model>, idx: usize) -> Result<(), Extern
     // Preserve the `@field_list(idx)` metadata fields
     let arg_idx = RelArg::Value(P4Value::Bit { width: 8, int: idx.into() });
     sim.run_init("V1Model_setup_preserved_meta_fields", vec![arg_idx])?;
-    sim.set_global("standard_metadata.instance_type", PktInstanceType::Resubmit)
+    sim.set_global("$standard_metadata.instance_type", PktInstanceType::Resubmit)
 }
 
 /// Marks the context as a clone to `port` preserving field list `idx`.
@@ -136,10 +136,10 @@ fn prepare_clone_ctx(
         CloneType::I2E => PktInstanceType::IngressClone,
         CloneType::E2E => PktInstanceType::EgressClone,
     };
-    sim.set_global("standard_metadata.instance_type", instance_type)?;
+    sim.set_global("$standard_metadata.instance_type", instance_type)?;
     sim.set_global(
-        "standard_metadata.egress_spec",
-        P4Value::Bit { width: PORT_WIDTH, int: port.into() },
+        "$standard_metadata.egress_spec",
+        P4Value::Bit { width: PORT_WIDTH, int: (port % (1 << PORT_WIDTH)).into() },
     )
 }
 
@@ -148,7 +148,7 @@ fn prepare_recirculate_ctx(sim: &mut Sim<V1Model>, idx: usize) -> Result<(), Ext
     // Preserve the `@field_list(idx)` metadata fields
     let arg_idx = RelArg::Value(P4Value::Bit { width: 8, int: idx.into() });
     sim.run_init("V1Model_setup_preserved_meta_fields", vec![arg_idx])?;
-    sim.set_global("standard_metadata.instance_type", PktInstanceType::Recirc)
+    sim.set_global("$standard_metadata.instance_type", PktInstanceType::Recirc)
 }
 
 /// Marks the context as replica `rid` of a multicast to `port`.
@@ -158,18 +158,21 @@ fn prepare_multicast_ctx(
     port: usize,
 ) -> Result<(), ExternError> {
     // Each replica carries its node's replication id and port
-    sim.set_global("standard_metadata.egress_rid", P4Value::Bit { width: 16, int: rid.into() })?;
     sim.set_global(
-        "standard_metadata.egress_spec",
-        P4Value::Bit { width: PORT_WIDTH, int: port.into() },
+        "$standard_metadata.egress_rid",
+        P4Value::Bit { width: 16, int: (rid % (1 << 16)).into() },
     )?;
-    sim.set_global("standard_metadata.instance_type", PktInstanceType::Replication)
+    sim.set_global(
+        "$standard_metadata.egress_spec",
+        P4Value::Bit { width: PORT_WIDTH, int: (port % (1 << PORT_WIDTH)).into() },
+    )?;
+    sim.set_global("$standard_metadata.instance_type", PktInstanceType::Replication)
 }
 
 /// Copies `egress_spec` into `egress_port` for the egress control.
 fn prepare_egress_ctx(sim: &mut Sim<V1Model>) -> Result<(), ExternError> {
-    let port = sim.get_global("standard_metadata.egress_spec")?;
-    sim.set_global("standard_metadata.egress_port", port)
+    let port = sim.get_global("$standard_metadata.egress_spec")?;
+    sim.set_global("$standard_metadata.egress_port", port)
 }
 
 // == Scheduling
@@ -272,7 +275,7 @@ fn transmit_packet(sim: &mut Sim<V1Model>) -> Result<(), ExternError> {
     checksum_and_deparse(sim)?;
     // The output port is the final `egress_spec`
     let port: usize = sim
-        .get_global("standard_metadata.egress_spec")?
+        .get_global("$standard_metadata.egress_spec")?
         .try_into()?;
     let packet = deparsed_packet(sim)?;
     sim.transmit(port, packet);
@@ -295,7 +298,7 @@ fn parse_and_verify(sim: &mut Sim<V1Model>) -> Result<(), ExternError> {
     set_packet_in(sim, packet_in)?;
     // Parser errors are visible to the controls
     if let BlockResult::Reject(error) = sim.run_block("V1Model_parser")? {
-        sim.set_global("standard_metadata.parser_error", P4Value::Error(error))?;
+        sim.set_global("$standard_metadata.parser_error", P4Value::Error(error))?;
     }
     sim.run_block("V1Model_verify")?;
     Ok(())
@@ -305,7 +308,7 @@ fn parse_and_verify(sim: &mut Sim<V1Model>) -> Result<(), ExternError> {
 /// then the deparser into an empty `packet_out`.
 fn checksum_and_deparse(sim: &mut Sim<V1Model>) -> Result<(), ExternError> {
     sim.run_block("V1Model_check")?;
-    sim.set_object("packet_out", ObjectState::PacketOut(PacketOut::default()))?;
+    sim.set_object("$packet_out", ObjectState::PacketOut(PacketOut::default()))?;
     sim.run_block("V1Model_deparse")?;
     Ok(())
 }
@@ -320,7 +323,7 @@ fn ingress(sim: &mut Sim<V1Model>) -> Result<(), ExternError> {
     if schedule_resubmit(sim, &arch)? {
         return Ok(());
     }
-    let group: usize = sim.get_global("standard_metadata.mcast_grp")?.try_into()?;
+    let group: usize = sim.get_global("$standard_metadata.mcast_grp")?.try_into()?;
     // Multicast wins over unicast; a dropped packet goes nowhere
     if group != 0 {
         schedule_multicast(sim, &arch, group)?;
