@@ -38435,13 +38435,15 @@ Arm 1:
 
                 1. (Let EC_callee_3 be EC_callee_2[LOCAL.TYPE = (`{ ((typeParameterIR ':' typeArgumentIR))*{typeArgumentIR <- typeArgumentIR*, typeParameterIR <- typeParameterIR*} `})])
 
-                2. (Let (GIVEN (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT (parameterIR_default)*{parameterIR_default <- parameterIR_default*} OPTIONAL (_parameterIR)*{_parameterIR <- _parameterIR*}) be $align_parameterListIR((parameterIR)*{parameterIR <- parameterIR*}, (argumentIR)*{argumentIR <- argumentIR*}, (id_default)*{id_default <- id_default*}, (id_optional)*{id_optional <- id_optional*})) [→ group parserApplyMethodCallee]
+                2. (Let EC_callee_4 be $add_var_e((LOCAL), EC_callee_3, (_BARE "this"), ((REF objectId) as value))) [→ group parserApplyMethodCallee]
 
-                3. (Let p_shared be (GLOBAL))
+                3. (Let (GIVEN (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT (parameterIR_default)*{parameterIR_default <- parameterIR_default*} OPTIONAL (_parameterIR)*{_parameterIR <- _parameterIR*}) be $align_parameterListIR((parameterIR)*{parameterIR <- parameterIR*}, (argumentIR)*{argumentIR <- argumentIR*}, (id_default)*{id_default <- id_default*}, (id_optional)*{id_optional <- id_optional*})) [→ group parserApplyMethodCallee]
 
-                4. (Copy_in: p_shared ARCH_0 |- p EC_0 (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} '@' (LOCAL) EC_callee_3 (argumentIR)*{argumentIR <- argumentIR*} ~> ARCH_1 EC_1 EC_callee_4 '#' copyInResult) [→ group parserApplyMethodCallee]
+                4. (Let p_shared be (GLOBAL))
 
-                5. Case analysis on copyInResult (total)
+                5. (Copy_in: p_shared ARCH_0 |- p EC_0 (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} '@' (LOCAL) EC_callee_4 (argumentIR)*{argumentIR <- argumentIR*} ~> ARCH_1 EC_1 EC_callee_5 '#' copyInResult) [→ group parserApplyMethodCallee]
+
+                6. Case analysis on copyInResult (total)
 
                   1. Case (% has type abortResult, let abortResult = %)
 
@@ -38449,11 +38451,11 @@ Arm 1:
 
                   2. Case (% has type continueResult<storageReference?*>, let (_CONT ((storageReference)?{storageReference <- storageReference?})*{storageReference? <- storageReference?*}) = %)
 
-                    1. (Copy_in_default: (parameterIR_default)*{parameterIR_default <- parameterIR_default*} '@' (LOCAL) EC_callee_4 ~> EC_callee_5) [→ group parserApplyMethodCallee]
+                    1. (Copy_in_default: (parameterIR_default)*{parameterIR_default <- parameterIR_default*} '@' (LOCAL) EC_callee_5 ~> EC_callee_6) [→ group parserApplyMethodCallee]
 
-                    2. (DefinedFunctionBody_eval: EC_callee_5 ARCH_1 |- blockStatementIR : EC_callee_6 ARCH_2 definedFunctionResult) [→ group parserApplyMethodCallee]
+                    2. (DefinedFunctionBody_eval: EC_callee_6 ARCH_1 |- blockStatementIR : EC_callee_7 ARCH_2 definedFunctionResult) [→ group parserApplyMethodCallee]
 
-                    3. (Copy_out: p_shared ARCH_2 |- p EC_1 (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} '@' (LOCAL) EC_callee_6 ((storageReference)?{storageReference <- storageReference?})*{storageReference? <- storageReference?*} ~> EC_2) [→ group parserApplyMethodCallee]
+                    3. (Copy_out: p_shared ARCH_2 |- p EC_1 (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} '@' (LOCAL) EC_callee_7 ((storageReference)?{storageReference <- storageReference?})*{storageReference? <- storageReference?*} ~> EC_2) [→ group parserApplyMethodCallee]
 
                     4. Result in: % % % |- % '@' `< % `> `( % `) : EC_2 ARCH_2 (definedFunctionResult as callResult)
 
