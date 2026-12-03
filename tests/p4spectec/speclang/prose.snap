@@ -34428,6 +34428,10 @@ def $update_objectState_e(ARCH_0, objectId, objectState)
 
   1. Return ?()
 
+def $uninit(typeIR)
+
+1. Return $default(typeIR) [FAIL]
+
 def $break_tie(b, (tableActionReferenceIR)*{tableActionReferenceIR <- tableActionReferenceIR*})
 
 1. Case analysis on b (total)
@@ -36280,7 +36284,7 @@ Arm 2:
 
                     1. (Let typeIR_subst be $subst_type_e((LOCAL), EC, typeIR)) [FAIL]
 
-                    2. (Let value_init be $default(typeIR_subst)) [FAIL]
+                    2. (Let value_init be $uninit(typeIR_subst)) [FAIL]
 
                     3. (Let EC_3 be $add_var_e((LOCAL), EC_2, (_BARE nameIR), value_init)) [FAIL]
 
@@ -36998,7 +37002,7 @@ relation VarDecl_eval: p EC_0 ARCH |- (annotationList typeIR nameIR (initializer
 
       1. (Let typeIR_subst be $subst_type_e((LOCAL), EC_0, typeIR)) [FAIL]
 
-      2. (Let value_init be $default(typeIR_subst)) [FAIL]
+      2. (Let value_init be $uninit(typeIR_subst)) [FAIL]
 
       3. (Let EC_1 be $add_var_e(p, EC_0, (_BARE nameIR), value_init)) [FAIL]
 
@@ -37778,7 +37782,7 @@ Arm 2:
 
             1. (Let typeIR_subst be $subst_type_e(p_callee, EC_callee_0, typeIR)) [FAIL]
 
-            2. (Let value_init be $default(typeIR_subst)) [FAIL]
+            2. (Let value_init be $uninit(typeIR_subst)) [FAIL]
 
             3. (Let EC_callee_1 be $add_var_e(p_callee, EC_callee_0, (_BARE nameIR), value_init)) [FAIL]
 
@@ -39022,7 +39026,7 @@ relation ForInitStmt_eval: EC_0 ARCH |- forInitStatementIR : % % %
 
           1. (Let typeIR_subst be $subst_type_e((LOCAL), EC_0, typeIR)) [→ next]
 
-          2. (Let value_init be $default(typeIR_subst)) [→ next]
+          2. (Let value_init be $uninit(typeIR_subst)) [→ next]
 
           3. (Let EC_1 be $add_var_e((LOCAL), EC_0, (_BARE nameIR), value_init)) [→ next]
 
@@ -40002,7 +40006,7 @@ relation Var_init: EC_0 |- typeIR nameIR : %
 
 1. Group : EC_0 |- typeIR nameIR : %
 
-  1. (Let value be $default(typeIR)) [FAIL]
+  1. (Let value be $uninit(typeIR)) [FAIL]
 
   2. (Let EC_1 be $add_var_e((GLOBAL), EC_0, (_BARE nameIR), value)) [FAIL]
 

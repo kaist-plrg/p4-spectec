@@ -15691,6 +15691,10 @@ def $update_objectState_e(arch, objectId, objectState) : arch? =
 
   clause -1 : (ARCH, objectId, objectState) = ?()
 
+def $uninit(typeIR) : value =
+
+  clause 0 : (typeIR) = $default(typeIR)
+
 def $break_tie(bool, tableActionReferenceIR*) : tableActionReferenceIR =
 
   clause 0 : (true, tableActionReferenceIR*{tableActionReferenceIR <- tableActionReferenceIR*}) = tableActionReferenceIR_last
@@ -16522,7 +16526,7 @@ relation Stmt_eval: cursor evalContext arch |- statementIR : evalContext arch st
     -- if (EC_1 = $enter_e(EC_0))
     -- ForCollectionExpr_eval: EC_1 ARCH_0 |- forCollectionExpressionIR : EC_2 ARCH_1 _CONT value*{value <- value*} as expressionListResult
     -- if (typeIR_subst = $subst_type_e(LOCAL, EC_0, typeIR))
-    -- if (value_init = $default(typeIR_subst))
+    -- if (value_init = $uninit(typeIR_subst))
     -- if (EC_3 = $add_var_e(LOCAL, EC_2, _BARE nameIR, value_init))
     -- ForInStmt_eval: EC_3 ARCH_1 |- nameIR value*{value <- value*} statementIR : EC_4 ARCH_2 statementResult
     -- if (EC_5 = $exit_e(EC_4))
@@ -16891,7 +16895,7 @@ relation VarDecl_eval: cursor evalContext arch |- variableDeclarationIR : evalCo
 
     rule non-initializer: p EC_0 ARCH |- annotationList typeIR nameIR ?() ';' : EC_1 ARCH _EMPTY as declarationResult
     -- if (typeIR_subst = $subst_type_e(LOCAL, EC_0, typeIR))
-    -- if (value_init = $default(typeIR_subst))
+    -- if (value_init = $uninit(typeIR_subst))
     -- if (EC_1 = $add_var_e(p, EC_0, _BARE nameIR, value_init))
 
     rule initializer-abort: p EC_0 ARCH_0 |- annotationList typeIR nameIR ?('=' typedExpressionIR_init) ';' : EC_1 ARCH_1 abortResult as declarationResult
@@ -17102,7 +17106,7 @@ relation Copy_in_arg: arch |- cursor evalContext parameterIR '@' cursor evalCont
     rule cont: ARCH_0 |- p_caller EC_caller_0 _annotationList OUT typeIR nameIR _parameterInitializerOptIR '@' p_callee EC_callee_0 argumentIR ~> ARCH_1 EC_caller_1 EC_callee_1 '#' _CONT storageReference?{storageReference <- storageReference?} as copyInArgumentResult
     -- Argument_eval_lvalue: p_caller EC_caller_0 ARCH_0 |- argumentIR : EC_caller_1 ARCH_1 _CONT storageReference?{storageReference <- storageReference?} as storageReferenceResult
     -- if (typeIR_subst = $subst_type_e(p_callee, EC_callee_0, typeIR))
-    -- if (value_init = $default(typeIR_subst))
+    -- if (value_init = $uninit(typeIR_subst))
     -- if (EC_callee_1 = $add_var_e(p_callee, EC_callee_0, _BARE nameIR, value_init))
 
 syntax copyInResult =
@@ -17679,7 +17683,7 @@ relation ForInitStmt_eval: evalContext arch |- forInitStatementIR : evalContext 
 
     rule variableDeclarationIR-non-initializer: EC_0 ARCH |- annotationList typeIR nameIR ?() : EC_1 ARCH _EMPTY as statementResult
     -- if (typeIR_subst = $subst_type_e(LOCAL, EC_0, typeIR))
-    -- if (value_init = $default(typeIR_subst))
+    -- if (value_init = $uninit(typeIR_subst))
     -- if (EC_1 = $add_var_e(LOCAL, EC_0, _BARE nameIR, value_init))
 
     rule variableDeclarationIR-initializer-abort: EC_0 ARCH_0 |- annotationList typeIR nameIR ?('=' typedExpressionIR_init) : EC_1 ARCH_1 abortResult as statementResult
@@ -18143,7 +18147,7 @@ relation Var_init: evalContext |- typeIR nameIR : evalContext
   rulegroup
 
     rule : EC_0 |- typeIR nameIR : EC_1
-    -- if (value = $default(typeIR))
+    -- if (value = $uninit(typeIR))
     -- if (EC_1 = $add_var_e(GLOBAL, EC_0, _BARE nameIR, value))
 
 relation Extern_init: evalContext arch |- nameIR nameIR : arch

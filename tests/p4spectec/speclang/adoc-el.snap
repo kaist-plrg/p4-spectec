@@ -23877,6 +23877,10 @@ def $update_objectState_e(ARCH_0, objectId, objectState) = ARCH_1
 def $update_objectState_e(ARCH, objectId, objectState) = eps
   -- otherwise
 
+dec $uninit(typeIR) : value
+
+def $uninit(typeIR) = $default(typeIR)
+
 dec $break_tie(bool, tableActionReferenceIR*) : tableActionReferenceIR
 
 def $break_tie(true, tableActionReferenceIR*) = tableActionReferenceIR_last
@@ -25851,7 +25855,7 @@ rulegroup ForInitStmt_eval {
   rule ForInitStmt_eval/variableDeclarationIR-non-initializer:
     EC_0 ARCH |- annotationList typeIR nameIR eps : EC_1 ARCH _EMPTY
     -- if typeIR_subst = $subst_type_e(LOCAL, EC_0, typeIR)
-    -- if value_init = $default(typeIR_subst)
+    -- if value_init = $uninit(typeIR_subst)
     -- if EC_1 = $add_var_e(LOCAL, EC_0, _BARE nameIR, value_init)
 
   rule ForInitStmt_eval/variableDeclarationIR-initializer-abort:
@@ -26174,7 +26178,7 @@ rulegroup Stmt_eval/forStatementIR-in {
     -- ForCollectionExpr_eval:
         EC_1 ARCH_0 |- forCollectionExpressionIR : EC_2 ARCH_1 (_CONT value*)
     -- if typeIR_subst = $subst_type_e(LOCAL, EC_0, typeIR)
-    -- if value_init = $default(typeIR_subst)
+    -- if value_init = $uninit(typeIR_subst)
     -- if EC_3 = $add_var_e(LOCAL, EC_2, _BARE nameIR, value_init)
     -- ForInStmt_eval:
         EC_3 ARCH_1 |- nameIR value* statementIR : EC_4 ARCH_2 statementResult
@@ -26522,7 +26526,7 @@ rulegroup VarDecl_eval {
   rule VarDecl_eval/non-initializer:
     p EC_0 ARCH |- annotationList typeIR nameIR eps ';' : EC_1 ARCH _EMPTY
     -- if typeIR_subst = $subst_type_e(LOCAL, EC_0, typeIR)
-    -- if value_init = $default(typeIR_subst)
+    -- if value_init = $uninit(typeIR_subst)
     -- if EC_1 = $add_var_e(p, EC_0, _BARE nameIR, value_init)
 
   rule VarDecl_eval/initializer-abort:
@@ -27784,7 +27788,7 @@ rulegroup Copy_in_arg/out {
         p_caller EC_caller_0 ARCH_0
             |- argumentIR : EC_caller_1 ARCH_1 (_CONT storageReference?)
     -- if typeIR_subst = $subst_type_e(p_callee, EC_callee_0, typeIR)
-    -- if value_init = $default(typeIR_subst)
+    -- if value_init = $uninit(typeIR_subst)
     -- if EC_callee_1
         = $add_var_e(p_callee, EC_callee_0, _BARE nameIR, value_init)
 
@@ -28894,7 +28898,7 @@ relation Var_init:
 
 rule Var_init:
   EC_0 |- typeIR nameIR : EC_1
-  -- if value = $default(typeIR)
+  -- if value = $uninit(typeIR)
   -- if EC_1 = $add_var_e(GLOBAL, EC_0, _BARE nameIR, value)
 
 

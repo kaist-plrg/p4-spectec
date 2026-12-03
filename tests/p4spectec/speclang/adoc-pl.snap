@@ -19472,6 +19472,10 @@ xref:update_objectState_e[$update_objectState_e(ARCH~0~, objectId, objectState)]
 
 . +++<span id="func:update_objectState_e-else"></span>+++Otherwise: return ``·``.
 
+xref:uninit[The uninitialized value for type ``typeIR``]
+
+. Return xref:default[the default value for type ``typeIR``].+++<sub class="bk-mark">[FAIL]</sub>+++
+
 xref:break_tie[Breaking the tie among ``tableActionReferenceIR^{asterisk}^``]
 
 . If ``b`` is equal to ``true``:
@@ -20407,7 +20411,7 @@ xref:Stmt_eval[Runtime evaluation of ``forStatementIR``, under context ``EC`` an
  .. Else:
   ... Let ``{nbsp}~CONT~`` ``value^{asterisk}^`` be ``expressionListResult``.
   ... Let ``typeIR~subst~`` be xref:subst_type_e[``typeIR`` substituted by bound type variables in ``EC`` from the ``+LOCAL+`` layer].+++<sub class="bk-mark">[FAIL]</sub>+++
-  ... Let ``value~init~`` be xref:default[the default value for type ``typeIR~subst~``].+++<sub class="bk-mark">[FAIL]</sub>+++
+  ... Let ``value~init~`` be xref:uninit[the uninitialized value for type ``typeIR~subst~``].+++<sub class="bk-mark">[FAIL]</sub>+++
   ... Let ``EC~3~`` be xref:add_var_e[``EC~2~`` where ``{nbsp}~BARE~`` ``nameIR`` to ``value~init~`` is added to the ``+LOCAL+`` layer].+++<sub class="bk-mark">[FAIL]</sub>+++
   ... Let context ``EC~4~``, state ``ARCH~2~``, and ``statementResult`` be the result of xref:ForInStmt_eval[looping over ``value^{asterisk}^`` with loop variable ``nameIR`` and body ``statementIR``, under evaluation context ``EC~3~`` and state ``ARCH~1~``].+++<sub class="bk-mark">[FAIL]</sub>+++
   ... Let ``EC~5~`` be xref:exit_e[``EC~4~`` with the innermost frame removed].+++<sub class="bk-mark">[FAIL]</sub>+++
@@ -20899,7 +20903,7 @@ xref:VarDecl_eval[Evaluating ``annotationList`` ``typeIR`` ``nameIR`` ``initiali
 
 . If ``initializerIR^?^`` matches pattern ``()``:
  .. Let ``typeIR~subst~`` be xref:subst_type_e[``typeIR`` substituted by bound type variables in ``EC~0~`` from the ``+LOCAL+`` layer].+++<sub class="bk-mark">[FAIL]</sub>+++
- .. Let ``value~init~`` be xref:default[the default value for type ``typeIR~subst~``].+++<sub class="bk-mark">[FAIL]</sub>+++
+ .. Let ``value~init~`` be xref:uninit[the uninitialized value for type ``typeIR~subst~``].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Let ``EC~1~`` be xref:add_var_e[``EC~0~`` where ``{nbsp}~BARE~`` ``nameIR`` to ``value~init~`` is added to the ``p`` layer].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. The result is context ``EC~1~``, state ``ARCH``, and result ``{nbsp}~EMPTY~``.
 . Else:
@@ -21259,7 +21263,7 @@ xref:Copy_in_arg[Copy-in from ``argumentIR`` at ``p~callee~`` of ``EC~callee_0~`
 . Else:
  .. Let ``{nbsp}~CONT~`` ``storageReference^?^`` be ``storageReferenceResult``.
  .. Let ``typeIR~subst~`` be xref:subst_type_e[``typeIR`` substituted by bound type variables in ``EC~callee_0~`` from the ``p~callee~`` layer].+++<sub class="bk-mark">[FAIL]</sub>+++
- .. Let ``value~init~`` be xref:default[the default value for type ``typeIR~subst~``].+++<sub class="bk-mark">[FAIL]</sub>+++
+ .. Let ``value~init~`` be xref:uninit[the uninitialized value for type ``typeIR~subst~``].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Let ``EC~callee_1~`` be xref:add_var_e[``EC~callee_0~`` where ``{nbsp}~BARE~`` ``nameIR`` to ``value~init~`` is added to the ``p~callee~`` layer].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. The result is state ``ARCH~1~``, caller's context ``EC~caller_1~``, callee's context ``EC~callee_1~``, and copy-in result ``{nbsp}~CONT~`` ``storageReference^?^``.
 
@@ -21986,7 +21990,7 @@ xref:ForInitStmt_eval[Runtime evaluation of ``forInitStatementIR``, under evalua
   ... Let ``annotationList`` ``typeIR`` ``nameIR`` ``initializerIR^?^`` be ``forInitStatementIR``.
   ... If ``initializerIR^?^`` is none:
    .... Let ``typeIR~subst~`` be xref:subst_type_e[``typeIR`` substituted by bound type variables in ``EC~0~`` from the ``+LOCAL+`` layer].+++<sub class="bk-mark">[<a href="#bk-222-arm-2">→ b</a>]</sub>+++
-   .... Let ``value~init~`` be xref:default[the default value for type ``typeIR~subst~``].+++<sub class="bk-mark">[<a href="#bk-222-arm-2">→ b</a>]</sub>+++
+   .... Let ``value~init~`` be xref:uninit[the uninitialized value for type ``typeIR~subst~``].+++<sub class="bk-mark">[<a href="#bk-222-arm-2">→ b</a>]</sub>+++
    .... Let ``EC~1~`` be xref:add_var_e[``EC~0~`` where ``{nbsp}~BARE~`` ``nameIR`` to ``value~init~`` is added to the ``+LOCAL+`` layer].+++<sub class="bk-mark">[<a href="#bk-222-arm-2">→ b</a>]</sub>+++
    .... The result is context ``EC~1~``, state ``ARCH``, and ``{nbsp}~EMPTY~``.
  .. +++<span class="bk-arm-anchor" id="bk-222-arm-2"></span>+++Then, try:
@@ -22612,7 +22616,7 @@ xref:Var_init[Var_init]:
 
 xref:Var_init[Instantiating global variable ``nameIR`` of type ``typeIR`` in the evaluation context ``EC~0~``]:
 
-. Let ``value`` be xref:default[the default value for type ``typeIR``].+++<sub class="bk-mark">[FAIL]</sub>+++
+. Let ``value`` be xref:uninit[the uninitialized value for type ``typeIR``].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Let ``EC~1~`` be xref:add_var_e[``EC~0~`` where ``{nbsp}~BARE~`` ``nameIR`` to ``value`` is added to the ``+GLOBAL+`` layer].+++<sub class="bk-mark">[FAIL]</sub>+++
 . The result is the resulting evaluation context ``EC~1~``.
 
