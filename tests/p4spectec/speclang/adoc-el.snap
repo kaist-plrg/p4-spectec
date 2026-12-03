@@ -20320,7 +20320,19 @@ storageReference
     | storageReference [ value ] | storageReference [ value sliceop value ]
     ;
 
-syntax stateEnv, actionDefEnv, frame, tableObjectProperty
+syntax actionDefEnv, tableObjectProperty
+
+frame = map<id, value>
+
+dec $empty_frame : frame
+
+def $empty_frame() = $empty_map<id, value>()
+
+stateEnv = map<id, parserStateIR>
+
+dec $empty_stateEnv : stateEnv
+
+def $empty_stateEnv() = $empty_map<id, parserStateIR>()
 
 
 
@@ -20674,18 +20686,6 @@ object
     : externObject | parserObject | controlObject | packageObject | tableObject
     | valueSetObject
     ;
-
-frame = map<id, value>
-
-dec $empty_frame : frame
-
-def $empty_frame() = $empty_map<id, value>()
-
-stateEnv = map<id, parserStateIR>
-
-dec $empty_stateEnv : stateEnv
-
-def $empty_stateEnv() = $empty_map<id, parserStateIR>()
 
 callableDefEnv = map<callableId, callableDef>
 
