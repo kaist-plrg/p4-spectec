@@ -11940,26 +11940,6 @@ relation TypeArgumentList_ok:
 
 
 
-castResult
-    : OK typeIR* | FAIL
-    ;
-
-relation Cast_expl:
-  typeIR -> typeIR : castResult
-
-relation Cast_expl_neq:
-  typeIR -> typeIR : castResult
-
-relation Cast_impl:
-  typeIR -> typeIR : castResult
-
-relation Cast_impl_neq:
-  typeIR -> typeIR : castResult
-
-
-
-
-
 relation Expr_ok:
   cursor typingContext |- expression : typedExpressionIR
 
@@ -12479,6 +12459,26 @@ rule Type_ok/tupleType:
           : (TUPLE `< typeIR_arg* `>) '#' typeId_fresh*
   -- TypeArgumentList_ok:
       p TC |- typeArgumentList : typeIR_arg* '#' typeId_fresh*
+
+castResult
+    : OK typeIR* | FAIL
+    ;
+
+relation Cast_expl:
+  typeIR -> typeIR : castResult
+
+relation Cast_expl_neq:
+  typeIR -> typeIR : castResult
+
+relation Cast_impl:
+  typeIR -> typeIR : castResult
+
+relation Cast_impl_neq:
+  typeIR -> typeIR : castResult
+
+
+
+
 
 dec $chain_casts(typeIR*, (typeIR*)*) : (typeIR*)*
 
