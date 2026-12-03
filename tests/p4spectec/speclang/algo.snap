@@ -3770,7 +3770,7 @@ def $typeId_of_typeDefIR(typeDefIR) : typeId =
 
   clause 8 : (typeDefIR) = typeId
   -- if typeDefIR <: externObjectTypeDefIR
-  -- let EXTERN typeId `< _typeParameterIR*{_typeParameterIR <- _typeParameterIR*} ',' _typeParameterIR'*{_typeParameterIR' <- _typeParameterIR'*} `> `{ _pair<callableId, externMethodTypeDefIR>*{_pair<callableId, externMethodTypeDefIR> <- _pair<callableId, externMethodTypeDefIR>*} `} = typeDefIR as externObjectTypeDefIR
+  -- let EXTERN typeId `< _typeParameterIR*{_typeParameterIR <- _typeParameterIR*} ',' _typeParameterIR'*{_typeParameterIR' <- _typeParameterIR'*} `> `{ _pair*{_pair <- _pair*} `} = typeDefIR as externObjectTypeDefIR
 
   clause 9 : (typeDefIR) = typeId
   -- if typeDefIR <: parserObjectTypeDefIR
@@ -3866,7 +3866,7 @@ def $typeParameterListIR_of_typeDefIR(typeDefIR) : (typeParameterIR*, typeParame
 
   clause 6 : (typeDefIR) = (typeParameterIR_expl*{typeParameterIR_expl <- typeParameterIR_expl*}, typeParameterIR_impl*{typeParameterIR_impl <- typeParameterIR_impl*})
   -- if typeDefIR <: externObjectTypeDefIR
-  -- let EXTERN _typeId `< typeParameterIR_expl*{typeParameterIR_expl <- typeParameterIR_expl*} ',' typeParameterIR_impl*{typeParameterIR_impl <- typeParameterIR_impl*} `> `{ _pair<callableId, externMethodTypeDefIR>*{_pair<callableId, externMethodTypeDefIR> <- _pair<callableId, externMethodTypeDefIR>*} `} = typeDefIR as externObjectTypeDefIR
+  -- let EXTERN _typeId `< typeParameterIR_expl*{typeParameterIR_expl <- typeParameterIR_expl*} ',' typeParameterIR_impl*{typeParameterIR_impl <- typeParameterIR_impl*} `> `{ _pair*{_pair <- _pair*} `} = typeDefIR as externObjectTypeDefIR
 
   clause 7 : (typeDefIR) = (typeParameterIR_expl*{typeParameterIR_expl <- typeParameterIR_expl*}, typeParameterIR_impl*{typeParameterIR_impl <- typeParameterIR_impl*})
   -- if typeDefIR <: parserObjectTypeDefIR
@@ -4503,8 +4503,8 @@ def $capture_avoiding(theta, typeId*, typeId*, bound) : (theta, typeId*, typeId*
 
 def $subst_typeIR(theta, typeIR) : typeIR =
 
-  clause 0 : (set<pair<typeId, typeIR>>, typeIR) = typeIR
-  -- if (set<pair<typeId, typeIR>> = `{ [] `})
+  clause 0 : (set, typeIR) = typeIR
+  -- if (set = `{ [] `})
 
   clause 1 : (theta, typeIR) = $subst_typeIR'(theta, typeIR)
   -- if (theta =/= `{ [] `})
@@ -4677,8 +4677,8 @@ def $subst_typeIR'(theta, typeIR) : typeIR =
 
 def $subst_parameterIR(theta, parameterIR) : parameterIR =
 
-  clause 0 : (set<pair<typeId, typeIR>>, parameterIR) = parameterIR
-  -- if (set<pair<typeId, typeIR>> = `{ [] `})
+  clause 0 : (set, parameterIR) = parameterIR
+  -- if (set = `{ [] `})
 
   clause 1 : (theta, parameterIR) = $subst_parameterIR'(theta, parameterIR)
   -- if (theta =/= `{ [] `})
@@ -4690,8 +4690,8 @@ def $subst_parameterIR'(theta, parameterIR) : parameterIR =
 
 def $subst_callableTypeIR(theta, callableTypeIR) : callableTypeIR =
 
-  clause 0 : (set<pair<typeId, typeIR>>, callableTypeIR) = callableTypeIR
-  -- if (set<pair<typeId, typeIR>> = `{ [] `})
+  clause 0 : (set, callableTypeIR) = callableTypeIR
+  -- if (set = `{ [] `})
 
   clause 1 : (theta, callableTypeIR) = $subst_callableTypeIR'(theta, callableTypeIR)
   -- if (theta =/= `{ [] `})
@@ -4751,8 +4751,8 @@ def $subst_callableTypeIR'(theta, callableTypeIR) : callableTypeIR =
 
 def $subst_callableTypeDefIR(theta, callableTypeDefIR) : callableTypeDefIR =
 
-  clause 0 : (set<pair<typeId, typeIR>>, callableTypeDefIR) = callableTypeDefIR
-  -- if (set<pair<typeId, typeIR>> = `{ [] `})
+  clause 0 : (set, callableTypeDefIR) = callableTypeDefIR
+  -- if (set = `{ [] `})
 
   clause 1 : (theta, callableTypeDefIR) = $subst_callableTypeDefIR'(theta, callableTypeDefIR)
   -- if (theta =/= `{ [] `})
@@ -4818,8 +4818,8 @@ def $subst_callableTypeDefIR'(theta, callableTypeDefIR) : callableTypeDefIR =
 
 def $subst_constructorTypeIR(theta, constructorTypeIR) : constructorTypeIR =
 
-  clause 0 : (set<pair<typeId, typeIR>>, constructorTypeIR) = constructorTypeIR
-  -- if (set<pair<typeId, typeIR>> = `{ [] `})
+  clause 0 : (set, constructorTypeIR) = constructorTypeIR
+  -- if (set = `{ [] `})
 
   clause 1 : (theta, constructorTypeIR) = $subst_constructorTypeIR'(theta, constructorTypeIR)
   -- if (theta =/= `{ [] `})
@@ -8683,34 +8683,34 @@ def $match_overloaded_unnamed<V>(pair<callTargetId, V>, unnamedCallTargetKey, $g
 
 def $find_overloadeds_named<V>(map<callableId, V>, namedCallTargetKey, $get_parameterListIR(V) : parameterListIR) : callResolution<V>* =
 
-  clause 0 : (set<pair<callableId, V>>, nameIR_f `( id_arg*{id_arg <- id_arg*} `), $get_parameterListIR) = []
-  -- if (set<pair<callableId, V>> = `{ [] `})
+  clause 0 : (set, nameIR_f `( id_arg*{id_arg <- id_arg*} `), $get_parameterListIR) = []
+  -- if (set = `{ [] `})
 
-  clause 1 : (`{ pair<callableId, V>*{pair<callableId, V> <- pair<callableId, V>*} `}, nameIR_f `( id_arg*{id_arg <- id_arg*} `), $get_parameterListIR) = $find_overloadeds_named<V>(`{ callTargetId_t ':' V_t*{V_t <- V_t*, callTargetId_t <- callTargetId_t*} `}, nameIR_f `( id_arg*{id_arg <- id_arg*} `), $get_parameterListIR)
-  -- if pair<callableId, V>*{pair<callableId, V> <- pair<callableId, V>*} matches _ :: _
-  -- let callTargetId_h ':' V_h :: callTargetId_t ':' V_t*{V_t <- V_t*, callTargetId_t <- callTargetId_t*} = pair<callableId, V>*{pair<callableId, V> <- pair<callableId, V>*}
+  clause 1 : (`{ pair*{pair <- pair*} `}, nameIR_f `( id_arg*{id_arg <- id_arg*} `), $get_parameterListIR) = $find_overloadeds_named<V>(`{ callTargetId_t ':' V_t*{V_t <- V_t*, callTargetId_t <- callTargetId_t*} `}, nameIR_f `( id_arg*{id_arg <- id_arg*} `), $get_parameterListIR)
+  -- if pair*{pair <- pair*} matches _ :: _
+  -- let callTargetId_h ':' V_h :: callTargetId_t ':' V_t*{V_t <- V_t*, callTargetId_t <- callTargetId_t*} = pair*{pair <- pair*}
   -- if (NOMATCH = $match_overloaded_named<V>(callTargetId_h ':' V_h, nameIR_f `( id_arg*{id_arg <- id_arg*} `), $get_parameterListIR))
 
-  clause 2 : (`{ pair<callableId, V>*{pair<callableId, V> <- pair<callableId, V>*} `}, nameIR_f `( id_arg*{id_arg <- id_arg*} `), $get_parameterListIR) = callTargetId_h ':' V_h '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*} :: $find_overloadeds_named<V>(`{ callTargetId_t ':' V_t*{V_t <- V_t*, callTargetId_t <- callTargetId_t*} `}, nameIR_f `( id_arg*{id_arg <- id_arg*} `), $get_parameterListIR)
-  -- if pair<callableId, V>*{pair<callableId, V> <- pair<callableId, V>*} matches _ :: _
-  -- let callTargetId_h ':' V_h :: callTargetId_t ':' V_t*{V_t <- V_t*, callTargetId_t <- callTargetId_t*} = pair<callableId, V>*{pair<callableId, V> <- pair<callableId, V>*}
+  clause 2 : (`{ pair*{pair <- pair*} `}, nameIR_f `( id_arg*{id_arg <- id_arg*} `), $get_parameterListIR) = callTargetId_h ':' V_h '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*} :: $find_overloadeds_named<V>(`{ callTargetId_t ':' V_t*{V_t <- V_t*, callTargetId_t <- callTargetId_t*} `}, nameIR_f `( id_arg*{id_arg <- id_arg*} `), $get_parameterListIR)
+  -- if pair*{pair <- pair*} matches _ :: _
+  -- let callTargetId_h ':' V_h :: callTargetId_t ':' V_t*{V_t <- V_t*, callTargetId_t <- callTargetId_t*} = pair*{pair <- pair*}
   -- let callTargetMatch = $match_overloaded_named<V>(callTargetId_h ':' V_h, nameIR_f `( id_arg*{id_arg <- id_arg*} `), $get_parameterListIR)
   -- if callTargetMatch matches MATCH % %
   -- let MATCH id_default*{id_default <- id_default*} id_optional*{id_optional <- id_optional*} = callTargetMatch
 
 def $find_overloadeds_unnamed<V>(map<callableId, V>, unnamedCallTargetKey, $get_parameterListIR(V) : parameterListIR) : callResolution<V>* =
 
-  clause 0 : (set<pair<callableId, V>>, nameIR_f `( nat `), $get_parameterListIR) = []
-  -- if (set<pair<callableId, V>> = `{ [] `})
+  clause 0 : (set, nameIR_f `( nat `), $get_parameterListIR) = []
+  -- if (set = `{ [] `})
 
-  clause 1 : (`{ pair<callableId, V>*{pair<callableId, V> <- pair<callableId, V>*} `}, nameIR_f `( n_arg `), $get_parameterListIR) = $find_overloadeds_unnamed<V>(`{ callTargetId_t ':' V_t*{V_t <- V_t*, callTargetId_t <- callTargetId_t*} `}, nameIR_f `( n_arg `), $get_parameterListIR)
-  -- if pair<callableId, V>*{pair<callableId, V> <- pair<callableId, V>*} matches _ :: _
-  -- let callTargetId_h ':' V_h :: callTargetId_t ':' V_t*{V_t <- V_t*, callTargetId_t <- callTargetId_t*} = pair<callableId, V>*{pair<callableId, V> <- pair<callableId, V>*}
+  clause 1 : (`{ pair*{pair <- pair*} `}, nameIR_f `( n_arg `), $get_parameterListIR) = $find_overloadeds_unnamed<V>(`{ callTargetId_t ':' V_t*{V_t <- V_t*, callTargetId_t <- callTargetId_t*} `}, nameIR_f `( n_arg `), $get_parameterListIR)
+  -- if pair*{pair <- pair*} matches _ :: _
+  -- let callTargetId_h ':' V_h :: callTargetId_t ':' V_t*{V_t <- V_t*, callTargetId_t <- callTargetId_t*} = pair*{pair <- pair*}
   -- if (NOMATCH = $match_overloaded_unnamed<V>(callTargetId_h ':' V_h, nameIR_f `( n_arg `), $get_parameterListIR))
 
-  clause 2 : (`{ pair<callableId, V>*{pair<callableId, V> <- pair<callableId, V>*} `}, nameIR_f `( n_arg `), $get_parameterListIR) = callTargetId_h ':' V_h '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*} :: $find_overloadeds_unnamed<V>(`{ callTargetId_t ':' V_t*{V_t <- V_t*, callTargetId_t <- callTargetId_t*} `}, nameIR_f `( n_arg `), $get_parameterListIR)
-  -- if pair<callableId, V>*{pair<callableId, V> <- pair<callableId, V>*} matches _ :: _
-  -- let callTargetId_h ':' V_h :: callTargetId_t ':' V_t*{V_t <- V_t*, callTargetId_t <- callTargetId_t*} = pair<callableId, V>*{pair<callableId, V> <- pair<callableId, V>*}
+  clause 2 : (`{ pair*{pair <- pair*} `}, nameIR_f `( n_arg `), $get_parameterListIR) = callTargetId_h ':' V_h '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*} :: $find_overloadeds_unnamed<V>(`{ callTargetId_t ':' V_t*{V_t <- V_t*, callTargetId_t <- callTargetId_t*} `}, nameIR_f `( n_arg `), $get_parameterListIR)
+  -- if pair*{pair <- pair*} matches _ :: _
+  -- let callTargetId_h ':' V_h :: callTargetId_t ':' V_t*{V_t <- V_t*, callTargetId_t <- callTargetId_t*} = pair*{pair <- pair*}
   -- let callTargetMatch = $match_overloaded_unnamed<V>(callTargetId_h ':' V_h, nameIR_f `( n_arg `), $get_parameterListIR)
   -- if callTargetMatch matches MATCH % %
   -- let MATCH id_default*{id_default <- id_default*} id_optional*{id_optional <- id_optional*} = callTargetMatch
@@ -8729,9 +8729,9 @@ def $find_overloaded<V>(map<callTargetId, V>, callTargetKey, $get_parameterListI
   -- (let id?{id <- id?} = id_arg?{id_arg <- id_arg?})*{id_arg? <- id_arg?*, id? -> id?*}
   -- (if id?{id <- id?} matches (_))*{id? <- id?*}
   -- (let ?(id_arg_inner) = id?{id <- id?})*{id? <- id?*, id_arg_inner -> id_arg_inner*}
-  -- let callResolution<V>*{callResolution<V> <- callResolution<V>*} = $find_overloadeds_named<V>(`{ callableId ':' V*{V <- V*, callableId <- callableId*} `}, nameIR_f `( id_arg_inner*{id_arg_inner <- id_arg_inner*} `), $get_parameterListIR)
-  -- if callResolution<V>*{callResolution<V> <- callResolution<V>*} matches [ _/1 ]
-  -- let [callableId_found ':' V_found '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*}] = callResolution<V>*{callResolution<V> <- callResolution<V>*}
+  -- let callResolution*{callResolution <- callResolution*} = $find_overloadeds_named<V>(`{ callableId ':' V*{V <- V*, callableId <- callableId*} `}, nameIR_f `( id_arg_inner*{id_arg_inner <- id_arg_inner*} `), $get_parameterListIR)
+  -- if callResolution*{callResolution <- callResolution*} matches [ _/1 ]
+  -- let [callableId_found ':' V_found '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*}] = callResolution*{callResolution <- callResolution*}
 
   clause 2 : (`{ callableId ':' V*{V <- V*, callableId <- callableId*} `}, nameIR_f `( id_arg?{id_arg <- id_arg?}*{id_arg? <- id_arg?*} `), $get_parameterListIR) = ?()
   -- (if (id_arg?{id_arg <- id_arg?} = ?()))*{id_arg? <- id_arg?*}
@@ -8739,9 +8739,9 @@ def $find_overloaded<V>(map<callTargetId, V>, callTargetKey, $get_parameterListI
 
   clause 3 : (`{ callableId ':' V*{V <- V*, callableId <- callableId*} `}, nameIR_f `( id_arg?{id_arg <- id_arg?}*{id_arg? <- id_arg?*} `), $get_parameterListIR) = ?(callableId_found ':' V_found '#' id_omitted*{id_omitted <- id_omitted*} '#' id_optional*{id_optional <- id_optional*})
   -- (if (id_arg?{id_arg <- id_arg?} = ?()))*{id_arg? <- id_arg?*}
-  -- let callResolution<V>*{callResolution<V> <- callResolution<V>*} = $find_overloadeds_unnamed<V>(`{ callableId ':' V*{V <- V*, callableId <- callableId*} `}, nameIR_f `( |id_arg?{id_arg <- id_arg?}*{id_arg? <- id_arg?*}| `), $get_parameterListIR)
-  -- if callResolution<V>*{callResolution<V> <- callResolution<V>*} matches [ _/1 ]
-  -- let [callableId_found ':' V_found '#' id_omitted*{id_omitted <- id_omitted*} '#' id_optional*{id_optional <- id_optional*}] = callResolution<V>*{callResolution<V> <- callResolution<V>*}
+  -- let callResolution*{callResolution <- callResolution*} = $find_overloadeds_unnamed<V>(`{ callableId ':' V*{V <- V*, callableId <- callableId*} `}, nameIR_f `( |id_arg?{id_arg <- id_arg?}*{id_arg? <- id_arg?*}| `), $get_parameterListIR)
+  -- if callResolution*{callResolution <- callResolution*} matches [ _/1 ]
+  -- let [callableId_found ':' V_found '#' id_omitted*{id_omitted <- id_omitted*} '#' id_optional*{id_optional <- id_optional*}] = callResolution*{callResolution <- callResolution*}
 
 def $find_non_overloaded<V>(map<callableId, V>, nameIR) : (callableId, V)? =
 
@@ -8754,19 +8754,19 @@ def $find_non_overloaded<V>(map<callableId, V>, nameIR) : (callableId, V)? =
 
 def $find_non_overloadeds<V>(map<callableId, V>, nameIR) : (callableId, V)* =
 
-  clause 0 : (set<pair<callableId, V>>, nameIR_f) = []
-  -- if (set<pair<callableId, V>> = `{ [] `})
+  clause 0 : (set, nameIR_f) = []
+  -- if (set = `{ [] `})
 
-  clause 1 : (`{ pair<callableId, V>*{pair<callableId, V> <- pair<callableId, V>*} `}, nameIR_f) = (callableId_h, V_h) :: (callableId_t_found, V_t_found)*{V_t_found <- V_t_found*, callableId_t_found <- callableId_t_found*}
-  -- if pair<callableId, V>*{pair<callableId, V> <- pair<callableId, V>*} matches _ :: _
-  -- let callableId_h ':' V_h :: callableId_t ':' V_t*{V_t <- V_t*, callableId_t <- callableId_t*} = pair<callableId, V>*{pair<callableId, V> <- pair<callableId, V>*}
+  clause 1 : (`{ pair*{pair <- pair*} `}, nameIR_f) = (callableId_h, V_h) :: (callableId_t_found, V_t_found)*{V_t_found <- V_t_found*, callableId_t_found <- callableId_t_found*}
+  -- if pair*{pair <- pair*} matches _ :: _
+  -- let callableId_h ':' V_h :: callableId_t ':' V_t*{V_t <- V_t*, callableId_t <- callableId_t*} = pair*{pair <- pair*}
   -- let nameIR `( _id*{_id <- _id*} `) = callableId_h
   -- if (nameIR = nameIR_f)
   -- let (callableId_t_found, V_t_found)*{V_t_found <- V_t_found*, callableId_t_found <- callableId_t_found*} = $find_non_overloadeds<V>(`{ callableId_t ':' V_t*{V_t <- V_t*, callableId_t <- callableId_t*} `}, nameIR_f)
 
-  clause 2 : (`{ pair<callableId, V>*{pair<callableId, V> <- pair<callableId, V>*} `}, nameIR_f) = (callableId_t_found, V_t_found)*{V_t_found <- V_t_found*, callableId_t_found <- callableId_t_found*}
-  -- if pair<callableId, V>*{pair<callableId, V> <- pair<callableId, V>*} matches _ :: _
-  -- let callableId_h ':' V_h :: callableId_t ':' V_t*{V_t <- V_t*, callableId_t <- callableId_t*} = pair<callableId, V>*{pair<callableId, V> <- pair<callableId, V>*}
+  clause 2 : (`{ pair*{pair <- pair*} `}, nameIR_f) = (callableId_t_found, V_t_found)*{V_t_found <- V_t_found*, callableId_t_found <- callableId_t_found*}
+  -- if pair*{pair <- pair*} matches _ :: _
+  -- let callableId_h ':' V_h :: callableId_t ':' V_t*{V_t <- V_t*, callableId_t <- callableId_t*} = pair*{pair <- pair*}
   -- let nameIR_f_h `( _id*{_id <- _id*} `) = callableId_h
   -- if (nameIR_f =/= nameIR_f_h)
   -- let (callableId_t_found, V_t_found)*{V_t_found <- V_t_found*, callableId_t_found <- callableId_t_found*} = $find_non_overloadeds<V>(`{ callableId_t ':' V_t*{V_t <- V_t*, callableId_t <- callableId_t*} `}, nameIR_f)
@@ -12207,9 +12207,9 @@ def $find_callableDef_overloaded_t(cursor, typingContext, prefixedNameIR, argume
   -- let _BARE nameIR = prefixedNameIR
   -- let callableTypeDefEnv = TC.BLOCK.CALLABLE
   -- let callTargetKey = $callTargetKey(nameIR, argumentIR*{argumentIR <- argumentIR*})
-  -- let callResolution<callableTypeDefIR>?{callResolution<callableTypeDefIR> <- callResolution<callableTypeDefIR>?} = $find_overloaded<callableTypeDefIR>(callableTypeDefEnv, callTargetKey, $parameterListIR_of_callableTypeDefIR)
-  -- if callResolution<callableTypeDefIR>?{callResolution<callableTypeDefIR> <- callResolution<callableTypeDefIR>?} matches (_)
-  -- let ?(callableId ':' callableTypeDefIR '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*}) = callResolution<callableTypeDefIR>?{callResolution<callableTypeDefIR> <- callResolution<callableTypeDefIR>?}
+  -- let callResolution?{callResolution <- callResolution?} = $find_overloaded<callableTypeDefIR>(callableTypeDefEnv, callTargetKey, $parameterListIR_of_callableTypeDefIR)
+  -- if callResolution?{callResolution <- callResolution?} matches (_)
+  -- let ?(callableId ':' callableTypeDefIR '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*}) = callResolution?{callResolution <- callResolution?}
 
   clause 3 : (p, TC, prefixedNameIR, argumentIR*{argumentIR <- argumentIR*}) = $find_callableDef_overloaded_t(GLOBAL, TC, _BARE nameIR, argumentIR*{argumentIR <- argumentIR*})
   -- if p matches BLOCK
@@ -20824,9 +20824,9 @@ relation CallableType_ok: cursor typingContext |- callableTargetIR `< typeArgume
    paths
 
     rulepath actionTypeIR
-    -- let callResolution<callableTypeDefIR>?{callResolution<callableTypeDefIR> <- callResolution<callableTypeDefIR>?} = $find_callableDef_overloaded_t(p, TC, prefixedNameIR, argumentIR*{argumentIR <- argumentIR*})
-    -- if callResolution<callableTypeDefIR>?{callResolution<callableTypeDefIR> <- callResolution<callableTypeDefIR>?} matches (_)
-    -- let ?(callableId ':' callableTypeDefIR '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*}) = callResolution<callableTypeDefIR>?{callResolution<callableTypeDefIR> <- callResolution<callableTypeDefIR>?}
+    -- let callResolution?{callResolution <- callResolution?} = $find_callableDef_overloaded_t(p, TC, prefixedNameIR, argumentIR*{argumentIR <- argumentIR*})
+    -- if callResolution?{callResolution <- callResolution?} matches (_)
+    -- let ?(callableId ':' callableTypeDefIR '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*}) = callResolution?{callResolution <- callResolution?}
     -- if callableTypeDefIR <: actionTypeIR
     -- let actionTypeIR = callableTypeDefIR as actionTypeIR
     -- output: % % |- % `< % `> `( % `) : actionTypeIR as callableTypeIR `< '#' [] `> `( '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*} `)
@@ -20843,9 +20843,9 @@ relation CallableType_ok: cursor typingContext |- callableTargetIR `< typeArgume
    paths
 
     rulepath functionTypeIR
-    -- let callResolution<callableTypeDefIR>?{callResolution<callableTypeDefIR> <- callResolution<callableTypeDefIR>?} = $find_callableDef_overloaded_t(p, TC, prefixedNameIR, argumentIR*{argumentIR <- argumentIR*})
-    -- if callResolution<callableTypeDefIR>?{callResolution<callableTypeDefIR> <- callResolution<callableTypeDefIR>?} matches (_)
-    -- let ?(callableId ':' callableTypeDefIR '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*}) = callResolution<callableTypeDefIR>?{callResolution<callableTypeDefIR> <- callResolution<callableTypeDefIR>?}
+    -- let callResolution?{callResolution <- callResolution?} = $find_callableDef_overloaded_t(p, TC, prefixedNameIR, argumentIR*{argumentIR <- argumentIR*})
+    -- if callResolution?{callResolution <- callResolution?} matches (_)
+    -- let ?(callableId ':' callableTypeDefIR '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*}) = callResolution?{callResolution <- callResolution?}
     -- if callableTypeDefIR <: functionTypeDefIR
     -- let functionTypeDefIR = callableTypeDefIR as functionTypeDefIR
     -- let (callableTypeIR, typeId*) = $specialize_callableTypeDefIR(functionTypeDefIR as callableTypeDefIR, typeArgumentIR*{typeArgumentIR <- typeArgumentIR*})
@@ -21026,9 +21026,9 @@ relation CallableType_ok: cursor typingContext |- callableTargetIR `< typeArgume
     -- if typeIR <: externObjectTypeIR
     -- let EXTERN typeId `< _typeArgumentIR*{_typeArgumentIR <- _typeArgumentIR*} `> `{ callableId_extern ':' externMethodTypeDefIR_extern*{callableId_extern <- callableId_extern*, externMethodTypeDefIR_extern <- externMethodTypeDefIR_extern*} `} = typeIR as externObjectTypeIR
     -- let callTargetKey = $callTargetKey(nameIR, argumentIR*{argumentIR <- argumentIR*})
-    -- let callResolution<externMethodTypeDefIR>?{callResolution<externMethodTypeDefIR> <- callResolution<externMethodTypeDefIR>?} = $find_overloaded<externMethodTypeDefIR>(`{ callableId_extern ':' externMethodTypeDefIR_extern*{callableId_extern <- callableId_extern*, externMethodTypeDefIR_extern <- externMethodTypeDefIR_extern*} `}, callTargetKey, $parameterListIR_of_externMethodTypeDefIR)
-    -- if callResolution<externMethodTypeDefIR>?{callResolution<externMethodTypeDefIR> <- callResolution<externMethodTypeDefIR>?} matches (_)
-    -- let ?(_callableId ':' externMethodTypeDefIR '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*}) = callResolution<externMethodTypeDefIR>?{callResolution<externMethodTypeDefIR> <- callResolution<externMethodTypeDefIR>?}
+    -- let callResolution?{callResolution <- callResolution?} = $find_overloaded<externMethodTypeDefIR>(`{ callableId_extern ':' externMethodTypeDefIR_extern*{callableId_extern <- callableId_extern*, externMethodTypeDefIR_extern <- externMethodTypeDefIR_extern*} `}, callTargetKey, $parameterListIR_of_externMethodTypeDefIR)
+    -- if callResolution?{callResolution <- callResolution?} matches (_)
+    -- let ?(_callableId ':' externMethodTypeDefIR '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*}) = callResolution?{callResolution <- callResolution?}
     -- let (callableTypeIR, typeId*) = $specialize_callableTypeDefIR(externMethodTypeDefIR as callableTypeDefIR, typeArgumentIR*{typeArgumentIR <- typeArgumentIR*})
     -- if (callableTypeIR, typeId*) <: (externMethodTypeIR, typeId*)
     -- let (externMethodTypeIR, typeId_impl*{typeId_impl <- typeId_impl*}) = (callableTypeIR, typeId*) as (externMethodTypeIR, typeId*)
@@ -21056,9 +21056,9 @@ relation CallableType_ok: cursor typingContext |- callableTargetIR `< typeArgume
     -- (let _annotationList _direction _typeIR id_param _parameterInitializerOptIR = parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, _parameterInitializerOptIR -> _parameterInitializerOptIR*, _typeIR -> _typeIR*, id_param -> id_param*}
     -- let callableId = "apply" `( id_param*{id_param <- id_param*} `)
     -- let callTargetKey = $callTargetKey("apply", argumentIR*{argumentIR <- argumentIR*})
-    -- let callResolution<parserApplyMethodTypeIR>?{callResolution<parserApplyMethodTypeIR> <- callResolution<parserApplyMethodTypeIR>?} = $find_overloaded<parserApplyMethodTypeIR>(`{ [callableId ':' parserApplyMethodTypeIR] `}, callTargetKey, $parameterListIR_of_parserApplyMethodTypeIR)
-    -- if callResolution<parserApplyMethodTypeIR>?{callResolution<parserApplyMethodTypeIR> <- callResolution<parserApplyMethodTypeIR>?} matches (_)
-    -- let ?(_callableId ':' _parserApplyMethodTypeIR '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*}) = callResolution<parserApplyMethodTypeIR>?{callResolution<parserApplyMethodTypeIR> <- callResolution<parserApplyMethodTypeIR>?}
+    -- let callResolution?{callResolution <- callResolution?} = $find_overloaded<parserApplyMethodTypeIR>(`{ [callableId ':' parserApplyMethodTypeIR] `}, callTargetKey, $parameterListIR_of_parserApplyMethodTypeIR)
+    -- if callResolution?{callResolution <- callResolution?} matches (_)
+    -- let ?(_callableId ':' _parserApplyMethodTypeIR '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*}) = callResolution?{callResolution <- callResolution?}
     -- output: % % |- % `< % `> `( % `) : parserApplyMethodTypeIR as callableTypeIR `< '#' [] `> `( '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*} `)
 
   rulegroup controlApplyMethodTypeIR
@@ -21083,9 +21083,9 @@ relation CallableType_ok: cursor typingContext |- callableTargetIR `< typeArgume
     -- (let _annotationList _direction _typeIR id_param _parameterInitializerOptIR = parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, _parameterInitializerOptIR -> _parameterInitializerOptIR*, _typeIR -> _typeIR*, id_param -> id_param*}
     -- let callableId = "apply" `( id_param*{id_param <- id_param*} `)
     -- let callTargetKey = $callTargetKey("apply", argumentIR*{argumentIR <- argumentIR*})
-    -- let callResolution<controlApplyMethodTypeDefIR>?{callResolution<controlApplyMethodTypeDefIR> <- callResolution<controlApplyMethodTypeDefIR>?} = $find_overloaded<controlApplyMethodTypeDefIR>(`{ [callableId ':' controlApplyMethodTypeIR] `}, callTargetKey, $parameterListIR_of_controlApplyMethodTypeIR)
-    -- if callResolution<controlApplyMethodTypeDefIR>?{callResolution<controlApplyMethodTypeDefIR> <- callResolution<controlApplyMethodTypeDefIR>?} matches (_)
-    -- let ?(_callableId ':' _controlApplyMethodTypeDefIR '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*}) = callResolution<controlApplyMethodTypeDefIR>?{callResolution<controlApplyMethodTypeDefIR> <- callResolution<controlApplyMethodTypeDefIR>?}
+    -- let callResolution?{callResolution <- callResolution?} = $find_overloaded<controlApplyMethodTypeDefIR>(`{ [callableId ':' controlApplyMethodTypeIR] `}, callTargetKey, $parameterListIR_of_controlApplyMethodTypeIR)
+    -- if callResolution?{callResolution <- callResolution?} matches (_)
+    -- let ?(_callableId ':' _controlApplyMethodTypeDefIR '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*}) = callResolution?{callResolution <- callResolution?}
     -- output: % % |- % `< % `> `( % `) : controlApplyMethodTypeIR as callableTypeIR `< '#' [] `> `( '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*} `)
 
   rulegroup tableApplyMethodTypeIR
@@ -21333,9 +21333,9 @@ relation ConstructorType_ok: cursor typingContext |- constructorTargetIR `( argu
     rulepath non-aliased-none-type
     -- let typeArgumentIR*{typeArgumentIR <- typeArgumentIR*} = typeArgumentIR'*{typeArgumentIR' <- typeArgumentIR'*}
     -- if (?() = $find_typeDef_t(p, TC, prefixedNameIR))
-    -- let callResolution<constructorTypeDefIR>?{callResolution<constructorTypeDefIR> <- callResolution<constructorTypeDefIR>?} = $find_constructorDef_overloaded_t(TC, prefixedNameIR, argumentIR*{argumentIR <- argumentIR*})
-    -- if callResolution<constructorTypeDefIR>?{callResolution<constructorTypeDefIR> <- callResolution<constructorTypeDefIR>?} matches (_)
-    -- let ?(callableId ':' constructorTypeDefIR '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*}) = callResolution<constructorTypeDefIR>?{callResolution<constructorTypeDefIR> <- callResolution<constructorTypeDefIR>?}
+    -- let callResolution?{callResolution <- callResolution?} = $find_constructorDef_overloaded_t(TC, prefixedNameIR, argumentIR*{argumentIR <- argumentIR*})
+    -- if callResolution?{callResolution <- callResolution?} matches (_)
+    -- let ?(callableId ':' constructorTypeDefIR '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*}) = callResolution?{callResolution <- callResolution?}
     -- let (constructorTypeIR, typeId_impl*{typeId_impl <- typeId_impl*}) = $specialize_constructorTypeDefIR(constructorTypeDefIR, typeArgumentIR*{typeArgumentIR <- typeArgumentIR*})
     -- output: % % |- % `( % `) : constructorTypeIR `< '#' typeId_impl*{typeId_impl <- typeId_impl*} `> `( '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*} `)
 
@@ -21345,9 +21345,9 @@ relation ConstructorType_ok: cursor typingContext |- constructorTargetIR `( argu
     -- if typeDefIR'?{typeDefIR' <- typeDefIR'?} matches (_)
     -- let ?(typeDefIR) = typeDefIR'?{typeDefIR' <- typeDefIR'?}
     -- if ~typeDefIR <: typedefTypeIR
-    -- let callResolution<constructorTypeDefIR>?{callResolution<constructorTypeDefIR> <- callResolution<constructorTypeDefIR>?} = $find_constructorDef_overloaded_t(TC, prefixedNameIR, argumentIR*{argumentIR <- argumentIR*})
-    -- if callResolution<constructorTypeDefIR>?{callResolution<constructorTypeDefIR> <- callResolution<constructorTypeDefIR>?} matches (_)
-    -- let ?(callableId ':' constructorTypeDefIR '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*}) = callResolution<constructorTypeDefIR>?{callResolution<constructorTypeDefIR> <- callResolution<constructorTypeDefIR>?}
+    -- let callResolution?{callResolution <- callResolution?} = $find_constructorDef_overloaded_t(TC, prefixedNameIR, argumentIR*{argumentIR <- argumentIR*})
+    -- if callResolution?{callResolution <- callResolution?} matches (_)
+    -- let ?(callableId ':' constructorTypeDefIR '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*}) = callResolution?{callResolution <- callResolution?}
     -- let (constructorTypeIR, typeId_impl*{typeId_impl <- typeId_impl*}) = $specialize_constructorTypeDefIR(constructorTypeDefIR, typeArgumentIR*{typeArgumentIR <- typeArgumentIR*})
     -- output: % % |- % `( % `) : constructorTypeIR `< '#' typeId_impl*{typeId_impl <- typeId_impl*} `> `( '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*} `)
 
@@ -21359,9 +21359,9 @@ relation ConstructorType_ok: cursor typingContext |- constructorTargetIR `( argu
     -- if typeDefIR' <: typedefTypeIR
     -- let TYPEDEF nameIR_alias typeIR_alias = typeDefIR' as typedefTypeIR
     -- let (nameIR, typeArgumentIR*{typeArgumentIR <- typeArgumentIR*}) = $resolve_type_alias(typeIR_alias)
-    -- let callResolution<constructorTypeDefIR>?{callResolution<constructorTypeDefIR> <- callResolution<constructorTypeDefIR>?} = $find_constructorDef_overloaded_t(TC, _BARE nameIR, argumentIR*{argumentIR <- argumentIR*})
-    -- if callResolution<constructorTypeDefIR>?{callResolution<constructorTypeDefIR> <- callResolution<constructorTypeDefIR>?} matches (_)
-    -- let ?(callableId ':' constructorTypeDefIR '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*}) = callResolution<constructorTypeDefIR>?{callResolution<constructorTypeDefIR> <- callResolution<constructorTypeDefIR>?}
+    -- let callResolution?{callResolution <- callResolution?} = $find_constructorDef_overloaded_t(TC, _BARE nameIR, argumentIR*{argumentIR <- argumentIR*})
+    -- if callResolution?{callResolution <- callResolution?} matches (_)
+    -- let ?(callableId ':' constructorTypeDefIR '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*}) = callResolution?{callResolution <- callResolution?}
     -- let (constructorTypeIR, typeId_impl*{typeId_impl <- typeId_impl*}) = $specialize_constructorTypeDefIR(constructorTypeDefIR, typeArgumentIR*{typeArgumentIR <- typeArgumentIR*})
     -- output: % % |- % `( % `) : constructorTypeIR `< '#' typeId_impl*{typeId_impl <- typeId_impl*} `> `( '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*} `)
 
@@ -22843,12 +22843,12 @@ relation ObjectDeclList_ok: cursor typingContext |- objectDeclarationList : type
 
 def $subst_externMethodTypeDefEnv(externMethodTypeDefEnv, externMethodTypeDefEnv) : externMethodTypeDefEnv =
 
-  clause 0 : (externMethodTypeDefEnv_extern, set<pair<callableId, externMethodTypeDefIR>>) = externMethodTypeDefEnv_extern
-  -- if (set<pair<callableId, externMethodTypeDefIR>> = `{ [] `})
+  clause 0 : (externMethodTypeDefEnv_extern, set) = externMethodTypeDefEnv_extern
+  -- if (set = `{ [] `})
 
-  clause 1 : (externMethodTypeDefEnv_extern, `{ pair<callableId, externMethodTypeDefIR>*{pair<callableId, externMethodTypeDefIR> <- pair<callableId, externMethodTypeDefIR>*} `}) = $subst_externMethodTypeDefEnv(externMethodTypeDefEnv_extern_subst, `{ callableId_init_t ':' externMethodTypeDefIR_init_t*{callableId_init_t <- callableId_init_t*, externMethodTypeDefIR_init_t <- externMethodTypeDefIR_init_t*} `})
-  -- if pair<callableId, externMethodTypeDefIR>*{pair<callableId, externMethodTypeDefIR> <- pair<callableId, externMethodTypeDefIR>*} matches _ :: _
-  -- let callableId_init_h ':' externMethodTypeDefIR_init_h :: callableId_init_t ':' externMethodTypeDefIR_init_t*{callableId_init_t <- callableId_init_t*, externMethodTypeDefIR_init_t <- externMethodTypeDefIR_init_t*} = pair<callableId, externMethodTypeDefIR>*{pair<callableId, externMethodTypeDefIR> <- pair<callableId, externMethodTypeDefIR>*}
+  clause 1 : (externMethodTypeDefEnv_extern, `{ pair*{pair <- pair*} `}) = $subst_externMethodTypeDefEnv(externMethodTypeDefEnv_extern_subst, `{ callableId_init_t ':' externMethodTypeDefIR_init_t*{callableId_init_t <- callableId_init_t*, externMethodTypeDefIR_init_t <- externMethodTypeDefIR_init_t*} `})
+  -- if pair*{pair <- pair*} matches _ :: _
+  -- let callableId_init_h ':' externMethodTypeDefIR_init_h :: callableId_init_t ':' externMethodTypeDefIR_init_t*{callableId_init_t <- callableId_init_t*, externMethodTypeDefIR_init_t <- externMethodTypeDefIR_init_t*} = pair*{pair <- pair*}
   -- let nameIR_init_h `( _id*{_id <- _id*} `) = callableId_init_h
   -- let (callableId, externMethodTypeDefIR)?{(callableId, externMethodTypeDefIR) <- (callableId, externMethodTypeDefIR)?} = $find_non_overloaded<externMethodTypeDefIR>(externMethodTypeDefEnv_extern, nameIR_init_h)
   -- if (callableId, externMethodTypeDefIR)?{(callableId, externMethodTypeDefIR) <- (callableId, externMethodTypeDefIR)?} matches (_)
@@ -23989,9 +23989,9 @@ def $gen_constraint_pair(constraint, typeIR, typeIR) : constraint =
 
   clause 11 : (constraint, typeIR, typeIR') = $gen_constraint(constraint, typeIR_arg_a*{typeIR_arg_a <- typeIR_arg_a*}, typeIR_arg_b*{typeIR_arg_b <- typeIR_arg_b*})
   -- if typeIR <: externObjectTypeIR
-  -- let EXTERN typeId `< typeIR_arg_a*{typeIR_arg_a <- typeIR_arg_a*} `> `{ _pair<callableId, externMethodTypeDefIR>*{_pair<callableId, externMethodTypeDefIR> <- _pair<callableId, externMethodTypeDefIR>*} `} = typeIR as externObjectTypeIR
+  -- let EXTERN typeId `< typeIR_arg_a*{typeIR_arg_a <- typeIR_arg_a*} `> `{ _pair*{_pair <- _pair*} `} = typeIR as externObjectTypeIR
   -- if typeIR' <: externObjectTypeIR
-  -- let EXTERN typeId' `< typeIR_arg_b*{typeIR_arg_b <- typeIR_arg_b*} `> `{ _pair<callableId, externMethodTypeDefIR>'*{_pair<callableId, externMethodTypeDefIR>' <- _pair<callableId, externMethodTypeDefIR>'*} `} = typeIR' as externObjectTypeIR
+  -- let EXTERN typeId' `< typeIR_arg_b*{typeIR_arg_b <- typeIR_arg_b*} `> `{ _pair'*{_pair' <- _pair'*} `} = typeIR' as externObjectTypeIR
   -- if (typeId = typeId')
 
   clause 12 : (constraint, typeIR, typeIR') = $gen_constraint(constraint, typeIR_param*{typeIR_param <- typeIR_param*}, typeIR_arg*{typeIR_arg <- typeIR_arg*})
@@ -24114,12 +24114,12 @@ def $merge_constraints(constraint, constraint*) : constraint =
 
 def $resolve_constraint(strictness, constraint) : inference =
 
-  clause 0 : (strictness, set<pair<typeId, infer>>) = `{ [] `}
-  -- if (set<pair<typeId, infer>> = `{ [] `})
+  clause 0 : (strictness, set) = `{ [] `}
+  -- if (set = `{ [] `})
 
-  clause 1 : (strictness, `{ pair<typeId, infer>*{pair<typeId, infer> <- pair<typeId, infer>*} `}) = `{ typeId_h ':' typeIR_h :: typeId_t ':' typeIR_t*{typeIR_t <- typeIR_t*, typeId_t <- typeId_t*} `}
-  -- if pair<typeId, infer>*{pair<typeId, infer> <- pair<typeId, infer>*} matches _ :: _
-  -- let typeId_h ':' infer_h :: typeId_t ':' infer_t*{infer_t <- infer_t*, typeId_t <- typeId_t*} = pair<typeId, infer>*{pair<typeId, infer> <- pair<typeId, infer>*}
+  clause 1 : (strictness, `{ pair*{pair <- pair*} `}) = `{ typeId_h ':' typeIR_h :: typeId_t ':' typeIR_t*{typeIR_t <- typeIR_t*, typeId_t <- typeId_t*} `}
+  -- if pair*{pair <- pair*} matches _ :: _
+  -- let typeId_h ':' infer_h :: typeId_t ':' infer_t*{infer_t <- infer_t*, typeId_t <- typeId_t*} = pair*{pair <- pair*}
   -- let infer = infer_h
   -- if infer matches KNOWN AS %
   -- let KNOWN AS typeIR_h = infer
@@ -24127,9 +24127,9 @@ def $resolve_constraint(strictness, constraint) : inference =
   -- if (|typeId_t*{typeId_t <- typeId_t*}| = |typeId*{typeId <- typeId*}|)
   -- (if (typeId = typeId_t))*{typeId_t <- typeId_t*, typeId <- typeId*}
 
-  clause 2 : (strictness, `{ pair<typeId, infer>*{pair<typeId, infer> <- pair<typeId, infer>*} `}) = `{ typeId_h ':' BOOL as typeIR :: typeId_t ':' typeIR_t*{typeIR_t <- typeIR_t*, typeId_t <- typeId_t*} `}
-  -- if pair<typeId, infer>*{pair<typeId, infer> <- pair<typeId, infer>*} matches _ :: _
-  -- let typeId_h ':' infer_h :: typeId_t ':' infer_t*{infer_t <- infer_t*, typeId_t <- typeId_t*} = pair<typeId, infer>*{pair<typeId, infer> <- pair<typeId, infer>*}
+  clause 2 : (strictness, `{ pair*{pair <- pair*} `}) = `{ typeId_h ':' BOOL as typeIR :: typeId_t ':' typeIR_t*{typeIR_t <- typeIR_t*, typeId_t <- typeId_t*} `}
+  -- if pair*{pair <- pair*} matches _ :: _
+  -- let typeId_h ':' infer_h :: typeId_t ':' infer_t*{infer_t <- infer_t*, typeId_t <- typeId_t*} = pair*{pair <- pair*}
   -- if (UNKNOWN = infer_h)
   -- if ($find_map<typeId, strict>(strictness, typeId_h) = ?(LAX))
   -- let `{ typeId ':' typeIR_t*{typeIR_t <- typeIR_t*, typeId <- typeId*} `} = $resolve_constraint(strictness, `{ typeId_t ':' infer_t*{infer_t <- infer_t*, typeId_t <- typeId_t*} `})
@@ -27188,9 +27188,9 @@ relation Constructor_inst: cursor instContext |- prefixedNameIR `< typeArgumentL
     rulepath non-aliased-none-type
     -- let typeArgumentIR*{typeArgumentIR <- typeArgumentIR*} = typeArgumentIR'*{typeArgumentIR' <- typeArgumentIR'*}
     -- if (?() = $find_typeDef_i(p, IC, prefixedNameIR))
-    -- let callResolution<constructorDef>?{callResolution<constructorDef> <- callResolution<constructorDef>?} = $find_constructorDef_i(IC, prefixedNameIR, argumentIR*{argumentIR <- argumentIR*})
-    -- if callResolution<constructorDef>?{callResolution<constructorDef> <- callResolution<constructorDef>?} matches (_)
-    -- let ?(_callableId ':' constructorDef '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*}) = callResolution<constructorDef>?{callResolution<constructorDef> <- callResolution<constructorDef>?}
+    -- let callResolution?{callResolution <- callResolution?} = $find_constructorDef_i(IC, prefixedNameIR, argumentIR*{argumentIR <- argumentIR*})
+    -- if callResolution?{callResolution <- callResolution?} matches (_)
+    -- let ?(_callableId ':' constructorDef '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*}) = callResolution?{callResolution <- callResolution?}
     -- output: % % |- % `< % `> `( % `) : constructorDef `< typeArgumentIR*{typeArgumentIR <- typeArgumentIR*} `> `( '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*} `)
 
     rulepath non-aliased-some-type
@@ -27199,9 +27199,9 @@ relation Constructor_inst: cursor instContext |- prefixedNameIR `< typeArgumentL
     -- if typeDefIR'?{typeDefIR' <- typeDefIR'?} matches (_)
     -- let ?(typeDefIR) = typeDefIR'?{typeDefIR' <- typeDefIR'?}
     -- if ~typeDefIR <: typedefTypeIR
-    -- let callResolution<constructorDef>?{callResolution<constructorDef> <- callResolution<constructorDef>?} = $find_constructorDef_i(IC, prefixedNameIR, argumentIR*{argumentIR <- argumentIR*})
-    -- if callResolution<constructorDef>?{callResolution<constructorDef> <- callResolution<constructorDef>?} matches (_)
-    -- let ?(_callableId ':' constructorDef '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*}) = callResolution<constructorDef>?{callResolution<constructorDef> <- callResolution<constructorDef>?}
+    -- let callResolution?{callResolution <- callResolution?} = $find_constructorDef_i(IC, prefixedNameIR, argumentIR*{argumentIR <- argumentIR*})
+    -- if callResolution?{callResolution <- callResolution?} matches (_)
+    -- let ?(_callableId ':' constructorDef '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*}) = callResolution?{callResolution <- callResolution?}
     -- output: % % |- % `< % `> `( % `) : constructorDef `< typeArgumentIR*{typeArgumentIR <- typeArgumentIR*} `> `( '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*} `)
 
     rulepath aliased
@@ -27212,9 +27212,9 @@ relation Constructor_inst: cursor instContext |- prefixedNameIR `< typeArgumentL
     -- if typeDefIR' <: typedefTypeIR
     -- let TYPEDEF nameIR_alias typeIR_alias = typeDefIR' as typedefTypeIR
     -- let (nameIR, typeArgumentIR*{typeArgumentIR <- typeArgumentIR*}) = $resolve_type_alias(typeIR_alias)
-    -- let callResolution<constructorDef>?{callResolution<constructorDef> <- callResolution<constructorDef>?} = $find_constructorDef_i(IC, _BARE nameIR, argumentIR*{argumentIR <- argumentIR*})
-    -- if callResolution<constructorDef>?{callResolution<constructorDef> <- callResolution<constructorDef>?} matches (_)
-    -- let ?(_callableId ':' constructorDef '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*}) = callResolution<constructorDef>?{callResolution<constructorDef> <- callResolution<constructorDef>?}
+    -- let callResolution?{callResolution <- callResolution?} = $find_constructorDef_i(IC, _BARE nameIR, argumentIR*{argumentIR <- argumentIR*})
+    -- if callResolution?{callResolution <- callResolution?} matches (_)
+    -- let ?(_callableId ':' constructorDef '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*}) = callResolution?{callResolution <- callResolution?}
     -- output: % % |- % `< % `> `( % `) : constructorDef `< typeArgumentIR*{typeArgumentIR <- typeArgumentIR*} `> `( '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*} `)
 
 relation Constructor_call: cursor instContext store |- constructorDef `< typeArgumentListIR `> `( argumentListIR '#' id* '#' id* `) : store object
@@ -27405,12 +27405,12 @@ def $merge_frames(frame, frame) : frame =
 
 def $merge_externMethodDefEnvs(externMethodDefEnv, callableDefEnv) : externMethodDefEnv =
 
-  clause 0 : (externMethodDefEnv, set<pair<callableId, callableDef>>) = externMethodDefEnv
-  -- if (set<pair<callableId, callableDef>> = `{ [] `})
+  clause 0 : (externMethodDefEnv, set) = externMethodDefEnv
+  -- if (set = `{ [] `})
 
-  clause 1 : (externMethodDefEnv, `{ pair<callableId, callableDef>*{pair<callableId, callableDef> <- pair<callableId, callableDef>*} `}) = $merge_externMethodDefEnvs(externMethodDefEnv_post, `{ callableId_t ':' callableDef_t*{callableDef_t <- callableDef_t*, callableId_t <- callableId_t*} `})
-  -- if pair<callableId, callableDef>*{pair<callableId, callableDef> <- pair<callableId, callableDef>*} matches _ :: _
-  -- let callableId_h ':' callableDef_h :: callableId_t ':' callableDef_t*{callableDef_t <- callableDef_t*, callableId_t <- callableId_t*} = pair<callableId, callableDef>*{pair<callableId, callableDef> <- pair<callableId, callableDef>*}
+  clause 1 : (externMethodDefEnv, `{ pair*{pair <- pair*} `}) = $merge_externMethodDefEnvs(externMethodDefEnv_post, `{ callableId_t ':' callableDef_t*{callableDef_t <- callableDef_t*, callableId_t <- callableId_t*} `})
+  -- if pair*{pair <- pair*} matches _ :: _
+  -- let callableId_h ':' callableDef_h :: callableId_t ':' callableDef_t*{callableDef_t <- callableDef_t*, callableId_t <- callableId_t*} = pair*{pair <- pair*}
   -- let callableDef = callableDef_h
   -- if callableDef <: definedFunctionDef
   -- let FUNCTION nameIR `< typeParameterListIR `> `( parameterListIR `) blockStatementIR = callableDef as definedFunctionDef
@@ -27768,9 +27768,9 @@ def $find_callableDef_overloaded_e(cursor, evalContext, prefixedNameIR, argument
   -- if prefixedNameIR matches _BARE %
   -- let _BARE nameIR = prefixedNameIR
   -- let callTargetKey = $callTargetKey(nameIR, argumentIR*{argumentIR <- argumentIR*})
-  -- let callResolution<callableDef>?{callResolution<callableDef> <- callResolution<callableDef>?} = $find_overloaded<callableDef>(EC.GLOBAL.CALLABLE, callTargetKey, $parameterListIR_of_callableDef)
-  -- if callResolution<callableDef>?{callResolution<callableDef> <- callResolution<callableDef>?} matches (_)
-  -- let ?(callableId ':' callableDef '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*}) = callResolution<callableDef>?{callResolution<callableDef> <- callResolution<callableDef>?}
+  -- let callResolution?{callResolution <- callResolution?} = $find_overloaded<callableDef>(EC.GLOBAL.CALLABLE, callTargetKey, $parameterListIR_of_callableDef)
+  -- if callResolution?{callResolution <- callResolution?} matches (_)
+  -- let ?(callableId ':' callableDef '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*}) = callResolution?{callResolution <- callResolution?}
 
   clause 1 : (p, EC, prefixedNameIR, argumentIR*{argumentIR <- argumentIR*}) = ?()
   -- if p matches GLOBAL
@@ -27784,9 +27784,9 @@ def $find_callableDef_overloaded_e(cursor, evalContext, prefixedNameIR, argument
   -- if prefixedNameIR matches '.' %
   -- let '.' nameIR = prefixedNameIR
   -- let callTargetKey = $callTargetKey(nameIR, argumentIR*{argumentIR <- argumentIR*})
-  -- let callResolution<callableDef>?{callResolution<callableDef> <- callResolution<callableDef>?} = $find_overloaded<callableDef>(EC.GLOBAL.CALLABLE, callTargetKey, $parameterListIR_of_callableDef)
-  -- if callResolution<callableDef>?{callResolution<callableDef> <- callResolution<callableDef>?} matches (_)
-  -- let ?(callableId ':' callableDef '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*}) = callResolution<callableDef>?{callResolution<callableDef> <- callResolution<callableDef>?}
+  -- let callResolution?{callResolution <- callResolution?} = $find_overloaded<callableDef>(EC.GLOBAL.CALLABLE, callTargetKey, $parameterListIR_of_callableDef)
+  -- if callResolution?{callResolution <- callResolution?} matches (_)
+  -- let ?(callableId ':' callableDef '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*}) = callResolution?{callResolution <- callResolution?}
 
   clause 3 : (p, EC, prefixedNameIR, argumentIR*{argumentIR <- argumentIR*}) = ?()
   -- if p matches GLOBAL
@@ -27800,9 +27800,9 @@ def $find_callableDef_overloaded_e(cursor, evalContext, prefixedNameIR, argument
   -- if prefixedNameIR matches _BARE %
   -- let _BARE nameIR = prefixedNameIR
   -- let callTargetKey = $callTargetKey(nameIR, argumentIR*{argumentIR <- argumentIR*})
-  -- let callResolution<callableDef>?{callResolution<callableDef> <- callResolution<callableDef>?} = $find_overloaded<callableDef>(EC.BLOCK.CALLABLE, callTargetKey, $parameterListIR_of_callableDef)
-  -- if callResolution<callableDef>?{callResolution<callableDef> <- callResolution<callableDef>?} matches (_)
-  -- let ?(callableId ':' callableDef '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*}) = callResolution<callableDef>?{callResolution<callableDef> <- callResolution<callableDef>?}
+  -- let callResolution?{callResolution <- callResolution?} = $find_overloaded<callableDef>(EC.BLOCK.CALLABLE, callTargetKey, $parameterListIR_of_callableDef)
+  -- if callResolution?{callResolution <- callResolution?} matches (_)
+  -- let ?(callableId ':' callableDef '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*}) = callResolution?{callResolution <- callResolution?}
 
   clause 5 : (p, EC, prefixedNameIR, argumentIR*{argumentIR <- argumentIR*}) = $find_callableDef_overloaded_e(GLOBAL, EC, _BARE nameIR, argumentIR*{argumentIR <- argumentIR*})
   -- if p matches BLOCK
@@ -30810,9 +30810,9 @@ relation Callee_eval: cursor evalContext arch |- callableTargetIR `< '_' `> `( a
    paths
 
     rulepath actionCallee
-    -- let callResolution<(cursor, callableDef)>?{callResolution<(cursor, callableDef)> <- callResolution<(cursor, callableDef)>?} = $find_callableDef_overloaded_e(p, EC, referenceExpressionIR, argumentListIR)
-    -- if callResolution<(cursor, callableDef)>?{callResolution<(cursor, callableDef)> <- callResolution<(cursor, callableDef)>?} matches (_)
-    -- let ?(_callableId ':' (cursor, callableDef) '#' id_default*{id_default <- id_default*} '#' _nameIR*{_nameIR <- _nameIR*}) = callResolution<(cursor, callableDef)>?{callResolution<(cursor, callableDef)> <- callResolution<(cursor, callableDef)>?}
+    -- let callResolution?{callResolution <- callResolution?} = $find_callableDef_overloaded_e(p, EC, referenceExpressionIR, argumentListIR)
+    -- if callResolution?{callResolution <- callResolution?} matches (_)
+    -- let ?(_callableId ':' (cursor, callableDef) '#' id_default*{id_default <- id_default*} '#' _nameIR*{_nameIR <- _nameIR*}) = callResolution?{callResolution <- callResolution?}
     -- if (cursor, callableDef) <: (cursor, actionDef)
     -- let (p_ref, actionDef) = (cursor, callableDef) as (cursor, actionDef)
     -- let _annotationList ACTION nameIR _nameIR' `( parameterListIR `) blockStatementIR = actionDef
@@ -30831,9 +30831,9 @@ relation Callee_eval: cursor evalContext arch |- callableTargetIR `< '_' `> `( a
    paths
 
     rulepath externFunctionCallee
-    -- let callResolution<(cursor, callableDef)>?{callResolution<(cursor, callableDef)> <- callResolution<(cursor, callableDef)>?} = $find_callableDef_overloaded_e(p, EC, referenceExpressionIR, argumentListIR)
-    -- if callResolution<(cursor, callableDef)>?{callResolution<(cursor, callableDef)> <- callResolution<(cursor, callableDef)>?} matches (_)
-    -- let ?(_callableId ':' (_p, callableDef) '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*}) = callResolution<(cursor, callableDef)>?{callResolution<(cursor, callableDef)> <- callResolution<(cursor, callableDef)>?}
+    -- let callResolution?{callResolution <- callResolution?} = $find_callableDef_overloaded_e(p, EC, referenceExpressionIR, argumentListIR)
+    -- if callResolution?{callResolution <- callResolution?} matches (_)
+    -- let ?(_callableId ':' (_p, callableDef) '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*}) = callResolution?{callResolution <- callResolution?}
     -- if callableDef <: externFunctionDef
     -- let externFunctionDef = callableDef as externFunctionDef
     -- let EXTERN_FUNCTION nameIR `< typeParameterListIR `> `( parameterListIR `) = externFunctionDef
@@ -30852,9 +30852,9 @@ relation Callee_eval: cursor evalContext arch |- callableTargetIR `< '_' `> `( a
    paths
 
     rulepath definedFunctionCallee
-    -- let callResolution<(cursor, callableDef)>?{callResolution<(cursor, callableDef)> <- callResolution<(cursor, callableDef)>?} = $find_callableDef_overloaded_e(p, EC, referenceExpressionIR, argumentListIR)
-    -- if callResolution<(cursor, callableDef)>?{callResolution<(cursor, callableDef)> <- callResolution<(cursor, callableDef)>?} matches (_)
-    -- let ?(_callableId ':' (_p, callableDef) '#' id_default*{id_default <- id_default*} '#' _nameIR*{_nameIR <- _nameIR*}) = callResolution<(cursor, callableDef)>?{callResolution<(cursor, callableDef)> <- callResolution<(cursor, callableDef)>?}
+    -- let callResolution?{callResolution <- callResolution?} = $find_callableDef_overloaded_e(p, EC, referenceExpressionIR, argumentListIR)
+    -- if callResolution?{callResolution <- callResolution?} matches (_)
+    -- let ?(_callableId ':' (_p, callableDef) '#' id_default*{id_default <- id_default*} '#' _nameIR*{_nameIR <- _nameIR*}) = callResolution?{callResolution <- callResolution?}
     -- if callableDef <: definedFunctionDef
     -- let definedFunctionDef = callableDef as definedFunctionDef
     -- let FUNCTION nameIR `< typeParameterListIR `> `( parameterListIR `) blockStatementIR = definedFunctionDef
@@ -31096,9 +31096,9 @@ relation Callee_eval: cursor evalContext arch |- callableTargetIR `< '_' `> `( a
     -- if object <: externObject
     -- let EXTERN _typeId `< theta `> `{ _objectState frame externMethodDefEnv `} = object as externObject
     -- let callTargetKey = $callTargetKey(nameIR, argumentListIR)
-    -- let callResolution<externMethodDef>?{callResolution<externMethodDef> <- callResolution<externMethodDef>?} = $find_overloaded<externMethodDef>(externMethodDefEnv, callTargetKey, $parameterListIR_of_externMethodDef)
-    -- if callResolution<externMethodDef>?{callResolution<externMethodDef> <- callResolution<externMethodDef>?} matches (_)
-    -- let ?(_callableId ':' externMethodDef '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*}) = callResolution<externMethodDef>?{callResolution<externMethodDef> <- callResolution<externMethodDef>?}
+    -- let callResolution?{callResolution <- callResolution?} = $find_overloaded<externMethodDef>(externMethodDefEnv, callTargetKey, $parameterListIR_of_externMethodDef)
+    -- if callResolution?{callResolution <- callResolution?} matches (_)
+    -- let ?(_callableId ':' externMethodDef '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*}) = callResolution?{callResolution <- callResolution?}
     -- let externMethodDef' = externMethodDef
     -- if externMethodDef' matches EXTERN_METHOD % `< % `> `( % `) %
     -- let EXTERN_METHOD nameIR' `< typeParameterListIR `> `( parameterListIR `) blockStatementIR?{blockStatementIR <- blockStatementIR?} = externMethodDef'
@@ -31147,9 +31147,9 @@ relation Callee_eval: cursor evalContext arch |- callableTargetIR `< '_' `> `( a
     -- let callableId = $callableId_IR("apply", parameterListIR)
     -- let parserApplyMethodDef = PARSER_APPLY `( parameterListIR `) `{ parserLocalDeclarationListIR ';' stateEnv `}
     -- let callTargetKey = $callTargetKey("apply", argumentListIR)
-    -- let callResolution<parserApplyMethodDef>?{callResolution<parserApplyMethodDef> <- callResolution<parserApplyMethodDef>?} = $find_overloaded<parserApplyMethodDef>(`{ [callableId ':' parserApplyMethodDef] `}, callTargetKey, $parameterListIR_of_parserApplyMethodDef)
-    -- if callResolution<parserApplyMethodDef>?{callResolution<parserApplyMethodDef> <- callResolution<parserApplyMethodDef>?} matches (_)
-    -- let ?(_callableId ':' _parserApplyMethodDef '#' id_default*{id_default <- id_default*} '#' _nameIR*{_nameIR <- _nameIR*}) = callResolution<parserApplyMethodDef>?{callResolution<parserApplyMethodDef> <- callResolution<parserApplyMethodDef>?}
+    -- let callResolution?{callResolution <- callResolution?} = $find_overloaded<parserApplyMethodDef>(`{ [callableId ':' parserApplyMethodDef] `}, callTargetKey, $parameterListIR_of_parserApplyMethodDef)
+    -- if callResolution?{callResolution <- callResolution?} matches (_)
+    -- let ?(_callableId ':' _parserApplyMethodDef '#' id_default*{id_default <- id_default*} '#' _nameIR*{_nameIR <- _nameIR*}) = callResolution?{callResolution <- callResolution?}
     -- let parserApplyMethodCallee = PARSER objectId '.' APPLY `( parameterListIR '#' id_default*{id_default <- id_default*} `) `{ theta ';' frame ';' parserLocalDeclarationListIR ';' stateEnv `}
     -- output: % % % |- % `< '_' `> `( % `) : EC_1 ARCH_1 _CONT parserApplyMethodCallee as callee as calleeResult
 
@@ -31194,9 +31194,9 @@ relation Callee_eval: cursor evalContext arch |- callableTargetIR `< '_' `> `( a
     -- let callableId = $callableId_IR("apply", parameterListIR)
     -- let controlApplyMethodDef = CONTROL_APPLY `( parameterListIR `) `{ controlLocalDeclarationListIR ';' actionDefEnv ';' controlBodyIR `}
     -- let callTargetKey = $callTargetKey("apply", argumentListIR)
-    -- let callResolution<controlApplyMethodDef>?{callResolution<controlApplyMethodDef> <- callResolution<controlApplyMethodDef>?} = $find_overloaded<controlApplyMethodDef>(`{ [callableId ':' controlApplyMethodDef] `}, callTargetKey, $parameterListIR_of_controlApplyMethodDef)
-    -- if callResolution<controlApplyMethodDef>?{callResolution<controlApplyMethodDef> <- callResolution<controlApplyMethodDef>?} matches (_)
-    -- let ?(_callableId ':' _controlApplyMethodDef '#' id_default*{id_default <- id_default*} '#' _nameIR*{_nameIR <- _nameIR*}) = callResolution<controlApplyMethodDef>?{callResolution<controlApplyMethodDef> <- callResolution<controlApplyMethodDef>?}
+    -- let callResolution?{callResolution <- callResolution?} = $find_overloaded<controlApplyMethodDef>(`{ [callableId ':' controlApplyMethodDef] `}, callTargetKey, $parameterListIR_of_controlApplyMethodDef)
+    -- if callResolution?{callResolution <- callResolution?} matches (_)
+    -- let ?(_callableId ':' _controlApplyMethodDef '#' id_default*{id_default <- id_default*} '#' _nameIR*{_nameIR <- _nameIR*}) = callResolution?{callResolution <- callResolution?}
     -- let controlApplyMethodCallee = CONTROL objectId '.' APPLY `( parameterListIR '#' id_default*{id_default <- id_default*} `) `{ theta ';' frame ';' controlLocalDeclarationListIR ';' actionDefEnv ';' controlBodyIR `}
     -- output: % % % |- % `< '_' `> `( % `) : EC_1 ARCH_1 _CONT controlApplyMethodCallee as callee as calleeResult
 

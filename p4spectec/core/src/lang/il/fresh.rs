@@ -1,6 +1,6 @@
 //! Fresh internal-language variables and expressions
 //!
-//! A fresh variable is named after its type (`nat`, `expr*`),
+//! A fresh variable is named after its type (`nat`, `expr*`, `set` for `set<typeId>`),
 //! or after a meta-variable that aliases the type when exactly one does,
 //! then primed until it clashes with nothing in scope.
 
@@ -56,7 +56,7 @@ fn find_alias(metavars: &Metavars, span: &Span, typ: &Typ) -> Option<Var> {
     })
 }
 
-/// Names a variable for `typ`: an alias if any, else the type's own text,
+/// Names a variable for `typ`: an alias if any, else the type's head or own text,
 /// peeling off iterations.
 fn var_from_typ_inner(metavars: &Metavars, span: &Span, typ: &Typ) -> Var {
     // An alias names the whole type, iterations included
@@ -70,6 +70,15 @@ fn var_from_typ_inner(metavars: &Metavars, span: &Span, typ: &Typ) -> Var {
             var.iters.push(*iter);
             var
         }
+        // A type application is named by its head: `set<typeId>` names `set`
+        TypKind::Var(id_head, targs) if !targs.is_empty() => Var {
+            id: crate::phrase! {
+                node: id_head.node.clone(),
+                span: *span,
+            },
+            typ: typ.clone(),
+            iters: vec![],
+        },
         // Otherwise the printed type is the name
         _ => Var {
             id: crate::phrase! {

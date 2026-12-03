@@ -9,9 +9,11 @@
 //! and the outer call keeps its place.
 //! A call lifted out of an iteration keeps that dimension, so `$f(x)` under
 //! `(...)*` binds a fresh `y*` and is read back as `y` inside the iteration.
+//!
+//! A fresh name follows the meta-variable aliasing the call's type,
+//! so a `bound` result is named `B` under `var B : bound`.
 
 use crate::lang::{
-    common::ds::{map::IdMap, set::IdSet},
     hints::input,
     traits::{eq::SyntaxEq, free::FreeVars},
 };
@@ -19,6 +21,8 @@ use crate::lang::{
 use crate::lang::il::{self, ast as il_ast};
 
 use crate::lang::sl::ast as sl;
+
+use super::context::Context;
 
 // == Call lifting
 
@@ -194,23 +198,23 @@ impl LiftedCall {
 
 /// Lifts the leftmost nested call from an expression.
 fn lift_from_exp(
-    ids_used: &mut IdSet,
+    ctx: &mut Context<'_>,
     nesting: CallNesting,
     exp_target_sl: &mut sl::Exp,
 ) -> Option<LiftedCall> {
     let nesting = nesting.enter_exp(&exp_target_sl.node);
     if nesting == CallNesting::Nested
-        && let Some(call_lifted) = try_lift_call(ids_used, exp_target_sl)
+        && let Some(call_lifted) = try_lift_call(ctx, exp_target_sl)
     {
         return Some(call_lifted);
     }
     // Continue into children in source order
-    lift_from_exp_kind(ids_used, nesting, &mut exp_target_sl.node)
+    lift_from_exp_kind(ctx, nesting, &mut exp_target_sl.node)
 }
 
 /// Dispatches the search over an expression's children in source order.
 fn lift_from_exp_kind(
-    ids_used: &mut IdSet,
+    ctx: &mut Context<'_>,
     nesting: CallNesting,
     exp_kind_sl: &mut sl::ExpKind,
 ) -> Option<LiftedCall> {
@@ -225,44 +229,44 @@ fn lift_from_exp_kind(
         | il_ast::ExpKind::Sub(exp_inner_sl, _)
         | il_ast::ExpKind::Match(exp_inner_sl, _)
         | il_ast::ExpKind::Len(exp_inner_sl)
-        | il_ast::ExpKind::Dot(exp_inner_sl, _) => lift_from_exp(ids_used, nesting, exp_inner_sl),
+        | il_ast::ExpKind::Dot(exp_inner_sl, _) => lift_from_exp(ctx, nesting, exp_inner_sl),
         il_ast::ExpKind::Bin(_, _, exp_l_sl, exp_r_sl)
         | il_ast::ExpKind::Cmp(_, _, exp_l_sl, exp_r_sl)
         | il_ast::ExpKind::Cons(exp_l_sl, exp_r_sl)
         | il_ast::ExpKind::Cat(exp_l_sl, exp_r_sl)
         | il_ast::ExpKind::Mem(exp_l_sl, exp_r_sl)
         | il_ast::ExpKind::Idx(exp_l_sl, exp_r_sl) => {
-            lift_from_binary_exp(ids_used, nesting, exp_l_sl, exp_r_sl)
+            lift_from_binary_exp(ctx, nesting, exp_l_sl, exp_r_sl)
         }
         il_ast::ExpKind::Tuple(exps_sl) | il_ast::ExpKind::List(exps_sl) => {
-            lift_from_exps(ids_used, nesting, exps_sl)
+            lift_from_exps(ctx, nesting, exps_sl)
         }
-        il_ast::ExpKind::Case(not_exp_sl) => lift_from_case_exp(ids_used, nesting, not_exp_sl),
-        il_ast::ExpKind::Str(fields_sl) => lift_from_struct_exp(ids_used, nesting, fields_sl),
-        il_ast::ExpKind::Opt(Some(exp_sl)) => lift_from_exp(ids_used, nesting, exp_sl),
+        il_ast::ExpKind::Case(not_exp_sl) => lift_from_case_exp(ctx, nesting, not_exp_sl),
+        il_ast::ExpKind::Str(fields_sl) => lift_from_struct_exp(ctx, nesting, fields_sl),
+        il_ast::ExpKind::Opt(Some(exp_sl)) => lift_from_exp(ctx, nesting, exp_sl),
         il_ast::ExpKind::Opt(None) => None,
         il_ast::ExpKind::Slice(exp_base_sl, exp_idx_sl, exp_len_sl) => {
-            lift_from_slice_exp(ids_used, nesting, exp_base_sl, exp_idx_sl, exp_len_sl)
+            lift_from_slice_exp(ctx, nesting, exp_base_sl, exp_idx_sl, exp_len_sl)
         }
         il_ast::ExpKind::Upd(exp_base_sl, path_sl, exp_field_sl) => {
-            lift_from_update_exp(ids_used, nesting, exp_base_sl, path_sl, exp_field_sl)
+            lift_from_update_exp(ctx, nesting, exp_base_sl, path_sl, exp_field_sl)
         }
-        il_ast::ExpKind::Call(_, _, args_sl) => lift_from_call_exp(ids_used, nesting, args_sl),
+        il_ast::ExpKind::Call(_, _, args_sl) => lift_from_call_exp(ctx, nesting, args_sl),
         il_ast::ExpKind::Iter(exp_inner_sl, iter_exp_sl) => {
-            lift_from_iter_exp(ids_used, nesting, exp_inner_sl, iter_exp_sl)
+            lift_from_iter_exp(ctx, nesting, exp_inner_sl, iter_exp_sl)
         }
     }
 }
 
 /// Lifts the leftmost nested call from a sequence of expressions.
 fn lift_from_exps(
-    ids_used: &mut IdSet,
+    ctx: &mut Context<'_>,
     nesting: CallNesting,
     exps_sl: &mut [sl::Exp],
 ) -> Option<LiftedCall> {
     // Search expressions in source order
     for exp_sl in exps_sl {
-        if let Some(call_lifted) = lift_from_exp(ids_used, nesting, exp_sl) {
+        if let Some(call_lifted) = lift_from_exp(ctx, nesting, exp_sl) {
             return Some(call_lifted);
         }
     }
@@ -272,7 +276,7 @@ fn lift_from_exps(
 // - Call extraction
 
 /// Extracts a non-nullary call at the expression root.
-fn try_lift_call(ids_used: &mut IdSet, exp_target_sl: &mut sl::Exp) -> Option<LiftedCall> {
+fn try_lift_call(ctx: &mut Context<'_>, exp_target_sl: &mut sl::Exp) -> Option<LiftedCall> {
     // Reject expressions that do not need a replacement binding
     let il_ast::ExpKind::Call(_, _, args_sl) = &exp_target_sl.node else {
         return None;
@@ -287,8 +291,8 @@ fn try_lift_call(ids_used: &mut IdSet, exp_target_sl: &mut sl::Exp) -> Option<Li
         node: exp_target_sl.note.as_ref().clone(),
         span: exp_target_sl.span,
     };
-    let var_new_sl = il::fresh::var_from_typ(&IdMap::new(), ids_used, exp_target_sl.span, &typ_sl);
-    ids_used.insert(var_new_sl.id.clone());
+    let var_new_sl = il::fresh::var_from_typ(ctx.menv, &ctx.frees, exp_target_sl.span, &typ_sl);
+    ctx.add_free(var_new_sl.id.clone());
     let exp_new_sl = il::var::as_exp(true, &var_new_sl);
     let exp_call_sl = std::mem::replace(exp_target_sl, exp_new_sl.clone());
     let il_ast::ExpKind::Call(_, _, args_sl) = &exp_call_sl.node else {
@@ -310,30 +314,30 @@ fn try_lift_call(ids_used: &mut IdSet, exp_target_sl: &mut sl::Exp) -> Option<Li
 
 /// Searches the left operand, then the right.
 fn lift_from_binary_exp(
-    ids_used: &mut IdSet,
+    ctx: &mut Context<'_>,
     nesting: CallNesting,
     exp_l_sl: &mut sl::Exp,
     exp_r_sl: &mut sl::Exp,
 ) -> Option<LiftedCall> {
     // Search the left operand first
-    if let Some(call_lifted) = lift_from_exp(ids_used, nesting, exp_l_sl) {
+    if let Some(call_lifted) = lift_from_exp(ctx, nesting, exp_l_sl) {
         return Some(call_lifted);
     }
 
     // Search the right operand second
-    lift_from_exp(ids_used, nesting, exp_r_sl)
+    lift_from_exp(ctx, nesting, exp_r_sl)
 }
 
 // - Case expression
 
 /// Searches the notation's arguments, then writes them back.
 fn lift_from_case_exp(
-    ids_used: &mut IdSet,
+    ctx: &mut Context<'_>,
     nesting: CallNesting,
     not_exp_sl: &mut sl::NotExp,
 ) -> Option<LiftedCall> {
     let mut exps_sl = not_exp_sl.args().to_vec();
-    let call_lifted = lift_from_exps(ids_used, nesting, &mut exps_sl)?;
+    let call_lifted = lift_from_exps(ctx, nesting, &mut exps_sl)?;
     let mut exps_sl = exps_sl.into_iter();
     *not_exp_sl = not_exp_sl.map(|_| exps_sl.next().expect("lifting preserves notation arity"));
     Some(call_lifted)
@@ -343,13 +347,13 @@ fn lift_from_case_exp(
 
 /// Searches the field values in source order.
 fn lift_from_struct_exp(
-    ids_used: &mut IdSet,
+    ctx: &mut Context<'_>,
     nesting: CallNesting,
     fields_sl: &mut [il_ast::ExpField],
 ) -> Option<LiftedCall> {
     // Search field values in source order
     for il_ast::ExpField { exp: exp_sl, .. } in fields_sl {
-        if let Some(call_lifted) = lift_from_exp(ids_used, nesting, exp_sl) {
+        if let Some(call_lifted) = lift_from_exp(ctx, nesting, exp_sl) {
             return Some(call_lifted);
         }
     }
@@ -360,55 +364,55 @@ fn lift_from_struct_exp(
 
 /// Searches base, index, then length.
 fn lift_from_slice_exp(
-    ids_used: &mut IdSet,
+    ctx: &mut Context<'_>,
     nesting: CallNesting,
     exp_base_sl: &mut sl::Exp,
     exp_idx_sl: &mut sl::Exp,
     exp_len_sl: &mut sl::Exp,
 ) -> Option<LiftedCall> {
     // Search the base before slice operands
-    if let Some(call_lifted) = lift_from_exp(ids_used, nesting, exp_base_sl) {
+    if let Some(call_lifted) = lift_from_exp(ctx, nesting, exp_base_sl) {
         return Some(call_lifted);
     }
 
     // Search the index before the length
-    if let Some(call_lifted) = lift_from_exp(ids_used, nesting, exp_idx_sl) {
+    if let Some(call_lifted) = lift_from_exp(ctx, nesting, exp_idx_sl) {
         return Some(call_lifted);
     }
 
     // Search the length last
-    lift_from_exp(ids_used, nesting, exp_len_sl)
+    lift_from_exp(ctx, nesting, exp_len_sl)
 }
 
 // - Update expression
 
 /// Searches base, path, then replacement field.
 fn lift_from_update_exp(
-    ids_used: &mut IdSet,
+    ctx: &mut Context<'_>,
     nesting: CallNesting,
     exp_base_sl: &mut sl::Exp,
     path_sl: &mut sl::Path,
     exp_field_sl: &mut sl::Exp,
 ) -> Option<LiftedCall> {
     // Search the base before the update path and field
-    if let Some(call_lifted) = lift_from_exp(ids_used, nesting, exp_base_sl) {
+    if let Some(call_lifted) = lift_from_exp(ctx, nesting, exp_base_sl) {
         return Some(call_lifted);
     }
 
     // Search the path before the replacement field
-    if let Some(call_lifted) = lift_from_path(ids_used, nesting, path_sl) {
+    if let Some(call_lifted) = lift_from_path(ctx, nesting, path_sl) {
         return Some(call_lifted);
     }
 
     // Search the replacement field last
-    lift_from_exp(ids_used, nesting, exp_field_sl)
+    lift_from_exp(ctx, nesting, exp_field_sl)
 }
 
 // - Call expression
 
 /// Searches the expression arguments; function arguments hold no calls.
 fn lift_from_call_exp(
-    ids_used: &mut IdSet,
+    ctx: &mut Context<'_>,
     nesting: CallNesting,
     args_sl: &mut [sl::Arg],
 ) -> Option<LiftedCall> {
@@ -417,7 +421,7 @@ fn lift_from_call_exp(
         let il_ast::ArgKind::Exp(exp_sl) = &mut arg_sl.node else {
             continue;
         };
-        if let Some(call_lifted) = lift_from_exp(ids_used, nesting, exp_sl) {
+        if let Some(call_lifted) = lift_from_exp(ctx, nesting, exp_sl) {
             return Some(call_lifted);
         }
     }
@@ -428,12 +432,12 @@ fn lift_from_call_exp(
 
 /// Lifts a call out of an iteration while preserving its variable dimensions.
 fn lift_from_iter_exp(
-    ids_used: &mut IdSet,
+    ctx: &mut Context<'_>,
     nesting: CallNesting,
     exp_inner_sl: &mut sl::Exp,
     iter_exp_sl: &mut sl::ExpIter,
 ) -> Option<LiftedCall> {
-    let call_lifted = lift_from_exp(ids_used, nesting, exp_inner_sl)?;
+    let call_lifted = lift_from_exp(ctx, nesting, exp_inner_sl)?;
     let mut vars_remaining_sl = exp_inner_sl.free_vars();
     Some(call_lifted.lift_out_of_iter(
         &mut vars_remaining_sl,
@@ -446,7 +450,7 @@ fn lift_from_iter_exp(
 
 /// Lifts the leftmost nested call from a path.
 fn lift_from_path(
-    ids_used: &mut IdSet,
+    ctx: &mut Context<'_>,
     nesting: CallNesting,
     path_sl: &mut sl::Path,
 ) -> Option<LiftedCall> {
@@ -454,38 +458,38 @@ fn lift_from_path(
         il_ast::PathKind::Root => None,
         // The inner path first, then the index
         il_ast::PathKind::Idx(path_inner_sl, exp_idx_sl) => {
-            if let Some(call_lifted) = lift_from_path(ids_used, nesting, path_inner_sl) {
+            if let Some(call_lifted) = lift_from_path(ctx, nesting, path_inner_sl) {
                 return Some(call_lifted);
             }
-            lift_from_exp(ids_used, nesting, exp_idx_sl)
+            lift_from_exp(ctx, nesting, exp_idx_sl)
         }
         il_ast::PathKind::Slice(path_inner_sl, exp_idx_sl, exp_len_sl) => {
-            lift_from_slice_path(ids_used, nesting, path_inner_sl, exp_idx_sl, exp_len_sl)
+            lift_from_slice_path(ctx, nesting, path_inner_sl, exp_idx_sl, exp_len_sl)
         }
-        il_ast::PathKind::Dot(path_inner_sl, _) => lift_from_path(ids_used, nesting, path_inner_sl),
+        il_ast::PathKind::Dot(path_inner_sl, _) => lift_from_path(ctx, nesting, path_inner_sl),
     }
 }
 
 /// Searches the inner path, then index, then length.
 fn lift_from_slice_path(
-    ids_used: &mut IdSet,
+    ctx: &mut Context<'_>,
     nesting: CallNesting,
     path_inner_sl: &mut sl::Path,
     exp_idx_sl: &mut sl::Exp,
     exp_len_sl: &mut sl::Exp,
 ) -> Option<LiftedCall> {
     // Search the inner path before slice operands
-    if let Some(call_lifted) = lift_from_path(ids_used, nesting, path_inner_sl) {
+    if let Some(call_lifted) = lift_from_path(ctx, nesting, path_inner_sl) {
         return Some(call_lifted);
     }
 
     // Search the index before the length
-    if let Some(call_lifted) = lift_from_exp(ids_used, nesting, exp_idx_sl) {
+    if let Some(call_lifted) = lift_from_exp(ctx, nesting, exp_idx_sl) {
         return Some(call_lifted);
     }
 
     // Search the length last
-    lift_from_exp(ids_used, nesting, exp_len_sl)
+    lift_from_exp(ctx, nesting, exp_len_sl)
 }
 
 // == Instructions
@@ -493,18 +497,16 @@ fn lift_from_slice_path(
 // - Instruction
 
 /// Finds the next call an instruction owns directly, if any.
-fn lift_from_instr(ids_used: &mut IdSet, instr_sl: &mut sl::Instr) -> Option<LiftedCall> {
+fn lift_from_instr(ctx: &mut Context<'_>, instr_sl: &mut sl::Instr) -> Option<LiftedCall> {
     match &mut instr_sl.node {
-        sl::InstrKind::Let(instr_sl) => lift_from_let_instr(ids_used, instr_sl),
-        sl::InstrKind::Rule(instr_sl) => lift_from_rule_instr(ids_used, instr_sl),
-        sl::InstrKind::Hold(instr_sl) => lift_from_hold_instr(ids_used, instr_sl),
+        sl::InstrKind::Let(instr_sl) => lift_from_let_instr(ctx, instr_sl),
+        sl::InstrKind::Rule(instr_sl) => lift_from_rule_instr(ctx, instr_sl),
+        sl::InstrKind::Hold(instr_sl) => lift_from_hold_instr(ctx, instr_sl),
         // Results and returns own their expressions at the root
         sl::InstrKind::Result(instr_sl) => {
-            lift_from_exps(ids_used, CallNesting::None, &mut instr_sl.exps)
+            lift_from_exps(ctx, CallNesting::None, &mut instr_sl.exps)
         }
-        sl::InstrKind::Return(instr_sl) => {
-            lift_from_exp(ids_used, CallNesting::None, &mut instr_sl.exp)
-        }
+        sl::InstrKind::Return(instr_sl) => lift_from_exp(ctx, CallNesting::None, &mut instr_sl.exp),
         // Conditions, cases, groups, and debugs keep their calls
         sl::InstrKind::If(_)
         | sl::InstrKind::Case(_)
@@ -516,8 +518,8 @@ fn lift_from_instr(ids_used: &mut IdSet, instr_sl: &mut sl::Instr) -> Option<Lif
 // - Let instruction
 
 /// Lifts the leftmost nested call from a let instruction's right-hand side.
-fn lift_from_let_instr(ids_used: &mut IdSet, instr_sl: &mut sl::LetInstr) -> Option<LiftedCall> {
-    let mut call_lifted = lift_from_exp(ids_used, CallNesting::None, &mut instr_sl.exp_r)?;
+fn lift_from_let_instr(ctx: &mut Context<'_>, instr_sl: &mut sl::LetInstr) -> Option<LiftedCall> {
+    let mut call_lifted = lift_from_exp(ctx, CallNesting::None, &mut instr_sl.exp_r)?;
     let mut vars_remaining_sl = instr_sl.exp_r.free_vars();
     // Carry the call out through each instruction iteration
     for iter_instr_sl in &mut instr_sl.iter_instrs {
@@ -533,12 +535,12 @@ fn lift_from_let_instr(ids_used: &mut IdSet, instr_sl: &mut sl::LetInstr) -> Opt
 // - Rule instruction
 
 /// Lifts the leftmost eligible call from a rule instruction's inputs.
-fn lift_from_rule_instr(ids_used: &mut IdSet, instr_sl: &mut sl::RuleInstr) -> Option<LiftedCall> {
+fn lift_from_rule_instr(ctx: &mut Context<'_>, instr_sl: &mut sl::RuleInstr) -> Option<LiftedCall> {
     // Separate relation inputs from result positions
     let exps_sl = instr_sl.not_exp.args().to_vec();
     let (mut exps_input_sl, exps_output_sl) = input::split(&instr_sl.input_hint, exps_sl)
         .expect("elaboration validates relation inputs; lifting preserves notation arity");
-    let call_lifted = lift_from_exps(ids_used, CallNesting::Outer, &mut exps_input_sl);
+    let call_lifted = lift_from_exps(ctx, CallNesting::Outer, &mut exps_input_sl);
 
     // Restore notation only when an input changed
     let call_lifted = call_lifted?;
@@ -566,10 +568,10 @@ fn lift_from_rule_instr(ids_used: &mut IdSet, instr_sl: &mut sl::RuleInstr) -> O
 // - Hold instruction
 
 /// Lifts the leftmost eligible call from a hold instruction's arguments.
-fn lift_from_hold_instr(ids_used: &mut IdSet, instr_sl: &mut sl::HoldInstr) -> Option<LiftedCall> {
+fn lift_from_hold_instr(ctx: &mut Context<'_>, instr_sl: &mut sl::HoldInstr) -> Option<LiftedCall> {
     // Lift only calls owned by notation arguments
     let mut exps_sl = instr_sl.not_exp.args().to_vec();
-    let call_lifted = lift_from_exps(ids_used, CallNesting::Outer, &mut exps_sl);
+    let call_lifted = lift_from_exps(ctx, CallNesting::Outer, &mut exps_sl);
 
     // Restore notation only when an argument changed
     let call_lifted = call_lifted?;
@@ -594,10 +596,10 @@ fn lift_from_hold_instr(ids_used: &mut IdSet, instr_sl: &mut sl::HoldInstr) -> O
 /// Lifts all calls directly owned by an instruction.
 ///
 /// The boolean reports whether the returned instruction contains new bindings.
-pub(super) fn lift_instr(ids_used: &mut IdSet, mut instr_sl: sl::Instr) -> (sl::Instr, bool) {
+pub(super) fn lift_instr(ctx: &mut Context<'_>, mut instr_sl: sl::Instr) -> (sl::Instr, bool) {
     let mut calls_lifted = Vec::new();
     // Collect direct calls before nesting their bindings
-    while let Some(call_lifted) = lift_from_instr(ids_used, &mut instr_sl) {
+    while let Some(call_lifted) = lift_from_instr(ctx, &mut instr_sl) {
         calls_lifted.push(call_lifted);
     }
     let lifted = !calls_lifted.is_empty();
