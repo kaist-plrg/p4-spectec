@@ -1,13 +1,44 @@
 //! Diagnostics for grammar constraints
 //!
 //! Constructors retain the parser's responsible locations
-//! for relation signatures, type definitions, and syntax declarations.
+//! for module headers, relation signatures, type definitions, and syntax declarations.
 
 use crate::lang::common::source::Span;
 
 use crate::diagnostic::Label;
 
 use super::{FrontendError, diagnostic};
+
+// = Module headers
+
+const MODULE_HEADER_MISSING: &str = "parse/module-header-missing";
+
+/// Reports a file that does not open with `mod`.
+pub(crate) fn module_header_missing(span: Span) -> FrontendError {
+    let mut diagnostic_error = diagnostic(
+        MODULE_HEADER_MISSING,
+        "file has no module header".to_owned(),
+        vec![Label::primary(&span, "expected `mod` before the first definition")],
+    );
+    diagnostic_error.notes.push(
+        "Every specification file opens with `mod A.B`, naming its module, \
+        followed by one `use` line per module it opens."
+            .to_owned(),
+    );
+    Box::new(diagnostic_error.into())
+}
+
+const MODULE_SEGMENT_INVALID: &str = "parse/module-segment-invalid";
+
+/// Reports a module path segment that does not begin with an uppercase letter.
+pub(crate) fn module_segment_invalid(span: Span) -> FrontendError {
+    let diagnostic_error = diagnostic(
+        MODULE_SEGMENT_INVALID,
+        "module path segment must begin with an uppercase letter".to_owned(),
+        vec![Label::primary(&span, "expected an uppercase segment")],
+    );
+    Box::new(diagnostic_error.into())
+}
 
 // = Relation signatures
 

@@ -17,6 +17,21 @@ use super::ast::*;
 
 // == Printing
 
+// - References
+
+impl Print for Ref {
+    fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
+        match self {
+            Ref::Bare(id) => id.print(printer),
+            Ref::Qualified(path, id) => {
+                path.print(printer)?;
+                printer.write_char('.')?;
+                id.print(printer)
+            }
+        }
+    }
+}
+
 // - Types
 
 impl Print for Typ {
@@ -43,8 +58,8 @@ impl Print for PlainTyp {
             PlainTypKind::Num(num::Typ::Nat) => printer.write_str("nat"),
             PlainTypKind::Num(num::Typ::Int) => printer.write_str("int"),
             PlainTypKind::Text => printer.write_str("text"),
-            PlainTypKind::Var(id, targs) => {
-                id.print(printer)?;
+            PlainTypKind::Var(ref_typ, targs) => {
+                ref_typ.print(printer)?;
                 if !targs.is_empty() {
                     printer.write_char('<')?;
                     printer.separated(targs, ", ")?;
@@ -285,9 +300,9 @@ impl Print for Exp {
                 printer.separated(exps, ", ")?;
                 printer.write_char(')')
             }
-            ExpKind::Call(id, targs, args) => {
+            ExpKind::Call(ref_func, targs, args) => {
                 printer.write_char('$')?;
-                id.print(printer)?;
+                ref_func.print(printer)?;
                 if !targs.is_empty() {
                     printer.write_char('<')?;
                     printer.separated(targs, ", ")?;
@@ -419,9 +434,9 @@ impl Print for Arg {
     fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
         match &self.node {
             ArgKind::Exp(exp) => exp.print(printer),
-            ArgKind::Def(id) => {
+            ArgKind::Def(ref_func) => {
                 printer.write_char('$')?;
-                id.print(printer)
+                ref_func.print(printer)
             }
         }
     }
@@ -454,13 +469,13 @@ impl Print for Prem {
                 printer.write_str(" : ")?;
                 plain_typ.print(printer)
             }
-            PremKind::Rule(RulePrem { id, exp }) => {
-                id.print(printer)?;
+            PremKind::Rule(RulePrem { rel, exp }) => {
+                rel.print(printer)?;
                 printer.write_str(": ")?;
                 exp.print(printer)
             }
-            PremKind::RuleNot(RuleNotPrem { id, exp }) => {
-                id.print(printer)?;
+            PremKind::RuleNot(RuleNotPrem { rel, exp }) => {
+                rel.print(printer)?;
                 printer.write_str(":/ ")?;
                 exp.print(printer)
             }
@@ -697,11 +712,30 @@ impl Print for Def {
 
 // == Specifications
 
-impl Print for Spec {
+impl Print for File {
     fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
-        for def in self {
+        // The header: `mod`, then one line per `use`
+        printer.write_str("mod ")?;
+        self.path.print(printer)?;
+        printer.write_char('\n')?;
+        for Use { path } in &self.uses {
+            printer.write_str("use ")?;
+            path.print(printer)?;
+            printer.write_char('\n')?;
+        }
+        printer.write_char('\n')?;
+        for def in &self.defs {
             def.print(printer)?;
             printer.write_char('\n')?;
+        }
+        Ok(())
+    }
+}
+
+impl Print for Spec {
+    fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
+        for file in self {
+            file.print(printer)?;
         }
         Ok(())
     }

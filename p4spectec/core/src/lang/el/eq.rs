@@ -10,6 +10,20 @@ use super::ast::*;
 
 // == Syntax equality
 
+// - References
+
+impl SyntaxEq for Ref {
+    fn syntax_eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Ref::Bare(id_l), Ref::Bare(id_r)) => id_l.syntax_eq(id_r),
+            (Ref::Qualified(path_l, id_l), Ref::Qualified(path_r, id_r)) => {
+                path_l.syntax_eq(path_r) && id_l.syntax_eq(id_r)
+            }
+            _ => false,
+        }
+    }
+}
+
 // - Types
 
 impl SyntaxEq for Typ {
@@ -325,13 +339,13 @@ impl SyntaxEq for VarPrem {
 
 impl SyntaxEq for RulePrem {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id) && self.exp.syntax_eq(&other.exp)
+        self.rel.syntax_eq(&other.rel) && self.exp.syntax_eq(&other.exp)
     }
 }
 
 impl SyntaxEq for RuleNotPrem {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id) && self.exp.syntax_eq(&other.exp)
+        self.rel.syntax_eq(&other.rel) && self.exp.syntax_eq(&other.exp)
     }
 }
 
@@ -521,6 +535,20 @@ impl SyntaxEq for DefKind {
 }
 
 // == Specifications
+
+impl SyntaxEq for Use {
+    fn syntax_eq(&self, other: &Self) -> bool {
+        self.path.syntax_eq(&other.path)
+    }
+}
+
+impl SyntaxEq for File {
+    fn syntax_eq(&self, other: &Self) -> bool {
+        self.path.syntax_eq(&other.path)
+            && self.uses.syntax_eq(&other.uses)
+            && self.defs.syntax_eq(&other.defs)
+    }
+}
 
 impl SyntaxEq for Spec {
     fn syntax_eq(&self, other: &Self) -> bool {

@@ -21,6 +21,8 @@ use crate::lang::common::{
     source::Span,
 };
 
+use crate::lang::traits::print::Print;
+
 use crate::lang::el::ast::*;
 
 use super::super::anchor::{AnchorContext, Presentation};
@@ -121,6 +123,7 @@ impl Doc {
     //   t_sep   -> {\mathsf{t}}_{\mathsf{sep}}
     //   _x      -> \mathsf{\_}
     //   $g      -> \mathrm{g}
+    //   $A.g    -> \mathrm{A.g}
 
     /// Renders underscore-prefixed variables as `_` and `TC_0` as a subscript.
     fn of_varid(id: &Id) -> Doc {
@@ -143,6 +146,14 @@ impl Doc {
 
     fn of_defid(id: &Id) -> Doc {
         Doc::Styled(Style::Mathrm, id.node.to_string())
+    }
+
+    fn of_typ_ref(ref_typ: &Ref) -> Doc {
+        Doc::Styled(Style::Mathsf, ref_typ.to_string())
+    }
+
+    fn of_def_ref(ref_def: &Ref) -> Doc {
+        Doc::Styled(Style::Mathrm, ref_def.to_string())
     }
 
     // - Numbers
@@ -287,7 +298,7 @@ impl Doc {
             PlainTypKind::Bool => Doc::of_bool_typ(),
             PlainTypKind::Num(num_typ) => Doc::of_num_typ(*num_typ),
             PlainTypKind::Text => Doc::of_text_typ(),
-            PlainTypKind::Var(id, targs) => Doc::of_var_typ(id, targs),
+            PlainTypKind::Var(ref_typ, targs) => Doc::of_var_typ(ref_typ, targs),
             PlainTypKind::Paren(plain_typ) => Doc::of_paren_typ(plain_typ),
             PlainTypKind::Tuple(plain_typs) => Doc::of_tuple_typ(plain_typs),
             PlainTypKind::Iter(plain_typ, iter) => Doc::of_iter_typ(plain_typ, *iter),
@@ -327,8 +338,8 @@ impl Doc {
     //
     //   list<nat>   -> \mathsf{list}\left\langle\mathbb{N}\right\rangle
 
-    fn of_var_typ(id: &Id, targs: &[Targ]) -> Doc {
-        let tex_name = Doc::of_typid(id);
+    fn of_var_typ(ref_typ: &Ref, targs: &[Targ]) -> Doc {
+        let tex_name = Doc::of_typ_ref(ref_typ);
         let tex_targs = Doc::of_targs(targs);
         Doc::concat(vec![tex_name, tex_targs])
     }
@@ -628,7 +639,9 @@ impl ExpTerm {
             }
             ExpKind::Paren(exp) => ExpTerm::of_paren_exp(anchor_ctx, exp),
             ExpKind::Tuple(exps) => ExpTerm::of_tuple_exp(anchor_ctx, exps),
-            ExpKind::Call(id, targs, args) => ExpTerm::of_call_exp(anchor_ctx, id, targs, args),
+            ExpKind::Call(ref_def, targs, args) => {
+                ExpTerm::of_call_exp(anchor_ctx, ref_def, targs, args)
+            }
             ExpKind::Iter(exp, iter) => ExpTerm::of_iter_exp(anchor_ctx, exp, *iter),
             ExpKind::Sub(exp, plain_typ) => ExpTerm::of_sub_exp(anchor_ctx, exp, plain_typ),
             ExpKind::Atom(atom) => Ok(ExpTerm::of_atom_exp(atom)),
@@ -952,13 +965,13 @@ impl ExpTerm {
     /// Links the function name when its anchor resolves.
     fn of_call_exp(
         anchor_ctx: &AnchorContext<'_>,
-        id: &Id,
+        ref_def: &Ref,
         targs: &[Targ],
         args: &[Arg],
     ) -> Result<ExpTerm> {
-        let anchor = anchor_of_func(anchor_ctx, id);
-        let tex_name = Doc::of_defid(id);
-        let tex_name = Doc::of_link(&id.span, anchor.as_deref(), tex_name)?;
+        let anchor = anchor_of_func(anchor_ctx, ref_def.id());
+        let tex_name = Doc::of_def_ref(ref_def);
+        let tex_name = Doc::of_link(&ref_def.id().span, anchor.as_deref(), tex_name)?;
         let tex_targs = Doc::of_targs(targs);
         let tex_args = Doc::of_args(anchor_ctx, args)?;
         let tex = Doc::concat(vec![tex_name, tex_targs, tex_args]);
@@ -1205,7 +1218,7 @@ impl Doc {
     fn of_arg(anchor_ctx: &AnchorContext<'_>, arg: &Arg) -> Result<Doc> {
         match &arg.node {
             ArgKind::Exp(exp) => Doc::of_exp(anchor_ctx, exp),
-            ArgKind::Def(id) => Ok(Doc::of_defid(id)),
+            ArgKind::Def(ref_def) => Ok(Doc::of_def_ref(ref_def)),
         }
     }
 
@@ -1252,9 +1265,9 @@ impl Doc {
     fn of_prem(anchor_ctx: &AnchorContext<'_>, prem: &Prem) -> Result<Doc> {
         match &prem.node {
             PremKind::Var(VarPrem { id, plain_typ }) => Ok(Doc::of_var_prem(id, plain_typ)),
-            PremKind::Rule(RulePrem { id, exp }) => Doc::of_rule_prem(anchor_ctx, id, exp),
-            PremKind::RuleNot(RuleNotPrem { id, exp }) => {
-                Doc::of_rule_not_prem(anchor_ctx, id, exp)
+            PremKind::Rule(RulePrem { rel, exp }) => Doc::of_rule_prem(anchor_ctx, rel.id(), exp),
+            PremKind::RuleNot(RuleNotPrem { rel, exp }) => {
+                Doc::of_rule_not_prem(anchor_ctx, rel.id(), exp)
             }
             PremKind::If(IfPrem { exp }) => Doc::of_exp(anchor_ctx, exp),
             PremKind::Else => Ok(Doc::of_else_prem()),

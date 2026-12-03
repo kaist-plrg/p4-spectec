@@ -10,5 +10,5 @@ pub mod notation;
 pub mod prim;
 pub mod source;
 
-pub use ids::{id::Id, tid::TId};
+pub use ids::{id::Id, modpath::ModPath, tid::TId};
 pub use iter::Iter;
