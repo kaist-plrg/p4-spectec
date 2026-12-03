@@ -42310,71 +42310,43 @@ relation SwitchCases_table_eval: id |- switchCaseIR*{switchCaseIR <- switchCaseI
 
     1. (Let switchCaseIR_h :: switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*} be switchCaseIR*{switchCaseIR <- switchCaseIR*})
 
-      1. Case analysis on switchCaseIR_h (total)
+      1. Case analysis on $match_switchLabelIR_table(id, $switchLabelIR_of_switchCaseIR(switchCaseIR_h)) (total)
+
+        1. Case true
+
+          1. (Let blockStatementIR?{blockStatementIR <- blockStatementIR?} be $first_block_switchCaseIR(switchCaseIR_h :: switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*}))
+
+            1. Result in: % |- % : blockStatementIR?{blockStatementIR <- blockStatementIR?}
+
+        2. Case false
+
+          1. (SwitchCases_table_eval: id |- switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*} : blockStatementIR?{blockStatementIR <- blockStatementIR?})
+
+            1. Result in: % |- % : blockStatementIR?{blockStatementIR <- blockStatementIR?}
+
+def $first_block_switchCaseIR(switchCaseIR''*{switchCaseIR'' <- switchCaseIR''*})
+
+1. Case analysis on switchCaseIR''*{switchCaseIR'' <- switchCaseIR''*} (total)
+
+  1. Case (% matches pattern [])
+
+    1. Return ?()
+
+  2. Case (% matches pattern _ :: _)
+
+    1. (Let switchCaseIR :: switchCaseIR'*{switchCaseIR' <- switchCaseIR'*} be switchCaseIR''*{switchCaseIR'' <- switchCaseIR''*})
+
+      1. Case analysis on switchCaseIR (total)
 
         1. Case (% matches pattern % ':' %)
 
-          1. (Let switchLabelIR_h ':' blockStatementIR_h be switchCaseIR_h)
+          1. (Let _switchLabelIR ':' blockStatementIR be switchCaseIR)
 
-            1. Case analysis on $match_switchLabelIR_table(id, switchLabelIR_h) (total)
-
-              1. Case true
-
-                1. Result in: % |- % : ?(blockStatementIR_h)
-
-              2. Case false
-
-                1. (SwitchCases_table_eval: id |- switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*} : blockStatementIR?{blockStatementIR <- blockStatementIR?})
-
-                  1. Result in: % |- % : blockStatementIR?{blockStatementIR <- blockStatementIR?}
+            1. Return ?(blockStatementIR)
 
         2. Case (% matches pattern % ':')
 
-          1. (Let switchLabelIR_h ':' be switchCaseIR_h)
-
-            1. Case analysis on $match_switchLabelIR_table(id, switchLabelIR_h) (total)
-
-              1. Case true
-
-                1. (Let switchCaseIR'*{switchCaseIR' <- switchCaseIR'*} be $filter_<switchCaseIR>(switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*}, $is_non_fallthrough_switchCaseIR(switchCaseIR_t)*{switchCaseIR_t <- switchCaseIR_t*}))
-
-                  1. If (switchCaseIR'*{switchCaseIR' <- switchCaseIR'*} matches _ :: _), then
-
-                    1. (Let switchCaseIR'' :: _switchCaseIR*{_switchCaseIR <- _switchCaseIR*} be switchCaseIR'*{switchCaseIR' <- switchCaseIR'*})
-
-                      1. If (switchCaseIR'' matches % ':' %), then
-
-                        1. (Let _switchLabelIR ':' blockStatementIR be switchCaseIR'')
-
-                          1. Result in: % |- % : ?(blockStatementIR)
-
-                      1. Else Dangling
-
-                  1. Else Dangling
-
-                2. If ($filter_<switchCaseIR>(switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*}, $is_non_fallthrough_switchCaseIR(switchCaseIR_t)*{switchCaseIR_t <- switchCaseIR_t*}) matches []), then
-
-                  1. Result in: % |- % : ?()
-
-                2. Else Dangling
-
-              2. Case false
-
-                1. (SwitchCases_table_eval: id |- switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*} : blockStatementIR?{blockStatementIR <- blockStatementIR?})
-
-                  1. Result in: % |- % : blockStatementIR?{blockStatementIR <- blockStatementIR?}
-
-def $is_non_fallthrough_switchCaseIR(switchCaseIR)
-
-1. Case analysis on switchCaseIR (total)
-
-  1. Case (% matches pattern % ':' %)
-
-    1. Return true
-
-  2. Case (% matches pattern % ':')
-
-    1. Return false
+          1. Return $first_block_switchCaseIR(switchCaseIR'*{switchCaseIR' <- switchCaseIR'*})
 
 relation Switch_general_eval: EC_0 ARCH_0 |- SWITCH `( value `) `{ switchCaseIR*{switchCaseIR <- switchCaseIR*} `} : % % %
 
@@ -42444,75 +42416,27 @@ relation SwitchCases_general_eval: p EC_0 ARCH_0 value |- switchCaseIR*{switchCa
 
       1. (Let switchCaseIR_h :: switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*} be switchCaseIR*{switchCaseIR <- switchCaseIR*})
 
-        1. Case analysis on switchCaseIR_h (total)
+        1. (SwitchLabel_general_eval: LOCAL EC_0 ARCH_0 |- $switchLabelIR_of_switchCaseIR(switchCaseIR_h) : EC_1 ARCH_1 expressionResult)
 
-          1. Case (% matches pattern % ':' %)
+          1. If (expressionResult <: continueResult<value>), then
 
-            1. (Let switchLabelIR_h ':' blockStatementIR_h be switchCaseIR_h)
+            1. (Let _CONT value_label be expressionResult as continueResult<value>)
 
-              1. (SwitchLabel_general_eval: LOCAL EC_0 ARCH_0 |- switchLabelIR_h : EC_1 ARCH_1 expressionResult)
+              1. Case analysis on $match_switchLabelIR_general(value, value_label) (total)
 
-                1. If (expressionResult <: continueResult<value>), then
+                1. Case true
 
-                  1. (Let _CONT value_label be expressionResult as continueResult<value>)
+                  1. (Let blockStatementIR?{blockStatementIR <- blockStatementIR?} be $first_block_switchCaseIR(switchCaseIR_h :: switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*}))
 
-                    1. Case analysis on $match_switchLabelIR_general(value, value_label) (total)
+                    1. Result in: % % % % |- % : EC_1 ARCH_1 blockStatementIR?{blockStatementIR <- blockStatementIR?}
 
-                      1. Case true
+                2. Case false
 
-                        1. Result in: % % % % |- % : EC_1 ARCH_1 ?(blockStatementIR_h)
+                  1. (SwitchCases_general_eval: LOCAL EC_1 ARCH_1 value |- switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*} : EC_2 ARCH_2 blockStatementIR?{blockStatementIR <- blockStatementIR?})
 
-                      2. Case false
+                    1. Result in: % % % % |- % : EC_2 ARCH_2 blockStatementIR?{blockStatementIR <- blockStatementIR?}
 
-                        1. (SwitchCases_general_eval: LOCAL EC_1 ARCH_1 value |- switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*} : EC_2 ARCH_2 blockStatementIR?{blockStatementIR <- blockStatementIR?})
-
-                          1. Result in: % % % % |- % : EC_2 ARCH_2 blockStatementIR?{blockStatementIR <- blockStatementIR?}
-
-                1. Else Dangling
-
-          2. Case (% matches pattern % ':')
-
-            1. (Let switchLabelIR_h ':' be switchCaseIR_h)
-
-              1. (SwitchLabel_general_eval: LOCAL EC_0 ARCH_0 |- switchLabelIR_h : EC_1 ARCH_1 expressionResult)
-
-                1. If (expressionResult <: continueResult<value>), then
-
-                  1. (Let _CONT value_label be expressionResult as continueResult<value>)
-
-                    1. Case analysis on $match_switchLabelIR_general(value, value_label) (total)
-
-                      1. Case true
-
-                        1. (Let switchCaseIR'*{switchCaseIR' <- switchCaseIR'*} be $filter_<switchCaseIR>(switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*}, $is_non_fallthrough_switchCaseIR(switchCaseIR_t)*{switchCaseIR_t <- switchCaseIR_t*}))
-
-                          1. If (switchCaseIR'*{switchCaseIR' <- switchCaseIR'*} matches _ :: _), then
-
-                            1. (Let switchCaseIR'' :: _switchCaseIR*{_switchCaseIR <- _switchCaseIR*} be switchCaseIR'*{switchCaseIR' <- switchCaseIR'*})
-
-                              1. If (switchCaseIR'' matches % ':' %), then
-
-                                1. (Let _switchLabelIR ':' blockStatementIR be switchCaseIR'')
-
-                                  1. Result in: % % % % |- % : EC_1 ARCH_1 ?(blockStatementIR)
-
-                              1. Else Dangling
-
-                          1. Else Dangling
-
-                        2. If ($filter_<switchCaseIR>(switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*}, $is_non_fallthrough_switchCaseIR(switchCaseIR_t)*{switchCaseIR_t <- switchCaseIR_t*}) matches []), then
-
-                          1. Result in: % % % % |- % : EC_1 ARCH_1 ?()
-
-                        2. Else Dangling
-
-                      2. Case false
-
-                        1. (SwitchCases_general_eval: LOCAL EC_1 ARCH_1 value |- switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*} : EC_2 ARCH_2 blockStatementIR?{blockStatementIR <- blockStatementIR?})
-
-                          1. Result in: % % % % |- % : EC_2 ARCH_2 blockStatementIR?{blockStatementIR <- blockStatementIR?}
-
-                1. Else Dangling
+          1. Else Dangling
 
 1. Else Dangling
 

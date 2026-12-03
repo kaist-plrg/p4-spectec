@@ -769,63 +769,30 @@ relation SwitchCases_table_eval:
   hint(prose_in "runtime evaluation of" %1 "for invocation of table" %0)
   hint(prose_out "the matched block" %2)
 
-dec $is_non_fallthrough_switchCaseIR(switchCaseIR) : bool
-  hint(prose_true %0 "is not a fall-through case")
-  hint(prose_false %0 "is a fall-through case")
-def $is_non_fallthrough_switchCaseIR(switchLabelIR ':' blockStatementIR) = true
-def $is_non_fallthrough_switchCaseIR(switchLabelIR ':' ) = false
+dec $first_block_switchCaseIR(switchCaseIR*) : blockStatementIR?
+  hint(prose_in "the first block in" %0)
+def $first_block_switchCaseIR(eps) = eps
+def $first_block_switchCaseIR((_ ':' blockStatementIR) :: _) = blockStatementIR
+def $first_block_switchCaseIR((_ ':') :: switchCaseIR_t*)
+  = $first_block_switchCaseIR(switchCaseIR_t*)
 
 rulegroup SwitchCases_table_eval {
 
   rule SwitchCases_table_eval/nil:
     id |- eps : eps
 
-  rule SwitchCases_table_eval/cons-non-fallthrough-match:
-    id |- switchCaseIR_h :: switchCaseIR_t* : blockStatementIR_h
-    ---- ;; if not fallthrough
-    -- if switchLabelIR_h ':' blockStatementIR_h = switchCaseIR_h
-    ---- ;; if match
-    -- if $match_switchLabelIR_table(id, switchLabelIR_h)
-
-  rule SwitchCases_table_eval/cons-non-fallthrough-no-match:
+  rule SwitchCases_table_eval/cons-match:
     id |- switchCaseIR_h :: switchCaseIR_t* : blockStatementIR?
-    ---- ;; if not fallthrough
-    -- if switchLabelIR_h ':' blockStatementIR_h = switchCaseIR_h
-    ---- ;; if no match
-    -- if ~$match_switchLabelIR_table(id, switchLabelIR_h)
-    -- SwitchCases_table_eval:
-        id |- switchCaseIR_t* : blockStatementIR?
+    -- if $match_switchLabelIR_table(id,
+          $switchLabelIR_of_switchCaseIR(switchCaseIR_h))
+    ---- ;; a fall-through case runs the next block
+    -- if blockStatementIR?
+        = $first_block_switchCaseIR(switchCaseIR_h :: switchCaseIR_t*)
 
-  rule SwitchCases_table_eval/cons-fallthrough-match:
-    id |- switchCaseIR_h :: switchCaseIR_t* : blockStatementIR
-    ---- ;; if fallthrough
-    -- if switchLabelIR_h ':' = switchCaseIR_h
-    ---- ;; if match
-    -- if $match_switchLabelIR_table(id, switchLabelIR_h)
-    ---- ;; take the closest non-fallthrough case
-    -- if (_ ':' blockStatementIR) :: _
-        = $filter_<switchCaseIR>(
-            switchCaseIR_t*,
-            $is_non_fallthrough_switchCaseIR(switchCaseIR_t)*)
-
-  rule SwitchCases_table_eval/cons-fallthrough-match-no-block:
-    id |- switchCaseIR_h :: switchCaseIR_t* : eps
-    ---- ;; if fallthrough
-    -- if switchLabelIR_h ':' = switchCaseIR_h
-    ---- ;; if match
-    -- if $match_switchLabelIR_table(id, switchLabelIR_h)
-    ---- ;; no following non-fallthrough case
-    -- if eps
-        = $filter_<switchCaseIR>(
-            switchCaseIR_t*,
-            $is_non_fallthrough_switchCaseIR(switchCaseIR_t)*)
-
-  rule SwitchCases_table_eval/cons-fallthrough-no-match:
+  rule SwitchCases_table_eval/cons-no-match:
     id |- switchCaseIR_h :: switchCaseIR_t* : blockStatementIR?
-    ---- ;; if fallthrough
-    -- if switchLabelIR_h ':' = switchCaseIR_h
-    ---- ;; if no match
-    -- if ~$match_switchLabelIR_table(id, switchLabelIR_h)
+    -- if ~$match_switchLabelIR_table(id,
+          $switchLabelIR_of_switchCaseIR(switchCaseIR_h))
     -- SwitchCases_table_eval:
         id |- switchCaseIR_t* : blockStatementIR?
 
@@ -910,72 +877,23 @@ rulegroup SwitchCases_general_eval {
   rule SwitchCases_general_eval/nil:
     LOCAL EC_0 ARCH_0 value |- eps : EC_0 ARCH_0 eps
 
-  rule SwitchCases_general_eval/cons-non-fallthrough-match:
+  rule SwitchCases_general_eval/cons-match:
     LOCAL EC_0 ARCH_0 value |- (switchCaseIR_h :: switchCaseIR_t*)
-                             : EC_1 ARCH_1 blockStatementIR_h
-    ---- ;; if not fall-through
-    -- if switchLabelIR_h ':' blockStatementIR_h = switchCaseIR_h
+                             : EC_1 ARCH_1 blockStatementIR?
     -- SwitchLabel_general_eval:
-        LOCAL EC_0 ARCH_0 |- switchLabelIR_h
+        LOCAL EC_0 ARCH_0 |- $switchLabelIR_of_switchCaseIR(switchCaseIR_h)
                            : EC_1 ARCH_1 (_CONT value_label)
-    ---- ;; if match
     -- if $match_switchLabelIR_general(value, value_label)
+    ---- ;; a fall-through case runs the next block
+    -- if blockStatementIR?
+        = $first_block_switchCaseIR(switchCaseIR_h :: switchCaseIR_t*)
 
-  rule SwitchCases_general_eval/cons-non-fallthrough-no-match:
+  rule SwitchCases_general_eval/cons-no-match:
     LOCAL EC_0 ARCH_0 value |- (switchCaseIR_h :: switchCaseIR_t*)
                              : EC_2 ARCH_2 blockStatementIR?
-    ---- ;; if not fall-through
-    -- if switchLabelIR_h ':' blockStatementIR_h = switchCaseIR_h
     -- SwitchLabel_general_eval:
-        LOCAL EC_0 ARCH_0 |- switchLabelIR_h
+        LOCAL EC_0 ARCH_0 |- $switchLabelIR_of_switchCaseIR(switchCaseIR_h)
                            : EC_1 ARCH_1 (_CONT value_label)
-    ---- ;; if not match
-    -- if ~$match_switchLabelIR_general(value, value_label)
-    -- SwitchCases_general_eval:
-        LOCAL EC_1 ARCH_1 value |- switchCaseIR_t*
-                                 : EC_2 ARCH_2 blockStatementIR?
-
-  rule SwitchCases_general_eval/cons-fallthrough-match:
-    LOCAL EC_0 ARCH_0 value |- (switchCaseIR_h :: switchCaseIR_t*)
-                             : EC_1 ARCH_1 blockStatementIR
-    ---- ;; if fallthrough
-    -- if switchLabelIR_h ':' = switchCaseIR_h
-    -- SwitchLabel_general_eval:
-        LOCAL EC_0 ARCH_0 |- switchLabelIR_h
-                           : EC_1 ARCH_1 (_CONT value_label)
-    ---- ;; if match
-    -- if $match_switchLabelIR_general(value, value_label)
-    ---- ;; take the closest non-fallthrough case
-    -- if (_ ':' blockStatementIR) :: _
-        = $filter_<switchCaseIR>(
-            switchCaseIR_t*,
-            $is_non_fallthrough_switchCaseIR(switchCaseIR_t)*)
-
-  rule SwitchCases_general_eval/cons-fallthrough-match-no-block:
-    LOCAL EC_0 ARCH_0 value |- (switchCaseIR_h :: switchCaseIR_t*)
-                             : EC_1 ARCH_1 eps
-    ---- ;; if fallthrough
-    -- if switchLabelIR_h ':' = switchCaseIR_h
-    -- SwitchLabel_general_eval:
-        LOCAL EC_0 ARCH_0 |- switchLabelIR_h
-                           : EC_1 ARCH_1 (_CONT value_label)
-    ---- ;; if match
-    -- if $match_switchLabelIR_general(value, value_label)
-    ---- ;; no following non-fallthrough case
-    -- if eps
-        = $filter_<switchCaseIR>(
-            switchCaseIR_t*,
-            $is_non_fallthrough_switchCaseIR(switchCaseIR_t)*)
-
-  rule SwitchCases_general_eval/cons-fallthrough-no-match:
-    LOCAL EC_0 ARCH_0 value |- (switchCaseIR_h :: switchCaseIR_t*)
-                             : EC_2 ARCH_2 blockStatementIR?
-    ---- ;; if fallthrough
-    -- if switchLabelIR_h ':' = switchCaseIR_h
-    -- SwitchLabel_general_eval:
-        LOCAL EC_0 ARCH_0 |- switchLabelIR_h
-                           : EC_1 ARCH_1 (_CONT value_label)
-    ---- ;; if no match
     -- if ~$match_switchLabelIR_general(value, value_label)
     -- SwitchCases_general_eval:
         LOCAL EC_1 ARCH_1 value |- switchCaseIR_t*

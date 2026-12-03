@@ -36393,14 +36393,18 @@ source: test-driver/tests/speclang.rs
 
 \mathrm{SwitchCases\_table\_eval} : \mathsf{id} \mathrel{\vdash} \mathsf{switchCaseListIR} : {\mathsf{blockStatementIR}}^{?}
 
-\mathrm{is\_non\_fallthrough\_switchCaseIR}\left(\mathsf{switchCaseIR}\right) : \mathbb{B}
+\mathrm{first\_block\_switchCaseIR}\left({\mathsf{switchCaseIR}}^{\ast}\right) : {\mathsf{blockStatementIR}}^{?}
 
 \begin{aligned}
-\mathrm{is\_non\_fallthrough\_switchCaseIR}\left(\mathsf{switchLabelIR}\,\mathbin{\mathtt{:}}\,\mathsf{blockStatementIR}\right) & = & \mathsf{true}
+\mathrm{first\_block\_switchCaseIR}\left(\epsilon\right) & = & \epsilon
 \end{aligned}
 
 \begin{aligned}
-\mathrm{is\_non\_fallthrough\_switchCaseIR}\left(\mathsf{switchLabelIR}\,\mathbin{\mathtt{:}}\right) & = & \mathsf{false}
+\mathrm{first\_block\_switchCaseIR}\left(\left(\mathsf{\_}\,\mathbin{\mathtt{:}}\,\mathsf{blockStatementIR}\right) \mathbin{::} \mathsf{\_}\right) & = & \mathsf{blockStatementIR}
+\end{aligned}
+
+\begin{aligned}
+\mathrm{first\_block\_switchCaseIR}\left(\left(\mathsf{\_}\,\mathbin{\mathtt{:}}\right) \mathbin{::} {{\mathsf{switchCaseIR}}_{\mathsf{t}}}^{\ast}\right) & = & \mathrm{first\_block\_switchCaseIR}\left({{\mathsf{switchCaseIR}}_{\mathsf{t}}}^{\ast}\right)
 \end{aligned}
 
 \begin{gathered}
@@ -36409,50 +36413,24 @@ source: test-driver/tests/speclang.rs
 {\displaystyle \frac{}{\mathsf{id} \mathrel{\vdash} \epsilon : \epsilon}}
 \end{array} \\[1ex]
 \begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{SwitchCases\_table\_eval-cons-non-fallthrough-match}}} \\
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{SwitchCases\_table\_eval-cons-match}}} \\
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & {\mathsf{switchLabelIR}}_{\mathsf{h}}\,\mathbin{\mathtt{:}}\,{\mathsf{blockStatementIR}}_{\mathsf{h}} = {\mathsf{switchCaseIR}}_{\mathsf{h}} \\
-{\scriptstyle\mathtt{(2)}} & \mathrm{match\_switchLabelIR\_table}\left(\mathsf{id}, {\mathsf{switchLabelIR}}_{\mathsf{h}}\right)
-\end{array}}{\mathsf{id} \mathrel{\vdash} {\mathsf{switchCaseIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{switchCaseIR}}_{\mathsf{t}}}^{\ast} : {\mathsf{blockStatementIR}}_{\mathsf{h}}}}
-\end{array} \\[1ex]
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{SwitchCases\_table\_eval-cons-non-fallthrough-no-match}}} \\
-{\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & {\mathsf{switchLabelIR}}_{\mathsf{h}}\,\mathbin{\mathtt{:}}\,{\mathsf{blockStatementIR}}_{\mathsf{h}} = {\mathsf{switchCaseIR}}_{\mathsf{h}} \\
-{\scriptstyle\mathtt{(2)}} & \neg \mathrm{match\_switchLabelIR\_table}\left(\mathsf{id}, {\mathsf{switchLabelIR}}_{\mathsf{h}}\right) \\
-{\scriptstyle\mathtt{(3)}} & \mathsf{id} \mathrel{\vdash} {{\mathsf{switchCaseIR}}_{\mathsf{t}}}^{\ast} : {\mathsf{blockStatementIR}}^{?}
+{\scriptstyle\mathtt{(1)}} & \mathrm{match\_switchLabelIR\_table}\left(\begin{array}{l}
+\mathsf{id}, \\
+\mathrm{switchLabelIR\_of\_switchCaseIR}\left({\mathsf{switchCaseIR}}_{\mathsf{h}}\right)
+\end{array}\right) \\
+{\scriptstyle\mathtt{(2)}} & {\mathsf{blockStatementIR}}^{?} \\
+ & \quad\quad= \mathrm{first\_block\_switchCaseIR}\left({\mathsf{switchCaseIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{switchCaseIR}}_{\mathsf{t}}}^{\ast}\right)
 \end{array}}{\mathsf{id} \mathrel{\vdash} {\mathsf{switchCaseIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{switchCaseIR}}_{\mathsf{t}}}^{\ast} : {\mathsf{blockStatementIR}}^{?}}}
 \end{array} \\[1ex]
 \begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{SwitchCases\_table\_eval-cons-fallthrough-match}}} \\
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{SwitchCases\_table\_eval-cons-no-match}}} \\
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & {\mathsf{switchLabelIR}}_{\mathsf{h}}\,\mathbin{\mathtt{:}} = {\mathsf{switchCaseIR}}_{\mathsf{h}} \\
-{\scriptstyle\mathtt{(2)}} & \mathrm{match\_switchLabelIR\_table}\left(\mathsf{id}, {\mathsf{switchLabelIR}}_{\mathsf{h}}\right) \\
-{\scriptstyle\mathtt{(3)}} & \left(\mathsf{\_}\,\mathbin{\mathtt{:}}\,\mathsf{blockStatementIR}\right) \mathbin{::} \mathsf{\_} \\
- & \quad\quad= \mathrm{filter\_}\left\langle\mathsf{switchCaseIR}\right\rangle\left(\begin{array}{l}
-{{\mathsf{switchCaseIR}}_{\mathsf{t}}}^{\ast}, \\
-\quad\quad{\mathrm{is\_non\_fallthrough\_switchCaseIR}\left({\mathsf{switchCaseIR}}_{\mathsf{t}}\right)}^{\ast}
-\end{array}\right)
-\end{array}}{\mathsf{id} \mathrel{\vdash} {\mathsf{switchCaseIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{switchCaseIR}}_{\mathsf{t}}}^{\ast} : \mathsf{blockStatementIR}}}
-\end{array} \\[1ex]
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{SwitchCases\_table\_eval-cons-fallthrough-match-no-block}}} \\
-{\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & {\mathsf{switchLabelIR}}_{\mathsf{h}}\,\mathbin{\mathtt{:}} = {\mathsf{switchCaseIR}}_{\mathsf{h}} \\
-{\scriptstyle\mathtt{(2)}} & \mathrm{match\_switchLabelIR\_table}\left(\mathsf{id}, {\mathsf{switchLabelIR}}_{\mathsf{h}}\right) \\
-{\scriptstyle\mathtt{(3)}} & \epsilon \\
- & \quad\quad= \mathrm{filter\_}\left\langle\mathsf{switchCaseIR}\right\rangle\left(\begin{array}{l}
-{{\mathsf{switchCaseIR}}_{\mathsf{t}}}^{\ast}, \\
-\quad\quad{\mathrm{is\_non\_fallthrough\_switchCaseIR}\left({\mathsf{switchCaseIR}}_{\mathsf{t}}\right)}^{\ast}
-\end{array}\right)
-\end{array}}{\mathsf{id} \mathrel{\vdash} {\mathsf{switchCaseIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{switchCaseIR}}_{\mathsf{t}}}^{\ast} : \epsilon}}
-\end{array} \\[1ex]
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{SwitchCases\_table\_eval-cons-fallthrough-no-match}}} \\
-{\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & {\mathsf{switchLabelIR}}_{\mathsf{h}}\,\mathbin{\mathtt{:}} = {\mathsf{switchCaseIR}}_{\mathsf{h}} \\
-{\scriptstyle\mathtt{(2)}} & \neg \mathrm{match\_switchLabelIR\_table}\left(\mathsf{id}, {\mathsf{switchLabelIR}}_{\mathsf{h}}\right) \\
-{\scriptstyle\mathtt{(3)}} & \mathsf{id} \mathrel{\vdash} {{\mathsf{switchCaseIR}}_{\mathsf{t}}}^{\ast} : {\mathsf{blockStatementIR}}^{?}
+{\scriptstyle\mathtt{(1)}} & \neg \mathrm{match\_switchLabelIR\_table}\left(\begin{array}{l}
+\mathsf{id}, \\
+\mathrm{switchLabelIR\_of\_switchCaseIR}\left({\mathsf{switchCaseIR}}_{\mathsf{h}}\right)
+\end{array}\right) \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{id} \mathrel{\vdash} {{\mathsf{switchCaseIR}}_{\mathsf{t}}}^{\ast} : {\mathsf{blockStatementIR}}^{?}
 \end{array}}{\mathsf{id} \mathrel{\vdash} {\mathsf{switchCaseIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{switchCaseIR}}_{\mathsf{t}}}^{\ast} : {\mathsf{blockStatementIR}}^{?}}}
 \end{array}
 \end{gathered}
@@ -36516,64 +36494,27 @@ source: test-driver/tests/speclang.rs
 {\displaystyle \frac{}{\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{0}}\,{\mathsf{ARCH}}_{\mathsf{0}}\,\mathsf{value} \mathrel{\vdash} \epsilon : {\mathsf{EC}}_{\mathsf{0}}\,{\mathsf{ARCH}}_{\mathsf{0}}\,\epsilon}}
 \end{array} \\[1ex]
 \begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{SwitchCases\_general\_eval-cons-non-fallthrough-match}}} \\
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{SwitchCases\_general\_eval-cons-match}}} \\
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & {\mathsf{switchLabelIR}}_{\mathsf{h}}\,\mathbin{\mathtt{:}}\,{\mathsf{blockStatementIR}}_{\mathsf{h}} = {\mathsf{switchCaseIR}}_{\mathsf{h}} \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{0}}\,{\mathsf{ARCH}}_{\mathsf{0}} \mathrel{\vdash} {\mathsf{switchLabelIR}}_{\mathsf{h}} : {\mathsf{EC}}_{\mathsf{1}}\,{\mathsf{ARCH}}_{\mathsf{1}}\,\left({\,}_{\mathsf{CONT}}\,{\mathsf{value}}_{\mathsf{label}}\right) \\
-{\scriptstyle\mathtt{(3)}} & \mathrm{match\_switchLabelIR\_general}\left(\mathsf{value}, {\mathsf{value}}_{\mathsf{label}}\right)
+{\scriptstyle\mathtt{(1)}} & \mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{0}}\,{\mathsf{ARCH}}_{\mathsf{0}} \\
+ & \quad\quad\mathrel{\vdash} \mathrm{switchLabelIR\_of\_switchCaseIR}\left({\mathsf{switchCaseIR}}_{\mathsf{h}}\right) \\
+ & \quad\quad\quad\quad: {\mathsf{EC}}_{\mathsf{1}}\,{\mathsf{ARCH}}_{\mathsf{1}}\,\left({\,}_{\mathsf{CONT}}\,{\mathsf{value}}_{\mathsf{label}}\right) \\
+{\scriptstyle\mathtt{(2)}} & \mathrm{match\_switchLabelIR\_general}\left(\mathsf{value}, {\mathsf{value}}_{\mathsf{label}}\right) \\
+{\scriptstyle\mathtt{(3)}} & {\mathsf{blockStatementIR}}^{?} \\
+ & \quad\quad= \mathrm{first\_block\_switchCaseIR}\left({\mathsf{switchCaseIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{switchCaseIR}}_{\mathsf{t}}}^{\ast}\right)
 \end{array}}{\begin{array}{l}
 \mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{0}}\,{\mathsf{ARCH}}_{\mathsf{0}}\,\mathsf{value} \\
-\quad\quad\mathrel{\vdash} \left({\mathsf{switchCaseIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{switchCaseIR}}_{\mathsf{t}}}^{\ast}\right) : {\mathsf{EC}}_{\mathsf{1}}\,{\mathsf{ARCH}}_{\mathsf{1}}\,{\mathsf{blockStatementIR}}_{\mathsf{h}}
+\quad\quad\mathrel{\vdash} \left({\mathsf{switchCaseIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{switchCaseIR}}_{\mathsf{t}}}^{\ast}\right) : {\mathsf{EC}}_{\mathsf{1}}\,{\mathsf{ARCH}}_{\mathsf{1}}\,{\mathsf{blockStatementIR}}^{?}
 \end{array}}}
 \end{array} \\[1ex]
 \begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{SwitchCases\_general\_eval-cons-non-fallthrough-no-match}}} \\
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{SwitchCases\_general\_eval-cons-no-match}}} \\
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & {\mathsf{switchLabelIR}}_{\mathsf{h}}\,\mathbin{\mathtt{:}}\,{\mathsf{blockStatementIR}}_{\mathsf{h}} = {\mathsf{switchCaseIR}}_{\mathsf{h}} \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{0}}\,{\mathsf{ARCH}}_{\mathsf{0}} \mathrel{\vdash} {\mathsf{switchLabelIR}}_{\mathsf{h}} : {\mathsf{EC}}_{\mathsf{1}}\,{\mathsf{ARCH}}_{\mathsf{1}}\,\left({\,}_{\mathsf{CONT}}\,{\mathsf{value}}_{\mathsf{label}}\right) \\
-{\scriptstyle\mathtt{(3)}} & \neg \mathrm{match\_switchLabelIR\_general}\left(\mathsf{value}, {\mathsf{value}}_{\mathsf{label}}\right) \\
-{\scriptstyle\mathtt{(4)}} & \mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{1}}\,{\mathsf{ARCH}}_{\mathsf{1}}\,\mathsf{value} \mathrel{\vdash} {{\mathsf{switchCaseIR}}_{\mathsf{t}}}^{\ast} : {\mathsf{EC}}_{\mathsf{2}}\,{\mathsf{ARCH}}_{\mathsf{2}}\,{\mathsf{blockStatementIR}}^{?}
-\end{array}}{\begin{array}{l}
-\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{0}}\,{\mathsf{ARCH}}_{\mathsf{0}}\,\mathsf{value} \\
-\quad\quad\mathrel{\vdash} \left({\mathsf{switchCaseIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{switchCaseIR}}_{\mathsf{t}}}^{\ast}\right) : {\mathsf{EC}}_{\mathsf{2}}\,{\mathsf{ARCH}}_{\mathsf{2}}\,{\mathsf{blockStatementIR}}^{?}
-\end{array}}}
-\end{array} \\[1ex]
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{SwitchCases\_general\_eval-cons-fallthrough-match}}} \\
-{\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & {\mathsf{switchLabelIR}}_{\mathsf{h}}\,\mathbin{\mathtt{:}} = {\mathsf{switchCaseIR}}_{\mathsf{h}} \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{0}}\,{\mathsf{ARCH}}_{\mathsf{0}} \mathrel{\vdash} {\mathsf{switchLabelIR}}_{\mathsf{h}} : {\mathsf{EC}}_{\mathsf{1}}\,{\mathsf{ARCH}}_{\mathsf{1}}\,\left({\,}_{\mathsf{CONT}}\,{\mathsf{value}}_{\mathsf{label}}\right) \\
-{\scriptstyle\mathtt{(3)}} & \mathrm{match\_switchLabelIR\_general}\left(\mathsf{value}, {\mathsf{value}}_{\mathsf{label}}\right) \\
-{\scriptstyle\mathtt{(4)}} & \left(\mathsf{\_}\,\mathbin{\mathtt{:}}\,\mathsf{blockStatementIR}\right) \mathbin{::} \mathsf{\_} \\
- & \quad\quad= \mathrm{filter\_}\left\langle\mathsf{switchCaseIR}\right\rangle\left(\begin{array}{l}
-{{\mathsf{switchCaseIR}}_{\mathsf{t}}}^{\ast}, \\
-\quad\quad{\mathrm{is\_non\_fallthrough\_switchCaseIR}\left({\mathsf{switchCaseIR}}_{\mathsf{t}}\right)}^{\ast}
-\end{array}\right)
-\end{array}}{\begin{array}{l}
-\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{0}}\,{\mathsf{ARCH}}_{\mathsf{0}}\,\mathsf{value} \\
-\quad\quad\mathrel{\vdash} \left({\mathsf{switchCaseIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{switchCaseIR}}_{\mathsf{t}}}^{\ast}\right) : {\mathsf{EC}}_{\mathsf{1}}\,{\mathsf{ARCH}}_{\mathsf{1}}\,\mathsf{blockStatementIR}
-\end{array}}}
-\end{array} \\[1ex]
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{SwitchCases\_general\_eval-cons-fallthrough-match-no-block}}} \\
-{\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & {\mathsf{switchLabelIR}}_{\mathsf{h}}\,\mathbin{\mathtt{:}} = {\mathsf{switchCaseIR}}_{\mathsf{h}} \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{0}}\,{\mathsf{ARCH}}_{\mathsf{0}} \mathrel{\vdash} {\mathsf{switchLabelIR}}_{\mathsf{h}} : {\mathsf{EC}}_{\mathsf{1}}\,{\mathsf{ARCH}}_{\mathsf{1}}\,\left({\,}_{\mathsf{CONT}}\,{\mathsf{value}}_{\mathsf{label}}\right) \\
-{\scriptstyle\mathtt{(3)}} & \mathrm{match\_switchLabelIR\_general}\left(\mathsf{value}, {\mathsf{value}}_{\mathsf{label}}\right) \\
-{\scriptstyle\mathtt{(4)}} & \epsilon \\
- & \quad\quad= \mathrm{filter\_}\left\langle\mathsf{switchCaseIR}\right\rangle\left(\begin{array}{l}
-{{\mathsf{switchCaseIR}}_{\mathsf{t}}}^{\ast}, \\
-\quad\quad{\mathrm{is\_non\_fallthrough\_switchCaseIR}\left({\mathsf{switchCaseIR}}_{\mathsf{t}}\right)}^{\ast}
-\end{array}\right)
-\end{array}}{\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{0}}\,{\mathsf{ARCH}}_{\mathsf{0}}\,\mathsf{value} \mathrel{\vdash} \left({\mathsf{switchCaseIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{switchCaseIR}}_{\mathsf{t}}}^{\ast}\right) : {\mathsf{EC}}_{\mathsf{1}}\,{\mathsf{ARCH}}_{\mathsf{1}}\,\epsilon}}
-\end{array} \\[1ex]
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{SwitchCases\_general\_eval-cons-fallthrough-no-match}}} \\
-{\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & {\mathsf{switchLabelIR}}_{\mathsf{h}}\,\mathbin{\mathtt{:}} = {\mathsf{switchCaseIR}}_{\mathsf{h}} \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{0}}\,{\mathsf{ARCH}}_{\mathsf{0}} \mathrel{\vdash} {\mathsf{switchLabelIR}}_{\mathsf{h}} : {\mathsf{EC}}_{\mathsf{1}}\,{\mathsf{ARCH}}_{\mathsf{1}}\,\left({\,}_{\mathsf{CONT}}\,{\mathsf{value}}_{\mathsf{label}}\right) \\
-{\scriptstyle\mathtt{(3)}} & \neg \mathrm{match\_switchLabelIR\_general}\left(\mathsf{value}, {\mathsf{value}}_{\mathsf{label}}\right) \\
-{\scriptstyle\mathtt{(4)}} & \mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{1}}\,{\mathsf{ARCH}}_{\mathsf{1}}\,\mathsf{value} \mathrel{\vdash} {{\mathsf{switchCaseIR}}_{\mathsf{t}}}^{\ast} : {\mathsf{EC}}_{\mathsf{2}}\,{\mathsf{ARCH}}_{\mathsf{2}}\,{\mathsf{blockStatementIR}}^{?}
+{\scriptstyle\mathtt{(1)}} & \mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{0}}\,{\mathsf{ARCH}}_{\mathsf{0}} \\
+ & \quad\quad\mathrel{\vdash} \mathrm{switchLabelIR\_of\_switchCaseIR}\left({\mathsf{switchCaseIR}}_{\mathsf{h}}\right) \\
+ & \quad\quad\quad\quad: {\mathsf{EC}}_{\mathsf{1}}\,{\mathsf{ARCH}}_{\mathsf{1}}\,\left({\,}_{\mathsf{CONT}}\,{\mathsf{value}}_{\mathsf{label}}\right) \\
+{\scriptstyle\mathtt{(2)}} & \neg \mathrm{match\_switchLabelIR\_general}\left(\mathsf{value}, {\mathsf{value}}_{\mathsf{label}}\right) \\
+{\scriptstyle\mathtt{(3)}} & \mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{1}}\,{\mathsf{ARCH}}_{\mathsf{1}}\,\mathsf{value} \mathrel{\vdash} {{\mathsf{switchCaseIR}}_{\mathsf{t}}}^{\ast} : {\mathsf{EC}}_{\mathsf{2}}\,{\mathsf{ARCH}}_{\mathsf{2}}\,{\mathsf{blockStatementIR}}^{?}
 \end{array}}{\begin{array}{l}
 \mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{0}}\,{\mathsf{ARCH}}_{\mathsf{0}}\,\mathsf{value} \\
 \quad\quad\mathrel{\vdash} \left({\mathsf{switchCaseIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{switchCaseIR}}_{\mathsf{t}}}^{\ast}\right) : {\mathsf{EC}}_{\mathsf{2}}\,{\mathsf{ARCH}}_{\mathsf{2}}\,{\mathsf{blockStatementIR}}^{?}

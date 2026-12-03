@@ -22181,42 +22181,24 @@ xref:SwitchCases_table_eval[Runtime evaluation of ``switchCaseIR^{asterisk}^`` f
  .. The result is the matched block ``·``.
 . Else:
  .. Let ``switchCaseIR~h~`` ``{two-colons}`` ``switchCaseIR~t~^{asterisk}^`` be ``switchCaseIR^{asterisk}^``.
- .. If let ``switchLabelIR~h~`` ``+':'+`` ``blockStatementIR~h~`` be ``switchCaseIR~h~``:
-  ... If xref:match_switchLabelIR_table[``id`` matches ``switchLabelIR~h~``]:+++<sub class="bk-mark">[FAIL]</sub>+++
-   .... The result is the matched block ``blockStatementIR~h~``.
-  ... Else:
-   .... Let the matched block ``blockStatementIR^?^`` be the result of xref:SwitchCases_table_eval[runtime evaluation of ``switchCaseIR~t~^{asterisk}^`` for invocation of table ``id``].+++<sub class="bk-mark">[FAIL]</sub>+++
-   .... The result is the matched block ``blockStatementIR^?^``.
+ .. If xref:match_switchLabelIR_table[``id`` matches the label of ``switchCaseIR~h~``]:+++<sub class="bk-mark">[FAIL]</sub>+++
+  ... Let ``blockStatementIR^?^`` be xref:first_block_switchCaseIR[the first block in ``switchCaseIR~h~`` ``{two-colons}`` ``switchCaseIR~t~^{asterisk}^``].+++<sub class="bk-mark">[FAIL]</sub>+++
+  ... The result is the matched block ``blockStatementIR^?^``.
  .. Else:
-  ... Let ``switchLabelIR~h~`` ``+':'+`` be ``switchCaseIR~h~``.
-  ... If xref:match_switchLabelIR_table[``id`` matches ``switchLabelIR~h~``]:+++<sub class="bk-mark">[FAIL]</sub>+++
-   .... +++<span class="bk-arm-anchor" id="bk-227-arm-1"></span>+++Try:
-    ..... For each ``switchCaseIR~t~`` in ``switchCaseIR~t~^{asterisk}^``:+++<sub class="bk-mark">[<a href="#bk-227-arm-2">→ B</a>]</sub>+++
-+
---
-     ****** Let ``b`` be xref:is_non_fallthrough_switchCaseIR[``switchCaseIR~t~`` is not a fall-through case].
---
-+
-Let ``b^{asterisk}^`` be the resulting list.
-    ..... Let ``switchCaseIR'^{asterisk}^`` be xref:filter_[``switchCaseIR~t~^{asterisk}^`` filtered by ``b^{asterisk}^``].+++<sub class="bk-mark">[<a href="#bk-227-arm-2">→ B</a>]</sub>+++
-    ..... If ``switchCaseIR'^{asterisk}^`` is a non-empty list:
-     ...... Let ``switchCaseIR''`` ``{two-colons}`` ``++_++^{asterisk}^`` be ``switchCaseIR'^{asterisk}^``.
-     ...... If let ``++_++`` ``+':'+`` ``blockStatementIR`` be ``switchCaseIR''``:
-      ....... The result is the matched block ``blockStatementIR``.
-   .... +++<span class="bk-arm-anchor" id="bk-227-arm-2"></span>+++Then, try:
-    ..... Check that xref:filter_[``switchCaseIR~t~^{asterisk}^`` filtered by ``$is_non_fallthrough_switchCaseIR(switchCaseIR~t~)^{asterisk}^``] is an empty list.+++<sub class="bk-mark">[FAIL]</sub>+++
-    ..... The result is the matched block ``·``.
-  ... Else:
-   .... Let the matched block ``blockStatementIR^?^`` be the result of xref:SwitchCases_table_eval[runtime evaluation of ``switchCaseIR~t~^{asterisk}^`` for invocation of table ``id``].+++<sub class="bk-mark">[FAIL]</sub>+++
-   .... The result is the matched block ``blockStatementIR^?^``.
+  ... Let the matched block ``blockStatementIR^?^`` be the result of xref:SwitchCases_table_eval[runtime evaluation of ``switchCaseIR~t~^{asterisk}^`` for invocation of table ``id``].+++<sub class="bk-mark">[FAIL]</sub>+++
+  ... The result is the matched block ``blockStatementIR^?^``.
 
 SwitchCases_table_eval dispatch:
  Goto xref:SwitchCases_table_eval-[]
 
-xref:is_non_fallthrough_switchCaseIR[``switchCaseIR`` is not a fall-through case]
+xref:first_block_switchCaseIR[The first block in ``switchCaseIR''^{asterisk}^``]
 
-. If ``switchCaseIR`` matches pattern ``%`` ``+':'+`` ``%``: return ``true``.
-. Else: return ``false``.
+. If ``switchCaseIR''^{asterisk}^`` matches pattern ``[]``: return ``·``.
+. Else:
+ .. Let ``switchCaseIR`` ``{two-colons}`` ``switchCaseIR'^{asterisk}^`` be ``switchCaseIR''^{asterisk}^``.
+ .. If let ``++_++`` ``+':'+`` ``blockStatementIR`` be ``switchCaseIR``: return ``blockStatementIR``.
+ .. Else:
+  ... Return xref:first_block_switchCaseIR[the first block in ``switchCaseIR'^{asterisk}^``].+++<sub class="bk-mark">[FAIL]</sub>+++
 
 xref:Switch_general_eval[Switch_general_eval]:
 
@@ -22257,9 +22239,9 @@ SwitchLabel_general_eval dispatch:
 
 xref:match_switchLabelIR_general[``value`` matches ``value'``]
 
-. +++<span class="bk-arm-anchor" id="bk-228-arm-1"></span>+++Try:
+. +++<span class="bk-arm-anchor" id="bk-227-arm-1"></span>+++Try:
  .. If let ``defaultValue`` of type ``defaultValue`` be ``value'``: return ``true``.
-. +++<span class="bk-arm-anchor" id="bk-228-arm-2"></span>+++Then, try:
+. +++<span class="bk-arm-anchor" id="bk-227-arm-2"></span>+++Then, try:
  .. Check that ``value'`` is not equal to ``+DEFAULT+``.
  .. Return xref:bin_eq[``value`` ``+'=='+`` ``value'``].+++<sub class="bk-mark">[FAIL]</sub>+++
 
@@ -22274,40 +22256,16 @@ xref:SwitchCases_general_eval[Runtime evaluation of ``switchCaseIR^{asterisk}^``
  .. The result is context ``EC~0~``, state ``ARCH~0~``, and ``·``.
 . Else:
  .. Let ``switchCaseIR~h~`` ``{two-colons}`` ``switchCaseIR~t~^{asterisk}^`` be ``switchCaseIR^{asterisk}^``.
- .. If let ``switchLabelIR~h~`` ``+':'+`` ``blockStatementIR~h~`` be ``switchCaseIR~h~``:
-  ... Let context ``EC~1~``, state ``ARCH~1~``, and ``expressionResult`` be the result of xref:SwitchLabel_general_eval[runtime evaluation of ``switchLabelIR~h~``, under context ``EC~0~`` and state ``ARCH~0~`` at ``+LOCAL+``].+++<sub class="bk-mark">[FAIL]</sub>+++
-  ... Check that ``expressionResult`` has type ``continueResult<value>``.
-  ... Let ``{nbsp}~CONT~`` ``value~label~`` be ``expressionResult``.
-  ... If xref:match_switchLabelIR_general[``value`` matches ``value~label~``]:+++<sub class="bk-mark">[FAIL]</sub>+++
-   .... The result is context ``EC~1~``, state ``ARCH~1~``, and ``blockStatementIR~h~``.
-  ... Else:
-   .... Let context ``EC~2~``, state ``ARCH~2~``, and ``blockStatementIR^?^`` be the result of xref:SwitchCases_general_eval[runtime evaluation of ``switchCaseIR~t~^{asterisk}^`` with switch key ``value``, under context ``EC~1~`` and state ``ARCH~1~`` at ``+LOCAL+``].+++<sub class="bk-mark">[FAIL]</sub>+++
-   .... The result is context ``EC~2~``, state ``ARCH~2~``, and ``blockStatementIR^?^``.
+ .. Let ``switchLabelIR`` be xref:switchLabelIR_of_switchCaseIR[the label of ``switchCaseIR~h~``].+++<sub class="bk-mark">[FAIL]</sub>+++
+ .. Let context ``EC~1~``, state ``ARCH~1~``, and ``expressionResult`` be the result of xref:SwitchLabel_general_eval[runtime evaluation of ``switchLabelIR``, under context ``EC~0~`` and state ``ARCH~0~`` at ``+LOCAL+``].+++<sub class="bk-mark">[FAIL]</sub>+++
+ .. Check that ``expressionResult`` has type ``continueResult<value>``.
+ .. Let ``{nbsp}~CONT~`` ``value~label~`` be ``expressionResult``.
+ .. If xref:match_switchLabelIR_general[``value`` matches ``value~label~``]:+++<sub class="bk-mark">[FAIL]</sub>+++
+  ... Let ``blockStatementIR^?^`` be xref:first_block_switchCaseIR[the first block in ``switchCaseIR~h~`` ``{two-colons}`` ``switchCaseIR~t~^{asterisk}^``].+++<sub class="bk-mark">[FAIL]</sub>+++
+  ... The result is context ``EC~1~``, state ``ARCH~1~``, and ``blockStatementIR^?^``.
  .. Else:
-  ... Let ``switchLabelIR~h~`` ``+':'+`` be ``switchCaseIR~h~``.
-  ... Let context ``EC~1~``, state ``ARCH~1~``, and ``expressionResult`` be the result of xref:SwitchLabel_general_eval[runtime evaluation of ``switchLabelIR~h~``, under context ``EC~0~`` and state ``ARCH~0~`` at ``+LOCAL+``].+++<sub class="bk-mark">[FAIL]</sub>+++
-  ... Check that ``expressionResult`` has type ``continueResult<value>``.
-  ... Let ``{nbsp}~CONT~`` ``value~label~`` be ``expressionResult``.
-  ... If xref:match_switchLabelIR_general[``value`` matches ``value~label~``]:+++<sub class="bk-mark">[FAIL]</sub>+++
-   .... +++<span class="bk-arm-anchor" id="bk-229-arm-1"></span>+++Try:
-    ..... For each ``switchCaseIR~t~`` in ``switchCaseIR~t~^{asterisk}^``:+++<sub class="bk-mark">[<a href="#bk-229-arm-2">→ B</a>]</sub>+++
-+
---
-     ****** Let ``b`` be xref:is_non_fallthrough_switchCaseIR[``switchCaseIR~t~`` is not a fall-through case].
---
-+
-Let ``b^{asterisk}^`` be the resulting list.
-    ..... Let ``switchCaseIR'^{asterisk}^`` be xref:filter_[``switchCaseIR~t~^{asterisk}^`` filtered by ``b^{asterisk}^``].+++<sub class="bk-mark">[<a href="#bk-229-arm-2">→ B</a>]</sub>+++
-    ..... If ``switchCaseIR'^{asterisk}^`` is a non-empty list:
-     ...... Let ``switchCaseIR''`` ``{two-colons}`` ``++_++^{asterisk}^`` be ``switchCaseIR'^{asterisk}^``.
-     ...... If let ``++_++`` ``+':'+`` ``blockStatementIR`` be ``switchCaseIR''``:
-      ....... The result is context ``EC~1~``, state ``ARCH~1~``, and ``blockStatementIR``.
-   .... +++<span class="bk-arm-anchor" id="bk-229-arm-2"></span>+++Then, try:
-    ..... Check that xref:filter_[``switchCaseIR~t~^{asterisk}^`` filtered by ``$is_non_fallthrough_switchCaseIR(switchCaseIR~t~)^{asterisk}^``] is an empty list.+++<sub class="bk-mark">[FAIL]</sub>+++
-    ..... The result is context ``EC~1~``, state ``ARCH~1~``, and ``·``.
-  ... Else:
-   .... Let context ``EC~2~``, state ``ARCH~2~``, and ``blockStatementIR^?^`` be the result of xref:SwitchCases_general_eval[runtime evaluation of ``switchCaseIR~t~^{asterisk}^`` with switch key ``value``, under context ``EC~1~`` and state ``ARCH~1~`` at ``+LOCAL+``].+++<sub class="bk-mark">[FAIL]</sub>+++
-   .... The result is context ``EC~2~``, state ``ARCH~2~``, and ``blockStatementIR^?^``.
+  ... Let context ``EC~2~``, state ``ARCH~2~``, and ``blockStatementIR^?^`` be the result of xref:SwitchCases_general_eval[runtime evaluation of ``switchCaseIR~t~^{asterisk}^`` with switch key ``value``, under context ``EC~1~`` and state ``ARCH~1~`` at ``+LOCAL+``].+++<sub class="bk-mark">[FAIL]</sub>+++
+  ... The result is context ``EC~2~``, state ``ARCH~2~``, and ``blockStatementIR^?^``.
 
 SwitchCases_general_eval dispatch:
 
@@ -22345,7 +22303,7 @@ xref:SelectCases_match[Matching ``value~key~^{asterisk}^`` against ``selectCaseI
 . Else:
  .. Let ``selectCaseIR~h~`` ``{two-colons}`` ``selectCaseIR~t~^{asterisk}^`` be ``selectCaseIR^{asterisk}^``.
  .. Let the updated context ``EC~1~``, state ``ARCH~1~``, and ``selectCaseMatchResult'`` be the result of xref:SelectCase_match[matching ``value~key~^{asterisk}^`` against ``selectCaseIR~h~`` under context ``EC`` and state ``ARCH``].+++<sub class="bk-mark">[FAIL]</sub>+++
- .. +++<span class="bk-arm-anchor" id="bk-230-arm-1"></span>+++Try:
+ .. +++<span class="bk-arm-anchor" id="bk-228-arm-1"></span>+++Try:
   ... If let ``rejectTransitionResult`` of type ``rejectTransitionResult`` be ``selectCaseMatchResult'``:
    .... The result is the updated context ``EC~1~``, state ``ARCH~1~``, and ``rejectTransitionResult``.
   ... Else:
@@ -22353,7 +22311,7 @@ xref:SelectCases_match[Matching ``value~key~^{asterisk}^`` against ``selectCaseI
    .... If ``nameIR^?^`` is defined:
     ..... Let ``nameIR~state~`` be ``nameIR^?^``.
     ..... The result is the updated context ``EC~1~``, state ``ARCH~1~``, and ``{nbsp}~CONT~`` ``nameIR~state~``.
- .. +++<span class="bk-arm-anchor" id="bk-230-arm-2"></span>+++Then, try:
+ .. +++<span class="bk-arm-anchor" id="bk-228-arm-2"></span>+++Then, try:
   ... Check that ``selectCaseMatchResult'`` is equal to ``{nbsp}~CONT~`` ``·``.
   ... Let the updated context ``EC~2~``, state ``ARCH~2~``, and ``selectCaseMatchResult`` be the result of xref:SelectCases_match[matching ``value~key~^{asterisk}^`` against ``selectCaseIR~t~^{asterisk}^`` under context ``EC~1~`` and state ``ARCH~1~``].+++<sub class="bk-mark">[FAIL]</sub>+++
   ... The result is the updated context ``EC~2~``, state ``ARCH~2~``, and ``selectCaseMatchResult``.
@@ -22475,20 +22433,20 @@ TableMatches_eval dispatch:
 xref:largest_priority_wins[``TBL`` has largest_priority_wins property]
 
 . Let ``tableCustomPropertyIR^{asterisk}^`` be ``TBL.+CUSTOMS+``.
-. +++<span class="bk-arm-anchor" id="bk-231-arm-1"></span>+++Try:
- .. For each ``tableCustomPropertyIR`` in ``tableCustomPropertyIR^{asterisk}^``:+++<sub class="bk-mark">[<a href="#bk-231-arm-2">→ 3</a>]</sub>+++
+. +++<span class="bk-arm-anchor" id="bk-229-arm-1"></span>+++Try:
+ .. For each ``tableCustomPropertyIR`` in ``tableCustomPropertyIR^{asterisk}^``:+++<sub class="bk-mark">[<a href="#bk-229-arm-2">→ 3</a>]</sub>+++
 +
 --
   *** Let ``b'`` be xref:is_largest_priority_wins[``$is_largest_priority_wins(tableCustomPropertyIR)``].
 --
 +
 Let ``b'^{asterisk}^`` be the resulting list.
- .. Let ``tableCustomPropertyIR''^{asterisk}^`` be xref:filter_[``tableCustomPropertyIR^{asterisk}^`` filtered by ``b'^{asterisk}^``].+++<sub class="bk-mark">[<a href="#bk-231-arm-2">→ 3</a>]</sub>+++
+ .. Let ``tableCustomPropertyIR''^{asterisk}^`` be xref:filter_[``tableCustomPropertyIR^{asterisk}^`` filtered by ``b'^{asterisk}^``].+++<sub class="bk-mark">[<a href="#bk-229-arm-2">→ 3</a>]</sub>+++
  .. If ``tableCustomPropertyIR''^{asterisk}^`` is a list of length 1:
   ... Let ``tableCustomPropertyIR'`` be ``tableCustomPropertyIR''^{asterisk}^``.
   ... If let ``++_++`` ``++_++`` ``+CUSTOM_CONST+`` ``++_++`` ``+'='+`` ``{nbsp}~VALUE~`` ``value`` ``+';'+`` be ``tableCustomPropertyIR'``:
    .... If let ``{nbsp}~B~`` ``b`` of type ``boolValue`` be ``value``: return ``b``.
-. +++<span class="bk-arm-anchor" id="bk-231-arm-2"></span>+++Then, try:
+. +++<span class="bk-arm-anchor" id="bk-229-arm-2"></span>+++Then, try:
  .. Check that xref:filter_[``tableCustomPropertyIR^{asterisk}^`` filtered by ``$is_largest_priority_wins(tableCustomPropertyIR)^{asterisk}^``] is an empty list.+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Return ``true``.
 
@@ -22501,7 +22459,7 @@ xref:is_largest_priority_wins[$is_largest_priority_wins(tableCustomPropertyIR)]
 
 xref:select_action[Tie-breaking among matches ``tableMatch'^{asterisk}^`` for table object ``TBL``]
 
-. +++<span class="bk-arm-anchor" id="bk-232-arm-1"></span>+++Try:
+. +++<span class="bk-arm-anchor" id="bk-230-arm-1"></span>+++Try:
  .. If ``tableMatch'^{asterisk}^`` matches pattern ``[]``:
   ... Let ``++_++`` ``++_++`` ``+DEFAULT_ACTION+`` ``+'='+`` ``tableActionReferenceIR`` ``+';'+`` be ``TBL.+DEFAULT_ACTION+``.
   ... Return ``tableActionReferenceIR``.
@@ -22509,7 +22467,7 @@ xref:select_action[Tie-breaking among matches ``tableMatch'^{asterisk}^`` for ta
   ... Let ``tableMatch`` be ``tableMatch'^{asterisk}^``.
   ... Let ``++_++^?^`` ``+':'+`` ``tableActionReferenceIR`` be ``tableMatch``.
   ... Return ``tableActionReferenceIR``.
-. +++<span class="bk-arm-anchor" id="bk-232-arm-2"></span>+++Then, try:
+. +++<span class="bk-arm-anchor" id="bk-230-arm-2"></span>+++Then, try:
  .. Check that the length of ``tableMatch'^{asterisk}^`` is greater than ``1``.
  .. For each ``tableMatch'`` in ``tableMatch'^{asterisk}^``:
 +
@@ -22567,12 +22525,12 @@ xref:ActionBody_eval[ActionBody_eval]:
 xref:ActionBody_eval[Evaluating action body ``blockStatementIR``, under context ``EC~0~`` and state ``ARCH~0~``]:
 
 . Let context ``EC~1~``, state ``ARCH~1~``, and ``statementResult`` be the result of xref:Block_eval[runtime evaluation of ``blockStatementIR``, under context ``EC~0~``, and state ``ARCH~0~``].+++<sub class="bk-mark">[FAIL]</sub>+++
-. +++<span class="bk-arm-anchor" id="bk-233-arm-1"></span>+++Try:
+. +++<span class="bk-arm-anchor" id="bk-231-arm-1"></span>+++Try:
  .. If let ``continueEmptyResult`` of type ``continueEmptyResult`` be ``statementResult``:
   ... The result is context ``EC~1~``, state ``ARCH~1~`` and result ``+RETURN+`` ``·``.
  .. Else if let ``exitResult`` of type ``exitResult`` be ``statementResult``:
   ... The result is context ``EC~1~``, state ``ARCH~1~`` and result ``+EXIT+``.
-. +++<span class="bk-arm-anchor" id="bk-233-arm-2"></span>+++Then, try:
+. +++<span class="bk-arm-anchor" id="bk-231-arm-2"></span>+++Then, try:
  .. Check that ``statementResult`` is equal to ``+RETURN+`` ``·``.
  .. The result is context ``EC~1~``, state ``ARCH~1~`` and result ``+RETURN+`` ``·``.
 
@@ -22651,34 +22609,34 @@ Program_init dispatch:
 
 xref:cast_control_plane[``typedExpressionIR`` from control plane cast to ``typeIR~to~`` in ``EC``]
 
-. +++<span class="bk-arm-anchor" id="bk-234-arm-1"></span>+++Try:
- .. Let ``typedExpressionIR'^?^`` be xref:cast_unary[``typedExpressionIR`` implicitly cast to ``typeIR~to~``].+++<sub class="bk-mark">[<a href="#bk-234-arm-2">→ 2</a>]</sub>+++
+. +++<span class="bk-arm-anchor" id="bk-232-arm-1"></span>+++Try:
+ .. Let ``typedExpressionIR'^?^`` be xref:cast_unary[``typedExpressionIR`` implicitly cast to ``typeIR~to~``].+++<sub class="bk-mark">[<a href="#bk-232-arm-2">→ 2</a>]</sub>+++
  .. If ``typedExpressionIR'^?^`` is defined:
   ... Let ``typedExpressionIR~cast~`` be ``typedExpressionIR'^?^``.
   ... Return ``typedExpressionIR~cast~``.
-. +++<span class="bk-arm-anchor" id="bk-234-arm-2"></span>+++Then, try:
+. +++<span class="bk-arm-anchor" id="bk-232-arm-2"></span>+++Then, try:
  .. If xref:cast_unary[``typedExpressionIR`` implicitly cast to ``typeIR~to~``] is none:+++<sub class="bk-mark">[<a href="#func:cast_control_plane-else">→ ⋅</a>]</sub>+++
-  ... +++<span class="bk-arm-anchor" id="bk-235-arm-1"></span>+++Try:
+  ... +++<span class="bk-arm-anchor" id="bk-233-arm-1"></span>+++Try:
    .... If ``+BOOL+`` is equal to ``typeIR~to~``:
-    ..... If ``+INT+`` is equal to xref:type_of_typedExpressionIR[the type of ``typedExpressionIR``]:+++<sub class="bk-mark">[<a href="#bk-235-arm-2">→ ii</a>]</sub>+++
-     ...... Let ``ctk`` be xref:ctk_of_typedExpressionIR[the compile-time known-ness of ``typedExpressionIR``].+++<sub class="bk-mark">[<a href="#bk-235-arm-2">→ ii</a>]</sub>+++
+    ..... If ``+INT+`` is equal to xref:type_of_typedExpressionIR[the type of ``typedExpressionIR``]:+++<sub class="bk-mark">[<a href="#bk-233-arm-2">→ ii</a>]</sub>+++
+     ...... Let ``ctk`` be xref:ctk_of_typedExpressionIR[the compile-time known-ness of ``typedExpressionIR``].+++<sub class="bk-mark">[<a href="#bk-233-arm-2">→ ii</a>]</sub>+++
      ...... Let ``typedExpressionIR~cast~`` be xref:typedExpressionIR[``+`(+`` ``typeIR~to~`` ``+`)+`` ``typedExpressionIR`` annotated with a pair of type ``typeIR~to~`` and compile-time known-ness ``ctk``].
      ...... Return ``typedExpressionIR~cast~``.
-  ... +++<span class="bk-arm-anchor" id="bk-235-arm-2"></span>+++Then, try:
+  ... +++<span class="bk-arm-anchor" id="bk-233-arm-2"></span>+++Then, try:
    .... If ``+ERROR+`` is equal to ``typeIR~to~``:
     ..... Let ``expressionIR`` and xref:expressionNoteIR[a pair of type ``typeIR`` and compile-time known-ness ``ctk``] be the expression and the note of ``typedExpressionIR``.
     ..... If let ``integerLiteral`` of type ``integerLiteral`` be ``expressionIR``:
      ...... If let ``+D+`` ``i`` be ``integerLiteral``:
       ....... If let ``n`` of type ``nat`` be ``i``:
        ........ If let ``intTypeIR`` of type ``intTypeIR`` be ``typeIR``:
-        ......... Let ``+`{+`` ``value~frame~^{asterisk}^`` ``+`}+`` be xref:codom_map[the codomain of the map ``EC.+GLOBAL+.+FRAME+``].+++<sub class="bk-mark">[<a href="#bk-235-arm-3">→ iii</a>]</sub>+++
-        ......... Let ``value~error~^{asterisk}^`` be xref:filter_[``value~frame~^{asterisk}^`` filtered by ``(`` ``value~frame~`` ``has`` ``type`` ``errorValue`` ``)^{asterisk}^``].+++<sub class="bk-mark">[<a href="#bk-235-arm-3">→ iii</a>]</sub>+++
+        ......... Let ``+`{+`` ``value~frame~^{asterisk}^`` ``+`}+`` be xref:codom_map[the codomain of the map ``EC.+GLOBAL+.+FRAME+``].+++<sub class="bk-mark">[<a href="#bk-233-arm-3">→ iii</a>]</sub>+++
+        ......... Let ``value~error~^{asterisk}^`` be xref:filter_[``value~frame~^{asterisk}^`` filtered by ``(`` ``value~frame~`` ``has`` ``type`` ``errorValue`` ``)^{asterisk}^``].+++<sub class="bk-mark">[<a href="#bk-233-arm-3">→ iii</a>]</sub>+++
         ......... If ``n`` is less than the length of ``value~error~^{asterisk}^``:
          .......... Let ``value`` be ``value~error~^{asterisk}^[n]``.
          .......... If let ``+ERROR+`` ``+'.'+`` ``nameIR~error~`` of type ``errorValue`` be ``value``:
           ........... Let ``typedExpressionIR~error~`` be xref:typedExpressionIR[``+ERROR+`` ``+'.'+`` ``nameIR~error~`` annotated with a pair of type ``typeIR~to~`` and compile-time known-ness ``ctk``].
           ........... Return ``typedExpressionIR~error~``.
-  ... +++<span class="bk-arm-anchor" id="bk-235-arm-3"></span>+++Then, try:
+  ... +++<span class="bk-arm-anchor" id="bk-233-arm-3"></span>+++Then, try:
    .... If let ``+TYPEDEF+`` ``++_++`` ``typeIR~base~`` of type ``typedefTypeIR`` be ``typeIR~to~``:
     ..... Let ``typedExpressionIR'^?^`` be xref:cast_control_plane[``typedExpressionIR`` from control plane cast to ``typeIR~base~`` in ``EC``].+++<sub class="bk-mark">[<a href="#func:cast_control_plane-else">→ ⋅</a>]</sub>+++
     ..... If ``typedExpressionIR'^?^`` is defined:
@@ -22717,9 +22675,9 @@ xref:reverse_bytes_of_hex[$reverse_bytes_of_hex(t)]
 
 xref:reverse_bytes_of_hex'[$reverse_bytes_of_hex'(t)]
 
-. +++<span class="bk-arm-anchor" id="bk-236-arm-1"></span>+++Try:
+. +++<span class="bk-arm-anchor" id="bk-234-arm-1"></span>+++Try:
  .. If the length of ``t`` is less than or equal to ``2``: return ``t``.
-. +++<span class="bk-arm-anchor" id="bk-236-arm-2"></span>+++Then, try:
+. +++<span class="bk-arm-anchor" id="bk-234-arm-2"></span>+++Then, try:
  .. Let ``n~len~`` be the length of ``t``.
  .. Check that ``n~len~`` is greater than ``2``.
  .. Check that ``0`` ``{plus}`` ``2`` is less than or equal to the length of ``t``.
@@ -22743,10 +22701,10 @@ xref:text_of_number_tableKeyValueInterface[$text_of_number_tableKeyValueInterfac
 
 xref:tableObject_create_entry_priority[$tableObject_create_entry_priority(tableEntryPriorityInterface)]
 
-. +++<span class="bk-arm-anchor" id="bk-237-arm-1"></span>+++Try:
+. +++<span class="bk-arm-anchor" id="bk-235-arm-1"></span>+++Try:
  .. Let ``i^?^`` be ``tableEntryPriorityInterface``.
  .. If ``i^?^`` is none: return ``·``.
-. +++<span class="bk-arm-anchor" id="bk-237-arm-2"></span>+++Then, try:
+. +++<span class="bk-arm-anchor" id="bk-235-arm-2"></span>+++Then, try:
  .. Check that ``tableEntryPriorityInterface`` is defined.
  .. Let ``i`` be ``tableEntryPriorityInterface``.
  .. Check that ``i`` has type ``nat``.
@@ -22942,16 +22900,16 @@ TableObject_create_entry_key dispatch:
 
 . If ``t`` is equal to ``{quot}exact{quot}``: goto xref:TableObject_create_entry_key-exact[exact]
 . Else if ``t`` is equal to ``{quot}ternary{quot}``:
- .. +++<span class="bk-arm-anchor" id="bk-238-arm-1"></span>+++Try:
+ .. +++<span class="bk-arm-anchor" id="bk-236-arm-1"></span>+++Try:
   ... Goto xref:TableObject_create_entry_key-ternary-hex[ternary-hex]
- .. +++<span class="bk-arm-anchor" id="bk-238-arm-2"></span>+++Then, try:
+ .. +++<span class="bk-arm-anchor" id="bk-236-arm-2"></span>+++Then, try:
   ... Goto xref:TableObject_create_entry_key-ternary-bin[ternary-bin]
 . Else if ``t`` is equal to ``{quot}lpm{quot}``:
- .. +++<span class="bk-arm-anchor" id="bk-239-arm-1"></span>+++Try:
+ .. +++<span class="bk-arm-anchor" id="bk-237-arm-1"></span>+++Try:
   ... Goto xref:TableObject_create_entry_key-lpm-hex[lpm-hex]
- .. +++<span class="bk-arm-anchor" id="bk-239-arm-2"></span>+++Then, try:
+ .. +++<span class="bk-arm-anchor" id="bk-237-arm-2"></span>+++Then, try:
   ... Goto xref:TableObject_create_entry_key-lpm-bin[lpm-bin]
- .. +++<span class="bk-arm-anchor" id="bk-239-arm-3"></span>+++Then, try:
+ .. +++<span class="bk-arm-anchor" id="bk-237-arm-3"></span>+++Then, try:
   ... Goto xref:TableObject_create_entry_key-lpm-prefix[lpm-prefix]
 . Else if ``t`` is equal to ``{quot}optional{quot}``: goto xref:TableObject_create_entry_key-optional[optional]
 . Else if ``t`` is equal to ``{quot}selector{quot}``: goto xref:TableObject_create_entry_key-selector[selector]
@@ -22969,9 +22927,9 @@ xref:TableObject_create_entry_keys[``EC`` ``+|-+`` ``(`` ``nameIR~key_h~,`` ``na
 
 TableObject_create_entry_keys dispatch:
 
-. +++<span class="bk-arm-anchor" id="bk-240-arm-1"></span>+++Try:
+. +++<span class="bk-arm-anchor" id="bk-238-arm-1"></span>+++Try:
  .. If ``(nameIR,`` ``nameIR,`` ``typeIR)^{asterisk}^`` is an empty list: goto xref:TableObject_create_entry_keys-nil[nil]
-. +++<span class="bk-arm-anchor" id="bk-240-arm-2"></span>+++Then, try:
+. +++<span class="bk-arm-anchor" id="bk-238-arm-2"></span>+++Then, try:
  .. Let ``tableKeyInterface^{asterisk}^`` be ``tableKeysetInterface``.
  .. Check that ``(nameIR,`` ``nameIR,`` ``typeIR)^{asterisk}^`` is a non-empty list.
  .. Let ``(`` ``nameIR~key_h~,`` ``nameIR~matchKind_h~,`` ``typeIR~h~`` ``)`` ``{two-colons}`` ``(`` ``nameIR~key_t~,`` ``nameIR~matchKind_t~,`` ``typeIR~t~`` ``)^{asterisk}^`` be ``(nameIR,`` ``nameIR,`` ``typeIR)^{asterisk}^``.
@@ -23114,12 +23072,12 @@ Let ``i~aligned~^{asterisk}^`` be the resulting list.
 
 xref:align_tableActionArgumentInterfaces'[$align_tableActionArgumentInterfaces'(+`{+ ( id~arg~ +':'+ i~arg~ )^{asterisk}^ +`}+, ++_++ ++_++ ++_++ nameIR~param~ ++_++)]
 
-. +++<span class="bk-arm-anchor" id="bk-241-arm-1"></span>+++Try:
- .. Let ``i'^?^`` be xref:find_map[the value of ``nameIR~param~`` in map ``+`{+`` ``(`` ``id~arg~`` ``+':'+`` ``i~arg~`` ``)^{asterisk}^`` ``+`}+``].+++<sub class="bk-mark">[<a href="#bk-241-arm-2">→ 2</a>]</sub>+++
+. +++<span class="bk-arm-anchor" id="bk-239-arm-1"></span>+++Try:
+ .. Let ``i'^?^`` be xref:find_map[the value of ``nameIR~param~`` in map ``+`{+`` ``(`` ``id~arg~`` ``+':'+`` ``i~arg~`` ``)^{asterisk}^`` ``+`}+``].+++<sub class="bk-mark">[<a href="#bk-239-arm-2">→ 2</a>]</sub>+++
  .. If ``i'^?^`` is defined:
   ... Let ``i`` be ``i'^?^``.
   ... Return ``i``.
-. +++<span class="bk-arm-anchor" id="bk-241-arm-2"></span>+++Then, try:
+. +++<span class="bk-arm-anchor" id="bk-239-arm-2"></span>+++Then, try:
  .. Check that xref:find_map[the value of ``nameIR~param~`` in map ``+`{+`` ``(`` ``id~arg~`` ``+':'+`` ``i~arg~`` ``)^{asterisk}^`` ``+`}+``] is none.+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Return ``0``.
 
@@ -23130,10 +23088,10 @@ xref:find_tableActionIR_qualified[$find_tableActionIR_qualified(tableActionIR^{a
  .. Let ``tableActionIR~h~`` ``{two-colons}`` ``tableActionIR~t~^{asterisk}^`` be ``tableActionIR^{asterisk}^``.
  .. Let ``annotationList`` ``tableActionReferenceIR`` ``+'#'+`` ``+`(+`` ``++_++`` ``+','+`` ``parameterIR~control~^{asterisk}^`` ``+`)+`` ``+';'+`` be ``tableActionIR~h~``.
  .. Let ``prefixedNameIR`` ``controlPlaneNameIR`` ``+`(+`` ``argumentIR~data~^{asterisk}^`` ``+`)+`` be ``tableActionReferenceIR``.
- .. +++<span class="bk-arm-anchor" id="bk-242-arm-1"></span>+++Try:
+ .. +++<span class="bk-arm-anchor" id="bk-240-arm-1"></span>+++Try:
   ... If ``nameIR`` is not equal to ``controlPlaneNameIR``:
-   .... Return xref:find_tableActionIR_qualified[``$find_tableActionIR_qualified(tableActionIR~t~^{asterisk}^,`` ``nameIR)``].+++<sub class="bk-mark">[<a href="#bk-242-arm-2">→ e</a>]</sub>+++
- .. +++<span class="bk-arm-anchor" id="bk-242-arm-2"></span>+++Then, try:
+   .... Return xref:find_tableActionIR_qualified[``$find_tableActionIR_qualified(tableActionIR~t~^{asterisk}^,`` ``nameIR)``].+++<sub class="bk-mark">[<a href="#bk-240-arm-2">→ e</a>]</sub>+++
+ .. +++<span class="bk-arm-anchor" id="bk-240-arm-2"></span>+++Then, try:
   ... Check that ``nameIR`` is equal to ``controlPlaneNameIR``.
   ... Let ``nameIR~action~`` be xref:flatten_prefixedNameIR[the string form of  ``prefixedNameIR``].+++<sub class="bk-mark">[FAIL]</sub>+++
   ... Return ( ``nameIR~action~``, ``tableActionIR~h~`` ).
@@ -23159,10 +23117,10 @@ xref:find_tableActionIR_unqualified'[$find_tableActionIR_unqualified'(tableActio
  .. Let ``nameIR'^{asterisk}^`` be xref:rev_[the reversal of ``nameIR~split~^{asterisk}^``].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Check that ``nameIR'^{asterisk}^`` is a non-empty list.
  .. Let ``nameIR~unqualified~`` ``{two-colons}`` ``++_++^{asterisk}^`` be ``nameIR'^{asterisk}^``.
- .. +++<span class="bk-arm-anchor" id="bk-243-arm-1"></span>+++Try:
+ .. +++<span class="bk-arm-anchor" id="bk-241-arm-1"></span>+++Try:
   ... If ``nameIR`` is not equal to ``nameIR~unqualified~``:
-   .... Return xref:find_tableActionIR_unqualified'[``$find_tableActionIR_unqualified'(tableActionIR~t~^{asterisk}^,`` ``nameIR)``].+++<sub class="bk-mark">[<a href="#bk-243-arm-2">→ k</a>]</sub>+++
- .. +++<span class="bk-arm-anchor" id="bk-243-arm-2"></span>+++Then, try:
+   .... Return xref:find_tableActionIR_unqualified'[``$find_tableActionIR_unqualified'(tableActionIR~t~^{asterisk}^,`` ``nameIR)``].+++<sub class="bk-mark">[<a href="#bk-241-arm-2">→ k</a>]</sub>+++
+ .. +++<span class="bk-arm-anchor" id="bk-241-arm-2"></span>+++Then, try:
   ... Check that ``nameIR`` is equal to ``nameIR~unqualified~``.
   ... Let ``nameIR~action~`` be xref:flatten_prefixedNameIR[the string form of  ``prefixedNameIR``].+++<sub class="bk-mark">[FAIL]</sub>+++
   ... Return ( ``nameIR~action~``, ``tableActionIR~h~`` ).
@@ -23252,9 +23210,9 @@ Let ``typedExpressionIR~arg_cast~^{asterisk}^`` be the resulting list.
 
 TableObject_create_entry_action dispatch:
 
-. +++<span class="bk-arm-anchor" id="bk-244-arm-1"></span>+++Try:
+. +++<span class="bk-arm-anchor" id="bk-242-arm-1"></span>+++Try:
  .. Goto xref:TableObject_create_entry_action-qualified[qualified]
-. +++<span class="bk-arm-anchor" id="bk-244-arm-2"></span>+++Then, try:
+. +++<span class="bk-arm-anchor" id="bk-242-arm-2"></span>+++Then, try:
  .. Goto xref:TableObject_create_entry_action-unqualified[unqualified]
 
 xref:TableObject_add_entry[TableObject_add_entry: ``EC`` ``+|-+`` ``+TABLE+`` ``typeId`` ``+`{+`` ``frame`` ``TBL`` ``+`}+`` ``+'@'+`` ``tableEntryPriorityInterface`` ``+','+`` ``tableKeysetInterface`` ``+','+`` ``tableActionInterface`` ``+:+`` ``%``]
