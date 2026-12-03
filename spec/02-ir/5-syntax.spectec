@@ -1,3 +1,5 @@
+syntax typedExpressionIR
+
 ;;
 ;; Names
 ;;
@@ -6,32 +8,31 @@ syntax prefixedNameIR =
   | _BARE nameIR   hint(print %0)
   | '.' nameIR
 
-dec $prefixedNonTypeName(prefixedNonTypeName) : prefixedNameIR
-  hint(prose_in "the prefixed name of " %0)
-def $prefixedNonTypeName(nonTypeName) = _BARE $name(nonTypeName)
-def $prefixedNonTypeName(_ID '.' nonTypeName) = '.' $name(nonTypeName)
-
-dec $prefixedTypeName(prefixedTypeName) : prefixedNameIR
-  hint(prose_in "the prefixed name of " %0)
-def $prefixedTypeName(typeName) = _BARE $name(typeName)
-def $prefixedTypeName(_TID '.' typeName) = '.' $name(typeName)
-
-dec $flatten_prefixedNameIR(prefixedNameIR) : nameIR
-  hint(prose_in "the string form of " %0)
-def $flatten_prefixedNameIR(_BARE nameIR) = nameIR
-def $flatten_prefixedNameIR('.' nameIR) = "." ++ nameIR
-
 syntax nameListIR = nameIR*
 
 ;;
 ;; Type parameters
 ;;
 
+syntax typeParameterIR = typeId
+
 syntax typeParameterListIR = typeParameterIR*
 
 ;;
 ;; Parameters
 ;;
+
+syntax initializerIR = '=' typedExpressionIR
+syntax constantInitializerIR = '=' _VALUE value
+
+syntax parameterInitializerIR =
+  | initializerIR
+  | constantInitializerIR
+syntax parameterInitializerOptIR = parameterInitializerIR?
+
+syntax parameterIR =
+  annotationList direction typeIR id parameterInitializerOptIR
+  hint(prose_fields "annotations" "direction" "type" "name" "default initializer")
 
 syntax parameterListIR = parameterIR*
 
@@ -40,6 +41,18 @@ syntax parameterListIR = parameterIR*
 ;;
 
 syntax constructorParameterListIR = parameterIR*
+
+;;
+;; Extern method type definitions
+;;
+
+syntax externMethodTypeDefIR =
+  | EXTERN_METHOD nameIR
+      `< typeParameterIR* ',' typeParameterIR* `>
+      `( parameterIR* `) ':' typeIR
+  | EXTERN_METHOD ABSTRACT nameIR
+      `< typeParameterIR* ',' typeParameterIR* `>
+      `( parameterIR* `) ':' typeIR
 
 ;;
 ;; Value key-value pairs
@@ -201,16 +214,6 @@ syntax memberAccessBaseIR =
   | TYPE prefixedNameIR
   | typedExpressionIR
 
-dec $type_of_typedExpressionIR(typedExpressionIR) : typeIR
-  hint(prose_in "the type of" %0)
-def $type_of_typedExpressionIR(typedExpressionIR) = typeIR
-  -- if _ '#' `( typeIR _ `) = typedExpressionIR
-
-dec $ctk_of_typedExpressionIR(typedExpressionIR) : ctk
-  hint(prose_in "the compile-time known-ness of" %0)
-def $ctk_of_typedExpressionIR(typedExpressionIR) = ctk
-  -- if _ '#' `( _ ctk `) = typedExpressionIR
-
 ;;
 ;; Keyset expressions
 ;;
@@ -229,15 +232,6 @@ syntax tupleKeysetExpressionIR = `( simpleKeysetExpressionListIR `)
 syntax keysetExpressionIR =
   | simpleKeysetExpressionIR
   | tupleKeysetExpressionIR
-
-dec $flatten_keysetExpressionIR(keysetExpressionIR)
-  : simpleKeysetExpressionListIR
-  hint(prose_in "the flattened keyset expression list of " %0)
-
-def $flatten_keysetExpressionIR(simpleKeysetExpressionIR)
-  = [ simpleKeysetExpressionIR ]
-def $flatten_keysetExpressionIR(`( simpleKeysetExpressionListIR `))
-  = simpleKeysetExpressionListIR
 
 ;;
 ;; Type arguments
@@ -274,70 +268,6 @@ syntax typedLvalueIR = lvalueIR '#' lvalueNoteIR
   hint(print %0)
   hint(prose %0 "with note" %1)
   hint(prose_fields "lvalue" "note")
-
-dec $type_of_typedLvalueIR(typedLvalueIR) : typeIR
-  hint(prose_in "the type of lvalue" %0)
-def $type_of_typedLvalueIR(typedLvalueIR) = typeIR
-  -- if _ '#' `( typeIR `) = typedLvalueIR
-
-dec $typedLvalueIR_as_typedExpressionIR(typedLvalueIR)
-  : typedExpressionIR?
-  hint(prose_in "the expression form of" %0)
-def $typedLvalueIR_as_typedExpressionIR(
-    referenceExpressionIR '#' `( typeIR `))
-  = referenceExpressionIR '#' `( typeIR DYN `)
-def $typedLvalueIR_as_typedExpressionIR(
-    (typedLvalueIR '.' nameIR) '#' `( typeIR `))
-  = (typedExpressionIR '.' nameIR) '#' `( typeIR DYN `)
-  -- if typedExpressionIR
-      = $typedLvalueIR_as_typedExpressionIR(typedLvalueIR)
-def $typedLvalueIR_as_typedExpressionIR(
-    (typedLvalueIR_base `[ typedExpressionIR_index `]) '#' `( typeIR `))
-  = (typedExpressionIR_base `[ typedExpressionIR_index `]) '#' `( typeIR DYN `)
-  -- if typedExpressionIR_base
-      = $typedLvalueIR_as_typedExpressionIR(typedLvalueIR_base)
-def $typedLvalueIR_as_typedExpressionIR(
-    (typedLvalueIR_base `[ typedExpressionIR_hi ':' typedExpressionIR_lo `]) '#' `( typeIR `))
-  = (typedExpressionIR_base `[ typedExpressionIR_hi ':' typedExpressionIR_lo `]) '#' `( typeIR DYN `)
-  -- if typedExpressionIR_base
-      = $typedLvalueIR_as_typedExpressionIR(typedLvalueIR_base)
-def $typedLvalueIR_as_typedExpressionIR(
-    (typedLvalueIR_base `[ typedExpressionIR_l '+:' typedExpressionIR_w `]) '#' `( typeIR `))
-  = (typedExpressionIR_base `[ typedExpressionIR_l '+:' typedExpressionIR_w `]) '#' `( typeIR DYN `)
-  -- if typedExpressionIR_base
-      = $typedLvalueIR_as_typedExpressionIR(typedLvalueIR_base)
-
-dec $typedExpressionIR_as_typedLvalueIR(typedExpressionIR)
-  : typedLvalueIR?
-  hint(prose_in "the l-value form of" %0)
-def $typedExpressionIR_as_typedLvalueIR(
-    referenceExpressionIR '#' `( typeIR _ `))
-  = referenceExpressionIR '#' `( typeIR `)
-def $typedExpressionIR_as_typedLvalueIR(
-    (typedExpressionIR '.' nameIR) '#' `( typeIR _ `))
-  = (typedLvalueIR '.' nameIR) '#' `( typeIR `)
-  -- if typedLvalueIR
-      = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR)
-def $typedExpressionIR_as_typedLvalueIR(
-    (typedExpressionIR_base `[ typedExpressionIR_index `]) '#' `( typeIR _ `))
-  = (typedLvalueIR_base `[ typedExpressionIR_index `]) '#' `( typeIR `)
-  -- if typedLvalueIR_base
-      = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR_base)
-def $typedExpressionIR_as_typedLvalueIR(
-    (typedExpressionIR_base `[ typedExpressionIR_hi ':' typedExpressionIR_lo `]) '#' `( typeIR _ `))
-  = (typedLvalueIR_base `[ typedExpressionIR_hi ':' typedExpressionIR_lo `]) '#' `( typeIR `)
-  -- if typedLvalueIR_base
-      = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR_base)
-def $typedExpressionIR_as_typedLvalueIR(
-    (typedExpressionIR_base `[ typedExpressionIR_l '+:' typedExpressionIR_w `]) '#' `( typeIR _ `))
-  = (typedLvalueIR_base `[ typedExpressionIR_l '+:' typedExpressionIR_w `]) '#' `( typeIR `)
-  -- if typedLvalueIR_base
-      = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR_base)
-def $typedExpressionIR_as_typedLvalueIR(
-    (`( typedExpressionIR `)) '#' `( typeIR _ `))
-  = (`( typedLvalueIR `)) '#' `( typeIR `)
-  -- if typedLvalueIR
-      = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR)
 
 ;;
 ;; Statements
@@ -448,11 +378,6 @@ syntax switchCaseIR =
   | switchLabelIR ':' blockStatementIR
   | switchLabelIR ':' 
 
-dec $switchLabelIR_of_switchCaseIR(switchCaseIR) : switchLabelIR
-  hint(prose_in "the label of" %0)
-def $switchLabelIR_of_switchCaseIR(switchLabelIR ':' _) = switchLabelIR
-def $switchLabelIR_of_switchCaseIR(switchLabelIR ':') = switchLabelIR
-
 syntax switchCaseListIR = switchCaseIR*
 
 syntax switchStatementIR =
@@ -547,14 +472,6 @@ syntax objectDeclarationIR =
   | instantiationIR
 
 syntax objectDeclarationListIR = objectDeclarationIR*
-
-dec $flatten_objectInitializerOptIR(objectInitializerOptIR)
-  : objectDeclarationListIR
-  hint(prose_in "the list of object declarations in" %0)
-
-def $flatten_objectInitializerOptIR(eps) = eps
-def $flatten_objectInitializerOptIR('=' `{ objectDeclarationListIR `})
-  = objectDeclarationListIR
 
 ;;
 ;;;; Error declarations
@@ -780,13 +697,6 @@ syntax tableEntryPriorityOptIR = tableEntryPriorityIR?
 syntax tableEntryIR =
   constOptIR tableEntryPriorityOptIR
     keysetExpressionIR ':' tableActionReferenceIR annotationList ';' 
-
-dec $tableEntryPriorityOptIR_of_tableEntryIR(tableEntryIR)
-  : tableEntryPriorityOptIR
-  hint(prose_in "the priority of" %0)
-def $tableEntryPriorityOptIR_of_tableEntryIR(tableEntryIR)
-  = tableEntryPriorityOptIR
-  -- if _ tableEntryPriorityOptIR _ ':' _ _ ';' = tableEntryIR
 
 syntax tableEntryListIR = tableEntryIR*
 

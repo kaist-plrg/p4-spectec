@@ -41,13 +41,13 @@ Externs ◀ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ exte
 Every call between the simulator and the specification carries these two values.
 
 ```
-;; spec/8-dynamic/8.01.1-eval-context.spectec
+;; spec/18-eval.context/1-context.spectec
 syntax evalContext =
   { GLOBAL globalEvalLayer,
     BLOCK blockEvalLayer,
     LOCAL localEvalLayer }
 
-;; spec/8-dynamic/8.01.2-eval-arch.spectec
+;; spec/18-eval.context/2-arch.spectec
 extern syntax archState
 syntax arch =
   { STATE archState,
@@ -204,7 +204,7 @@ if let BlockResult::Reject(error) = sim.run_block("V1Model_parser")? {
 ```
 
 ```
-;; spec/9-arch/9.A-v1model.spectec
+;; spec/23-arch.v1model/1-v1model.spectec
 relation V1Model_parser:
   evalContext arch |- evalContext arch transitionResult
 ```
@@ -215,12 +215,12 @@ relation V1Model_parser:
 ### 4.2. Handling an extern call
 
 ```
-;; spec/8-dynamic/8.02-evaluation-relation.spectec
+;; spec/21-eval/01-relation.spectec
 extern relation ExternMethodCall_eval:
   evalContext arch |- objectId '.' nameIR `( nameIR* `)
                     : evalContext arch callResult
 
-;; spec/8-dynamic/8.10.4-eval-call.spectec
+;; spec/21-eval/17-call.spectec
     ---- ;; copy-in
     ...
     -- ExternMethodCall_eval:
