@@ -50,7 +50,7 @@ fn init_from_pl<'spec>(
 ) -> BTreeMap<(QName, String), rule_group::RuleGroup<'spec>> {
     let mut groups = BTreeMap::new();
     // Otherwise groups have their own marker and stay outside this store
-    for def_pl in spec_pl {
+    for def_pl in spec_pl.iter().flat_map(|module_pl| &module_pl.defs) {
         if let pl::DefKind::Rel(pl::RelDef::Defined(rel)) = &def_pl.node.node {
             for group in rule_group::collect_rule_groups(&rel.block) {
                 groups.insert((modules.rel(&rel.id), group.id_group.node.to_string()), group);

@@ -1,6 +1,8 @@
 ---
 source: test-driver/tests/speclang.rs
 ---
+mod Stdlib
+
 var b : bool
 
 var i : int
@@ -315,6 +317,8 @@ def $modulo_42(nat) : nat =
   -- let nat?{nat <- nat?} = $modulo(n, 42)
   -- if nat?{nat <- nat?} matches (_)
   -- let ?(n_result) = nat?{nat <- nat?}
+
+mod Surface
 
 syntax trailingCommaOpt =
    | _EMPTY (from trailingCommaOpt)
@@ -2579,6 +2583,8 @@ def $flatten_p4program(p4program) : declaration* =
   -- if p4program' matches % ';'
   -- let p4program ';' = p4program'
 
+mod IR
+
 syntax nameIR = text
 
 def $name(name) : nameIR =
@@ -3824,6 +3830,8 @@ syntax declarationIR =
 syntax p4programIR =
    | declarationIR* ';' (from p4programIR)
 
+mod Static
+
 syntax nameTypeDefIR = nameTypeIR
 
 syntax aliasTypeDefIR = aliasTypeIR
@@ -4037,6 +4045,8 @@ syntax constructorTypeIR =
 
 syntax constructorTypeDefIR =
    | CONSTRUCTOR `< typeParameterIR* ',' typeParameterIR* `> `( constructorParameterIR* `) ':' typeIR (from constructorTypeDefIR)
+
+mod Ops.Typ
 
 def $unroll_typeIR(typeIR) : typeIR =
 
@@ -5949,6 +5959,8 @@ relation ExternMethodTypeDef_alpha: externMethodTypeDefIR ~~ externMethodTypeDef
     -- let externMethodTypeIR_b_subst = callableTypeIR''' as externMethodTypeIR
     -- if ExternMethodType_alpha: externMethodTypeIR_a_subst ~~ externMethodTypeIR_b_subst holds
     -- the relation holds
+
+mod Ops.Value
 
 builtin def $bitstr_to_int(int, int) : int
 
@@ -8475,6 +8487,8 @@ def $sizeof_maxSizeInBytes(typeIR) : value =
   -- let n_size = $sizeof_maxSizeInBits'(typeIR)
   -- if (8 =/= 0)
 
+mod Ops.Overload
+
 def $partition_parameterListIR(parameterIR*, nameIR*, nameIR*) : (parameterIR*, parameterIR*, parameterIR*) =
 
   clause 0 : (parameterIR*{parameterIR <- parameterIR*}, _nameIR*{_nameIR <- _nameIR*}, _nameIR'*{_nameIR' <- _nameIR'*}) = ([], [], [])
@@ -8763,6 +8777,8 @@ def $find_non_overloadeds<V>(map<callableId, V>, nameIR) : (callableId, V)* =
   -- if (nameIR_f =/= nameIR_f_h)
   -- let (callableId_t_found, V_t_found)*{V_t_found <- V_t_found*, callableId_t_found <- callableId_t_found*} = $find_non_overloadeds<V>(`{ callableId_t ':' V_t*{V_t <- V_t*, callableId_t <- callableId_t*} `}, nameIR_f)
 
+mod Ops.Anno
+
 def $name_annotation(annotationList) : nameIR* =
 
   clause 0 : (annotationList) = $concat_<nameIR>(nameIR_found*{nameIR_found <- nameIR_found*}*{nameIR_found* <- nameIR_found**})
@@ -8859,6 +8875,8 @@ def $add_annotationList(annotationList, annotation?) : annotationList =
   -- let annotationListNonEmpty = annotationList as annotationListNonEmpty
   -- if annotation'?{annotation' <- annotation'?} matches (_)
   -- let ?(annotation) = annotation'?{annotation' <- annotation'?}
+
+mod Ops.IR
 
 def $subexpressions_of_typedExpressionIR(typedExpressionIR) : typedExpressionListIR =
 
@@ -11735,6 +11753,8 @@ def $unflatten_p4program'(p4program, declaration*) : p4program =
   -- if declaration*{declaration <- declaration*} matches _ :: _
   -- let declaration_h :: declaration_t*{declaration_t <- declaration_t*} = declaration*{declaration <- declaration*}
 
+mod Context
+
 syntax flow =
    | CONT (from flow)
    | RET (from flow)
@@ -11788,6 +11808,8 @@ syntax constructorTypeDefEnv = map<constructorId, constructorTypeDefIR>
 def $empty_constructorTypeDefEnv : constructorTypeDefEnv =
 
   clause 0 :  = $empty_map<constructorId, constructorTypeDefIR>
+
+mod Typing.Context
 
 syntax globalTypingLayer = {CONSTRUCTOR constructorTypeDefEnv, TYPE typeDefEnv, CALLABLE callableTypeDefEnv, FRAME typeFrame}
 
@@ -12307,6 +12329,8 @@ def $find_local_return_type_t(typingContext) : typeIR? =
 
   clause -1 : (TC) = ?()
 
+mod Typing.Table
+
 syntax matchKey =
    | typeIR ':' nameIR (from matchKey)
 
@@ -12575,6 +12599,8 @@ def $tableEntry_lpm_prefix'(value, nat) : nat =
   -- if (2 =/= 0)
   -- if ((n \ 2) = 0)
   -- let value' = w' W (n / 2) as int as value
+
+mod Typing.Wf
 
 relation Type_wf: bound |- typeIR
 
@@ -14477,6 +14503,8 @@ tbl def $definable_constructor(typeIR) : bool =
     (signature) _typeIR
     (_typeIR) -> false
 
+mod Typing.Cast
+
 syntax castResult =
    | OK typeIR* (from castResult)
    | FAIL (from castResult)
@@ -15651,6 +15679,8 @@ def $cast_binary(typedExpressionIR, typedExpressionIR) : (typedExpressionIR, typ
 
   clause -1 : (typedExpressionIR_l, typedExpressionIR_r) = ?()
 
+mod Choice.Infer
+
 syntax strict =
    | STRICT (from strict)
    | LAX (from strict)
@@ -15956,6 +15986,8 @@ def $resolve_constraint(strictness, constraint) : inference =
   -- let `{ typeId ':' typeIR_t*{typeIR_t <- typeIR_t*, typeId <- typeId*} `} = $resolve_constraint(strictness, `{ typeId_t ':' infer_t*{infer_t <- infer_t*, typeId_t <- typeId_t*} `})
   -- if (|typeId_t*{typeId_t <- typeId_t*}| = |typeId*{typeId <- typeId*}|)
   -- (if (typeId = typeId_t))*{typeId_t <- typeId_t*, typeId <- typeId*}
+
+mod Typing
 
 extern relation ExternFunctionCall_eval_lctk: typingContext |- nameIR `( nameIR* `) ~> value
 
@@ -24332,6 +24364,8 @@ def $callable_tableApplyMethod(cursor, typingContext) : bool =
   -- if p matches LOCAL
   -- let localKind = TC.LOCAL.KIND
 
+mod Dynamic
+
 def $callableId_IR(nameIR, parameterListIR) : callableId =
 
   clause 0 : (nameIR, parameterIR*{parameterIR <- parameterIR*}) = nameIR `( id*{id <- id*} `)
@@ -24622,6 +24656,8 @@ syntax object =
    | PACKAGE `< theta `> `{ frame `} (from packageObject)
    | TABLE typeId `{ frame tableObjectProperty `} (from tableObject)
    | VALUE_SET `{ value* `( nat `) `} (from valueSetObject)
+
+mod Inst.Context
 
 syntax callableDefEnv = map<callableId, callableDef>
 
@@ -24941,6 +24977,8 @@ def $subst_type_i(cursor, instContext, typeIR) : typeIR =
   -- let theta_local = IC.LOCAL.TYPE
   -- let theta = $extend_map<typeId, typeIR>(theta_block, theta_local)
   -- let typeIR_subst = $subst_typeIR(theta, typeIR)
+
+mod Inst
 
 relation Expr_inst: cursor instContext store |- typedExpressionIR : store value
 
@@ -27539,6 +27577,8 @@ def $init_tableEntries(tablePropertyListIR) : tableEntriesPropertyIR =
   clause 1 : (tablePropertyIR*{tablePropertyIR <- tablePropertyIR*}) = _EMPTY ?() ENTRIES '=' `{ [] `}
   -- if ([] = $filter_<tablePropertyIR>(tablePropertyIR*{tablePropertyIR <- tablePropertyIR*}, tablePropertyIR <: tableEntriesPropertyIR*{tablePropertyIR <- tablePropertyIR*}))
 
+mod Eval.Context
+
 syntax globalEvalLayer = globalInstLayer
 
 syntax blockEvalLayer = blockInstLayer
@@ -27956,9 +27996,13 @@ def $update_objectState_e(arch, objectId, objectState) : arch? =
 
   clause -1 : (ARCH, objectId, objectState) = ?()
 
+mod Choice.Init
+
 def $uninit(typeIR) : value =
 
   clause 0 : (typeIR) = $default(typeIR)
+
+mod Choice.Lookup
 
 def $break_tie(bool, tableActionReferenceIR*) : tableActionReferenceIR =
 
@@ -27972,6 +28016,8 @@ def $break_tie(bool, tableActionReferenceIR*) : tableActionReferenceIR =
   -- if (b = false)
   -- if tableActionReferenceIR*{tableActionReferenceIR <- tableActionReferenceIR*} matches _ :: _
   -- let tableActionReferenceIR_h :: _tableActionReferenceIR*{_tableActionReferenceIR <- _tableActionReferenceIR*} = tableActionReferenceIR*{tableActionReferenceIR <- tableActionReferenceIR*}
+
+mod Eval
 
 syntax continueEmptyResult =
    | _EMPTY (from continueEmptyResult)
@@ -33582,6 +33628,8 @@ relation DefinedFunctionBody_eval: evalContext arch |- blockStatementIR : evalCo
     -- let returnResult = statementResult as returnResult
     -- output: % % |- % : EC_1 ARCH_1 returnResult as definedFunctionResult
 
+mod Arch
+
 relation Var_init: evalContext |- typeIR nameIR : evalContext
 
   rulegroup
@@ -34297,6 +34345,8 @@ relation TableObject_add_default_action: evalContext |- tableObject '@' tableAct
     -- let TBL_updated = TBL[DEFAULT_ACTION = tableDefaultActionPropertyIR]
     -- output: % |- % '@' % : TABLE typeId `{ frame TBL_updated `}
 
+mod Arch.V1model
+
 relation V1Model_init: |- p4program : evalContext arch
 
   rulegroup
@@ -34939,6 +34989,8 @@ relation V1Model_setup_preserved_meta_fields: evalContext arch |- integerLiteral
     -- V1Model_copy_meta_fields: EC_0 EC_1 ARCH |- nameIR_field*{nameIR_field <- nameIR_field*} : EC_2
     -- output: % % |- % : EC_2
 
+mod Arch.Ebpf
+
 relation EBPF_init: |- p4program : evalContext arch
 
   rulegroup
@@ -35148,6 +35200,8 @@ relation EBPF_filter: evalContext arch |- evalContext arch callResult
     -- let exitResult = statementResult as exitResult
     -- if exitResult matches EXIT
     -- output: % % |- EC_1 ARCH_1 EXIT as callResult
+
+mod Arch.Psa
 
 relation PSA_init: |- p4program : evalContext arch
 

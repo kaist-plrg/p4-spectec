@@ -40,6 +40,7 @@ fn init_from_pl<'spec>(
 ) -> BTreeMap<QName, &'spec pl::Def> {
     spec_pl
         .iter()
+        .flat_map(|module_pl| &module_pl.defs)
         .filter_map(|def_pl| match &def_pl.node.node {
             pl::DefKind::MetaFunc(pl::MetaFuncDef::Table(func)) => {
                 Some((modules.func(&func.id), def_pl))

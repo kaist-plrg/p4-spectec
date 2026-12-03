@@ -28,6 +28,7 @@ fn init_from_pl<'spec>(
 ) -> BTreeMap<QName, (&'spec pl::Id, &'spec pl::DispatchBlock)> {
     spec_pl
         .iter()
+        .flat_map(|module_pl| &module_pl.defs)
         .filter_map(|def_pl| match &def_pl.node.node {
             pl::DefKind::Rel(pl::RelDef::Defined(rel)) => rel
                 .block_else_opt

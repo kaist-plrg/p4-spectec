@@ -82,7 +82,7 @@ pub fn write_report(
         writeln!(output, ";; {comment}")?;
     }
     let mut report = Report { output, cover, next: 0 };
-    for def in spec {
+    for def in spec.iter().flat_map(|module| &module.defs) {
         report.def(def)?;
     }
     // The walk must visit exactly the numbered instructions

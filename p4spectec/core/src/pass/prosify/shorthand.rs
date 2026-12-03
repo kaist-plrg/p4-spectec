@@ -449,5 +449,10 @@ fn shorten_def_kind(def_kind: pl::DefKind) -> pl::DefKind {
 
 /// Applies the shorthands to every definition.
 pub(super) fn shorten_spec(spec: pl::Spec) -> pl::Spec {
-    spec.into_iter().map(shorten_def).collect()
+    spec.into_iter()
+        .map(|module_pl| {
+            let defs_pl = module_pl.defs.into_iter().map(shorten_def).collect();
+            pl::Module { id: module_pl.id, defs: defs_pl }
+        })
+        .collect()
 }

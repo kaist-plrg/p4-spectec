@@ -1,6 +1,8 @@
 ---
 source: test-driver/tests/speclang.rs
 ---
+mod Stdlib
+
 var b : bool
 
 var i : int
@@ -458,6 +460,8 @@ def $modulo_42(n)
       1. Return n_result
 
   1. Else Dangling
+
+mod Surface
 
 syntax trailingCommaOpt =
    | _EMPTY (from trailingCommaOpt)
@@ -3107,6 +3111,8 @@ def $flatten_p4program(p4program')
 
       1. Return $flatten_p4program(p4program)
 
+mod IR
+
 syntax nameIR = text
 
 def $name(name)
@@ -4542,6 +4548,8 @@ syntax declarationIR =
 syntax p4programIR =
    | declarationIR* ';' (from p4programIR)
 
+mod Static
+
 syntax nameTypeDefIR = nameTypeIR
 
 syntax aliasTypeDefIR = aliasTypeIR
@@ -4763,6 +4771,8 @@ syntax constructorTypeIR =
 
 syntax constructorTypeDefIR =
    | CONSTRUCTOR `< typeParameterIR* ',' typeParameterIR* `> `( constructorParameterIR* `) ':' typeIR (from constructorTypeDefIR)
+
+mod Ops.Typ
 
 def $unroll_typeIR(typeIR')
 
@@ -7474,6 +7484,8 @@ relation ExternMethodTypeDef_alpha: externMethodTypeDefIR_a ~~ externMethodTypeD
       1. Else Dangling
 
     1. Else Dangling
+
+mod Ops.Value
 
 builtin def $bitstr_to_int(i, i')
 
@@ -11829,6 +11841,8 @@ def $sizeof_maxSizeInBytes(typeIR)
 
   1. Else Dangling
 
+mod Ops.Overload
+
 def $partition_parameterListIR(parameterIR*{parameterIR <- parameterIR*}, nameIR*{nameIR <- nameIR*}, nameIR'*{nameIR' <- nameIR'*})
 
 1. Case analysis on parameterIR*{parameterIR <- parameterIR*} (total)
@@ -12235,6 +12249,8 @@ def $find_non_overloadeds<V>(set, nameIR_f)
 
   1. Else Dangling
 
+mod Ops.Anno
+
 def $name_annotation(annotationList)
 
 1. (Let annotation*{annotation <- annotation*} be $flatten_annotationList(annotationList))
@@ -12380,6 +12396,8 @@ def $add_annotationList(annotationList, annotation'?{annotation' <- annotation'?
           1. Return annotationListNonEmpty annotation as annotationList
 
       1. Else Dangling
+
+mod Ops.IR
 
 def $subexpressions_of_typedExpressionIR(typedExpressionIR)
 
@@ -17609,6 +17627,8 @@ def $unflatten_p4program'(p4program, declaration*{declaration <- declaration*})
 
       1. Return $unflatten_p4program'(p4program declaration_h, declaration_t*{declaration_t <- declaration_t*})
 
+mod Context
+
 syntax flow =
    | CONT (from flow)
    | RET (from flow)
@@ -17666,6 +17686,8 @@ syntax constructorTypeDefEnv = map<constructorId, constructorTypeDefIR>
 def $empty_constructorTypeDefEnv
 
 1. Return $empty_map<constructorId, constructorTypeDefIR>
+
+mod Typing.Context
 
 syntax globalTypingLayer = {CONSTRUCTOR constructorTypeDefEnv, TYPE typeDefEnv, CALLABLE callableTypeDefEnv, FRAME typeFrame}
 
@@ -18523,6 +18545,8 @@ def $find_local_return_type_t(TC)
 
   1. Return ?()
 
+mod Typing.Table
+
 syntax matchKey =
    | typeIR ':' nameIR (from matchKey)
 
@@ -18983,6 +19007,8 @@ def $tableEntry_lpm_prefix'(value, n_prefix)
     1. Else Dangling
 
 1. Else Dangling
+
+mod Typing.Wf
 
 relation Type_wf: B |- typeIR'
 
@@ -21221,6 +21247,8 @@ tbl def $definable_constructor(typeIR'')
 
     1. Return false
 
+mod Typing.Cast
+
 syntax castResult =
    | OK typeIR* (from castResult)
    | FAIL (from castResult)
@@ -22655,6 +22683,8 @@ def $cast_binary(typedExpressionIR_l, typedExpressionIR_r)
 
   1. Return ?()
 
+mod Choice.Infer
+
 syntax strict =
    | STRICT (from strict)
    | LAX (from strict)
@@ -23146,6 +23176,8 @@ def $resolve_constraint(strictness, set)
           1. Else Dangling
 
   1. Else Dangling
+
+mod Typing
 
 extern relation ExternFunctionCall_eval_lctk: TC |- nameIR `( nameIR'*{nameIR' <- nameIR'*} `) ~> %
 
@@ -33280,6 +33312,8 @@ def $callable_tableApplyMethod(p, TC)
 
       1. Return ((localKind = CONTROL_APPLY_METHOD as localKind) \/ (localKind = TABLE_APPLY_METHOD as localKind))
 
+mod Dynamic
+
 def $callableId_IR(nameIR, parameterIR*{parameterIR <- parameterIR*})
 
 1. (Let _annotationList _direction _typeIR id _parameterInitializerOptIR be parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, _parameterInitializerOptIR -> _parameterInitializerOptIR*, _typeIR -> _typeIR*, id -> id*}
@@ -33609,6 +33643,8 @@ syntax object =
    | PACKAGE `< theta `> `{ frame `} (from packageObject)
    | TABLE typeId `{ frame tableObjectProperty `} (from tableObject)
    | VALUE_SET `{ value* `( nat `) `} (from valueSetObject)
+
+mod Inst.Context
 
 syntax callableDefEnv = map<callableId, callableDef>
 
@@ -34151,6 +34187,8 @@ def $subst_type_i(p, IC, typeIR)
           1. (Let typeIR_subst be $subst_typeIR(theta, typeIR))
 
             1. Return typeIR_subst
+
+mod Inst
 
 relation Expr_inst: p IC STO |- expressionIR '#' expressionNoteIR : % %
 
@@ -36494,6 +36532,8 @@ def $init_tableEntries(tablePropertyIR*{tablePropertyIR <- tablePropertyIR*})
 
 2. Else Dangling
 
+mod Eval.Context
+
 syntax globalEvalLayer = globalInstLayer
 
 syntax blockEvalLayer = blockInstLayer
@@ -37158,9 +37198,13 @@ def $update_objectState_e(ARCH_0, objectId, objectState)
 
   1. Return ?()
 
+mod Choice.Init
+
 def $uninit(typeIR)
 
 1. Return $default(typeIR)
+
+mod Choice.Lookup
 
 def $break_tie(b, tableActionReferenceIR*{tableActionReferenceIR <- tableActionReferenceIR*})
 
@@ -37187,6 +37231,8 @@ def $break_tie(b, tableActionReferenceIR*{tableActionReferenceIR <- tableActionR
         1. Return tableActionReferenceIR_h
 
     1. Else Dangling
+
+mod Eval
 
 syntax continueEmptyResult =
    | _EMPTY (from continueEmptyResult)
@@ -42986,6 +43032,8 @@ relation DefinedFunctionBody_eval: EC_0 ARCH_0 |- blockStatementIR : % % %
 
   1. Else Dangling
 
+mod Arch
+
 relation Var_init: EC_0 |- typeIR nameIR : %
 
 1. (Let value be $uninit(typeIR))
@@ -43962,6 +44010,8 @@ relation TableObject_add_default_action: EC |- TABLE typeId `{ frame TBL `} '@' 
 
   1. Else Dangling
 
+mod Arch.V1model
+
 relation V1Model_init: |- p4program : % %
 
 1. (Program_init: |- p4program : EC STO)
@@ -44882,6 +44932,8 @@ relation V1Model_setup_preserved_meta_fields: EC_0 ARCH |- integerLiteral_index 
 
   1. Else Dangling
 
+mod Arch.Ebpf
+
 relation EBPF_init: |- p4program : % %
 
 1. (Program_init: |- p4program : EC STO)
@@ -45169,6 +45221,8 @@ relation EBPF_filter: EC_0 ARCH_0 |- % % %
                     1. Result in: % % |- EC_1 ARCH_1 EXIT as callResult
 
               1. Else Dangling
+
+mod Arch.Psa
 
 relation PSA_init: |- p4program : % %
 

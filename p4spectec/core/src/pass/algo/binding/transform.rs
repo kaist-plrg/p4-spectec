@@ -1173,9 +1173,13 @@ fn lower_def(ctx: &mut Context, def_il: ast::Def) -> Result<al::ast::Def, AlgoEr
 pub(in crate::pass::algo) fn lower_spec(spec_il: ast::Spec) -> Result<al::ast::Spec, AlgoError> {
     let mut ctx = Context::new();
     ctx.load(&spec_il);
-    let mut defs_al = Vec::with_capacity(spec_il.len());
-    for def_il in spec_il {
-        defs_al.push(lower_def(&mut ctx, def_il)?);
+    let mut spec_al = Vec::with_capacity(spec_il.len());
+    for module_il in spec_il {
+        let mut defs_al = Vec::with_capacity(module_il.defs.len());
+        for def_il in module_il.defs {
+            defs_al.push(lower_def(&mut ctx, def_il)?);
+        }
+        spec_al.push(al::ast::Module { id: module_il.id, defs: defs_al });
     }
-    Ok(defs_al)
+    Ok(spec_al)
 }

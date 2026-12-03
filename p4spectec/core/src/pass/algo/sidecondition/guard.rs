@@ -1065,6 +1065,12 @@ pub(in crate::pass::algo) fn insert_spec(
 ) -> Result<ast::Spec, AlgoError> {
     spec_al
         .into_iter()
-        .map(|def| insert_def(ctx, def))
+        .map(|module_al| {
+            let defs_al = module_al.defs.into_iter();
+            let defs_al = defs_al
+                .map(|def_al| insert_def(ctx, def_al))
+                .collect::<Result<_, _>>()?;
+            Ok(ast::Module { id: module_al.id, defs: defs_al })
+        })
         .collect()
 }

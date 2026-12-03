@@ -417,15 +417,28 @@ impl Print for Def {
     }
 }
 
+// == Modules
+
+impl Print for Module {
+    fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
+        write!(printer, "mod {}", self.id)?;
+        for def in &self.defs {
+            printer.write_str("\n\n")?;
+            def.print(printer)?;
+        }
+        Ok(())
+    }
+}
+
 // == Specifications
 
 impl Print for Spec {
     fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
-        for (index, def) in self.iter().enumerate() {
+        for (index, module) in self.iter().enumerate() {
             if index != 0 {
                 printer.write_str("\n\n")?;
             }
-            def.print(printer)?;
+            module.print(printer)?;
         }
         Ok(())
     }

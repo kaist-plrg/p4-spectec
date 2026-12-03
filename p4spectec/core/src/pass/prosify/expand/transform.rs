@@ -336,6 +336,10 @@ fn expand_def_kind(menv: &MEnv, def_kind_sl: sl::DefKind) -> sl::DefKind {
 pub(super) fn expand_spec(menv: &MEnv, spec_sl: sl::Spec) -> sl::Spec {
     spec_sl
         .into_iter()
-        .map(|def_sl| expand_def(menv, def_sl))
+        .map(|module_sl| {
+            let defs_sl = module_sl.defs.into_iter();
+            let defs_sl = defs_sl.map(|def_sl| expand_def(menv, def_sl)).collect();
+            sl::Module { id: module_sl.id, defs: defs_sl }
+        })
         .collect()
 }
