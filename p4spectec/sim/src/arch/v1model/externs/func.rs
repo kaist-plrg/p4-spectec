@@ -241,7 +241,7 @@ pub fn verify_checksum(
     // A mismatch sets `checksum_error` to 1
     if int_expect != int_actual {
         env.set_global(
-            "standard_metadata.checksum_error",
+            "$standard_metadata.checksum_error",
             P4Value::Bit { width: 1, int: 1.into() },
         )?;
     }

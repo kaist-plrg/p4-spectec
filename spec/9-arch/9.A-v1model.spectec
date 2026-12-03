@@ -27,17 +27,17 @@ relation V1Model_init_packet_in:
 rule V1Model_init_packet_in:
   EC_0 ARCH_0 |- objectState_packet_in : EC_1 ARCH_2
   ---- ;; initialize packet_in extern
-  -- Extern_init: EC_0 ARCH_0 |- "packet_in" "packet_in" : ARCH_1
+  -- Extern_init: EC_0 ARCH_0 |- "packet_in" "$packet_in" : ARCH_1
   ---- ;; add packet_in to context
-  -- if EC_1 = $add_var_e(GLOBAL, EC_0, _BARE "packet_in", REF "packet_in")
+  -- if EC_1 = $add_var_e(GLOBAL, EC_0, _BARE "$packet_in", REF "$packet_in")
   ---- ;; initialize packet_in state and update arch
-  -- if externObject_packet_in = $find_object_e(ARCH_1, [ "packet_in" ])
+  -- if externObject_packet_in = $find_object_e(ARCH_1, [ "$packet_in" ])
   -- if EXTERN typeId `< theta `> `{ _ frame externMethodDefEnv `}
       = externObject_packet_in
   -- if externObject_packet_in_init
       = EXTERN typeId `< theta `> `{ objectState_packet_in frame externMethodDefEnv `}
   -- if ARCH_2
-      = $add_object_e(ARCH_1, [ "packet_in" ], externObject_packet_in_init)
+      = $add_object_e(ARCH_1, [ "$packet_in" ], externObject_packet_in_init)
 
 relation V1Model_init_packet_out:
   evalContext arch |- objectState : evalContext arch
@@ -46,17 +46,17 @@ relation V1Model_init_packet_out:
 rule V1Model_init_packet_out:
   EC_0 ARCH_0 |- objectState_packet_out : EC_1 ARCH_2
   ---- ;; initialize packet_out extern
-  -- Extern_init: EC_0 ARCH_0 |- "packet_out" "packet_out" : ARCH_1
+  -- Extern_init: EC_0 ARCH_0 |- "packet_out" "$packet_out" : ARCH_1
   ---- ;; add packet_out to context
-  -- if EC_1 = $add_var_e(GLOBAL, EC_0, _BARE "packet_out", REF "packet_out")
+  -- if EC_1 = $add_var_e(GLOBAL, EC_0, _BARE "$packet_out", REF "$packet_out")
   ---- ;; initialize packet_out state and update arch
-  -- if externObject_packet_out = $find_object_e(ARCH_1, [ "packet_out" ])
+  -- if externObject_packet_out = $find_object_e(ARCH_1, [ "$packet_out" ])
   -- if EXTERN typeId `< theta `> `{ _ frame externMethodDefEnv `}
       = externObject_packet_out
   -- if externObject_packet_out_init
       = EXTERN typeId `< theta `> `{ objectState_packet_out frame externMethodDefEnv `}
   -- if ARCH_2
-      = $add_object_e(ARCH_1, [ "packet_out" ], externObject_packet_out_init)
+      = $add_object_e(ARCH_1, [ "$packet_out" ], externObject_packet_out_init)
 
 relation V1Model_init_globals:
   evalContext arch |- int : evalContext
@@ -69,16 +69,16 @@ rule V1Model_init_globals:
       = $find_object_e(ARCH, [ "main" ])
   -- if typeIR_hdr = $find_map<typeId, typeIR>(theta, "H")
   -- if typeIR_meta = $find_map<typeId, typeIR>(theta, "M")
-  -- Var_init: EC_0 |- typeIR_hdr "hdr" : EC_1
-  -- Var_init: EC_1 |- typeIR_meta "meta" : EC_2
+  -- Var_init: EC_0 |- typeIR_hdr "$hdr" : EC_1
+  -- Var_init: EC_1 |- typeIR_meta "$meta" : EC_2
   ---- ;; standard_metadata
   -- if typeDefIR_standard_metadata
       = $find_typeDef_e(GLOBAL, EC_2, _BARE "standard_metadata_t")
   -- if typeIR_std_meta
       = $specialize_typeDefIR(typeDefIR_standard_metadata, eps)
-  -- Var_init: EC_2 |- typeIR_std_meta "standard_metadata" : EC_3
+  -- Var_init: EC_2 |- typeIR_std_meta "$standard_metadata" : EC_3
   ---- ;; setup port
-  -- if storageReference_port = (_BARE "standard_metadata") '.' "ingress_port"
+  -- if storageReference_port = (_BARE "$standard_metadata") '.' "ingress_port"
   -- if value_port = 9 W i_port
   -- Lvalue_write:
       GLOBAL EC_3 ARCH |- storageReference_port := value_port : EC_4
@@ -94,7 +94,7 @@ def $V1Model_setup_packet_in_argument(EC) = argumentIR_packet_in
   -- if typeIR_packet_in
       = $specialize_typeDefIR(typeDefIR_packet_in, eps)
   -- if argumentIR_packet_in
-      = ('.' "packet_in") '#' `( typeIR_packet_in CTK `)
+      = ('.' "$packet_in") '#' `( typeIR_packet_in CTK `)
 
 dec $V1Model_setup_packet_out_argument(evalContext) : argumentIR
 def $V1Model_setup_packet_out_argument(EC) = argumentIR_packet_out
@@ -103,7 +103,7 @@ def $V1Model_setup_packet_out_argument(EC) = argumentIR_packet_out
   -- if typeIR_packet_out
       = $specialize_typeDefIR(typeDefIR_packet_out, eps)
   -- if argumentIR_packet_out
-      = ('.' "packet_out") '#' `( typeIR_packet_out CTK `)
+      = ('.' "$packet_out") '#' `( typeIR_packet_out CTK `)
 
 dec $V1Model_setup_hdr_argument(arch) : argumentIR
 def $V1Model_setup_hdr_argument(ARCH) = argumentIR_hdr
@@ -111,7 +111,7 @@ def $V1Model_setup_hdr_argument(ARCH) = argumentIR_hdr
       = $find_object_e(ARCH, [ "main" ])
   -- if typeIR_hdr = $find_map<typeId, typeIR>(theta, "H") 
   -- if argumentIR_hdr
-      = ('.' "hdr") '#' `( typeIR_hdr DYN `)
+      = ('.' "$hdr") '#' `( typeIR_hdr DYN `)
 
 dec $V1Model_setup_meta_argument(arch) : argumentIR
 def $V1Model_setup_meta_argument(ARCH) = argumentIR_meta
@@ -119,7 +119,7 @@ def $V1Model_setup_meta_argument(ARCH) = argumentIR_meta
       = $find_object_e(ARCH, [ "main" ])
   -- if typeIR_meta = $find_map<typeId, typeIR>(theta, "M") 
   -- if argumentIR_meta
-      = ('.' "meta") '#' `( typeIR_meta DYN `)
+      = ('.' "$meta") '#' `( typeIR_meta DYN `)
 
 dec $V1Model_setup_standard_metadata_argument(evalContext) : argumentIR
 def $V1Model_setup_standard_metadata_argument(EC) = argumentIR_standard_metadata
@@ -128,7 +128,7 @@ def $V1Model_setup_standard_metadata_argument(EC) = argumentIR_standard_metadata
   -- if typeIR_std_meta
       = $specialize_typeDefIR(typeDefIR_standard_metadata, eps)
   -- if argumentIR_standard_metadata
-      = ('.' "standard_metadata") '#' `( typeIR_std_meta DYN `)
+      = ('.' "$standard_metadata") '#' `( typeIR_std_meta DYN `)
 
 dec $V1Model_setup_main_callee(evalContext, arch) : typedExpressionIR
 def $V1Model_setup_main_callee(EC, ARCH) = typedExpressionIR_main
@@ -637,7 +637,7 @@ rulegroup V1Model_copy_meta_fields {
 
   rule V1Model_copy_meta_fields/cons:
     EC_capture EC_0 ARCH |- (nameIR_h :: nameIR_t*) : EC_2
-    -- if storageReference_h = (_BARE "meta") '.' nameIR_h
+    -- if storageReference_h = (_BARE "$meta") '.' nameIR_h
     -- Lvalue_read: 
         GLOBAL EC_capture ARCH |- storageReference_h : value_h
     -- Lvalue_write:
@@ -655,7 +655,7 @@ rule V1Model_setup_preserved_meta_fields:
   EC_0 ARCH |- integerLiteral_index : EC_2
   -- if PACKAGE `< theta `> `{ _ `} = $find_object_e(ARCH, [ "main" ])
   -- if typeIR_meta = $find_map<typeId, typeIR>(theta, "M")
-  -- Var_init: EC_0 |- typeIR_meta "meta" : EC_1
+  -- Var_init: EC_0 |- typeIR_meta "$meta" : EC_1
   -- if nameIR_field*
       = $V1Model_meta_fields_of_index(ARCH, integerLiteral_index)
   -- V1Model_copy_meta_fields:

@@ -48,7 +48,7 @@ pub fn drive_pipe(sim: &mut Sim<Ebpf>, rx: &Rx) -> Result<(), ExternError> {
     }
     sim.run_block("EBPF_filter")?;
     // Forward only when the filter accepted the packet
-    let accept: bool = sim.get_global("accept")?.try_into()?;
+    let accept: bool = sim.get_global("$accept")?.try_into()?;
     if accept {
         sim.transmit(rx.port, rx.packet.clone());
     }
