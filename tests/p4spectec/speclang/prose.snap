@@ -1359,11 +1359,9 @@ def $expression_as_expressionNonBrace(expression')
 
   10. Case (% has type sliceAccessExpression, let (expression_base `[ expression_hi sliceop expression_lo `]) = %)
 
-    1. Check ((sliceop matches pattern ':'))
+    1. (Let expressionNonBrace_base be $expression_as_expressionNonBrace(expression_base)) [FAIL]
 
-      1. (Let expressionNonBrace_base be $expression_as_expressionNonBrace(expression_base)) [FAIL]
-
-      2. Return ((expressionNonBrace_base `[ expression_hi (':') expression_lo `]) as expressionNonBrace)
+    2. Return ((expressionNonBrace_base `[ expression_hi sliceop expression_lo `]) as expressionNonBrace)
 
   11. Case (% has type callExpression, let callExpression = %)
 
@@ -12502,27 +12500,25 @@ def $lift_indexAccessExpressionIR((typedExpressionIR_base `[ typedExpressionIR_i
 
 def $lift_sliceAccessExpressionIR((typedExpressionIR_base `[ typedExpressionIR_hi sliceop typedExpressionIR_lo `]))
 
-1. Check ((sliceop matches pattern ':'))
+1. (Let (expression)?{expression <- expression?} be $lift_typedExpressionIR(typedExpressionIR_base)) [FAIL]
 
-  1. (Let (expression)?{expression <- expression?} be $lift_typedExpressionIR(typedExpressionIR_base)) [FAIL]
+2. Check (((expression)?{expression <- expression?} matches pattern (_)))
 
-  2. Check (((expression)?{expression <- expression?} matches pattern (_)))
+  1. (Let ?(expression_base) be (expression)?{expression <- expression?})
 
-    1. (Let ?(expression_base) be (expression)?{expression <- expression?})
+  2. (Let (expression')?{expression' <- expression'?} be $lift_typedExpressionIR(typedExpressionIR_hi)) [FAIL]
 
-    2. (Let (expression')?{expression' <- expression'?} be $lift_typedExpressionIR(typedExpressionIR_hi)) [FAIL]
+  3. Check (((expression')?{expression' <- expression'?} matches pattern (_)))
 
-    3. Check (((expression')?{expression' <- expression'?} matches pattern (_)))
+    1. (Let ?(expression_hi) be (expression')?{expression' <- expression'?})
 
-      1. (Let ?(expression_hi) be (expression')?{expression' <- expression'?})
+    2. (Let (expression'')?{expression'' <- expression''?} be $lift_typedExpressionIR(typedExpressionIR_lo)) [FAIL]
 
-      2. (Let (expression'')?{expression'' <- expression''?} be $lift_typedExpressionIR(typedExpressionIR_lo)) [FAIL]
+    3. Check (((expression'')?{expression'' <- expression''?} matches pattern (_)))
 
-      3. Check (((expression'')?{expression'' <- expression''?} matches pattern (_)))
+      1. (Let ?(expression_lo) be (expression'')?{expression'' <- expression''?})
 
-        1. (Let ?(expression_lo) be (expression'')?{expression'' <- expression''?})
-
-        2. Return ?((expression_base `[ expression_hi (':') expression_lo `]))
+      2. Return ?((expression_base `[ expression_hi sliceop expression_lo `]))
 
 def $lift_accessExpressionIR(accessExpressionIR)
 
@@ -13406,27 +13402,25 @@ Arm 2:
 
     4. Case (% matches pattern % `[ % % % `], let (typedLvalueIR `[ typedExpressionIR_hi sliceop typedExpressionIR_lo `]) = %)
 
-      1. Check ((sliceop matches pattern ':'))
+      1. (Let (lvalue')?{lvalue' <- lvalue'?} be $lift_typedLvalueIR(typedLvalueIR)) [FAIL]
 
-        1. (Let (lvalue')?{lvalue' <- lvalue'?} be $lift_typedLvalueIR(typedLvalueIR)) [FAIL]
+      2. Check (((lvalue')?{lvalue' <- lvalue'?} matches pattern (_)))
 
-        2. Check (((lvalue')?{lvalue' <- lvalue'?} matches pattern (_)))
+        1. (Let ?(lvalue) be (lvalue')?{lvalue' <- lvalue'?})
 
-          1. (Let ?(lvalue) be (lvalue')?{lvalue' <- lvalue'?})
+        2. (Let (expression)?{expression <- expression?} be $lift_typedExpressionIR(typedExpressionIR_hi)) [FAIL]
 
-          2. (Let (expression)?{expression <- expression?} be $lift_typedExpressionIR(typedExpressionIR_hi)) [FAIL]
+        3. Check (((expression)?{expression <- expression?} matches pattern (_)))
 
-          3. Check (((expression)?{expression <- expression?} matches pattern (_)))
+          1. (Let ?(expression_hi) be (expression)?{expression <- expression?})
 
-            1. (Let ?(expression_hi) be (expression)?{expression <- expression?})
+          2. (Let (expression')?{expression' <- expression'?} be $lift_typedExpressionIR(typedExpressionIR_lo)) [FAIL]
 
-            2. (Let (expression')?{expression' <- expression'?} be $lift_typedExpressionIR(typedExpressionIR_lo)) [FAIL]
+          3. Check (((expression')?{expression' <- expression'?} matches pattern (_)))
 
-            3. Check (((expression')?{expression' <- expression'?} matches pattern (_)))
+            1. (Let ?(expression_lo) be (expression')?{expression' <- expression'?})
 
-              1. (Let ?(expression_lo) be (expression')?{expression' <- expression'?})
-
-              2. Return ?((lvalue `[ expression_hi (':') expression_lo `]))
+            2. Return ?((lvalue `[ expression_hi sliceop expression_lo `]))
 
     5. Case (% matches pattern `( % `), let (`( typedLvalueIR `)) = %)
 

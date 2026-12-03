@@ -1419,13 +1419,9 @@ def $expression_as_expressionNonBrace(expression')
 
     1. (Let expression_base `[ expression_hi sliceop expression_lo `] be expression' as sliceAccessExpression)
 
-      1. If (sliceop matches ':'), then
+      1. (Let expressionNonBrace_base be $expression_as_expressionNonBrace(expression_base))
 
-        1. (Let expressionNonBrace_base be $expression_as_expressionNonBrace(expression_base))
-
-          1. Return expressionNonBrace_base `[ expression_hi ':' expression_lo `] as expressionNonBrace
-
-      1. Else Dangling
+        1. Return expressionNonBrace_base `[ expression_hi sliceop expression_lo `] as expressionNonBrace
 
   11. Case (% has type callExpression)
 
@@ -13916,35 +13912,31 @@ def $lift_indexAccessExpressionIR(typedExpressionIR_base `[ typedExpressionIR_in
 
 def $lift_sliceAccessExpressionIR(typedExpressionIR_base `[ typedExpressionIR_hi sliceop typedExpressionIR_lo `])
 
-1. If (sliceop matches ':'), then
+1. (Let expression?{expression <- expression?} be $lift_typedExpressionIR(typedExpressionIR_base))
 
-  1. (Let expression?{expression <- expression?} be $lift_typedExpressionIR(typedExpressionIR_base))
+  1. If (expression?{expression <- expression?} matches (_)), then
 
-    1. If (expression?{expression <- expression?} matches (_)), then
+    1. (Let ?(expression_base) be expression?{expression <- expression?})
 
-      1. (Let ?(expression_base) be expression?{expression <- expression?})
+      1. (Let expression'?{expression' <- expression'?} be $lift_typedExpressionIR(typedExpressionIR_hi))
 
-        1. (Let expression'?{expression' <- expression'?} be $lift_typedExpressionIR(typedExpressionIR_hi))
+        1. If (expression'?{expression' <- expression'?} matches (_)), then
 
-          1. If (expression'?{expression' <- expression'?} matches (_)), then
+          1. (Let ?(expression_hi) be expression'?{expression' <- expression'?})
 
-            1. (Let ?(expression_hi) be expression'?{expression' <- expression'?})
+            1. (Let expression''?{expression'' <- expression''?} be $lift_typedExpressionIR(typedExpressionIR_lo))
 
-              1. (Let expression''?{expression'' <- expression''?} be $lift_typedExpressionIR(typedExpressionIR_lo))
+              1. If (expression''?{expression'' <- expression''?} matches (_)), then
 
-                1. If (expression''?{expression'' <- expression''?} matches (_)), then
+                1. (Let ?(expression_lo) be expression''?{expression'' <- expression''?})
 
-                  1. (Let ?(expression_lo) be expression''?{expression'' <- expression''?})
+                  1. Return ?(expression_base `[ expression_hi sliceop expression_lo `])
 
-                    1. Return ?(expression_base `[ expression_hi ':' expression_lo `])
+              1. Else Dangling
 
-                1. Else Dangling
+        1. Else Dangling
 
-          1. Else Dangling
-
-    1. Else Dangling
-
-1. Else Dangling
+  1. Else Dangling
 
 def $lift_accessExpressionIR(accessExpressionIR)
 
@@ -14936,35 +14928,31 @@ def $lift_typedLvalueIR(lvalueIR '#' _lvalueNoteIR)
 
     1. (Let typedLvalueIR `[ typedExpressionIR_hi sliceop typedExpressionIR_lo `] be lvalueIR)
 
-      1. If (sliceop matches ':'), then
+      1. (Let lvalue'?{lvalue' <- lvalue'?} be $lift_typedLvalueIR(typedLvalueIR))
 
-        1. (Let lvalue'?{lvalue' <- lvalue'?} be $lift_typedLvalueIR(typedLvalueIR))
+        1. If (lvalue'?{lvalue' <- lvalue'?} matches (_)), then
 
-          1. If (lvalue'?{lvalue' <- lvalue'?} matches (_)), then
+          1. (Let ?(lvalue) be lvalue'?{lvalue' <- lvalue'?})
 
-            1. (Let ?(lvalue) be lvalue'?{lvalue' <- lvalue'?})
+            1. (Let expression?{expression <- expression?} be $lift_typedExpressionIR(typedExpressionIR_hi))
 
-              1. (Let expression?{expression <- expression?} be $lift_typedExpressionIR(typedExpressionIR_hi))
+              1. If (expression?{expression <- expression?} matches (_)), then
 
-                1. If (expression?{expression <- expression?} matches (_)), then
+                1. (Let ?(expression_hi) be expression?{expression <- expression?})
 
-                  1. (Let ?(expression_hi) be expression?{expression <- expression?})
+                  1. (Let expression'?{expression' <- expression'?} be $lift_typedExpressionIR(typedExpressionIR_lo))
 
-                    1. (Let expression'?{expression' <- expression'?} be $lift_typedExpressionIR(typedExpressionIR_lo))
+                    1. If (expression'?{expression' <- expression'?} matches (_)), then
 
-                      1. If (expression'?{expression' <- expression'?} matches (_)), then
+                      1. (Let ?(expression_lo) be expression'?{expression' <- expression'?})
 
-                        1. (Let ?(expression_lo) be expression'?{expression' <- expression'?})
+                        1. Return ?(lvalue `[ expression_hi sliceop expression_lo `])
 
-                          1. Return ?(lvalue `[ expression_hi ':' expression_lo `])
+                    1. Else Dangling
 
-                      1. Else Dangling
+              1. Else Dangling
 
-                1. Else Dangling
-
-          1. Else Dangling
-
-      1. Else Dangling
+        1. Else Dangling
 
   5. Case (% matches pattern `( % `))
 

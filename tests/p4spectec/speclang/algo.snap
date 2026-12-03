@@ -1148,10 +1148,9 @@ def $expression_as_expressionNonBrace(expression) : expressionNonBrace =
   -- let expression_base `[ expression_index `] = expression as indexAccessExpression
   -- let expressionNonBrace_base = $expression_as_expressionNonBrace(expression_base)
 
-  clause 10 : (expression) = expressionNonBrace_base `[ expression_hi ':' expression_lo `] as expressionNonBrace
+  clause 10 : (expression) = expressionNonBrace_base `[ expression_hi sliceop expression_lo `] as expressionNonBrace
   -- if expression <: sliceAccessExpression
   -- let expression_base `[ expression_hi sliceop expression_lo `] = expression as sliceAccessExpression
-  -- if sliceop matches ':'
   -- let expressionNonBrace_base = $expression_as_expressionNonBrace(expression_base)
 
   clause 11 : (expression') = expressionNonBrace as callTargetNonBrace `( argumentList `) as expressionNonBrace
@@ -9730,8 +9729,7 @@ def $lift_indexAccessExpressionIR(indexAccessExpressionIR) : indexAccessExpressi
 
 def $lift_sliceAccessExpressionIR(sliceAccessExpressionIR) : sliceAccessExpression? =
 
-  clause 0 : (typedExpressionIR_base `[ typedExpressionIR_hi sliceop typedExpressionIR_lo `]) = ?(expression_base `[ expression_hi ':' expression_lo `])
-  -- if sliceop matches ':'
+  clause 0 : (typedExpressionIR_base `[ typedExpressionIR_hi sliceop typedExpressionIR_lo `]) = ?(expression_base `[ expression_hi sliceop expression_lo `])
   -- let expression?{expression <- expression?} = $lift_typedExpressionIR(typedExpressionIR_base)
   -- if expression?{expression <- expression?} matches (_)
   -- let ?(expression_base) = expression?{expression <- expression?}
@@ -10277,10 +10275,9 @@ def $lift_typedLvalueIR(typedLvalueIR) : lvalue? =
   -- if expression'?{expression' <- expression'?} matches (_)
   -- let ?(expression) = expression'?{expression' <- expression'?}
 
-  clause 5 : (lvalueIR '#' _lvalueNoteIR) = ?(lvalue `[ expression_hi ':' expression_lo `])
+  clause 5 : (lvalueIR '#' _lvalueNoteIR) = ?(lvalue `[ expression_hi sliceop expression_lo `])
   -- if lvalueIR matches % `[ % % % `]
   -- let typedLvalueIR `[ typedExpressionIR_hi sliceop typedExpressionIR_lo `] = lvalueIR
-  -- if sliceop matches ':'
   -- let lvalue'?{lvalue' <- lvalue'?} = $lift_typedLvalueIR(typedLvalueIR)
   -- if lvalue'?{lvalue' <- lvalue'?} matches (_)
   -- let ?(lvalue) = lvalue'?{lvalue' <- lvalue'?}

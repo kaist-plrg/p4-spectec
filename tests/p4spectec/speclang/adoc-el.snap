@@ -896,8 +896,8 @@ def $expression_as_expressionNonBrace(expression_base `[ expression_index `])
       = $expression_as_expressionNonBrace(expression_base)
 
 def $expression_as_expressionNonBrace(
-    expression_base `[ expression_hi ':' expression_lo `])
-  = expressionNonBrace_base `[ expression_hi ':' expression_lo `]
+    expression_base `[ expression_hi sliceop expression_lo `])
+  = expressionNonBrace_base `[ expression_hi sliceop expression_lo `]
   -- if expressionNonBrace_base
       = $expression_as_expressionNonBrace(expression_base)
 
@@ -8131,8 +8131,9 @@ dec $lift_sliceAccessExpressionIR(sliceAccessExpressionIR)
   : sliceAccessExpression?
 
 def $lift_sliceAccessExpressionIR(
-    typedExpressionIR_base `[ typedExpressionIR_hi ':' typedExpressionIR_lo `])
-  = expression_base `[ expression_hi ':' expression_lo `]
+    typedExpressionIR_base
+    `[ typedExpressionIR_hi sliceop typedExpressionIR_lo `])
+  = expression_base `[ expression_hi sliceop expression_lo `]
   -- if expression_base = $lift_typedExpressionIR(typedExpressionIR_base)
   -- if expression_hi = $lift_typedExpressionIR(typedExpressionIR_hi)
   -- if expression_lo = $lift_typedExpressionIR(typedExpressionIR_lo)
@@ -8821,8 +8822,9 @@ def $lift_typedLvalueIR((typedLvalueIR `[ typedExpressionIR `]) '#' _)
   -- if expression = $lift_typedExpressionIR(typedExpressionIR)
 
 def $lift_typedLvalueIR(
-    (typedLvalueIR `[ typedExpressionIR_hi ':' typedExpressionIR_lo `]) '#' _)
-  = lvalue `[ expression_hi ':' expression_lo `]
+    (typedLvalueIR `[ typedExpressionIR_hi sliceop typedExpressionIR_lo `]) '#'
+    _)
+  = lvalue `[ expression_hi sliceop expression_lo `]
   -- if lvalue = $lift_typedLvalueIR(typedLvalueIR)
   -- if expression_hi = $lift_typedExpressionIR(typedExpressionIR_hi)
   -- if expression_lo = $lift_typedExpressionIR(typedExpressionIR_lo)

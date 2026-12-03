@@ -396,9 +396,8 @@ xref:expression_as_expressionNonBrace[The non-brace expression corresponding to 
  .. Let ``expressionNonBrace~base~`` be xref:expression_as_expressionNonBrace[the non-brace expression corresponding to ``expression~base~``].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Return ``expressionNonBrace~base~`` ``+`[+`` ``expression~index~`` ``+`]+``.
 . Else if let ``expression~base~`` ``+`[+`` ``expression~hi~`` ``sliceop`` ``expression~lo~`` ``+`]+`` of type ``sliceAccessExpression`` be ``expression'``:
- .. Check that ``sliceop`` is ``+':'+``.
  .. Let ``expressionNonBrace~base~`` be xref:expression_as_expressionNonBrace[the non-brace expression corresponding to ``expression~base~``].+++<sub class="bk-mark">[FAIL]</sub>+++
- .. Return ``expressionNonBrace~base~`` ``+`[+`` ``expression~hi~`` ``+':'+`` ``expression~lo~`` ``+`]+``.
+ .. Return ``expressionNonBrace~base~`` ``+`[+`` ``expression~hi~`` ``sliceop`` ``expression~lo~`` ``+`]+``.
 . Else if let ``callExpression`` of type ``callExpression`` be ``expression'``:
  .. If let ``callTarget`` ``+`(+`` ``argumentList`` ``+`)+`` be ``callExpression``:
   ... If let ``expression`` of type ``expression`` be ``callTarget``:
@@ -5768,7 +5767,6 @@ xref:lift_memberAccessExpressionIR[$lift_memberAccessExpressionIR(memberAccessBa
 
 <<lift_sliceAccessExpressionIR,$lift_sliceAccessExpressionIR(typedExpressionIR~base~ +`[+ typedExpressionIR~hi~ sliceop typedExpressionIR~lo~ +`]+)>>
 
-. Check that ``sliceop`` is ``+':'+``.
 . Let ``expression^?^`` be xref:lift_typedExpressionIR[``$lift_typedExpressionIR(typedExpressionIR~base~)``].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Check that ``expression^?^`` is defined.
 . Let ``expression~base~`` be ``expression^?^``.
@@ -5778,7 +5776,7 @@ xref:lift_memberAccessExpressionIR[$lift_memberAccessExpressionIR(memberAccessBa
 . Let ``expression''^?^`` be xref:lift_typedExpressionIR[``$lift_typedExpressionIR(typedExpressionIR~lo~)``].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Check that ``expression''^?^`` is defined.
 . Let ``expression~lo~`` be ``expression''^?^``.
-. Return ``expression~base~`` ``+`[+`` ``expression~hi~`` ``+':'+`` ``expression~lo~`` ``+`]+``.
+. Return ``expression~base~`` ``+`[+`` ``expression~hi~`` ``sliceop`` ``expression~lo~`` ``+`]+``.
 
 xref:lift_accessExpressionIR[$lift_accessExpressionIR(accessExpressionIR)]
 
@@ -6259,7 +6257,6 @@ xref:lift_typedLvalueIR[$lift_typedLvalueIR(lvalueIR +'#'+ ++_++)]
   ... Let ``expression`` be ``expression'^?^``.
   ... Return ``lvalue`` ``+`[+`` ``expression`` ``+`]+``.
  .. Else if let ``typedLvalueIR`` ``+`[+`` ``typedExpressionIR~hi~`` ``sliceop`` ``typedExpressionIR~lo~`` ``+`]+`` be ``lvalueIR``:
-  ... Check that ``sliceop`` is ``+':'+``.
   ... Let ``lvalue'^?^`` be xref:lift_typedLvalueIR[``$lift_typedLvalueIR(typedLvalueIR)``].+++<sub class="bk-mark">[FAIL]</sub>+++
   ... Check that ``lvalue'^?^`` is defined.
   ... Let ``lvalue`` be ``lvalue'^?^``.
@@ -6269,7 +6266,7 @@ xref:lift_typedLvalueIR[$lift_typedLvalueIR(lvalueIR +'#'+ ++_++)]
   ... Let ``expression'^?^`` be xref:lift_typedExpressionIR[``$lift_typedExpressionIR(typedExpressionIR~lo~)``].+++<sub class="bk-mark">[FAIL]</sub>+++
   ... Check that ``expression'^?^`` is defined.
   ... Let ``expression~lo~`` be ``expression'^?^``.
-  ... Return ``lvalue`` ``+`[+`` ``expression~hi~`` ``+':'+`` ``expression~lo~`` ``+`]+``.
+  ... Return ``lvalue`` ``+`[+`` ``expression~hi~`` ``sliceop`` ``expression~lo~`` ``+`]+``.
  .. Else:
   ... Let ``+`(+`` ``typedLvalueIR`` ``+`)+`` be ``lvalueIR``.
   ... Let ``lvalue'^?^`` be xref:lift_typedLvalueIR[``$lift_typedLvalueIR(typedLvalueIR)``].+++<sub class="bk-mark">[FAIL]</sub>+++

@@ -990,7 +990,7 @@ def $expression_as_expressionNonBrace(expression) : expressionNonBrace =
   clause 9 : (expression_base `[ expression_index `] as expression) = expressionNonBrace_base `[ expression_index `] as expressionNonBrace
   -- if (expressionNonBrace_base = $expression_as_expressionNonBrace(expression_base))
 
-  clause 10 : (expression_base `[ expression_hi ':' expression_lo `] as expression) = expressionNonBrace_base `[ expression_hi ':' expression_lo `] as expressionNonBrace
+  clause 10 : (expression_base `[ expression_hi sliceop expression_lo `] as expression) = expressionNonBrace_base `[ expression_hi sliceop expression_lo `] as expressionNonBrace
   -- if (expressionNonBrace_base = $expression_as_expressionNonBrace(expression_base))
 
   clause 11 : (expression as callTarget `( argumentList `) as expression) = expressionNonBrace as callTargetNonBrace `( argumentList `) as expressionNonBrace
@@ -6458,7 +6458,7 @@ def $lift_indexAccessExpressionIR(indexAccessExpressionIR) : indexAccessExpressi
 
 def $lift_sliceAccessExpressionIR(sliceAccessExpressionIR) : sliceAccessExpression? =
 
-  clause 0 : (typedExpressionIR_base `[ typedExpressionIR_hi ':' typedExpressionIR_lo `]) = ?(expression_base `[ expression_hi ':' expression_lo `])
+  clause 0 : (typedExpressionIR_base `[ typedExpressionIR_hi sliceop typedExpressionIR_lo `]) = ?(expression_base `[ expression_hi sliceop expression_lo `])
   -- if (?(expression_base) = $lift_typedExpressionIR(typedExpressionIR_base))
   -- if (?(expression_hi) = $lift_typedExpressionIR(typedExpressionIR_hi))
   -- if (?(expression_lo) = $lift_typedExpressionIR(typedExpressionIR_lo))
@@ -6748,7 +6748,7 @@ def $lift_typedLvalueIR(typedLvalueIR) : lvalue? =
   -- if (?(lvalue) = $lift_typedLvalueIR(typedLvalueIR))
   -- if (?(expression) = $lift_typedExpressionIR(typedExpressionIR))
 
-  clause 5 : (typedLvalueIR `[ typedExpressionIR_hi ':' typedExpressionIR_lo `] '#' _lvalueNoteIR) = ?(lvalue `[ expression_hi ':' expression_lo `])
+  clause 5 : (typedLvalueIR `[ typedExpressionIR_hi sliceop typedExpressionIR_lo `] '#' _lvalueNoteIR) = ?(lvalue `[ expression_hi sliceop expression_lo `])
   -- if (?(lvalue) = $lift_typedLvalueIR(typedLvalueIR))
   -- if (?(expression_hi) = $lift_typedExpressionIR(typedExpressionIR_hi))
   -- if (?(expression_lo) = $lift_typedExpressionIR(typedExpressionIR_lo))
