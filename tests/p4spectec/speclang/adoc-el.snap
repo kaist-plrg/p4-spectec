@@ -29598,7 +29598,7 @@ rule V1Model_init_globals:
       = $specialize_typeDefIR(typeDefIR_standard_metadata, eps)
   -- Var_init: EC_2 |- typeIR_std_meta "$standard_metadata" : EC_3
   -- if storageReference_port = (_BARE "$standard_metadata") '.' "ingress_port"
-  -- if value_port = 9 W i_port
+  -- if value_port = 9 W $int_to_bitstr(9, i_port)
   -- Lvalue_write:
       GLOBAL EC_3 ARCH |- storageReference_port := value_port : EC_4
 
@@ -30408,7 +30408,7 @@ rule PSA_ingress_init_parser_input_metadata:
   EC_0 ARCH |- i_port t_path : EC_2
   -- if storageReference_parser_input_port
       = (_BARE "$ingress_parser_input_metadata") '.' "ingress_port"
-  -- if value_port = 32 W i_port
+  -- if value_port = 32 W $int_to_bitstr(32, i_port)
   -- Lvalue_write:
       GLOBAL EC_0 ARCH
           |- storageReference_parser_input_port := value_port : EC_1
@@ -30426,7 +30426,7 @@ rule PSA_ingress_init_input_metadata:
   EC_0 ARCH |- i_port t_path : EC_3
   -- if storageReference_input_port
       = (_BARE "$ingress_input_metadata") '.' "ingress_port"
-  -- if value_port = 32 W i_port
+  -- if value_port = 32 W $int_to_bitstr(32, i_port)
   -- Lvalue_write:
       GLOBAL EC_0 ARCH |- storageReference_input_port := value_port : EC_1
   -- if storageReference_input_path
@@ -30987,7 +30987,7 @@ rule PSA_egress_init_parser_input_metadata:
   EC_0 ARCH |- i_port t_path : EC_2
   -- if storageReference_parser_input_port
       = (_BARE "$egress_parser_input_metadata") '.' "egress_port"
-  -- if value_port = 32 W i_port
+  -- if value_port = 32 W $int_to_bitstr(32, i_port)
   -- Lvalue_write:
       GLOBAL EC_0 ARCH
           |- storageReference_parser_input_port := value_port : EC_1
@@ -31005,12 +31005,12 @@ rule PSA_egress_init_input_metadata:
   EC_0 ARCH |- i_port t_path i_cos i_inst : EC_5
   -- if storageReference_input_cos
       = (_BARE "$egress_input_metadata") '.' "class_of_service"
-  -- if value_cos = 8 W i_cos
+  -- if value_cos = 8 W $int_to_bitstr(8, i_cos)
   -- Lvalue_write:
       GLOBAL EC_0 ARCH |- storageReference_input_cos := value_cos : EC_1
   -- if storageReference_input_port
       = (_BARE "$egress_input_metadata") '.' "egress_port"
-  -- if value_port = 32 W i_port
+  -- if value_port = 32 W $int_to_bitstr(32, i_port)
   -- Lvalue_write:
       GLOBAL EC_1 ARCH |- storageReference_input_port := value_port : EC_2
   -- if storageReference_input_path
@@ -31020,7 +31020,7 @@ rule PSA_egress_init_input_metadata:
       GLOBAL EC_2 ARCH |- storageReference_input_path := value_path : EC_3
   -- if storageReference_input_instance
       = (_BARE "$egress_input_metadata") '.' "instance"
-  -- if value_instance = 16 W i_inst
+  -- if value_instance = 16 W $int_to_bitstr(16, i_inst)
   -- Lvalue_write:
       GLOBAL EC_3 ARCH
           |- storageReference_input_instance := value_instance : EC_4
@@ -31054,7 +31054,7 @@ rule PSA_egress_init_deparser_input_metadata:
   EC_0 ARCH |- i_port : EC_1
   -- if storageReference_deparser_input_port
       = (_BARE "$egress_deparser_input_metadata") '.' "egress_port"
-  -- if value_port = 32 W i_port
+  -- if value_port = 32 W $int_to_bitstr(32, i_port)
   -- Lvalue_write:
       GLOBAL EC_0 ARCH
           |- storageReference_deparser_input_port := value_port : EC_1

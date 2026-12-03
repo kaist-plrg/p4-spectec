@@ -137,10 +137,7 @@ fn prepare_clone_ctx(
         CloneType::E2E => PktInstanceType::EgressClone,
     };
     sim.set_global("$standard_metadata.instance_type", instance_type)?;
-    sim.set_global(
-        "$standard_metadata.egress_spec",
-        P4Value::Bit { width: PORT_WIDTH, int: port.into() },
-    )
+    sim.set_global("$standard_metadata.egress_spec", P4Value::bit_wrapping(PORT_WIDTH, port))
 }
 
 /// Marks the context as a recirculation preserving field list `idx`.
@@ -158,11 +155,8 @@ fn prepare_multicast_ctx(
     port: usize,
 ) -> Result<(), ExternError> {
     // Each replica carries its node's replication id and port
-    sim.set_global("$standard_metadata.egress_rid", P4Value::Bit { width: 16, int: rid.into() })?;
-    sim.set_global(
-        "$standard_metadata.egress_spec",
-        P4Value::Bit { width: PORT_WIDTH, int: port.into() },
-    )?;
+    sim.set_global("$standard_metadata.egress_rid", P4Value::bit_wrapping(16, rid))?;
+    sim.set_global("$standard_metadata.egress_spec", P4Value::bit_wrapping(PORT_WIDTH, port))?;
     sim.set_global("$standard_metadata.instance_type", PktInstanceType::Replication)
 }
 

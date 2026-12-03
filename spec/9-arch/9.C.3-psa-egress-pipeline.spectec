@@ -51,7 +51,7 @@ rule PSA_egress_init_parser_input_metadata:
   ---- ;; setup port
   -- if storageReference_parser_input_port
       = (_BARE "$egress_parser_input_metadata") '.' "egress_port"
-  -- if value_port = 32 W i_port
+  -- if value_port = 32 W $int_to_bitstr(32, i_port)
   -- Lvalue_write:
       GLOBAL EC_0 ARCH |- storageReference_parser_input_port := value_port : EC_1
   ---- ;; setup packet path
@@ -70,13 +70,13 @@ rule PSA_egress_init_input_metadata:
   ---- ;; setup class of service
   -- if storageReference_input_cos
       = (_BARE "$egress_input_metadata") '.' "class_of_service"
-  -- if value_cos = 8 W i_cos
+  -- if value_cos = 8 W $int_to_bitstr(8, i_cos)
   -- Lvalue_write:
       GLOBAL EC_0 ARCH |- storageReference_input_cos := value_cos : EC_1
   ---- ;; setup port
   -- if storageReference_input_port
       = (_BARE "$egress_input_metadata") '.' "egress_port"
-  -- if value_port = 32 W i_port
+  -- if value_port = 32 W $int_to_bitstr(32, i_port)
   -- Lvalue_write:
       GLOBAL EC_1 ARCH |- storageReference_input_port := value_port : EC_2
   ---- ;; setup packet path
@@ -88,7 +88,7 @@ rule PSA_egress_init_input_metadata:
   ---- ;; setup instance
   -- if storageReference_input_instance
       = (_BARE "$egress_input_metadata") '.' "instance"
-  -- if value_instance = 16 W i_inst
+  -- if value_instance = 16 W $int_to_bitstr(16, i_inst)
   -- Lvalue_write:
       GLOBAL EC_3 ARCH |- storageReference_input_instance := value_instance : EC_4
   ---- ;; (TODO) setup timestamp
@@ -127,7 +127,7 @@ rule PSA_egress_init_deparser_input_metadata:
   ---- ;; setup port
   -- if storageReference_deparser_input_port
       = (_BARE "$egress_deparser_input_metadata") '.' "egress_port"
-  -- if value_port = 32 W i_port
+  -- if value_port = 32 W $int_to_bitstr(32, i_port)
   -- Lvalue_write:
       GLOBAL EC_0 ARCH |- storageReference_deparser_input_port := value_port : EC_1
 

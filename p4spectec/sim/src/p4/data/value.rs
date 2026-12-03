@@ -77,6 +77,15 @@ impl fmt::Debug for P4Fields {
 }
 
 impl P4Value {
+    /// A `bit<width>` holding `int` wrapped into `width` unsigned bits.
+    ///
+    /// Wraps as `$int_to_bitstr` does, so port 512 as a `bit<9>` is 0.
+    pub fn bit_wrapping(width: usize, int: impl Into<BigInt>) -> Self {
+        let modulus = BigInt::from(1) << width;
+        let int = (int.into() % &modulus + &modulus) % modulus;
+        Self::Bit { width, int }
+    }
+
     /// The failure for this value where a value of the form `expected` belongs,
     /// such as `expected a bit<W> value, got bool`.
     pub fn mismatch(&self, expected: &str) -> ExternError {
