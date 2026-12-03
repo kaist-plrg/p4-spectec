@@ -19387,29 +19387,25 @@ xref:find_table_qualified_e[$find_table_qualified_e(ARCH, objectId)]
 
 . +++<span id="func:find_table_qualified_e-else"></span>+++Otherwise: return ``·``.
 
+xref:find_table_ids_e[The identifiers of the tables in ``STO`` whose names end with ``id``]
+
+. Let ``+`{+`` ``pair^{asterisk}^`` ``+`}+`` be ``STO``.
+. If ``pair^{asterisk}^`` is a non-empty list:
+ .. Let ``objectId`` ``+':'+`` ``object`` ``{two-colons}`` ``(`` ``objectId~t~`` ``+':'+`` ``object~t~`` ``)^{asterisk}^`` be ``pair^{asterisk}^``.
+ .. If xref:is_table_named[``object`` is a table whose name ``objectId`` ends with ``id``]:+++<sub class="bk-mark">[<a href="#func:find_table_ids_e-else">→ ⋅</a>]</sub>+++
+  ... Let ``objectId'^{asterisk}^`` be xref:find_table_ids_e[the identifiers of the tables in ``+`{+`` ``(`` ``objectId~t~`` ``+':'+`` ``object~t~`` ``)^{asterisk}^`` ``+`}+`` whose names end with ``id``].+++<sub class="bk-mark">[<a href="#func:find_table_ids_e-else">→ ⋅</a>]</sub>+++
+  ... Return ``objectId`` ``{two-colons}`` ``objectId'^{asterisk}^``.
+ .. Else:
+  ... Return xref:find_table_ids_e[the identifiers of the tables in ``+`{+`` ``(`` ``objectId~t~`` ``+':'+`` ``object~t~`` ``)^{asterisk}^`` ``+`}+`` whose names end with ``id``].+++<sub class="bk-mark">[<a href="#func:find_table_ids_e-else">→ ⋅</a>]</sub>+++
+
+. +++<span id="func:find_table_ids_e-else"></span>+++Otherwise: return ``·``.
+
 xref:find_table_unqualified_e[$find_table_unqualified_e(ARCH, id)]
 
-. Let ``+`{+`` ``(`` ``objectId`` ``+':'+`` ``object`` ``)^{asterisk}^`` ``+`}+`` be ``ARCH.+STORE+``.
-. For each ``object`` in ``object^{asterisk}^`` and ``objectId`` in ``objectId^{asterisk}^``:+++<sub class="bk-mark">[<a href="#func:find_table_unqualified_e-else">→ ⋅</a>]</sub>+++
-+
---
- ** Let ``b`` be xref:is_table_named[``object`` is a table whose name ``objectId`` ends with ``id``].
---
-+
-Let ``b^{asterisk}^`` be the resulting list.
-. For each ``b`` in ``b^{asterisk}^`` and ``object`` in ``object^{asterisk}^``:+++<sub class="bk-mark">[<a href="#func:find_table_unqualified_e-else">→ ⋅</a>]</sub>+++
-+
---
- ** Let ``object~id~^?^`` be xref:ite[``object`` if ``b`` otherwise ``·``].
---
-+
-Let ``object~id~^?^^{asterisk}^`` be the resulting list.
-. Let ``object''^?^^{asterisk}^`` be xref:filter_[``object~id~^?^^{asterisk}^`` filtered by ``(`` ``object~id~^?^`` ``=/=`` ``·`` ``)^{asterisk}^``].+++<sub class="bk-mark">[<a href="#func:find_table_unqualified_e-else">→ ⋅</a>]</sub>+++
-. If ``object''^?^^{asterisk}^`` is a list of length 1:
- .. Let ``object'^?^`` be ``object''^?^^{asterisk}^``.
- .. If ``object'^?^`` is defined:
-  ... Let ``object~id_found~`` be ``object'^?^``.
-  ... Return ``object~id_found~``.
+. Let ``objectId'^{asterisk}^`` be xref:find_table_ids_e[the identifiers of the tables in ``ARCH.+STORE+`` whose names end with ``id``].+++<sub class="bk-mark">[<a href="#func:find_table_unqualified_e-else">→ ⋅</a>]</sub>+++
+. If ``objectId'^{asterisk}^`` is a list of length 1:
+ .. Let ``objectId`` be ``objectId'^{asterisk}^``.
+ .. Return xref:find_object_e[the object ``objectId`` in ``ARCH``].+++<sub class="bk-mark">[<a href="#func:find_table_unqualified_e-else">→ ⋅</a>]</sub>+++
 
 . +++<span id="func:find_table_unqualified_e-else"></span>+++Otherwise: return ``·``.
 
@@ -19436,27 +19432,10 @@ xref:update_object_qualified_e[$update_object_qualified_e(ARCH~0~, objectId, obj
 
 xref:update_table_unqualified_e[$update_table_unqualified_e(ARCH~0~, id, object)]
 
-. Let ``+`{+`` ``(`` ``objectId`` ``+':'+`` ``object~stored~`` ``)^{asterisk}^`` ``+`}+`` be ``ARCH~0~.+STORE+``.
-. For each ``objectId`` in ``objectId^{asterisk}^`` and ``object~stored~`` in ``object~stored~^{asterisk}^``:+++<sub class="bk-mark">[FAIL]</sub>+++
-+
---
- ** Let ``b`` be xref:is_table_named[``object~stored~`` is a table whose name ``objectId`` ends with ``id``].
---
-+
-Let ``b^{asterisk}^`` be the resulting list.
-. For each ``b`` in ``b^{asterisk}^`` and ``objectId`` in ``objectId^{asterisk}^``:+++<sub class="bk-mark">[FAIL]</sub>+++
-+
---
- ** Let ``objectId~id~^?^`` be xref:ite[``objectId`` if ``b`` otherwise ``·``].
---
-+
-Let ``objectId~id~^?^^{asterisk}^`` be the resulting list.
-. Let ``objectId''^?^^{asterisk}^`` be xref:filter_[``objectId~id~^?^^{asterisk}^`` filtered by ``(`` ``objectId~id~^?^`` ``=/=`` ``·`` ``)^{asterisk}^``].+++<sub class="bk-mark">[FAIL]</sub>+++
-. Check that ``objectId''^?^^{asterisk}^`` is a list of length 1.
-. Let ``objectId'^?^`` be ``objectId''^?^^{asterisk}^``.
-. Check that ``objectId'^?^`` is defined.
-. Let ``objectId~found~`` be ``objectId'^?^``.
-. Let ``ARCH~1~`` be xref:add_object_e[``$add_object_e(ARCH~0~,`` ``objectId~found~,`` ``object)``].+++<sub class="bk-mark">[FAIL]</sub>+++
+. Let ``objectId'^{asterisk}^`` be xref:find_table_ids_e[the identifiers of the tables in ``ARCH~0~.+STORE+`` whose names end with ``id``].+++<sub class="bk-mark">[FAIL]</sub>+++
+. Check that ``objectId'^{asterisk}^`` is a list of length 1.
+. Let ``objectId`` be ``objectId'^{asterisk}^``.
+. Let ``ARCH~1~`` be xref:add_object_e[``$add_object_e(ARCH~0~,`` ``objectId,`` ``object)``].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Return ``ARCH~1~``.
 
 xref:update_objectState_e[$update_objectState_e(ARCH~0~, objectId, objectState)]

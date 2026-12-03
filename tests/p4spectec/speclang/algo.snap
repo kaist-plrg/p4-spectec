@@ -27895,16 +27895,26 @@ def $find_table_qualified_e(arch, objectId) : object? =
 
   clause -1 : (ARCH, objectId) = ?()
 
+def $find_table_ids_e(store, id) : objectId* =
+
+  clause 0 : (`{ pair*{pair <- pair*} `}, id) = objectId :: $find_table_ids_e(`{ objectId_t ':' object_t*{objectId_t <- objectId_t*, object_t <- object_t*} `}, id)
+  -- if pair*{pair <- pair*} matches _ :: _
+  -- let objectId ':' object :: objectId_t ':' object_t*{objectId_t <- objectId_t*, object_t <- object_t*} = pair*{pair <- pair*}
+  -- if $is_table_named(objectId, object, id)
+
+  clause 1 : (`{ pair*{pair <- pair*} `}, id) = $find_table_ids_e(`{ objectId_t ':' object_t*{objectId_t <- objectId_t*, object_t <- object_t*} `}, id)
+  -- if pair*{pair <- pair*} matches _ :: _
+  -- let objectId ':' object :: objectId_t ':' object_t*{objectId_t <- objectId_t*, object_t <- object_t*} = pair*{pair <- pair*}
+  -- if ~$is_table_named(objectId, object, id)
+
+  clause -1 : (STO, id) = []
+
 def $find_table_unqualified_e(arch, id) : object? =
 
-  clause 0 : (ARCH, id) = ?(object_id_found)
-  -- let `{ objectId ':' object*{object <- object*, objectId <- objectId*} `} = ARCH.STORE
-  -- (let object_id?{object_id <- object_id?} = $ite<object?>($is_table_named(objectId, object, id), ?(object), ?()))*{object <- object*, objectId <- objectId*, object_id? -> object_id?*}
-  -- let object''?{object'' <- object''?}*{object''? <- object''?*} = $filter_<object?>(object_id?{object_id <- object_id?}*{object_id? <- object_id?*}, (object_id?{object_id <- object_id?} =/= ?())*{object_id? <- object_id?*})
-  -- if object''?{object'' <- object''?}*{object''? <- object''?*} matches [ _/1 ]
-  -- let [object'?{object' <- object'?}] = object''?{object'' <- object''?}*{object''? <- object''?*}
-  -- if object'?{object' <- object'?} matches (_)
-  -- let ?(object_id_found) = object'?{object' <- object'?}
+  clause 0 : (ARCH, id) = $find_object_e(ARCH, objectId)
+  -- let objectId'*{objectId' <- objectId'*} = $find_table_ids_e(ARCH.STORE, id)
+  -- if objectId'*{objectId' <- objectId'*} matches [ _/1 ]
+  -- let [objectId] = objectId'*{objectId' <- objectId'*}
 
   clause -1 : (ARCH, id) = ?()
 
@@ -27933,14 +27943,10 @@ def $update_object_qualified_e(arch, objectId, object) : arch =
 def $update_table_unqualified_e(arch, id, object) : arch =
 
   clause 0 : (ARCH_0, id, object) = ARCH_1
-  -- let `{ objectId ':' object_stored*{objectId <- objectId*, object_stored <- object_stored*} `} = ARCH_0.STORE
-  -- (let objectId_id?{objectId_id <- objectId_id?} = $ite<objectId?>($is_table_named(objectId, object_stored, id), ?(objectId), ?()))*{objectId <- objectId*, object_stored <- object_stored*, objectId_id? -> objectId_id?*}
-  -- let objectId''?{objectId'' <- objectId''?}*{objectId''? <- objectId''?*} = $filter_<objectId?>(objectId_id?{objectId_id <- objectId_id?}*{objectId_id? <- objectId_id?*}, (objectId_id?{objectId_id <- objectId_id?} =/= ?())*{objectId_id? <- objectId_id?*})
-  -- if objectId''?{objectId'' <- objectId''?}*{objectId''? <- objectId''?*} matches [ _/1 ]
-  -- let [objectId'?{objectId' <- objectId'?}] = objectId''?{objectId'' <- objectId''?}*{objectId''? <- objectId''?*}
-  -- if objectId'?{objectId' <- objectId'?} matches (_)
-  -- let ?(objectId_found) = objectId'?{objectId' <- objectId'?}
-  -- let ARCH_1 = $add_object_e(ARCH_0, objectId_found, object)
+  -- let objectId'*{objectId' <- objectId'*} = $find_table_ids_e(ARCH_0.STORE, id)
+  -- if objectId'*{objectId' <- objectId'*} matches [ _/1 ]
+  -- let [objectId] = objectId'*{objectId' <- objectId'*}
+  -- let ARCH_1 = $add_object_e(ARCH_0, objectId, object)
 
 def $update_objectState_e(arch, objectId, objectState) : arch? =
 

@@ -34330,27 +34330,41 @@ def $find_table_qualified_e(ARCH, objectId)
 
   1. Return ?()
 
+def $find_table_ids_e(STO, id)
+
+1. (Let (`{ (pair)*{pair <- pair*} `}) be STO)
+
+2. If (((pair)*{pair <- pair*} matches pattern _ :: _)), then
+
+  1. (Let (objectId ':' object) :: ((objectId_t ':' object_t))*{objectId_t <- objectId_t*, object_t <- object_t*} be (pair)*{pair <- pair*})
+
+  2. Case analysis on $is_table_named(objectId, object, id) (total) [→ otherwise]
+
+    1. Case true
+
+      1. (Let (objectId')*{objectId' <- objectId'*} be $find_table_ids_e((`{ ((objectId_t ':' object_t))*{objectId_t <- objectId_t*, object_t <- object_t*} `}), id)) [→ otherwise]
+
+      2. Return objectId :: (objectId')*{objectId' <- objectId'*}
+
+    2. Case false
+
+      1. Return $find_table_ids_e((`{ ((objectId_t ':' object_t))*{objectId_t <- objectId_t*, object_t <- object_t*} `}), id) [→ otherwise]
+
+3. Otherwise,
+
+  1. Return []
+
 def $find_table_unqualified_e(ARCH, id)
 
-1. (Let (`{ ((objectId ':' object))*{object <- object*, objectId <- objectId*} `}) be ARCH.STORE)
+1. (Let (objectId')*{objectId' <- objectId'*} be $find_table_ids_e(ARCH.STORE, id)) [→ otherwise]
 
-2. (Let b be $is_table_named(objectId, object, id))*{object <- object*, objectId <- objectId*, b -> b*} [→ otherwise]
+2. If (((objectId')*{objectId' <- objectId'*} matches pattern [ _/1 ])), then
 
-3. (Let (object_id)?{object_id <- object_id?} be $ite<object?>(b, ?(object), ?()))*{b <- b*, object <- object*, object_id? -> object_id?*} [→ otherwise]
+  1. (Let [objectId] be (objectId')*{objectId' <- objectId'*})
 
-4. (Let ((object'')?{object'' <- object''?})*{object''? <- object''?*} be $filter_<object?>(((object_id)?{object_id <- object_id?})*{object_id? <- object_id?*}, (((object_id)?{object_id <- object_id?} =/= ?()))*{object_id? <- object_id?*})) [→ otherwise]
+  2. Return $find_object_e(ARCH, objectId) [→ otherwise]
 
-5. If ((((object'')?{object'' <- object''?})*{object''? <- object''?*} matches pattern [ _/1 ])), then
-
-  1. (Let [(object')?{object' <- object'?}] be ((object'')?{object'' <- object''?})*{object''? <- object''?*})
-
-  2. If (((object')?{object' <- object'?} matches pattern (_))), then
-
-    1. (Let ?(object_id_found) be (object')?{object' <- object'?})
-
-    2. Return ?(object_id_found)
-
-6. Otherwise,
+3. Otherwise,
 
   1. Return ?()
 
@@ -34386,25 +34400,15 @@ def $update_object_qualified_e(ARCH_0, objectId, object)
 
 def $update_table_unqualified_e(ARCH_0, id, object)
 
-1. (Let (`{ ((objectId ':' object_stored))*{objectId <- objectId*, object_stored <- object_stored*} `}) be ARCH_0.STORE)
+1. (Let (objectId')*{objectId' <- objectId'*} be $find_table_ids_e(ARCH_0.STORE, id)) [FAIL]
 
-2. (Let b be $is_table_named(objectId, object_stored, id))*{objectId <- objectId*, object_stored <- object_stored*, b -> b*} [FAIL]
+2. Check (((objectId')*{objectId' <- objectId'*} matches pattern [ _/1 ]))
 
-3. (Let (objectId_id)?{objectId_id <- objectId_id?} be $ite<objectId?>(b, ?(objectId), ?()))*{b <- b*, objectId <- objectId*, objectId_id? -> objectId_id?*} [FAIL]
+  1. (Let [objectId] be (objectId')*{objectId' <- objectId'*})
 
-4. (Let ((objectId'')?{objectId'' <- objectId''?})*{objectId''? <- objectId''?*} be $filter_<objectId?>(((objectId_id)?{objectId_id <- objectId_id?})*{objectId_id? <- objectId_id?*}, (((objectId_id)?{objectId_id <- objectId_id?} =/= ?()))*{objectId_id? <- objectId_id?*})) [FAIL]
+  2. (Let ARCH_1 be $add_object_e(ARCH_0, objectId, object)) [FAIL]
 
-5. Check ((((objectId'')?{objectId'' <- objectId''?})*{objectId''? <- objectId''?*} matches pattern [ _/1 ]))
-
-  1. (Let [(objectId')?{objectId' <- objectId'?}] be ((objectId'')?{objectId'' <- objectId''?})*{objectId''? <- objectId''?*})
-
-  2. Check (((objectId')?{objectId' <- objectId'?} matches pattern (_)))
-
-    1. (Let ?(objectId_found) be (objectId')?{objectId' <- objectId'?})
-
-    2. (Let ARCH_1 be $add_object_e(ARCH_0, objectId_found, object)) [FAIL]
-
-    3. Return ARCH_1
+  3. Return ARCH_1
 
 def $update_objectState_e(ARCH_0, objectId, objectState)
 

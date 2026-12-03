@@ -33960,40 +33960,48 @@ source: test-driver/tests/speclang.rs
 \mathrm{find\_table\_qualified\_e}\left(\mathsf{ARCH}, \mathsf{objectId}\right) & = & \epsilon \quad \text{if}\,\mathrm{otherwise}
 \end{aligned}
 
+\mathrm{find\_table\_ids\_e}\left(\mathsf{store}, \mathsf{id}\right) : {\mathsf{objectId}}^{\ast}
+
+\mathrlap{\displaystyle \begin{array}{rcl}
+\mathrm{find\_table\_ids\_e}\left(\left\{\left(\mathsf{objectId}\,\mathbin{\mathtt{:}}\,\mathsf{object}\right) \mathbin{::} {\left({\mathsf{objectId}}_{\mathsf{t}}\,\mathbin{\mathtt{:}}\,{\mathsf{object}}_{\mathsf{t}}\right)}^{\ast}\right\}, \mathsf{id}\right) & = & \mathsf{objectId} \mathbin{::} \mathrm{find\_table\_ids\_e}\left(\left\{{\left({\mathsf{objectId}}_{\mathsf{t}}\,\mathbin{\mathtt{:}}\,{\mathsf{object}}_{\mathsf{t}}\right)}^{\ast}\right\}, \mathsf{id}\right) \\
+\mathrlap{\displaystyle \quad\text{if}\,\mathrm{is\_table\_named}\left(\mathsf{objectId}, \mathsf{object}, \mathsf{id}\right)}\smash{\hphantom{\begin{array}{r}
+\mathrm{find\_table\_ids\_e}\left(\left\{\left(\mathsf{objectId}\,\mathbin{\mathtt{:}}\,\mathsf{object}\right) \mathbin{::} {\left({\mathsf{objectId}}_{\mathsf{t}}\,\mathbin{\mathtt{:}}\,{\mathsf{object}}_{\mathsf{t}}\right)}^{\ast}\right\}, \mathsf{id}\right)
+\end{array}}} &  &
+\end{array}}\smash{\hphantom{\begin{array}{l}
+\begin{array}{rcl}
+\mathrm{find\_table\_ids\_e}\left(\left\{\left(\mathsf{objectId}\,\mathbin{\mathtt{:}}\,\mathsf{object}\right) \mathbin{::} {\left({\mathsf{objectId}}_{\mathsf{t}}\,\mathbin{\mathtt{:}}\,{\mathsf{object}}_{\mathsf{t}}\right)}^{\ast}\right\}, \mathsf{id}\right) & = & \mathsf{objectId} \mathbin{::} \mathrm{find\_table\_ids\_e}\left(\left\{{\left({\mathsf{objectId}}_{\mathsf{t}}\,\mathbin{\mathtt{:}}\,{\mathsf{object}}_{\mathsf{t}}\right)}^{\ast}\right\}, \mathsf{id}\right)
+\end{array} \\
+\quad\text{if}\,\mathrm{is\_table\_named}\left(\mathsf{objectId}, \mathsf{object}, \mathsf{id}\right)
+\end{array}}}
+
+\mathrlap{\displaystyle \begin{array}{rcl}
+\mathrm{find\_table\_ids\_e}\left(\left\{\left(\mathsf{objectId}\,\mathbin{\mathtt{:}}\,\mathsf{object}\right) \mathbin{::} {\left({\mathsf{objectId}}_{\mathsf{t}}\,\mathbin{\mathtt{:}}\,{\mathsf{object}}_{\mathsf{t}}\right)}^{\ast}\right\}, \mathsf{id}\right) & = & \mathrm{find\_table\_ids\_e}\left(\left\{{\left({\mathsf{objectId}}_{\mathsf{t}}\,\mathbin{\mathtt{:}}\,{\mathsf{object}}_{\mathsf{t}}\right)}^{\ast}\right\}, \mathsf{id}\right) \\
+\mathrlap{\displaystyle \quad\text{if}\,\neg \mathrm{is\_table\_named}\left(\mathsf{objectId}, \mathsf{object}, \mathsf{id}\right)}\smash{\hphantom{\begin{array}{r}
+\mathrm{find\_table\_ids\_e}\left(\left\{\left(\mathsf{objectId}\,\mathbin{\mathtt{:}}\,\mathsf{object}\right) \mathbin{::} {\left({\mathsf{objectId}}_{\mathsf{t}}\,\mathbin{\mathtt{:}}\,{\mathsf{object}}_{\mathsf{t}}\right)}^{\ast}\right\}, \mathsf{id}\right)
+\end{array}}} &  &
+\end{array}}\smash{\hphantom{\begin{array}{l}
+\begin{array}{rcl}
+\mathrm{find\_table\_ids\_e}\left(\left\{\left(\mathsf{objectId}\,\mathbin{\mathtt{:}}\,\mathsf{object}\right) \mathbin{::} {\left({\mathsf{objectId}}_{\mathsf{t}}\,\mathbin{\mathtt{:}}\,{\mathsf{object}}_{\mathsf{t}}\right)}^{\ast}\right\}, \mathsf{id}\right) & = & \mathrm{find\_table\_ids\_e}\left(\left\{{\left({\mathsf{objectId}}_{\mathsf{t}}\,\mathbin{\mathtt{:}}\,{\mathsf{object}}_{\mathsf{t}}\right)}^{\ast}\right\}, \mathsf{id}\right)
+\end{array} \\
+\quad\text{if}\,\neg \mathrm{is\_table\_named}\left(\mathsf{objectId}, \mathsf{object}, \mathsf{id}\right)
+\end{array}}}
+
+\begin{aligned}
+\mathrm{find\_table\_ids\_e}\left(\mathsf{STO}, \mathsf{id}\right) & = & \epsilon \quad \text{if}\,\mathrm{otherwise}
+\end{aligned}
+
 \mathrm{find\_table\_unqualified\_e}\left(\mathsf{arch}, \mathsf{id}\right) : {\mathsf{object}}^{?}
 
 \mathrlap{\displaystyle \begin{array}{rcl}
-\mathrm{find\_table\_unqualified\_e}\left(\mathsf{ARCH}, \mathsf{id}\right) & = & {\mathsf{object}}_{\mathsf{id\_found}} \\
-\mathrlap{\displaystyle \quad\text{if}\,\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \left\{{\left(\mathsf{objectId}\,\mathbin{\mathtt{:}}\,\mathsf{object}\right)}^{\ast}\right\} = {\mathsf{ARCH}}_{\mathsf{STORE}} \\
-{\scriptstyle\mathtt{(2)}} & {\left(\left(\begin{array}{l}
-{{\mathsf{object}}_{\mathsf{id}}}^{?} \\
-\quad\quad= \mathrm{ite}\left\langle{\mathsf{object}}^{?}\right\rangle\left(\begin{array}{l}
-\mathrm{is\_table\_named}\left(\mathsf{objectId}, \mathsf{object}, \mathsf{id}\right), \\
-\quad\quad\mathsf{object}, \\
-\quad\quad\epsilon
-\end{array}\right)
-\end{array}\right)\right)}^{\ast} \\
-{\scriptstyle\mathtt{(3)}} & {\mathsf{object}}_{\mathsf{id\_found}} = \mathrm{filter\_}\left\langle{\mathsf{object}}^{?}\right\rangle\left({{{\mathsf{object}}_{\mathsf{id}}}^{?}}^{\ast}, {\left({{\mathsf{object}}_{\mathsf{id}}}^{?} \ne \epsilon\right)}^{\ast}\right)
-\end{array}}\smash{\hphantom{\begin{array}{r}
+\mathrm{find\_table\_unqualified\_e}\left(\mathsf{ARCH}, \mathsf{id}\right) & = & \mathrm{find\_object\_e}\left(\mathsf{ARCH}, \mathsf{objectId}\right) \\
+\mathrlap{\displaystyle \quad\text{if}\,\left[\mathsf{objectId}\right] = \mathrm{find\_table\_ids\_e}\left({\mathsf{ARCH}}_{\mathsf{STORE}}, \mathsf{id}\right)}\smash{\hphantom{\begin{array}{r}
 \mathrm{find\_table\_unqualified\_e}\left(\mathsf{ARCH}, \mathsf{id}\right)
 \end{array}}} &  &
 \end{array}}\smash{\hphantom{\begin{array}{l}
 \begin{array}{rcl}
-\mathrm{find\_table\_unqualified\_e}\left(\mathsf{ARCH}, \mathsf{id}\right) & = & {\mathsf{object}}_{\mathsf{id\_found}}
+\mathrm{find\_table\_unqualified\_e}\left(\mathsf{ARCH}, \mathsf{id}\right) & = & \mathrm{find\_object\_e}\left(\mathsf{ARCH}, \mathsf{objectId}\right)
 \end{array} \\
-\quad\text{if}\,\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \left\{{\left(\mathsf{objectId}\,\mathbin{\mathtt{:}}\,\mathsf{object}\right)}^{\ast}\right\} = {\mathsf{ARCH}}_{\mathsf{STORE}} \\
-{\scriptstyle\mathtt{(2)}} & {\left(\left(\begin{array}{l}
-{{\mathsf{object}}_{\mathsf{id}}}^{?} \\
-\quad\quad= \mathrm{ite}\left\langle{\mathsf{object}}^{?}\right\rangle\left(\begin{array}{l}
-\mathrm{is\_table\_named}\left(\mathsf{objectId}, \mathsf{object}, \mathsf{id}\right), \\
-\quad\quad\mathsf{object}, \\
-\quad\quad\epsilon
-\end{array}\right)
-\end{array}\right)\right)}^{\ast} \\
-{\scriptstyle\mathtt{(3)}} & {\mathsf{object}}_{\mathsf{id\_found}} = \mathrm{filter\_}\left\langle{\mathsf{object}}^{?}\right\rangle\left({{{\mathsf{object}}_{\mathsf{id}}}^{?}}^{\ast}, {\left({{\mathsf{object}}_{\mathsf{id}}}^{?} \ne \epsilon\right)}^{\ast}\right)
-\end{array}
+\quad\text{if}\,\left[\mathsf{objectId}\right] = \mathrm{find\_table\_ids\_e}\left({\mathsf{ARCH}}_{\mathsf{STORE}}, \mathsf{id}\right)
 \end{array}}}
 
 \begin{aligned}
@@ -34057,17 +34065,8 @@ source: test-driver/tests/speclang.rs
 \mathrlap{\displaystyle \begin{array}{rcl}
 \mathrm{update\_table\_unqualified\_e}\left({\mathsf{ARCH}}_{\mathsf{0}}, \mathsf{id}, \mathsf{object}\right) & = & {\mathsf{ARCH}}_{\mathsf{1}} \\
 \mathrlap{\displaystyle \quad\text{if}\,\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \left\{{\left(\mathsf{objectId}\,\mathbin{\mathtt{:}}\,{\mathsf{object}}_{\mathsf{stored}}\right)}^{\ast}\right\} = {{\mathsf{ARCH}}_{\mathsf{0}}}_{\mathsf{STORE}} \\
-{\scriptstyle\mathtt{(2)}} & {\left(\left(\begin{array}{l}
-{{\mathsf{objectId}}_{\mathsf{id}}}^{?} \\
-\quad\quad= \mathrm{ite}\left\langle{\mathsf{objectId}}^{?}\right\rangle\left(\begin{array}{l}
-\mathrm{is\_table\_named}\left(\mathsf{objectId}, {\mathsf{object}}_{\mathsf{stored}}, \mathsf{id}\right), \\
-\quad\quad\mathsf{objectId}, \\
-\quad\quad\epsilon
-\end{array}\right)
-\end{array}\right)\right)}^{\ast} \\
-{\scriptstyle\mathtt{(3)}} & {\mathsf{objectId}}_{\mathsf{found}} = \mathrm{filter\_}\left\langle{\mathsf{objectId}}^{?}\right\rangle\left({{{\mathsf{objectId}}_{\mathsf{id}}}^{?}}^{\ast}, {\left({{\mathsf{objectId}}_{\mathsf{id}}}^{?} \ne \epsilon\right)}^{\ast}\right) \\
-{\scriptstyle\mathtt{(4)}} & {\mathsf{ARCH}}_{\mathsf{1}} = \mathrm{add\_object\_e}\left({\mathsf{ARCH}}_{\mathsf{0}}, {\mathsf{objectId}}_{\mathsf{found}}, \mathsf{object}\right)
+{\scriptstyle\mathtt{(1)}} & \left[\mathsf{objectId}\right] = \mathrm{find\_table\_ids\_e}\left({{\mathsf{ARCH}}_{\mathsf{0}}}_{\mathsf{STORE}}, \mathsf{id}\right) \\
+{\scriptstyle\mathtt{(2)}} & {\mathsf{ARCH}}_{\mathsf{1}} = \mathrm{add\_object\_e}\left({\mathsf{ARCH}}_{\mathsf{0}}, \mathsf{objectId}, \mathsf{object}\right)
 \end{array}}\smash{\hphantom{\begin{array}{r}
 \mathrm{update\_table\_unqualified\_e}\left({\mathsf{ARCH}}_{\mathsf{0}}, \mathsf{id}, \mathsf{object}\right)
 \end{array}}} &  &
@@ -34076,17 +34075,8 @@ source: test-driver/tests/speclang.rs
 \mathrm{update\_table\_unqualified\_e}\left({\mathsf{ARCH}}_{\mathsf{0}}, \mathsf{id}, \mathsf{object}\right) & = & {\mathsf{ARCH}}_{\mathsf{1}}
 \end{array} \\
 \quad\text{if}\,\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \left\{{\left(\mathsf{objectId}\,\mathbin{\mathtt{:}}\,{\mathsf{object}}_{\mathsf{stored}}\right)}^{\ast}\right\} = {{\mathsf{ARCH}}_{\mathsf{0}}}_{\mathsf{STORE}} \\
-{\scriptstyle\mathtt{(2)}} & {\left(\left(\begin{array}{l}
-{{\mathsf{objectId}}_{\mathsf{id}}}^{?} \\
-\quad\quad= \mathrm{ite}\left\langle{\mathsf{objectId}}^{?}\right\rangle\left(\begin{array}{l}
-\mathrm{is\_table\_named}\left(\mathsf{objectId}, {\mathsf{object}}_{\mathsf{stored}}, \mathsf{id}\right), \\
-\quad\quad\mathsf{objectId}, \\
-\quad\quad\epsilon
-\end{array}\right)
-\end{array}\right)\right)}^{\ast} \\
-{\scriptstyle\mathtt{(3)}} & {\mathsf{objectId}}_{\mathsf{found}} = \mathrm{filter\_}\left\langle{\mathsf{objectId}}^{?}\right\rangle\left({{{\mathsf{objectId}}_{\mathsf{id}}}^{?}}^{\ast}, {\left({{\mathsf{objectId}}_{\mathsf{id}}}^{?} \ne \epsilon\right)}^{\ast}\right) \\
-{\scriptstyle\mathtt{(4)}} & {\mathsf{ARCH}}_{\mathsf{1}} = \mathrm{add\_object\_e}\left({\mathsf{ARCH}}_{\mathsf{0}}, {\mathsf{objectId}}_{\mathsf{found}}, \mathsf{object}\right)
+{\scriptstyle\mathtt{(1)}} & \left[\mathsf{objectId}\right] = \mathrm{find\_table\_ids\_e}\left({{\mathsf{ARCH}}_{\mathsf{0}}}_{\mathsf{STORE}}, \mathsf{id}\right) \\
+{\scriptstyle\mathtt{(2)}} & {\mathsf{ARCH}}_{\mathsf{1}} = \mathrm{add\_object\_e}\left({\mathsf{ARCH}}_{\mathsf{0}}, \mathsf{objectId}, \mathsf{object}\right)
 \end{array}
 \end{array}}}
 
