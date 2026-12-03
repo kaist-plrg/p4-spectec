@@ -42533,13 +42533,11 @@ relation Call_eval: p EC_0 ARCH_0 |- callee '@' `< typeArgumentListIR `> `( argu
 
                           1. (Let value_field _nameIR ';' be fieldValue)*{fieldValue <- fieldValue*, _nameIR -> _nameIR*, value_field -> value_field*}
 
-                            1. (Let fieldValue_valid*{fieldValue_valid <- fieldValue_valid*} be $filter_<fieldValue>(fieldValue*{fieldValue <- fieldValue*}, $isValid_header(value_field)*{value_field <- value_field*}))
+                            1. (Let b_valid be $exists_($isValid_header(value_field)*{value_field <- value_field*}))
 
-                              1. (Let b_valid be (fieldValue_valid*{fieldValue_valid <- fieldValue_valid*} = []))
+                              1. (Let returnResult be RETURN ?(_B b_valid as value))
 
-                                1. (Let returnResult be RETURN ?(_B b_valid as value))
-
-                                  1. Result in: % % % |- % '@' `< % `> `( % `) : EC_0 ARCH_0 returnResult as callResult
+                                1. Result in: % % % |- % '@' `< % `> `( % `) : EC_0 ARCH_0 returnResult as callResult
 
                     1. Else Dangling
 

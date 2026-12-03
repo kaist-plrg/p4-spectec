@@ -588,10 +588,8 @@ rule Call_eval/builtinIsValidMethodCallee-header-union:
       p EC ARCH |- storageReference : headerUnionValue
   -- if HEADER_UNION typeId `{ fieldValue* `} = headerUnionValue
   -- if (value_field _ ';' = fieldValue)*
-  -- if fieldValue_valid*
-      = $filter_<fieldValue>(
-          fieldValue*, $isValid_header(value_field)*)
-  -- if b_valid = (fieldValue_valid* = eps)
+  ---- ;; valid if any member header is valid
+  -- if b_valid = $exists_($isValid_header(value_field)*)
   -- if returnResult = RETURN (_B b_valid)
 
 ;;;; builtinSizeMethodCallee

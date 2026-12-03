@@ -17349,8 +17349,7 @@ relation Call_eval: cursor evalContext arch |- callee '@' `< typeArgumentListIR 
     -- Lvalue_read: p EC ARCH |- storageReference : headerUnionValue as value
     -- if (HEADER_UNION typeId `{ fieldValue*{fieldValue <- fieldValue*} `} = headerUnionValue)
     -- (if (value_field _nameIR ';' = fieldValue))*{_nameIR <- _nameIR*, fieldValue <- fieldValue*, value_field <- value_field*}
-    -- if (fieldValue_valid*{fieldValue_valid <- fieldValue_valid*} = $filter_<fieldValue>(fieldValue*{fieldValue <- fieldValue*}, $isValid_header(value_field)*{value_field <- value_field*}))
-    -- if (b_valid = (fieldValue_valid*{fieldValue_valid <- fieldValue_valid*} = []))
+    -- if (b_valid = $exists_($isValid_header(value_field)*{value_field <- value_field*}))
     -- if (returnResult = RETURN ?(_B b_valid as value))
 
   rulegroup builtinSizeMethodCallee
