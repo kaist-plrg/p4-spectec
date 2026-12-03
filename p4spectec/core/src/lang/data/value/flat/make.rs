@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use crate::lang::{
     common::{
-        QId, TId,
+        QId, QRef, TId,
         prim::num::{self, Number},
         source::Span,
     },
@@ -130,11 +130,12 @@ macro_rules! case_string {
                     std::iter::IntoIterator::into_iter(args).collect(),
                 )
                 .expect("mixop arity matches its value constructor");
-                let id = $crate::phrase! {
-                    node: typ_name.into(),
-                    span: $crate::lang::common::source::Span::default(),
-                };
-                let typ = $crate::lang::data::typ::make::var(id, std::vec::Vec::new());
+                let qid = $crate::lang::common::QId::parse(&typ_name)
+                    .expect("value constructor names its type with its module");
+                let typ = $crate::lang::data::typ::make::var(
+                    $crate::lang::common::QRef::Global(qid),
+                    std::vec::Vec::new(),
+                );
                 $crate::lang::data::value::flat::make::case_flat(
                     arena,
                     std::rc::Rc::new(typ.node),
@@ -202,7 +203,7 @@ pub fn external(
     payload: Rc<HostPayload>,
     span: Span,
 ) -> Result<Value, ValueError> {
-    let id = crate::phrase!(node: payload.typdef().name().into(), span: Span::default());
-    let typ = typ::make::var(id, Vec::new());
+    let qid = QId::parse(payload.typdef().name()).expect("host type names its module");
+    let typ = typ::make::var(QRef::Global(qid), Vec::new());
     Value::new(arena, ValueKind::Extern(payload), typ.node.into(), span)
 }

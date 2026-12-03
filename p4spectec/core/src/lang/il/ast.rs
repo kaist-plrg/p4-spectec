@@ -44,6 +44,9 @@ pub type QId = common::QId;
 /// A function reference: a global function or a function parameter.
 pub type FuncRef = common::FuncRef;
 
+/// A type reference: a global type or a type parameter.
+pub type TypRef = common::TypRef;
+
 // Atoms
 
 /// A notation atom with its span.
@@ -106,7 +109,7 @@ pub type TypOrigin = Phrase<TypOriginKind>;
 /// A type name with its arguments, naming where a case came from.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TypOriginKind {
-    pub id: Id,
+    pub id: QId,
     pub targs: Vec<Targ>,
 }
 

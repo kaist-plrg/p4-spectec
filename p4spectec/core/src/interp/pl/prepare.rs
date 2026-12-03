@@ -766,7 +766,7 @@ impl Prepare<PrepareContext<'_>> for pl::DefinedFunc {
         // Type parameters are opaque types in the body
         let mut tdenv = ctx.tdenv.clone();
         for tparam in &self.tparams {
-            tdenv.insert(tparam.clone(), TypeDef::Parameter);
+            tdenv.insert(ast::TypRef::Local(tparam.clone()), TypeDef::Parameter);
         }
         let ctx = &mut PrepareContext::new(
             &mut *ctx.arena_mixop,

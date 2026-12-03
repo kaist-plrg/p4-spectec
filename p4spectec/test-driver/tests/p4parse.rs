@@ -17,7 +17,7 @@ use p4spectec::{
         unparse::P4Unparser,
     },
     lang::{
-        common::source::Span,
+        common::{QId, TypRef},
         data::{arena::Arena, typ},
     },
 };
@@ -47,10 +47,8 @@ fn roundtrip(
         Err(error) => return Err(failure(path, error)),
     };
     // The parser's root nonterminal is the program's declared type
-    let typ_program = typ::make::var(
-        p4spectec::phrase!(node: "p4program".into(), span: Span::default()),
-        Vec::new(),
-    );
+    let qid_program = QId::parse("Surface.p4program").expect("a qualified type name");
+    let typ_program = typ::make::var(TypRef::Global(qid_program), Vec::new());
     let text = unparser
         .render(&arena, &typ_program, &program)
         .map_err(|error| Error::from(format!("{}: {error}", path.display())))?;

@@ -10,7 +10,7 @@
 use std::rc::Rc;
 
 use crate::lang::{
-    common::{ds::map::FrozenIdMap, source::Span},
+    common::{ds::map::FrozenQIdMap, source::Span},
     data::{
         arena::Arena,
         frame::{Frame, FrameLayout},
@@ -20,6 +20,7 @@ use crate::lang::{
         },
         var::SlotIdx,
     },
+    traits::print::Print,
 };
 
 use crate::lang::il::prepared as ast;
@@ -38,6 +39,16 @@ use crate::interp::shared::{
     backtrack::{Backtrack, ok, unwrap_from_result},
     error::{self, EntityKind, Error},
 };
+
+// = Entry names
+
+/// Reads an entry name as a qualified name, like `Typing.Program_ok`.
+pub fn qid_of_name(kind: EntityKind, name: &str) -> Result<ast::QId, Error> {
+    ast::QId::parse(name).ok_or_else(|| {
+        let diagnostic = error::context::binding_undefined(kind, name.to_owned());
+        Box::new(Report::from(diagnostic))
+    })
+}
 
 // = Function signatures
 
@@ -58,38 +69,42 @@ pub trait ReadContext {
 
     // == Types
 
-    /// Finds a type definition by id, if any.
-    fn find_typdef_opt(&self, id: &ast::Id) -> Option<&TypeDef>;
-    /// Finds a type bound by the current call, excluding global definitions.
+    /// Finds a type definition, a type parameter locally, if any.
+    fn find_typdef_opt(&self, typ_ref: &ast::TypRef) -> Option<&TypeDef>;
+    /// Finds a type parameter bound by the current call.
     fn find_typdef_local_opt(&self, id: &ast::Id) -> Option<&TypeDef>;
     /// Finds a type in either scope or reports the lookup location.
-    fn find_typdef(&self, id: &ast::Id) -> Result<&TypeDef, Error>;
-    /// Finds the host's definition of the extern type `id`, if any.
-    fn find_host_typdef_opt(&self, id: &ast::Id) -> Option<HostTyp>;
+    fn find_typdef(&self, typ_ref: &ast::TypRef) -> Result<&TypeDef, Error>;
+    /// Finds the host's definition of an extern type, if any.
+    fn find_host_typdef_opt(&self, typ_ref: &ast::TypRef) -> Option<HostTyp>;
 
     // == Functions
 
     /// The function definition type this context stores.
     type Func;
 
-    /// Finds a global function definition by id.
-    fn find_func(&self, id: &ast::Id) -> Result<&Rc<Self::Func>, Error>;
+    /// Finds a global function definition.
+    fn find_func(&self, qid: &ast::QId) -> Result<&Rc<Self::Func>, Error>;
     /// Finds the function value bound to `id`, if `id` is a function parameter of this call.
     fn find_func_param_opt(&self, id: &ast::Id) -> Option<Value>;
-    /// Finds the type of a function by id.
-    fn find_func_typ(&self, id: &ast::Id) -> Result<ast::FuncTyp, Error>;
+    /// Finds the type of a global function.
+    fn find_func_typ(&self, qid: &ast::QId) -> Result<ast::FuncTyp, Error>;
 
-    /// Names the global definition a call refers to: a parameter's function value, or `id` itself.
-    fn resolve_func_id(&self, arena: &Arena, id: &ast::Id) -> ast::Id {
+    /// Names the global definition a call refers to: a parameter's function value, or itself.
+    fn resolve_func_id(&self, arena: &Arena, ref_func: &ast::FuncRef) -> ast::QId {
+        let id = match ref_func {
+            ast::FuncRef::Global(qid) => return qid.clone(),
+            ast::FuncRef::Local(id) => id,
+        };
         match self
             .find_func_param_opt(id)
             .map(|value| arena.value.kind(value.node))
         {
-            Some(ValueKind::Func(id_global)) => {
-                crate::phrase!(node: Rc::clone(&id_global.id.node), span: id.span)
+            Some(ValueKind::Func(qid_global)) => {
+                let id_global = crate::phrase!(node: Rc::clone(&qid_global.id.node), span: id.span);
+                ast::QId::new(qid_global.module, id_global)
             }
-            Some(_) => unreachable!("function parameter must hold a function value"),
-            None => id.clone(),
+            _ => unreachable!("function parameter must hold a function value"),
         }
     }
 }
@@ -165,8 +180,8 @@ pub trait IterContext: WriteContext {
 pub struct Global<R, F> {
     tdenv: FrozenTDEnv,
     htdenv: HTDEnv,
-    renv: FrozenIdMap<R>,
-    fenv: FrozenIdMap<Rc<F>>,
+    renv: FrozenQIdMap<R>,
+    fenv: FrozenQIdMap<Rc<F>>,
 }
 
 impl<R, F> Global<R, F> {
@@ -177,8 +192,8 @@ impl<R, F> Global<R, F> {
         Self {
             tdenv: FrozenTDEnv::new(),
             htdenv,
-            renv: FrozenIdMap::new(),
-            fenv: FrozenIdMap::new(),
+            renv: FrozenQIdMap::new(),
+            fenv: FrozenQIdMap::new(),
         }
     }
 
@@ -186,11 +201,12 @@ impl<R, F> Global<R, F> {
 
     /// Checks that the host defines every extern type in `tdenv`.
     pub(crate) fn check_htdenv(&self, tdenv: &TDEnv) -> Result<(), Error> {
-        for (id, typdef_source) in tdenv.iter() {
+        for (typ_ref, typdef_source) in tdenv.iter() {
             // Values of this type would match nothing
-            if matches!(typdef_source, typdef::TypeDef::Extern) && !self.htdenv.contains(&id.node) {
-                let diagnostic = error::context::extern_type_undefined(id.node.to_string())
-                    .with_label(Label::primary(&id.span, ""));
+            let name = typ_ref.to_string();
+            if matches!(typdef_source, typdef::TypeDef::Extern) && !self.htdenv.contains(&name) {
+                let diagnostic = error::context::extern_type_undefined(name)
+                    .with_label(Label::primary(&typ_ref.id().span, ""));
                 return Err(Box::new(Report::from(diagnostic)));
             }
         }
@@ -202,33 +218,33 @@ impl<R, F> Global<R, F> {
     // - Types
 
     /// Inserts a global type, panicking if its name is already defined.
-    pub(crate) fn insert_typdef(&mut self, id: ast::Id, typdef: TypeDef) {
+    pub(crate) fn insert_typdef(&mut self, qid: ast::QId, typdef: TypeDef) {
         // Elaboration already rejects duplicate type names
-        let name = Rc::clone(&id.node);
-        let typdef_prev = self.tdenv.insert(id, typdef);
+        let name = qid.to_string();
+        let typdef_prev = self.tdenv.insert(qid, typdef);
         assert!(typdef_prev.is_none(), "global type definitions must be unique: {name}");
     }
 
     // - Relations
 
     /// Inserts a prepared relation, panicking if its name is already defined.
-    pub(crate) fn insert_rel(&mut self, id: ast::Id, rel: R)
+    pub(crate) fn insert_rel(&mut self, qid: ast::QId, rel: R)
     where
         R: Clone,
     {
         // Elaboration already rejects duplicate relation names
-        let name = Rc::clone(&id.node);
-        let rel_prev = self.renv.insert(id, rel);
+        let name = qid.to_string();
+        let rel_prev = self.renv.insert(qid, rel);
         assert!(rel_prev.is_none(), "global relation definitions must be unique: {name}");
     }
 
     // - Functions
 
     /// Inserts a prepared function, panicking if its name is already defined.
-    pub(crate) fn insert_func(&mut self, id: ast::Id, func: F) {
+    pub(crate) fn insert_func(&mut self, qid: ast::QId, func: F) {
         // Elaboration already rejects duplicate function names
-        let name = Rc::clone(&id.node);
-        let func_prev = self.fenv.insert(id, Rc::new(func));
+        let name = qid.to_string();
+        let func_prev = self.fenv.insert(qid, Rc::new(func));
         assert!(func_prev.is_none(), "global function definitions must be unique: {name}");
     }
 
@@ -302,16 +318,16 @@ impl<'global, R, F: FuncSignature> Context<'global, R, F> {
     // - Relations
 
     /// Finds a relation in the global definitions.
-    pub fn find_rel_opt(&self, id: &ast::Id) -> Option<&'global R> {
-        self.global.renv.get(id)
+    pub fn find_rel_opt(&self, qid: &ast::QId) -> Option<&'global R> {
+        self.global.renv.get(qid)
     }
 
     /// Finds a global relation or reports the lookup location.
-    pub fn find_rel(&self, id: &ast::Id) -> Result<&'global R, Error> {
-        self.find_rel_opt(id).ok_or_else(|| {
+    pub fn find_rel(&self, qid: &ast::QId) -> Result<&'global R, Error> {
+        self.find_rel_opt(qid).ok_or_else(|| {
             let diagnostic =
-                error::context::binding_undefined(EntityKind::Relation, id.node.to_string())
-                    .with_label(Label::primary(&id.span, ""));
+                error::context::binding_undefined(EntityKind::Relation, qid.to_string())
+                    .with_label(Label::primary(&qid.id.span, ""));
             Box::new(Report::from(diagnostic))
         })
     }
@@ -320,9 +336,9 @@ impl<'global, R, F: FuncSignature> Context<'global, R, F> {
 
     // - Types
 
-    /// Binds a type locally; the id must be new in both scopes.
+    /// Binds a type parameter locally; the id must be new.
     pub fn add_typdef(&mut self, id: ast::Id, typdef: TypeDef) -> Result<(), Error> {
-        if self.find_typdef_opt(&id).is_some() {
+        if self.find_typdef_local_opt(&id).is_some() {
             let diagnostic =
                 error::context::binding_repeated(EntityKind::Type, id.node.to_string())
                     .with_label(Label::primary(&id.span, ""));
@@ -352,32 +368,36 @@ impl<R, F: FuncSignature> ReadContext for Context<'_, R, F> {
         self.local.tdenv.get(id)
     }
 
-    fn find_typdef_opt<'a>(&'a self, id: &ast::Id) -> Option<&'a TypeDef> {
-        // Local type parameters shadow global types
-        self.find_typdef_local_opt(id)
-            .or_else(|| self.global.tdenv.get(id))
+    fn find_typdef_opt<'a>(&'a self, typ_ref: &ast::TypRef) -> Option<&'a TypeDef> {
+        match typ_ref {
+            ast::TypRef::Local(tparam) => self.find_typdef_local_opt(tparam),
+            ast::TypRef::Global(qid) => self.global.tdenv.get(qid),
+        }
     }
 
-    fn find_typdef<'a>(&'a self, id: &ast::Id) -> Result<&'a TypeDef, Error> {
-        self.find_typdef_opt(id).ok_or_else(|| {
+    fn find_typdef<'a>(&'a self, typ_ref: &ast::TypRef) -> Result<&'a TypeDef, Error> {
+        self.find_typdef_opt(typ_ref).ok_or_else(|| {
             let diagnostic =
-                error::context::binding_undefined(EntityKind::Type, id.node.to_string())
-                    .with_label(Label::primary(&id.span, ""));
+                error::context::binding_undefined(EntityKind::Type, typ_ref.to_string())
+                    .with_label(Label::primary(&typ_ref.id().span, ""));
             Box::new(Report::from(diagnostic))
         })
     }
 
-    fn find_host_typdef_opt(&self, id: &ast::Id) -> Option<HostTyp> {
-        self.global.htdenv.find(&id.node)
+    fn find_host_typdef_opt(&self, typ_ref: &ast::TypRef) -> Option<HostTyp> {
+        match typ_ref {
+            ast::TypRef::Global(qid) => self.global.htdenv.find(&qid.to_string()),
+            ast::TypRef::Local(_) => None,
+        }
     }
 
     // - Functions
 
-    fn find_func(&self, id: &ast::Id) -> Result<&Rc<Self::Func>, Error> {
-        self.global.fenv.get(id).ok_or_else(|| {
+    fn find_func(&self, qid: &ast::QId) -> Result<&Rc<Self::Func>, Error> {
+        self.global.fenv.get(qid).ok_or_else(|| {
             let diagnostic =
-                error::context::binding_undefined(EntityKind::Function, id.node.to_string())
-                    .with_label(Label::primary(&id.span, ""));
+                error::context::binding_undefined(EntityKind::Function, qid.to_string())
+                    .with_label(Label::primary(&qid.id.span, ""));
             Box::new(Report::from(diagnostic))
         })
     }
@@ -393,8 +413,8 @@ impl<R, F: FuncSignature> ReadContext for Context<'_, R, F> {
         Some(*value)
     }
 
-    fn find_func_typ(&self, id: &ast::Id) -> Result<ast::FuncTyp, Error> {
-        Ok(self.find_func(id)?.func_typ())
+    fn find_func_typ(&self, qid: &ast::QId) -> Result<ast::FuncTyp, Error> {
+        Ok(self.find_func(qid)?.func_typ())
     }
 }
 

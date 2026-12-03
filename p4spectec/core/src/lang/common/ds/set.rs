@@ -6,7 +6,10 @@
 
 use imbl::{GenericOrdSet, shared_ptr::RcK};
 
-use crate::lang::{common::Id, traits::cmp::SyntaxCmp};
+use crate::lang::{
+    common::{Id, QRef},
+    traits::cmp::SyntaxCmp,
+};
 
 use super::collections::ByKey;
 
@@ -118,6 +121,13 @@ impl PhraseSet<Id> {
     /// Removes and returns the stored key equivalent to `key`
     pub fn take(&mut self, key: &Id) -> Option<Id> {
         self.entries.remove(key.node.as_ref()).map(|key| key.0)
+    }
+}
+
+impl PhraseSet<QRef> {
+    /// Returns whether an equivalent key is present.
+    pub fn contains(&self, key: &QRef) -> bool {
+        self.entries.contains(&ByKey(key.clone()))
     }
 }
 

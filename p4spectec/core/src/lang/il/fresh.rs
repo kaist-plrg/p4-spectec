@@ -9,7 +9,11 @@ use crate::lang::{
         ds::{map::PhraseMap, set::IdSet},
         source::Span,
     },
-    traits::{cmp::SyntaxCmp, eq::SyntaxEq, print::Print},
+    traits::{
+        cmp::SyntaxCmp,
+        eq::SyntaxEq,
+        print::{Names, Print},
+    },
 };
 
 use super::ast::*;
@@ -40,7 +44,7 @@ fn find_alias<K: SyntaxCmp + AsRef<Id>>(
     span: &Span,
     typ: &Typ,
 ) -> Option<Var> {
-    let typ_name = Print::to_string(typ);
+    let typ_name = typ.to_string_as(Names::Bare);
     // An alias must have the type and not just be named after it
     let mut matching = metavars.iter().filter(|(key_alias, typ_alias)| {
         typ.syntax_eq(typ_alias) && typ_name.as_str() != key_alias.as_ref().node.as_ref()
@@ -82,7 +86,7 @@ fn var_from_typ_inner<K: SyntaxCmp + AsRef<Id>>(
         // A type application is named by its head: `set<typeId>` names `set`
         TypKind::Var(id_head, targs) if !targs.is_empty() => Var {
             id: crate::phrase! {
-                node: id_head.node.clone(),
+                node: id_head.id().node.clone(),
                 span: *span,
             },
             typ: typ.clone(),
@@ -91,7 +95,7 @@ fn var_from_typ_inner<K: SyntaxCmp + AsRef<Id>>(
         // Otherwise the printed type is the name
         _ => Var {
             id: crate::phrase! {
-                node: Print::to_string(typ).into(),
+                node: typ.to_string_as(Names::Bare).into(),
                 span: *span,
             },
             typ: typ.clone(),

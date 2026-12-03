@@ -33,7 +33,7 @@ impl ToSpec for BareName<'_> {
             arena: arena,
             shape: "_BARE nameIR",
             args: vec![value_name],
-            typ: "prefixedNameIR",
+            typ: "IR.prefixedNameIR",
             span: Span::default(),
         }?)
     }
@@ -49,7 +49,7 @@ pub fn find_var_value_t(
     name: &str,
 ) -> Result<Value, InterpreterError> {
     let value_name = BareName(name).to_spec(host.arena_mut())?;
-    host.call_func("find_var_value_t", &[], &[value_name, *value_cursor, *value_ctx])
+    host.call_func("Typing.Context.find_var_value_t", &[], &[value_name, *value_cursor, *value_ctx])
         .result
 }
 
@@ -72,7 +72,7 @@ pub fn find_var_e_local(
 ) -> Result<Value, InterpreterError> {
     let value_cursor = Cursor::Local.to_spec(host.arena_mut())?;
     let value_name = BareName(name).to_spec(host.arena_mut())?;
-    host.call_func("find_var_e", &[], &[value_name, value_cursor, value_ctx])
+    host.call_func("Eval.Context.find_var_e", &[], &[value_name, value_cursor, value_ctx])
         .result
 }
 
@@ -87,7 +87,7 @@ pub fn find_type_e_local(
     let value_cursor = Cursor::Local.to_spec(host.arena_mut())?;
     let value_name = name.to_spec(host.arena_mut())?;
     let value_opt = host
-        .call_func("find_type_e", &[], &[value_cursor, value_ctx, value_name])
+        .call_func("Eval.Context.find_type_e", &[], &[value_cursor, value_ctx, value_name])
         .result?;
     Option::<Value>::from_spec(host.arena_mut(), &value_opt)?
         .ok_or_else(|| error::type_undefined(format!("type not found: {name}")).into())
@@ -100,13 +100,14 @@ pub fn subst_type_e_local(
     value_typ: Value,
 ) -> Result<Value, InterpreterError> {
     let value_cursor = Cursor::Local.to_spec(host.arena_mut())?;
-    host.call_func("subst_type_e", &[], &[value_cursor, value_ctx, value_typ])
+    host.call_func("Eval.Context.subst_type_e", &[], &[value_cursor, value_ctx, value_typ])
         .result
 }
 
 /// The value a variable of a type starts with.
 pub fn uninit(host: &mut dyn SpecHost, value_typ: Value) -> Result<Value, InterpreterError> {
-    host.call_func("uninit", &[], &[value_typ]).result
+    host.call_func("Choice.Init.uninit", &[], &[value_typ])
+        .result
 }
 
 /// The minimum size of a type in bits.
@@ -115,7 +116,7 @@ pub fn sizeof_min_size_in_bits(
     value_typ: Value,
 ) -> Result<num_bigint::BigInt, InterpreterError> {
     let value_size = host
-        .call_func("sizeof_minSizeInBits'", &[], &[value_typ])
+        .call_func("Ops.Value.sizeof_minSizeInBits'", &[], &[value_typ])
         .result?;
     Ok(num_bigint::BigInt::from_spec(host.arena_mut(), &value_size)?)
 }
@@ -126,7 +127,7 @@ pub fn sizeof_max_size_in_bits(
     value_typ: Value,
 ) -> Result<num_bigint::BigInt, InterpreterError> {
     let value_size = host
-        .call_func("sizeof_maxSizeInBits'", &[], &[value_typ])
+        .call_func("Ops.Value.sizeof_maxSizeInBits'", &[], &[value_typ])
         .result?;
     Ok(num_bigint::BigInt::from_spec(host.arena_mut(), &value_size)?)
 }
@@ -137,7 +138,8 @@ pub fn cast_op(
     value_typ: Value,
     value: Value,
 ) -> Result<Value, InterpreterError> {
-    host.call_func("cast_op", &[], &[value_typ, value]).result
+    host.call_func("Ops.Value.cast_op", &[], &[value_typ, value])
+        .result
 }
 
 // == Bits
@@ -147,7 +149,7 @@ pub fn write_bits_from_value(
     host: &mut dyn SpecHost,
     value_source: Value,
 ) -> Result<Value, InterpreterError> {
-    host.call_func("write_bits_from_value", &[], &[value_source])
+    host.call_func("Ops.Value.write_bits_from_value", &[], &[value_source])
         .result
 }
 
@@ -160,8 +162,12 @@ pub fn write_value_from_bits(
 ) -> Result<Value, InterpreterError> {
     let value_varsize = size_varsize.to_spec(host.arena_mut())?;
     let value_bits = bits.to_spec(host.arena_mut())?;
-    host.call_func("write_value_from_bits", &[], &[value_target, value_varsize, value_bits])
-        .result
+    host.call_func(
+        "Ops.Value.write_value_from_bits",
+        &[],
+        &[value_target, value_varsize, value_bits],
+    )
+    .result
 }
 
 // == Tables
@@ -173,7 +179,7 @@ pub fn key_interface_of_table_object(
 ) -> Result<Vec<(Value, Value, Value)>, InterpreterError> {
     // Each key is a (name, match kind, type) triple
     let value_keys = host
-        .call_func("key_interface_of_tableObject", &[], &[value_table])
+        .call_func("Arch.key_interface_of_tableObject", &[], &[value_table])
         .result?;
     Ok(Vec::<(Value, Value, Value)>::from_spec(host.arena_mut(), &value_keys)?)
 }
@@ -189,7 +195,7 @@ pub fn find_table_qualified_e(
     value_id: Value,
 ) -> Result<Option<Value>, InterpreterError> {
     let value_opt = host
-        .call_func("find_table_qualified_e", &[], &[value_arch, value_id])
+        .call_func("Eval.Context.find_table_qualified_e", &[], &[value_arch, value_id])
         .result?;
     Ok(Option::<Value>::from_spec(host.arena_mut(), &value_opt)?)
 }
@@ -201,7 +207,7 @@ pub fn find_table_unqualified_e(
     value_id: Value,
 ) -> Result<Option<Value>, InterpreterError> {
     let value_opt = host
-        .call_func("find_table_unqualified_e", &[], &[value_arch, value_id])
+        .call_func("Eval.Context.find_table_unqualified_e", &[], &[value_arch, value_id])
         .result?;
     Ok(Option::<Value>::from_spec(host.arena_mut(), &value_opt)?)
 }
@@ -215,8 +221,12 @@ pub fn update_object_qualified_e(
     value_id: Value,
     value_object: Value,
 ) -> Result<Value, InterpreterError> {
-    host.call_func("update_object_qualified_e", &[], &[value_arch, value_id, value_object])
-        .result
+    host.call_func(
+        "Eval.Context.update_object_qualified_e",
+        &[],
+        &[value_arch, value_id, value_object],
+    )
+    .result
 }
 
 /// Replaces a table object found by bare name.
@@ -226,8 +236,12 @@ pub fn update_table_unqualified_e(
     value_id: Value,
     value_object: Value,
 ) -> Result<Value, InterpreterError> {
-    host.call_func("update_table_unqualified_e", &[], &[value_arch, value_id, value_object])
-        .result
+    host.call_func(
+        "Eval.Context.update_table_unqualified_e",
+        &[],
+        &[value_arch, value_id, value_object],
+    )
+    .result
 }
 
 // == Object state
@@ -239,7 +253,7 @@ pub fn find_object_state_e(
     value_id: Value,
 ) -> Result<Value, InterpreterError> {
     let value_opt = host
-        .call_func("find_objectState_e", &[], &[value_arch, value_id])
+        .call_func("Eval.Context.find_objectState_e", &[], &[value_arch, value_id])
         .result?;
     Option::<Value>::from_spec(host.arena_mut(), &value_opt)?
         .ok_or_else(|| error::object_state_undefined("object state not found".to_owned()).into())
@@ -253,7 +267,7 @@ pub fn update_object_state_e(
     value_state: Value,
 ) -> Result<Value, InterpreterError> {
     let value_opt = host
-        .call_func("update_objectState_e", &[], &[value_arch, value_id, value_state])
+        .call_func("Eval.Context.update_objectState_e", &[], &[value_arch, value_id, value_state])
         .result?;
     Option::<Value>::from_spec(host.arena_mut(), &value_opt)?
         .ok_or_else(|| error::object_state_undefined("object state not found".to_owned()).into())
@@ -266,7 +280,7 @@ pub fn find_arch_state_e(
     host: &mut dyn SpecHost,
     value_arch: Value,
 ) -> Result<Value, InterpreterError> {
-    host.call_func("find_archState_e", &[], &[value_arch])
+    host.call_func("Eval.Context.find_archState_e", &[], &[value_arch])
         .result
 }
 
@@ -276,6 +290,6 @@ pub fn update_arch_state_e(
     value_arch: Value,
     value_state: Value,
 ) -> Result<Value, InterpreterError> {
-    host.call_func("update_archState_e", &[], &[value_arch, value_state])
+    host.call_func("Eval.Context.update_archState_e", &[], &[value_arch, value_state])
         .result
 }

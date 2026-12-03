@@ -7,7 +7,7 @@
 //! so `venv` grows as a premise list is analyzed.
 
 use crate::lang::{
-    common::{Id, ds::set::IdSet, source::Span},
+    common::{Id, ModId, QId, QRef, ds::set::IdSet, source::Span},
     data::typ,
 };
 
@@ -46,7 +46,7 @@ impl Context {
             ("text", typ::make::text()),
         ] {
             let id = phrase!(node: name.into(), span: Span::default());
-            menv.insert(id, typ);
+            menv.insert(QRef::Local(id), typ);
         }
         Self { frees: IdSet::new(), venv: VEnv::new(), tdenv: TDEnv::new(), menv }
     }
@@ -75,36 +75,41 @@ impl Context {
     // - Definition loading
 
     /// Loads a type or meta-variable definition into the environments.
-    pub fn load_def(&mut self, def_al: &ast::Def) {
+    pub fn load_def(&mut self, module: ModId, def_al: &ast::Def) {
         match &def_al.node {
-            ast::DefKind::Typ(typ_def_al) => self.load_typ_def(typ_def_al),
+            ast::DefKind::Typ(typ_def_al) => self.load_typ_def(module, typ_def_al),
             ast::DefKind::Var(var_def) => {
-                self.menv.insert(var_def.id.clone(), var_def.typ.clone());
+                let qref = QRef::Global(QId::new(module, var_def.id.clone()));
+                self.menv.insert(qref, var_def.typ.clone());
             }
             _ => {}
         }
     }
 
-    /// Stores an extern or defined type under its id.
-    fn load_typ_def(&mut self, typ_def_al: &ast::TypDef) {
+    /// Stores an extern or defined type under its qualified id.
+    fn load_typ_def(&mut self, module: ModId, typ_def_al: &ast::TypDef) {
         match typ_def_al {
             ast::TypDef::Extern(extern_typ_al) => {
-                self.tdenv.insert(extern_typ_al.id.clone(), TypeDef::Extern);
+                let typ_ref = QRef::Global(QId::new(module, extern_typ_al.id.clone()));
+                self.tdenv.insert(typ_ref, TypeDef::Extern);
             }
             ast::TypDef::Defined(defined_typ_al) => {
                 let typdef = TypeDef::Defined(
                     defined_typ_al.tparams.clone(),
                     Box::new(defined_typ_al.def_typ.clone()),
                 );
-                self.tdenv.insert(defined_typ_al.id.clone(), typdef);
+                let typ_ref = QRef::Global(QId::new(module, defined_typ_al.id.clone()));
+                self.tdenv.insert(typ_ref, typdef);
             }
         }
     }
 
     /// Loads every type and meta-variable definition of the specification.
     pub fn load(&mut self, spec_al: &ast::Spec) {
-        for def_al in spec_al.iter().flat_map(|module_al| &module_al.defs) {
-            self.load_def(def_al);
+        for module_al in spec_al {
+            for def_al in &module_al.defs {
+                self.load_def(module_al.id, def_al);
+            }
         }
     }
 }

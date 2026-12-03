@@ -1,14 +1,15 @@
 //! P4 execution corpora under every interpreter language
 //!
-//! Positive programs run through `Program_inst`, p4c negative ones through `Program_ok`,
-//! and regression negative ones through `Program_inst`.
+//! Positive programs run through `Inst.Program_inst`,
+//! p4c negative ones through `Typing.Program_ok`,
+//! and regression negative ones through `Inst.Program_inst`.
 //! Programs listed under the test's exclusion directories are skipped.
 //! Each corpus test prepares the specification once, runs its corpus from the repository root,
 //! and checks that every program not excluded reaches the suite's outcome.
 //! Each fixture test instead applies a relation of each specification under `tests/p4spectec/run`:
-//! `R` to 1 must fail, with its error compared to the snapshot `<stem>.snap`
-//! (or `<stem>.<language>.snap`), and `Main` must hold.
-//! Each subdirectory of `run/pos-dir` is one specification of several files.
+//! `Test.R` to 1 must fail, with its error compared to the snapshot `<stem>.snap`
+//! (or `<stem>.<language>.snap`), and `Test.Main` must hold.
+//! Each subdirectory of `run/neg-dir` and `run/pos-dir` is one specification of several files.
 
 use std::path::{Path, PathBuf};
 
@@ -194,7 +195,7 @@ impl Fixtures {
 
 const P4C_POS: Suite = Suite {
     name: "p4c-pos",
-    relation: "Program_inst",
+    relation: "Inst.Program_inst",
     outcome: Outcome::Pass,
     dir: "tests/p4/p4c/testdata/p4_16_samples",
     dirs_exclude: &[HEADERS, STATIC],
@@ -217,7 +218,7 @@ fn p4c_pos_pl() {
 
 const P4C_NEG: Suite = Suite {
     name: "p4c-neg",
-    relation: "Program_ok",
+    relation: "Typing.Program_ok",
     outcome: Outcome::Fail,
     dir: "tests/p4/p4c/testdata/p4_16_errors",
     dirs_exclude: &[STATIC],
@@ -240,7 +241,7 @@ fn p4c_neg_pl() {
 
 const REGRESSION_POS: Suite = Suite {
     name: "regression-pos",
-    relation: "Program_inst",
+    relation: "Inst.Program_inst",
     outcome: Outcome::Pass,
     dir: "tests/p4/regression/pos",
     dirs_exclude: &[STATIC],
@@ -263,7 +264,7 @@ fn regression_pos_pl() {
 
 const REGRESSION_NEG: Suite = Suite {
     name: "regression-neg",
-    relation: "Program_inst",
+    relation: "Inst.Program_inst",
     outcome: Outcome::Fail,
     dir: "tests/p4/regression/neg",
     dirs_exclude: &[STATIC],
@@ -287,7 +288,7 @@ fn regression_neg_pl() {
 const FIXTURE_NEG: Fixtures = Fixtures {
     dir: "run/neg",
     case: Case::File,
-    relation: "R",
+    relation: "Test.R",
     nats: &[1],
     outcome: Outcome::Fail,
 };
@@ -307,10 +308,33 @@ fn fixture_neg_pl() {
     FIXTURE_NEG.check(SpecLang::Pl);
 }
 
+const FIXTURE_NEG_DIR: Fixtures = Fixtures {
+    dir: "run/neg-dir",
+    case: Case::Dir,
+    relation: "Test.R",
+    nats: &[1],
+    outcome: Outcome::Fail,
+};
+
+#[test]
+fn fixture_neg_dir_al() {
+    FIXTURE_NEG_DIR.check(SpecLang::Al);
+}
+
+#[test]
+fn fixture_neg_dir_sl() {
+    FIXTURE_NEG_DIR.check(SpecLang::Sl);
+}
+
+#[test]
+fn fixture_neg_dir_pl() {
+    FIXTURE_NEG_DIR.check(SpecLang::Pl);
+}
+
 const FIXTURE_POS: Fixtures = Fixtures {
     dir: "run/pos",
     case: Case::File,
-    relation: "Main",
+    relation: "Test.Main",
     nats: &[],
     outcome: Outcome::Pass,
 };
@@ -333,7 +357,7 @@ fn fixture_pos_pl() {
 const FIXTURE_POS_DIR: Fixtures = Fixtures {
     dir: "run/pos-dir",
     case: Case::Dir,
-    relation: "Main",
+    relation: "Test.Main",
     nats: &[],
     outcome: Outcome::Pass,
 };

@@ -1,6 +1,7 @@
 //! Text rendering shared across language stages
 //!
-//! `Print::print` writes to a `Printer`, which tracks indentation;
+//! `Print::print` writes to a `Printer`, which tracks indentation
+//! and whether qualified names keep their module path;
 //! `to_string` renders into a fresh string.
 
 use std::fmt;
@@ -14,12 +15,15 @@ pub trait Print {
 
     /// Renders this value using the default printer context.
     fn to_string(&self) -> String {
+        self.to_string_as(Names::Qualified)
+    }
+
+    /// Renders this value with qualified names written as `names`.
+    fn to_string_as(&self, names: Names) -> String {
         let mut output = String::new();
-        {
-            let mut printer = Printer::new(&mut output);
-            self.print(&mut printer)
-                .expect("writing to a String cannot fail");
-        }
+        Printer::new(&mut output)
+            .with_names(names, |printer| self.print(printer))
+            .expect("writing to a String cannot fail");
         output
     }
 }
@@ -42,18 +46,34 @@ impl Print for str {
 
 // - Printer
 
+/// How a printer writes qualified names.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Names {
+    /// With their module path, as IR dumps show them: `Typing.Program_ok`.
+    Qualified,
+    /// Without it, as the documents show them: `Program_ok`.
+    Bare,
+}
+
 /// Maintains output and layout state while rendering syntax.
 pub struct Printer<'a> {
     /// Where text goes.
     output: &'a mut dyn fmt::Write,
     /// Current indentation depth, two spaces per level.
     level: usize,
+    /// How qualified names are written.
+    names: Names,
 }
 
 impl<'a> Printer<'a> {
     /// Creates a printer at the outermost indentation level.
     pub fn new(output: &'a mut dyn fmt::Write) -> Self {
-        Self { output, level: 0 }
+        Self { output, level: 0, names: Names::Qualified }
+    }
+
+    /// Returns how qualified names are written.
+    pub fn names(&self) -> Names {
+        self.names
     }
 
     /// Writes text without changing layout state.
@@ -77,6 +97,18 @@ impl<'a> Printer<'a> {
         self.level += 1;
         let result = print(self);
         self.level -= 1;
+        result
+    }
+
+    /// Renders a nested value with qualified names written as `names`.
+    pub fn with_names(
+        &mut self,
+        names: Names,
+        print: impl FnOnce(&mut Self) -> fmt::Result,
+    ) -> fmt::Result {
+        let names_outer = std::mem::replace(&mut self.names, names);
+        let result = print(self);
+        self.names = names_outer;
         result
     }
 

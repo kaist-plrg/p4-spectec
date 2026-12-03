@@ -100,7 +100,7 @@ pub(crate) fn eval_exp<'global, Interp: Invoker<Iface, Ext>, Iface: Interface, E
             eval_upd_exp(runner_ctx, ctx, exp_base, path, exp_upd)
         }
         ast::ExpKind::Call(ref_func, targs, args) => {
-            eval_call_exp(runner_ctx, ctx, ref_func.id(), targs, args)
+            eval_call_exp(runner_ctx, ctx, ref_func, targs, args)
         }
         ast::ExpKind::Iter(exp_inner, exp_iter) => {
             eval_iter_exp(runner_ctx, ctx, exp, exp_inner, exp_iter)
@@ -574,8 +574,12 @@ fn unchanged_by_subst<'a>(
         // Primitive types contain no type variable
         ast::TypKind::Bool | ast::TypKind::Num(_) | ast::TypKind::Text => true,
         // A variable stays when neither it nor its arguments are substituted
-        ast::TypKind::Var(id, targs) => {
-            find_subst(id).is_none()
+        ast::TypKind::Var(typ_ref, targs) => {
+            let typ_subst_opt = match typ_ref {
+                ast::TypRef::Local(tparam) => find_subst(tparam),
+                ast::TypRef::Global(_) => None,
+            };
+            typ_subst_opt.is_none()
                 && targs
                     .iter()
                     .all(|targ| unchanged_by_subst(targ, find_subst))
@@ -595,13 +599,13 @@ fn unchanged_by_subst<'a>(
 fn eval_call_exp<'global, Interp: Invoker<Iface, Ext>, Iface: Interface, Ext: Extern>(
     runner_ctx: &mut RunnerContext<'_, Interp, Iface, Ext>,
     ctx: &Interp::Context<'global>,
-    id: &ast::Id,
+    ref_func: &ast::FuncRef,
     targs: &[ast::Typ],
     args: &[ast::Arg],
 ) -> Backtrack<Value> {
-    let targs_subst = unwrap_from_result!(resolve_targs(ctx, targs), &id.span);
+    let targs_subst = unwrap_from_result!(resolve_targs(ctx, targs), &ref_func.id().span);
     let values = unwrap!(eval_args(runner_ctx, ctx, args));
-    Interp::invoke_func(runner_ctx, ctx, id, &targs_subst, &values)
+    Interp::invoke_func(runner_ctx, ctx, ref_func, &targs_subst, &values)
 }
 
 // - Iteration expression

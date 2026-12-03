@@ -14,7 +14,7 @@ use std::collections::HashMap;
 use crate::util::text::escape_text;
 
 use crate::lang::{
-    common::{iter::Iter, notation::atom::Atom, prim::num::Number},
+    common::{QId, TypRef, iter::Iter, notation::atom::Atom, prim::num::Number},
     data::{
         arena::Arena,
         notation::{items::Item, tree::Mixop},
@@ -67,18 +67,21 @@ impl P4Unparser {
     /// Collects case types and print hints from an AL specification.
     pub fn from_al_spec(spec_al: &al::ast::Spec) -> Self {
         let mut unparser = Self::default();
-        for def_al in spec_al.iter().flat_map(|module_al| &module_al.defs) {
+        let defs_al = spec_al
+            .iter()
+            .flat_map(|module_al| module_al.defs.iter().map(|def_al| (module_al.id, def_al)));
+        for (module, def_al) in defs_al {
             let al::ast::DefKind::Typ(typdef_al) = &def_al.node else {
                 continue;
             };
             match typdef_al {
                 // Extern types are opaque
                 al::ast::TypDef::Extern(extern_typ_al) => {
-                    unparser.insert_extern_typ(&extern_typ_al.id)
+                    unparser.insert_extern_typ(QId::new(module, extern_typ_al.id.clone()))
                 }
                 // Defined types record their parameters, body, and cases
                 al::ast::TypDef::Defined(defined_typ_al) => unparser.insert_defined_typ(
-                    &defined_typ_al.id,
+                    QId::new(module, defined_typ_al.id.clone()),
                     &defined_typ_al.tparams,
                     &defined_typ_al.def_typ,
                 ),
@@ -90,18 +93,21 @@ impl P4Unparser {
     /// Collects case types and print hints from an SL specification.
     pub fn from_sl_spec(spec_sl: &sl::ast::Spec) -> Self {
         let mut unparser = Self::default();
-        for def_sl in spec_sl.iter().flat_map(|module_sl| &module_sl.defs) {
+        let defs_sl = spec_sl
+            .iter()
+            .flat_map(|module_sl| module_sl.defs.iter().map(|def_sl| (module_sl.id, def_sl)));
+        for (module, def_sl) in defs_sl {
             let sl::ast::DefKind::Typ(typdef_sl) = &def_sl.node else {
                 continue;
             };
             match typdef_sl {
                 // Extern types are opaque
                 sl::ast::TypDef::Extern(extern_typ_sl) => {
-                    unparser.insert_extern_typ(&extern_typ_sl.id)
+                    unparser.insert_extern_typ(QId::new(module, extern_typ_sl.id.clone()))
                 }
                 // Defined types record their parameters, body, and cases
                 sl::ast::TypDef::Defined(defined_typ_sl) => unparser.insert_defined_typ(
-                    &defined_typ_sl.id,
+                    QId::new(module, defined_typ_sl.id.clone()),
                     &defined_typ_sl.tparams,
                     &defined_typ_sl.def_typ,
                 ),
@@ -113,18 +119,21 @@ impl P4Unparser {
     /// Collects case types and print hints from a PL specification.
     pub fn from_pl_spec(spec_pl: &pl::ast::Spec) -> Self {
         let mut unparser = Self::default();
-        for def_pl in spec_pl.iter().flat_map(|module_pl| &module_pl.defs) {
+        let defs_pl = spec_pl
+            .iter()
+            .flat_map(|module_pl| module_pl.defs.iter().map(|def_pl| (module_pl.id, def_pl)));
+        for (module, def_pl) in defs_pl {
             let pl::ast::DefKind::Typ(typdef_pl) = &def_pl.node.node else {
                 continue;
             };
             match typdef_pl {
                 // Extern types are opaque
                 pl::ast::TypDef::Extern(extern_typ_pl) => {
-                    unparser.insert_extern_typ(&extern_typ_pl.id)
+                    unparser.insert_extern_typ(QId::new(module, extern_typ_pl.id.clone()))
                 }
                 // Defined types record their parameters, body, and cases
                 pl::ast::TypDef::Defined(defined_typ_pl) => unparser.insert_defined_typ(
-                    &defined_typ_pl.id,
+                    QId::new(module, defined_typ_pl.id.clone()),
                     &defined_typ_pl.tparams,
                     &defined_typ_pl.def_typ,
                 ),
@@ -134,19 +143,20 @@ impl P4Unparser {
     }
 
     /// Records an extern type, which has no cases to render.
-    fn insert_extern_typ(&mut self, id: &il::ast::Id) {
-        self.tdenv.insert(id.clone(), TypeDef::Extern);
+    fn insert_extern_typ(&mut self, qid: QId) {
+        self.tdenv.insert(TypRef::Global(qid), TypeDef::Extern);
     }
 
     /// Records a defined type and, for a variant, each case with its hint.
     fn insert_defined_typ(
         &mut self,
-        id: &il::ast::Id,
+        qid: QId,
         tparams: &[il::ast::TParam],
         def_typ: &il::ast::DefTyp,
     ) {
         let typdef = TypeDef::Defined(tparams.to_vec(), Box::new(def_typ.clone()));
-        self.tdenv.insert(id.clone(), typdef);
+        let name_typ = qid.to_string();
+        self.tdenv.insert(TypRef::Global(qid), typdef);
         // Only variant cases have shapes to render
         let DefTypKind::Variant(cases) = &def_typ.node else {
             return;
@@ -159,7 +169,7 @@ impl P4Unparser {
                 .map(|Hint { exp, .. }| alter::init(exp));
             let case_typ = CaseTyp { typs_arg: not_typ.node.args().to_vec(), hint };
             let mixop = not_typ.node.mixop().as_ref().clone();
-            self.cases.insert((id.node.to_string(), mixop), case_typ);
+            self.cases.insert((name_typ.clone(), mixop), case_typ);
         }
     }
 
@@ -183,8 +193,8 @@ impl P4Unparser {
             // Structs have no P4 spelling
             (ValueKind::Struct(_), _) => Err(P4UnparseError::ValueUnsupported("Struct")),
             // Cases go through their declared case
-            (ValueKind::Case(value_case), TypKind::Var(id, targs)) => {
-                self.render_case(arena, id, targs, value_case)
+            (ValueKind::Case(value_case), TypKind::Var(typ_ref, targs)) => {
+                self.render_case(arena, typ_ref, targs, value_case)
             }
             // Tuples in parentheses, comma separated, each against its type
             (ValueKind::Tuple(values), TypKind::Tuple(typs)) if values.len() == typs.len() => {
@@ -212,27 +222,32 @@ impl P4Unparser {
         }
     }
 
-    /// Renders a case of `id<targs>` by its print hint, else by its shape.
+    /// Renders a case of `typ_ref<targs>` by its print hint, else by its shape.
     fn render_case(
         &self,
         arena: &Arena,
-        id: &il::ast::Id,
+        typ_ref: &TypRef,
         targs: &[il::ast::Typ],
         value_case: &ValueCase,
     ) -> Result<String, P4UnparseError> {
         // Find the declared case of this shape
         let mixop = value_case.mixop().into_tree(&arena.mixop);
-        let Some(case_typ) = self.cases.get(&(id.node.to_string(), mixop.clone())) else {
+        let name_typ = Print::to_string(typ_ref);
+        let Some(case_typ) = self.cases.get(&(name_typ.clone(), mixop.clone())) else {
             return Err(P4UnparseError::CaseUndefined {
-                typ: id.node.to_string(),
+                typ: name_typ,
                 mixop: Print::to_string(&mixop),
             });
         };
         // Instantiate the argument types at the type arguments
-        let tparams = self.tdenv.get(id).map(TypeDef::tparams).unwrap_or_default();
+        let tparams = self
+            .tdenv
+            .get(typ_ref)
+            .map(TypeDef::tparams)
+            .unwrap_or_default();
         let theta = Theta::from_lists(tparams, targs).map_err(|arity_mismatch| {
             let arity_mismatch = TypeArityMismatch::TypeArgument(arity_mismatch);
-            TypeError::new(TypeErrorKind::ArityMismatch(arity_mismatch), id.span)
+            TypeError::new(TypeErrorKind::ArityMismatch(arity_mismatch), typ_ref.id().span)
         })?;
         let typs_arg = subst_typs(&|id| theta.get(id), &case_typ.typs_arg)?;
         // Render through the hint, or by shape without one

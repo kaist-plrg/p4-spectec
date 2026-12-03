@@ -5,7 +5,10 @@
 //! Function types compare up to renaming of their type parameters,
 //! using fresh variables bound in a local type environment.
 
-use crate::lang::common::{ds::map::ArityMismatch, prim::num, source::Span};
+use crate::lang::{
+    common::{ds::map::ArityMismatch, prim::num, source::Span},
+    traits::eq::SyntaxEq,
+};
 
 use crate::lang::il::ast::{self, TypKind};
 
@@ -20,13 +23,13 @@ use super::{
 
 /// Tests type equivalence after expanding plain aliases.
 pub fn equiv_typ(tdenv: &TDEnv, typ_l: &ast::Typ, typ_r: &ast::Typ) -> Result<bool, TypeError> {
-    let find_typdef_opt = |id: &ast::Id| tdenv.get(id);
+    let find_typdef_opt = |typ_ref: &ast::TypRef| tdenv.get(typ_ref);
     equiv_typ_with(&find_typdef_opt, typ_l, typ_r)
 }
 
 /// Equivalence through a lookup closure.
 fn equiv_typ_with<'env, P: ast::Stage>(
-    find_typdef_opt: &impl Fn(&ast::Id) -> Option<&'env TypeDef<P>>,
+    find_typdef_opt: &impl Fn(&ast::TypRef) -> Option<&'env TypeDef<P>>,
     typ_l: &ast::Typ,
     typ_r: &ast::Typ,
 ) -> Result<bool, TypeError> {
@@ -41,13 +44,13 @@ pub(super) fn equiv_typ_expanded(
     typ_l: &ast::Typ,
     typ_r: &ast::Typ,
 ) -> Result<bool, TypeError> {
-    let find_typdef_opt = |id: &ast::Id| tdenv.get(id);
+    let find_typdef_opt = |typ_ref: &ast::TypRef| tdenv.get(typ_ref);
     equiv_typ_expanded_with(&find_typdef_opt, typ_l, typ_r)
 }
 
 /// Structural comparison; type variables here are nominal.
 fn equiv_typ_expanded_with<'env, P: ast::Stage>(
-    find_typdef_opt: &impl Fn(&ast::Id) -> Option<&'env TypeDef<P>>,
+    find_typdef_opt: &impl Fn(&ast::TypRef) -> Option<&'env TypeDef<P>>,
     typ_l: &ast::Typ,
     typ_r: &ast::Typ,
 ) -> Result<bool, TypeError> {
@@ -60,8 +63,8 @@ fn equiv_typ_expanded_with<'env, P: ast::Stage>(
             Ok(equiv)
         }
         // Same name, equivalent arguments
-        (TypKind::Var(id_l, targs_l), TypKind::Var(id_r, targs_r)) => {
-            if id_l.node != id_r.node {
+        (TypKind::Var(typ_ref_l, targs_l), TypKind::Var(typ_ref_r, targs_r)) => {
+            if !typ_ref_l.syntax_eq(typ_ref_r) {
                 return Ok(false);
             }
             equiv_typs_with(find_typdef_opt, targs_l, targs_r)
@@ -84,7 +87,7 @@ fn equiv_typ_expanded_with<'env, P: ast::Stage>(
 
 /// Pairwise equivalence of two lists of equal length.
 fn equiv_typs_with<'env, P: ast::Stage>(
-    find_typdef_opt: &impl Fn(&ast::Id) -> Option<&'env TypeDef<P>>,
+    find_typdef_opt: &impl Fn(&ast::TypRef) -> Option<&'env TypeDef<P>>,
     typs_l: &[ast::Typ],
     typs_r: &[ast::Typ],
 ) -> Result<bool, TypeError> {
@@ -107,13 +110,13 @@ pub fn equiv_not_typ(
     not_typ_l: &ast::NotTyp,
     not_typ_r: &ast::NotTyp,
 ) -> Result<bool, TypeError> {
-    let find_typdef_opt = |id: &ast::Id| tdenv.get(id);
+    let find_typdef_opt = |typ_ref: &ast::TypRef| tdenv.get(typ_ref);
     equiv_not_typ_with(&find_typdef_opt, not_typ_l, not_typ_r)
 }
 
 /// Same mixfix shape and pairwise equivalent arguments.
 fn equiv_not_typ_with<'env>(
-    find_typdef_opt: &impl Fn(&ast::Id) -> Option<&'env TypeDef>,
+    find_typdef_opt: &impl Fn(&ast::TypRef) -> Option<&'env TypeDef>,
     not_typ_l: &ast::NotTyp,
     not_typ_r: &ast::NotTyp,
 ) -> Result<bool, TypeError> {
@@ -136,7 +139,7 @@ fn equiv_not_typ_with<'env>(
 
 /// Tests alpha-equivalence of two function types.
 pub fn equiv_func_typ<'env, P: ast::Stage>(
-    find_typdef_opt: &impl Fn(&ast::Id) -> Option<&'env TypeDef<P>>,
+    find_typdef_opt: &impl Fn(&ast::TypRef) -> Option<&'env TypeDef<P>>,
     span: &Span,
     func_typ_l: &ast::FuncTyp,
     func_typ_r: &ast::FuncTyp,
@@ -169,7 +172,7 @@ pub fn equiv_func_typ<'env, P: ast::Stage>(
     let mut tdenv_fresh = TDEnv::<P>::new();
     for (tparam_l, tparam_r) in tparams_l.iter().zip(tparams_r) {
         let (tparam_fresh, typ_fresh) = fresh.fresh();
-        tdenv_fresh.insert(tparam_fresh, TypeDef::Parameter);
+        tdenv_fresh.insert(ast::TypRef::Local(tparam_fresh), TypeDef::Parameter);
         theta_l.insert(tparam_l.clone(), typ_fresh.clone());
         theta_r.insert(tparam_r.clone(), typ_fresh);
     }
@@ -181,8 +184,12 @@ pub fn equiv_func_typ<'env, P: ast::Stage>(
     let typ_ret_r = subst_typ_inner(&mut fresh, &|id| theta_r.get(id), &func_typ_r.typ_ret)?;
 
     // Fresh variables resolve locally, everything else through the caller
-    let find_typdef_opt = |id: &ast::Id| {
-        if let Some(typdef) = tdenv_fresh.get(id) { Some(typdef) } else { find_typdef_opt(id) }
+    let find_typdef_opt = |typ_ref: &ast::TypRef| {
+        if let Some(typdef) = tdenv_fresh.get(typ_ref) {
+            Some(typdef)
+        } else {
+            find_typdef_opt(typ_ref)
+        }
     };
     // Parameters, then the result
     if !equiv_typs_with(&find_typdef_opt, &typs_params_l, &typs_params_r)? {

@@ -21,7 +21,7 @@ use std::rc::Rc;
 
 use crate::lang::{
     common::{
-        Id, ModId, QId, QRef,
+        Id, ModId, QId, QRef, TypRef,
         ds::{map::QRefMap, set::IdSet},
         source::Span,
     },
@@ -113,13 +113,13 @@ impl Context {
 
     // - Type definitions
 
-    pub(super) fn find_typdef_opt(&self, id: &Id) -> Option<&TypeDef> {
-        self.tdenv.get(id)
+    pub(super) fn find_typdef_opt(&self, typ_ref: &TypRef) -> Option<&TypeDef> {
+        self.tdenv.get(typ_ref)
     }
 
-    pub(super) fn find_typdef(&self, id: &Id) -> Result<&TypeDef, ElabError> {
-        self.find_typdef_opt(id)
-            .ok_or_else(|| error::decl::type_undefined(id))
+    pub(super) fn find_typdef(&self, typ_ref: &TypRef) -> Result<&TypeDef, ElabError> {
+        self.find_typdef_opt(typ_ref)
+            .ok_or_else(|| error::decl::type_undefined(typ_ref.id()))
     }
 
     // - Meta-variables
@@ -252,8 +252,8 @@ impl Context {
     // == Modules
 
     /// Qualifies a declared name by the current module.
-    pub(super) fn qualify(&self, id: &Id) -> QRef {
-        QRef::Global(QId::new(self.scope.module, id.clone()))
+    pub(super) fn qualify(&self, id: &Id) -> QId {
+        QId::new(self.scope.module, id.clone())
     }
 
     /// Resolves a meta-variable prefix, a local binder first.
@@ -269,7 +269,7 @@ impl Context {
 
     /// Finds the binding a new local binder would shadow:
     /// a local of the same name or a global the current module sees.
-    fn find_shadowed<'env, V>(
+    pub(super) fn find_shadowed<'env, V>(
         &self,
         env: &'env QRefMap<V>,
         namespace: Namespace,
@@ -325,25 +325,28 @@ impl Context {
 
     // - Type definitions
 
-    pub(super) fn add_typdef(&mut self, id: Id, typdef: TypeDef) -> Result<(), ElabError> {
-        if let Some((id_previous, _)) = self.tdenv.get_key_value(&id) {
-            return Err(error::typ::type_declaration_repeated(&id, &id_previous.span));
+    /// Declares a type of the current module.
+    pub(super) fn add_typdef(&mut self, id: &Id, typdef: TypeDef) -> Result<(), ElabError> {
+        let typ_ref = QRef::Global(self.qualify(id));
+        if let Some((key_previous, _)) = self.tdenv.get_key_value(&typ_ref) {
+            return Err(error::typ::type_declaration_repeated(id, &key_previous.id().span));
         }
-        self.tdenv.insert(id, typdef);
+        self.tdenv.insert(typ_ref, typdef);
         Ok(())
     }
 
     /// Binds a type parameter as a type and as a meta-variable of that type.
     pub(super) fn add_tparam(&mut self, tparam: ast::TParam) -> Result<(), ElabError> {
-        if let Some((id_previous, _)) = self.tdenv.get_key_value(&tparam) {
-            return Err(error::typ::type_parameter_repeated(&tparam, &id_previous.span));
+        if let Some(key_previous) = self.find_shadowed(&self.tdenv, Namespace::Typ, &tparam) {
+            return Err(error::typ::type_parameter_repeated(&tparam, &key_previous.id().span));
         }
         if let Some(key_previous) = self.find_shadowed(&self.menv, Namespace::Metavar, &tparam) {
             return Err(error::typ::type_parameter_repeated(&tparam, &key_previous.id().span));
         }
-        let typ = typ::make::var(tparam.clone(), vec![]);
-        self.add_typdef(tparam.clone(), TypeDef::Parameter)?;
-        self.add_metavar(QRef::Local(tparam), typ)
+        let typ_ref = QRef::Local(tparam.clone());
+        let typ = typ::make::var(typ_ref.clone(), vec![]);
+        self.tdenv.insert(typ_ref.clone(), TypeDef::Parameter);
+        self.add_metavar(typ_ref, typ)
     }
 
     pub(super) fn add_tparams(&mut self, tparams: &[ast::TParam]) -> Result<(), ElabError> {
@@ -359,7 +362,7 @@ impl Context {
         &mut self,
         extern_rel_il: ast::ExternRel,
     ) -> Result<(), ElabError> {
-        let qref = self.qualify(&extern_rel_il.id);
+        let qref = QRef::Global(self.qualify(&extern_rel_il.id));
         if let Some((key_previous, _)) = self.renv.get_key_value(&qref) {
             return Err(error::decl::relation_extern_repeated(qref.id(), &key_previous.id().span));
         }
@@ -372,7 +375,7 @@ impl Context {
         &mut self,
         defined_rel_il: ast::DefinedRel,
     ) -> Result<(), ElabError> {
-        let qref = self.qualify(&defined_rel_il.id);
+        let qref = QRef::Global(self.qualify(&defined_rel_il.id));
         if let Some((key_previous, _)) = self.renv.get_key_value(&qref) {
             return Err(error::decl::relation_repeated(qref.id(), &key_previous.id().span));
         }
@@ -437,7 +440,7 @@ impl Context {
         &mut self,
         extern_func_il: ast::ExternFunc,
     ) -> Result<(), ElabError> {
-        let qref = self.qualify(&extern_func_il.id);
+        let qref = QRef::Global(self.qualify(&extern_func_il.id));
         // Check the shared namespace before storing this declaration kind
         if let Some((key_previous, _)) = self.fenv.get_key_value(&qref) {
             return Err(error::decl::function_extern_repeated(qref.id(), &key_previous.id().span));
@@ -451,7 +454,7 @@ impl Context {
         &mut self,
         builtin_func_il: ast::BuiltinFunc,
     ) -> Result<(), ElabError> {
-        let qref = self.qualify(&builtin_func_il.id);
+        let qref = QRef::Global(self.qualify(&builtin_func_il.id));
         // Check the shared namespace before storing this declaration kind
         if let Some((key_previous, _)) = self.fenv.get_key_value(&qref) {
             return Err(error::decl::function_builtin_repeated(qref.id(), &key_previous.id().span));
@@ -465,7 +468,7 @@ impl Context {
         &mut self,
         table_func_il: ast::TableFunc,
     ) -> Result<(), ElabError> {
-        let qref = self.qualify(&table_func_il.id);
+        let qref = QRef::Global(self.qualify(&table_func_il.id));
         // Check the shared namespace before storing this declaration kind
         if let Some((key_previous, _)) = self.fenv.get_key_value(&qref) {
             return Err(error::decl::function_table_repeated(qref.id(), &key_previous.id().span));
@@ -593,9 +596,12 @@ impl Context {
     // - Type definitions
 
     /// Replaces the definition of an already-declared type.
-    pub(super) fn update_typdef(&mut self, id: &Id, typdef: TypeDef) {
+    pub(super) fn update_typdef(&mut self, typ_ref: &TypRef, typdef: TypeDef) {
         // [elab_typ_def] first admits an existing type binding
-        let typdef_stored = self.tdenv.get_mut(id).expect("admitted type definition");
+        let typdef_stored = self
+            .tdenv
+            .get_mut(typ_ref)
+            .expect("admitted type definition");
         *typdef_stored = typdef;
     }
 }

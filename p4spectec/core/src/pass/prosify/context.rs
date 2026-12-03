@@ -13,7 +13,7 @@ use crate::lang::{
 
 use crate::lang::il;
 
-use crate::lang::sl::ast::{self as sl, FuncRef, Id, QId};
+use crate::lang::sl::ast::{self as sl, FuncRef, Id, QId, TypRef};
 
 use crate::lang::pl::annot::{Hints, HintsKind};
 
@@ -49,7 +49,7 @@ impl Context {
             ("text", typ::make::text()),
         ] {
             let id = crate::phrase! { node: text_name.into(), span: Span::default() };
-            menv.insert(id, typ);
+            menv.insert(QRef::Local(id), typ);
         }
         Self { id_module: ModId::default(), id_namespace: None, henv: HEnv::default(), menv }
     }
@@ -93,9 +93,12 @@ impl Context {
         self.henv.get_rel(qid_rel)
     }
 
-    /// The hints of a variant case.
-    pub(super) fn hints_case(&self, id_typ: &Id, mixop: &Mixop) -> Option<&Hints> {
-        self.henv.get_case(id_typ, mixop)
+    /// The hints of a variant case; a type parameter has none.
+    pub(super) fn hints_case(&self, typ_ref: &TypRef, mixop: &Mixop) -> Option<&Hints> {
+        match typ_ref {
+            QRef::Global(qid_typ) => self.henv.get_case(qid_typ, mixop),
+            QRef::Local(_) => None,
+        }
     }
 
     // - Metavariables
@@ -108,13 +111,11 @@ impl Context {
     // - Adders
 
     /// Records a meta-variable from validated SL.
-    fn add_metavar(&mut self, id_metavar: Id, typ: il::ast::Typ) {
-        // Elaboration rejects duplicates; algo and structure preserve declarations
-        assert!(
-            !self.menv.contains_key(&id_metavar),
-            "elaboration rejects duplicate meta-variables"
-        );
-        self.menv.insert(id_metavar, typ);
+    fn add_metavar(&mut self, id_metavar: &Id, typ: il::ast::Typ) {
+        // Elaboration rejects duplicates within a module
+        let qref = QRef::Global(self.qualify(id_metavar));
+        assert!(!self.menv.contains_key(&qref), "elaboration rejects duplicate meta-variables");
+        self.menv.insert(qref, typ);
     }
 
     // - Hint loading
@@ -190,10 +191,10 @@ impl Context {
     /// An extern type names itself as a meta-variable.
     fn load_extern_typ_def(&mut self, def_typ_sl: &sl::ExternTyp) {
         let typ = crate::phrase! {
-            node: il::ast::TypKind::Var(def_typ_sl.id.clone(), Vec::new()),
+            node: il::ast::TypKind::Var(QRef::Global(self.qualify(&def_typ_sl.id)), Vec::new()),
             span: def_typ_sl.id.span,
         };
-        self.add_metavar(def_typ_sl.id.clone(), typ);
+        self.add_metavar(&def_typ_sl.id, typ);
     }
 
     /// A monomorphic type names itself; each variant case adds its hints.
@@ -201,10 +202,13 @@ impl Context {
         // Only monomorphic types can be meta-variables
         if def_typ_sl.tparams.is_empty() {
             let typ = crate::phrase! {
-                node: il::ast::TypKind::Var(def_typ_sl.id.clone(), Vec::new()),
+                node: il::ast::TypKind::Var(
+                    QRef::Global(self.qualify(&def_typ_sl.id)),
+                    Vec::new(),
+                ),
                 span: def_typ_sl.id.span,
             };
-            self.add_metavar(def_typ_sl.id.clone(), typ);
+            self.add_metavar(&def_typ_sl.id, typ);
         }
         // Only variant cases carry prose hints
         let il::ast::DefTypKind::Variant(cases) = &def_typ_sl.def_typ.node else {
@@ -214,15 +218,18 @@ impl Context {
             let mut hints = crate::phrase! { node: HintsKind::default(), span: not_typ.span };
             Self::load_alter_hints(&mut hints, hints_sl);
             Self::load_field_hints(&mut hints, hints_sl, Some(not_typ.node.args().len()))?;
-            self.henv
-                .insert_case(&def_typ_sl.id, not_typ.node.mixop().as_ref(), hints);
+            self.henv.insert_case(
+                &self.qualify(&def_typ_sl.id),
+                not_typ.node.mixop().as_ref(),
+                hints,
+            );
         }
         Ok(())
     }
 
     /// A meta-variable declaration.
     fn load_var_def(&mut self, def_var_sl: &sl::VarDef) {
-        self.add_metavar(def_var_sl.id.clone(), def_var_sl.typ.clone());
+        self.add_metavar(&def_var_sl.id, def_var_sl.typ.clone());
     }
 
     /// A relation's hints, extern or defined.

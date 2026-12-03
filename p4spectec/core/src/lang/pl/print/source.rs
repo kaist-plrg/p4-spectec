@@ -16,7 +16,7 @@ use crate::util::text::escape_text;
 
 use crate::lang::{
     data::notation::{items, tree as notation},
-    traits::print::{Print, Printer},
+    traits::print::{Names, Print, Printer},
 };
 
 use super::super::ast::*;
@@ -1018,14 +1018,16 @@ impl Print for [Def] {
 
 impl Print for Spec {
     fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
-        // Prose carries no module lines
+        // Prose carries no module lines, and names print bare
         let defs = self.iter().flat_map(|module| &module.defs);
-        for (index, def) in defs.enumerate() {
-            if index != 0 {
-                printer.write_str("\n\n")?;
+        printer.with_names(Names::Bare, |printer| {
+            for (index, def) in defs.enumerate() {
+                if index != 0 {
+                    printer.write_str("\n\n")?;
+                }
+                def.print(printer)?;
             }
-            def.print(printer)?;
-        }
-        Ok(())
+            Ok(())
+        })
     }
 }

@@ -12,8 +12,8 @@ use super::{ast as source, stage::Stage};
 pub use super::ast::{
     Atom, BinOp, CmpOp, DefinedTyp, ExternTyp, FuncRef, FuncTyp, Hint, Id, Iter, ListPattern, Num,
     NumOp, OpTyp, OptPattern, Param, ParamKind, QId, TParam, Targ, TargKind, Text, Typ, TypDef,
-    TypField, TypKind, TypOrigin, TypOriginKind, UnOp, Value, ValueCase, ValueField, ValueKind,
-    VarDef,
+    TypField, TypKind, TypOrigin, TypOriginKind, TypRef, UnOp, Value, ValueCase, ValueField,
+    ValueKind, VarDef,
 };
 pub use super::stage::Prepared;
 

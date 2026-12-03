@@ -14,6 +14,7 @@ use std::{borrow::Cow, rc::Rc};
 use crate::lang::{
     data::{arena::Arena, frame::FrameLayout, value::flat::Value},
     hints::input,
+    traits::print::Print,
 };
 
 use crate::lang::pl::prepared as ast;
@@ -44,13 +45,13 @@ use super::{
 /// What a function body produced: a value, or a tail call to make.
 enum FuncOutcome {
     Return(Value),
-    TailCall(ast::Id, Vec<ast::Typ>, Vec<Value>),
+    TailCall(ast::QId, Vec<ast::Typ>, Vec<Value>),
 }
 
 /// What a relation body produced: outputs, or a tail call to make.
 enum RelOutcome {
     Result(Vec<Value>),
-    TailCall(ast::Id, Vec<Value>),
+    TailCall(ast::QId, Vec<Value>),
 }
 
 // = Input and output checks
@@ -59,12 +60,12 @@ enum RelOutcome {
 pub(crate) fn check_rel_inputs(
     arena: &Arena,
     ctx: &Context<'_>,
-    id: &ast::Id,
+    id: &ast::QId,
     values: &[Value],
     guard: bool,
 ) -> Backtrack<()> {
     // Extern and defined relations share the signature shape
-    let rel = unwrap_from_result!(ctx.find_rel(id), &id.span);
+    let rel = unwrap_from_result!(ctx.find_rel(id), &id.id.span);
     let signature = match rel {
         ast::RelDef::Extern(rel) => &rel.rel_signature,
         ast::RelDef::Defined(rel) => &rel.def.rel_signature,
@@ -72,7 +73,7 @@ pub(crate) fn check_rel_inputs(
     // Always check the input count, even without type guards
     unwrap!(backtrack::check(
         signature.input_hint.indices().len() == values.len(),
-        id.span,
+        id.id.span,
         || {
             error::guard::relation_input_arity_mismatch(
                 signature.input_hint.indices().len(),
@@ -91,8 +92,8 @@ pub(crate) fn check_rel_inputs(
         .iter()
         .map(|idx| typs[idx.node].clone())
         .collect::<Vec<_>>();
-    check_values(arena, ctx, id, &typs, values, || {
-        error::guard::relation_input_type_mismatch(id.node.to_string())
+    check_values(arena, ctx, &id.id, &typs, values, || {
+        error::guard::relation_input_type_mismatch(id.id.node.to_string())
     })
 }
 
@@ -100,27 +101,27 @@ pub(crate) fn check_rel_inputs(
 pub(crate) fn check_func_inputs(
     arena: &Arena,
     ctx: &Context<'_>,
-    id: &ast::Id,
+    id: &ast::QId,
     targs: &[ast::Typ],
     values: &[Value],
     guard: bool,
 ) -> Backtrack<()> {
-    let typ = unwrap_from_result!(ctx.find_func_typ(id), &id.span);
+    let typ = unwrap_from_result!(ctx.find_func_typ(id), &id.id.span);
     // Check type and value argument counts before binding them
-    unwrap!(backtrack::check(typ.tparams.len() == targs.len(), id.span, || {
+    unwrap!(backtrack::check(typ.tparams.len() == targs.len(), id.id.span, || {
         error::call::type_argument_arity_mismatch(typ.tparams.len(), targs.len())
     }));
-    unwrap!(backtrack::check(typ.typs_params.len() == values.len(), id.span, || {
+    unwrap!(backtrack::check(typ.typs_params.len() == values.len(), id.id.span, || {
         error::guard::function_input_arity_mismatch(typ.typs_params.len(), values.len())
     }));
     if !guard {
         return ok!(());
     }
     // Bind type arguments before checking parameter types
-    let ctx_local = unwrap!(assign_tparams(ctx.localize(), &typ.tparams, targs, &id.span));
+    let ctx_local = unwrap!(assign_tparams(ctx.localize(), &typ.tparams, targs, &id.id.span));
     // Parameter types resolve against the local type bindings
-    check_values(arena, &ctx_local, id, &typ.typs_params, values, || {
-        error::guard::function_input_type_mismatch(id.node.to_string())
+    check_values(arena, &ctx_local, &id.id, &typ.typs_params, values, || {
+        error::guard::function_input_type_mismatch(id.id.node.to_string())
     })
 }
 
@@ -134,12 +135,9 @@ fn check_values(
     diagnostic: impl FnOnce() -> Diagnostic,
 ) -> Backtrack<()> {
     // Resolve type names and function types through the context
-    let find_typdef_opt = |id: &ast::Id| ctx.find_typdef_opt(id);
-    let find_host_typdef_opt = |id: &ast::Id| ctx.find_host_typdef_opt(id);
-    let find_func = |name: &str| {
-        let id = crate::phrase!(node: name.into(), span: id.span);
-        ctx.find_func_typ(&id).ok()
-    };
+    let find_typdef_opt = |typ_ref: &ast::TypRef| ctx.find_typdef_opt(typ_ref);
+    let find_host_typdef_opt = |typ_ref: &ast::TypRef| ctx.find_host_typdef_opt(typ_ref);
+    let find_func = |qid: &ast::QId| ctx.find_func_typ(qid).ok();
     // Check all values against their declared types
     let matches = unwrap_from_result!(
         value::subs(arena, &find_typdef_opt, &find_host_typdef_opt, &find_func, typs, values),
@@ -173,7 +171,7 @@ fn check_func_output(
 pub(crate) fn cache_rel<Iface: Interface, Ext: Extern>(
     runner_ctx: &RunnerContext<'_, PlInterp, Iface, Ext>,
     ctx: &Context<'_>,
-    id: &ast::Id,
+    id: &ast::QId,
 ) -> bool {
     runner_ctx.interp().config.cache && matches!(ctx.find_rel(id), Ok(ast::RelDef::Defined(_)))
 }
@@ -195,13 +193,13 @@ pub(crate) fn cache_func<Iface: Interface, Ext: Extern>(
 pub(crate) fn invoke_rel<Iface: Interface, Ext: Extern>(
     runner_ctx: &mut RunnerContext<'_, PlInterp, Iface, Ext>,
     ctx: &Context<'_>,
-    id: &ast::Id,
+    id: &ast::QId,
     values: &[Value],
 ) -> Backtrack<Vec<Value>> {
     let mut id = Cow::Borrowed(id);
     let mut values = Cow::Borrowed(values);
     // Retain tail callers to reconstruct the call chain on failure
-    let mut ids_trace: Vec<ast::Id> = Vec::new();
+    let mut ids_trace: Vec<ast::QId> = Vec::new();
     // Cache the final result for these calls unless an effect occurs
     let mut keys_cache = Vec::new();
     loop {
@@ -212,7 +210,7 @@ pub(crate) fn invoke_rel<Iface: Interface, Ext: Extern>(
                 runner_ctx
                     .interp()
                     .cache
-                    .find_rel(runner_ctx.arena(), &id.node, &values)
+                    .find_rel(runner_ctx.arena(), &id, &values)
         {
             let values = values.clone();
             // Cached results also complete the pure callers in this chain
@@ -226,12 +224,12 @@ pub(crate) fn invoke_rel<Iface: Interface, Ext: Extern>(
             return ok!(values);
         }
         if cache {
-            keys_cache.push(CallKey::new(runner_ctx.arena(), &id.node, &values));
+            keys_cache.push(CallKey::new(runner_ctx.arena(), &id, &values));
         }
         // Track effects for memoization; grow the stack for deep recursion
         let checkpoint = runner_ctx.effect_checkpoint();
         let result = stacker::maybe_grow(64 * 1024, 1024 * 1024, || {
-            match unwrap_from_result!(ctx.find_rel(&id), &id.span) {
+            match unwrap_from_result!(ctx.find_rel(&id), &id.id.span) {
                 ast::RelDef::Extern(rel) => {
                     let values = unwrap!(invoke_extern_rel(runner_ctx, ctx, &id, rel, &values));
                     ok!(RelOutcome::Result(values))
@@ -246,10 +244,12 @@ pub(crate) fn invoke_rel<Iface: Interface, Ext: Extern>(
             keys_cache.clear();
         }
         // Nest failures under this call and then under the tail-calling callers
-        let mut result = result.with_frame(id.span, || error::trace::message_rel_invocation(&id));
+        let mut result =
+            result.with_frame(id.id.span, || error::trace::message_rel_invocation(&id.id));
         if result.is_err() {
             for id in ids_trace.iter().rev() {
-                result = result.with_frame(id.span, || error::trace::message_rel_invocation(id));
+                result =
+                    result.with_frame(id.id.span, || error::trace::message_rel_invocation(&id.id));
             }
         }
         // Fatal errors and mismatches leave the loop here
@@ -281,18 +281,18 @@ pub(crate) fn invoke_rel<Iface: Interface, Ext: Extern>(
 fn invoke_extern_rel<Iface: Interface, Ext: Extern>(
     runner_ctx: &mut RunnerContext<'_, PlInterp, Iface, Ext>,
     ctx: &Context<'_>,
-    id: &ast::Id,
+    id: &ast::QId,
     rel: &ast::ExternRel,
     values: &[Value],
 ) -> Backtrack<Vec<Value>> {
     // Dispatch by the definition's name, recording effects before the result
-    let result = runner_ctx.call_extern_rel(&rel.id.node, values);
+    let result = runner_ctx.call_extern_rel(&id.to_string(), values);
     // Attach the call site to fatal host failures
-    let values = unwrap!(result.map_err(|failure| failure.with_span(&id.span)));
+    let values = unwrap!(result.map_err(|failure| failure.with_span(&id.id.span)));
     // Check the number of extern outputs before assigning them
     let len =
         rel.rel_signature.not_typ.node.args().len() - rel.rel_signature.input_hint.indices().len();
-    unwrap!(backtrack::check(len == values.len(), id.span, || {
+    unwrap!(backtrack::check(len == values.len(), id.id.span, || {
         error::guard::relation_output_arity_mismatch(len, values.len())
     }));
     // Guard the outputs against their declared types
@@ -301,8 +301,8 @@ fn invoke_extern_rel<Iface: Interface, Ext: Extern>(
         // Output types occupy the positions the input hint leaves
         let (_, typs) = input::split(&rel.rel_signature.input_hint, typs)
             .expect("input hint must fit relation");
-        unwrap!(check_values(runner_ctx.arena(), ctx, id, &typs, &values, || {
-            error::guard::relation_output_type_mismatch(id.node.to_string())
+        unwrap!(check_values(runner_ctx.arena(), ctx, &id.id, &typs, &values, || {
+            error::guard::relation_output_type_mismatch(id.id.node.to_string())
         },));
     }
     ok!(values)
@@ -357,13 +357,13 @@ fn invoke_defined_rel<Iface: Interface, Ext: Extern>(
 pub(crate) fn invoke_func<Iface: Interface, Ext: Extern>(
     runner_ctx: &mut RunnerContext<'_, PlInterp, Iface, Ext>,
     ctx: &Context<'_>,
-    id: &ast::Id,
+    ref_func: &ast::FuncRef,
     targs: &[ast::Typ],
     values: &[Value],
 ) -> Backtrack<Value> {
     // A call through a function parameter invokes the global definition its value names
-    let mut id_def = ctx.resolve_func_id(runner_ctx.arena(), id);
-    let mut id = Cow::Borrowed(id);
+    let mut id_def = ctx.resolve_func_id(runner_ctx.arena(), ref_func);
+    let mut id = Cow::Borrowed(ref_func.id());
     let mut targs = Cow::Borrowed(targs);
     let mut values = Cow::Borrowed(values);
     // Retain tail callers and type arguments for failure traces
@@ -378,7 +378,7 @@ pub(crate) fn invoke_func<Iface: Interface, Ext: Extern>(
                 runner_ctx
                     .interp()
                     .cache
-                    .find_func(runner_ctx.arena(), &id_def.node, &values)
+                    .find_func(runner_ctx.arena(), &id_def, &values)
         {
             let value = *value;
             // Cached results also complete the pure callers in this chain
@@ -388,7 +388,7 @@ pub(crate) fn invoke_func<Iface: Interface, Ext: Extern>(
             return ok!(value);
         }
         if cache {
-            keys_cache.push(CallKey::new(runner_ctx.arena(), &id_def.node, &values));
+            keys_cache.push(CallKey::new(runner_ctx.arena(), &id_def, &values));
         }
         // Track effects for memoization; grow the stack for deep recursion
         let checkpoint = runner_ctx.effect_checkpoint();
@@ -396,10 +396,10 @@ pub(crate) fn invoke_func<Iface: Interface, Ext: Extern>(
             let func = unwrap_from_result!(ctx.find_func(&id_def), &id.span);
             match func.as_ref() {
                 ast::MetaFuncDef::Extern(func) => ok!(FuncOutcome::Return(unwrap!(
-                    invoke_extern_func(runner_ctx, ctx, &id, func, &targs, &values)
+                    invoke_extern_func(runner_ctx, ctx, &id_def, func, &targs, &values)
                 ))),
                 ast::MetaFuncDef::Builtin(func) => ok!(FuncOutcome::Return(unwrap!(
-                    invoke_builtin_func(runner_ctx, ctx, &id, func, &targs, &values)
+                    invoke_builtin_func(runner_ctx, ctx, &id_def, func, &targs, &values)
                 ))),
                 ast::MetaFuncDef::Table(func) => {
                     invoke_table_func(runner_ctx, ctx, &func.layout, &func.def, &values)
@@ -441,8 +441,8 @@ pub(crate) fn invoke_func<Iface: Interface, Ext: Extern>(
             FuncOutcome::TailCall(id_tail, targs_tail, values_tail) => {
                 calls_trace.push((id.into_owned(), targs.into_owned()));
                 // Tail calls already name global definitions
-                id_def = id_tail.clone();
-                id = Cow::Owned(id_tail);
+                id = Cow::Owned(id_tail.id.clone());
+                id_def = id_tail;
                 targs = Cow::Owned(targs_tail);
                 values = Cow::Owned(values_tail);
             }
@@ -456,21 +456,21 @@ pub(crate) fn invoke_func<Iface: Interface, Ext: Extern>(
 fn invoke_extern_func<Iface: Interface, Ext: Extern>(
     runner_ctx: &mut RunnerContext<'_, PlInterp, Iface, Ext>,
     ctx: &Context<'_>,
-    id: &ast::Id,
+    id: &ast::QId,
     func: &ast::ExternFunc,
     targs: &[ast::Typ],
     values: &[Value],
 ) -> Backtrack<Value> {
     // Dispatch by the definition's name, recording effects before the result
-    let result = runner_ctx.call_extern_func(&func.id.node, &[], values);
+    let result = runner_ctx.call_extern_func(&id.to_string(), &[], values);
     // Attach the call site to fatal host failures
-    let value = unwrap!(result.map_err(|failure| failure.with_span(&id.span)));
+    let value = unwrap!(result.map_err(|failure| failure.with_span(&id.id.span)));
     // Guard the outputs against their declared types
     if runner_ctx.interp().config.guard {
         unwrap!(check_func_output(
             runner_ctx.arena(),
             ctx,
-            id,
+            &id.id,
             &func.tparams,
             &func.typ,
             targs,
@@ -486,14 +486,13 @@ fn invoke_extern_func<Iface: Interface, Ext: Extern>(
 fn invoke_builtin_func<Iface: Interface, Ext: Extern>(
     runner_ctx: &mut RunnerContext<'_, PlInterp, Iface, Ext>,
     ctx: &Context<'_>,
-    id: &ast::Id,
+    id: &ast::QId,
     func: &ast::BuiltinFunc,
     targs: &[ast::Typ],
     values: &[Value],
 ) -> Backtrack<Value> {
     // Dispatch by the definition's name at the call site, recording effects
-    let id_builtin = crate::phrase!(node: func.id.node.clone(), span: id.span);
-    let result = runner_ctx.call_builtin(&id_builtin, targs, values);
+    let result = runner_ctx.call_builtin(id, targs, values);
     match result {
         // A successful builtin result may still fail its output guard
         Ok(value) => {
@@ -501,7 +500,7 @@ fn invoke_builtin_func<Iface: Interface, Ext: Extern>(
                 unwrap!(check_func_output(
                     runner_ctx.arena(),
                     ctx,
-                    id,
+                    &id.id,
                     &func.tparams,
                     &func.typ,
                     targs,
@@ -511,7 +510,7 @@ fn invoke_builtin_func<Iface: Interface, Ext: Extern>(
             ok!(value)
         }
         // Builtin failures allow another candidate; other errors are fatal
-        Err(failure) => Err(failure.with_span(&id.span)),
+        Err(failure) => Err(failure.with_span(&id.id.span)),
     }
 }
 

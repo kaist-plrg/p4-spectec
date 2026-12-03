@@ -18,7 +18,7 @@ use crate::lang::{
     traits::eq::SyntaxEq,
 };
 
-use crate::lang::il::ast::Typ;
+use crate::lang::il::ast::{QId, Typ, TypRef};
 
 use super::{BuiltinError, extract};
 
@@ -51,7 +51,7 @@ fn make_pair(
     value_key: Value,
     value_value: Value,
 ) -> Result<Value, BuiltinError> {
-    let pair_id = crate::phrase!(node: "pair".into(), span: Span::default());
+    let pair_id = TypRef::Global(QId::parse("Stdlib.pair").expect("a qualified type name"));
     let typ = typ::make::var(pair_id, vec![typ_key.clone(), typ_value.clone()]);
     let mixop_pair = pair_mixop(arena)?;
     let value_case = notation::Mixfix::new(&arena.mixop, mixop_pair, vec![value_key, value_value])
@@ -148,7 +148,7 @@ impl ValueMap<'static> {
         typ_value: &Typ,
     ) -> Result<Value, BuiltinError> {
         // The pair list is typed `pair<K, V>*`, the case `map<K, V>`
-        let pair_id = crate::phrase!(node: "pair".into(), span: Span::default());
+        let pair_id = TypRef::Global(QId::parse("Stdlib.pair").expect("a qualified type name"));
         let typ_pair = typ::make::var(pair_id, vec![typ_key.clone(), typ_value.clone()]);
         let typ_pairs = typ::make::list(typ_pair);
         let value_pairs = value::make::list(
@@ -157,7 +157,7 @@ impl ValueMap<'static> {
             self.pairs.into_owned(),
             Span::default(),
         )?;
-        let map_id = crate::phrase!(node: "map".into(), span: Span::default());
+        let map_id = TypRef::Global(QId::parse("Stdlib.map").expect("a qualified type name"));
         let typ = typ::make::var(map_id, vec![typ_key.clone(), typ_value.clone()]);
         let mixop_map = map_mixop(arena)?;
         let value_case = notation::Mixfix::new(&arena.mixop, mixop_map, vec![value_pairs])

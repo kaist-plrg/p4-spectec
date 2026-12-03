@@ -41,8 +41,8 @@ pub struct V1Model {
 impl Default for V1Model {
     fn default() -> Self {
         Self {
-            typdef_state: HostTypDef::new("archState"),
-            typdef_object: HostTypDef::new("objectState"),
+            typdef_state: HostTypDef::new("Eval.Context.archState"),
+            typdef_object: HostTypDef::new("Dynamic.objectState"),
         }
     }
 }

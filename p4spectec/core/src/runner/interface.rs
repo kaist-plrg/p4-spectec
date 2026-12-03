@@ -16,7 +16,7 @@ use thiserror::Error;
 
 use crate::lang::data::{arena::Arena, value::flat::Value};
 
-use crate::lang::il::ast::{Id, Typ};
+use crate::lang::il::ast::{QId, Typ};
 
 use crate::diagnostic::{Diagnostic, Report, Severity};
 
@@ -74,7 +74,7 @@ pub trait Interface: Sized {
     /// Calls a builtin; retains its effect even if the call fails.
     fn call_builtin<Interp, Ext>(
         ctx: &mut RunnerContext<'_, Interp, Self, Ext>,
-        id: &Id,
+        id: &QId,
         targs: &[Typ],
         values: &[Value],
     ) -> Eval<Value, InterfaceError>
@@ -103,7 +103,7 @@ impl Interface for NullInterface {
 
     fn call_builtin<Interp, Ext>(
         _ctx: &mut RunnerContext<'_, Interp, Self, Ext>,
-        _id: &Id,
+        _id: &QId,
         _targs: &[Typ],
         _values: &[Value],
     ) -> Eval<Value, InterfaceError>

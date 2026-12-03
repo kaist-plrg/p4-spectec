@@ -1049,7 +1049,8 @@ fn insert_meta_func_def(
         // Type parameters remain opaque when rechecking singleton conditions
         let mut ctx = ctx.clone();
         for tparam in &defined_func_al.tparams {
-            ctx.tdenv.insert(tparam.clone(), TypeDef::Parameter);
+            ctx.tdenv
+                .insert(ast::TypRef::Local(tparam.clone()), TypeDef::Parameter);
         }
         defined_func_al.else_clause = Some(insert_else_clause(&ctx, clause)?);
     }
