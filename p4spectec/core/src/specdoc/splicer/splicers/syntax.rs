@@ -13,18 +13,21 @@ use crate::diagnostic::Report;
 
 use super::super::super::{adoc, anchor::AnchorContext};
 
-use super::super::{error::Error, splicer::Kind};
+use super::super::{
+    error::Error,
+    splicer::{Kind, Modules, QName},
+};
 
 // == Splice initialization
 
 /// Selects the EL definitions indexed by this marker.
-fn init_from_el(spec_el: &el::Spec) -> BTreeMap<String, &el::Def> {
+fn init_from_el(spec_el: &el::Spec) -> BTreeMap<QName, &el::Def> {
     spec_el
         .iter()
-        .flat_map(|file_el| &file_el.defs)
-        .filter_map(|def_el| match &def_el.node {
-            el::DefKind::ExternSyntax(def) => Some((def.id.node.to_string(), def_el)),
-            el::DefKind::Typ(def) => Some((def.id.node.to_string(), def_el)),
+        .flat_map(|file_el| file_el.defs.iter().map(move |def_el| (file_el, def_el)))
+        .filter_map(|(file_el, def_el)| match &def_el.node {
+            el::DefKind::ExternSyntax(def) => Some((QName::new(&file_el.path, &def.id), def_el)),
+            el::DefKind::Typ(def) => Some((QName::new(&file_el.path, &def.id), def_el)),
             _ => None,
         })
         .collect()
@@ -36,7 +39,7 @@ fn init_from_el(spec_el: &el::Spec) -> BTreeMap<String, &el::Def> {
 pub(in super::super) struct Source;
 
 impl<'spec> Kind<'spec> for Source {
-    type Key = String;
+    type Key = QName;
     type Value = &'spec el::Def;
     const NAME: &'static str = "syntax";
     const PREFIX: &'static str = "[source,bison]\n----\n";
@@ -45,6 +48,7 @@ impl<'spec> Kind<'spec> for Source {
     fn init(
         spec_el: &'spec el::Spec,
         _spec_pl: &'spec pl::Spec,
+        _modules: &Modules,
     ) -> BTreeMap<Self::Key, Self::Value> {
         init_from_el(spec_el)
     }

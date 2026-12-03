@@ -13,12 +13,23 @@ use crate::diagnostic::Report;
 
 use super::super::anchor::Presentation;
 
-use super::error;
+use super::{
+    error,
+    splicer::{Key, QName},
+};
 
 // == Anchor targets
 
+/// Declared functions and relations by qualified name.
 #[derive(Default)]
 pub(super) struct Decls {
+    funcs: BTreeSet<QName>,
+    rels: BTreeSet<QName>,
+}
+
+/// Title targets of one presentation by bare identifier, as anchors name them.
+#[derive(Default)]
+struct TargetIds {
     funcs: BTreeSet<String>,
     rels: BTreeSet<String>,
 }
@@ -26,8 +37,8 @@ pub(super) struct Decls {
 #[derive(Default)]
 /// Holds declared title targets for both presentations.
 pub(super) struct Targets {
-    prose: Decls,
-    latex: Decls,
+    prose: TargetIds,
+    latex: TargetIds,
 }
 
 // == EL declarations
@@ -37,30 +48,32 @@ impl Decls {
     pub(super) fn collect_from_el(spec_el: &el::Spec) -> Self {
         let mut decls = Self::default();
         // Collect title-bearing declarations in source order
-        for def in spec_el.iter().flat_map(|file_el| &file_el.defs) {
-            match &def.node {
-                // Relation declarations supply relation title targets
-                el::DefKind::ExternRel(rel) => {
-                    decls.rels.insert(rel.id.node.to_string());
+        for file_el in spec_el {
+            for def in &file_el.defs {
+                match &def.node {
+                    // Relation declarations supply relation title targets
+                    el::DefKind::ExternRel(rel) => {
+                        decls.rels.insert(QName::new(&file_el.path, &rel.id));
+                    }
+                    // Defined relations use the same reference namespace
+                    el::DefKind::Rel(rel) => {
+                        decls.rels.insert(QName::new(&file_el.path, &rel.id));
+                    }
+                    // Function declarations supply function title targets
+                    el::DefKind::ExternDec(func) => {
+                        decls.funcs.insert(QName::new(&file_el.path, &func.id));
+                    }
+                    // Builtin functions may also receive document titles
+                    el::DefKind::BuiltinDec(func) => {
+                        decls.funcs.insert(QName::new(&file_el.path, &func.id));
+                    }
+                    // Defined functions are indexed by their declaration
+                    el::DefKind::FuncDec(func) => {
+                        decls.funcs.insert(QName::new(&file_el.path, &func.id));
+                    }
+                    // Other definitions do not declare title targets
+                    _ => {}
                 }
-                // Defined relations use the same reference namespace
-                el::DefKind::Rel(rel) => {
-                    decls.rels.insert(rel.id.node.to_string());
-                }
-                // Function declarations supply function title targets
-                el::DefKind::ExternDec(func) => {
-                    decls.funcs.insert(func.id.node.to_string());
-                }
-                // Builtin functions may also receive document titles
-                el::DefKind::BuiltinDec(func) => {
-                    decls.funcs.insert(func.id.node.to_string());
-                }
-                // Defined functions are indexed by their declaration
-                el::DefKind::FuncDec(func) => {
-                    decls.funcs.insert(func.id.node.to_string());
-                }
-                // Other definitions do not declare title targets
-                _ => {}
             }
         }
         decls
@@ -75,25 +88,25 @@ impl Targets {
         ids_target: &mut BTreeSet<String>,
         warnings: &mut Vec<Report>,
         name: &str,
-        ids_declared: &BTreeSet<String>,
-        ids: &[Phrase<String>],
+        qnames_declared: &BTreeSet<QName>,
+        qnames: &[Phrase<QName>],
     ) {
-        // Ignore undeclared identifiers, retaining duplicate-target diagnostics
-        for id in ids {
-            if ids_declared.contains(&id.node) && !ids_target.insert(id.node.clone()) {
-                warnings.push(error::target_duplicate(&id.span, name, &id.node));
+        // Ignore undeclared names, retaining duplicate-target diagnostics
+        for qname in qnames {
+            if qnames_declared.contains(&qname.node) && !ids_target.insert(qname.node.id.clone()) {
+                warnings.push(error::target_duplicate(&qname.span, name, &qname.node.to_string()));
             }
         }
     }
 
-    fn decls(&self, presentation: Presentation) -> &Decls {
+    fn decls(&self, presentation: Presentation) -> &TargetIds {
         match presentation {
             Presentation::Prose => &self.prose,
             Presentation::Latex => &self.latex,
         }
     }
 
-    fn decls_mut(&mut self, presentation: Presentation) -> &mut Decls {
+    fn decls_mut(&mut self, presentation: Presentation) -> &mut TargetIds {
         match presentation {
             Presentation::Prose => &mut self.prose,
             Presentation::Latex => &mut self.latex,
@@ -107,7 +120,7 @@ impl Targets {
         presentation: Presentation,
         name: &str,
         decls: &Decls,
-        keys: &[Phrase<String>],
+        keys: &[Phrase<QName>],
     ) {
         Self::add_ids(&mut self.decls_mut(presentation).funcs, warnings, name, &decls.funcs, keys);
     }
@@ -119,7 +132,7 @@ impl Targets {
         presentation: Presentation,
         name: &str,
         decls: &Decls,
-        keys: &[Phrase<String>],
+        keys: &[Phrase<QName>],
     ) {
         Self::add_ids(&mut self.decls_mut(presentation).rels, warnings, name, &decls.rels, keys);
     }

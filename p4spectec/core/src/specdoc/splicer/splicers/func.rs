@@ -18,18 +18,21 @@ use super::super::{
         PREFIX_LATEX, PREFIX_PROSE, PREFIX_SOURCE, SUFFIX_LATEX, SUFFIX_PROSE, SUFFIX_SOURCE,
     },
     error::Error,
-    splicer::Kind,
+    splicer::{Kind, Modules, QName},
 };
 
 // == Splice initialization
 
 /// Collects clauses for each function while preserving their source order.
-fn init_from_el(spec_el: &el::Spec) -> BTreeMap<String, Vec<&el::Def>> {
-    let mut defs: BTreeMap<String, Vec<&el::Def>> = BTreeMap::new();
-    // Append clauses to the function selected by their declaration identifier
-    for def_el in spec_el.iter().flat_map(|file_el| &file_el.defs) {
-        if let el::DefKind::FuncDef(def) = &def_el.node {
-            defs.entry(def.id.node.to_string())
+fn init_from_el(spec_el: &el::Spec) -> BTreeMap<QName, Vec<&el::Def>> {
+    let mut defs: BTreeMap<QName, Vec<&el::Def>> = BTreeMap::new();
+    // Append clauses to the function selected by their module and identifier
+    for file_el in spec_el {
+        for def_el in &file_el.defs {
+            let el::DefKind::FuncDef(def) = &def_el.node else {
+                continue;
+            };
+            defs.entry(QName::new(&file_el.path, &def.id))
                 .or_default()
                 .push(def_el);
         }
@@ -38,12 +41,15 @@ fn init_from_el(spec_el: &el::Spec) -> BTreeMap<String, Vec<&el::Def>> {
 }
 
 /// Selects the annotated PL definitions indexed by this marker.
-fn init_from_pl(spec_pl: &pl::Spec) -> BTreeMap<String, &pl::Def> {
+fn init_from_pl<'spec>(
+    spec_pl: &'spec pl::Spec,
+    modules: &Modules,
+) -> BTreeMap<QName, &'spec pl::Def> {
     spec_pl
         .iter()
         .filter_map(|def_pl| match &def_pl.node.node {
             pl::DefKind::MetaFunc(pl::MetaFuncDef::Defined(func)) => {
-                Some((func.id.node.to_string(), def_pl))
+                Some((modules.func(&func.id), def_pl))
             }
             _ => None,
         })
@@ -56,7 +62,7 @@ fn init_from_pl(spec_pl: &pl::Spec) -> BTreeMap<String, &pl::Def> {
 pub(in super::super) struct Source;
 
 impl<'spec> Kind<'spec> for Source {
-    type Key = String;
+    type Key = QName;
     type Value = Vec<&'spec el::Def>;
     const NAME: &'static str = "func-source";
     const PREFIX: &'static str = PREFIX_SOURCE;
@@ -65,6 +71,7 @@ impl<'spec> Kind<'spec> for Source {
     fn init(
         spec_el: &'spec el::Spec,
         _spec_pl: &'spec pl::Spec,
+        _modules: &Modules,
     ) -> BTreeMap<Self::Key, Self::Value> {
         init_from_el(spec_el)
     }
@@ -89,7 +96,7 @@ impl<'spec> Kind<'spec> for Source {
 pub(in super::super) struct Latex;
 
 impl<'spec> Kind<'spec> for Latex {
-    type Key = String;
+    type Key = QName;
     type Value = Vec<&'spec el::Def>;
     const NAME: &'static str = "func-latex";
     const PREFIX: &'static str = PREFIX_LATEX;
@@ -98,6 +105,7 @@ impl<'spec> Kind<'spec> for Latex {
     fn init(
         spec_el: &'spec el::Spec,
         _spec_pl: &'spec pl::Spec,
+        _modules: &Modules,
     ) -> BTreeMap<Self::Key, Self::Value> {
         init_from_el(spec_el)
     }
@@ -117,7 +125,7 @@ impl<'spec> Kind<'spec> for Latex {
 pub(in super::super) struct Prose;
 
 impl<'spec> Kind<'spec> for Prose {
-    type Key = String;
+    type Key = QName;
     type Value = &'spec pl::Def;
     const NAME: &'static str = "func-prose";
     const PREFIX: &'static str = PREFIX_PROSE;
@@ -126,8 +134,9 @@ impl<'spec> Kind<'spec> for Prose {
     fn init(
         _spec_el: &'spec el::Spec,
         spec_pl: &'spec pl::Spec,
+        modules: &Modules,
     ) -> BTreeMap<Self::Key, Self::Value> {
-        init_from_pl(spec_pl)
+        init_from_pl(spec_pl, modules)
     }
 
     fn render(

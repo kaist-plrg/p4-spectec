@@ -16,13 +16,16 @@ use super::super::super::{adoc::pl::Renderer, anchor::AnchorContext};
 use super::super::{
     config::{PREFIX_PROSE, SUFFIX_PROSE},
     error::Error,
-    splicer::Kind,
+    splicer::{Kind, Modules, QName},
 };
 
 // == Splice initialization
 
 /// Selects relations with a nonempty otherwise block.
-fn init_from_pl(spec_pl: &pl::Spec) -> BTreeMap<String, (&pl::Id, &pl::DispatchBlock)> {
+fn init_from_pl<'spec>(
+    spec_pl: &'spec pl::Spec,
+    modules: &Modules,
+) -> BTreeMap<QName, (&'spec pl::Id, &'spec pl::DispatchBlock)> {
     spec_pl
         .iter()
         .filter_map(|def_pl| match &def_pl.node.node {
@@ -30,7 +33,7 @@ fn init_from_pl(spec_pl: &pl::Spec) -> BTreeMap<String, (&pl::Id, &pl::DispatchB
                 .block_else_opt
                 .as_ref()
                 .filter(|block| !block.instrs.is_empty())
-                .map(|block| (rel.id.node.to_string(), (&rel.id, block))),
+                .map(|block| (modules.rel(&rel.id), (&rel.id, block))),
             _ => None,
         })
         .collect()
@@ -42,7 +45,7 @@ fn init_from_pl(spec_pl: &pl::Spec) -> BTreeMap<String, (&pl::Id, &pl::DispatchB
 pub(in super::super) struct Prose;
 
 impl<'spec> Kind<'spec> for Prose {
-    type Key = String;
+    type Key = QName;
     type Value = (&'spec pl::Id, &'spec pl::DispatchBlock);
     const NAME: &'static str = "rulegroup-prose-else";
     const PREFIX: &'static str = PREFIX_PROSE;
@@ -51,8 +54,9 @@ impl<'spec> Kind<'spec> for Prose {
     fn init(
         _spec_el: &'spec el::Spec,
         spec_pl: &'spec pl::Spec,
+        modules: &Modules,
     ) -> BTreeMap<Self::Key, Self::Value> {
-        init_from_pl(spec_pl)
+        init_from_pl(spec_pl, modules)
     }
 
     fn render(

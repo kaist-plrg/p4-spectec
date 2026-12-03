@@ -53,6 +53,17 @@ pub(super) fn identifier(span: &Span) -> Error {
     )
 }
 
+const KEY_UNQUALIFIED: &str = "splice/key-unqualified";
+
+/// Reports a marker key written without its module.
+pub(super) fn key_unqualified(span: &Span) -> Error {
+    cause(
+        KEY_UNQUALIFIED,
+        "splice key has no module",
+        vec![Label::primary(span, "expected a qualified name such as `Module.name`")],
+    )
+}
+
 const IO: &str = "splice/io";
 
 /// Reports a failed file operation with its path and filesystem cause.

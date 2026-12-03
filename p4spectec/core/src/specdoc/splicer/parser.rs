@@ -1,6 +1,6 @@
 //! Parsers for splice marker names and keys
 //!
-//! Ordinary markers accept whitespace-separated identifiers.
+//! Ordinary markers accept whitespace-separated qualified names, `Typing.Expr_ok`.
 //! Rule groups accept one relation with an optional slash and group identifier;
 //! their closing brace is optional.
 
@@ -9,6 +9,7 @@ use crate::lang::common::source::{Phrase, Span};
 use super::{
     error::{self, Error},
     source::Source,
+    splicer::QName,
 };
 
 // == Parsing strings with expects
@@ -58,23 +59,35 @@ fn parse_id(source: &mut Source<'_>) -> Result<Phrase<String>, Error> {
 
 // == Entry points
 
-/// Parses identifiers through the required closing brace.
-pub fn parse_ids(source: &mut Source<'_>) -> Result<Vec<Phrase<String>>, Error> {
-    let mut ids = Vec::new();
-    // Preserve identifier order and repetitions
+/// Splits a qualified name at its last dot, as in `Typing.Cast.Cast_impl`.
+fn parse_qname(source: &mut Source<'_>) -> Result<Phrase<QName>, Error> {
+    let id = parse_id(source)?;
+    let Some((module, name)) = id.node.rsplit_once('.') else {
+        return Err(error::key_unqualified(&id.span));
+    };
+    let qname = QName { module: module.to_owned(), id: name.to_owned() };
+    Ok(crate::phrase! { node: qname, span: id.span })
+}
+
+/// Parses qualified names through the required closing brace.
+pub(super) fn parse_qnames(source: &mut Source<'_>) -> Result<Vec<Phrase<QName>>, Error> {
+    let mut qnames = Vec::new();
+    // Preserve name order and repetitions
     loop {
         parse_space(source);
         if parse_string(source, "}") {
-            return Ok(ids);
+            return Ok(qnames);
         }
-        ids.push(parse_id(source)?);
+        qnames.push(parse_qname(source)?);
     }
 }
 
-/// Parses one relation and optional group, accepting an absent closing brace.
-pub fn parse_id_with_sub(source: &mut Source<'_>) -> Result<Phrase<(String, String)>, Error> {
+/// Parses one qualified relation and optional group, accepting an absent closing brace.
+pub(super) fn parse_qname_with_sub(
+    source: &mut Source<'_>,
+) -> Result<Phrase<(QName, String)>, Error> {
     parse_space(source);
-    let id = parse_id(source)?;
+    let id = parse_qname(source)?;
     // A slash requires a nonempty group identifier
     let id_sub = if parse_string(source, "/") { parse_id(source)?.node } else { String::new() };
     let span = Span::new(id.span.left, source.position());
