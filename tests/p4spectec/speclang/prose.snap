@@ -34428,6 +34428,28 @@ def $update_objectState_e(ARCH_0, objectId, objectState)
 
   1. Return ?()
 
+def $break_tie(b, (tableActionReferenceIR)*{tableActionReferenceIR <- tableActionReferenceIR*})
+
+1. Case analysis on b (total)
+
+  1. Case (% = true)
+
+    1. (Let (tableActionReferenceIR')*{tableActionReferenceIR' <- tableActionReferenceIR'*} be $rev_<tableActionReferenceIR>((tableActionReferenceIR)*{tableActionReferenceIR <- tableActionReferenceIR*})) [FAIL]
+
+    2. Check (((tableActionReferenceIR')*{tableActionReferenceIR' <- tableActionReferenceIR'*} matches pattern _ :: _))
+
+      1. (Let tableActionReferenceIR_last :: (_tableActionReferenceIR)*{_tableActionReferenceIR <- _tableActionReferenceIR*} be (tableActionReferenceIR')*{tableActionReferenceIR' <- tableActionReferenceIR'*})
+
+      2. Return tableActionReferenceIR_last
+
+  2. Case (% = false)
+
+    1. Check (((tableActionReferenceIR)*{tableActionReferenceIR <- tableActionReferenceIR*} matches pattern _ :: _))
+
+      1. (Let tableActionReferenceIR_h :: (_tableActionReferenceIR)*{_tableActionReferenceIR <- _tableActionReferenceIR*} be (tableActionReferenceIR)*{tableActionReferenceIR <- tableActionReferenceIR*})
+
+      2. Return tableActionReferenceIR_h
+
 syntax continueEmptyResult =
    | _EMPTY (from continueEmptyResult)
 
@@ -39878,27 +39900,17 @@ Arm 2:
 
       1. (Let ?(n_priority) be (nat)?{nat <- nat?})*{nat? <- nat?*, n_priority -> n_priority*}
 
-      2. (Let ((n_priority_sorted, tableActionReferenceIR_sorted))*{n_priority_sorted <- n_priority_sorted*, tableActionReferenceIR_sorted <- tableActionReferenceIR_sorted*} be $sort_<tableActionReferenceIR>(((n_priority, tableActionReferenceIR))*{n_priority <- n_priority*, tableActionReferenceIR <- tableActionReferenceIR*})) [FAIL]
+      2. (Let b_largest be $largest_priority_wins(TBL)) [FAIL]
 
-      3. Case analysis on $largest_priority_wins(TBL) (total) [FAIL]
+      3. (Let nat' be $max_nat((n_priority)*{n_priority <- n_priority*})) [FAIL]
 
-        1. Case true
+      4. (Let nat'' be $min_nat((n_priority)*{n_priority <- n_priority*})) [FAIL]
 
-          1. (Let (tableActionReferenceIR')*{tableActionReferenceIR' <- tableActionReferenceIR'*} be $rev_<tableActionReferenceIR>((tableActionReferenceIR_sorted)*{tableActionReferenceIR_sorted <- tableActionReferenceIR_sorted*})) [FAIL]
+      5. (Let n_priority_win be $ite<nat>(b_largest, nat', nat'')) [FAIL]
 
-          2. Check (((tableActionReferenceIR')*{tableActionReferenceIR' <- tableActionReferenceIR'*} matches pattern _ :: _))
+      6. (Let (tableActionReferenceIR_tie)*{tableActionReferenceIR_tie <- tableActionReferenceIR_tie*} be $filter_<tableActionReferenceIR>((tableActionReferenceIR)*{tableActionReferenceIR <- tableActionReferenceIR*}, ((n_priority = n_priority_win))*{n_priority <- n_priority*})) [FAIL]
 
-            1. (Let tableActionReferenceIR_h :: (_tableActionReferenceIR)*{_tableActionReferenceIR <- _tableActionReferenceIR*} be (tableActionReferenceIR')*{tableActionReferenceIR' <- tableActionReferenceIR'*})
-
-            2. Return tableActionReferenceIR_h
-
-        2. Case false
-
-          1. Check (((tableActionReferenceIR_sorted)*{tableActionReferenceIR_sorted <- tableActionReferenceIR_sorted*} matches pattern _ :: _))
-
-            1. (Let tableActionReferenceIR_h :: (_tableActionReferenceIR)*{_tableActionReferenceIR <- _tableActionReferenceIR*} be (tableActionReferenceIR_sorted)*{tableActionReferenceIR_sorted <- tableActionReferenceIR_sorted*})
-
-            2. Return tableActionReferenceIR_h
+      7. Return $break_tie(b_largest, (tableActionReferenceIR_tie)*{tableActionReferenceIR_tie <- tableActionReferenceIR_tie*}) [FAIL]
 
 relation Copy_out_inner: ARCH |- p_caller EC (parameterIR)*{parameterIR <- parameterIR*} '@' p_callee EC_callee ((storageReference)?{storageReference <- storageReference?})*{storageReference? <- storageReference?*} ~> %
 

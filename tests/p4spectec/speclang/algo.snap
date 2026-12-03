@@ -27956,6 +27956,19 @@ def $update_objectState_e(arch, objectId, objectState) : arch? =
 
   clause -1 : (ARCH, objectId, objectState) = ?()
 
+def $break_tie(bool, tableActionReferenceIR*) : tableActionReferenceIR =
+
+  clause 0 : (b, tableActionReferenceIR*{tableActionReferenceIR <- tableActionReferenceIR*}) = tableActionReferenceIR_last
+  -- if (b = true)
+  -- let tableActionReferenceIR'*{tableActionReferenceIR' <- tableActionReferenceIR'*} = $rev_<tableActionReferenceIR>(tableActionReferenceIR*{tableActionReferenceIR <- tableActionReferenceIR*})
+  -- if tableActionReferenceIR'*{tableActionReferenceIR' <- tableActionReferenceIR'*} matches _ :: _
+  -- let tableActionReferenceIR_last :: _tableActionReferenceIR*{_tableActionReferenceIR <- _tableActionReferenceIR*} = tableActionReferenceIR'*{tableActionReferenceIR' <- tableActionReferenceIR'*}
+
+  clause 1 : (b, tableActionReferenceIR*{tableActionReferenceIR <- tableActionReferenceIR*}) = tableActionReferenceIR_h
+  -- if (b = false)
+  -- if tableActionReferenceIR*{tableActionReferenceIR <- tableActionReferenceIR*} matches _ :: _
+  -- let tableActionReferenceIR_h :: _tableActionReferenceIR*{_tableActionReferenceIR <- _tableActionReferenceIR*} = tableActionReferenceIR*{tableActionReferenceIR <- tableActionReferenceIR*}
+
 syntax continueEmptyResult =
    | _EMPTY (from continueEmptyResult)
 
@@ -33458,27 +33471,14 @@ def $select_action(tableObjectProperty, tableMatch*) : tableActionReferenceIR =
   -- let [tableMatch] = tableMatch'*{tableMatch' <- tableMatch'*}
   -- let _nat?{_nat <- _nat?} ':' tableActionReferenceIR = tableMatch
 
-  clause 2 : (TBL, tableMatch*{tableMatch <- tableMatch*}) = tableActionReferenceIR_h
+  clause 2 : (TBL, tableMatch*{tableMatch <- tableMatch*}) = $break_tie(b_largest, tableActionReferenceIR_tie*{tableActionReferenceIR_tie <- tableActionReferenceIR_tie*})
   -- if (|tableMatch*{tableMatch <- tableMatch*}| > 1)
   -- (let nat?{nat <- nat?} ':' tableActionReferenceIR = tableMatch)*{tableMatch <- tableMatch*, nat? -> nat?*, tableActionReferenceIR -> tableActionReferenceIR*}
   -- (if nat?{nat <- nat?} matches (_))*{nat? <- nat?*}
   -- (let ?(n_priority) = nat?{nat <- nat?})*{nat? <- nat?*, n_priority -> n_priority*}
-  -- let (n_priority_sorted, tableActionReferenceIR_sorted)*{n_priority_sorted <- n_priority_sorted*, tableActionReferenceIR_sorted <- tableActionReferenceIR_sorted*} = $sort_<tableActionReferenceIR>((n_priority, tableActionReferenceIR)*{n_priority <- n_priority*, tableActionReferenceIR <- tableActionReferenceIR*})
-  -- if $largest_priority_wins(TBL)
-  -- let tableActionReferenceIR'*{tableActionReferenceIR' <- tableActionReferenceIR'*} = $rev_<tableActionReferenceIR>(tableActionReferenceIR_sorted*{tableActionReferenceIR_sorted <- tableActionReferenceIR_sorted*})
-  -- if tableActionReferenceIR'*{tableActionReferenceIR' <- tableActionReferenceIR'*} matches _ :: _
-  -- let tableActionReferenceIR_h :: _tableActionReferenceIR*{_tableActionReferenceIR <- _tableActionReferenceIR*} = tableActionReferenceIR'*{tableActionReferenceIR' <- tableActionReferenceIR'*}
-
-  clause 3 : (TBL, tableMatch*{tableMatch <- tableMatch*}) = tableActionReferenceIR_h
-  -- if (|tableMatch*{tableMatch <- tableMatch*}| > 1)
-  -- (let nat?{nat <- nat?} ':' tableActionReferenceIR = tableMatch)*{tableMatch <- tableMatch*, nat? -> nat?*, tableActionReferenceIR -> tableActionReferenceIR*}
-  -- (if nat?{nat <- nat?} matches (_))*{nat? <- nat?*}
-  -- (let ?(n_priority) = nat?{nat <- nat?})*{nat? <- nat?*, n_priority -> n_priority*}
-  -- let (n_priority_sorted, tableActionReferenceIR_sorted)*{n_priority_sorted <- n_priority_sorted*, tableActionReferenceIR_sorted <- tableActionReferenceIR_sorted*} = $sort_<tableActionReferenceIR>((n_priority, tableActionReferenceIR)*{n_priority <- n_priority*, tableActionReferenceIR <- tableActionReferenceIR*})
-  -- if ~$largest_priority_wins(TBL)
-  -- let tableActionReferenceIR'*{tableActionReferenceIR' <- tableActionReferenceIR'*} = tableActionReferenceIR_sorted*{tableActionReferenceIR_sorted <- tableActionReferenceIR_sorted*}
-  -- if tableActionReferenceIR'*{tableActionReferenceIR' <- tableActionReferenceIR'*} matches _ :: _
-  -- let tableActionReferenceIR_h :: _tableActionReferenceIR*{_tableActionReferenceIR <- _tableActionReferenceIR*} = tableActionReferenceIR'*{tableActionReferenceIR' <- tableActionReferenceIR'*}
+  -- let b_largest = $largest_priority_wins(TBL)
+  -- let n_priority_win = $ite<nat>(b_largest, $max_nat(n_priority*{n_priority <- n_priority*}), $min_nat(n_priority*{n_priority <- n_priority*}))
+  -- let tableActionReferenceIR_tie*{tableActionReferenceIR_tie <- tableActionReferenceIR_tie*} = $filter_<tableActionReferenceIR>(tableActionReferenceIR*{tableActionReferenceIR <- tableActionReferenceIR*}, (n_priority = n_priority_win)*{n_priority <- n_priority*})
 
 relation Copy_out_inner: arch |- cursor evalContext parameterListIR '@' cursor evalContext storageReference?* ~> evalContext
 

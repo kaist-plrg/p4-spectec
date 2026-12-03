@@ -23877,6 +23877,14 @@ def $update_objectState_e(ARCH_0, objectId, objectState) = ARCH_1
 def $update_objectState_e(ARCH, objectId, objectState) = eps
   -- otherwise
 
+dec $break_tie(bool, tableActionReferenceIR*) : tableActionReferenceIR
+
+def $break_tie(true, tableActionReferenceIR*) = tableActionReferenceIR_last
+  -- if tableActionReferenceIR_last :: _
+      = $rev_<tableActionReferenceIR>(tableActionReferenceIR*)
+
+def $break_tie(false, tableActionReferenceIR_h :: _) = tableActionReferenceIR_h
+
 
 
 
@@ -27207,22 +27215,17 @@ def $select_action(TBL, eps) = tableActionReferenceIR
 def $select_action(TBL, tableMatch) = tableActionReferenceIR
   -- if _ ':' tableActionReferenceIR = tableMatch
 
-def $select_action(TBL, tableMatch*) = tableActionReferenceIR_h
+def $select_action(TBL, tableMatch*)
+  = $break_tie(b_largest, tableActionReferenceIR_tie*)
   -- if $(|tableMatch*| > 1)
   -- (if (n_priority ':' tableActionReferenceIR = tableMatch))*
-  -- if (n_priority_sorted, tableActionReferenceIR_sorted)*
-      = $sort_<tableActionReferenceIR>((n_priority, tableActionReferenceIR)*)
-  -- if $largest_priority_wins(TBL)
-  -- if tableActionReferenceIR_h :: _
-      = $rev_<tableActionReferenceIR>(tableActionReferenceIR_sorted*)
-
-def $select_action(TBL, tableMatch*) = tableActionReferenceIR_h
-  -- if $(|tableMatch*| > 1)
-  -- (if (n_priority ':' tableActionReferenceIR = tableMatch))*
-  -- if (n_priority_sorted, tableActionReferenceIR_sorted)*
-      = $sort_<tableActionReferenceIR>((n_priority, tableActionReferenceIR)*)
-  -- if ~$largest_priority_wins(TBL)
-  -- if tableActionReferenceIR_h :: _ = tableActionReferenceIR_sorted*
+  -- if b_largest = $largest_priority_wins(TBL)
+  -- if n_priority_win
+      = $ite<nat>(b_largest, $max_nat(n_priority*), $min_nat(n_priority*))
+  -- if tableActionReferenceIR_tie*
+      = $filter_<tableActionReferenceIR>(
+          tableActionReferenceIR*,
+          (n_priority = n_priority_win)*)
 
 rulegroup Table_eval {
 

@@ -240,27 +240,18 @@ def $select_action(TBL, eps) = tableActionReferenceIR
       = TBL.DEFAULT_ACTION
 def $select_action(TBL, tableMatch) = tableActionReferenceIR
   -- if _ ':' tableActionReferenceIR = tableMatch
-def $select_action(TBL, tableMatch*) = tableActionReferenceIR_h
+def $select_action(TBL, tableMatch*) = $break_tie(b_largest, tableActionReferenceIR_tie*)
   -- if $(|tableMatch*| > 1)
   ---- ;; all priorities should be defined for tie-breaking
   -- if (n_priority ':' tableActionReferenceIR = tableMatch)*
-  ---- ;; sort by ascending priority
-  -- if (n_priority_sorted, tableActionReferenceIR_sorted)*
-      = $sort_<tableActionReferenceIR>((n_priority, tableActionReferenceIR)*)
-  ---- ;; check largets_priority_wins
-  -- if $largest_priority_wins(TBL)
-  -- if tableActionReferenceIR_h :: _
-      = $rev_<tableActionReferenceIR>(tableActionReferenceIR_sorted*)
-def $select_action(TBL, tableMatch*) = tableActionReferenceIR_h
-  -- if $(|tableMatch*| > 1)
-  ---- ;; all priorities should be defined for tie-breaking
-  -- if (n_priority ':' tableActionReferenceIR = tableMatch)*
-  ---- ;; sort by ascending priority
-  -- if (n_priority_sorted, tableActionReferenceIR_sorted)*
-      = $sort_<tableActionReferenceIR>((n_priority, tableActionReferenceIR)*)
-  ---- ;; check largets_priority_wins
-  -- if ~$largest_priority_wins(TBL)
-  -- if tableActionReferenceIR_h :: _ = tableActionReferenceIR_sorted*
+  ---- ;; check largest_priority_wins to find the winning priority
+  -- if b_largest = $largest_priority_wins(TBL)
+  -- if n_priority_win
+      = $ite<nat>(b_largest, $max_nat(n_priority*), $min_nat(n_priority*))
+  ---- ;; gather the matches of the winning priority, in match order
+  -- if tableActionReferenceIR_tie*
+      = $filter_<tableActionReferenceIR>(
+          tableActionReferenceIR*, (n_priority = n_priority_win)*)
 
 rulegroup Table_eval {
 

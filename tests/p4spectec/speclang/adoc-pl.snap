@@ -19472,6 +19472,18 @@ xref:update_objectState_e[$update_objectState_e(ARCH~0~, objectId, objectState)]
 
 . +++<span id="func:update_objectState_e-else"></span>+++Otherwise: return ``·``.
 
+xref:break_tie[Breaking the tie among ``tableActionReferenceIR^{asterisk}^``]
+
+. If ``b`` is equal to ``true``:
+ .. Let ``tableActionReferenceIR'^{asterisk}^`` be xref:rev_[the reversal of ``tableActionReferenceIR^{asterisk}^``].+++<sub class="bk-mark">[FAIL]</sub>+++
+ .. Check that ``tableActionReferenceIR'^{asterisk}^`` is a non-empty list.
+ .. Let ``tableActionReferenceIR~last~`` ``{two-colons}`` ``++_++^{asterisk}^`` be ``tableActionReferenceIR'^{asterisk}^``.
+ .. Return ``tableActionReferenceIR~last~``.
+. Else:
+ .. Check that ``tableActionReferenceIR^{asterisk}^`` is a non-empty list.
+ .. Let ``tableActionReferenceIR~h~`` ``{two-colons}`` ``++_++^{asterisk}^`` be ``tableActionReferenceIR^{asterisk}^``.
+ .. Return ``tableActionReferenceIR~h~``.
+
 xref:Expr_eval[Expr_eval]:
 
 * Evaluating ``typedExpressionIR``, under context ``EC`` and state ``ARCH`` at ``p``:
@@ -22526,16 +22538,12 @@ Let ``nat^?^^{asterisk}^`` and ``tableActionReferenceIR^{asterisk}^`` be the res
 --
 +
 Let ``n~priority~^{asterisk}^`` be the resulting list.
- .. Let ``(`` ``n~priority_sorted~,`` ``tableActionReferenceIR~sorted~`` ``)^{asterisk}^`` be xref:sort_[``$sort_<tableActionReferenceIR>((`` ``n~priority~,`` ``tableActionReferenceIR`` ``)^{asterisk}^)``].+++<sub class="bk-mark">[FAIL]</sub>+++
- .. If xref:largest_priority_wins[``TBL`` has largest_priority_wins property]:+++<sub class="bk-mark">[FAIL]</sub>+++
-  ... Let ``tableActionReferenceIR'^{asterisk}^`` be xref:rev_[the reversal of ``tableActionReferenceIR~sorted~^{asterisk}^``].+++<sub class="bk-mark">[FAIL]</sub>+++
-  ... Check that ``tableActionReferenceIR'^{asterisk}^`` is a non-empty list.
-  ... Let ``tableActionReferenceIR~h~`` ``{two-colons}`` ``++_++^{asterisk}^`` be ``tableActionReferenceIR'^{asterisk}^``.
-  ... Return ``tableActionReferenceIR~h~``.
- .. Else:
-  ... Check that ``tableActionReferenceIR~sorted~^{asterisk}^`` is a non-empty list.
-  ... Let ``tableActionReferenceIR~h~`` ``{two-colons}`` ``++_++^{asterisk}^`` be ``tableActionReferenceIR~sorted~^{asterisk}^``.
-  ... Return ``tableActionReferenceIR~h~``.
+ .. Let ``b~largest~`` be xref:largest_priority_wins[``TBL`` has largest_priority_wins property].+++<sub class="bk-mark">[FAIL]</sub>+++
+ .. Let ``nat'`` be xref:max_nat[max``+`(+`` ``n~priority~^{asterisk}^`` ``+`)+``].+++<sub class="bk-mark">[FAIL]</sub>+++
+ .. Let ``nat''`` be xref:min_nat[min``+`(+`` ``n~priority~^{asterisk}^`` ``+`)+``].+++<sub class="bk-mark">[FAIL]</sub>+++
+ .. Let ``n~priority_win~`` be xref:ite[``nat'`` if ``b~largest~`` otherwise ``nat''``].+++<sub class="bk-mark">[FAIL]</sub>+++
+ .. Let ``tableActionReferenceIR~tie~^{asterisk}^`` be xref:filter_[``tableActionReferenceIR^{asterisk}^`` filtered by ``(`` ``n~priority~`` ``=`` ``n~priority_win~`` ``)^{asterisk}^``].+++<sub class="bk-mark">[FAIL]</sub>+++
+ .. Return xref:break_tie[breaking the tie among ``tableActionReferenceIR~tie~^{asterisk}^``].+++<sub class="bk-mark">[FAIL]</sub>+++
 
 xref:Copy_out_inner[Copy_out_inner]:
 
