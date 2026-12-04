@@ -168,6 +168,12 @@ impl QRef {
     }
 }
 
+impl AsRef<Id> for QRef {
+    fn as_ref(&self) -> &Id {
+        self.id()
+    }
+}
+
 impl Print for QRef {
     fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
         match self {
