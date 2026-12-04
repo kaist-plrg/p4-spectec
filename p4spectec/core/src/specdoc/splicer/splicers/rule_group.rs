@@ -5,6 +5,8 @@
 
 use std::collections::BTreeMap;
 
+use crate::lang::common::ModId;
+
 use crate::lang::el::ast as el;
 
 use crate::lang::pl::{ast as pl, rule_group};
@@ -23,7 +25,7 @@ use super::super::{
     },
     error::Error,
     parser, source,
-    splicer::{Key, Kind, Modules, QName},
+    splicer::{Key, Kind, QName},
 };
 
 // == Splice initialization
@@ -35,7 +37,10 @@ fn init_from_el(spec_el: &el::Spec) -> BTreeMap<(QName, String), &el::Def> {
         .flat_map(|file_el| file_el.defs.iter().map(move |def_el| (file_el, def_el)))
         .filter_map(|(file_el, def_el)| match &def_el.node {
             el::DefKind::RuleGroup(def) => Some((
-                (QName::new(&file_el.path, &def.relid), def.groupid.node.to_string()),
+                (
+                    QName::new(ModId::from_path(&file_el.path), &def.relid),
+                    def.groupid.node.to_string(),
+                ),
                 def_el,
             )),
             _ => None,
@@ -46,14 +51,19 @@ fn init_from_el(spec_el: &el::Spec) -> BTreeMap<(QName, String), &el::Def> {
 /// Collects groups from each relation's main dispatch tree.
 fn init_from_pl<'spec>(
     spec_pl: &'spec pl::Spec,
-    modules: &Modules,
 ) -> BTreeMap<(QName, String), rule_group::RuleGroup<'spec>> {
     let mut groups = BTreeMap::new();
     // Otherwise groups have their own marker and stay outside this store
-    for def_pl in spec_pl.iter().flat_map(|module_pl| &module_pl.defs) {
-        if let pl::DefKind::Rel(pl::RelDef::Defined(rel)) = &def_pl.node.node {
-            for group in rule_group::collect_rule_groups(&rel.block) {
-                groups.insert((modules.rel(&rel.id), group.id_group.node.to_string()), group);
+    for module_pl in spec_pl {
+        let module = module_pl.id;
+        for def_pl in &module_pl.defs {
+            if let pl::DefKind::Rel(pl::RelDef::Defined(rel)) = &def_pl.node.node {
+                for group in rule_group::collect_rule_groups(&rel.block) {
+                    groups.insert(
+                        (QName::new(module, &rel.id), group.id_group.node.to_string()),
+                        group,
+                    );
+                }
             }
         }
     }
@@ -68,7 +78,11 @@ impl Key for (QName, String) {
     }
 
     fn to_anchor(&self, anchor_ctx: &AnchorContext<'_>) -> String {
-        anchor_ctx.group(&self.0.id, &self.1)
+        anchor_ctx.group(&self.0.to_string(), &self.1)
+    }
+
+    fn module(&self) -> ModId {
+        self.0.module
     }
 
     fn parse(
@@ -93,7 +107,6 @@ impl<'spec> Kind<'spec> for Source {
     fn init(
         spec_el: &'spec el::Spec,
         _spec_pl: &'spec pl::Spec,
-        _modules: &Modules,
     ) -> BTreeMap<Self::Key, Self::Value> {
         init_from_el(spec_el)
     }
@@ -101,11 +114,11 @@ impl<'spec> Kind<'spec> for Source {
     fn render(
         _anchor_ctx: &mut AnchorContext<'_>,
         _warnings: &mut Vec<Report>,
-        values: &[&Self::Value],
+        values: &[(ModId, &Self::Value)],
     ) -> Result<String, Error> {
         Ok(values
             .iter()
-            .map(|value| adoc::el::render_def(value))
+            .map(|(module, value)| adoc::el::render_def(*module, value))
             .collect::<Vec<_>>()
             .join("\n\n"))
     }
@@ -126,7 +139,6 @@ impl<'spec> Kind<'spec> for Latex {
     fn init(
         spec_el: &'spec el::Spec,
         _spec_pl: &'spec pl::Spec,
-        _modules: &Modules,
     ) -> BTreeMap<Self::Key, Self::Value> {
         init_from_el(spec_el)
     }
@@ -134,9 +146,9 @@ impl<'spec> Kind<'spec> for Latex {
     fn render(
         anchor_ctx: &mut AnchorContext<'_>,
         _warnings: &mut Vec<Report>,
-        values: &[&Self::Value],
+        values: &[(ModId, &Self::Value)],
     ) -> Result<String, Error> {
-        latex::render_defs(anchor_ctx, values.iter().copied().copied())
+        latex::render_defs(anchor_ctx, values.iter().map(|(module, value)| (*module, **value)))
     }
 }
 
@@ -155,21 +167,19 @@ impl<'spec> Kind<'spec> for Prose {
     fn init(
         _spec_el: &'spec el::Spec,
         spec_pl: &'spec pl::Spec,
-        modules: &Modules,
     ) -> BTreeMap<Self::Key, Self::Value> {
-        init_from_pl(spec_pl, modules)
+        init_from_pl(spec_pl)
     }
 
     fn render(
         anchor_ctx: &mut AnchorContext<'_>,
         warnings: &mut Vec<Report>,
-        values: &[&Self::Value],
+        values: &[(ModId, &Self::Value)],
     ) -> Result<String, Error> {
         Ok(values
             .iter()
-            .map(|value| {
-                let group = value;
-                let mut renderer = Renderer::new(anchor_ctx, warnings);
+            .map(|(module, group)| {
+                let mut renderer = Renderer::new(anchor_ctx, warnings, *module);
                 renderer.render_rulegroup(
                     group.hints,
                     &group.id_rel.id,

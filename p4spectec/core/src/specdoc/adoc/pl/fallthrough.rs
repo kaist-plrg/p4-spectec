@@ -4,11 +4,11 @@
 //! Next, where the next arm bk-3-arm-2 is displayed as 2
 //! -> +++<sub class="bk-mark">[<a href="#bk-3-arm-2">→ 2</a>]</sub>+++
 //!
-//! Group(g), in relation Rel
-//! -> +++<sub class="bk-mark">[<a href="#Rel-g">→ g</a>]</sub>+++
+//! Group(g), in relation Rel of module M
+//! -> +++<sub class="bk-mark">[<a href="#M.Rel-g">→ g</a>]</sub>+++
 //!
-//! Else, in function f
-//! -> +++<sub class="bk-mark">[<a href="#func:f-else">→ ⋅</a>]</sub>+++
+//! Else, in function f of module M
+//! -> +++<sub class="bk-mark">[<a href="#func:M.f-else">→ ⋅</a>]</sub>+++
 //!
 //! Fail
 //! -> +++<sub class="bk-mark">[FAIL]</sub>+++
@@ -29,7 +29,7 @@ use super::doc::doc::{FallthroughLabel, Prose};
 pub struct Context {
     /// The kind of the definition whose body is rendered.
     pub def_kind: DefKind,
-    /// The definition that owns group and otherwise destinations.
+    /// The definition that owns group and otherwise destinations, in the current module.
     pub id_def: String,
     /// The anchor of the next alternative arm, if one follows.
     pub next: Option<String>,
@@ -87,19 +87,19 @@ impl Prose {
 
     // - Rule-group links
     //
-    //   group g, in relation Rel   -> +++<sub class="bk-mark">[<a href="#Rel-g">→ g</a>]</sub>+++
+    //   group g, in relation Rel of M   -> +++<sub class="bk-mark">[<a href="#M.Rel-g">→ g</a>]</sub>+++
 
     fn of_group_link(anchor_ctx: &AnchorContext<'_>, ctx: &Context, id_group: &str) -> Prose {
-        let anchor = anchor_ctx.group(&ctx.id_def, id_group);
+        let anchor = anchor_ctx.group(&anchor_ctx.qualify(&ctx.id_def), id_group);
         Prose::fallthrough(anchor, FallthroughLabel::Explicit(id_group.to_owned()))
     }
 
     // - Otherwise links
     //
-    //   function f   -> +++<sub class="bk-mark">[<a href="#func:f-else">→ ⋅</a>]</sub>+++
+    //   function f of M   -> +++<sub class="bk-mark">[<a href="#func:M.f-else">→ ⋅</a>]</sub>+++
 
     fn of_else_link(anchor_ctx: &AnchorContext<'_>, ctx: &Context) -> Prose {
-        let anchor = anchor_ctx.otherwise(ctx.def_kind, &ctx.id_def);
+        let anchor = anchor_ctx.otherwise(ctx.def_kind, &anchor_ctx.qualify(&ctx.id_def));
         Prose::fallthrough(anchor, FallthroughLabel::Explicit("⋅".to_owned()))
     }
 

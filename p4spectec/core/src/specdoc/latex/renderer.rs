@@ -15,7 +15,7 @@
 use num_traits::Signed;
 
 use crate::lang::common::{
-    Iter,
+    Iter, ModId,
     notation::atom::Atom as AtomKind,
     prim::{bool, num},
     source::Span,
@@ -91,16 +91,25 @@ impl Doc {
 
 // - Links
 //
-//   $g(x), with anchor g   -> \href{#g}{\mathrm{g}}\left(\mathsf{x}\right)
+//   $g(x) in module A, with anchor A.g   -> \href{#A.g}{\mathrm{g}}\left(\mathsf{x}\right)
+
+/// Reads the anchor key of a reference, which a local binder lacks.
+fn qualify(reference: &Ref) -> Option<String> {
+    match reference {
+        Ref::Qualified(path, id) => Some(format!("{}.{}", ModId::from_path(path), id.node)),
+        // A local binder has no anchor
+        Ref::Bare(_) => None,
+    }
+}
 
 /// Resolves the anchor of a function reference.
-fn anchor_of_func(anchor_ctx: &AnchorContext<'_>, id: &Id) -> Option<String> {
-    anchor_ctx.func(Presentation::Latex, &id.node)
+fn anchor_of_func(anchor_ctx: &AnchorContext<'_>, ref_def: &Ref) -> Option<String> {
+    anchor_ctx.func(Presentation::Latex, &qualify(ref_def)?)
 }
 
 /// Resolves the anchor of a relation reference.
-fn anchor_of_rel(anchor_ctx: &AnchorContext<'_>, id: &Id) -> Option<String> {
-    anchor_ctx.rel(Presentation::Latex, &id.node)
+fn anchor_of_rel(anchor_ctx: &AnchorContext<'_>, ref_rel: &Ref) -> Option<String> {
+    anchor_ctx.rel(Presentation::Latex, &qualify(ref_rel)?)
 }
 
 impl Doc {
@@ -120,10 +129,11 @@ impl Doc {
 impl Doc {
     // - Identifiers
     //
-    //   t_sep   -> {\mathsf{t}}_{\mathsf{sep}}
-    //   _x      -> \mathsf{\_}
-    //   $g      -> \mathrm{g}
-    //   $A.g    -> \mathrm{A.g}
+    //   t_sep             -> {\mathsf{t}}_{\mathsf{sep}}
+    //   _x                -> \mathsf{\_}
+    //   $g                -> \mathrm{g}
+    //   $A.g in module A  -> \mathrm{g}
+    //   $A.g in module B  -> \mathrm{A.g}
 
     /// Renders underscore-prefixed variables as `_` and `TC_0` as a subscript.
     fn of_varid(id: &Id) -> Doc {
@@ -148,12 +158,42 @@ impl Doc {
         Doc::Styled(Style::Mathrm, id.node.to_string())
     }
 
-    fn of_typ_ref(ref_typ: &Ref) -> Doc {
-        Doc::Styled(Style::Mathsf, ref_typ.to_string())
+    /// Writes a declared type name with its module.
+    fn of_decl_typid(module: ModId, id: &Id) -> Doc {
+        Doc::Styled(Style::Mathsf, format!("{module}.{}", id.node))
     }
 
-    fn of_def_ref(ref_def: &Ref) -> Doc {
-        Doc::Styled(Style::Mathrm, ref_def.to_string())
+    /// Writes a declared function or relation name with its module.
+    fn of_decl_defid(module: ModId, id: &Id) -> Doc {
+        Doc::Styled(Style::Mathrm, format!("{module}.{}", id.node))
+    }
+
+    /// Writes a type reference, dropping its path inside `module`.
+    fn of_typ_ref(module: ModId, ref_typ: &Ref) -> Doc {
+        match ref_typ {
+            // A name of the module being rendered drops its path
+            Ref::Qualified(path, id) if ModId::from_path(path) == module => {
+                Doc::Styled(Style::Mathsf, id.node.to_string())
+            }
+            // A name of another module keeps its path
+            Ref::Qualified(..) => Doc::Styled(Style::Mathsf, ref_typ.to_string()),
+            // A local binder is bare
+            Ref::Bare(id) => Doc::Styled(Style::Mathsf, id.node.to_string()),
+        }
+    }
+
+    /// Writes a function reference, dropping its path inside `module`.
+    fn of_def_ref(module: ModId, ref_def: &Ref) -> Doc {
+        match ref_def {
+            // A name of the module being rendered drops its path
+            Ref::Qualified(path, id) if ModId::from_path(path) == module => {
+                Doc::Styled(Style::Mathrm, id.node.to_string())
+            }
+            // A name of another module keeps its path
+            Ref::Qualified(..) => Doc::Styled(Style::Mathrm, ref_def.to_string()),
+            // A local binder is bare
+            Ref::Bare(id) => Doc::Styled(Style::Mathrm, id.node.to_string()),
+        }
     }
 
     // - Numbers
@@ -274,15 +314,15 @@ impl Doc {
     //
     //   B nat   -> \mathsf{B}\,\mathbb{N}
 
-    fn of_typ(typ: &Typ) -> Doc {
+    fn of_typ(module: ModId, typ: &Typ) -> Doc {
         match typ {
-            Typ::Plain(plain_typ) => Doc::of_plaintyp(plain_typ),
-            Typ::Notation(not_typ) => Doc::of_nottyp(not_typ),
+            Typ::Plain(plain_typ) => Doc::of_plaintyp(module, plain_typ),
+            Typ::Notation(not_typ) => Doc::of_nottyp(module, not_typ),
         }
     }
 
-    fn of_typs(typs: &[Typ]) -> Doc {
-        let texs = typs.iter().map(Doc::of_typ).collect();
+    fn of_typs(module: ModId, typs: &[Typ]) -> Doc {
+        let texs = typs.iter().map(|typ| Doc::of_typ(module, typ)).collect();
         Doc::concat_juxtaposed(texs)
     }
 
@@ -293,15 +333,15 @@ impl Doc {
     //   (nat, bool)   -> \left(\mathbb{N}, \mathbb{B}\right)
     //   T*            -> {\mathsf{T}}^{\ast}
 
-    fn of_plaintyp(plain_typ: &PlainTyp) -> Doc {
+    fn of_plaintyp(module: ModId, plain_typ: &PlainTyp) -> Doc {
         match &plain_typ.node {
             PlainTypKind::Bool => Doc::of_bool_typ(),
             PlainTypKind::Num(num_typ) => Doc::of_num_typ(*num_typ),
             PlainTypKind::Text => Doc::of_text_typ(),
-            PlainTypKind::Var(ref_typ, targs) => Doc::of_var_typ(ref_typ, targs),
-            PlainTypKind::Paren(plain_typ) => Doc::of_paren_typ(plain_typ),
-            PlainTypKind::Tuple(plain_typs) => Doc::of_tuple_typ(plain_typs),
-            PlainTypKind::Iter(plain_typ, iter) => Doc::of_iter_typ(plain_typ, *iter),
+            PlainTypKind::Var(ref_typ, targs) => Doc::of_var_typ(module, ref_typ, targs),
+            PlainTypKind::Paren(plain_typ) => Doc::of_paren_typ(module, plain_typ),
+            PlainTypKind::Tuple(plain_typs) => Doc::of_tuple_typ(module, plain_typs),
+            PlainTypKind::Iter(plain_typ, iter) => Doc::of_iter_typ(module, plain_typ, *iter),
         }
     }
 
@@ -338,9 +378,9 @@ impl Doc {
     //
     //   list<nat>   -> \mathsf{list}\left\langle\mathbb{N}\right\rangle
 
-    fn of_var_typ(ref_typ: &Ref, targs: &[Targ]) -> Doc {
-        let tex_name = Doc::of_typ_ref(ref_typ);
-        let tex_targs = Doc::of_targs(targs);
+    fn of_var_typ(module: ModId, ref_typ: &Ref, targs: &[Targ]) -> Doc {
+        let tex_name = Doc::of_typ_ref(module, ref_typ);
+        let tex_targs = Doc::of_targs(module, targs);
         Doc::concat(vec![tex_name, tex_targs])
     }
 
@@ -348,8 +388,8 @@ impl Doc {
     //
     //   (nat)   -> \left(\mathbb{N}\right)
 
-    fn of_paren_typ(plain_typ: &PlainTyp) -> Doc {
-        let tex_typ = Doc::of_plaintyp(plain_typ);
+    fn of_paren_typ(module: ModId, plain_typ: &PlainTyp) -> Doc {
+        let tex_typ = Doc::of_plaintyp(module, plain_typ);
         Doc::parenthesized(tex_typ)
     }
 
@@ -357,8 +397,11 @@ impl Doc {
     //
     //   (nat, bool)   -> \left(\mathbb{N}, \mathbb{B}\right)
 
-    fn of_tuple_typ(plain_typs: &[PlainTyp]) -> Doc {
-        let texs = plain_typs.iter().map(Doc::of_plaintyp).collect();
+    fn of_tuple_typ(module: ModId, plain_typs: &[PlainTyp]) -> Doc {
+        let texs = plain_typs
+            .iter()
+            .map(|plain_typ| Doc::of_plaintyp(module, plain_typ))
+            .collect();
         let tex_typs = Doc::layout_group_soft_comma_separated(texs);
         Doc::parenthesized(tex_typs)
     }
@@ -367,8 +410,8 @@ impl Doc {
     //
     //   T*   -> {\mathsf{T}}^{\ast}
 
-    fn of_iter_typ(plain_typ: &PlainTyp, iter: Iter) -> Doc {
-        let tex_typ = Doc::of_plaintyp(plain_typ);
+    fn of_iter_typ(module: ModId, plain_typ: &PlainTyp, iter: Iter) -> Doc {
+        let tex_typ = Doc::of_plaintyp(module, plain_typ);
         let tex_iter = Doc::of_iter(iter);
         Doc::sup(tex_typ, tex_iter)
     }
@@ -378,12 +421,14 @@ impl Doc {
     //   p |- e : nat       -> \mathsf{p} \mathrel{\vdash} \mathsf{e} : \mathbb{N}
     //   nat ->_ nat bool   -> \mathbb{N} {\to}_{\mathbb{N}} \mathbb{B}
 
-    fn of_nottyp(not_typ: &NotTyp) -> Doc {
+    fn of_nottyp(module: ModId, not_typ: &NotTyp) -> Doc {
         match &not_typ.node {
             NotTypKind::Atom(atom) => Doc::of_atom(atom),
-            NotTypKind::Seq(typs) => Doc::of_typs(typs),
-            NotTypKind::Infix(typ_l, atom, typ_r) => Doc::of_infix_typ(typ_l, atom, typ_r),
-            NotTypKind::Brack(atom_l, typ, atom_r) => Doc::of_brack_typ(atom_l, typ, atom_r),
+            NotTypKind::Seq(typs) => Doc::of_typs(module, typs),
+            NotTypKind::Infix(typ_l, atom, typ_r) => Doc::of_infix_typ(module, typ_l, atom, typ_r),
+            NotTypKind::Brack(atom_l, typ, atom_r) => {
+                Doc::of_brack_typ(module, atom_l, typ, atom_r)
+            }
         }
     }
 
@@ -391,8 +436,8 @@ impl Doc {
     //
     //   `[ nat `]   -> \left[\mathbb{N}\right]
 
-    fn of_brack_typ(atom_l: &Atom, typ: &Typ, atom_r: &Atom) -> Doc {
-        let tex_body = Doc::of_typ(typ);
+    fn of_brack_typ(module: ModId, atom_l: &Atom, typ: &Typ, atom_r: &Atom) -> Doc {
+        let tex_body = Doc::of_typ(module, typ);
         Doc::of_bracket(atom_l, tex_body, atom_r)
     }
 
@@ -402,13 +447,13 @@ impl Doc {
     //   nat ->_ nat bool   -> \mathbb{N} {\to}_{\mathbb{N}} \mathbb{B}
 
     /// Consumes the first right-hand type as an arrow subscript when present.
-    fn of_infix_typ(typ_l: &Typ, atom: &Atom, typ_r: &Typ) -> Doc {
-        let tex_l = Doc::of_typ(typ_l);
+    fn of_infix_typ(module: ModId, typ_l: &Typ, atom: &Atom, typ_r: &Typ) -> Doc {
+        let tex_l = Doc::of_typ(module, typ_l);
         let tex_op = Doc::of_atom(atom);
 
         // Plain infix notation retains its complete right operand
         if !matches!(atom.node, AtomKind::ArrowSub | AtomKind::DoubleArrowSub) {
-            let tex_r = Doc::of_typ(typ_r);
+            let tex_r = Doc::of_typ(module, typ_r);
             return Doc::concat_spaced(vec![tex_l, tex_op, tex_r]);
         }
 
@@ -419,13 +464,13 @@ impl Doc {
                 let Some((typ_sub, typs)) = typs.split_first() else {
                     return Doc::concat_spaced(vec![tex_l, tex_op]);
                 };
-                let tex_sub = Doc::of_typ(typ_sub);
-                let tex_r = Doc::of_typs(typs);
+                let tex_sub = Doc::of_typ(module, typ_sub);
+                let tex_r = Doc::of_typs(module, typs);
                 (tex_sub, tex_r)
             }
             // A single operand supplies only the subscript
             typ_sub => {
-                let tex_sub = Doc::of_typ(typ_sub);
+                let tex_sub = Doc::of_typ(module, typ_sub);
                 (tex_sub, Doc::Empty)
             }
         };
@@ -437,9 +482,9 @@ impl Doc {
     //
     //   list<T>   -> \mathsf{list}\left\langle\mathsf{T}\right\rangle
 
-    /// Renders a type name with its type parameters.
-    fn of_typ_head(id: &Id, tparams: &[TParam]) -> Doc {
-        let tex_name = Doc::of_typid(id);
+    /// Renders a declared type name with its module and type parameters.
+    fn of_typ_head(module: ModId, id: &Id, tparams: &[TParam]) -> Doc {
+        let tex_name = Doc::of_decl_typid(module, id);
         let tex_tparams = Doc::of_tparams(tparams);
         Doc::concat(vec![tex_name, tex_tparams])
     }
@@ -448,11 +493,14 @@ impl Doc {
     //
     //   <nat>   -> \left\langle\mathbb{N}\right\rangle
 
-    fn of_targs(targs: &[Targ]) -> Doc {
+    fn of_targs(module: ModId, targs: &[Targ]) -> Doc {
         if targs.is_empty() {
             return Doc::Empty;
         }
-        let texs = targs.iter().map(Doc::of_plaintyp).collect();
+        let texs = targs
+            .iter()
+            .map(|targ| Doc::of_plaintyp(module, targ))
+            .collect();
         let tex_targs = Doc::layout_group_soft_comma_separated(texs);
         Doc::delimited(Delimiter::Angle, tex_targs)
     }
@@ -461,11 +509,11 @@ impl Doc {
     //
     //   {A nat, B bool}   -> \left\{\mathsf{A} \mathbb{N}, \mathsf{B} \mathbb{B}\right\}
 
-    fn of_deftyp(def_typ: &DefTyp) -> Doc {
+    fn of_deftyp(module: ModId, def_typ: &DefTyp) -> Doc {
         match &def_typ.node {
-            DefTypKind::Plain(plain_typ) => Doc::of_plaintyp(plain_typ),
-            DefTypKind::Struct(typ_fields) => Doc::of_struct_typ(typ_fields),
-            DefTypKind::Variant(typ_cases) => Doc::of_variant_typ(typ_cases),
+            DefTypKind::Plain(plain_typ) => Doc::of_plaintyp(module, plain_typ),
+            DefTypKind::Struct(typ_fields) => Doc::of_struct_typ(module, typ_fields),
+            DefTypKind::Variant(typ_cases) => Doc::of_variant_typ(module, typ_cases),
         }
     }
 
@@ -473,14 +521,17 @@ impl Doc {
     //
     //   {A nat, B bool}   -> \left\{\mathsf{A} \mathbb{N}, \mathsf{B} \mathbb{B}\right\}
 
-    fn of_typ_field(typ_field: &TypField) -> Doc {
+    fn of_typ_field(module: ModId, typ_field: &TypField) -> Doc {
         let tex_atom = Doc::of_atom(&typ_field.atom);
-        let tex_typ = Doc::of_plaintyp(&typ_field.typ);
+        let tex_typ = Doc::of_plaintyp(module, &typ_field.typ);
         Doc::concat_spaced(vec![tex_atom, tex_typ])
     }
 
-    fn of_struct_typ(typ_fields: &[TypField]) -> Doc {
-        let texs = typ_fields.iter().map(Doc::of_typ_field).collect();
+    fn of_struct_typ(module: ModId, typ_fields: &[TypField]) -> Doc {
+        let texs = typ_fields
+            .iter()
+            .map(|typ_field| Doc::of_typ_field(module, typ_field))
+            .collect();
         let tex_fields = Doc::layout_group_soft_comma_separated(texs);
         Doc::delimited(Delimiter::Brace, tex_fields)
     }
@@ -489,11 +540,11 @@ impl Doc {
     //
     //   | A | B nat   -> Gathered([Line(\mathsf{A}), Line(\mathsf{B}\,\mathbb{N})])
 
-    fn of_variant_typ(typ_cases: &[TypCase]) -> Doc {
+    fn of_variant_typ(module: ModId, typ_cases: &[TypCase]) -> Doc {
         let blocks = typ_cases
             .iter()
             .map(|typ_case| {
-                let tex_case = Doc::of_typ(&typ_case.typ);
+                let tex_case = Doc::of_typ(module, &typ_case.typ);
                 Block::Line(tex_case)
             })
             .collect();
@@ -969,10 +1020,10 @@ impl ExpTerm {
         targs: &[Targ],
         args: &[Arg],
     ) -> Result<ExpTerm> {
-        let anchor = anchor_of_func(anchor_ctx, ref_def.id());
-        let tex_name = Doc::of_def_ref(ref_def);
+        let anchor = anchor_of_func(anchor_ctx, ref_def);
+        let tex_name = Doc::of_def_ref(anchor_ctx.module(), ref_def);
         let tex_name = Doc::of_link(&ref_def.id().span, anchor.as_deref(), tex_name)?;
-        let tex_targs = Doc::of_targs(targs);
+        let tex_targs = Doc::of_targs(anchor_ctx.module(), targs);
         let tex_args = Doc::of_args(anchor_ctx, args)?;
         let tex = Doc::concat(vec![tex_name, tex_targs, tex_args]);
         Ok(ExpTerm::atomic(tex))
@@ -1003,7 +1054,7 @@ impl ExpTerm {
         let term = ExpTerm::of_exp(anchor_ctx, exp)?;
         let tex_l = Doc::of_nested_exp(precedence::SUBTYPE, Side::Left, term);
         let tex_op = Doc::of_rel_symbols(Symbol::Less, Symbol::Colon);
-        let tex_r = Doc::of_plaintyp(plain_typ);
+        let tex_r = Doc::of_plaintyp(anchor_ctx.module(), plain_typ);
         let tex = Doc::of_breakable_infix(tex_l, tex_op, tex_r);
         Ok(ExpTerm::new(tex, Category::Colon))
     }
@@ -1218,7 +1269,7 @@ impl Doc {
     fn of_arg(anchor_ctx: &AnchorContext<'_>, arg: &Arg) -> Result<Doc> {
         match &arg.node {
             ArgKind::Exp(exp) => Doc::of_exp(anchor_ctx, exp),
-            ArgKind::Def(ref_def) => Ok(Doc::of_def_ref(ref_def)),
+            ArgKind::Def(ref_def) => Ok(Doc::of_def_ref(anchor_ctx.module(), ref_def)),
         }
     }
 
@@ -1236,17 +1287,20 @@ impl Doc {
     //
     //   (nat, def $h(nat) : nat)   -> \left(\mathbb{N}, \mathrm{h}\left(\mathbb{N}\right) : \mathbb{N}\right)
 
-    fn of_param(param: &Param) -> Doc {
+    fn of_param(module: ModId, param: &Param) -> Doc {
         match &param.node {
-            ParamKind::Exp(plain_typ) => Doc::of_plaintyp(plain_typ),
+            ParamKind::Exp(plain_typ) => Doc::of_plaintyp(module, plain_typ),
             ParamKind::Def(id, tparams, params, plain_typ) => {
-                Doc::of_func_signature(id, tparams, params, plain_typ, None)
+                Doc::of_func_signature(module, Doc::of_defid(id), tparams, params, plain_typ, None)
             }
         }
     }
 
-    fn of_params(params: &[Param]) -> Doc {
-        let texs = params.iter().map(Doc::of_param).collect();
+    fn of_params(module: ModId, params: &[Param]) -> Doc {
+        let texs = params
+            .iter()
+            .map(|param| Doc::of_param(module, param))
+            .collect();
         let tex_params = Doc::layout_group_soft_comma_separated(texs);
         Doc::parenthesized(tex_params)
     }
@@ -1264,10 +1318,12 @@ impl Doc {
     /// Renders one premise; relation references link to their anchors.
     fn of_prem(anchor_ctx: &AnchorContext<'_>, prem: &Prem) -> Result<Doc> {
         match &prem.node {
-            PremKind::Var(VarPrem { id, plain_typ }) => Ok(Doc::of_var_prem(id, plain_typ)),
-            PremKind::Rule(RulePrem { rel, exp }) => Doc::of_rule_prem(anchor_ctx, rel.id(), exp),
+            PremKind::Var(VarPrem { id, plain_typ }) => {
+                Ok(Doc::of_var_prem(anchor_ctx.module(), id, plain_typ))
+            }
+            PremKind::Rule(RulePrem { rel, exp }) => Doc::of_rule_prem(anchor_ctx, rel, exp),
             PremKind::RuleNot(RuleNotPrem { rel, exp }) => {
-                Doc::of_rule_not_prem(anchor_ctx, rel.id(), exp)
+                Doc::of_rule_not_prem(anchor_ctx, rel, exp)
             }
             PremKind::If(IfPrem { exp }) => Doc::of_exp(anchor_ctx, exp),
             PremKind::Else => Ok(Doc::of_else_prem()),
@@ -1290,9 +1346,9 @@ impl Doc {
     //
     //   -- var z : nat   -> \mathsf{z} : \mathbb{N}
 
-    fn of_var_prem(id: &Id, plain_typ: &PlainTyp) -> Doc {
+    fn of_var_prem(module: ModId, id: &Id, plain_typ: &PlainTyp) -> Doc {
         let tex_var = Doc::of_varid(id);
-        let tex_typ = Doc::of_plaintyp(plain_typ);
+        let tex_typ = Doc::of_plaintyp(module, plain_typ);
         Doc::concat_spaced(vec![tex_var, Doc::Fixed(Symbol::Colon), tex_typ])
     }
 
@@ -1300,10 +1356,10 @@ impl Doc {
     //
     //   -- Sub: x <: y, with anchor Sub   -> \href{#Sub}{\mathsf{x} \mathrel{<:} \mathsf{y}}
 
-    fn of_rule_prem(anchor_ctx: &AnchorContext<'_>, id: &Id, exp: &Exp) -> Result<Doc> {
-        let anchor = anchor_of_rel(anchor_ctx, id);
+    fn of_rule_prem(anchor_ctx: &AnchorContext<'_>, rel: &Ref, exp: &Exp) -> Result<Doc> {
+        let anchor = anchor_of_rel(anchor_ctx, rel);
         let tex_exp = Doc::of_exp(anchor_ctx, exp)?;
-        Doc::of_link(&id.span, anchor.as_deref(), tex_exp)
+        Doc::of_link(&rel.id().span, anchor.as_deref(), tex_exp)
     }
 
     // - Negated relation premises
@@ -1311,11 +1367,11 @@ impl Doc {
     //   -- Eval:/ p |- e : t, with anchor Eval
     //   -> \neg \href{#Eval}{\left(\mathsf{p} \mathrel{\vdash} \mathsf{e} : \mathsf{t}\right)}
 
-    fn of_rule_not_prem(anchor_ctx: &AnchorContext<'_>, id: &Id, exp: &Exp) -> Result<Doc> {
-        let anchor = anchor_of_rel(anchor_ctx, id);
+    fn of_rule_not_prem(anchor_ctx: &AnchorContext<'_>, rel: &Ref, exp: &Exp) -> Result<Doc> {
+        let anchor = anchor_of_rel(anchor_ctx, rel);
         let term = ExpTerm::of_exp(anchor_ctx, exp)?;
         let tex_exp = Doc::of_nested_exp(precedence::UNARY, Side::Right, term);
-        let tex_exp = Doc::of_link(&id.span, anchor.as_deref(), tex_exp)?;
+        let tex_exp = Doc::of_link(&rel.id().span, anchor.as_deref(), tex_exp)?;
         let tex = Doc::concat_spaced(vec![Doc::Fixed(Symbol::Neg), tex_exp]);
         Ok(tex)
     }
@@ -1376,8 +1432,8 @@ impl Doc {
     //
     //   extern syntax t   -> \mathsf{t} \quad \text{external syntax}
 
-    fn of_extern_syntax_def(id: &Id) -> Doc {
-        let tex_name = Doc::of_typid(id);
+    fn of_extern_syntax_def(module: ModId, id: &Id) -> Doc {
+        let tex_name = Doc::of_decl_typid(module, id);
         Doc::of_annotated(tex_name, "external syntax")
     }
 
@@ -1386,13 +1442,13 @@ impl Doc {
     //   syntax t, u   -> \mathsf{t}, \mathsf{u} \quad \text{syntax}
 
     /// Lists declared type names, or the empty set for an empty declaration.
-    fn of_syntax_def(entries: &[SyntaxDefEntry]) -> Doc {
+    fn of_syntax_def(module: ModId, entries: &[SyntaxDefEntry]) -> Doc {
         let tex_entries = if entries.is_empty() {
             Doc::Fixed(Symbol::EmptySet)
         } else {
             let texs = entries
                 .iter()
-                .map(|entry| Doc::of_typ_head(&entry.id, &entry.tparams))
+                .map(|entry| Doc::of_typ_head(module, &entry.id, &entry.tparams))
                 .collect();
             Doc::concat_comma_separated(texs)
         };
@@ -1414,13 +1470,13 @@ impl Doc {
     //      \end{aligned}
 
     /// Aligns variant alternatives beneath their production operator.
-    fn of_typ_def(id: &Id, tparams: &[TParam], def_typ: &DefTyp) -> Doc {
-        let tex_l = Doc::of_typ_head(id, tparams);
+    fn of_typ_def(module: ModId, id: &Id, tparams: &[TParam], def_typ: &DefTyp) -> Doc {
+        let tex_l = Doc::of_typ_head(module, id, tparams);
         let tex_production = Doc::mathrel(Doc::Fixed(Symbol::Production));
 
         // Non-variant definitions keep their body on the production line
         let DefTypKind::Variant(typ_cases) = &def_typ.node else {
-            let tex_r = Doc::of_deftyp(def_typ);
+            let tex_r = Doc::of_deftyp(module, def_typ);
             return Doc::concat_spaced(vec![tex_l, tex_production, tex_r]);
         };
 
@@ -1430,11 +1486,11 @@ impl Doc {
         };
 
         // Continue each alternative in the operator and body columns
-        let tex_case = Doc::of_typ(&typ_case.typ);
+        let tex_case = Doc::of_typ(module, &typ_case.typ);
         let mut rows = vec![vec![tex_l, tex_production, tex_case]];
         for typ_case in typ_cases {
             let tex_alternative = Doc::mathrel(Doc::Fixed(Symbol::VerticalBar));
-            let tex_case = Doc::of_typ(&typ_case.typ);
+            let tex_case = Doc::of_typ(module, &typ_case.typ);
             rows.push(vec![Doc::Empty, tex_alternative, tex_case]);
         }
         Doc::Aligned(rows)
@@ -1446,9 +1502,9 @@ impl Doc {
 //   var x : nat   -> \mathsf{x} : \mathbb{N}
 
 impl Doc {
-    fn of_var_def(id: &Id, plain_typ: &PlainTyp) -> Doc {
+    fn of_var_def(module: ModId, id: &Id, plain_typ: &PlainTyp) -> Doc {
         let tex_var = Doc::of_varid(id);
-        let tex_typ = Doc::of_plaintyp(plain_typ);
+        let tex_typ = Doc::of_plaintyp(module, plain_typ);
         Doc::concat_spaced(vec![tex_var, Doc::Fixed(Symbol::Colon), tex_typ])
     }
 }
@@ -1461,9 +1517,9 @@ impl Doc {
     //   relation Eval: p |- e : t          -> \mathrm{Eval} : \mathsf{p} \mathrel{\vdash} \mathsf{e} : \mathsf{t}
     //   extern relation Eval: p |- e : t   -> ... : \mathsf{t} \quad \text{external}
 
-    fn of_rel_signature(id: &Id, not_typ: &NotTyp, annotation: Option<&str>) -> Doc {
-        let tex_name = Doc::of_defid(id);
-        let tex_typ = Doc::of_nottyp(not_typ);
+    fn of_rel_signature(module: ModId, id: &Id, not_typ: &NotTyp, annotation: Option<&str>) -> Doc {
+        let tex_name = Doc::of_decl_defid(module, id);
+        let tex_typ = Doc::of_nottyp(module, not_typ);
         let tex_signature = Doc::concat_spaced(vec![tex_name, Doc::Fixed(Symbol::Colon), tex_typ]);
         match annotation {
             None => tex_signature,
@@ -1475,16 +1531,16 @@ impl Doc {
     //
     //   extern relation Eval: p |- e : t   -> ... : \mathsf{t} \quad \text{external}
 
-    fn of_extern_rel_def(id: &Id, not_typ: &NotTyp) -> Doc {
-        Doc::of_rel_signature(id, not_typ, Some("external"))
+    fn of_extern_rel_def(module: ModId, id: &Id, not_typ: &NotTyp) -> Doc {
+        Doc::of_rel_signature(module, id, not_typ, Some("external"))
     }
 
     // - Relation definition
     //
     //   relation Eval: p |- e : t   -> \mathrm{Eval} : \mathsf{p} \mathrel{\vdash} \mathsf{e} : \mathsf{t}
 
-    fn of_rel_def(id: &Id, not_typ: &NotTyp) -> Doc {
-        Doc::of_rel_signature(id, not_typ, None)
+    fn of_rel_def(module: ModId, id: &Id, not_typ: &NotTyp) -> Doc {
+        Doc::of_rel_signature(module, id, not_typ, None)
     }
 }
 
@@ -1577,17 +1633,17 @@ impl Doc {
     //   extern dec $g(nat) : nat   -> \mathrm{g}\left(\mathbb{N}\right) : \mathbb{N} \quad \text{external}
 
     fn of_func_signature(
-        id: &Id,
+        module: ModId,
+        tex_name: Doc,
         tparams: &[TParam],
         params: &[Param],
         plain_typ: &PlainTyp,
         annotation: Option<&str>,
     ) -> Doc {
-        let tex_name = Doc::of_defid(id);
         let tex_tparams = Doc::of_tparams(tparams);
-        let tex_params = Doc::of_params(params);
+        let tex_params = Doc::of_params(module, params);
         let tex_head = Doc::concat(vec![tex_name, tex_tparams, tex_params]);
-        let tex_result = Doc::of_plaintyp(plain_typ);
+        let tex_result = Doc::of_plaintyp(module, plain_typ);
         let tex_signature =
             Doc::concat_spaced(vec![tex_head, Doc::Fixed(Symbol::Colon), tex_result]);
         match annotation {
@@ -1601,12 +1657,14 @@ impl Doc {
     //   extern dec $g(nat) : nat   -> \mathrm{g}\left(\mathbb{N}\right) : \mathbb{N} \quad \text{external}
 
     fn of_extern_dec_def(
+        module: ModId,
         id: &Id,
         tparams: &[TParam],
         params: &[Param],
         plain_typ: &PlainTyp,
     ) -> Doc {
-        Doc::of_func_signature(id, tparams, params, plain_typ, Some("external"))
+        let tex_name = Doc::of_decl_defid(module, id);
+        Doc::of_func_signature(module, tex_name, tparams, params, plain_typ, Some("external"))
     }
 
     // - Builtin function declaration
@@ -1614,28 +1672,38 @@ impl Doc {
     //   builtin dec $g(nat) : nat   -> \mathrm{g}\left(\mathbb{N}\right) : \mathbb{N} \quad \text{builtin}
 
     fn of_builtin_dec_def(
+        module: ModId,
         id: &Id,
         tparams: &[TParam],
         params: &[Param],
         plain_typ: &PlainTyp,
     ) -> Doc {
-        Doc::of_func_signature(id, tparams, params, plain_typ, Some("builtin"))
+        let tex_name = Doc::of_decl_defid(module, id);
+        Doc::of_func_signature(module, tex_name, tparams, params, plain_typ, Some("builtin"))
     }
 
     // - Table function declaration
     //
     //   tbl dec $g(nat) : nat   -> \mathrm{g}\left(\mathbb{N}\right) : \mathbb{N} \quad \text{table}
 
-    fn of_table_dec_def(id: &Id, params: &[Param], plain_typ: &PlainTyp) -> Doc {
-        Doc::of_func_signature(id, &[], params, plain_typ, Some("table"))
+    fn of_table_dec_def(module: ModId, id: &Id, params: &[Param], plain_typ: &PlainTyp) -> Doc {
+        let tex_name = Doc::of_decl_defid(module, id);
+        Doc::of_func_signature(module, tex_name, &[], params, plain_typ, Some("table"))
     }
 
     // - Function declaration
     //
     //   dec $g(nat) : nat   -> \mathrm{g}\left(\mathbb{N}\right) : \mathbb{N}
 
-    fn of_func_dec_def(id: &Id, tparams: &[TParam], params: &[Param], plain_typ: &PlainTyp) -> Doc {
-        Doc::of_func_signature(id, tparams, params, plain_typ, None)
+    fn of_func_dec_def(
+        module: ModId,
+        id: &Id,
+        tparams: &[TParam],
+        params: &[Param],
+        plain_typ: &PlainTyp,
+    ) -> Doc {
+        let tex_name = Doc::of_decl_defid(module, id);
+        Doc::of_func_signature(module, tex_name, tparams, params, plain_typ, None)
     }
 
     // - Table function definition
@@ -1806,32 +1874,39 @@ impl Doc {
     //   Sep           -> Empty
 
     /// Renders one definition, ignoring presentation hints in canonical output.
+    ///
+    /// Declared names carry the module the anchor context is in.
     pub(super) fn of_def(anchor_ctx: &AnchorContext<'_>, def: &Def) -> Result<Doc> {
+        let module = anchor_ctx.module();
         match &def.node {
-            DefKind::ExternSyntax(ExternSyntaxDef { id, .. }) => Ok(Doc::of_extern_syntax_def(id)),
-            DefKind::Syntax(SyntaxDef { entries }) => Ok(Doc::of_syntax_def(entries)),
+            DefKind::ExternSyntax(ExternSyntaxDef { id, .. }) => {
+                Ok(Doc::of_extern_syntax_def(module, id))
+            }
+            DefKind::Syntax(SyntaxDef { entries }) => Ok(Doc::of_syntax_def(module, entries)),
             DefKind::Typ(TypDef { id, tparams, def_typ, .. }) => {
-                Ok(Doc::of_typ_def(id, tparams, def_typ))
+                Ok(Doc::of_typ_def(module, id, tparams, def_typ))
             }
-            DefKind::Var(VarDef { id, plain_typ, .. }) => Ok(Doc::of_var_def(id, plain_typ)),
+            DefKind::Var(VarDef { id, plain_typ, .. }) => {
+                Ok(Doc::of_var_def(module, id, plain_typ))
+            }
             DefKind::ExternRel(ExternRelDef { id, not_typ, .. }) => {
-                Ok(Doc::of_extern_rel_def(id, not_typ))
+                Ok(Doc::of_extern_rel_def(module, id, not_typ))
             }
-            DefKind::Rel(RelDef { id, not_typ, .. }) => Ok(Doc::of_rel_def(id, not_typ)),
+            DefKind::Rel(RelDef { id, not_typ, .. }) => Ok(Doc::of_rel_def(module, id, not_typ)),
             DefKind::RuleGroup(RuleGroupDef { relid, groupid, rules }) => {
                 Doc::of_rulegroup(anchor_ctx, relid, groupid, rules)
             }
             DefKind::ExternDec(ExternDecDef { id, tparams, params, plain_typ, .. }) => {
-                Ok(Doc::of_extern_dec_def(id, tparams, params, plain_typ))
+                Ok(Doc::of_extern_dec_def(module, id, tparams, params, plain_typ))
             }
             DefKind::BuiltinDec(BuiltinDecDef { id, tparams, params, plain_typ, .. }) => {
-                Ok(Doc::of_builtin_dec_def(id, tparams, params, plain_typ))
+                Ok(Doc::of_builtin_dec_def(module, id, tparams, params, plain_typ))
             }
             DefKind::TableDec(TableDecDef { id, params, plain_typ, .. }) => {
-                Ok(Doc::of_table_dec_def(id, params, plain_typ))
+                Ok(Doc::of_table_dec_def(module, id, params, plain_typ))
             }
             DefKind::FuncDec(FuncDecDef { id, tparams, params, plain_typ, .. }) => {
-                Ok(Doc::of_func_dec_def(id, tparams, params, plain_typ))
+                Ok(Doc::of_func_dec_def(module, id, tparams, params, plain_typ))
             }
             DefKind::TableDef(TableDef { id, rows }) => Doc::of_table(anchor_ctx, id, rows),
             DefKind::FuncDef(def_func) => Doc::of_func_def(anchor_ctx, def_func),
@@ -1889,17 +1964,27 @@ impl Block {
 
 impl Doc {
     /// Groups only adjacent clauses of the same function, preserving separators.
-    pub(super) fn of_defs(anchor_ctx: &AnchorContext<'_>, defs: &[&Def]) -> Result<Doc> {
+    ///
+    /// Each definition renders in its module, entered into the anchor context.
+    pub(super) fn of_defs(
+        anchor_ctx: &mut AnchorContext<'_>,
+        defs: &[(ModId, &Def)],
+    ) -> Result<Doc> {
         // Clauses of the same function stay in one group
-        let blocks = defs
-            .chunk_by(|def_a, def_b| match (&def_a.node, &def_b.node) {
+        let groups = defs.chunk_by(|(module_a, def_a), (module_b, def_b)| {
+            match (&def_a.node, &def_b.node) {
                 (DefKind::FuncDef(def_func_a), DefKind::FuncDef(def_func_b)) => {
-                    def_func_a.id.node == def_func_b.id.node
+                    module_a == module_b && def_func_a.id.node == def_func_b.id.node
                 }
                 _ => false,
-            })
-            .map(|defs_group| Block::of_defgroup(anchor_ctx, defs_group))
-            .collect::<Result<Vec<_>>>()?;
+            }
+        });
+        let mut blocks = Vec::new();
+        for group in groups {
+            anchor_ctx.enter(group[0].0);
+            let defs_group = group.iter().map(|(_, def)| *def).collect::<Vec<_>>();
+            blocks.push(Block::of_defgroup(anchor_ctx, &defs_group)?);
+        }
         // Empty and separator-only specifications produce no gathered wrapper
         if blocks.iter().all(|block| matches!(block, Block::Gap)) {
             return Ok(Doc::Empty);

@@ -5,6 +5,8 @@
 
 use std::collections::BTreeMap;
 
+use crate::lang::common::ModId;
+
 use crate::lang::el::ast as el;
 
 use crate::lang::pl::ast as pl;
@@ -15,7 +17,7 @@ use super::super::super::{adoc, anchor::AnchorContext};
 
 use super::super::{
     error::Error,
-    splicer::{Kind, Modules, QName},
+    splicer::{Kind, QName},
 };
 
 // == Splice initialization
@@ -26,8 +28,12 @@ fn init_from_el(spec_el: &el::Spec) -> BTreeMap<QName, &el::Def> {
         .iter()
         .flat_map(|file_el| file_el.defs.iter().map(move |def_el| (file_el, def_el)))
         .filter_map(|(file_el, def_el)| match &def_el.node {
-            el::DefKind::ExternSyntax(def) => Some((QName::new(&file_el.path, &def.id), def_el)),
-            el::DefKind::Typ(def) => Some((QName::new(&file_el.path, &def.id), def_el)),
+            el::DefKind::ExternSyntax(def) => {
+                Some((QName::new(ModId::from_path(&file_el.path), &def.id), def_el))
+            }
+            el::DefKind::Typ(def) => {
+                Some((QName::new(ModId::from_path(&file_el.path), &def.id), def_el))
+            }
             _ => None,
         })
         .collect()
@@ -48,7 +54,6 @@ impl<'spec> Kind<'spec> for Source {
     fn init(
         spec_el: &'spec el::Spec,
         _spec_pl: &'spec pl::Spec,
-        _modules: &Modules,
     ) -> BTreeMap<Self::Key, Self::Value> {
         init_from_el(spec_el)
     }
@@ -56,11 +61,11 @@ impl<'spec> Kind<'spec> for Source {
     fn render(
         _anchor_ctx: &mut AnchorContext<'_>,
         _warnings: &mut Vec<Report>,
-        values: &[&Self::Value],
+        values: &[(ModId, &Self::Value)],
     ) -> Result<String, Error> {
         Ok(values
             .iter()
-            .map(|value| adoc::el::render_def(value))
+            .map(|(module, value)| adoc::el::render_def(*module, value))
             .collect::<Vec<_>>()
             .join("\n\n"))
     }

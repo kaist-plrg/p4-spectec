@@ -132,8 +132,11 @@ impl QId {
 impl Print for QId {
     fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
         match printer.names() {
+            Names::Relative(module) if module != self.module => {
+                write!(printer, "{}.{}", self.module, self.id.node)
+            }
             Names::Qualified => write!(printer, "{}.{}", self.module, self.id.node),
-            Names::Bare => self.id.print(printer),
+            Names::Bare | Names::Relative(_) => self.id.print(printer),
         }
     }
 }

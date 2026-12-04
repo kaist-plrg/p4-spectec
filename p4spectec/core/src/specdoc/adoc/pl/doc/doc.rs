@@ -5,7 +5,11 @@
 //! Block::item_ordered(0, prose)   -> Item(Item { 0, Ordered(None), prose, Empty })
 //! ```
 
-use crate::lang::common::Id;
+use crate::lang::{
+    common::{Id, ModId, QId},
+    pl::ast::{FuncRef, Typ},
+    traits::print::{Names, Print},
+};
 
 // == Documents
 
@@ -43,6 +47,8 @@ pub enum Prose {
 pub enum Code {
     /// Emits pre-escaped code text, coalescing adjacent compatible tokens.
     Token(String),
+    /// Emits a name like a token, relative to the module being serialized.
+    Name(Name),
     /// Links the enclosed code unless an outer link already owns the span.
     Link(Link, Box<Code>),
     /// Concatenates code without inserting separators or span boundaries.
@@ -51,10 +57,35 @@ pub enum Code {
     Empty,
 }
 
+// - Names
+//
+//   Func(A.f), serialized in module A   -> $f
+//   Typ(list<B.t>), in module A         -> list<B.t>
+
+/// Code that names global definitions, as documents show them.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Name {
+    /// A function reference, with its dollar sign.
+    Func(FuncRef),
+    /// A type.
+    Typ(Typ),
+}
+
+impl Name {
+    /// Prints the name relative to the module being serialized.
+    pub fn text(&self, module: ModId) -> String {
+        let names = Names::Relative(module);
+        match self {
+            Name::Func(id) => format!("${}", id.to_string_as(names)),
+            Name::Typ(typ) => typ.to_string_as(names),
+        }
+    }
+}
+
 // - Links
 //
 //   Direct("t"), body: Text("x")                 -> xref:t[x]
-//   Subject(Function(id_f)), body: Text("x")     -> xref:f[x]
+//   Subject(Function(A.f)), body: Text("x")      -> xref:A.f[x]
 //   ... with an unresolving anchor               -> x
 
 /// A concrete target or a reference resolved by the enclosing document.
@@ -72,10 +103,10 @@ pub enum Link {
 /// supplying its display text, or the declaration span when no hint is used.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Subject {
-    /// Identifies a function by its source name without the dollar prefix.
-    Function(Id),
-    /// Identifies a relation by its source name.
-    Relation(Id),
+    /// Identifies a function by its name without the dollar prefix.
+    Function(FuncRef),
+    /// Identifies a relation by its name.
+    Relation(QId),
     /// Identifies a type whose variant hint supplies linked prose.
     Type(Id),
 }
@@ -259,6 +290,7 @@ impl Code {
     pub(super) fn is_empty(&self) -> bool {
         match self {
             Code::Token(text) => text.is_empty(),
+            Code::Name(_) => false,
             Code::Link(_, code) => code.is_empty(),
             Code::Seq(codes) => codes.iter().all(Code::is_empty),
             Code::Empty => true,

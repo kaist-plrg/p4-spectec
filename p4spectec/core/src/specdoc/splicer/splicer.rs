@@ -8,10 +8,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::lang::{
-    common::{Id, ModPath, source::Phrase},
-    traits::print::Print,
-};
+use crate::lang::common::{Id, ModId, source::Phrase};
 
 use crate::lang::el::ast as el;
 
@@ -38,6 +35,9 @@ pub(super) trait Key: Ord {
         self.to_string()
     }
 
+    /// Returns the module of the selected definition.
+    fn module(&self) -> ModId;
+
     fn parse(source: &mut Source<'_>) -> Result<Vec<Phrase<Self>>, Error>
     where
         Self: Sized;
@@ -46,13 +46,13 @@ pub(super) trait Key: Ord {
 /// A declaration named by its module and identifier, `Typing.Cast.Cast_impl`.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) struct QName {
-    pub(super) module: String,
+    pub(super) module: ModId,
     pub(super) id: String,
 }
 
 impl QName {
-    pub(super) fn new(path: &ModPath, id: &Id) -> Self {
-        Self { module: path.to_string(), id: id.node.to_string() }
+    pub(super) fn new(module: ModId, id: &Id) -> Self {
+        Self { module, id: id.node.to_string() }
     }
 }
 
@@ -61,55 +61,12 @@ impl Key for QName {
         format!("{}.{}", self.module, self.id)
     }
 
-    // Anchors keep the bare identifier
-    fn to_anchor(&self, _anchor_ctx: &AnchorContext<'_>) -> String {
-        self.id.clone()
+    fn module(&self) -> ModId {
+        self.module
     }
 
     fn parse(source: &mut Source<'_>) -> Result<Vec<Phrase<Self>>, Error> {
         parser::parse_qnames(source)
-    }
-}
-
-/// The module of each function and relation, from the file declaring it.
-///
-/// PL keeps no files, so PL definitions take their module from here.
-pub(super) struct Modules {
-    funcs: BTreeMap<String, String>,
-    rels: BTreeMap<String, String>,
-}
-
-impl Modules {
-    /// Collects the declaring module of every function and relation.
-    pub(super) fn collect(spec_el: &el::Spec) -> Self {
-        let mut modules = Self { funcs: BTreeMap::new(), rels: BTreeMap::new() };
-        for file_el in spec_el {
-            let module = file_el.path.to_string();
-            for def_el in &file_el.defs {
-                // Only declarations name a module; bodies follow them
-                let (names, id) = match &def_el.node {
-                    el::DefKind::ExternRel(def) => (&mut modules.rels, &def.id),
-                    el::DefKind::Rel(def) => (&mut modules.rels, &def.id),
-                    el::DefKind::ExternDec(def) => (&mut modules.funcs, &def.id),
-                    el::DefKind::BuiltinDec(def) => (&mut modules.funcs, &def.id),
-                    el::DefKind::TableDec(def) => (&mut modules.funcs, &def.id),
-                    el::DefKind::FuncDec(def) => (&mut modules.funcs, &def.id),
-                    _ => continue,
-                };
-                names.insert(id.node.to_string(), module.clone());
-            }
-        }
-        modules
-    }
-
-    /// Qualifies a function declared in EL.
-    pub(super) fn func(&self, id: &Id) -> QName {
-        QName { module: self.funcs[id.node.as_ref()].clone(), id: id.node.to_string() }
-    }
-
-    /// Qualifies a relation declared in EL.
-    pub(super) fn rel(&self, id: &Id) -> QName {
-        QName { module: self.rels[id.node.as_ref()].clone(), id: id.node.to_string() }
     }
 }
 
@@ -121,16 +78,14 @@ pub(super) trait Kind<'spec> {
     const PREFIX: &'static str;
     const SUFFIX: &'static str;
 
-    fn init(
-        spec_el: &'spec el::Spec,
-        spec_pl: &'spec pl::Spec,
-        modules: &Modules,
-    ) -> BTreeMap<Self::Key, Self::Value>;
+    fn init(spec_el: &'spec el::Spec, spec_pl: &'spec pl::Spec)
+    -> BTreeMap<Self::Key, Self::Value>;
 
+    /// Renders the selected values, each with the module of its definition.
     fn render(
         anchor_ctx: &mut AnchorContext<'_>,
         warnings: &mut Vec<Report>,
-        values: &[&Self::Value],
+        values: &[(ModId, &Self::Value)],
     ) -> Result<String, Error>;
 
     fn anchor(_anchor_ctx: &AnchorContext<'_>, _name: &str) -> Option<String> {
@@ -222,12 +177,8 @@ pub(super) struct Splicer<'spec, SpliceKind: Kind<'spec>> {
 
 impl<'spec, SpliceKind: Kind<'spec>> Splicer<'spec, SpliceKind> {
     /// Builds a store from the EL and PL specifications.
-    pub(super) fn new(
-        spec_el: &'spec el::Spec,
-        spec_pl: &'spec pl::Spec,
-        modules: &Modules,
-    ) -> Self {
-        let store = Store::init(SpliceKind::init(spec_el, spec_pl, modules));
+    pub(super) fn new(spec_el: &'spec el::Spec, spec_pl: &'spec pl::Spec) -> Self {
+        let store = Store::init(SpliceKind::init(spec_el, spec_pl));
         Self { store, requests: Vec::new() }
     }
 }
@@ -270,7 +221,7 @@ impl<'spec, SpliceKind: Kind<'spec>> Splice for Splicer<'spec, SpliceKind> {
             let Some(entry) = self.store.entries.get(&key.node) else {
                 continue;
             };
-            values.push(&entry.data);
+            values.push((key.node.module(), &entry.data));
             if let Some(anchor) = SpliceKind::anchor(anchor_ctx, &key.node.to_anchor(anchor_ctx))
                 && anchor_ctx.claim_anchor(&anchor)
             {

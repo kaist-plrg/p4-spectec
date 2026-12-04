@@ -5,7 +5,7 @@
 
 use std::collections::BTreeSet;
 
-use crate::lang::common::source::Phrase;
+use crate::lang::common::{ModId, source::Phrase};
 
 use crate::lang::el::ast as el;
 
@@ -27,7 +27,7 @@ pub(super) struct Decls {
     rels: BTreeSet<QName>,
 }
 
-/// Title targets of one presentation by bare identifier, as anchors name them.
+/// Title targets of one presentation by qualified name, as anchors name them.
 #[derive(Default)]
 struct TargetIds {
     funcs: BTreeSet<String>,
@@ -49,27 +49,28 @@ impl Decls {
         let mut decls = Self::default();
         // Collect title-bearing declarations in source order
         for file_el in spec_el {
+            let module = ModId::from_path(&file_el.path);
             for def in &file_el.defs {
                 match &def.node {
                     // Relation declarations supply relation title targets
                     el::DefKind::ExternRel(rel) => {
-                        decls.rels.insert(QName::new(&file_el.path, &rel.id));
+                        decls.rels.insert(QName::new(module, &rel.id));
                     }
                     // Defined relations use the same reference namespace
                     el::DefKind::Rel(rel) => {
-                        decls.rels.insert(QName::new(&file_el.path, &rel.id));
+                        decls.rels.insert(QName::new(module, &rel.id));
                     }
                     // Function declarations supply function title targets
                     el::DefKind::ExternDec(func) => {
-                        decls.funcs.insert(QName::new(&file_el.path, &func.id));
+                        decls.funcs.insert(QName::new(module, &func.id));
                     }
                     // Builtin functions may also receive document titles
                     el::DefKind::BuiltinDec(func) => {
-                        decls.funcs.insert(QName::new(&file_el.path, &func.id));
+                        decls.funcs.insert(QName::new(module, &func.id));
                     }
                     // Defined functions are indexed by their declaration
                     el::DefKind::FuncDec(func) => {
-                        decls.funcs.insert(QName::new(&file_el.path, &func.id));
+                        decls.funcs.insert(QName::new(module, &func.id));
                     }
                     // Other definitions do not declare title targets
                     _ => {}
@@ -93,7 +94,7 @@ impl Targets {
     ) {
         // Ignore undeclared names, retaining duplicate-target diagnostics
         for qname in qnames {
-            if qnames_declared.contains(&qname.node) && !ids_target.insert(qname.node.id.clone()) {
+            if qnames_declared.contains(&qname.node) && !ids_target.insert(qname.node.to_string()) {
                 warnings.push(error::target_duplicate(&qname.span, name, &qname.node.to_string()));
             }
         }
