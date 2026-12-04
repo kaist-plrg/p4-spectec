@@ -20,6 +20,12 @@ impl Print for Id {
     }
 }
 
+impl AsRef<Id> for Id {
+    fn as_ref(&self) -> &Id {
+        self
+    }
+}
+
 impl Id {
     /// Strips identifier suffixes while preserving the source span.
     pub fn strip_suffix(&self) -> Self {

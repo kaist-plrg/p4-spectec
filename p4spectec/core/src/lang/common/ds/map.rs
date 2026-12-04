@@ -2,7 +2,8 @@
 //!
 //! `PhraseMap` is a persistent ordered map over `ByKey`;
 //! cloning shares structure, so environments can be forked cheaply.
-//! `IdMap` keys by identifier and looks up by bare name.
+//! `IdMap` keys by identifier and looks up by bare name;
+//! `NameMap` keys by qualified reference.
 //! `FrozenPhraseMap` is a hash map written until frozen and read after.
 //! `MicroPhraseMap` is a shared slice for one or two bindings.
 
@@ -14,7 +15,7 @@ use imbl::{GenericOrdMap, shared_ptr::RcK};
 use thiserror::Error;
 
 use crate::lang::{
-    common::Id,
+    common::{Id, Name},
     traits::{cmp::SyntaxCmp, eq::SyntaxEq},
 };
 
@@ -172,6 +173,44 @@ impl<K: SyntaxCmp + Clone, V: Clone> FromIterator<(K, V)> for PhraseMap<K, V> {
 
 /// Map keyed by source-annotated identifiers.
 pub type IdMap<V> = PhraseMap<Id, V>;
+
+impl<V> PhraseMap<Name, V> {
+    /// Returns the value for an equivalent key.
+    pub fn get(&self, key: &Name) -> Option<&V> {
+        self.entries.get(&ByKey(key.clone()))
+    }
+
+    /// Returns the stored reference and value without replacing its source span.
+    pub fn get_key_value(&self, key: &Name) -> Option<(&Name, &V)> {
+        self.entries
+            .get_key_value(&ByKey(key.clone()))
+            .map(|(key, value)| (&key.0, value))
+    }
+
+    /// Returns the mutable value for an equivalent key.
+    pub fn get_mut(&mut self, key: &Name) -> Option<&mut V>
+    where
+        V: Clone,
+    {
+        self.entries.get_mut(&ByKey(key.clone()))
+    }
+
+    /// Returns whether an equivalent key is present.
+    pub fn contains_key(&self, key: &Name) -> bool {
+        self.entries.contains_key(&ByKey(key.clone()))
+    }
+
+    /// Removes and returns the value for an equivalent key.
+    pub fn remove(&mut self, key: &Name) -> Option<V>
+    where
+        V: Clone,
+    {
+        self.entries.remove(&ByKey(key.clone()))
+    }
+}
+
+/// Map keyed by qualified references to globals and locals.
+pub type NameMap<V> = PhraseMap<Name, V>;
 
 /// A hash map that compares keys through `SyntaxCmp`, written until frozen and read after.
 #[derive(Clone, Debug)]

@@ -157,6 +157,12 @@ impl Name {
     }
 }
 
+impl AsRef<Id> for Name {
+    fn as_ref(&self) -> &Id {
+        self.id()
+    }
+}
+
 impl Print for Name {
     fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
         match self {

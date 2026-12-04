@@ -13,12 +13,18 @@
 //! `find_*` a located undefined error,
 //! and `bound_*` a boolean.
 //!
-//! References arrive resolved; `scope` resolves the meta-variable of a variable.
+//! References arrive resolved and key their environment as they are:
+//! a `Local` reference is a local binder, a `Global` one a module's declaration.
+//! `scope` resolves the meta-variable of a variable, which is not a reference.
 
 use std::rc::Rc;
 
 use crate::lang::{
-    common::{Id, ds::set::IdSet, source::Span},
+    common::{
+        Id, Name, QId,
+        ds::{map::NameMap, set::IdSet},
+        source::Span,
+    },
     data::typ,
     hints::input::InputHint,
 };
@@ -32,7 +38,7 @@ use crate::runtime::{
 
 use crate::phrase;
 
-use crate::pass::resolve::FileScope;
+use crate::pass::resolve::{FileScope, Namespace};
 
 use super::error::{self, ElabError};
 
@@ -59,7 +65,7 @@ impl Context {
     /// Creates a context with the primitive meta-variables
     /// `bool`, `nat`, `int`, and `text` bound to their types.
     pub(super) fn new() -> Self {
-        // Primitive types are predeclared meta-variables
+        // Primitive types are predeclared meta-variables, local to every module
         let mut menv = MEnv::new();
         for (name, typ) in [
             ("bool", typ::make::bool()),
@@ -68,7 +74,7 @@ impl Context {
             ("text", typ::make::text()),
         ] {
             let id = phrase!(node: name.into(), span: Span::default());
-            menv.insert(id, typ);
+            menv.insert(Name::Local(id), typ);
         }
         Self {
             frees: IdSet::new(),
@@ -95,36 +101,36 @@ impl Context {
 
     // - Meta-variables
 
-    pub(super) fn find_metavar_opt(&self, id: &Id) -> Option<&ast::Typ> {
-        self.menv.get(id)
+    pub(super) fn find_metavar_opt(&self, name: &Name) -> Option<&ast::Typ> {
+        self.menv.get(name)
     }
 
     // - Relations
 
     /// Finds a relation only when it is defined rather than extern.
-    pub(super) fn find_defined_rel_opt(&self, id: &Id) -> Option<&ast::DefinedRel> {
-        match self.renv.get(id)? {
+    pub(super) fn find_defined_rel_opt(&self, name: &Name) -> Option<&ast::DefinedRel> {
+        match self.renv.get(name)? {
             ast::RelDef::Defined(defined_rel_il) => Some(defined_rel_il),
             ast::RelDef::Extern(_) => None,
         }
     }
 
-    pub(super) fn find_defined_rel(&self, id: &Id) -> Result<&ast::DefinedRel, ElabError> {
-        match self.renv.get(id) {
+    pub(super) fn find_defined_rel(&self, name: &Name) -> Result<&ast::DefinedRel, ElabError> {
+        match self.renv.get(name) {
             // Rules attach only to defined relations
             Some(ast::RelDef::Defined(rel_il)) => Ok(rel_il),
             // Extern declarations identify the reason rules are forbidden
             Some(ast::RelDef::Extern(rel_il)) => {
-                Err(error::decl::relation_extern_rule_unsupported(id, &rel_il.id.span))
+                Err(error::decl::relation_extern_rule_unsupported(name.id(), &rel_il.id.span))
             }
             // Missing user names remain located errors
-            None => Err(error::decl::relation_rule_undefined(id)),
+            None => Err(error::decl::relation_rule_undefined(name.id())),
         }
     }
 
     /// Finds the notation type and input hint of any relation.
-    pub(super) fn find_rel_signature_opt(&self, id: &Id) -> Option<(&ast::NotTyp, &InputHint)> {
-        match self.renv.get(id)? {
+    pub(super) fn find_rel_signature_opt(&self, name: &Name) -> Option<(&ast::NotTyp, &InputHint)> {
+        match self.renv.get(name)? {
             ast::RelDef::Extern(extern_rel_il) => {
                 Some((&extern_rel_il.not_typ, &extern_rel_il.input_hint))
             }
@@ -136,14 +142,14 @@ impl Context {
 
     pub(super) fn find_rel_signature(
         &self,
-        id: &Id,
+        name: &Name,
     ) -> Result<(&ast::NotTyp, &InputHint), ElabError> {
-        self.find_rel_signature_opt(id)
-            .ok_or_else(|| error::decl::relation_undefined(id))
+        self.find_rel_signature_opt(name)
+            .ok_or_else(|| error::decl::relation_undefined(name.id()))
     }
 
     /// Finds the original identifier of a regular or otherwise rule group.
-    fn find_rule_group_id(&self, relid: &Id, groupid: &Id) -> Option<&Id> {
+    fn find_rule_group_id(&self, relid: &Name, groupid: &Id) -> Option<&Id> {
         let rel_il = self.find_defined_rel_opt(relid)?;
         rel_il
             .rule_groups
@@ -156,45 +162,45 @@ impl Context {
     // - Functions
 
     /// Finds a function only when it is a table function.
-    pub(super) fn find_table_func_opt(&self, id: &Id) -> Option<&ast::TableFunc> {
-        match self.fenv.get(id)? {
+    pub(super) fn find_table_func_opt(&self, name: &Name) -> Option<&ast::TableFunc> {
+        match self.fenv.get(name)? {
             ast::MetaFuncDef::Table(table_func_il) => Some(table_func_il),
             _ => None,
         }
     }
 
-    pub(super) fn find_table_func(&self, id: &Id) -> Result<&ast::TableFunc, ElabError> {
-        match self.fenv.get_key_value(id) {
+    pub(super) fn find_table_func(&self, name: &Name) -> Result<&ast::TableFunc, ElabError> {
+        match self.fenv.get_key_value(name) {
             // Table declarations admit row definitions
             Some((_, ast::MetaFuncDef::Table(func_il))) => Ok(func_il),
             // A different function kind is present, so relate its declaration
-            Some((id_previous, _)) => {
-                Err(error::decl::function_table_required(id, &id_previous.span))
+            Some((key_previous, _)) => {
+                Err(error::decl::function_table_required(name.id(), &key_previous.id().span))
             }
             // A missing table has no related declaration
-            None => Err(error::decl::function_table_undefined(id)),
+            None => Err(error::decl::function_table_undefined(name.id())),
         }
     }
 
     /// Finds a function only when it is defined by clauses.
-    pub(super) fn find_defined_func_opt(&self, id: &Id) -> Option<&ast::DefinedFunc> {
-        match self.fenv.get(id)? {
+    pub(super) fn find_defined_func_opt(&self, name: &Name) -> Option<&ast::DefinedFunc> {
+        match self.fenv.get(name)? {
             ast::MetaFuncDef::Defined(defined_func_il) => Some(defined_func_il),
             _ => None,
         }
     }
 
-    pub(super) fn find_defined_func(&self, id: &Id) -> Result<&ast::DefinedFunc, ElabError> {
-        self.find_defined_func_opt(id)
-            .ok_or_else(|| error::decl::function_declaration_required(id))
+    pub(super) fn find_defined_func(&self, name: &Name) -> Result<&ast::DefinedFunc, ElabError> {
+        self.find_defined_func_opt(name)
+            .ok_or_else(|| error::decl::function_declaration_required(name.id()))
     }
 
     /// Finds the declaration identifier and signature of any function.
     pub(super) fn find_func_signature_opt(
         &self,
-        id: &Id,
+        name: &Name,
     ) -> Option<(&Id, &[ast::TParam], &[ast::Param], &ast::Typ)> {
-        let (id_declaration, func_il) = self.fenv.get_key_value(id)?;
+        let (key_declaration, func_il) = self.fenv.get_key_value(name)?;
         let (tparams, params, typ_ret) = match func_il {
             ast::MetaFuncDef::Extern(func_il) => {
                 (func_il.tparams.as_slice(), func_il.params.as_slice(), &func_il.typ)
@@ -208,16 +214,50 @@ impl Context {
                 (func_il.tparams.as_slice(), func_il.params.as_slice(), &func_il.typ)
             }
         };
-        Some((id_declaration, tparams, params, typ_ret))
+        Some((key_declaration.id(), tparams, params, typ_ret))
     }
 
     /// Finds a signature or reports the undefined function at its use.
     pub(super) fn find_func_signature(
         &self,
-        id: &Id,
+        name: &Name,
     ) -> Result<(&Id, &[ast::TParam], &[ast::Param], &ast::Typ), ElabError> {
-        self.find_func_signature_opt(id)
-            .ok_or_else(|| error::decl::function_undefined(id))
+        self.find_func_signature_opt(name)
+            .ok_or_else(|| error::decl::function_undefined(name.id()))
+    }
+
+    // == Modules
+
+    /// Qualifies a declared name by the current module.
+    pub(super) fn qualify(&self, id: &Id) -> Name {
+        Name::Global(QId::new(self.scope.module, id.clone()))
+    }
+
+    /// Resolves a meta-variable prefix, a local binder first.
+    pub(super) fn resolve_metavar(&self, id: &Id) -> Result<Name, ElabError> {
+        let local = Name::Local(id.clone());
+        if self.menv.contains_key(&local) {
+            return Ok(local);
+        }
+        self.scope
+            .resolve_bare(Namespace::Metavar, id)
+            .map(Name::Global)
+    }
+
+    /// Finds the binding a new local binder would shadow:
+    /// a local of the same name or a global the current module sees.
+    fn find_shadowed<'env, V>(
+        &self,
+        env: &'env NameMap<V>,
+        namespace: Namespace,
+        id: &Id,
+    ) -> Option<&'env Name> {
+        let local = Name::Local(id.clone());
+        if let Some((key, _)) = env.get_key_value(&local) {
+            return Some(key);
+        }
+        let qid = self.scope.resolve_bare(namespace, id).ok()?;
+        env.get_key_value(&Name::Global(qid)).map(|(key, _)| key)
     }
 
     // == Adders
@@ -240,12 +280,23 @@ impl Context {
 
     // - Meta-variables
 
-    pub(super) fn add_metavar(&mut self, id: Id, typ: ast::Typ) -> Result<(), ElabError> {
+    /// Binds a meta-variable, global to the current module or local.
+    pub(super) fn add_metavar(&mut self, name: Name, typ: ast::Typ) -> Result<(), ElabError> {
+        let key_previous = match &name {
+            // A declaration clashes within its module and with the primitives
+            Name::Global(qid) => self
+                .menv
+                .get_key_value(&name)
+                .or_else(|| self.menv.get_key_value(&Name::Local(qid.id.clone())))
+                .map(|(key, _)| key),
+            // A local binder clashes with what it would shadow
+            Name::Local(id) => self.find_shadowed(&self.menv, Namespace::Metavar, id),
+        };
         // Keep the original binding for the related label
-        if let Some((id_previous, _)) = self.menv.get_key_value(&id) {
-            return Err(error::decl::meta_variable_repeated(&id, &id_previous.span));
+        if let Some(key_previous) = key_previous {
+            return Err(error::decl::meta_variable_repeated(name.id(), &key_previous.id().span));
         }
-        self.menv.insert(id, typ);
+        self.menv.insert(name, typ);
         Ok(())
     }
 
@@ -264,12 +315,12 @@ impl Context {
         if let Some((id_previous, _)) = self.tdenv.get_key_value(&tparam) {
             return Err(error::typ::type_parameter_repeated(&tparam, &id_previous.span));
         }
-        if let Some((id_previous, _)) = self.menv.get_key_value(&tparam) {
-            return Err(error::typ::type_parameter_repeated(&tparam, &id_previous.span));
+        if let Some(key_previous) = self.find_shadowed(&self.menv, Namespace::Metavar, &tparam) {
+            return Err(error::typ::type_parameter_repeated(&tparam, &key_previous.id().span));
         }
         let typ = typ::make::var(tparam.clone(), vec![]);
         self.add_typdef(tparam.clone(), TypeDef::Parameter)?;
-        self.add_metavar(tparam, typ)
+        self.add_metavar(Name::Local(tparam), typ)
     }
 
     pub(super) fn add_tparams(&mut self, tparams: &[ast::TParam]) -> Result<(), ElabError> {
@@ -285,12 +336,12 @@ impl Context {
         &mut self,
         extern_rel_il: ast::ExternRel,
     ) -> Result<(), ElabError> {
-        let id = extern_rel_il.id.clone();
-        if let Some((id_previous, _)) = self.renv.get_key_value(&id) {
-            return Err(error::decl::relation_extern_repeated(&id, &id_previous.span));
+        let name = self.qualify(&extern_rel_il.id);
+        if let Some((key_previous, _)) = self.renv.get_key_value(&name) {
+            return Err(error::decl::relation_extern_repeated(name.id(), &key_previous.id().span));
         }
         self.renv
-            .insert(id, ast::RelDef::Extern(Box::new(extern_rel_il)));
+            .insert(name, ast::RelDef::Extern(Box::new(extern_rel_il)));
         Ok(())
     }
 
@@ -298,19 +349,19 @@ impl Context {
         &mut self,
         defined_rel_il: ast::DefinedRel,
     ) -> Result<(), ElabError> {
-        let id = defined_rel_il.id.clone();
-        if let Some((id_previous, _)) = self.renv.get_key_value(&id) {
-            return Err(error::decl::relation_repeated(&id, &id_previous.span));
+        let name = self.qualify(&defined_rel_il.id);
+        if let Some((key_previous, _)) = self.renv.get_key_value(&name) {
+            return Err(error::decl::relation_repeated(name.id(), &key_previous.id().span));
         }
         self.renv
-            .insert(id, ast::RelDef::Defined(Box::new(defined_rel_il)));
+            .insert(name, ast::RelDef::Defined(Box::new(defined_rel_il)));
         Ok(())
     }
 
     /// Attaches an elaborated rule group to its defined relation.
     pub(super) fn add_defined_rule_group(
         &mut self,
-        relid: &Id,
+        relid: &Name,
         rule_group: ast::RuleGroup,
     ) -> Result<(), ElabError> {
         // [elab_rule_group] has already admitted a defined relation
@@ -331,7 +382,7 @@ impl Context {
     /// Attaches the single otherwise group to its defined relation.
     pub(super) fn add_defined_else_group(
         &mut self,
-        relid: &Id,
+        relid: &Name,
         else_group: ast::ElseGroup,
     ) -> Result<(), ElabError> {
         // [elab_rule_group] has already admitted a defined relation
@@ -348,7 +399,7 @@ impl Context {
         // A relation has at most one otherwise group
         if let Some(group_previous) = &defined_rel_il.else_group {
             return Err(error::decl::relation_otherwise_repeated(
-                relid,
+                relid.id(),
                 &else_group.span,
                 &group_previous.span,
             ));
@@ -363,13 +414,13 @@ impl Context {
         &mut self,
         extern_func_il: ast::ExternFunc,
     ) -> Result<(), ElabError> {
-        let id = extern_func_il.id.clone();
+        let name = self.qualify(&extern_func_il.id);
         // Check the shared namespace before storing this declaration kind
-        if let Some((id_previous, _)) = self.fenv.get_key_value(&id) {
-            return Err(error::decl::function_extern_repeated(&id, &id_previous.span));
+        if let Some((key_previous, _)) = self.fenv.get_key_value(&name) {
+            return Err(error::decl::function_extern_repeated(name.id(), &key_previous.id().span));
         }
         self.fenv
-            .insert(id, ast::MetaFuncDef::Extern(extern_func_il));
+            .insert(name, ast::MetaFuncDef::Extern(extern_func_il));
         Ok(())
     }
 
@@ -377,13 +428,13 @@ impl Context {
         &mut self,
         builtin_func_il: ast::BuiltinFunc,
     ) -> Result<(), ElabError> {
-        let id = builtin_func_il.id.clone();
+        let name = self.qualify(&builtin_func_il.id);
         // Check the shared namespace before storing this declaration kind
-        if let Some((id_previous, _)) = self.fenv.get_key_value(&id) {
-            return Err(error::decl::function_builtin_repeated(&id, &id_previous.span));
+        if let Some((key_previous, _)) = self.fenv.get_key_value(&name) {
+            return Err(error::decl::function_builtin_repeated(name.id(), &key_previous.id().span));
         }
         self.fenv
-            .insert(id, ast::MetaFuncDef::Builtin(builtin_func_il));
+            .insert(name, ast::MetaFuncDef::Builtin(builtin_func_il));
         Ok(())
     }
 
@@ -391,44 +442,52 @@ impl Context {
         &mut self,
         table_func_il: ast::TableFunc,
     ) -> Result<(), ElabError> {
-        let id = table_func_il.id.clone();
+        let name = self.qualify(&table_func_il.id);
         // Check the shared namespace before storing this declaration kind
-        if let Some((id_previous, _)) = self.fenv.get_key_value(&id) {
-            return Err(error::decl::function_table_repeated(&id, &id_previous.span));
+        if let Some((key_previous, _)) = self.fenv.get_key_value(&name) {
+            return Err(error::decl::function_table_repeated(name.id(), &key_previous.id().span));
         }
-        self.fenv.insert(id, ast::MetaFuncDef::Table(table_func_il));
+        self.fenv
+            .insert(name, ast::MetaFuncDef::Table(table_func_il));
         Ok(())
     }
 
+    /// Binds a defined function, global to the current module or a parameter.
     pub(super) fn add_defined_func(
         &mut self,
+        name: Name,
         defined_func_il: ast::DefinedFunc,
     ) -> Result<(), ElabError> {
-        let id = defined_func_il.id.clone();
-        // Check the shared namespace before storing this declaration kind
-        if let Some((id_previous, _)) = self.fenv.get_key_value(&id) {
-            return Err(error::decl::function_repeated(&id, &id_previous.span));
+        let key_previous = match &name {
+            // A declaration clashes within its module
+            Name::Global(_) => self.fenv.get_key_value(&name).map(|(key, _)| key),
+            // A parameter clashes with what it would shadow
+            Name::Local(id) => self.find_shadowed(&self.fenv, Namespace::Func, id),
+        };
+        if let Some(key_previous) = key_previous {
+            return Err(error::decl::function_repeated(name.id(), &key_previous.id().span));
         }
         self.fenv
-            .insert(id, ast::MetaFuncDef::Defined(Box::new(defined_func_il)));
+            .insert(name, ast::MetaFuncDef::Defined(Box::new(defined_func_il)));
         Ok(())
     }
 
     /// Stores the rows of a declared table function, which must still be empty.
     pub(super) fn add_table_func_rows(
         &mut self,
-        id: &Id,
+        name: &Name,
         table_rows: Vec<ast::TableRow>,
     ) -> Result<(), ElabError> {
         // [elab_table_def] has already admitted the table before elaborating rows
         let table_func_il = self
-            .find_table_func_opt(id)
+            .find_table_func_opt(name)
             .expect("elaborated table declaration");
         // The later table identifier owns the failure, the earlier row is related
         if let Some(row_previous) = table_func_il.rows.first() {
-            return Err(error::decl::table_row_repeated(id, &row_previous.span));
+            return Err(error::decl::table_row_repeated(name.id(), &row_previous.span));
         }
-        let ast::MetaFuncDef::Table(table_func_il) = self.fenv.get_mut(id).expect("table function")
+        let ast::MetaFuncDef::Table(table_func_il) =
+            self.fenv.get_mut(name).expect("table function")
         else {
             unreachable!("checked table function")
         };
@@ -437,11 +496,11 @@ impl Context {
     }
 
     /// Appends a clause to a declared function.
-    pub(super) fn add_defined_func_clause(&mut self, id: &Id, clause: ast::Clause) {
+    pub(super) fn add_defined_func_clause(&mut self, name: &Name, clause: ast::Clause) {
         // [elab_clause] has already admitted the matching function declaration
-        assert!(self.find_defined_func_opt(id).is_some());
+        assert!(self.find_defined_func_opt(name).is_some());
         let ast::MetaFuncDef::Defined(defined_func_il) =
-            self.fenv.get_mut(id).expect("defined function")
+            self.fenv.get_mut(name).expect("defined function")
         else {
             unreachable!("checked defined function")
         };
@@ -451,20 +510,20 @@ impl Context {
     /// Sets the single otherwise clause of a declared function.
     pub(super) fn add_defined_func_else_clause(
         &mut self,
-        id: &Id,
+        name: &Name,
         else_clause: ast::ElseClause,
     ) -> Result<(), ElabError> {
         // [elab_clause] has already admitted the matching function declaration
-        assert!(self.find_defined_func_opt(id).is_some());
+        assert!(self.find_defined_func_opt(name).is_some());
         let ast::MetaFuncDef::Defined(defined_func_il) =
-            self.fenv.get_mut(id).expect("defined function")
+            self.fenv.get_mut(name).expect("defined function")
         else {
             unreachable!("checked defined function")
         };
         // A function has at most one otherwise clause
         if let Some(clause_previous) = &defined_func_il.else_clause {
             return Err(error::decl::function_otherwise_repeated(
-                id,
+                name.id(),
                 &else_clause.span,
                 &clause_previous.span,
             ));
@@ -478,9 +537,9 @@ impl Context {
     // - Relations
 
     /// Removes a defined relation and returns it with its rule groups.
-    pub(super) fn take_defined_rel(&mut self, id: &Id) -> ast::DefinedRel {
+    pub(super) fn take_defined_rel(&mut self, name: &Name) -> ast::DefinedRel {
         // [elab_def] registers declarations before [populate_defs] consumes them
-        let Some(ast::RelDef::Defined(defined_rel_il)) = self.renv.remove(id) else {
+        let Some(ast::RelDef::Defined(defined_rel_il)) = self.renv.remove(name) else {
             unreachable!("registered declaration")
         };
         *defined_rel_il
@@ -489,18 +548,18 @@ impl Context {
     // - Functions
 
     /// Removes a table function and returns it with its collected rows.
-    pub(super) fn take_table_func(&mut self, id: &Id) -> ast::TableFunc {
+    pub(super) fn take_table_func(&mut self, name: &Name) -> ast::TableFunc {
         // [elab_def] registers declarations before [populate_defs] consumes them
-        let Some(ast::MetaFuncDef::Table(table_func_il)) = self.fenv.remove(id) else {
+        let Some(ast::MetaFuncDef::Table(table_func_il)) = self.fenv.remove(name) else {
             unreachable!("registered declaration")
         };
         table_func_il
     }
 
     /// Removes a defined function and returns it with its collected clauses.
-    pub(super) fn take_defined_func(&mut self, id: &Id) -> ast::DefinedFunc {
+    pub(super) fn take_defined_func(&mut self, name: &Name) -> ast::DefinedFunc {
         // [elab_def] registers declarations before [populate_defs] consumes them
-        let Some(ast::MetaFuncDef::Defined(defined_func_il)) = self.fenv.remove(id) else {
+        let Some(ast::MetaFuncDef::Defined(defined_func_il)) = self.fenv.remove(name) else {
             unreachable!("registered declaration")
         };
         *defined_func_il
