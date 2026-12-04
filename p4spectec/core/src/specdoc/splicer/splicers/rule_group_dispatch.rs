@@ -5,6 +5,8 @@
 
 use std::collections::BTreeMap;
 
+use crate::lang::common::ModId;
+
 use crate::lang::el::ast as el;
 
 use crate::lang::pl::ast as pl;
@@ -16,21 +18,23 @@ use super::super::super::{adoc::pl::Renderer, anchor::AnchorContext};
 use super::super::{
     config::{PREFIX_PROSE, SUFFIX_PROSE},
     error::Error,
-    splicer::{Kind, Modules, QName},
+    splicer::{Kind, QName},
 };
 
 // == Splice initialization
 
 /// Selects the annotated PL definitions indexed by this marker.
-fn init_from_pl<'spec>(
-    spec_pl: &'spec pl::Spec,
-    modules: &Modules,
-) -> BTreeMap<QName, &'spec pl::DefinedRel> {
+fn init_from_pl(spec_pl: &pl::Spec) -> BTreeMap<QName, &pl::DefinedRel> {
     spec_pl
         .iter()
-        .flat_map(|module_pl| &module_pl.defs)
-        .filter_map(|def_pl| match &def_pl.node.node {
-            pl::DefKind::Rel(pl::RelDef::Defined(rel)) => Some((modules.rel(&rel.id), rel)),
+        .flat_map(|module_pl| {
+            module_pl
+                .defs
+                .iter()
+                .map(move |def_pl| (module_pl.id, def_pl))
+        })
+        .filter_map(|(module, def_pl)| match &def_pl.node.node {
+            pl::DefKind::Rel(pl::RelDef::Defined(rel)) => Some((QName::new(module, &rel.id), rel)),
             _ => None,
         })
         .collect()
@@ -51,20 +55,19 @@ impl<'spec> Kind<'spec> for Prose {
     fn init(
         _spec_el: &'spec el::Spec,
         spec_pl: &'spec pl::Spec,
-        modules: &Modules,
     ) -> BTreeMap<Self::Key, Self::Value> {
-        init_from_pl(spec_pl, modules)
+        init_from_pl(spec_pl)
     }
 
     fn render(
         anchor_ctx: &mut AnchorContext<'_>,
         warnings: &mut Vec<Report>,
-        values: &[&Self::Value],
+        values: &[(ModId, &Self::Value)],
     ) -> Result<String, Error> {
         Ok(values
             .iter()
-            .map(|value| {
-                let mut renderer = Renderer::new(anchor_ctx, warnings);
+            .map(|(module, value)| {
+                let mut renderer = Renderer::new(anchor_ctx, warnings, *module);
                 renderer.render_defined_rel_def_dispatch(value)
             })
             .collect::<Vec<_>>()

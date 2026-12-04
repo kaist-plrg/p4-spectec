@@ -1,11 +1,14 @@
 //! Link resolution and declared destinations for a document batch
 //!
 //! Callers supply function and relation lookups after collecting document titles
-//! Group and otherwise destinations are derived from definition IDs
-//! One context tracks emitted destinations across all fragments in the batch
-//! and numbers alternative blocks so their arm anchors stay distinct
+//! Group and otherwise destinations are derived from qualified definition names
+//! One context tracks emitted destinations across all fragments in the batch,
+//! numbers alternative blocks so their arm anchors stay distinct,
+//! and holds the module of the definition being rendered
 
 use std::collections::BTreeSet;
+
+use crate::lang::common::ModId;
 
 // == Definitions
 
@@ -47,6 +50,7 @@ pub struct AnchorContext<'a> {
     rel: &'a dyn Fn(Presentation, &str) -> Option<String>,
     counter_blocks: usize,
     emitted: BTreeSet<String>,
+    module: ModId,
 }
 
 impl Default for AnchorContext<'_> {
@@ -62,27 +66,42 @@ impl<'a> AnchorContext<'a> {
         func: &'a dyn Fn(Presentation, &str) -> Option<String>,
         rel: &'a dyn Fn(Presentation, &str) -> Option<String>,
     ) -> Self {
-        Self { func, rel, counter_blocks: 0, emitted: BTreeSet::new() }
+        Self { func, rel, counter_blocks: 0, emitted: BTreeSet::new(), module: ModId::default() }
     }
 
-    /// Resolves a function title without a leading hash.
-    pub fn func(&self, presentation: Presentation, id: &str) -> Option<String> {
-        (self.func)(presentation, id)
+    /// Enters the module of the definition rendered next.
+    pub fn enter(&mut self, module: ModId) {
+        self.module = module;
     }
 
-    /// Resolves a relation title without a leading hash.
-    pub fn rel(&self, presentation: Presentation, id: &str) -> Option<String> {
-        (self.rel)(presentation, id)
+    /// Returns the module of the definition being rendered.
+    pub fn module(&self) -> ModId {
+        self.module
     }
 
-    /// Returns a rule-group anchor, sanitizing path separators.
+    /// Qualifies a name declared in the module of the definition being rendered.
+    pub fn qualify(&self, id: &str) -> String {
+        format!("{}.{id}", self.module)
+    }
+
+    /// Resolves a function title by qualified name, without a leading hash.
+    pub fn func(&self, presentation: Presentation, name: &str) -> Option<String> {
+        (self.func)(presentation, name)
+    }
+
+    /// Resolves a relation title by qualified name, without a leading hash.
+    pub fn rel(&self, presentation: Presentation, name: &str) -> Option<String> {
+        (self.rel)(presentation, name)
+    }
+
+    /// Returns a rule-group anchor of a qualified relation, sanitizing path separators.
     pub fn group(&self, id_rel: &str, id_group: &str) -> String {
         let id_rel_sanitized = id_rel.replace('/', "-");
         let id_group_sanitized = id_group.replace('/', "-");
         format!("{id_rel_sanitized}-{id_group_sanitized}")
     }
 
-    /// Returns the anchor of an otherwise block.
+    /// Returns the anchor of an otherwise block of a qualified definition.
     pub fn otherwise(&self, def_kind: DefKind, id_def: &str) -> String {
         let prefix = match def_kind {
             DefKind::Func => "func",

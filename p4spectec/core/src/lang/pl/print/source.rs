@@ -5,7 +5,7 @@
 //! The shared control flow prints once, parameterized by a tier printer
 //! for the dispatch and group-body instructions.
 //! `short` prints a step's heading without its blocks.
-//! References print their bare names, as the documents do.
+//! Names print relative to the module of their definition, as the documents do.
 
 use std::{
     fmt::{self, Write},
@@ -157,7 +157,7 @@ impl Print for Exp {
             }
             ExpKind::Call(id, targs, args) => {
                 printer.write_char('$')?;
-                id.id().print(printer)?;
+                id.print(printer)?;
                 if !targs.is_empty() {
                     printer.write_char('<')?;
                     printer.separated(targs, ", ")?;
@@ -258,7 +258,7 @@ impl Print for Arg {
             ArgKind::Exp(exp) => exp.print(printer),
             ArgKind::Def(id) => {
                 printer.write_char('$')?;
-                id.id().print(printer)
+                id.print(printer)
             }
         }
     }
@@ -425,7 +425,7 @@ fn write_instr_with<Tier>(
             // The heading reads the same for holds and does-not-holds
             let write_holding = |output: &mut Printer<'_>, negative: bool| {
                 output.write_str("If (")?;
-                id.id.print(output)?;
+                id.print(output)?;
                 output.write_str(": ")?;
                 not_exp.print_with(output, |exp| exp)?;
                 output.write_char(')')?;
@@ -592,7 +592,7 @@ fn write_group_instr_with(
         // `(rel: args)` with its iterations
         GroupInstr::Rule(RuleInstr { id, not_exp, iter_instrs, .. }) => {
             output.write_char('(')?;
-            id.id.print(output)?;
+            id.print(output)?;
             output.write_str(": ")?;
             not_exp.print_with(output, |exp| exp)?;
             output.write_char(')')?;
@@ -840,6 +840,16 @@ impl Print for [TableRow] {
     }
 }
 
+// == Declared names
+
+/// Writes a declared name, which the documents always show with its module.
+fn write_decl_id(printer: &mut Printer<'_>, id: &Id) -> fmt::Result {
+    if let Names::Relative(module) = printer.names() {
+        write!(printer, "{module}.")?;
+    }
+    id.print(printer)
+}
+
 // == Type definitions
 
 impl Print for TypDef {
@@ -847,11 +857,11 @@ impl Print for TypDef {
         match self {
             Self::Extern(extern_typ) => {
                 printer.write_str("extern syntax ")?;
-                extern_typ.id.print(printer)
+                write_decl_id(printer, &extern_typ.id)
             }
             Self::Defined(defined_typ) => {
                 printer.write_str("syntax ")?;
-                defined_typ.id.print(printer)?;
+                write_decl_id(printer, &defined_typ.id)?;
                 if !defined_typ.tparams.is_empty() {
                     printer.write_char('<')?;
                     printer.separated(&defined_typ.tparams, ", ")?;
@@ -883,7 +893,7 @@ impl Print for RelDef {
 
 impl Print for ExternRel {
     fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
-        self.id.print(printer)?;
+        write_decl_id(printer, &self.id)?;
         printer.write_str(": ")?;
         write_relinput(printer, &self.rel_signature, &self.exps_input)
     }
@@ -891,7 +901,7 @@ impl Print for ExternRel {
 
 impl Print for DefinedRel {
     fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
-        self.id.print(printer)?;
+        write_decl_id(printer, &self.id)?;
         printer.write_str(": ")?;
         write_relinput(printer, &self.rel_signature, &self.exps_input)?;
         printer.write_str("\n\n")?;
@@ -975,7 +985,7 @@ impl Print for MetaFuncDef {
 impl Print for ExternFunc {
     fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
         printer.write_char('$')?;
-        self.id.print(printer)?;
+        write_decl_id(printer, &self.id)?;
         if !self.tparams.is_empty() {
             printer.write_char('<')?;
             printer.separated(&self.tparams, ", ")?;
@@ -988,7 +998,7 @@ impl Print for ExternFunc {
 impl Print for BuiltinFunc {
     fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
         printer.write_char('$')?;
-        self.id.print(printer)?;
+        write_decl_id(printer, &self.id)?;
         if !self.tparams.is_empty() {
             printer.write_char('<')?;
             printer.separated(&self.tparams, ", ")?;
@@ -1001,7 +1011,7 @@ impl Print for BuiltinFunc {
 impl Print for TableFunc {
     fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
         printer.write_char('$')?;
-        self.id.print(printer)?;
+        write_decl_id(printer, &self.id)?;
         self.params.as_slice().print(printer)?;
         printer.write_str("\n=\n")?;
         self.rows.print(printer)
@@ -1011,7 +1021,7 @@ impl Print for TableFunc {
 impl Print for DefinedFunc {
     fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
         printer.write_char('$')?;
-        self.id.print(printer)?;
+        write_decl_id(printer, &self.id)?;
         if !self.tparams.is_empty() {
             printer.write_char('<')?;
             printer.separated(&self.tparams, ", ")?;
@@ -1064,16 +1074,16 @@ impl Print for [Def] {
 
 impl Print for Spec {
     fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
-        // Prose carries no module lines, and names print bare
-        let defs = self.iter().flat_map(|module| &module.defs);
-        printer.with_names(Names::Bare, |printer| {
-            for (index, def) in defs.enumerate() {
-                if index != 0 {
-                    printer.write_str("\n\n")?;
-                }
-                def.print(printer)?;
+        // Prose carries no module lines; names are relative to each module
+        let defs = self
+            .iter()
+            .flat_map(|module| module.defs.iter().map(|def| (module.id, def)));
+        for (index, (module, def)) in defs.enumerate() {
+            if index != 0 {
+                printer.write_str("\n\n")?;
             }
-            Ok(())
-        })
+            printer.with_names(Names::Relative(module), |printer| def.print(printer))?;
+        }
+        Ok(())
     }
 }

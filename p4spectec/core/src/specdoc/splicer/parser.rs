@@ -4,7 +4,10 @@
 //! Rule groups accept one relation with an optional slash and group identifier;
 //! their closing brace is optional.
 
-use crate::lang::common::source::{Phrase, Span};
+use crate::lang::common::{
+    ModId,
+    source::{Phrase, Span},
+};
 
 use super::{
     error::{self, Error},
@@ -65,7 +68,7 @@ fn parse_qname(source: &mut Source<'_>) -> Result<Phrase<QName>, Error> {
     let Some((module, name)) = id.node.rsplit_once('.') else {
         return Err(error::key_unqualified(&id.span));
     };
-    let qname = QName { module: module.to_owned(), id: name.to_owned() };
+    let qname = QName { module: ModId::intern(module), id: name.to_owned() };
     Ok(crate::phrase! { node: qname, span: id.span })
 }
 

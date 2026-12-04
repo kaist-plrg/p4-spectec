@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::lang::common::source::Phrase;
+use crate::lang::common::{ModId, source::Phrase};
 
 use crate::lang::el::ast as el;
 
@@ -23,7 +23,7 @@ use super::super::{
     anchor::{Decls, Targets},
     config::{PREFIX_LATEX, PREFIX_SOURCE, SUFFIX_LATEX, SUFFIX_PROSE, SUFFIX_SOURCE},
     error::Error,
-    splicer::{Kind, Modules, QName},
+    splicer::{Kind, QName},
 };
 
 // == Splice initialization
@@ -45,22 +45,24 @@ fn init_from_el(spec_el: &el::Spec) -> BTreeMap<QName, &el::Def> {
 }
 
 /// Selects the annotated PL definitions indexed by this marker.
-fn init_from_pl<'spec>(
-    spec_pl: &'spec pl::Spec,
-    modules: &Modules,
-) -> BTreeMap<QName, &'spec pl::Def> {
+fn init_from_pl(spec_pl: &pl::Spec) -> BTreeMap<QName, &pl::Def> {
     spec_pl
         .iter()
-        .flat_map(|module_pl| &module_pl.defs)
-        .filter_map(|def_pl| match &def_pl.node.node {
+        .flat_map(|module_pl| {
+            module_pl
+                .defs
+                .iter()
+                .map(move |def_pl| (module_pl.id, def_pl))
+        })
+        .filter_map(|(module, def_pl)| match &def_pl.node.node {
             pl::DefKind::MetaFunc(pl::MetaFuncDef::Extern(func)) => {
-                Some((modules.func(&func.id), def_pl))
+                Some((QName::new(module, &func.id), def_pl))
             }
             pl::DefKind::MetaFunc(pl::MetaFuncDef::Builtin(func)) => {
-                Some((modules.func(&func.id), def_pl))
+                Some((QName::new(module, &func.id), def_pl))
             }
             pl::DefKind::MetaFunc(pl::MetaFuncDef::Defined(func)) => {
-                Some((modules.func(&func.id), def_pl))
+                Some((QName::new(module, &func.id), def_pl))
             }
             _ => None,
         })
@@ -82,7 +84,6 @@ impl<'spec> Kind<'spec> for Source {
     fn init(
         spec_el: &'spec el::Spec,
         _spec_pl: &'spec pl::Spec,
-        _modules: &Modules,
     ) -> BTreeMap<Self::Key, Self::Value> {
         init_from_el(spec_el)
     }
@@ -90,11 +91,11 @@ impl<'spec> Kind<'spec> for Source {
     fn render(
         _anchor_ctx: &mut AnchorContext<'_>,
         _warnings: &mut Vec<Report>,
-        values: &[&Self::Value],
+        values: &[(ModId, &Self::Value)],
     ) -> Result<String, Error> {
         Ok(values
             .iter()
-            .map(|value| adoc::el::render_def(value))
+            .map(|(module, value)| adoc::el::render_def(*module, value))
             .collect::<Vec<_>>()
             .join("\n\n"))
     }
@@ -115,7 +116,6 @@ impl<'spec> Kind<'spec> for Latex {
     fn init(
         spec_el: &'spec el::Spec,
         _spec_pl: &'spec pl::Spec,
-        _modules: &Modules,
     ) -> BTreeMap<Self::Key, Self::Value> {
         init_from_el(spec_el)
     }
@@ -123,9 +123,9 @@ impl<'spec> Kind<'spec> for Latex {
     fn render(
         anchor_ctx: &mut AnchorContext<'_>,
         _warnings: &mut Vec<Report>,
-        values: &[&Self::Value],
+        values: &[(ModId, &Self::Value)],
     ) -> Result<String, Error> {
-        latex::render_defs(anchor_ctx, values.iter().copied().copied())
+        latex::render_defs(anchor_ctx, values.iter().map(|(module, value)| (*module, **value)))
     }
 
     fn anchor(anchor_ctx: &AnchorContext<'_>, name: &str) -> Option<String> {
@@ -157,19 +157,20 @@ impl<'spec> Kind<'spec> for Prose {
     fn init(
         _spec_el: &'spec el::Spec,
         spec_pl: &'spec pl::Spec,
-        modules: &Modules,
     ) -> BTreeMap<Self::Key, Self::Value> {
-        init_from_pl(spec_pl, modules)
+        init_from_pl(spec_pl)
     }
 
     fn render(
         anchor_ctx: &mut AnchorContext<'_>,
         warnings: &mut Vec<Report>,
-        values: &[&Self::Value],
+        values: &[(ModId, &Self::Value)],
     ) -> Result<String, Error> {
         Ok(values
             .iter()
-            .filter_map(|value| adoc::pl::render_def_title(anchor_ctx, warnings, value))
+            .filter_map(|(module, value)| {
+                adoc::pl::render_def_title(anchor_ctx, warnings, *module, value)
+            })
             .collect::<Vec<_>>()
             .join("\n\n"))
     }

@@ -7,7 +7,7 @@ use crate::lang::el::ast as el;
 
 use crate::lang::pl::ast as pl;
 
-use crate::diagnostic::Report;
+use crate::{diagnostic::Report, pass::resolve};
 
 use super::super::anchor::AnchorContext;
 
@@ -16,37 +16,33 @@ use super::{
     error::Error,
     parser,
     source::Source,
-    splicer::{Modules, Splice, Splicer},
+    splicer::{Splice, Splicer},
     splicers::*,
 };
 
 // == Splicers
 
 /// Registers marker kinds in their matching and unused-warning order.
-fn init<'spec>(
-    spec_el: &'spec el::Spec,
-    spec_pl: &'spec pl::Spec,
-    modules: &Modules,
-) -> Vec<Box<dyn Splice + 'spec>> {
+fn init<'spec>(spec_el: &'spec el::Spec, spec_pl: &'spec pl::Spec) -> Vec<Box<dyn Splice + 'spec>> {
     vec![
-        Box::new(Splicer::<syntax::Source>::new(spec_el, spec_pl, modules)),
-        Box::new(Splicer::<rel_title::Source>::new(spec_el, spec_pl, modules)),
-        Box::new(Splicer::<rel_title::Latex>::new(spec_el, spec_pl, modules)),
-        Box::new(Splicer::<rel_title::Prose>::new(spec_el, spec_pl, modules)),
-        Box::new(Splicer::<rule_group_else::Prose>::new(spec_el, spec_pl, modules)),
-        Box::new(Splicer::<rule_group::Source>::new(spec_el, spec_pl, modules)),
-        Box::new(Splicer::<rule_group::Latex>::new(spec_el, spec_pl, modules)),
-        Box::new(Splicer::<rule_group::Prose>::new(spec_el, spec_pl, modules)),
-        Box::new(Splicer::<rule_group_dispatch::Prose>::new(spec_el, spec_pl, modules)),
-        Box::new(Splicer::<func_title::Source>::new(spec_el, spec_pl, modules)),
-        Box::new(Splicer::<func_title::Latex>::new(spec_el, spec_pl, modules)),
-        Box::new(Splicer::<func_title::Prose>::new(spec_el, spec_pl, modules)),
-        Box::new(Splicer::<func::Source>::new(spec_el, spec_pl, modules)),
-        Box::new(Splicer::<func::Latex>::new(spec_el, spec_pl, modules)),
-        Box::new(Splicer::<func::Prose>::new(spec_el, spec_pl, modules)),
-        Box::new(Splicer::<table::Source>::new(spec_el, spec_pl, modules)),
-        Box::new(Splicer::<table::Latex>::new(spec_el, spec_pl, modules)),
-        Box::new(Splicer::<table::Prose>::new(spec_el, spec_pl, modules)),
+        Box::new(Splicer::<syntax::Source>::new(spec_el, spec_pl)),
+        Box::new(Splicer::<rel_title::Source>::new(spec_el, spec_pl)),
+        Box::new(Splicer::<rel_title::Latex>::new(spec_el, spec_pl)),
+        Box::new(Splicer::<rel_title::Prose>::new(spec_el, spec_pl)),
+        Box::new(Splicer::<rule_group_else::Prose>::new(spec_el, spec_pl)),
+        Box::new(Splicer::<rule_group::Source>::new(spec_el, spec_pl)),
+        Box::new(Splicer::<rule_group::Latex>::new(spec_el, spec_pl)),
+        Box::new(Splicer::<rule_group::Prose>::new(spec_el, spec_pl)),
+        Box::new(Splicer::<rule_group_dispatch::Prose>::new(spec_el, spec_pl)),
+        Box::new(Splicer::<func_title::Source>::new(spec_el, spec_pl)),
+        Box::new(Splicer::<func_title::Latex>::new(spec_el, spec_pl)),
+        Box::new(Splicer::<func_title::Prose>::new(spec_el, spec_pl)),
+        Box::new(Splicer::<func::Source>::new(spec_el, spec_pl)),
+        Box::new(Splicer::<func::Latex>::new(spec_el, spec_pl)),
+        Box::new(Splicer::<func::Prose>::new(spec_el, spec_pl)),
+        Box::new(Splicer::<table::Source>::new(spec_el, spec_pl)),
+        Box::new(Splicer::<table::Latex>::new(spec_el, spec_pl)),
+        Box::new(Splicer::<table::Prose>::new(spec_el, spec_pl)),
     ]
 }
 
@@ -137,9 +133,9 @@ fn splice_strings_impl(
     spec_pl: &pl::Spec,
     sources: &[(&str, &str)],
 ) -> Result<Vec<String>, Error> {
-    // Parse every request before collecting its link targets
-    let modules = Modules::collect(spec_el);
-    let mut splicers = init(spec_el, spec_pl, &modules);
+    // Qualify every global reference, then parse every request
+    let spec_el = &resolve::resolve(spec_el.clone())?.spec;
+    let mut splicers = init(spec_el, spec_pl);
     let skeletons = sources
         .iter()
         .map(|(file, text)| parse_skeleton(&mut splicers, file, text))

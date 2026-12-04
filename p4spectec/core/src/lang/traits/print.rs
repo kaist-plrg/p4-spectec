@@ -6,6 +6,8 @@
 
 use std::fmt;
 
+use crate::lang::common::ModId;
+
 // == Printing
 
 /// Renders syntax through a shared printer.
@@ -51,8 +53,10 @@ impl Print for str {
 pub enum Names {
     /// With their module path, as IR dumps show them: `Typing.Program_ok`.
     Qualified,
-    /// Without it, as the documents show them: `Program_ok`.
+    /// Without it, as variable names take them: `Program_ok`.
     Bare,
+    /// Without it only inside this module, as the documents show them.
+    Relative(ModId),
 }
 
 /// Maintains output and layout state while rendering syntax.

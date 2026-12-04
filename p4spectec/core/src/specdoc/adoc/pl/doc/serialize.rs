@@ -13,7 +13,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::lang::common::source::Span;
+use crate::lang::{
+    common::{ModId, Name, source::Span},
+    traits::print::Print,
+};
 
 use crate::diagnostic::{Diagnostic, Report};
 
@@ -184,25 +187,43 @@ impl Block {
 
 // == Anchor resolution
 //
-//   subject_name(Function(id_f))   -> Some("f")
-//   Direct("t")                    -> Some("t")
+//   subject_name(Function(A.f))   -> Some("f")
+//   Direct("t")                   -> Some("t")
 
 /// Resolves a subject to its unqualified definition name.
 pub fn subject_name(subject: &Subject) -> Option<String> {
-    match subject {
-        Subject::Function(id) | Subject::Relation(id) | Subject::Type(id) => {
-            Some(id.node.to_string())
-        }
-    }
+    let id = match subject {
+        Subject::Function(id) => id.id(),
+        Subject::Relation(id) => &id.id,
+        Subject::Type(id) => id,
+    };
+    Some(id.node.to_string())
 }
 
 impl Link {
+    /// Resolves the target, looking up functions and relations by qualified name.
     fn target(&self, anchor_ctx: &AnchorContext<'_>) -> Option<String> {
         match self {
             Link::Direct(id) => Some(id.node.to_string()),
             Link::Subject(Subject::Type(id)) => Some(id.node.to_string()),
-            Link::Subject(Subject::Function(id)) => anchor_ctx.func(Presentation::Prose, &id.node),
-            Link::Subject(Subject::Relation(id)) => anchor_ctx.rel(Presentation::Prose, &id.node),
+            Link::Subject(Subject::Function(id)) => {
+                anchor_ctx.func(Presentation::Prose, &Print::to_string(id))
+            }
+            Link::Subject(Subject::Relation(id)) => {
+                anchor_ctx.rel(Presentation::Prose, &Print::to_string(id))
+            }
+        }
+    }
+
+    /// Returns the module of a function or relation declared in another module.
+    fn module_foreign(&self, module: ModId) -> Option<ModId> {
+        match self {
+            Link::Subject(Subject::Function(Name::Global(id)) | Subject::Relation(id))
+                if id.module != module =>
+            {
+                Some(id.module)
+            }
+            _ => None,
         }
     }
 }
@@ -311,6 +332,7 @@ impl<'ctx, 'a> Serializer<'ctx, 'a> {
     ) {
         match code {
             Code::Token(text_token) => text_pending.push_str(text_token),
+            Code::Name(name) => text_pending.push_str(&name.text(self.anchor_ctx.module())),
             Code::Link(link, code_inner) => {
                 // Unresolved and suppressed links leave the token run intact
                 let Some(text_link) = self.ser_link_code(link_ctx, lint, style, link, code_inner)
@@ -339,6 +361,7 @@ impl<'ctx, 'a> Serializer<'ctx, 'a> {
     fn collect_code_text(&mut self, link_outer: &Link, lint: bool, code: &Code, text: &mut String) {
         match code {
             Code::Token(text_token) => text.push_str(text_token),
+            Code::Name(name) => text.push_str(&name.text(self.anchor_ctx.module())),
             Code::Link(link, code_inner) => {
                 // Only resolved references conflict with the enclosing link
                 if let Some(target) = link.target(self.anchor_ctx) {
@@ -415,7 +438,9 @@ impl<'ctx, 'a> Serializer<'ctx, 'a> {
             Prose::Code(code) => self.ser_code(link_ctx, lint, CodeStyle::Mono, code),
             Prose::PlainCode(code) => self.ser_code(link_ctx, lint, CodeStyle::Plain, code),
             Prose::Link(link, prose_inner) => {
-                self.ser_link_prose(link_ctx, lint, link, prose_inner)
+                let text_link = self.ser_link_prose(link_ctx, lint, link, prose_inner);
+                let text_mark = self.ser_mod_mark(link_ctx, link);
+                format!("{text_link}{text_mark}")
             }
             Prose::Fallthrough(target, label) => self.ser_fallthrough_prose(target, label),
             Prose::Seq(proses) => self.ser_seq_prose(link_ctx, lint, proses),
@@ -461,6 +486,23 @@ impl<'ctx, 'a> Serializer<'ctx, 'a> {
             self.warn(error::link_body_empty(link));
         }
         self.adoc_link(link, &target, &text)
+    }
+
+    // - Module marks
+    //
+    //   Link(Subject(Relation(B.R)), Text("x")), in module A
+    //   -> xref:B.R[x]+++<sup class="mod-mark">B</sup>+++
+
+    /// Marks linked prose, which shows no name, with the module it refers to.
+    fn ser_mod_mark(&self, link_ctx: Option<&Link>, link: &Link) -> String {
+        // Prose inside another link shares the outer link's mark
+        if link_ctx.is_some() {
+            return String::new();
+        }
+        match link.module_foreign(self.anchor_ctx.module()) {
+            Some(module) => format!("+++<sup class=\"mod-mark\">{module}</sup>+++"),
+            None => String::new(),
+        }
     }
 
     // - Fallthrough prose

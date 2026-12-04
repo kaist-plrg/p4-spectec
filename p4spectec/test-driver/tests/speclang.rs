@@ -10,6 +10,7 @@ use std::path::PathBuf;
 use p4spectec::{
     diagnostic::{RenderConfig, Renderer},
     lang::traits::print::Print,
+    pass::resolve,
     specdoc::{adoc, latex},
 };
 
@@ -64,9 +65,10 @@ enum Output {
     Structure(RuleGroups),
     /// Prints the PL.
     Prose,
-    /// Renders each EL definition as a separate AsciiDoc block.
+    /// Renders each EL definition as a separate AsciiDoc block, with relative names.
     AdocEl,
-    /// Renders each EL definition as a separate LaTeX block, without link destinations.
+    /// Renders each EL definition as a separate LaTeX block, with relative names
+    /// and without link destinations.
     LatexEl,
     /// Renders the PL as AsciiDoc, requiring the same anchors on a second rendering.
     AdocPl,
@@ -96,25 +98,36 @@ impl Output {
                 Print::to_string(&spec_pl) + "\n"
             }
             Self::AdocEl => {
-                let spec_el = p4spectec::parse(spec()).unwrap_or_else(|report| panic!("{report}"));
-                let texts = spec_el
+                let resolution = p4spectec::parse(spec())
+                    .and_then(resolve::resolve)
+                    .unwrap_or_else(|report| panic!("{report}"));
+                let texts = resolution
+                    .spec
                     .iter()
-                    .flat_map(|file_el| &file_el.defs)
-                    .map(adoc::el::render_def)
+                    .flat_map(|file_el| {
+                        let module = file_el.module.node;
+                        file_el
+                            .defs
+                            .iter()
+                            .map(move |def| adoc::el::render_def(module, def))
+                    })
                     .collect::<Vec<_>>();
                 texts.join("\n\n")
             }
             Self::LatexEl => {
-                let spec_el = p4spectec::parse(spec()).unwrap_or_else(|report| panic!("{report}"));
-                let anchor_ctx = latex::AnchorContext::default();
-                let texts = spec_el
-                    .iter()
-                    .flat_map(|file_el| &file_el.defs)
-                    .map(|def| {
-                        latex::render_def(&anchor_ctx, def)
-                            .unwrap_or_else(|report| panic!("{report}"))
-                    })
-                    .collect::<Vec<_>>();
+                let resolution = p4spectec::parse(spec())
+                    .and_then(resolve::resolve)
+                    .unwrap_or_else(|report| panic!("{report}"));
+                let mut anchor_ctx = latex::AnchorContext::default();
+                let mut texts = Vec::new();
+                for file_el in &resolution.spec {
+                    let module = file_el.module.node;
+                    for def in &file_el.defs {
+                        let text = latex::render_def(&mut anchor_ctx, module, def)
+                            .unwrap_or_else(|report| panic!("{report}"));
+                        texts.push(text);
+                    }
+                }
                 texts.join("\n\n")
             }
             Self::AdocPl => {
