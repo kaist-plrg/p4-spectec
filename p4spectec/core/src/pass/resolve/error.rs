@@ -1,10 +1,11 @@
 //! Structured diagnostics authored by name resolution
 //!
 //! Each constructor owns one stable `resolve/...` code:
-//! module headers and uses, and the module graph they form.
+//! module headers and uses, the module graph they form,
+//! and the module a definition head names.
 
 use crate::lang::{
-    common::{ModId, ModPath, source::Span},
+    common::{Id, ModId, ModPath, source::Span},
     traits::print::Print,
 };
 
@@ -75,4 +76,22 @@ const USE_SELF: &str = "resolve/use-self";
 pub(super) fn use_self(path: &ModPath) -> ResolveError {
     let message = format!("module `{}` cannot use itself", path.to_string());
     cause(USE_SELF, message, vec![Label::primary(&path.span(), "")])
+}
+
+// == Definition
+
+const DEFINITION_OUTSIDE_MODULE: &str = "resolve/definition-outside-module";
+
+/// Reports a definition head naming a declaration of another module.
+pub(super) fn definition_outside_module(
+    id: &Id,
+    module: ModId,
+    span_declaration: &Span,
+) -> ResolveError {
+    let labels = vec![
+        Label::primary(&id.span, "defined outside its module"),
+        Label::secondary(span_declaration, format!("declared in module `{module}`")),
+    ];
+    let message = format!("`{}` belongs to module `{module}`", id.node);
+    cause(DEFINITION_OUTSIDE_MODULE, message, labels)
 }

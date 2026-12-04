@@ -4,6 +4,8 @@
 //! A file may use only modules declared by earlier files,
 //! never its own and each at most once,
 //! and its uses must keep the module graph acyclic.
+//! Declarations are collected from the whole specification first,
+//! so a definition head can be checked against its module.
 //!
 //! ```text
 //! mod A            ;; 0-a
@@ -19,19 +21,25 @@ use crate::lang::{
 };
 
 mod error;
+mod scope;
+mod walk;
 
 pub use error::ResolveError;
 
+use scope::Decls;
+use walk::Walk;
+
 // == Resolution
 
-/// A specification whose headers are checked.
+/// A specification whose headers and definition heads are checked.
 #[derive(Debug)]
 pub struct Resolution {
     pub spec: el::Spec,
 }
 
-/// Checks the header of every file, in order.
+/// Checks the header and definition heads of every file, in order.
 pub fn resolve(spec_el: el::Spec) -> Result<Resolution, ResolveError> {
+    let decls = Decls::collect(&spec_el);
     let mut graph = ModuleGraph::default();
     for file_el in &spec_el {
         // Open the module, then check its uses in order
@@ -41,6 +49,9 @@ pub fn resolve(spec_el: el::Spec) -> Result<Resolution, ResolveError> {
             let used = graph.add_use(module, &uses, &use_el.path)?;
             uses.push((used, use_el.path.span()));
         }
+        // Check every definition in the file's scope
+        let walk = Walk { decls: &decls, module, uses: &uses };
+        walk.file(file_el)?;
     }
     Ok(Resolution { spec: spec_el })
 }
