@@ -10,7 +10,13 @@ use std::{
     sync::{Mutex, OnceLock, PoisonError},
 };
 
-use crate::lang::traits::print::{Print, Printer};
+use crate::lang::{
+    common::{
+        Id,
+        source::{Phrase, Span},
+    },
+    traits::print::{Print, Printer},
+};
 
 /// A module name, interned once per process.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -44,6 +50,18 @@ impl ModId {
         interner.items.push(name);
         interner.table.insert(name, module);
         module
+    }
+
+    /// Interns a module written as segments, `Typing` and `Cast` as `Typing.Cast`,
+    /// spanning all of them.
+    pub fn intern_segments(segments: &[Id]) -> Phrase<ModId> {
+        let name = segments
+            .iter()
+            .map(|segment| &*segment.node)
+            .collect::<Vec<_>>()
+            .join(".");
+        let span = Span::over_iter(segments.iter().map(|segment| segment.span));
+        crate::phrase!(node: ModId::intern(&name), span: span)
     }
 
     /// Returns the interned name.

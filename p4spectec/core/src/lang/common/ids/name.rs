@@ -14,7 +14,7 @@ use crate::lang::traits::{
 use super::{id::Id, qid::QId};
 
 /// A name of a global definition or a local binder.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Name {
     /// A definition in some module.
     Global(QId),

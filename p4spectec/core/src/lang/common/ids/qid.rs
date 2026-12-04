@@ -17,7 +17,7 @@ use crate::lang::{
 use super::id::Id;
 
 /// A global definition's name: its module and its id there.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct QId {
     /// The module that declares the definition.
     pub module: ModId,

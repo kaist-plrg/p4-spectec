@@ -383,6 +383,12 @@ impl FreeIds for DefKind {
 
 // == Specifications
 
+impl FreeIds for File {
+    fn free_ids_into(&self, free: &mut IdSet) {
+        self.defs.as_slice().free_ids_into(free);
+    }
+}
+
 impl FreeIds for Spec {
     fn free_ids_into(&self, free: &mut IdSet) {
         self.as_slice().free_ids_into(free);

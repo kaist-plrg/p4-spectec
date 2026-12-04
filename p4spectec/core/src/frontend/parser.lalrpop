@@ -112,6 +112,8 @@ extern {
         "IF" => Token::If,
         "OTHERWISE" => Token::Otherwise,
         "DEBUG" => Token::Debug,
+        "MOD" => Token::Mod,
+        "USE" => Token::Use,
         "HINT_LPAREN" => Token::HintLeftParen,
         "EPS" => Token::Epsilon,
         "BOOLLIT" => Token::BoolLiteral(<bool>),
@@ -121,6 +123,8 @@ extern {
         "UPID" => Token::UpperId(<String>),
         "LOID" => Token::LowerId(<String>),
         "DOTID" => Token::DotId(<String>),
+        "DOTID_LPAREN" => Token::DotIdLeftParen(<String>),
+        "DOTID_LANGLE" => Token::DotIdLeftAngle(<String>),
         "UPID_LPAREN" => Token::UpperIdLeftParen(<String>),
         "LOID_LPAREN" => Token::LowerIdLeftParen(<String>),
         "UPID_LANGLE" => Token::UpperIdLeftAngle(<String>),
@@ -129,9 +133,22 @@ extern {
     }
 }
 
-pub Spec: ast::Spec = {
-    // Spec ::= NL2* Def* EOF
-    "NL2"* <definitions:Def*> "EOF" => definitions,
+pub File: ast::File = {
+    // File ::= NL2* (Header NL2*)? Def* EOF
+    "NL2"* <l:@L> <header:(<Header> "NL2"*)?> <defs:Def*> "EOF" =>? {
+        let (module, uses) = header.ok_or_else(|| lalrpop_util::ParseError::User {
+            error: error::module_header_missing(ctx.span(l, l)),
+        })?;
+        Ok(ast::File { module, uses, defs })
+    },
+};
+
+Header: (Phrase<ModId>, Vec<ast::Use>) = {
+    // Header ::= MOD Module (USE Module)*
+    "MOD" <module:Module> <modules_use:("USE" <Module>)*> => {
+        let uses = modules_use.into_iter().map(|module| ast::Use { module }).collect();
+        (module, uses)
+    },
 };
 
 Def: ast::Def = {
@@ -549,6 +566,74 @@ DotId: ast::Atom = {
     },
 };
 
+ModSegment: ast::Id = {
+    // ModSegment ::= UPID
+    <l:@L> <id:"UPID"> <r:@R> => crate::phrase! {
+        node: id.into(),
+        span: ctx.span(l, r),
+    },
+};
+
+DotIdName: ast::Id = {
+    // DotIdName ::= DOTID
+    <l:@L> <id:"DOTID"> <r:@R> => crate::phrase! {
+        node: id.into(),
+        span: ctx.span(l, r),
+    },
+};
+
+Module: Phrase<ModId> = {
+    // Module ::= ModSegment DotIdName*
+    <head:ModSegment> <tail:DotIdName*> =>? {
+        // Segments after the first lex as any `.id`, so check their case here
+        if let Some(segment) = tail.iter().find(|segment| !segment.node.starts_with(|c: char| c.is_ascii_uppercase())) {
+            return Err(lalrpop_util::ParseError::User { error: error::module_segment_invalid(segment.span) });
+        }
+        let segments = std::iter::once(head).chain(tail).collect::<Vec<_>>();
+        Ok(ModId::intern_segments(&segments))
+    },
+};
+
+// The last segment of a qualified name is its id; the others its module
+QualName: ast::Name = {
+    // QualName ::= ModSegment DotIdName+
+    <head:ModSegment> <tail:DotIdName+> =>? {
+        let mut tail = tail;
+        let id = tail.pop().expect("one segment after the module");
+        // Segments after the first lex as any `.id`, so check their case here
+        if let Some(segment) = tail.iter().find(|segment| !segment.node.starts_with(|c: char| c.is_ascii_uppercase())) {
+            return Err(lalrpop_util::ParseError::User { error: error::module_segment_invalid(segment.span) });
+        }
+        let span = Span::over(&[head.span, id.span]);
+        let segments = std::iter::once(head).chain(tail).collect::<Vec<_>>();
+        let module = ModId::intern_segments(&segments);
+        let id = crate::phrase!(node: id.node, span: span);
+        Ok(ast::Name::Global(QId::new(module.node, id)))
+    },
+};
+
+QualNameLParen: ast::Name = {
+    // QualNameLParen ::= Module DOTID_LPAREN
+    <module:Module> <l:@L> <id:"DOTID_LPAREN"> <r:@R> => {
+        let id = crate::phrase! {
+            node: id.into(),
+            span: Span::over(&[module.span, ctx.span(l, r)]),
+        };
+        ast::Name::Global(QId::new(module.node, id))
+    },
+};
+
+QualNameLAngle: ast::Name = {
+    // QualNameLAngle ::= Module DOTID_LANGLE
+    <module:Module> <l:@L> <id:"DOTID_LANGLE"> <r:@R> => {
+        let id = crate::phrase! {
+            node: id.into(),
+            span: Span::over(&[module.span, ctx.span(l, r)]),
+        };
+        ast::Name::Global(QId::new(module.node, id))
+    },
+};
+
 FieldId: ast::Atom = {
     // FieldId ::= AtomIdRaw
     <l:@L> <id:AtomIdRaw> <r:@R> => {
@@ -561,6 +646,38 @@ FieldId: ast::Atom = {
 
 // RelId ::= Id
 RelId: ast::Id = Id;
+
+RelName: ast::Name = {
+    // RelName ::= RelId
+    <id:RelId> => ast::Name::Local(id),
+
+    // RelName ::= QualName
+    QualName,
+};
+
+DefName: ast::Name = {
+    // DefName ::= DefId
+    <id:DefId> => ast::Name::Local(id),
+
+    // DefName ::= QualName
+    QualName,
+};
+
+DefNameLParen: ast::Name = {
+    // DefNameLParen ::= DefIdLParen
+    <id:DefIdLParen> => ast::Name::Local(id),
+
+    // DefNameLParen ::= QualNameLParen
+    QualNameLParen,
+};
+
+DefNameLAngle: ast::Name = {
+    // DefNameLAngle ::= DefIdLAngle
+    <id:DefIdLAngle> => ast::Name::Local(id),
+
+    // DefNameLAngle ::= QualNameLAngle
+    QualNameLAngle,
+};
 
 // DefId ::= Id
 DefId: ast::Id = Id;
@@ -689,10 +806,20 @@ PlainTypBase: PlainTypKind = {
 
 PlainTypPrimaryKind: PlainTypKind = {
     // PlainTypPrimaryKind ::= VarId
-    <id:VarId> => PlainTypKind::Var(id, vec![]),
+    <id:VarId> => PlainTypKind::Var(ast::Name::Local(id), vec![]),
 
     // PlainTypPrimaryKind ::= VarIdLAngle CommaList<Targ> RANGLE
-    <id:VarIdLAngle> <targs:CommaList<Targ>> "RANGLE" => PlainTypKind::Var(id, targs),
+    <id:VarIdLAngle> <targs:CommaList<Targ>> "RANGLE" => {
+        PlainTypKind::Var(ast::Name::Local(id), targs)
+    },
+
+    // PlainTypPrimaryKind ::= QualName
+    <name_typ:QualName> => PlainTypKind::Var(name_typ, vec![]),
+
+    // PlainTypPrimaryKind ::= QualNameLAngle CommaList<Targ> RANGLE
+    <name_typ:QualNameLAngle> <targs:CommaList<Targ>> "RANGLE" => {
+        PlainTypKind::Var(name_typ, targs)
+    },
 
     // PlainTypPrimaryKind ::= BOOL
     "BOOL" => PlainTypKind::Bool,
@@ -727,15 +854,10 @@ AtomKind: Atom = {
 };
 
 TypAtom: ast::Atom = {
-    // TypAtom ::= AtomIdRaw DOTID*
-    <l:@L> <id:AtomIdRaw> <suffixes:"DOTID"*> <r:@R> => {
-        let id = suffixes.into_iter().fold(id, |prefix, suffix| {
-            format!("{prefix}.{suffix}")
-        });
-        crate::phrase! {
-            node: Atom::Keyword(id),
-            span: ctx.span(l, r),
-        }
+    // TypAtom ::= AtomIdRaw
+    <l:@L> <id:AtomIdRaw> <r:@R> => crate::phrase! {
+        node: Atom::Keyword(id),
+        span: ctx.span(l, r),
     },
 
     // TypAtom ::= TAG_UPID
@@ -2035,10 +2157,19 @@ ExpAtomBase: ast::Exp = {
 // record field or table pattern.  Keeping it separate from `Exp` prevents the
 // separator from absorbing binary and relation operators.
 ExpPost: ast::Exp = {
-    // ExpPost ::= ExpAtomBase
+    // ExpPost ::= ExpPostDot
+    ExpPostDot,
+
+    // ExpPost ::= ExpCall
+    ExpCall,
+};
+
+// A postfix expression that may take a field access, which a call may not
+ExpPostDot: ast::Exp = {
+    // ExpPostDot ::= ExpAtomBase
     ExpAtomBase,
 
-    // ExpPost ::= ExpPost LBRACK Arith RBRACK
+    // ExpPostDot ::= ExpPost LBRACK Arith RBRACK
     <l:@L> <base:ExpPost> "LBRACK" <index:Arith> "RBRACK" <r:@R> => {
         crate::phrase! {
             node: ExpKind::Idx(Box::new(base), Box::new(index)),
@@ -2046,7 +2177,7 @@ ExpPost: ast::Exp = {
         }
     },
 
-    // ExpPost ::= ExpPost LBRACK Arith COLON Arith RBRACK
+    // ExpPostDot ::= ExpPost LBRACK Arith COLON Arith RBRACK
     <l:@L> <base:ExpPost> "LBRACK" <start:Arith> "COLON" <end:Arith>
         "RBRACK" <r:@R> => {
         crate::phrase! {
@@ -2055,7 +2186,7 @@ ExpPost: ast::Exp = {
         }
     },
 
-    // ExpPost ::= ExpPost UpdatePath EQ Exp RBRACK
+    // ExpPostDot ::= ExpPost UpdatePath EQ Exp RBRACK
     <l:@L> <base:ExpPost> <path:UpdatePath> "EQ" <value:Exp> "RBRACK"
         <r:@R> => {
         crate::phrase! {
@@ -2064,7 +2195,7 @@ ExpPost: ast::Exp = {
         }
     },
 
-    // ExpPost ::= ExpPost QuestionIter
+    // ExpPostDot ::= ExpPost QuestionIter
     <l:@L> <base:ExpPost> <iter:QuestionIter> <r:@R> => {
         crate::phrase! {
             node: ExpKind::Iter(Box::new(base), iter),
@@ -2072,8 +2203,8 @@ ExpPost: ast::Exp = {
         }
     },
 
-    // ExpPost ::= ExpPost DotId
-    <l:@L> <base:ExpPost> <field:DotId> <r:@R> => {
+    // ExpPostDot ::= ExpPostDot DotId
+    <l:@L> <base:ExpPostDot> <field:DotId> <r:@R> => {
         match (base.node, field.node) {
             (ExpKind::Atom(atom), Atom::Keyword(suffix)) => match atom.node {
                 Atom::Keyword(prefix) => {
@@ -2127,9 +2258,6 @@ ExpPrimary: ast::Exp = {
 
     // ExpPrimary ::= ExpId
     ExpId,
-
-    // ExpPrimary ::= ExpCall
-    ExpCall,
 
     // ExpPrimary ::= ExpHole
     ExpHole,
@@ -2314,36 +2442,37 @@ ExpId: ast::Exp = {
     },
 };
 
+// A call takes no field access: `$A.f` is the function `f` of module `A`
 ExpCall: ast::Exp = {
-    // ExpCall ::= DOLLAR DefId
-    <l:@L> "DOLLAR" <id:DefId> <r:@R> => {
+    // ExpCall ::= DOLLAR DefName
+    <l:@L> "DOLLAR" <name_func:DefName> <r:@R> => {
         crate::phrase! {
-            node: ExpKind::Call(id, vec![], vec![]),
+            node: ExpKind::Call(name_func, vec![], vec![]),
             span: ctx.span(l, r),
         }
     },
 
-    // ExpCall ::= DOLLAR DefIdLParen CommaList<Arg> RPAREN
-    <l:@L> "DOLLAR" <id:DefIdLParen> <args:CommaList<Arg>> "RPAREN" <r:@R> => {
+    // ExpCall ::= DOLLAR DefNameLParen CommaList<Arg> RPAREN
+    <l:@L> "DOLLAR" <name_func:DefNameLParen> <args:CommaList<Arg>> "RPAREN" <r:@R> => {
         crate::phrase! {
-            node: ExpKind::Call(id, vec![], args),
+            node: ExpKind::Call(name_func, vec![], args),
             span: ctx.span(l, r),
         }
     },
 
-    // ExpCall ::= DOLLAR DefIdLAngle CommaList<Targ> RANGLE
-    <l:@L> "DOLLAR" <id:DefIdLAngle> <targs:CommaList<Targ>> "RANGLE" <r:@R> => {
+    // ExpCall ::= DOLLAR DefNameLAngle CommaList<Targ> RANGLE
+    <l:@L> "DOLLAR" <name_func:DefNameLAngle> <targs:CommaList<Targ>> "RANGLE" <r:@R> => {
         crate::phrase! {
-            node: ExpKind::Call(id, targs, vec![]),
+            node: ExpKind::Call(name_func, targs, vec![]),
             span: ctx.span(l, r),
         }
     },
 
-    // ExpCall ::= DOLLAR DefIdLAngle CommaList<Targ> RANGLE_LPAREN CommaList<Arg> RPAREN
-    <l:@L> "DOLLAR" <id:DefIdLAngle> <targs:CommaList<Targ>> "RANGLE_LPAREN"
+    // ExpCall ::= DOLLAR DefNameLAngle CommaList<Targ> RANGLE_LPAREN CommaList<Arg> RPAREN
+    <l:@L> "DOLLAR" <name_func:DefNameLAngle> <targs:CommaList<Targ>> "RANGLE_LPAREN"
         <args:CommaList<Arg>> "RPAREN" <r:@R> => {
             crate::phrase! {
-                node: ExpKind::Call(id, targs, args),
+                node: ExpKind::Call(name_func, targs, args),
                 span: ctx.span(l, r),
             }
         },
@@ -2428,10 +2557,10 @@ Arg: ast::Arg = {
         }
     },
 
-    // Arg ::= DEF DOLLAR DefId
-    <l:@L> "DEF" "DOLLAR" <id:DefId> <r:@R> => {
+    // Arg ::= DEF DOLLAR DefName
+    <l:@L> "DEF" "DOLLAR" <name_func:DefName> <r:@R> => {
         crate::phrase! {
-            node: ArgKind::Def(id),
+            node: ArgKind::Def(name_func),
             span: ctx.span(l, r),
         }
     },
@@ -2622,11 +2751,14 @@ ArithUnary: ast::Exp = {
 };
 
 ArithPost: ast::Exp = {
-    // ArithPost ::= ArithAtomBase
-    ArithAtomBase,
+    // ArithPost ::= ArithPostDot
+    ArithPostDot,
 
-    // ArithPost ::= ArithPost UP ArithAtomBase
-    <l:@L> <base:ArithPost> "UP" <exponent:ArithAtomBase> <r:@R> => {
+    // ArithPost ::= ExpCall
+    ExpCall,
+
+    // ArithPost ::= ArithPost UP ArithExponent
+    <l:@L> <base:ArithPost> "UP" <exponent:ArithExponent> <r:@R> => {
         crate::phrase! {
             node: ExpKind::Bin(
                 Box::new(base),
@@ -2637,7 +2769,15 @@ ArithPost: ast::Exp = {
         }
     },
 
-    // ArithPost ::= ArithPost LBRACK Arith RBRACK
+};
+
+// An arithmetic postfix expression that may take a field access,
+// which neither a call nor a power may
+ArithPostDot: ast::Exp = {
+    // ArithPostDot ::= ArithAtomBase
+    ArithAtomBase,
+
+    // ArithPostDot ::= ArithPost LBRACK Arith RBRACK
     <l:@L> <base:ArithPost> "LBRACK" <index:Arith> "RBRACK" <r:@R> => {
         crate::phrase! {
             node: ExpKind::Idx(Box::new(base), Box::new(index)),
@@ -2645,8 +2785,8 @@ ArithPost: ast::Exp = {
         }
     },
 
-    // ArithPost ::= ArithPost DotId
-    <l:@L> <base:ArithPost> <field:DotId> <r:@R> => {
+    // ArithPostDot ::= ArithPostDot DotId
+    <l:@L> <base:ArithPostDot> <field:DotId> <r:@R> => {
         match (base.node, field.node) {
             (ExpKind::Atom(atom), Atom::Keyword(suffix)) => match atom.node {
                 Atom::Keyword(prefix) => {
@@ -2694,15 +2834,20 @@ ArithPost: ast::Exp = {
     },
 };
 
+ArithExponent: ast::Exp = {
+    // ArithExponent ::= ArithAtomBase
+    ArithAtomBase,
+
+    // ArithExponent ::= ExpCall
+    ExpCall,
+};
+
 ArithAtomBase: ast::Exp = {
     // ArithAtomBase ::= ExpLiteral
     ExpLiteral,
 
     // ArithAtomBase ::= ExpId
     ExpId,
-
-    // ArithAtomBase ::= ExpCall
-    ExpCall,
 
     // ArithAtomBase ::= ExpHole
     ExpHole,
@@ -2854,11 +2999,11 @@ PremKindRule: PremKind = {
         prem.node
     },
 
-    // PremKindRule ::= RelId COLON Exp
-    <id:RelId> "COLON" <exp:Exp> => PremKind::Rule(RulePrem { id, exp }),
+    // PremKindRule ::= RelName COLON Exp
+    <name:RelName> "COLON" <exp:Exp> => PremKind::Rule(RulePrem { name, exp }),
 
-    // PremKindRule ::= RelId COLON_SLASH Exp
-    <id:RelId> "COLON_SLASH" <exp:Exp> => PremKind::RuleNot(RuleNotPrem { id, exp }),
+    // PremKindRule ::= RelName COLON_SLASH Exp
+    <name:RelName> "COLON_SLASH" <exp:Exp> => PremKind::RuleNot(RuleNotPrem { name, exp }),
 
     // PremKindRule ::= VAR VarIdBind COLON PlainTyp
     "VAR" <id:VarIdBind> "COLON" <plain_typ:PlainTyp> => {

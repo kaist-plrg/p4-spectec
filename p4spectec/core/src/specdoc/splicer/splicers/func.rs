@@ -27,7 +27,7 @@ use super::super::{
 fn init_from_el(spec_el: &el::Spec) -> BTreeMap<String, Vec<&el::Def>> {
     let mut defs: BTreeMap<String, Vec<&el::Def>> = BTreeMap::new();
     // Append clauses to the function selected by their declaration identifier
-    for def_el in spec_el {
+    for def_el in spec_el.iter().flat_map(|file_el| &file_el.defs) {
         if let el::DefKind::FuncDef(def) = &def_el.node {
             defs.entry(def.id.node.to_string())
                 .or_default()
