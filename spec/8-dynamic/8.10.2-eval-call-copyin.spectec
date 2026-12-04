@@ -176,3 +176,17 @@ rule Copy_in_default:
   -- if (_ _ _ nameIR ('=' _VALUE value) = parameterIR)*
   -- if EC_callee_1
       = $add_vars_e(p_callee, EC_callee_0, (_BARE nameIR)*, value*)
+
+;;
+;; Copy-in (optional, multiple argument)
+;;
+
+rule Copy_in_optional:
+  parameterIR* '@' p_callee EC_callee_0 ~> EC_callee_1
+  ----
+  -- if (_ direction typeIR nameIR _ = parameterIR)*
+  -- if (direction = OUT \/ direction = INOUT)*
+  -- if (typeIR_subst = $subst_type_e(p_callee, EC_callee_0, typeIR))*
+  -- if (value = $default(typeIR_subst))*
+  -- if EC_callee_1
+      = $add_vars_e(p_callee, EC_callee_0, (_BARE nameIR)*, value*)

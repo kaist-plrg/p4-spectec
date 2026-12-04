@@ -24149,6 +24149,9 @@ relation Copy_in:
 relation Copy_in_default:
   parameterListIR '@' cursor evalContext ~> evalContext
 
+relation Copy_in_optional:
+  parameterListIR '@' cursor evalContext ~> evalContext
+
 relation Copy_out_argument:
   arch
       |- cursor evalContext parameterIR '@' cursor evalContext storageReference?
@@ -27812,6 +27815,19 @@ rule Copy_in_default:
 
 
 
+rule Copy_in_optional:
+  parameterIR* '@' p_callee EC_callee_0 ~> EC_callee_1
+  -- (if (_ direction typeIR nameIR _ = parameterIR))*
+  -- (if (direction = OUT \/ direction = INOUT))*
+  -- (if (typeIR_subst = $subst_type_e(p_callee, EC_callee_0, typeIR)))*
+  -- (if (value = $default(typeIR_subst)))*
+  -- if EC_callee_1
+      = $add_vars_e(p_callee, EC_callee_0, (_BARE nameIR)*, value*)
+
+
+
+
+
 rule Copy_out_argument/in-directionless:
   ARCH
       |- p_caller EC_caller_0 (_ direction typeIR nameIR _) '@' p_callee
@@ -27939,7 +27955,8 @@ rulegroup Call_eval/actionCallee {
     blockStatementIR
         = actionCallee
     -- if EC_callee_0 = $inherit_e(p_shared, EC_0)
-    -- if GIVEN parameterIR_aligned* DEFAULT parameterIR_default* OPTIONAL _
+    -- if GIVEN parameterIR_aligned* DEFAULT parameterIR_default* OPTIONAL
+    parameterIR_optional*
         = $align_parameterListIR(parameterIR*, argumentListIR, id_default*, eps)
     -- Copy_in:
         p_shared ARCH_0
@@ -27947,11 +27964,13 @@ rulegroup Call_eval/actionCallee {
                 ~> ARCH_1 EC_1 EC_callee_1 '#' (_CONT storageReference?*)
     -- Copy_in_default:
         parameterIR_default* '@' LOCAL EC_callee_1 ~> EC_callee_2
+    -- Copy_in_optional:
+        parameterIR_optional* '@' LOCAL EC_callee_2 ~> EC_callee_3
     -- ActionBody_eval:
-        EC_callee_2 ARCH_1 |- blockStatementIR : EC_callee_3 ARCH_2 EXIT
+        EC_callee_3 ARCH_1 |- blockStatementIR : EC_callee_4 ARCH_2 EXIT
     -- Copy_out:
         p_shared ARCH_2
-            |- p EC_1 parameterIR_aligned* '@' LOCAL EC_callee_3
+            |- p EC_1 parameterIR_aligned* '@' LOCAL EC_callee_4
             storageReference?*
                 ~> EC_2
 
@@ -27963,7 +27982,8 @@ rulegroup Call_eval/actionCallee {
     blockStatementIR
         = actionCallee
     -- if EC_callee_0 = $inherit_e(p_shared, EC_0)
-    -- if GIVEN parameterIR_aligned* DEFAULT parameterIR_default* OPTIONAL _
+    -- if GIVEN parameterIR_aligned* DEFAULT parameterIR_default* OPTIONAL
+    parameterIR_optional*
         = $align_parameterListIR(parameterIR*, argumentListIR, id_default*, eps)
     -- Copy_in:
         p_shared ARCH_0
@@ -27971,11 +27991,13 @@ rulegroup Call_eval/actionCallee {
                 ~> ARCH_1 EC_1 EC_callee_1 '#' (_CONT storageReference?*)
     -- Copy_in_default:
         parameterIR_default* '@' LOCAL EC_callee_1 ~> EC_callee_2
+    -- Copy_in_optional:
+        parameterIR_optional* '@' LOCAL EC_callee_2 ~> EC_callee_3
     -- ActionBody_eval:
-        EC_callee_2 ARCH_1 |- blockStatementIR : EC_callee_3 ARCH_2 (RETURN eps)
+        EC_callee_3 ARCH_1 |- blockStatementIR : EC_callee_4 ARCH_2 (RETURN eps)
     -- Copy_out:
         p_shared ARCH_2
-            |- p EC_1 parameterIR_aligned* '@' LOCAL EC_callee_3
+            |- p EC_1 parameterIR_aligned* '@' LOCAL EC_callee_4
             storageReference?*
                 ~> EC_2
 
@@ -28038,7 +28060,8 @@ rulegroup Call_eval/definedFunctionCallee {
     -- if EC_callee_0 = $inherit_e(GLOBAL, EC_0)
     -- if EC_callee_1
         = EC_callee_0[LOCAL.TYPE = `{ (typeParameterIR ':' typeArgumentIR)* `}]
-    -- if GIVEN parameterIR_aligned* DEFAULT parameterIR_default* OPTIONAL _
+    -- if GIVEN parameterIR_aligned* DEFAULT parameterIR_default* OPTIONAL
+    parameterIR_optional*
         = $align_parameterListIR(parameterIR*, argumentListIR, id_default*, eps)
     -- if p_shared = GLOBAL
     -- Copy_in:
@@ -28047,12 +28070,14 @@ rulegroup Call_eval/definedFunctionCallee {
                 ~> ARCH_1 EC_1 EC_callee_2 '#' (_CONT storageReference?*)
     -- Copy_in_default:
         parameterIR_default* '@' LOCAL EC_callee_2 ~> EC_callee_3
+    -- Copy_in_optional:
+        parameterIR_optional* '@' LOCAL EC_callee_3 ~> EC_callee_4
     -- DefinedFunctionBody_eval:
-        EC_callee_3 ARCH_1
-            |- blockStatementIR : EC_callee_4 ARCH_2 definedFunctionResult
+        EC_callee_4 ARCH_1
+            |- blockStatementIR : EC_callee_5 ARCH_2 definedFunctionResult
     -- Copy_out:
         p_shared ARCH_2
-            |- p EC_1 parameterIR_aligned* '@' LOCAL EC_callee_4
+            |- p EC_1 parameterIR_aligned* '@' LOCAL EC_callee_5
             storageReference?*
                 ~> EC_2
 
@@ -28096,7 +28121,8 @@ rulegroup Call_eval/externFunctionCallee {
     -- if EC_callee_0 = $inherit_e(GLOBAL, EC_0)
     -- if EC_callee_1
         = EC_callee_0[LOCAL.TYPE = `{ (typeParameterIR ':' typeArgumentIR)* `}]
-    -- if GIVEN parameterIR_aligned* DEFAULT parameterIR_default* OPTIONAL _
+    -- if GIVEN parameterIR_aligned* DEFAULT parameterIR_default* OPTIONAL
+    parameterIR_optional*
         = $align_parameterListIR(
             parameterIR*,
             argumentIR*,
@@ -28109,11 +28135,13 @@ rulegroup Call_eval/externFunctionCallee {
                 ~> ARCH_1 EC_1 EC_callee_2 '#' (_CONT storageReference?*)
     -- Copy_in_default:
         parameterIR_default* '@' LOCAL EC_callee_2 ~> EC_callee_3
+    -- Copy_in_optional:
+        parameterIR_optional* '@' LOCAL EC_callee_3 ~> EC_callee_4
     -- (if (_ _ _ nameIR_param _ = parameterIR))*
     -- ExternFunctionCall_eval:
-        EC_callee_3 ARCH_1
+        EC_callee_4 ARCH_1
             |- nameIR `( nameIR_param* `)
-                : EC_callee_4 ARCH_2 rejectTransitionResult
+                : EC_callee_5 ARCH_2 rejectTransitionResult
 
   rule Call_eval/externFunctionCallee-copyin-cont-call-non-reject:
     p EC_0 ARCH_0
@@ -28125,7 +28153,8 @@ rulegroup Call_eval/externFunctionCallee {
     -- if EC_callee_0 = $inherit_e(GLOBAL, EC_0)
     -- if EC_callee_1
         = EC_callee_0[LOCAL.TYPE = `{ (typeParameterIR ':' typeArgumentIR)* `}]
-    -- if GIVEN parameterIR_aligned* DEFAULT parameterIR_default* OPTIONAL _
+    -- if GIVEN parameterIR_aligned* DEFAULT parameterIR_default* OPTIONAL
+    parameterIR_optional*
         = $align_parameterListIR(
             parameterIR*,
             argumentIR*,
@@ -28138,14 +28167,16 @@ rulegroup Call_eval/externFunctionCallee {
                 ~> ARCH_1 EC_1 EC_callee_2 '#' (_CONT storageReference?*)
     -- Copy_in_default:
         parameterIR_default* '@' LOCAL EC_callee_2 ~> EC_callee_3
+    -- Copy_in_optional:
+        parameterIR_optional* '@' LOCAL EC_callee_3 ~> EC_callee_4
     -- (if (_ _ _ nameIR_param _ = parameterIR))*
     -- ExternFunctionCall_eval:
-        EC_callee_3 ARCH_1
-            |- nameIR `( nameIR_param* `) : EC_callee_4 ARCH_2 callResult
+        EC_callee_4 ARCH_1
+            |- nameIR `( nameIR_param* `) : EC_callee_5 ARCH_2 callResult
     -- if ~(callResult <: rejectTransitionResult)
     -- Copy_out:
         p_shared ARCH_2
-            |- p EC_1 parameterIR_aligned* '@' LOCAL EC_callee_4
+            |- p EC_1 parameterIR_aligned* '@' LOCAL EC_callee_5
             storageReference?*
                 ~> EC_2
 
@@ -28381,7 +28412,8 @@ rulegroup Call_eval/externMethodCallee {
         = EC_callee_2[LOCAL.TYPE = `{ (typeParameterIR ':' typeArgumentIR)* `}]
     -- if EC_callee_4
         = $add_var_e(LOCAL, EC_callee_3, _BARE "this", REF objectId)
-    -- if GIVEN parameterIR_aligned* DEFAULT parameterIR_default* OPTIONAL _
+    -- if GIVEN parameterIR_aligned* DEFAULT parameterIR_default* OPTIONAL
+    parameterIR_optional*
         = $align_parameterListIR(
             parameterIR*,
             argumentIR*,
@@ -28394,12 +28426,14 @@ rulegroup Call_eval/externMethodCallee {
                 ~> ARCH_1 EC_1 EC_callee_5 '#' (_CONT storageReference?*)
     -- Copy_in_default:
         parameterIR_default* '@' LOCAL EC_callee_5 ~> EC_callee_6
+    -- Copy_in_optional:
+        parameterIR_optional* '@' LOCAL EC_callee_6 ~> EC_callee_7
     -- DefinedFunctionBody_eval:
-        EC_callee_6 ARCH_1
-            |- blockStatementIR : EC_callee_7 ARCH_2 definedFunctionResult
+        EC_callee_7 ARCH_1
+            |- blockStatementIR : EC_callee_8 ARCH_2 definedFunctionResult
     -- Copy_out:
         p_shared ARCH_2
-            |- p EC_1 parameterIR_aligned* '@' LOCAL EC_callee_7
+            |- p EC_1 parameterIR_aligned* '@' LOCAL EC_callee_8
             storageReference?*
                 ~> EC_2
 
@@ -28441,7 +28475,8 @@ rulegroup Call_eval/externMethodCallee {
     -- if EC_callee_2 = EC_callee_1[BLOCK.FRAME = frame]
     -- if EC_callee_3
         = EC_callee_2[LOCAL.TYPE = `{ (typeParameterIR ':' typeArgumentIR)* `}]
-    -- if GIVEN parameterIR_aligned* DEFAULT parameterIR_default* OPTIONAL _
+    -- if GIVEN parameterIR_aligned* DEFAULT parameterIR_default* OPTIONAL
+    parameterIR_optional*
         = $align_parameterListIR(
             parameterIR*,
             argumentIR*,
@@ -28454,11 +28489,13 @@ rulegroup Call_eval/externMethodCallee {
                 ~> ARCH_1 EC_1 EC_callee_4 '#' (_CONT storageReference?*)
     -- Copy_in_default:
         parameterIR_default* '@' LOCAL EC_callee_4 ~> EC_callee_5
+    -- Copy_in_optional:
+        parameterIR_optional* '@' LOCAL EC_callee_5 ~> EC_callee_6
     -- (if (_ _ _ nameIR_param _ = parameterIR))*
     -- ExternMethodCall_eval:
-        EC_callee_5 ARCH_1
+        EC_callee_6 ARCH_1
             |- objectId '.' nameIR `( nameIR_param* `)
-                : EC_callee_6 ARCH_2 rejectTransitionResult
+                : EC_callee_7 ARCH_2 rejectTransitionResult
 
   rule Call_eval/copyin-cont-non-abstract-non-reject:
     p EC_0 ARCH_0
@@ -28473,7 +28510,8 @@ rulegroup Call_eval/externMethodCallee {
     -- if EC_callee_2 = EC_callee_1[BLOCK.FRAME = frame]
     -- if EC_callee_3
         = EC_callee_2[LOCAL.TYPE = `{ (typeParameterIR ':' typeArgumentIR)* `}]
-    -- if GIVEN parameterIR_aligned* DEFAULT parameterIR_default* OPTIONAL _
+    -- if GIVEN parameterIR_aligned* DEFAULT parameterIR_default* OPTIONAL
+    parameterIR_optional*
         = $align_parameterListIR(
             parameterIR*,
             argumentIR*,
@@ -28486,15 +28524,17 @@ rulegroup Call_eval/externMethodCallee {
                 ~> ARCH_1 EC_1 EC_callee_4 '#' (_CONT storageReference?*)
     -- Copy_in_default:
         parameterIR_default* '@' LOCAL EC_callee_4 ~> EC_callee_5
+    -- Copy_in_optional:
+        parameterIR_optional* '@' LOCAL EC_callee_5 ~> EC_callee_6
     -- (if (_ _ _ nameIR_param _ = parameterIR))*
     -- ExternMethodCall_eval:
-        EC_callee_5 ARCH_1
+        EC_callee_6 ARCH_1
             |- objectId '.' nameIR `( nameIR_param* `)
-                : EC_callee_6 ARCH_2 callResult
+                : EC_callee_7 ARCH_2 callResult
     -- if ~(callResult <: rejectTransitionResult)
     -- Copy_out:
         p_shared ARCH_2
-            |- p EC_1 parameterIR_aligned* '@' LOCAL EC_callee_6
+            |- p EC_1 parameterIR_aligned* '@' LOCAL EC_callee_7
             storageReference?*
                 ~> EC_2
 
@@ -28542,7 +28582,8 @@ rulegroup Call_eval/parserApplyMethodCallee {
     -- if EC_callee_1
         = EC_callee_0[BLOCK.TYPE = theta][BLOCK.FRAME = frame][
           BLOCK.STATE = stateEnv]
-    -- if GIVEN parameterIR_aligned* DEFAULT parameterIR_default* OPTIONAL _
+    -- if GIVEN parameterIR_aligned* DEFAULT parameterIR_default* OPTIONAL
+    parameterIR_optional*
         = $align_parameterListIR(
             parameterListIR,
             argumentListIR,
@@ -28555,13 +28596,15 @@ rulegroup Call_eval/parserApplyMethodCallee {
                 ~> ARCH_1 EC_1 EC_callee_2 '#' (_CONT storageReference?*)
     -- Copy_in_default:
         parameterIR_default* '@' BLOCK EC_callee_2 ~> EC_callee_3
+    -- Copy_in_optional:
+        parameterIR_optional* '@' BLOCK EC_callee_3 ~> EC_callee_4
     -- ParserLocalDecls_eval:
-        EC_callee_3 ARCH_1
+        EC_callee_4 ARCH_1
             |- parserLocalDeclarationListIR
-                : EC_callee_4 ARCH_2 rejectTransitionResult
+                : EC_callee_5 ARCH_2 rejectTransitionResult
     -- Copy_out:
         p_shared ARCH_2
-            |- p EC_1 parameterIR_aligned* '@' BLOCK EC_callee_4
+            |- p EC_1 parameterIR_aligned* '@' BLOCK EC_callee_5
             storageReference?*
                 ~> EC_2
 
@@ -28578,7 +28621,8 @@ rulegroup Call_eval/parserApplyMethodCallee {
     -- if EC_callee_1
         = EC_callee_0[BLOCK.TYPE = theta][BLOCK.FRAME = frame][
           BLOCK.STATE = stateEnv]
-    -- if GIVEN parameterIR_aligned* DEFAULT parameterIR_default* OPTIONAL _
+    -- if GIVEN parameterIR_aligned* DEFAULT parameterIR_default* OPTIONAL
+    parameterIR_optional*
         = $align_parameterListIR(
             parameterListIR,
             argumentListIR,
@@ -28591,16 +28635,18 @@ rulegroup Call_eval/parserApplyMethodCallee {
                 ~> ARCH_1 EC_1 EC_callee_2 '#' (_CONT storageReference?*)
     -- Copy_in_default:
         parameterIR_default* '@' BLOCK EC_callee_2 ~> EC_callee_3
+    -- Copy_in_optional:
+        parameterIR_optional* '@' BLOCK EC_callee_3 ~> EC_callee_4
     -- ParserLocalDecls_eval:
-        EC_callee_3 ARCH_1
+        EC_callee_4 ARCH_1
             |- parserLocalDeclarationListIR
-                : EC_callee_4 ARCH_2 continueEmptyResult
+                : EC_callee_5 ARCH_2 continueEmptyResult
     -- ParserState_trans:
-        EC_callee_4 ARCH_2
-            |- TRANSITION "start" : EC_callee_5 ARCH_3 rejectTransitionResult
+        EC_callee_5 ARCH_2
+            |- TRANSITION "start" : EC_callee_6 ARCH_3 rejectTransitionResult
     -- Copy_out:
         p_shared ARCH_3
-            |- p EC_1 parameterIR_aligned* '@' BLOCK EC_callee_5
+            |- p EC_1 parameterIR_aligned* '@' BLOCK EC_callee_6
             storageReference?*
                 ~> EC_2
 
@@ -28616,7 +28662,8 @@ rulegroup Call_eval/parserApplyMethodCallee {
     -- if EC_callee_1
         = EC_callee_0[BLOCK.TYPE = theta][BLOCK.FRAME = frame][
           BLOCK.STATE = stateEnv]
-    -- if GIVEN parameterIR_aligned* DEFAULT parameterIR_default* OPTIONAL _
+    -- if GIVEN parameterIR_aligned* DEFAULT parameterIR_default* OPTIONAL
+    parameterIR_optional*
         = $align_parameterListIR(
             parameterListIR,
             argumentListIR,
@@ -28629,15 +28676,17 @@ rulegroup Call_eval/parserApplyMethodCallee {
                 ~> ARCH_1 EC_1 EC_callee_2 '#' (_CONT storageReference?*)
     -- Copy_in_default:
         parameterIR_default* '@' BLOCK EC_callee_2 ~> EC_callee_3
+    -- Copy_in_optional:
+        parameterIR_optional* '@' BLOCK EC_callee_3 ~> EC_callee_4
     -- ParserLocalDecls_eval:
-        EC_callee_3 ARCH_1
+        EC_callee_4 ARCH_1
             |- parserLocalDeclarationListIR
-                : EC_callee_4 ARCH_2 continueEmptyResult
+                : EC_callee_5 ARCH_2 continueEmptyResult
     -- ParserState_trans:
-        EC_callee_4 ARCH_2 |- TRANSITION "start" : EC_callee_5 ARCH_3 ACCEPT
+        EC_callee_5 ARCH_2 |- TRANSITION "start" : EC_callee_6 ARCH_3 ACCEPT
     -- Copy_out:
         p_shared ARCH_3
-            |- p EC_1 parameterIR_aligned* '@' BLOCK EC_callee_5
+            |- p EC_1 parameterIR_aligned* '@' BLOCK EC_callee_6
             storageReference?*
                 ~> EC_2
 
@@ -28693,7 +28742,8 @@ rulegroup Call_eval/controlApplyMethodCallee {
     -- if EC_callee_1
         = EC_callee_0[BLOCK.TYPE = theta][BLOCK.FRAME = frame][
           BLOCK.CALLABLE = `{ (callableId ':' actionDef)* `}]
-    -- if GIVEN parameterIR_aligned* DEFAULT parameterIR_default* OPTIONAL _
+    -- if GIVEN parameterIR_aligned* DEFAULT parameterIR_default* OPTIONAL
+    parameterIR_optional*
         = $align_parameterListIR(
             parameterListIR,
             argumentListIR,
@@ -28706,12 +28756,14 @@ rulegroup Call_eval/controlApplyMethodCallee {
                 ~> ARCH_1 EC_1 EC_callee_2 '#' (_CONT storageReference?*)
     -- Copy_in_default:
         parameterIR_default* '@' BLOCK EC_callee_2 ~> EC_callee_3
+    -- Copy_in_optional:
+        parameterIR_optional* '@' BLOCK EC_callee_3 ~> EC_callee_4
     -- ControlLocalDecls_eval:
-        EC_callee_3 ARCH_1
-            |- controlLocalDeclarationListIR : EC_callee_4 ARCH_2 EXIT
+        EC_callee_4 ARCH_1
+            |- controlLocalDeclarationListIR : EC_callee_5 ARCH_2 EXIT
     -- Copy_out:
         p_shared ARCH_2
-            |- p EC_1 parameterIR_aligned* '@' BLOCK EC_callee_4
+            |- p EC_1 parameterIR_aligned* '@' BLOCK EC_callee_5
             storageReference?*
                 ~> EC_2
 
@@ -28731,7 +28783,8 @@ rulegroup Call_eval/controlApplyMethodCallee {
     -- if EC_callee_1
         = EC_callee_0[BLOCK.TYPE = theta][BLOCK.FRAME = frame][
           BLOCK.CALLABLE = `{ (callableId ':' actionDef)* `}]
-    -- if GIVEN parameterIR_aligned* DEFAULT parameterIR_default* OPTIONAL _
+    -- if GIVEN parameterIR_aligned* DEFAULT parameterIR_default* OPTIONAL
+    parameterIR_optional*
         = $align_parameterListIR(
             parameterListIR,
             argumentListIR,
@@ -28744,14 +28797,16 @@ rulegroup Call_eval/controlApplyMethodCallee {
                 ~> ARCH_1 EC_1 EC_callee_2 '#' (_CONT storageReference?*)
     -- Copy_in_default:
         parameterIR_default* '@' BLOCK EC_callee_2 ~> EC_callee_3
+    -- Copy_in_optional:
+        parameterIR_optional* '@' BLOCK EC_callee_3 ~> EC_callee_4
     -- ControlLocalDecls_eval:
-        EC_callee_3 ARCH_1
-            |- controlLocalDeclarationListIR : EC_callee_4 ARCH_2 _EMPTY
+        EC_callee_4 ARCH_1
+            |- controlLocalDeclarationListIR : EC_callee_5 ARCH_2 _EMPTY
     -- ControlBody_eval:
-        EC_callee_4 ARCH_2 |- controlBodyIR : EC_callee_5 ARCH_3 EXIT
+        EC_callee_5 ARCH_2 |- controlBodyIR : EC_callee_6 ARCH_3 EXIT
     -- Copy_out:
         p_shared ARCH_3
-            |- p EC_1 parameterIR_aligned* '@' BLOCK EC_callee_5
+            |- p EC_1 parameterIR_aligned* '@' BLOCK EC_callee_6
             storageReference?*
                 ~> EC_2
 
@@ -28771,7 +28826,8 @@ rulegroup Call_eval/controlApplyMethodCallee {
     -- if EC_callee_1
         = EC_callee_0[BLOCK.TYPE = theta][BLOCK.FRAME = frame][
           BLOCK.CALLABLE = `{ (callableId ':' actionDef)* `}]
-    -- if GIVEN parameterIR_aligned* DEFAULT parameterIR_default* OPTIONAL _
+    -- if GIVEN parameterIR_aligned* DEFAULT parameterIR_default* OPTIONAL
+    parameterIR_optional*
         = $align_parameterListIR(
             parameterListIR,
             argumentListIR,
@@ -28784,14 +28840,16 @@ rulegroup Call_eval/controlApplyMethodCallee {
                 ~> ARCH_1 EC_1 EC_callee_2 '#' (_CONT storageReference?*)
     -- Copy_in_default:
         parameterIR_default* '@' BLOCK EC_callee_2 ~> EC_callee_3
+    -- Copy_in_optional:
+        parameterIR_optional* '@' BLOCK EC_callee_3 ~> EC_callee_4
     -- ControlLocalDecls_eval:
-        EC_callee_3 ARCH_1
-            |- controlLocalDeclarationListIR : EC_callee_4 ARCH_2 _EMPTY
+        EC_callee_4 ARCH_1
+            |- controlLocalDeclarationListIR : EC_callee_5 ARCH_2 _EMPTY
     -- ControlBody_eval:
-        EC_callee_4 ARCH_2 |- controlBodyIR : EC_callee_5 ARCH_3 (RETURN eps)
+        EC_callee_5 ARCH_2 |- controlBodyIR : EC_callee_6 ARCH_3 (RETURN eps)
     -- Copy_out:
         p_shared ARCH_3
-            |- p EC_1 parameterIR_aligned* '@' BLOCK EC_callee_5
+            |- p EC_1 parameterIR_aligned* '@' BLOCK EC_callee_6
             storageReference?*
                 ~> EC_2
 

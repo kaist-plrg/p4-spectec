@@ -18879,6 +18879,23 @@ Let ``value^{asterisk}^`` be the resulting list.
 Copy_in_default dispatch:
  Goto xref:Copy_in_default-[]
 
+xref:Copy_in_optional[Copy_in_optional]:
+
+* Copying optionals for ``parameterListIR``, under context ``p`` and context ``EC``:
+* The result is ``EC``.
+
+xref:Copy_in_optional[Copying optionals for ``parameterIR^{asterisk}^``, under context ``p~callee~`` and context ``EC~callee_0~``]:
+
+. Let ``direction^{asterisk}^``, ``typeIR^{asterisk}^``, and ``nameIR^{asterisk}^`` be the direction, the type, and the name of ``parameterIR``, for each ``parameterIR`` in ``parameterIR^{asterisk}^``.
+. Check that ``direction`` is equal to ``+OUT+`` or ``direction`` is equal to ``+INOUT+``, for all ``direction`` in ``direction^{asterisk}^``.
+. Let ``typeIR~subst~^{asterisk}^`` be xref:subst_type_e[``typeIR`` substituted by bound type variables in ``EC~callee_0~`` from the ``p~callee~`` layer], for each ``typeIR`` in ``typeIR^{asterisk}^``.+++<sub class="bk-mark">[FAIL]</sub>+++
+. Let ``value^{asterisk}^`` be xref:default[the default value for type ``typeIR~subst~``], for each ``typeIR~subst~`` in ``typeIR~subst~^{asterisk}^``.+++<sub class="bk-mark">[FAIL]</sub>+++
+. Let ``EC~callee_1~`` be xref:add_vars_e[``$add_vars_e(p~callee~,`` ``EC~callee_0~,`` ``(`` ``{nbsp}~BARE~`` ``nameIR`` ``)^{asterisk}^,`` ``value^{asterisk}^)``].+++<sub class="bk-mark">[FAIL]</sub>+++
+. The result is ``EC~callee_1~``.
+
+Copy_in_optional dispatch:
+ Goto xref:Copy_in_optional-[]
+
 xref:Copy_out_argument[Copy_out_argument]:
 
 * Copy-out from ``parameterIR`` at ``p`` of ``EC`` to ``storageReference^?^`` at ``p'`` of ``EC'``, under state ``ARCH``:
@@ -18931,20 +18948,21 @@ xref:Call_eval[Calling ``actionCallee`` ``+`<+`` ``·`` ``+`>+`` ``+`(+`` ``argu
 
 . Let ``+ACTION+`` ``p~shared~`` ``+'.'+`` ``nameIR`` ``+`(+`` ``parameterIR^{asterisk}^`` ``+'#'+`` ``id~default~^{asterisk}^`` ``+`)+`` ``blockStatementIR`` be ``actionCallee``.
 . Let ``EC~callee_0~`` be xref:inherit_e[copy of ``EC~0~`` from the ``p~shared~`` layer].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
-. Let ``+GIVEN+`` ``parameterIR~aligned~^{asterisk}^`` ``+DEFAULT+`` ``parameterIR~default~^{asterisk}^`` ``+OPTIONAL+`` ``++_++^{asterisk}^`` be xref:align_parameterListIR[aligning ``parameterIR^{asterisk}^`` with ``argumentListIR`` where defaults are ``id~default~^{asterisk}^`` and optionals are ``·``].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
+. Let ``+GIVEN+`` ``parameterIR~aligned~^{asterisk}^`` ``+DEFAULT+`` ``parameterIR~default~^{asterisk}^`` ``+OPTIONAL+`` ``parameterIR'^{asterisk}^`` be xref:align_parameterListIR[aligning ``parameterIR^{asterisk}^`` with ``argumentListIR`` where defaults are ``id~default~^{asterisk}^`` and optionals are ``·``].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
 . Let state ``ARCH~1~``, caller's context ``EC~1~``, callee's context ``EC~callee_1~``, and copy-in result ``copyInResult`` be the result of xref:Copy_in[copy-in from ``argumentListIR`` at ``+LOCAL+`` of ``EC~callee_0~`` to ``parameterIR~aligned~^{asterisk}^`` in ``p`` at ``EC~0~``, under state ``ARCH~0~`` at shared ``p~shared~``].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
 . If let ``exitResult`` of type ``exitResult`` be ``copyInResult``:
  .. The result is context ``EC~1~``, state ``ARCH~1~``, and call result ``+EXIT+``.
 . Else if let ``{nbsp}~CONT~`` ``storageReference^?^^{asterisk}^`` of type ``continueResult<storageReference?*>`` be ``copyInResult``:
  .. Let ``EC~callee_2~`` be the result of xref:Copy_in_default[copying defaults for ``parameterIR~default~^{asterisk}^``, under context ``+LOCAL+`` and context ``EC~callee_1~``].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
- .. Let context ``EC~callee_3~``, state ``ARCH~2~`` and result ``actionResult`` be the result of xref:ActionBody_eval[evaluating action body ``blockStatementIR``, under context ``EC~callee_2~`` and state ``ARCH~1~``].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
+ .. Let ``EC~callee_3~`` be the result of xref:Copy_in_optional[copying optionals for ``parameterIR'^{asterisk}^``, under context ``+LOCAL+`` and context ``EC~callee_2~``].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
+ .. Let context ``EC~callee_4~``, state ``ARCH~2~`` and result ``actionResult`` be the result of xref:ActionBody_eval[evaluating action body ``blockStatementIR``, under context ``EC~callee_3~`` and state ``ARCH~1~``].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
  .. +++<span class="bk-arm-anchor" id="bk-214-arm-1"></span>+++Try:
   ... If let ``exitResult`` of type ``exitResult`` be ``actionResult``:
-   .... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+LOCAL+`` of ``EC~callee_3~``, under state ``ARCH~2~`` at shared ``p~shared~``].+++<sub class="bk-mark">[<a href="#bk-214-arm-2">→ d</a>]</sub>+++
+   .... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+LOCAL+`` of ``EC~callee_4~``, under state ``ARCH~2~`` at shared ``p~shared~``].+++<sub class="bk-mark">[<a href="#bk-214-arm-2">→ e</a>]</sub>+++
    .... The result is context ``EC~2~``, state ``ARCH~2~``, and call result ``+EXIT+``.
  .. +++<span class="bk-arm-anchor" id="bk-214-arm-2"></span>+++Then, try:
   ... If ``actionResult`` is equal to ``+RETURN+`` ``·``:
-   .... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+LOCAL+`` of ``EC~callee_3~``, under state ``ARCH~2~`` at shared ``p~shared~``].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
+   .... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+LOCAL+`` of ``EC~callee_4~``, under state ``ARCH~2~`` at shared ``p~shared~``].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
    .... The result is context ``EC~2~``, state ``ARCH~2~``, and call result ``+RETURN+`` ``·``.
 
 xref:Call_eval[Calling ``definedFunctionCallee`` ``+`<+`` ``typeArgumentIR^{asterisk}^`` ``+`>+`` ``+`(+`` ``argumentListIR`` ``+`)+``, under context ``EC~0~`` and state ``ARCH~0~`` at ``p``]:
@@ -18953,7 +18971,7 @@ xref:Call_eval[Calling ``definedFunctionCallee`` ``+`<+`` ``typeArgumentIR^{aste
 . Let ``EC~callee_0~`` be xref:inherit_e[copy of ``EC~0~`` from the ``+GLOBAL+`` layer].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
 . If the length of ``typeArgumentIR^{asterisk}^`` is equal to the length of ``typeParameterIR^{asterisk}^``:
  .. Let ``EC~callee_1~`` be ``EC~callee_0~`` with ``+LOCAL+.+TYPE+`` set to ``+`{+`` ``(`` ``typeParameterIR`` ``+':'+`` ``typeArgumentIR`` ``)^{asterisk}^`` ``+`}+``.
- .. Let ``+GIVEN+`` ``parameterIR~aligned~^{asterisk}^`` ``+DEFAULT+`` ``parameterIR~default~^{asterisk}^`` ``+OPTIONAL+`` ``++_++^{asterisk}^`` be xref:align_parameterListIR[aligning ``parameterIR^{asterisk}^`` with ``argumentListIR`` where defaults are ``id~default~^{asterisk}^`` and optionals are ``·``].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
+ .. Let ``+GIVEN+`` ``parameterIR~aligned~^{asterisk}^`` ``+DEFAULT+`` ``parameterIR~default~^{asterisk}^`` ``+OPTIONAL+`` ``parameterIR'^{asterisk}^`` be xref:align_parameterListIR[aligning ``parameterIR^{asterisk}^`` with ``argumentListIR`` where defaults are ``id~default~^{asterisk}^`` and optionals are ``·``].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
  .. Let ``p~shared~`` be ``+GLOBAL+``.
  .. Let state ``ARCH~1~``, caller's context ``EC~1~``, callee's context ``EC~callee_2~``, and copy-in result ``copyInResult`` be the result of xref:Copy_in[copy-in from ``argumentListIR`` at ``+LOCAL+`` of ``EC~callee_1~`` to ``parameterIR~aligned~^{asterisk}^`` in ``p`` at ``EC~0~``, under state ``ARCH~0~`` at shared ``p~shared~``].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
  .. If let ``abortResult`` of type ``abortResult`` be ``copyInResult``:
@@ -18961,8 +18979,9 @@ xref:Call_eval[Calling ``definedFunctionCallee`` ``+`<+`` ``typeArgumentIR^{aste
  .. Else:
   ... Let ``{nbsp}~CONT~`` ``storageReference^?^^{asterisk}^`` be ``copyInResult``.
   ... Let ``EC~callee_3~`` be the result of xref:Copy_in_default[copying defaults for ``parameterIR~default~^{asterisk}^``, under context ``+LOCAL+`` and context ``EC~callee_2~``].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
-  ... Let context ``EC~callee_4~``, state ``ARCH~2~`` and result ``definedFunctionResult`` be the result of xref:DefinedFunctionBody_eval[evaluating function body ``blockStatementIR``, under context ``EC~callee_3~`` and state ``ARCH~1~``].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
-  ... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+LOCAL+`` of ``EC~callee_4~``, under state ``ARCH~2~`` at shared ``p~shared~``].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
+  ... Let ``EC~callee_4~`` be the result of xref:Copy_in_optional[copying optionals for ``parameterIR'^{asterisk}^``, under context ``+LOCAL+`` and context ``EC~callee_3~``].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
+  ... Let context ``EC~callee_5~``, state ``ARCH~2~`` and result ``definedFunctionResult`` be the result of xref:DefinedFunctionBody_eval[evaluating function body ``blockStatementIR``, under context ``EC~callee_4~`` and state ``ARCH~1~``].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
+  ... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+LOCAL+`` of ``EC~callee_5~``, under state ``ARCH~2~`` at shared ``p~shared~``].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
   ... The result is context ``EC~2~``, state ``ARCH~2~``, and call result ``definedFunctionResult``.
 
 xref:Call_eval[Calling ``externFunctionCallee`` ``+`<+`` ``typeArgumentIR^{asterisk}^`` ``+`>+`` ``+`(+`` ``argumentIR^{asterisk}^`` ``+`)+``, under context ``EC~0~`` and state ``ARCH~0~`` at ``p``]:
@@ -18971,7 +18990,7 @@ xref:Call_eval[Calling ``externFunctionCallee`` ``+`<+`` ``typeArgumentIR^{aster
 . Let ``EC~callee_0~`` be xref:inherit_e[copy of ``EC~0~`` from the ``+GLOBAL+`` layer].+++<sub class="bk-mark">[<a href="#Call_eval-builtinPushFrontMethodCallee">→ builtinPushFrontMethodCallee</a>]</sub>+++
 . If the length of ``typeArgumentIR^{asterisk}^`` is equal to the length of ``typeParameterIR^{asterisk}^``:
  .. Let ``EC~callee_1~`` be ``EC~callee_0~`` with ``+LOCAL+.+TYPE+`` set to ``+`{+`` ``(`` ``typeParameterIR`` ``+':'+`` ``typeArgumentIR`` ``)^{asterisk}^`` ``+`}+``.
- .. Let ``+GIVEN+`` ``parameterIR~aligned~^{asterisk}^`` ``+DEFAULT+`` ``parameterIR~default~^{asterisk}^`` ``+OPTIONAL+`` ``++_++^{asterisk}^`` be xref:align_parameterListIR[aligning ``parameterIR^{asterisk}^`` with ``argumentIR^{asterisk}^`` where defaults are ``id~default~^{asterisk}^`` and optionals are ``id~optional~^{asterisk}^``].+++<sub class="bk-mark">[<a href="#Call_eval-builtinPushFrontMethodCallee">→ builtinPushFrontMethodCallee</a>]</sub>+++
+ .. Let ``+GIVEN+`` ``parameterIR~aligned~^{asterisk}^`` ``+DEFAULT+`` ``parameterIR~default~^{asterisk}^`` ``+OPTIONAL+`` ``parameterIR'^{asterisk}^`` be xref:align_parameterListIR[aligning ``parameterIR^{asterisk}^`` with ``argumentIR^{asterisk}^`` where defaults are ``id~default~^{asterisk}^`` and optionals are ``id~optional~^{asterisk}^``].+++<sub class="bk-mark">[<a href="#Call_eval-builtinPushFrontMethodCallee">→ builtinPushFrontMethodCallee</a>]</sub>+++
  .. Let ``p~shared~`` be ``+GLOBAL+``.
  .. Let state ``ARCH~1~``, caller's context ``EC~1~``, callee's context ``EC~callee_2~``, and copy-in result ``copyInResult`` be the result of xref:Copy_in[copy-in from ``argumentIR^{asterisk}^`` at ``+LOCAL+`` of ``EC~callee_1~`` to ``parameterIR~aligned~^{asterisk}^`` in ``p`` at ``EC~0~``, under state ``ARCH~0~`` at shared ``p~shared~``].+++<sub class="bk-mark">[<a href="#Call_eval-builtinPushFrontMethodCallee">→ builtinPushFrontMethodCallee</a>]</sub>+++
  .. If let ``abortResult`` of type ``abortResult`` be ``copyInResult``:
@@ -18979,13 +18998,14 @@ xref:Call_eval[Calling ``externFunctionCallee`` ``+`<+`` ``typeArgumentIR^{aster
  .. Else:
   ... Let ``{nbsp}~CONT~`` ``storageReference^?^^{asterisk}^`` be ``copyInResult``.
   ... Let ``EC~callee_3~`` be the result of xref:Copy_in_default[copying defaults for ``parameterIR~default~^{asterisk}^``, under context ``+LOCAL+`` and context ``EC~callee_2~``].+++<sub class="bk-mark">[<a href="#Call_eval-builtinPushFrontMethodCallee">→ builtinPushFrontMethodCallee</a>]</sub>+++
+  ... Let ``EC~callee_4~`` be the result of xref:Copy_in_optional[copying optionals for ``parameterIR'^{asterisk}^``, under context ``+LOCAL+`` and context ``EC~callee_3~``].+++<sub class="bk-mark">[<a href="#Call_eval-builtinPushFrontMethodCallee">→ builtinPushFrontMethodCallee</a>]</sub>+++
   ... Let ``nameIR~param~^{asterisk}^`` be the name of ``parameterIR``, for each ``parameterIR`` in ``parameterIR^{asterisk}^``.
-  ... Let context ``EC~callee_4~``, state ``ARCH~2~``, and call result ``callResult`` be the result of xref:ExternFunctionCall_eval[calling an extern function ``nameIR`` ``+`(+`` ``nameIR~param~^{asterisk}^`` ``+`)+``, under context ``EC~callee_3~``, and state ``ARCH~1~``].+++<sub class="bk-mark">[<a href="#Call_eval-builtinPushFrontMethodCallee">→ builtinPushFrontMethodCallee</a>]</sub>+++
+  ... Let context ``EC~callee_5~``, state ``ARCH~2~``, and call result ``callResult`` be the result of xref:ExternFunctionCall_eval[calling an extern function ``nameIR`` ``+`(+`` ``nameIR~param~^{asterisk}^`` ``+`)+``, under context ``EC~callee_4~``, and state ``ARCH~1~``].+++<sub class="bk-mark">[<a href="#Call_eval-builtinPushFrontMethodCallee">→ builtinPushFrontMethodCallee</a>]</sub>+++
   ... If ``callResult`` has type ``rejectTransitionResult``:
    .... Let ``rejectTransitionResult`` be ``callResult``.
    .... The result is context ``EC~1~``, state ``ARCH~2~``, and call result ``rejectTransitionResult``.
   ... Else:
-   .... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+LOCAL+`` of ``EC~callee_4~``, under state ``ARCH~2~`` at shared ``p~shared~``].+++<sub class="bk-mark">[<a href="#Call_eval-builtinPushFrontMethodCallee">→ builtinPushFrontMethodCallee</a>]</sub>+++
+   .... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+LOCAL+`` of ``EC~callee_5~``, under state ``ARCH~2~`` at shared ``p~shared~``].+++<sub class="bk-mark">[<a href="#Call_eval-builtinPushFrontMethodCallee">→ builtinPushFrontMethodCallee</a>]</sub>+++
    .... The result is context ``EC~2~``, state ``ARCH~2~``, and call result ``callResult``.
 
 xref:Call_eval[Calling ``builtinPushFrontMethodCallee`` ``+`<+`` ``·`` ``+`>+`` ``+`(+`` ``argumentIR`` ``+`)+``, under context ``EC~0~`` and state ``ARCH~0~`` at ``p``]:
@@ -19131,7 +19151,7 @@ xref:Call_eval[Calling ``externMethodCallee`` ``+`<+`` ``typeArgumentIR^{asteris
  .. If the length of ``typeArgumentIR^{asterisk}^`` is equal to the length of ``typeParameterIR^{asterisk}^``:
   ... Let ``EC~callee_3~`` be ``EC~callee_2~`` with ``+LOCAL+.+TYPE+`` set to ``+`{+`` ``(`` ``typeParameterIR`` ``+':'+`` ``typeArgumentIR`` ``)^{asterisk}^`` ``+`}+``.
   ... Let ``EC~callee_4~`` be xref:add_var_e[``EC~callee_3~`` where ``{nbsp}~BARE~`` ``{quot}this{quot}`` to ``+REF+`` ``objectId`` is added to the ``+LOCAL+`` layer].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
-  ... Let ``+GIVEN+`` ``parameterIR~aligned~^{asterisk}^`` ``+DEFAULT+`` ``parameterIR~default~^{asterisk}^`` ``+OPTIONAL+`` ``++_++^{asterisk}^`` be xref:align_parameterListIR[aligning ``parameterIR^{asterisk}^`` with ``argumentIR^{asterisk}^`` where defaults are ``id~default~^{asterisk}^`` and optionals are ``id~optional~^{asterisk}^``].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
+  ... Let ``+GIVEN+`` ``parameterIR~aligned~^{asterisk}^`` ``+DEFAULT+`` ``parameterIR~default~^{asterisk}^`` ``+OPTIONAL+`` ``parameterIR'^{asterisk}^`` be xref:align_parameterListIR[aligning ``parameterIR^{asterisk}^`` with ``argumentIR^{asterisk}^`` where defaults are ``id~default~^{asterisk}^`` and optionals are ``id~optional~^{asterisk}^``].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
   ... Let ``p~shared~`` be ``+GLOBAL+``.
   ... Let state ``ARCH~1~``, caller's context ``EC~1~``, callee's context ``EC~callee_5~``, and copy-in result ``copyInResult`` be the result of xref:Copy_in[copy-in from ``argumentIR^{asterisk}^`` at ``+LOCAL+`` of ``EC~callee_4~`` to ``parameterIR~aligned~^{asterisk}^`` in ``p`` at ``EC~0~``, under state ``ARCH~0~`` at shared ``p~shared~``].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
   ... If let ``abortResult`` of type ``abortResult`` be ``copyInResult``:
@@ -19139,8 +19159,9 @@ xref:Call_eval[Calling ``externMethodCallee`` ``+`<+`` ``typeArgumentIR^{asteris
   ... Else:
    .... Let ``{nbsp}~CONT~`` ``storageReference^?^^{asterisk}^`` be ``copyInResult``.
    .... Let ``EC~callee_6~`` be the result of xref:Copy_in_default[copying defaults for ``parameterIR~default~^{asterisk}^``, under context ``+LOCAL+`` and context ``EC~callee_5~``].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
-   .... Let context ``EC~callee_7~``, state ``ARCH~2~`` and result ``definedFunctionResult`` be the result of xref:DefinedFunctionBody_eval[evaluating function body ``blockStatementIR``, under context ``EC~callee_6~`` and state ``ARCH~1~``].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
-   .... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+LOCAL+`` of ``EC~callee_7~``, under state ``ARCH~2~`` at shared ``p~shared~``].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
+   .... Let ``EC~callee_7~`` be the result of xref:Copy_in_optional[copying optionals for ``parameterIR'^{asterisk}^``, under context ``+LOCAL+`` and context ``EC~callee_6~``].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
+   .... Let context ``EC~callee_8~``, state ``ARCH~2~`` and result ``definedFunctionResult`` be the result of xref:DefinedFunctionBody_eval[evaluating function body ``blockStatementIR``, under context ``EC~callee_7~`` and state ``ARCH~1~``].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
+   .... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+LOCAL+`` of ``EC~callee_8~``, under state ``ARCH~2~`` at shared ``p~shared~``].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
    .... The result is context ``EC~2~``, state ``ARCH~2~``, and call result ``definedFunctionResult``.
 . Else:
  .. Let ``EC~callee_0~`` be xref:inherit_e[copy of ``EC~0~`` from the ``+GLOBAL+`` layer].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
@@ -19148,7 +19169,7 @@ xref:Call_eval[Calling ``externMethodCallee`` ``+`<+`` ``typeArgumentIR^{asteris
  .. Let ``EC~callee_2~`` be ``EC~callee_1~`` with ``+BLOCK+.+FRAME+`` set to ``frame``.
  .. If the length of ``typeArgumentIR^{asterisk}^`` is equal to the length of ``typeParameterIR^{asterisk}^``:
   ... Let ``EC~callee_3~`` be ``EC~callee_2~`` with ``+LOCAL+.+TYPE+`` set to ``+`{+`` ``(`` ``typeParameterIR`` ``+':'+`` ``typeArgumentIR`` ``)^{asterisk}^`` ``+`}+``.
-  ... Let ``+GIVEN+`` ``parameterIR~aligned~^{asterisk}^`` ``+DEFAULT+`` ``parameterIR~default~^{asterisk}^`` ``+OPTIONAL+`` ``++_++^{asterisk}^`` be xref:align_parameterListIR[aligning ``parameterIR^{asterisk}^`` with ``argumentIR^{asterisk}^`` where defaults are ``id~default~^{asterisk}^`` and optionals are ``id~optional~^{asterisk}^``].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
+  ... Let ``+GIVEN+`` ``parameterIR~aligned~^{asterisk}^`` ``+DEFAULT+`` ``parameterIR~default~^{asterisk}^`` ``+OPTIONAL+`` ``parameterIR'^{asterisk}^`` be xref:align_parameterListIR[aligning ``parameterIR^{asterisk}^`` with ``argumentIR^{asterisk}^`` where defaults are ``id~default~^{asterisk}^`` and optionals are ``id~optional~^{asterisk}^``].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
   ... Let ``p~shared~`` be ``+GLOBAL+``.
   ... Let state ``ARCH~1~``, caller's context ``EC~1~``, callee's context ``EC~callee_4~``, and copy-in result ``copyInResult`` be the result of xref:Copy_in[copy-in from ``argumentIR^{asterisk}^`` at ``+LOCAL+`` of ``EC~callee_3~`` to ``parameterIR~aligned~^{asterisk}^`` in ``p`` at ``EC~0~``, under state ``ARCH~0~`` at shared ``p~shared~``].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
   ... If let ``abortResult`` of type ``abortResult`` be ``copyInResult``:
@@ -19156,13 +19177,14 @@ xref:Call_eval[Calling ``externMethodCallee`` ``+`<+`` ``typeArgumentIR^{asteris
   ... Else:
    .... Let ``{nbsp}~CONT~`` ``storageReference^?^^{asterisk}^`` be ``copyInResult``.
    .... Let ``EC~callee_5~`` be the result of xref:Copy_in_default[copying defaults for ``parameterIR~default~^{asterisk}^``, under context ``+LOCAL+`` and context ``EC~callee_4~``].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
+   .... Let ``EC~callee_6~`` be the result of xref:Copy_in_optional[copying optionals for ``parameterIR'^{asterisk}^``, under context ``+LOCAL+`` and context ``EC~callee_5~``].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
    .... Let ``nameIR~param~^{asterisk}^`` be the name of ``parameterIR``, for each ``parameterIR`` in ``parameterIR^{asterisk}^``.
-   .... Let context ``EC~callee_6~``, state ``ARCH~2~``, and call result ``callResult`` be the result of xref:ExternMethodCall_eval[calling an extern method ``nameIR`` ``+`(+`` ``nameIR~param~^{asterisk}^`` ``+`)+`` on object ``objectId``, under context ``EC~callee_5~``, and state ``ARCH~1~``].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
+   .... Let context ``EC~callee_7~``, state ``ARCH~2~``, and call result ``callResult`` be the result of xref:ExternMethodCall_eval[calling an extern method ``nameIR`` ``+`(+`` ``nameIR~param~^{asterisk}^`` ``+`)+`` on object ``objectId``, under context ``EC~callee_6~``, and state ``ARCH~1~``].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
    .... If ``callResult`` has type ``rejectTransitionResult``:
     ..... Let ``rejectTransitionResult`` be ``callResult``.
     ..... The result is context ``EC~1~``, state ``ARCH~2~``, and call result ``rejectTransitionResult``.
    .... Else:
-    ..... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+LOCAL+`` of ``EC~callee_6~``, under state ``ARCH~2~`` at shared ``p~shared~``].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
+    ..... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+LOCAL+`` of ``EC~callee_7~``, under state ``ARCH~2~`` at shared ``p~shared~``].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
     ..... The result is context ``EC~2~``, state ``ARCH~2~``, and call result ``callResult``.
 
 xref:Call_eval[Calling ``parserApplyMethodCallee`` ``+`<+`` ``typeArgumentListIR`` ``+`>+`` ``+`(+`` ``argumentListIR`` ``+`)+``, under context ``EC~0~`` and state ``ARCH~0~`` at ``p``]:
@@ -19170,24 +19192,25 @@ xref:Call_eval[Calling ``parserApplyMethodCallee`` ``+`<+`` ``typeArgumentListIR
 . Let ``+PARSER+`` ``++_++`` ``+'.'+`` ``+APPLY+`` ``+`(+`` ``parameterListIR`` ``+'#'+`` ``id~default~^{asterisk}^`` ``+`)+`` ``+`{+`` ``theta`` ``+';'+`` ``frame`` ``+';'+`` ``parserLocalDeclarationListIR`` ``+';'+`` ``stateEnv`` ``+`}+`` be ``parserApplyMethodCallee``.
 . Let ``EC~callee_0~`` be xref:inherit_e[copy of ``EC~0~`` from the ``+GLOBAL+`` layer].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Let ``EC~callee_1~`` be ``EC~callee_0~[+BLOCK+.+TYPE+`` ``=`` ``theta][+BLOCK+.+FRAME+`` ``=`` ``frame]`` with ``+BLOCK+.+STATE+`` set to ``stateEnv``.
-. Let ``+GIVEN+`` ``parameterIR~aligned~^{asterisk}^`` ``+DEFAULT+`` ``parameterIR~default~^{asterisk}^`` ``+OPTIONAL+`` ``++_++^{asterisk}^`` be xref:align_parameterListIR[aligning ``parameterListIR`` with ``argumentListIR`` where defaults are ``id~default~^{asterisk}^`` and optionals are ``·``].+++<sub class="bk-mark">[FAIL]</sub>+++
+. Let ``+GIVEN+`` ``parameterIR~aligned~^{asterisk}^`` ``+DEFAULT+`` ``parameterIR~default~^{asterisk}^`` ``+OPTIONAL+`` ``parameterIR^{asterisk}^`` be xref:align_parameterListIR[aligning ``parameterListIR`` with ``argumentListIR`` where defaults are ``id~default~^{asterisk}^`` and optionals are ``·``].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Let ``p~shared~`` be ``+GLOBAL+``.
 . Let state ``ARCH~1~``, caller's context ``EC~1~``, callee's context ``EC~callee_2~``, and copy-in result ``copyInResult`` be the result of xref:Copy_in[copy-in from ``argumentListIR`` at ``+BLOCK+`` of ``EC~callee_1~`` to ``parameterIR~aligned~^{asterisk}^`` in ``p`` at ``EC~0~``, under state ``ARCH~0~`` at shared ``p~shared~``].+++<sub class="bk-mark">[FAIL]</sub>+++
 . If let ``rejectTransitionResult`` of type ``rejectTransitionResult`` be ``copyInResult``:
  .. The result is context ``EC~1~``, state ``ARCH~1~``, and call result ``rejectTransitionResult``.
 . Else if let ``{nbsp}~CONT~`` ``storageReference^?^^{asterisk}^`` of type ``continueResult<storageReference?*>`` be ``copyInResult``:
  .. Let ``EC~callee_3~`` be the result of xref:Copy_in_default[copying defaults for ``parameterIR~default~^{asterisk}^``, under context ``+BLOCK+`` and context ``EC~callee_2~``].+++<sub class="bk-mark">[FAIL]</sub>+++
- .. Let context ``EC~callee_4~``, state ``ARCH~2~``, and result ``parserDeclarationResult`` be the result of xref:ParserLocalDecls_eval[evaluating parser local declarations ``parserLocalDeclarationListIR``, under context ``EC~callee_3~``, and state ``ARCH~1~``].+++<sub class="bk-mark">[FAIL]</sub>+++
+ .. Let ``EC~callee_4~`` be the result of xref:Copy_in_optional[copying optionals for ``parameterIR^{asterisk}^``, under context ``+BLOCK+`` and context ``EC~callee_3~``].+++<sub class="bk-mark">[FAIL]</sub>+++
+ .. Let context ``EC~callee_5~``, state ``ARCH~2~``, and result ``parserDeclarationResult`` be the result of xref:ParserLocalDecls_eval[evaluating parser local declarations ``parserLocalDeclarationListIR``, under context ``EC~callee_4~``, and state ``ARCH~1~``].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. If let ``rejectTransitionResult`` of type ``rejectTransitionResult`` be ``parserDeclarationResult``:
-  ... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+BLOCK+`` of ``EC~callee_4~``, under state ``ARCH~2~`` at shared ``p~shared~``].+++<sub class="bk-mark">[FAIL]</sub>+++
+  ... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+BLOCK+`` of ``EC~callee_5~``, under state ``ARCH~2~`` at shared ``p~shared~``].+++<sub class="bk-mark">[FAIL]</sub>+++
   ... The result is context ``EC~2~``, state ``ARCH~2~``, and call result ``rejectTransitionResult``.
  .. Else:
-  ... Let context ``EC~callee_5~``, state ``ARCH~3~``, and ``transitionResult`` be the result of xref:ParserState_trans[runtime evaluation of parser transition ``{quot}start{quot}``, under context ``EC~callee_4~`` and state ``ARCH~2~``].+++<sub class="bk-mark">[FAIL]</sub>+++
+  ... Let context ``EC~callee_6~``, state ``ARCH~3~``, and ``transitionResult`` be the result of xref:ParserState_trans[runtime evaluation of parser transition ``{quot}start{quot}``, under context ``EC~callee_5~`` and state ``ARCH~2~``].+++<sub class="bk-mark">[FAIL]</sub>+++
   ... If let ``rejectTransitionResult`` of type ``rejectTransitionResult`` be ``transitionResult``:
-   .... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+BLOCK+`` of ``EC~callee_5~``, under state ``ARCH~3~`` at shared ``p~shared~``].+++<sub class="bk-mark">[FAIL]</sub>+++
+   .... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+BLOCK+`` of ``EC~callee_6~``, under state ``ARCH~3~`` at shared ``p~shared~``].+++<sub class="bk-mark">[FAIL]</sub>+++
    .... The result is context ``EC~2~``, state ``ARCH~3~``, and call result ``rejectTransitionResult``.
   ... Else if let ``acceptTransitionResult`` of type ``acceptTransitionResult`` be ``transitionResult``:
-   .... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+BLOCK+`` of ``EC~callee_5~``, under state ``ARCH~3~`` at shared ``p~shared~``].+++<sub class="bk-mark">[FAIL]</sub>+++
+   .... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+BLOCK+`` of ``EC~callee_6~``, under state ``ARCH~3~`` at shared ``p~shared~``].+++<sub class="bk-mark">[FAIL]</sub>+++
    .... The result is context ``EC~2~``, state ``ARCH~3~``, and call result ``+RETURN+`` ``·``.
 
 xref:Call_eval[Calling ``controlApplyMethodCallee`` ``+`<+`` ``typeArgumentListIR`` ``+`>+`` ``+`(+`` ``argumentListIR`` ``+`)+``, under context ``EC~0~`` and state ``ARCH~0~`` at ``p``]:
@@ -19196,27 +19219,28 @@ xref:Call_eval[Calling ``controlApplyMethodCallee`` ``+`<+`` ``typeArgumentListI
 . Let ``EC~callee_0~`` be xref:inherit_e[copy of ``EC~0~`` from the ``+GLOBAL+`` layer].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Let ``+`{+`` ``(`` ``callableId`` ``+':'+`` ``actionDef`` ``)^{asterisk}^`` ``+`}+`` be ``actionDefEnv``.
 . Let ``EC~callee_1~`` be ``EC~callee_0~[+BLOCK+.+TYPE+`` ``=`` ``theta][+BLOCK+.+FRAME+`` ``=`` ``frame]`` with ``+BLOCK+.+CALLABLE+`` set to ``+`{+`` ``(`` ``callableId`` ``+':'+`` ``actionDef`` ``)^{asterisk}^`` ``+`}+``.
-. Let ``+GIVEN+`` ``parameterIR~aligned~^{asterisk}^`` ``+DEFAULT+`` ``parameterIR~default~^{asterisk}^`` ``+OPTIONAL+`` ``++_++^{asterisk}^`` be xref:align_parameterListIR[aligning ``parameterListIR`` with ``argumentListIR`` where defaults are ``id~default~^{asterisk}^`` and optionals are ``·``].+++<sub class="bk-mark">[FAIL]</sub>+++
+. Let ``+GIVEN+`` ``parameterIR~aligned~^{asterisk}^`` ``+DEFAULT+`` ``parameterIR~default~^{asterisk}^`` ``+OPTIONAL+`` ``parameterIR^{asterisk}^`` be xref:align_parameterListIR[aligning ``parameterListIR`` with ``argumentListIR`` where defaults are ``id~default~^{asterisk}^`` and optionals are ``·``].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Let ``p~shared~`` be ``+GLOBAL+``.
 . Let state ``ARCH~1~``, caller's context ``EC~1~``, callee's context ``EC~callee_2~``, and copy-in result ``copyInResult`` be the result of xref:Copy_in[copy-in from ``argumentListIR`` at ``+BLOCK+`` of ``EC~callee_1~`` to ``parameterIR~aligned~^{asterisk}^`` in ``p`` at ``EC~0~``, under state ``ARCH~0~`` at shared ``p~shared~``].+++<sub class="bk-mark">[FAIL]</sub>+++
 . If let ``exitResult`` of type ``exitResult`` be ``copyInResult``:
  .. The result is context ``EC~1~``, state ``ARCH~1~``, and call result ``+EXIT+``.
 . Else if let ``{nbsp}~CONT~`` ``storageReference^?^^{asterisk}^`` of type ``continueResult<storageReference?*>`` be ``copyInResult``:
  .. Let ``EC~callee_3~`` be the result of xref:Copy_in_default[copying defaults for ``parameterIR~default~^{asterisk}^``, under context ``+BLOCK+`` and context ``EC~callee_2~``].+++<sub class="bk-mark">[FAIL]</sub>+++
- .. Let context ``EC~callee_4~``, state ``ARCH~2~``, and result ``controlLocalDeclarationResult`` be the result of xref:ControlLocalDecls_eval[evaluating ``controlLocalDeclarationListIR``, under context ``EC~callee_3~``, and state ``ARCH~1~``].+++<sub class="bk-mark">[FAIL]</sub>+++
+ .. Let ``EC~callee_4~`` be the result of xref:Copy_in_optional[copying optionals for ``parameterIR^{asterisk}^``, under context ``+BLOCK+`` and context ``EC~callee_3~``].+++<sub class="bk-mark">[FAIL]</sub>+++
+ .. Let context ``EC~callee_5~``, state ``ARCH~2~``, and result ``controlLocalDeclarationResult`` be the result of xref:ControlLocalDecls_eval[evaluating ``controlLocalDeclarationListIR``, under context ``EC~callee_4~``, and state ``ARCH~1~``].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. If let ``exitResult`` of type ``exitResult`` be ``controlLocalDeclarationResult``:
-  ... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+BLOCK+`` of ``EC~callee_4~``, under state ``ARCH~2~`` at shared ``p~shared~``].+++<sub class="bk-mark">[FAIL]</sub>+++
+  ... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+BLOCK+`` of ``EC~callee_5~``, under state ``ARCH~2~`` at shared ``p~shared~``].+++<sub class="bk-mark">[FAIL]</sub>+++
   ... The result is context ``EC~2~``, state ``ARCH~2~``, and call result ``+EXIT+``.
  .. Else:
   ... Let ``continueEmptyResult`` be ``controlLocalDeclarationResult``.
-  ... Let context ``EC~callee_5~``, state ``ARCH~3~``, and result ``controlBodyResult`` be the result of xref:ControlBody_eval[evaluating ``controlBodyIR``, under context ``EC~callee_4~``, and state ``ARCH~2~``].+++<sub class="bk-mark">[FAIL]</sub>+++
+  ... Let context ``EC~callee_6~``, state ``ARCH~3~``, and result ``controlBodyResult`` be the result of xref:ControlBody_eval[evaluating ``controlBodyIR``, under context ``EC~callee_5~``, and state ``ARCH~2~``].+++<sub class="bk-mark">[FAIL]</sub>+++
   ... +++<span class="bk-arm-anchor" id="bk-219-arm-1"></span>+++Try:
    .... If let ``exitResult`` of type ``exitResult`` be ``controlBodyResult``:
-    ..... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+BLOCK+`` of ``EC~callee_5~``, under state ``ARCH~3~`` at shared ``p~shared~``].+++<sub class="bk-mark">[<a href="#bk-219-arm-2">→ iv</a>]</sub>+++
+    ..... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+BLOCK+`` of ``EC~callee_6~``, under state ``ARCH~3~`` at shared ``p~shared~``].+++<sub class="bk-mark">[<a href="#bk-219-arm-2">→ iv</a>]</sub>+++
     ..... The result is context ``EC~2~``, state ``ARCH~3~``, and call result ``+EXIT+``.
   ... +++<span class="bk-arm-anchor" id="bk-219-arm-2"></span>+++Then, try:
    .... Check that ``controlBodyResult`` is equal to ``+RETURN+`` ``·``.
-   .... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+BLOCK+`` of ``EC~callee_5~``, under state ``ARCH~3~`` at shared ``p~shared~``].+++<sub class="bk-mark">[FAIL]</sub>+++
+   .... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+BLOCK+`` of ``EC~callee_6~``, under state ``ARCH~3~`` at shared ``p~shared~``].+++<sub class="bk-mark">[FAIL]</sub>+++
    .... The result is context ``EC~2~``, state ``ARCH~3~``, and call result ``+RETURN+`` ``·``.
 
 xref:Call_eval[Calling ``tableApplyMethodCallee`` ``+`<+`` ``typeArgumentListIR`` ``+`>+`` ``+`(+`` ``argumentListIR`` ``+`)+``, under context ``EC~0~`` and state ``ARCH~0~`` at ``p``]:
