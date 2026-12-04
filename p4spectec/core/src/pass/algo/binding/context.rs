@@ -103,7 +103,7 @@ impl Context {
 
     /// Loads every type and meta-variable definition of the specification.
     pub fn load(&mut self, spec_al: &ast::Spec) {
-        for def_al in spec_al {
+        for def_al in spec_al.iter().flat_map(|module_al| &module_al.defs) {
             self.load_def(def_al);
         }
     }

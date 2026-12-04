@@ -65,9 +65,9 @@ impl P4Unparser {
     // - Construction
 
     /// Collects case types and print hints from an AL specification.
-    pub fn from_al_spec(spec_al: &[al::ast::Def]) -> Self {
+    pub fn from_al_spec(spec_al: &al::ast::Spec) -> Self {
         let mut unparser = Self::default();
-        for def_al in spec_al {
+        for def_al in spec_al.iter().flat_map(|module_al| &module_al.defs) {
             let al::ast::DefKind::Typ(typdef_al) = &def_al.node else {
                 continue;
             };
@@ -88,9 +88,9 @@ impl P4Unparser {
     }
 
     /// Collects case types and print hints from an SL specification.
-    pub fn from_sl_spec(spec_sl: &[sl::ast::Def]) -> Self {
+    pub fn from_sl_spec(spec_sl: &sl::ast::Spec) -> Self {
         let mut unparser = Self::default();
-        for def_sl in spec_sl {
+        for def_sl in spec_sl.iter().flat_map(|module_sl| &module_sl.defs) {
             let sl::ast::DefKind::Typ(typdef_sl) = &def_sl.node else {
                 continue;
             };
@@ -111,9 +111,9 @@ impl P4Unparser {
     }
 
     /// Collects case types and print hints from a PL specification.
-    pub fn from_pl_spec(spec_pl: &[pl::ast::Def]) -> Self {
+    pub fn from_pl_spec(spec_pl: &pl::ast::Spec) -> Self {
         let mut unparser = Self::default();
-        for def_pl in spec_pl {
+        for def_pl in spec_pl.iter().flat_map(|module_pl| &module_pl.defs) {
             let pl::ast::DefKind::Typ(typdef_pl) = &def_pl.node.node else {
                 continue;
             };

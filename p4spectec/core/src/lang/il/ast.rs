@@ -614,5 +614,12 @@ pub enum DefKind {
 
 // Spec
 
-/// A whole specification: its definitions in source order.
-pub type Spec = Vec<Def>;
+/// The definitions of one module, in source order.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Module {
+    pub id: common::ModId,
+    pub defs: Vec<Def>,
+}
+
+/// A whole specification: its modules in the order they first appear.
+pub type Spec = Vec<Module>;

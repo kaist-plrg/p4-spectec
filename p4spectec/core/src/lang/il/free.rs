@@ -484,6 +484,14 @@ impl FreeIds for DefKind {
     }
 }
 
+// == Modules
+
+impl FreeIds for Module {
+    fn free_ids_into(&self, ids_free: &mut IdSet) {
+        self.defs.as_slice().free_ids_into(ids_free);
+    }
+}
+
 // == Specifications
 
 impl FreeIds for Spec {

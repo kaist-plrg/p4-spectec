@@ -538,5 +538,10 @@ fn classify_def_kind(def_kind: pl::DefKind) -> pl::DefKind {
 
 /// Classifies canonical definitions before rendering or extracting rule groups.
 pub(super) fn classify_spec(spec: pl::Spec) -> pl::Spec {
-    spec.into_iter().map(classify_def).collect()
+    spec.into_iter()
+        .map(|module_pl| {
+            let defs_pl = module_pl.defs.into_iter().map(classify_def).collect();
+            pl::Module { id: module_pl.id, defs: defs_pl }
+        })
+        .collect()
 }

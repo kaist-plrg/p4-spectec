@@ -356,5 +356,12 @@ pub enum DefKind<P: Stage = Source> {
 
 // Spec
 
-/// A whole specification: its definitions in source order.
-pub type Spec<P = Source> = Vec<Def<P>>;
+/// The definitions of one module, in source order.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Module<P: Stage = Source> {
+    pub id: crate::lang::common::ModId,
+    pub defs: Vec<Def<P>>,
+}
+
+/// A whole specification: its modules in the order they first appear.
+pub type Spec<P = Source> = Vec<Module<P>>;

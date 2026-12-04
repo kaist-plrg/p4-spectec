@@ -240,7 +240,7 @@ impl Context {
     /// Builds the context from every definition in source order.
     pub(super) fn load(spec_sl: &sl::Spec) -> Result<Self, ProseError> {
         let mut ctx = Self::init();
-        for def_sl in spec_sl {
+        for def_sl in spec_sl.iter().flat_map(|module_sl| &module_sl.defs) {
             ctx.load_def(def_sl)?;
         }
         Ok(ctx)

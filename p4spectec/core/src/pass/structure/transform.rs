@@ -712,6 +712,12 @@ pub(super) fn struct_spec(
     let ctx = Context::load(&spec_al);
     spec_al
         .into_iter()
-        .map(|def_al| struct_def(&ctx, def_al, without_rule_groups))
+        .map(|module_al| {
+            let defs_al = module_al.defs.into_iter();
+            let defs_sl = defs_al
+                .map(|def_al| struct_def(&ctx, def_al, without_rule_groups))
+                .collect::<Result<_, _>>()?;
+            Ok(sl::Module { id: module_al.id, defs: defs_sl })
+        })
         .collect()
 }

@@ -67,4 +67,5 @@ pub type DefinedFunc = source::DefinedFunc<Prepared>;
 
 pub type Def = source::Def<Prepared>;
 pub type DefKind = source::DefKind<Prepared>;
-pub type Spec = Vec<Def>;
+pub type Module = source::Module<Prepared>;
+pub type Spec = Vec<Module>;

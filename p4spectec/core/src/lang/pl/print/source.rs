@@ -1063,6 +1063,14 @@ impl Print for [Def] {
 
 impl Print for Spec {
     fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
-        self.as_slice().print(printer)
+        // Prose carries no module lines
+        let defs = self.iter().flat_map(|module| &module.defs);
+        for (index, def) in defs.enumerate() {
+            if index != 0 {
+                printer.write_str("\n\n")?;
+            }
+            def.print(printer)?;
+        }
+        Ok(())
     }
 }

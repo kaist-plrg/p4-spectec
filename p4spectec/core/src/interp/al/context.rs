@@ -59,7 +59,7 @@ impl SpecEnv {
     /// Inserts prepared type definitions and returns their source forms.
     fn load_typdefs(&mut self, arena_mixop: &mut MixopArena, spec: &source::Spec) -> TDEnv {
         let mut tdenv = TDEnv::new();
-        for def in spec {
+        for def in spec.iter().flat_map(|module| &module.defs) {
             // Only types load in this pass
             let source::DefKind::Typ(typdef) = &def.node else {
                 continue;
@@ -96,7 +96,7 @@ impl SpecEnv {
     ) {
         let mut layout = FrameLayout::default();
         let mut ctx = PrepareContext::new(arena_mixop, tdenv, &mut layout, det, tco);
-        for def in spec {
+        for def in spec.into_iter().flat_map(|module| module.defs) {
             match def.node {
                 source::DefKind::Rel(rel) => {
                     // Each rule group of a relation is prepared into a callable with a frame layout

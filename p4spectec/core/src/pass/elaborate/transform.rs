@@ -3481,27 +3481,35 @@ fn populate_meta_func(ctx: &mut Context, meta_func_def_il: il::MetaFuncDef) -> i
 }
 
 /// Fills every declaration with the bodies collected in the context.
-fn populate_defs(ctx: &mut Context, defs_il: il::Spec) -> il::Spec {
-    defs_il
+fn populate_defs(ctx: &mut Context, spec_il: il::Spec) -> il::Spec {
+    spec_il
         .into_iter()
-        .map(|def_il| {
-            // Only relations and functions collect bodies
-            let def_kind_il = match def_il.node {
-                il::DefKind::Rel(rel_def_il) => il::DefKind::Rel(populate_rel(ctx, rel_def_il)),
-                il::DefKind::MetaFunc(meta_func_def_il) => {
-                    il::DefKind::MetaFunc(populate_meta_func(ctx, meta_func_def_il))
-                }
-                def_kind_il => def_kind_il,
-            };
-            phrase!(node: def_kind_il, span: def_il.span)
+        .map(|module_il| {
+            let defs_il = module_il.defs.into_iter();
+            let defs_il = defs_il.map(|def_il| populate_def(ctx, def_il)).collect();
+            il::Module { id: module_il.id, defs: defs_il }
         })
         .collect()
+}
+
+/// Fills one declaration with the bodies collected in the context.
+fn populate_def(ctx: &mut Context, def_il: il::Def) -> il::Def {
+    // Only relations and functions collect bodies
+    let def_kind_il = match def_il.node {
+        il::DefKind::Rel(rel_def_il) => il::DefKind::Rel(populate_rel(ctx, rel_def_il)),
+        il::DefKind::MetaFunc(meta_func_def_il) => {
+            il::DefKind::MetaFunc(populate_meta_func(ctx, meta_func_def_il))
+        }
+        def_kind_il => def_kind_il,
+    };
+    phrase!(node: def_kind_il, span: def_il.span)
 }
 
 // - Missing definition warnings
 
 /// Collects missing definitions in type, relation, then function order.
-fn warn_undef_defs(ctx: &Context, warnings: &mut Vec<Report>, defs_il: &[il::Def]) {
+fn warn_undef_defs(ctx: &Context, warnings: &mut Vec<Report>, spec_il: &il::Spec) {
+    let defs_il = || spec_il.iter().flat_map(|module_il| &module_il.defs);
     // Report incomplete types in identifier order
     for (id, typdef) in ctx.tdenv.iter() {
         if let TypeDef::Defining(tparams) = typdef {
@@ -3509,7 +3517,7 @@ fn warn_undef_defs(ctx: &Context, warnings: &mut Vec<Report>, defs_il: &[il::Def
         }
     }
     // Report missing relation bodies before missing function bodies
-    for def_il in defs_il {
+    for def_il in defs_il() {
         if let il::DefKind::Rel(il::RelDef::Defined(rel_il)) = &def_il.node
             && rel_il.rule_groups.is_empty()
             && rel_il.else_group.is_none()
@@ -3518,7 +3526,7 @@ fn warn_undef_defs(ctx: &Context, warnings: &mut Vec<Report>, defs_il: &[il::Def
         }
     }
     // Report missing table rows and function clauses in declaration order
-    for def_il in defs_il {
+    for def_il in defs_il() {
         match &def_il.node {
             // Empty tables remain valid declarations
             il::DefKind::MetaFunc(il::MetaFuncDef::Table(func_il)) if func_il.rows.is_empty() => {
@@ -3544,23 +3552,35 @@ pub(super) fn elab_spec(
     resolution: Resolution,
 ) -> Result<il::Spec, ElabError> {
     let mut ctx = Context::new();
-    let mut defs_il = Vec::new();
+    let mut spec_il: il::Spec = Vec::new();
     let Resolution { spec: spec_el, scopes } = resolution;
     for (file_el, scope) in spec_el.into_iter().zip(scopes) {
+        // Files of one module share its entry, placed where the module first appears
+        let module_id = scope.module;
+        let module_idx = match spec_il
+            .iter()
+            .position(|module_il| module_il.id == module_id)
+        {
+            Some(module_idx) => module_idx,
+            None => {
+                spec_il.push(il::Module { id: module_id, defs: Vec::new() });
+                spec_il.len() - 1
+            }
+        };
         // Each file reads its names in its own scope
         ctx.scope = scope;
         // Declarations become IL definitions, bodies are collected in the context
         for def_el in file_el.defs {
             if let Some(def_il) = elab_def(&mut ctx, warnings, def_el)? {
-                defs_il.push(def_il);
+                spec_il[module_idx].defs.push(def_il);
             }
         }
     }
     // Attach the collected bodies to their declarations
-    let mut defs_il = populate_defs(&mut ctx, defs_il);
+    let mut spec_il = populate_defs(&mut ctx, spec_il);
     // Retain missing-body warnings even if dimension analysis fails
-    warn_undef_defs(&ctx, warnings, &defs_il);
+    warn_undef_defs(&ctx, warnings, &spec_il);
     // Annotate iterations with their source variables
-    dimension::analyze_spec(&mut defs_il)?;
-    Ok(defs_il)
+    dimension::analyze_spec(&mut spec_il)?;
+    Ok(spec_il)
 }

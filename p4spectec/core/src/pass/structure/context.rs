@@ -109,7 +109,7 @@ impl Context {
     /// Builds the context from every definition of the specification.
     pub fn load(spec_al: &ast::Spec) -> Self {
         let mut ctx = Self::init();
-        for def_al in spec_al {
+        for def_al in spec_al.iter().flat_map(|module_al| &module_al.defs) {
             ctx.load_def(def_al);
         }
         ctx
