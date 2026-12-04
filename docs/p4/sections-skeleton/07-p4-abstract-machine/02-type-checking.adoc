@@ -27,7 +27,7 @@ This makes it easy to relate P4~IR~ programs to their source P4~16~ programs.
 Take expressions as an example.
 
 // Added
-${syntax: expression expressionIR expressionNoteIR typedExpressionIR}
+${syntax: Surface.expression IR.expressionIR IR.expressionNoteIR IR.typedExpressionIR}
 
 // Added
 `typedExpressionIR` is an intermediate representation of `expression` that is
@@ -35,7 +35,7 @@ annotated with type information, `expressionNoteIR`. Nevertheless, the
 structure of the grammar mostly stays the same.
 
 // Added
-${syntax: binaryExpression binaryExpressionIR}
+${syntax: Surface.binaryExpression IR.binaryExpressionIR}
 
 // Added
 `binaryExpressionIR` is an intermediate representation of `binaryExpression`.
@@ -53,37 +53,37 @@ For a well-typed P4~16~ program, `p4program`, a type checker produces a P4~IR~
 program, `p4programIR`:
 
 // Added
-${syntax: p4programIR}
+${syntax: IR.p4programIR}
 
 // Added
 `Program_ok` type checks a `p4program` and produces a `p4programIR`.
 
 // Added
-${relation-title-source: Program_ok}
-${relation-title-latex: Program_ok}
-${relation-title-prose: Program_ok}
+${relation-title-source: Typing.Program_ok}
+${relation-title-latex: Typing.Program_ok}
+${relation-title-prose: Typing.Program_ok}
 
 // Added
 Below is a prose algorithm that implements `Program_ok`. Details of what each
 meta-variable means are provided in the subsequent sections.
 
 // Added
-${rulegroup-source: Program_ok}
-${rulegroup-latex: Program_ok}
-${rulegroup-prose: Program_ok}
+${rulegroup-source: Typing.Program_ok}
+${rulegroup-latex: Typing.Program_ok}
+${rulegroup-prose: Typing.Program_ok}
 
 // Added
 The following helper function is used to collect ``declaration``s in a `p4program`:
 
 // Added
-${func-source: flatten_p4program}
-${func-latex: flatten_p4program}
-${func-prose: flatten_p4program}
+${func-source: Surface.flatten_p4program}
+${func-latex: Surface.flatten_p4program}
+${func-prose: Surface.flatten_p4program}
 
 ==== Typing context
 
 // Added
-${syntax: globalTypingLayer blockTypingLayer localTypingLayer typingContext}
+${syntax: Typing.Context.globalTypingLayer Typing.Context.blockTypingLayer Typing.Context.localTypingLayer Typing.Context.typingContext}
 
 // Added
 The operations on the typing context are collected in
@@ -105,7 +105,7 @@ in scope at a given program point. It consists of three layers:
 Each layer contains mappings from names to types.
 
 // Added
-${syntax: varTypeIR typeFrame}
+${syntax: Typing.Context.varTypeIR Typing.Context.typeFrame}
 
 // Added
 `typeFrame` is a map from variable names to their types, `varTypeIR`. In
@@ -121,14 +121,14 @@ Notice that `localTypingLayer` contains multiple ``typeFrame``s. This is because
 local scope can be nested with block statements.
 
 // Added
-${syntax: typeDefIR typeDefEnv}
+${syntax: Static.typeDefIR Typing.Context.typeDefEnv}
 
 // Added
 `typeDefEnv` is a map from type names to their type definitions, `typeDefIR`.
 `typeDefIR` is a type constructor, derived from user-defined type declarations.
 
 // Added
-${syntax: callableTypeDefIR callableTypeDefEnv}
+${syntax: Static.callableTypeDefIR Typing.Context.callableTypeDefEnv}
 
 // Added
 Functions, methods, and actions can be defined in P4~16~. These are
@@ -136,7 +136,7 @@ collectively called callables. `callableTypeDefEnv` is a map from callable
 names to their type definitions, `callableTypeDefIR`.
 
 // Added
-${syntax: constructorTypeDefIR constructorTypeDefEnv}
+${syntax: Static.constructorTypeDefIR Typing.Context.constructorTypeDefEnv}
 
 // Added
 Stateful objects can be defined in P4~16~, which are instantiated using

@@ -16,18 +16,21 @@ use super::super::super::{adoc::pl::Renderer, anchor::AnchorContext};
 use super::super::{
     config::{PREFIX_PROSE, SUFFIX_PROSE},
     error::Error,
-    splicer::Kind,
+    splicer::{Kind, Modules, QName},
 };
 
 // == Splice initialization
 
 /// Selects the annotated PL definitions indexed by this marker.
-fn init_from_pl(spec_pl: &pl::Spec) -> BTreeMap<String, &pl::DefinedRel> {
+fn init_from_pl<'spec>(
+    spec_pl: &'spec pl::Spec,
+    modules: &Modules,
+) -> BTreeMap<QName, &'spec pl::DefinedRel> {
     spec_pl
         .iter()
         .flat_map(|module_pl| &module_pl.defs)
         .filter_map(|def_pl| match &def_pl.node.node {
-            pl::DefKind::Rel(pl::RelDef::Defined(rel)) => Some((rel.id.node.to_string(), rel)),
+            pl::DefKind::Rel(pl::RelDef::Defined(rel)) => Some((modules.rel(&rel.id), rel)),
             _ => None,
         })
         .collect()
@@ -39,7 +42,7 @@ fn init_from_pl(spec_pl: &pl::Spec) -> BTreeMap<String, &pl::DefinedRel> {
 pub(in super::super) struct Prose;
 
 impl<'spec> Kind<'spec> for Prose {
-    type Key = String;
+    type Key = QName;
     type Value = &'spec pl::DefinedRel;
     const NAME: &'static str = "rulegroup-dispatch-prose";
     const PREFIX: &'static str = PREFIX_PROSE;
@@ -48,8 +51,9 @@ impl<'spec> Kind<'spec> for Prose {
     fn init(
         _spec_el: &'spec el::Spec,
         spec_pl: &'spec pl::Spec,
+        modules: &Modules,
     ) -> BTreeMap<Self::Key, Self::Value> {
-        init_from_pl(spec_pl)
+        init_from_pl(spec_pl, modules)
     }
 
     fn render(

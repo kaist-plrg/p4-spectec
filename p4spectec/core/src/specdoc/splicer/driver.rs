@@ -16,43 +16,47 @@ use super::{
     error::Error,
     parser,
     source::Source,
-    splicer::{Splice, Splicer},
+    splicer::{Modules, Splice, Splicer},
     splicers::*,
 };
 
 // == Splicers
 
 /// Registers marker kinds in their matching and unused-warning order.
-fn init<'spec>(spec_el: &'spec el::Spec, spec_pl: &'spec pl::Spec) -> Vec<Box<dyn Splice + 'spec>> {
+fn init<'spec>(
+    spec_el: &'spec el::Spec,
+    spec_pl: &'spec pl::Spec,
+    modules: &Modules,
+) -> Vec<Box<dyn Splice + 'spec>> {
     vec![
-        Box::new(Splicer::<syntax::Source>::new(spec_el, spec_pl)),
-        Box::new(Splicer::<rel_title::Source>::new(spec_el, spec_pl)),
-        Box::new(Splicer::<rel_title::Latex>::new(spec_el, spec_pl)),
-        Box::new(Splicer::<rel_title::Prose>::new(spec_el, spec_pl)),
-        Box::new(Splicer::<rule_group_else::Prose>::new(spec_el, spec_pl)),
-        Box::new(Splicer::<rule_group::Source>::new(spec_el, spec_pl)),
-        Box::new(Splicer::<rule_group::Latex>::new(spec_el, spec_pl)),
-        Box::new(Splicer::<rule_group::Prose>::new(spec_el, spec_pl)),
-        Box::new(Splicer::<rule_group_dispatch::Prose>::new(spec_el, spec_pl)),
-        Box::new(Splicer::<func_title::Source>::new(spec_el, spec_pl)),
-        Box::new(Splicer::<func_title::Latex>::new(spec_el, spec_pl)),
-        Box::new(Splicer::<func_title::Prose>::new(spec_el, spec_pl)),
-        Box::new(Splicer::<func::Source>::new(spec_el, spec_pl)),
-        Box::new(Splicer::<func::Latex>::new(spec_el, spec_pl)),
-        Box::new(Splicer::<func::Prose>::new(spec_el, spec_pl)),
-        Box::new(Splicer::<table::Source>::new(spec_el, spec_pl)),
-        Box::new(Splicer::<table::Latex>::new(spec_el, spec_pl)),
-        Box::new(Splicer::<table::Prose>::new(spec_el, spec_pl)),
+        Box::new(Splicer::<syntax::Source>::new(spec_el, spec_pl, modules)),
+        Box::new(Splicer::<rel_title::Source>::new(spec_el, spec_pl, modules)),
+        Box::new(Splicer::<rel_title::Latex>::new(spec_el, spec_pl, modules)),
+        Box::new(Splicer::<rel_title::Prose>::new(spec_el, spec_pl, modules)),
+        Box::new(Splicer::<rule_group_else::Prose>::new(spec_el, spec_pl, modules)),
+        Box::new(Splicer::<rule_group::Source>::new(spec_el, spec_pl, modules)),
+        Box::new(Splicer::<rule_group::Latex>::new(spec_el, spec_pl, modules)),
+        Box::new(Splicer::<rule_group::Prose>::new(spec_el, spec_pl, modules)),
+        Box::new(Splicer::<rule_group_dispatch::Prose>::new(spec_el, spec_pl, modules)),
+        Box::new(Splicer::<func_title::Source>::new(spec_el, spec_pl, modules)),
+        Box::new(Splicer::<func_title::Latex>::new(spec_el, spec_pl, modules)),
+        Box::new(Splicer::<func_title::Prose>::new(spec_el, spec_pl, modules)),
+        Box::new(Splicer::<func::Source>::new(spec_el, spec_pl, modules)),
+        Box::new(Splicer::<func::Latex>::new(spec_el, spec_pl, modules)),
+        Box::new(Splicer::<func::Prose>::new(spec_el, spec_pl, modules)),
+        Box::new(Splicer::<table::Source>::new(spec_el, spec_pl, modules)),
+        Box::new(Splicer::<table::Latex>::new(spec_el, spec_pl, modules)),
+        Box::new(Splicer::<table::Prose>::new(spec_el, spec_pl, modules)),
     ]
 }
 
 // == Splicing
 //
 // A skeleton keeps literal slices and references to parsed marker requests:
-//   "before ${func-prose: f} after"
+//   "before ${func-prose: M.f} after"
 //   -> [Text("before "), Marker { idx_splicer: 14, idx_request: 0 }, Text(" after")]
 // `idx_splicer` selects the func-prose entry in the registry above.
-// `idx_request` selects its stored keys (`f` here), including source positions.
+// `idx_request` selects its stored keys (`M.f` here), including source positions.
 // Parsing stores those keys once; rendering replaces only Marker segments.
 
 struct Marker {
@@ -134,7 +138,8 @@ fn splice_strings_impl(
     sources: &[(&str, &str)],
 ) -> Result<Vec<String>, Error> {
     // Parse every request before collecting its link targets
-    let mut splicers = init(spec_el, spec_pl);
+    let modules = Modules::collect(spec_el);
+    let mut splicers = init(spec_el, spec_pl, &modules);
     let skeletons = sources
         .iter()
         .map(|(file, text)| parse_skeleton(&mut splicers, file, text))

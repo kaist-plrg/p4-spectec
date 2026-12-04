@@ -3,12 +3,12 @@
 //! `func::Prose` implements `Kind`: it selects and renders function definitions.
 //! `Splicer<func::Prose>` owns that kind's store, usage flags, and parsed requests.
 //! The driver keeps it beside other kinds as `Box<dyn Splice>`.
-//! For `${func-prose: f f}`, one request retains both keys;
+//! For `${func-prose: M.f M.f}`, one request retains both keys;
 //! rendering selects the same definition twice with distinct original positions.
 
 use std::collections::BTreeMap;
 
-use crate::lang::common::source::Phrase;
+use crate::lang::common::{Id, ModId, source::Phrase};
 
 use crate::lang::el::ast as el;
 
@@ -40,13 +40,73 @@ pub(super) trait Key: Ord {
         Self: Sized;
 }
 
-impl Key for String {
+/// A declaration named by its module and identifier, `Typing.Cast.Cast_impl`.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) struct QName {
+    pub(super) module: String,
+    pub(super) id: String,
+}
+
+impl QName {
+    pub(super) fn new(module: ModId, id: &Id) -> Self {
+        Self { module: module.name().to_owned(), id: id.node.to_string() }
+    }
+}
+
+impl Key for QName {
     fn to_string(&self) -> String {
-        self.clone()
+        format!("{}.{}", self.module, self.id)
+    }
+
+    // Anchors keep the bare identifier
+    fn to_anchor(&self, _anchor_ctx: &AnchorContext<'_>) -> String {
+        self.id.clone()
     }
 
     fn parse(source: &mut Source<'_>) -> Result<Vec<Phrase<Self>>, Error> {
-        parser::parse_ids(source)
+        parser::parse_qnames(source)
+    }
+}
+
+/// The module of each function and relation, from the file declaring it.
+///
+/// PL keeps no files, so PL definitions take their module from here.
+pub(super) struct Modules {
+    funcs: BTreeMap<String, String>,
+    rels: BTreeMap<String, String>,
+}
+
+impl Modules {
+    /// Collects the declaring module of every function and relation.
+    pub(super) fn collect(spec_el: &el::Spec) -> Self {
+        let mut modules = Self { funcs: BTreeMap::new(), rels: BTreeMap::new() };
+        for file_el in spec_el {
+            let module = file_el.module.node.name().to_owned();
+            for def_el in &file_el.defs {
+                // Only declarations name a module; bodies follow them
+                let (names, id) = match &def_el.node {
+                    el::DefKind::ExternRel(def) => (&mut modules.rels, &def.id),
+                    el::DefKind::Rel(def) => (&mut modules.rels, &def.id),
+                    el::DefKind::ExternDec(def) => (&mut modules.funcs, &def.id),
+                    el::DefKind::BuiltinDec(def) => (&mut modules.funcs, &def.id),
+                    el::DefKind::TableDec(def) => (&mut modules.funcs, &def.id),
+                    el::DefKind::FuncDec(def) => (&mut modules.funcs, &def.id),
+                    _ => continue,
+                };
+                names.insert(id.node.to_string(), module.clone());
+            }
+        }
+        modules
+    }
+
+    /// Qualifies a function declared in EL.
+    pub(super) fn func(&self, id: &Id) -> QName {
+        QName { module: self.funcs[id.node.as_ref()].clone(), id: id.node.to_string() }
+    }
+
+    /// Qualifies a relation declared in EL.
+    pub(super) fn rel(&self, id: &Id) -> QName {
+        QName { module: self.rels[id.node.as_ref()].clone(), id: id.node.to_string() }
     }
 }
 
@@ -58,8 +118,11 @@ pub(super) trait Kind<'spec> {
     const PREFIX: &'static str;
     const SUFFIX: &'static str;
 
-    fn init(spec_el: &'spec el::Spec, spec_pl: &'spec pl::Spec)
-    -> BTreeMap<Self::Key, Self::Value>;
+    fn init(
+        spec_el: &'spec el::Spec,
+        spec_pl: &'spec pl::Spec,
+        modules: &Modules,
+    ) -> BTreeMap<Self::Key, Self::Value>;
 
     fn render(
         anchor_ctx: &mut AnchorContext<'_>,
@@ -142,7 +205,7 @@ pub(super) trait Splice {
 
 /// Retains the parsed keys for one marker occurrence.
 ///
-/// `${func-prose: f g}` stores both located keys here; the skeleton holds only
+/// `${func-prose: M.f M.g}` stores both located keys here; the skeleton holds only
 /// the request index, so target collection and rendering reuse the same parse.
 struct Request<Key> {
     keys: Vec<Phrase<Key>>,
@@ -156,8 +219,13 @@ pub(super) struct Splicer<'spec, SpliceKind: Kind<'spec>> {
 
 impl<'spec, SpliceKind: Kind<'spec>> Splicer<'spec, SpliceKind> {
     /// Builds a store from the EL and PL specifications.
-    pub(super) fn new(spec_el: &'spec el::Spec, spec_pl: &'spec pl::Spec) -> Self {
-        Self { store: Store::init(SpliceKind::init(spec_el, spec_pl)), requests: Vec::new() }
+    pub(super) fn new(
+        spec_el: &'spec el::Spec,
+        spec_pl: &'spec pl::Spec,
+        modules: &Modules,
+    ) -> Self {
+        let store = Store::init(SpliceKind::init(spec_el, spec_pl, modules));
+        Self { store, requests: Vec::new() }
     }
 }
 

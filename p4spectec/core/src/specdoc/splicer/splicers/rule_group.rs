@@ -23,33 +23,37 @@ use super::super::{
     },
     error::Error,
     parser, source,
-    splicer::{Key, Kind},
+    splicer::{Key, Kind, Modules, QName},
 };
 
 // == Splice initialization
 
 /// Selects the EL definitions indexed by this marker.
-fn init_from_el(spec_el: &el::Spec) -> BTreeMap<(String, String), &el::Def> {
+fn init_from_el(spec_el: &el::Spec) -> BTreeMap<(QName, String), &el::Def> {
     spec_el
         .iter()
-        .flat_map(|file_el| &file_el.defs)
-        .filter_map(|def_el| match &def_el.node {
-            el::DefKind::RuleGroup(def) => {
-                Some(((def.relid.node.to_string(), def.groupid.node.to_string()), def_el))
-            }
+        .flat_map(|file_el| file_el.defs.iter().map(move |def_el| (file_el, def_el)))
+        .filter_map(|(file_el, def_el)| match &def_el.node {
+            el::DefKind::RuleGroup(def) => Some((
+                (QName::new(file_el.module.node, &def.relid), def.groupid.node.to_string()),
+                def_el,
+            )),
             _ => None,
         })
         .collect()
 }
 
 /// Collects groups from each relation's main dispatch tree.
-fn init_from_pl(spec_pl: &pl::Spec) -> BTreeMap<(String, String), rule_group::RuleGroup<'_>> {
+fn init_from_pl<'spec>(
+    spec_pl: &'spec pl::Spec,
+    modules: &Modules,
+) -> BTreeMap<(QName, String), rule_group::RuleGroup<'spec>> {
     let mut groups = BTreeMap::new();
     // Otherwise groups have their own marker and stay outside this store
     for def_pl in spec_pl.iter().flat_map(|module_pl| &module_pl.defs) {
         if let pl::DefKind::Rel(pl::RelDef::Defined(rel)) = &def_pl.node.node {
             for group in rule_group::collect_rule_groups(&rel.block) {
-                groups.insert((rel.id.node.to_string(), group.id_group.node.to_string()), group);
+                groups.insert((modules.rel(&rel.id), group.id_group.node.to_string()), group);
             }
         }
     }
@@ -58,19 +62,19 @@ fn init_from_pl(spec_pl: &pl::Spec) -> BTreeMap<(String, String), rule_group::Ru
 
 // == Splice key
 
-impl Key for (String, String) {
+impl Key for (QName, String) {
     fn to_string(&self) -> String {
-        format!("{}/{}", self.0, self.1)
+        format!("{}/{}", self.0.to_string(), self.1)
     }
 
     fn to_anchor(&self, anchor_ctx: &AnchorContext<'_>) -> String {
-        anchor_ctx.group(&self.0, &self.1)
+        anchor_ctx.group(&self.0.id, &self.1)
     }
 
     fn parse(
         source: &mut source::Source<'_>,
     ) -> Result<Vec<crate::lang::common::source::Phrase<Self>>, Error> {
-        Ok(vec![parser::parse_id_with_sub(source)?])
+        Ok(vec![parser::parse_qname_with_sub(source)?])
     }
 }
 
@@ -80,7 +84,7 @@ impl Key for (String, String) {
 pub(in super::super) struct Source;
 
 impl<'spec> Kind<'spec> for Source {
-    type Key = (String, String);
+    type Key = (QName, String);
     type Value = &'spec el::Def;
     const NAME: &'static str = "rulegroup-source";
     const PREFIX: &'static str = PREFIX_SOURCE;
@@ -89,6 +93,7 @@ impl<'spec> Kind<'spec> for Source {
     fn init(
         spec_el: &'spec el::Spec,
         _spec_pl: &'spec pl::Spec,
+        _modules: &Modules,
     ) -> BTreeMap<Self::Key, Self::Value> {
         init_from_el(spec_el)
     }
@@ -112,7 +117,7 @@ impl<'spec> Kind<'spec> for Source {
 pub(in super::super) struct Latex;
 
 impl<'spec> Kind<'spec> for Latex {
-    type Key = (String, String);
+    type Key = (QName, String);
     type Value = &'spec el::Def;
     const NAME: &'static str = "rulegroup-latex";
     const PREFIX: &'static str = PREFIX_LATEX;
@@ -121,6 +126,7 @@ impl<'spec> Kind<'spec> for Latex {
     fn init(
         spec_el: &'spec el::Spec,
         _spec_pl: &'spec pl::Spec,
+        _modules: &Modules,
     ) -> BTreeMap<Self::Key, Self::Value> {
         init_from_el(spec_el)
     }
@@ -140,7 +146,7 @@ impl<'spec> Kind<'spec> for Latex {
 pub(in super::super) struct Prose;
 
 impl<'spec> Kind<'spec> for Prose {
-    type Key = (String, String);
+    type Key = (QName, String);
     type Value = rule_group::RuleGroup<'spec>;
     const NAME: &'static str = "rulegroup-prose";
     const PREFIX: &'static str = PREFIX_PROSE;
@@ -149,8 +155,9 @@ impl<'spec> Kind<'spec> for Prose {
     fn init(
         _spec_el: &'spec el::Spec,
         spec_pl: &'spec pl::Spec,
+        modules: &Modules,
     ) -> BTreeMap<Self::Key, Self::Value> {
-        init_from_pl(spec_pl)
+        init_from_pl(spec_pl, modules)
     }
 
     fn render(
