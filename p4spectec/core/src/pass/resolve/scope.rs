@@ -1,16 +1,21 @@
-//! Declarations of a whole specification
+//! Scopes of files and the declarations they see
 //!
 //! `Decls::collect` records every declared name with the modules declaring it,
 //! before any file is resolved, so a name's owners never depend on file order.
 //! A type also records whether its module gives it a body:
 //! `syntax t` alone leaves `t` forward-declared, `syntax t = nat` completes it.
+//!
+//! `FileScope::resolve_bare` holds the one ordering rule of bare names:
+//! the current module, then each use of the file in order.
 
 use std::{collections::BTreeMap, rc::Rc};
 
 use crate::lang::{
-    common::{Id, ModId, source::Span},
+    common::{Id, ModId, QId, source::Span},
     el::ast as el,
 };
+
+use super::error::{self, ResolveError};
 
 /// The namespaces whose names belong to modules.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -149,5 +154,39 @@ impl Decls {
 
     pub(super) fn typ_state(&self, module: ModId, id: &Id) -> Option<TypState> {
         self.typs.get(&(module, Rc::clone(&id.node))).copied()
+    }
+}
+
+// == File scopes
+
+/// The module of one file, the modules it uses, and every module's declarations.
+#[derive(Debug, Default)]
+pub struct FileScope {
+    /// The module the file's header declares.
+    pub module: ModId,
+    /// Each used module with the span of its `use` line.
+    pub(super) uses: Vec<(ModId, Span)>,
+    pub(super) decls: Rc<Decls>,
+}
+
+impl FileScope {
+    /// Finds the module a bare name belongs to: the current one, then each use in order.
+    ///
+    /// A name declared only in modules out of sight is not visible;
+    /// a name declared nowhere stays in the current module,
+    /// where elaboration reports it undefined.
+    pub fn resolve_bare(&self, namespace: Namespace, id: &Id) -> Result<QId, ResolveError> {
+        let owners = self.decls.owners(namespace, id);
+        let Some(owner) = owners.first() else {
+            return Ok(QId::new(self.module, id.clone()));
+        };
+        // Search the current module, then the uses
+        let module_opt = std::iter::once(self.module)
+            .chain(self.uses.iter().map(|(used, _)| *used))
+            .find(|module| owners.iter().any(|owner| owner.module == *module));
+        match module_opt {
+            Some(module) => Ok(QId::new(module, id.clone())),
+            None => Err(error::name_not_visible(namespace, id, owner.module, &owner.span)),
+        }
     }
 }

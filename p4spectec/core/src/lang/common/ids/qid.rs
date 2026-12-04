@@ -24,8 +24,9 @@ use super::{id::Id, modpath::ModPath};
 
 /// A module name, interned once per process.
 ///
-/// Ids order by name, so maps keyed by module iterate alphabetically.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+/// Ids order by name, so maps keyed by module iterate alphabetically;
+/// id 0 is the empty name, before any module header.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct ModId(u32);
 
 /// Interned names in id order, and the id of each name.
@@ -34,10 +35,14 @@ struct ModInterner {
     table: HashMap<&'static str, ModId>,
 }
 
-/// The process-wide module interner.
+/// The process-wide module interner, starting with the empty name.
 fn mod_interner() -> &'static Mutex<ModInterner> {
     static MODS: OnceLock<Mutex<ModInterner>> = OnceLock::new();
-    MODS.get_or_init(|| Mutex::new(ModInterner { items: Vec::new(), table: HashMap::new() }))
+    MODS.get_or_init(|| {
+        let items = vec![""];
+        let table = HashMap::from([("", ModId(0))]);
+        Mutex::new(ModInterner { items, table })
+    })
 }
 
 impl ModId {

@@ -1,19 +1,24 @@
 //! Name resolution of elaboration-language specifications
 //!
-//! `resolve` checks every file's header before elaboration starts.
-//! A file may use only modules declared by earlier files,
-//! never its own and each at most once,
-//! and its uses must keep the module graph acyclic.
-//! Declarations are collected from the whole specification first,
-//! so a definition head can be checked against its module.
+//! `resolve` checks every file's header and replaces each reference
+//! with the declaration it names, before elaboration starts:
+//! a local binder first, then the current module, then the file's uses in order.
 //!
 //! ```text
-//! mod A            ;; 0-a
-//! mod B  use A     ;; 1-b
-//! mod A  use B     ;; 2-a: `A` depends on `B`, `B` on `A`
+//! mod Typing, use Stdlib:   $find_map(m, k)   -> $Stdlib.find_map(m, k)
+//! def $f(def $g) = $g(1):   $g(1)             -> $g(1), a local stays bare
 //! ```
+//!
+//! A file may use only modules declared by earlier files,
+//! never its own and each at most once,
+//! and its uses and written paths must keep the module graph acyclic.
+//! Declarations are collected from the whole specification first,
+//! so resolution never depends on the order of definitions.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    rc::Rc,
+};
 
 use crate::lang::{
     common::{ModId, ModPath, source::Span},
@@ -25,23 +30,30 @@ mod scope;
 mod walk;
 
 pub use error::ResolveError;
+pub use scope::{FileScope, Namespace};
 
 use scope::Decls;
 use walk::Walk;
 
 // == Resolution
 
-/// A specification whose headers and definition heads are checked.
+/// A resolved specification, with the scope each file's names were read in.
+///
+/// Every global reference of `spec` is qualified by its module;
+/// a bare reference is a local binder.
 #[derive(Debug)]
 pub struct Resolution {
     pub spec: el::Spec,
+    /// One scope per file, in the order of `spec`.
+    pub scopes: Vec<Rc<FileScope>>,
 }
 
-/// Checks the header and definition heads of every file, in order.
-pub fn resolve(spec_el: el::Spec) -> Result<Resolution, ResolveError> {
-    let decls = Decls::collect(&spec_el);
+/// Checks the header of every file and resolves its references, in order.
+pub fn resolve(mut spec_el: el::Spec) -> Result<Resolution, ResolveError> {
+    let decls = Rc::new(Decls::collect(&spec_el));
     let mut graph = ModuleGraph::default();
-    for file_el in &spec_el {
+    let mut scopes = Vec::new();
+    for file_el in &mut spec_el {
         // Open the module, then check its uses in order
         let module = graph.enter(&file_el.path);
         let mut uses = Vec::new();
@@ -49,11 +61,12 @@ pub fn resolve(spec_el: el::Spec) -> Result<Resolution, ResolveError> {
             let used = graph.add_use(module, &uses, &use_el.path)?;
             uses.push((used, use_el.path.span()));
         }
-        // Check every definition in the file's scope
-        let walk = Walk { decls: &decls, module, uses: &uses };
-        walk.file(file_el)?;
+        // Resolve every reference of the file in its scope
+        let scope = Rc::new(FileScope { module, uses, decls: Rc::clone(&decls) });
+        Walk::new(&scope, &mut graph).file(file_el)?;
+        scopes.push(scope);
     }
-    Ok(Resolution { spec: spec_el })
+    Ok(Resolution { spec: spec_el, scopes })
 }
 
 // == Module graph
@@ -102,6 +115,10 @@ impl ModuleGraph {
 
     /// Adds the edge `from -> to` unless it closes a cycle.
     fn add_edge(&mut self, from: ModId, to: ModId, span: Span) -> Result<(), ResolveError> {
+        // An edge is kept once, where it is first written
+        if self.edges[&from].iter().any(|(target, _)| *target == to) {
+            return Ok(());
+        }
         // An existing path back from the target closes a cycle
         if let Some(mut chain) = self.find_chain(to, from, &mut BTreeSet::new()) {
             chain.insert(0, (to, span));

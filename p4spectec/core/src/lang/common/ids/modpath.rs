@@ -12,7 +12,7 @@ use crate::lang::{
     },
 };
 
-use super::id::Id;
+use super::{id::Id, qid::ModId};
 
 /// A module path, `A.B`, as written.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -22,6 +22,18 @@ pub struct ModPath {
 }
 
 impl ModPath {
+    /// Builds the path of `module`, each segment spanning `span`.
+    ///
+    /// Resolution writes `$Stdlib.find_map` for a bare `$find_map` this way.
+    pub fn from_module(module: ModId, span: Span) -> Self {
+        let segments = module
+            .name()
+            .split('.')
+            .map(|segment| crate::phrase!(node: segment.into(), span: span))
+            .collect();
+        Self { segments }
+    }
+
     /// Covers the segments, from the first to the last.
     pub fn span(&self) -> Span {
         Span::over_iter(self.segments.iter().map(|segment| segment.span))

@@ -43,7 +43,7 @@ use crate::runtime::{
 
 use crate::{note_phrase, phrase};
 
-use crate::pass::resolve::Resolution;
+use crate::pass::resolve::{Namespace, Resolution};
 
 use super::{
     backtrack::{
@@ -600,6 +600,9 @@ fn infer_text_exp(_ctx: &mut Context, span: &Span, value: &el::Text) -> Backtrac
 fn infer_id_exp(ctx: &mut Context, span: &Span, id: &Id) -> Backtrack<il::Exp> {
     // The suffix is dropped to find the governing meta-variable
     let tid = id.strip_suffix();
+    if let Err(error) = ctx.scope.resolve_bare(Namespace::Metavar, &tid) {
+        return fatal!(error: error);
+    }
     let Some(typ_il) = ctx.find_metavar_opt(&tid) else {
         return mismatch!(error: error::exp::expression_inference_invalid(&id.span, "variable"));
     };
@@ -3533,10 +3536,15 @@ pub(super) fn elab_spec(
 ) -> Result<il::Spec, ElabError> {
     let mut ctx = Context::new();
     let mut defs_il = Vec::new();
-    // Declarations become IL definitions, bodies are collected in the context
-    for def_el in resolution.spec.into_iter().flat_map(|file_el| file_el.defs) {
-        if let Some(def_il) = elab_def(&mut ctx, warnings, def_el)? {
-            defs_il.push(def_il);
+    let Resolution { spec: spec_el, scopes } = resolution;
+    for (file_el, scope) in spec_el.into_iter().zip(scopes) {
+        // Each file reads its names in its own scope
+        ctx.scope = scope;
+        // Declarations become IL definitions, bodies are collected in the context
+        for def_el in file_el.defs {
+            if let Some(def_il) = elab_def(&mut ctx, warnings, def_el)? {
+                defs_il.push(def_il);
+            }
         }
     }
     // Attach the collected bodies to their declarations
