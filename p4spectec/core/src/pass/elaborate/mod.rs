@@ -1,6 +1,6 @@
 //! Surface-language validation and conversion to the internal language
 //!
-//! `convert` elaborates an EL specification into a typed IL specification.
+//! `convert` elaborates a resolved EL specification into a typed IL specification.
 //!
 //! Definitions are checked in source order,
 //! rule groups and clauses are attached to their relation or function,
@@ -18,26 +18,26 @@ mod error;
 mod expect;
 mod transform;
 
-use crate::lang::el;
-
 use crate::lang::il;
 
 use crate::diagnostic::Report;
+
+use super::resolve::Resolution;
 
 pub use error::ElabError;
 
 // == Entry point
 
-/// Validates and converts EL to IL, discarding nonfatal warnings.
-pub fn convert(spec_el: el::ast::Spec) -> Result<il::ast::Spec, ElabError> {
-    convert_with_warnings(spec_el).0
+/// Validates and converts resolved EL to IL, discarding nonfatal warnings.
+pub fn convert(resolution: Resolution) -> Result<il::ast::Spec, ElabError> {
+    convert_with_warnings(resolution).0
 }
 
-/// Converts EL to IL and retains committed warnings even when a later check fails.
+/// Converts resolved EL to IL and retains committed warnings even when a later check fails.
 pub fn convert_with_warnings(
-    spec_el: el::ast::Spec,
+    resolution: Resolution,
 ) -> (Result<il::ast::Spec, ElabError>, Vec<Report>) {
     let mut warnings = Vec::new();
-    let result = transform::elab_spec(&mut warnings, spec_el);
+    let result = transform::elab_spec(&mut warnings, resolution);
     (result, warnings)
 }

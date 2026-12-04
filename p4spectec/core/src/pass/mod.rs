@@ -1,7 +1,8 @@
 //! File-based entry points for specification transformations
 //!
 //! [`elab()`], [`algo()`], [`structure()`], and [`prosify()`] run the passes
-//! from ordered source paths to the requested language.
+//! from ordered source paths to the requested language:
+//! parse, resolve, elaborate, then the later passes in order.
 //! Errors preserve the reports produced by the failing stage;
 //! the `*_with_warnings` variants also return ordered elaboration warnings,
 //! including when a later stage fails. Callers choose how to report them.
@@ -25,6 +26,7 @@ use crate::{lang::el, runner};
 pub mod algo;
 pub mod elaborate;
 pub mod prosify;
+pub mod resolve;
 pub mod structure;
 
 // == Errors
@@ -42,15 +44,22 @@ pub fn elab(paths: &[PathBuf]) -> Result<il::ast::Spec, Error> {
 /// Elaborates paths into typed IL and returns accumulated warnings.
 ///
 /// Preserves warnings from [`elaborate::convert_with_warnings`]
-/// on success or elaboration failure; frontend failures return no warnings.
+/// on success or elaboration failure;
+/// frontend and resolution failures return no warnings.
 pub fn elab_with_warnings(paths: &[PathBuf]) -> (Result<il::ast::Spec, Error>, Vec<Report>) {
     let spec_el = match parse_files(paths) {
-        // Elaborate only after every source file has parsed
+        // Resolve only after every source file has parsed
         Ok(spec_el) => spec_el,
         // Parsing fails before elaboration can accumulate warnings
         Err(error) => return (Err(error), Vec::new()),
     };
-    elaborate::convert_with_warnings(spec_el)
+    let resolution = match resolve::resolve(spec_el) {
+        // Elaborate only after every name has resolved
+        Ok(resolution) => resolution,
+        // Resolution fails before elaboration can accumulate warnings
+        Err(error) => return (Err(error), Vec::new()),
+    };
+    elaborate::convert_with_warnings(resolution)
 }
 
 /// Parses, elaborates, and converts specification paths into AL.

@@ -43,6 +43,8 @@ use crate::runtime::{
 
 use crate::{note_phrase, phrase};
 
+use crate::pass::resolve::Resolution;
+
 use super::{
     backtrack::{
         Backtrack, choose_sequential, fatal, finish, mismatch, success, unavailable, unwrap,
@@ -3524,15 +3526,15 @@ fn warn_undef_defs(ctx: &Context, warnings: &mut Vec<Report>, defs_il: &[il::Def
 
 // - Entry point
 
-/// Elaborates a specification: definitions, population, dimension analysis.
+/// Elaborates a resolved specification: definitions, population, dimension analysis.
 pub(super) fn elab_spec(
     warnings: &mut Vec<Report>,
-    spec_el: el::Spec,
+    resolution: Resolution,
 ) -> Result<il::Spec, ElabError> {
     let mut ctx = Context::new();
     let mut defs_il = Vec::new();
     // Declarations become IL definitions, bodies are collected in the context
-    for def_el in spec_el.into_iter().flat_map(|file_el| file_el.defs) {
+    for def_el in resolution.spec.into_iter().flat_map(|file_el| file_el.defs) {
         if let Some(def_il) = elab_def(&mut ctx, warnings, def_el)? {
             defs_il.push(def_il);
         }
