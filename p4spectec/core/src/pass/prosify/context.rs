@@ -2,17 +2,18 @@
 //!
 //! `Context` holds the hint environment keyed by definition,
 //! the meta-variable environment used to invent fresh expressions,
+//! the module of the definitions being converted,
 //! and the relation or function being converted as the namespace.
 
 use crate::lang::{
-    common::source::Span,
+    common::{ModId, source::Span},
     data::{notation::tree::Mixop, typ},
     hints::{alter, fields},
 };
 
 use crate::lang::il;
 
-use crate::lang::sl::ast::{self as sl, Id};
+use crate::lang::sl::ast::{self as sl, Id, Name, QId};
 
 use crate::lang::pl::annot::{Hints, HintsKind};
 
@@ -25,8 +26,10 @@ use super::{ProseError, error};
 #[derive(Debug)]
 /// Hints and meta-variables collected from the whole specification.
 pub(super) struct Context {
+    /// The module whose definitions are being converted.
+    id_module: ModId,
     /// The relation or function whose body is being converted.
-    id_namespace: Option<Id>,
+    id_namespace: Option<QId>,
     /// Prose hints by case, function, and relation.
     henv: HEnv,
     /// Meta-variable types, seeded with the builtin types.
@@ -48,18 +51,28 @@ impl Context {
             let id = crate::phrase! { node: text_name.into(), span: Span::default() };
             menv.insert(id, typ);
         }
-        Self { id_namespace: None, henv: HEnv::default(), menv }
+        Self { id_module: ModId::default(), id_namespace: None, henv: HEnv::default(), menv }
     }
 
-    // - Namespace
+    // - Module and namespace
+
+    /// Enters the module whose definitions are converted next.
+    pub(super) fn enter_module(&mut self, id_module: ModId) {
+        self.id_module = id_module;
+    }
+
+    /// Qualifies a declared name by the current module.
+    pub(super) fn qualify(&self, id: &Id) -> QId {
+        QId::new(self.id_module, id.clone())
+    }
 
     /// Enters the definition whose body is converted next.
-    pub(super) fn set_namespace(&mut self, id_namespace: Id) {
+    pub(super) fn set_namespace(&mut self, id_namespace: QId) {
         self.id_namespace = Some(id_namespace);
     }
 
     /// The current definition; set before any body is converted.
-    pub(super) fn namespace(&self) -> &Id {
+    pub(super) fn namespace(&self) -> &QId {
         self.id_namespace
             .as_ref()
             .expect("relation conversion establishes its namespace")
@@ -67,14 +80,17 @@ impl Context {
 
     // - Hint lookup
 
-    /// The hints of a meta-function.
-    pub(super) fn hints_func(&self, id_func: &Id) -> Option<&Hints> {
-        self.henv.get_func(id_func)
+    /// The hints of a meta-function; a function parameter has none.
+    pub(super) fn hints_func(&self, name_func: &Name) -> Option<&Hints> {
+        match name_func {
+            Name::Global(qid_func) => self.henv.get_func(qid_func),
+            Name::Local(_) => None,
+        }
     }
 
     /// The hints of a relation.
-    pub(super) fn hints_rel(&self, id_rel: &Id) -> Option<&Hints> {
-        self.henv.get_rel(id_rel)
+    pub(super) fn hints_rel(&self, qid_rel: &QId) -> Option<&Hints> {
+        self.henv.get_rel(qid_rel)
     }
 
     /// The hints of a variant case.
@@ -218,7 +234,7 @@ impl Context {
         let mut hints = crate::phrase! { node: HintsKind::default(), span: id_rel.span };
         Self::load_alter_hints(&mut hints, hints_sl);
         Self::load_field_hints(&mut hints, hints_sl, None)?;
-        self.henv.insert_rel(id_rel, hints);
+        self.henv.insert_rel(&self.qualify(id_rel), hints);
         Ok(())
     }
 
@@ -233,15 +249,18 @@ impl Context {
         let mut hints = crate::phrase! { node: HintsKind::default(), span: id_func.span };
         Self::load_alter_hints(&mut hints, hints_sl);
         Self::load_field_hints(&mut hints, hints_sl, None)?;
-        self.henv.insert_func(id_func, hints);
+        self.henv.insert_func(&self.qualify(id_func), hints);
         Ok(())
     }
 
     /// Builds the context from every definition in source order.
     pub(super) fn load(spec_sl: &sl::Spec) -> Result<Self, ProseError> {
         let mut ctx = Self::init();
-        for def_sl in spec_sl.iter().flat_map(|module_sl| &module_sl.defs) {
-            ctx.load_def(def_sl)?;
+        for module_sl in spec_sl {
+            ctx.enter_module(module_sl.id);
+            for def_sl in &module_sl.defs {
+                ctx.load_def(def_sl)?;
+            }
         }
         Ok(ctx)
     }

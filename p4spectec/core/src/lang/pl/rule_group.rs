@@ -9,8 +9,8 @@ use super::{
     annot::Hints,
     ast::{
         CaseInstr, CheckInstr, CheckLetMatchInstr, DispatchBlock, DispatchInstr, Exp, GroupBlock,
-        HoldCase, HoldInstr, Id, IfInstr, IfLetMatchInstr, IfLetSubInstr, InstrKind, RelSignature,
-        RouteInstr, RuleGroupInstr, TierInstr,
+        HoldCase, HoldInstr, Id, IfInstr, IfLetMatchInstr, IfLetSubInstr, InstrKind, QId,
+        RelSignature, RouteInstr, RuleGroupInstr, TierInstr,
     },
 };
 
@@ -18,7 +18,7 @@ use super::{
 pub struct RuleGroup<'a> {
     pub hints: &'a Hints,
     pub id_group: &'a Id,
-    pub id_rel: &'a Id,
+    pub id_rel: &'a QId,
     pub rel_signature: &'a RelSignature,
     pub exps_input: &'a [Exp],
     pub block: &'a GroupBlock,

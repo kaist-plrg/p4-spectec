@@ -5,6 +5,7 @@
 //! The shared control flow prints once, parameterized by a tier printer
 //! for the dispatch and group-body instructions.
 //! `short` prints a step's heading without its blocks.
+//! References print their bare names, as the documents do.
 
 use std::{
     fmt::{self, Write},
@@ -156,7 +157,7 @@ impl Print for Exp {
             }
             ExpKind::Call(id, targs, args) => {
                 printer.write_char('$')?;
-                id.print(printer)?;
+                id.id().print(printer)?;
                 if !targs.is_empty() {
                     printer.write_char('<')?;
                     printer.separated(targs, ", ")?;
@@ -257,7 +258,7 @@ impl Print for Arg {
             ArgKind::Exp(exp) => exp.print(printer),
             ArgKind::Def(id) => {
                 printer.write_char('$')?;
-                id.print(printer)
+                id.id().print(printer)
             }
         }
     }
@@ -424,7 +425,7 @@ fn write_instr_with<Tier>(
             // The heading reads the same for holds and does-not-holds
             let write_holding = |output: &mut Printer<'_>, negative: bool| {
                 output.write_str("If (")?;
-                id.print(output)?;
+                id.id.print(output)?;
                 output.write_str(": ")?;
                 not_exp.print_with(output, |exp| exp)?;
                 output.write_char(')')?;
@@ -591,7 +592,7 @@ fn write_group_instr_with(
         // `(rel: args)` with its iterations
         GroupInstr::Rule(RuleInstr { id, not_exp, iter_instrs, .. }) => {
             output.write_char('(')?;
-            id.print(output)?;
+            id.id.print(output)?;
             output.write_str(": ")?;
             not_exp.print_with(output, |exp| exp)?;
             output.write_char(')')?;

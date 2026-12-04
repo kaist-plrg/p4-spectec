@@ -238,8 +238,8 @@ where
         // Function values: the named function's type must be equivalent
         TypKind::Func(func_typ) => match arena.value.kind(value.node) {
             ValueKind::Func(id) => {
-                let func_typ_actual = find_func(&id.node).ok_or_else(|| {
-                    MatchError::FunctionUndefined { name: id.node.to_string(), span: id.span }
+                let func_typ_actual = find_func(&id.id.node).ok_or_else(|| {
+                    MatchError::FunctionUndefined { name: id.id.node.to_string(), span: id.id.span }
                 })?;
                 let equivalent =
                     equiv_func_typ(find_typdef_opt, &typ.span, func_typ, &func_typ_actual)?;

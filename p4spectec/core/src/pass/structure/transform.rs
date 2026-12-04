@@ -93,8 +93,8 @@ fn struct_param_kind_from_arg(
 ) -> sl::ParamKind {
     match (param_kind_al, arg_kind) {
         (al::ParamKind::Exp(typ), al::ArgKind::Exp(exp)) => sl::ParamKind::Exp(typ, exp),
-        (al::ParamKind::Def(id, tparams, params_al, typ), al::ArgKind::Def(id_arg)) => {
-            struct_def_param_from_arg(ctx, id, tparams, params_al, typ, id_arg)
+        (al::ParamKind::Def(id, tparams, params_al, typ), al::ArgKind::Def(name_arg)) => {
+            struct_def_param_from_arg(ctx, id, tparams, params_al, typ, name_arg)
         }
         // Elaboration checks argument kinds against the declared parameters
         _ => unreachable!("validated parameter and argument kinds"),
@@ -125,10 +125,10 @@ fn struct_def_param_from_arg(
     tparams: Vec<al::TParam>,
     params_al: Vec<al::Param>,
     typ: al::Typ,
-    id_arg: al::Id,
+    name_arg: al::Name,
 ) -> sl::ParamKind {
     // Elaboration requires defining function arguments to name their parameters
-    assert!(id.syntax_eq(&id_arg), "validated function parameter identity");
+    assert!(id.syntax_eq(name_arg.id()), "validated function parameter identity");
     struct_def_param(ctx, id, tparams, params_al, typ)
 }
 

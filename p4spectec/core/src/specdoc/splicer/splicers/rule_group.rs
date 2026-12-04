@@ -165,7 +165,7 @@ impl<'spec> Kind<'spec> for Prose {
                 let mut renderer = Renderer::new(anchor_ctx, warnings);
                 renderer.render_rulegroup(
                     group.hints,
-                    group.id_rel,
+                    &group.id_rel.id,
                     group.rel_signature,
                     group.exps_input,
                     group.block,

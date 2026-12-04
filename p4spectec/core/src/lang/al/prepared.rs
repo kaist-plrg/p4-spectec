@@ -20,7 +20,7 @@ pub type PremKind = source::PremKind<Prepared>;
 /// A relation call with input and output positions resolved during preparation.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RulePrem {
-    pub id: Id,
+    pub id: QId,
     pub exps_input: Vec<Exp>,
     pub exps_output: Vec<Exp>,
 }

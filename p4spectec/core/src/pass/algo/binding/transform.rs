@@ -417,7 +417,13 @@ fn lower_rule_prem(
     let mut idxs_input = rule_prem_il.input_hint.indices().iter().collect::<Vec<_>>();
     idxs_input.sort_by_key(|idx| idx.node);
     for (exp_input_il, idx_input) in exps_input_il.iter().zip(idxs_input) {
-        analyze_relation_input_as_bound(ctx, &iter_ctx, exp_input_il, &rule_prem_il.id, idx_input)?;
+        analyze_relation_input_as_bound(
+            ctx,
+            &iter_ctx,
+            exp_input_il,
+            &rule_prem_il.id.id,
+            idx_input,
+        )?;
     }
     let (venv, exps_output_al, prem_sideconditions_al) =
         analyze_exps_as_bind(ctx, &iter_ctx, &exps_output_il)?;

@@ -71,7 +71,7 @@ enum Bind<'a> {
     /// `let pattern = source`: the pattern and the source.
     Let(ExpUnit<'a>, ExpUnit<'a>),
     /// A relation call: its id, input units, and output units.
-    Rule(&'a Id, Vec<ExpUnit<'a>>, Vec<ExpUnit<'a>>),
+    Rule(&'a QId, Vec<ExpUnit<'a>>, Vec<ExpUnit<'a>>),
 }
 
 impl<'a> Bind<'a> {

@@ -25,6 +25,8 @@ pub type Text = il::ast::Text;
 // Identifiers
 
 pub type Id = il::ast::Id;
+pub type QId = il::ast::QId;
+pub type Name = il::ast::Name;
 
 // Atoms
 
@@ -112,7 +114,7 @@ pub type Prem<P = Source> = Phrase<PremKind<P>>;
 /// The relation `id` derives `not_exp`; the hint marks the input arguments.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RulePrem<P: Stage = Source> {
-    pub id: Id,
+    pub id: QId,
     pub not_exp: NotExp<P>,
     pub input_hint: InputHint,
 }
@@ -126,14 +128,14 @@ pub struct IfPrem<P: Stage = Source> {
 /// The relation applies to `not_exp`, without binding its outputs.
 #[derive(Clone, Debug, PartialEq)]
 pub struct IfHoldPrem<P: Stage = Source> {
-    pub id: Id,
+    pub id: QId,
     pub not_exp: NotExp<P>,
 }
 
 /// The relation does not apply to `not_exp`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct IfNotHoldPrem<P: Stage = Source> {
-    pub id: Id,
+    pub id: QId,
     pub not_exp: NotExp<P>,
 }
 

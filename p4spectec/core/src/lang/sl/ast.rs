@@ -27,6 +27,8 @@ pub type Text = il::ast::Text;
 // Identifiers
 
 pub type Id = il::ast::Id;
+pub type QId = il::ast::QId;
+pub type Name = il::ast::Name;
 
 // Atoms
 
@@ -208,7 +210,7 @@ pub struct IfInstr<P: Stage = Source> {
 /// Run a branch by whether the relation applies under its iterations.
 #[derive(Clone, Debug, PartialEq)]
 pub struct HoldInstr<P: Stage = Source> {
-    pub id: Id,
+    pub id: QId,
     pub not_exp: NotExp<P>,
     pub iter_exps: Vec<ExpIter<P::Var>>,
     pub hold_case: HoldCase<P>,
@@ -240,7 +242,7 @@ pub struct LetInstr<P: Stage = Source> {
 /// Call the relation, bind its outputs under the iterations, then the block.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RuleInstr<P: Stage = Source> {
-    pub id: Id,
+    pub id: QId,
     pub not_exp: NotExp<P>,
     pub input_hint: InputHint,
     pub iter_instrs: Vec<InstrIter<P::Var>>,

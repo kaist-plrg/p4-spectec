@@ -8,7 +8,7 @@ use std::rc::Rc;
 
 use crate::lang::{
     common::{
-        Id,
+        QId,
         prim::num::Number,
         source::{NotePhrase, Span},
     },
@@ -59,7 +59,7 @@ pub enum ValueKind {
     Tuple(Vec<Value>),
     Opt(Option<Value>),
     List(Vec<Value>),
-    Func(Id),
+    Func(QId),
     Extern(Rc<HostPayload>),
 }
 
