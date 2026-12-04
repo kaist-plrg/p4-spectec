@@ -4,7 +4,7 @@
 //! `parse_utf8_bytes` validates raw bytes before parsing them.
 //! `parse_files` reads `.spectec` files in order,
 //! sharing variable bindings across them,
-//! and returns their definitions as one `Spec`.
+//! and returns one `Spec` holding a `File` per source file.
 //! `parse_typ` parses a standalone type in the `<mixop>` virtual source,
 //! from which runtime notation texts are interned.
 
@@ -19,7 +19,7 @@ use lalrpop_util::ParseError;
 
 use crate::lang::common::source::{FileId, Position, Span};
 
-use crate::lang::el::ast::{self, Spec};
+use crate::lang::el::ast::{self, File, Spec};
 
 use super::{
     ctx::{Bindings, Context, Location},
@@ -149,15 +149,15 @@ fn expand_path(path: &Path, files: &mut Vec<PathBuf>) -> Result<(), FrontendErro
 
 // = Parsing core
 
-/// Lexes and parses one source text into definitions.
+/// Lexes and parses one source text into its module header and definitions.
 fn parse_text_with_context(
     ctx: &Context,
     file: FileId,
     source: &str,
-) -> Result<Spec, FrontendError> {
+) -> Result<File, FrontendError> {
     let lexer = Lexer::new(file, source, |id| ctx.find_id(id));
     let tokens = parser_tokens(ctx, lexer);
-    let result = parser::SpecParser::new().parse(ctx, tokens);
+    let result = parser::FileParser::new().parse(ctx, tokens);
     result.map_err(|error| parse_error(ctx, source, error))
 }
 
@@ -165,16 +165,18 @@ fn parse_text_with_context(
 
 // - In-memory input
 
-/// Parses a UTF-8 source string with fresh variable bindings.
+/// Parses a UTF-8 source string with fresh variable bindings into a one-file `Spec`.
 pub fn parse_text(name: Rc<str>, source: &str) -> Result<Spec, FrontendError> {
-    parse_text_with_context(&Context::default(), FileId::intern(&name), source)
+    let file = parse_text_with_context(&Context::default(), FileId::intern(&name), source)?;
+    Ok(vec![file])
 }
 
-/// Validates UTF-8 bytes and parses them with fresh variable bindings.
+/// Validates UTF-8 bytes and parses them with fresh variable bindings into a one-file `Spec`.
 pub fn parse_utf8_bytes(name: Rc<str>, bytes: &[u8]) -> Result<Spec, FrontendError> {
-    let file = FileId::intern(&name);
-    let source = decode_utf8(file, bytes)?;
-    parse_text_with_context(&Context::default(), file, source)
+    let file_id = FileId::intern(&name);
+    let source = decode_utf8(file_id, bytes)?;
+    let file = parse_text_with_context(&Context::default(), file_id, source)?;
+    Ok(vec![file])
 }
 
 // - Filesystem input
@@ -206,8 +208,7 @@ where
         // Decode and parse each file with the shared variable bindings
         let source = decode_utf8(file, &bytes)?;
         let ctx = Context::with_bindings(Rc::clone(&bindings));
-        let defs = parse_text_with_context(&ctx, file, source)?;
-        spec.extend(defs);
+        spec.push(parse_text_with_context(&ctx, file, source)?);
     }
     Ok(spec)
 }

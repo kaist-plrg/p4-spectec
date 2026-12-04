@@ -37,7 +37,7 @@ impl Decls {
     pub(super) fn collect_from_el(spec_el: &el::Spec) -> Self {
         let mut decls = Self::default();
         // Collect title-bearing declarations in source order
-        for def in spec_el {
+        for def in spec_el.iter().flat_map(|file_el| &file_el.defs) {
             match &def.node {
                 // Relation declarations supply relation title targets
                 el::DefKind::ExternRel(rel) => {

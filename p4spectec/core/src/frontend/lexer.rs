@@ -34,6 +34,9 @@
 //! source: F(x)
 //! lexer:  UpperIdLeftParen("F"), LowerId("x"), RightParen
 //!
+//! source: $A.B.f(x)
+//! lexer:  Dollar, UpperId("A"), DotId("B"), DotIdLeftParen("f"), LowerId("x"), RightParen
+//!
 //! source: A B
 //! lexer:  UpperId("A"), UpperId("B")
 //! parser: UpperId("A"), Sequence, UpperId("B")
@@ -148,6 +151,8 @@ pub enum Token {
     If,
     Otherwise,
     Debug,
+    Mod,
+    Use,
     HintLeftParen,
     Epsilon,
     BoolLiteral(bool),
@@ -157,6 +162,8 @@ pub enum Token {
     UpperId(String),
     LowerId(String),
     DotId(String),
+    DotIdLeftParen(String),
+    DotIdLeftAngle(String),
     UpperIdLeftParen(String),
     LowerIdLeftParen(String),
     UpperIdLeftAngle(String),
@@ -633,7 +640,7 @@ where
         Some(self.lexeme(Token::TagUpperId(id), start))
     }
 
-    /// `.name`, but not the `...` ellipsis.
+    /// `.name`, but not the `...` ellipsis; fused with a following `(` or `<`.
     fn scan_dot_identifier(&mut self, start: Cursor) -> Option<Phrase<Token>> {
         // A dot followed by an identifier start
         if self.cursor_current() != Some(b'.')
@@ -650,8 +657,22 @@ where
         }
 
         let id = self.source[id_start..end].to_owned();
-        self.advance_to(end);
-        Some(self.lexeme(Token::DotId(id), start))
+        // `.name(` and `.name<` end a qualified call or type application
+        let token = match self.cursor_offset(end) {
+            Some(b'(') => {
+                self.advance_to(end + 1);
+                Token::DotIdLeftParen(id)
+            }
+            Some(b'<') => {
+                self.advance_to(end + 1);
+                Token::DotIdLeftAngle(id)
+            }
+            _ => {
+                self.advance_to(end);
+                Token::DotId(id)
+            }
+        };
+        Some(self.lexeme(token, start))
     }
 
     /// The keyword token for an identifier spelling, if it is one.
@@ -674,6 +695,8 @@ where
             "if" => Token::If,
             "otherwise" => Token::Otherwise,
             "debug" => Token::Debug,
+            "mod" => Token::Mod,
+            "use" => Token::Use,
             "eps" => Token::Epsilon,
             "true" => Token::BoolLiteral(true),
             "false" => Token::BoolLiteral(false),
