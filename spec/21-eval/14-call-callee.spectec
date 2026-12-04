@@ -23,7 +23,7 @@ rule Callee_eval/actionCallee:
   ---- ;; find the action definition being called
   ---- ;; (TODO) Is it correct to call overload resolution here
   -- if _ ':' (p_ref, actionDef) '#' id_default* '#' _
-      = $find_callableDef_overloaded_e(
+      = $find_callableDef_overloaded(
           p, EC, referenceExpressionIR, argumentListIR)
   ---- ;; prepare the callee
   -- if _ ACTION nameIR _ `( parameterListIR `) blockStatementIR = actionDef
@@ -37,7 +37,7 @@ rule Callee_eval/externFunctionCallee:
              : EC ARCH (_CONT externFunctionCallee)
   ---- ;; find the extern function definition being called
   -- if _ ':' (_, externFunctionDef) '#' id_default* '#' id_optional*
-      = $find_callableDef_overloaded_e(
+      = $find_callableDef_overloaded(
           p, EC, referenceExpressionIR, argumentListIR)
   ---- ;; prepare the callee
   -- if EXTERN_FUNCTION nameIR `< typeParameterListIR `> `( parameterListIR `)
@@ -53,7 +53,7 @@ rule Callee_eval/definedFunctionCallee:
              : EC ARCH (_CONT definedFunctionCallee)
   ---- ;; find the function definition being called
   -- if _ ':' (_, definedFunctionDef) '#' id_default* '#' _
-      = $find_callableDef_overloaded_e(p, EC, referenceExpressionIR, argumentListIR)
+      = $find_callableDef_overloaded(p, EC, referenceExpressionIR, argumentListIR)
   ---- ;; prepare the callee
   -- if FUNCTION nameIR `< typeParameterListIR `> `( parameterListIR `) blockStatementIR
       = definedFunctionDef
@@ -239,7 +239,7 @@ rulegroup Callee_eval/externMethodCallee {
         p EC_1 ARCH_1 |- storageReference : (REF objectId)
     ---- ;; if the value is an object reference to an extern
     -- if EXTERN _ `< theta `> `{ _ frame externMethodDefEnv `} 
-        = $find_object_e(ARCH_1, objectId)
+        = $find_object(ARCH_1, objectId)
     ---- ;; find the method being called
     -- if callTargetKey = $callTargetKey(nameIR, argumentListIR)
     -- if _ ':' externMethodDef '#' id_default* '#' id_optional*
@@ -286,7 +286,7 @@ rulegroup Callee_eval/parserApplyMethodCallee {
         p EC_1 ARCH_1 |- storageReference : (REF objectId)
     -- if PARSER `< theta `> `( parameterListIR `)
             `{ frame parserLocalDeclarationListIR stateEnv `}
-        = $find_object_e(ARCH_1, objectId)
+        = $find_object(ARCH_1, objectId)
     ---- ;; perform default resolution
     -- if callableId = $callableId_IR("apply", parameterListIR)
     -- if parserApplyMethodDef
@@ -334,7 +334,7 @@ rulegroup Callee_eval/controlApplyMethodCallee {
     -- if CONTROL `< theta `> `( parameterListIR `)
             `{ frame controlLocalDeclarationListIR
                actionDefEnv controlBodyIR `}
-        = $find_object_e(ARCH_1, objectId)
+        = $find_object(ARCH_1, objectId)
     ---- ;; perform default resolution
     -- if callableId = $callableId_IR("apply", parameterListIR)
     -- if controlApplyMethodDef
@@ -381,7 +381,7 @@ rulegroup Callee_eval/tableApplyMethodCallee {
         p EC_1 ARCH_1 |- storageReference : (REF objectId)
     ---- ;; if the value is an object reference to a table
     -- if TABLE typeId `{ frame TBL `}
-        = $find_object_e(ARCH_1, objectId)
+        = $find_object(ARCH_1, objectId)
     ---- ;; prepare the callee
     -- if tableApplyMethodCallee
         = TABLE objectId '.' APPLY `{ frame ';' TBL `}

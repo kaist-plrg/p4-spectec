@@ -6,8 +6,8 @@ use Static
 use Ops.Typ
 use Ops.Value
 use Dynamic
-use Inst.Context
 use Eval.Context
+use Inst.Context
 use Eval
 use Arch
 
@@ -42,15 +42,15 @@ rule V1Model_init_packet_in:
   ---- ;; initialize packet_in extern
   -- Extern_init: EC_0 ARCH_0 |- "packet_in" "$packet_in" : ARCH_1
   ---- ;; add packet_in to context
-  -- if EC_1 = $add_var_e(GLOBAL, EC_0, _BARE "$packet_in", REF "$packet_in")
+  -- if EC_1 = $add_var(GLOBAL, EC_0, _BARE "$packet_in", REF "$packet_in")
   ---- ;; initialize packet_in state and update arch
-  -- if externObject_packet_in = $find_object_e(ARCH_1, [ "$packet_in" ])
+  -- if externObject_packet_in = $find_object(ARCH_1, [ "$packet_in" ])
   -- if EXTERN typeId `< theta `> `{ _ frame externMethodDefEnv `}
       = externObject_packet_in
   -- if externObject_packet_in_init
       = EXTERN typeId `< theta `> `{ objectState_packet_in frame externMethodDefEnv `}
   -- if ARCH_2
-      = $add_object_e(ARCH_1, [ "$packet_in" ], externObject_packet_in_init)
+      = $add_object(ARCH_1, [ "$packet_in" ], externObject_packet_in_init)
 
 relation V1Model_init_packet_out:
   evalContext arch |- objectState : evalContext arch
@@ -61,15 +61,15 @@ rule V1Model_init_packet_out:
   ---- ;; initialize packet_out extern
   -- Extern_init: EC_0 ARCH_0 |- "packet_out" "$packet_out" : ARCH_1
   ---- ;; add packet_out to context
-  -- if EC_1 = $add_var_e(GLOBAL, EC_0, _BARE "$packet_out", REF "$packet_out")
+  -- if EC_1 = $add_var(GLOBAL, EC_0, _BARE "$packet_out", REF "$packet_out")
   ---- ;; initialize packet_out state and update arch
-  -- if externObject_packet_out = $find_object_e(ARCH_1, [ "$packet_out" ])
+  -- if externObject_packet_out = $find_object(ARCH_1, [ "$packet_out" ])
   -- if EXTERN typeId `< theta `> `{ _ frame externMethodDefEnv `}
       = externObject_packet_out
   -- if externObject_packet_out_init
       = EXTERN typeId `< theta `> `{ objectState_packet_out frame externMethodDefEnv `}
   -- if ARCH_2
-      = $add_object_e(ARCH_1, [ "$packet_out" ], externObject_packet_out_init)
+      = $add_object(ARCH_1, [ "$packet_out" ], externObject_packet_out_init)
 
 relation V1Model_init_globals:
   evalContext arch |- int : evalContext
@@ -79,14 +79,14 @@ rule V1Model_init_globals:
   EC_0 ARCH |- i_port : EC_4
   ---- ;; hdr and meta
   -- if PACKAGE `< theta `> `{ _ `}
-      = $find_object_e(ARCH, [ "main" ])
+      = $find_object(ARCH, [ "main" ])
   -- if typeIR_hdr = $find_map<typeId, typeIR>(theta, "H")
   -- if typeIR_meta = $find_map<typeId, typeIR>(theta, "M")
   -- Var_init: EC_0 |- typeIR_hdr "$hdr" : EC_1
   -- Var_init: EC_1 |- typeIR_meta "$meta" : EC_2
   ---- ;; standard_metadata
   -- if typeDefIR_standard_metadata
-      = $find_typeDef_e(GLOBAL, EC_2, _BARE "standard_metadata_t")
+      = $find_typeDef(GLOBAL, EC_2, _BARE "standard_metadata_t")
   -- if typeIR_std_meta
       = $specialize_typeDefIR(typeDefIR_standard_metadata, eps)
   -- Var_init: EC_2 |- typeIR_std_meta "$standard_metadata" : EC_3
@@ -103,7 +103,7 @@ rule V1Model_init_globals:
 dec $V1Model_setup_packet_in_argument(evalContext) : argumentIR
 def $V1Model_setup_packet_in_argument(EC) = argumentIR_packet_in
   -- if typeDefIR_packet_in
-      = $find_typeDef_e(GLOBAL, EC, _BARE "packet_in")
+      = $find_typeDef(GLOBAL, EC, _BARE "packet_in")
   -- if typeIR_packet_in
       = $specialize_typeDefIR(typeDefIR_packet_in, eps)
   -- if argumentIR_packet_in
@@ -112,7 +112,7 @@ def $V1Model_setup_packet_in_argument(EC) = argumentIR_packet_in
 dec $V1Model_setup_packet_out_argument(evalContext) : argumentIR
 def $V1Model_setup_packet_out_argument(EC) = argumentIR_packet_out
   -- if typeDefIR_packet_out
-      = $find_typeDef_e(GLOBAL, EC, _BARE "packet_out")
+      = $find_typeDef(GLOBAL, EC, _BARE "packet_out")
   -- if typeIR_packet_out
       = $specialize_typeDefIR(typeDefIR_packet_out, eps)
   -- if argumentIR_packet_out
@@ -121,7 +121,7 @@ def $V1Model_setup_packet_out_argument(EC) = argumentIR_packet_out
 dec $V1Model_setup_hdr_argument(arch) : argumentIR
 def $V1Model_setup_hdr_argument(ARCH) = argumentIR_hdr
   -- if PACKAGE `< theta `> `{ _ `}
-      = $find_object_e(ARCH, [ "main" ])
+      = $find_object(ARCH, [ "main" ])
   -- if typeIR_hdr = $find_map<typeId, typeIR>(theta, "H") 
   -- if argumentIR_hdr
       = ('.' "$hdr") '#' `( typeIR_hdr DYN `)
@@ -129,7 +129,7 @@ def $V1Model_setup_hdr_argument(ARCH) = argumentIR_hdr
 dec $V1Model_setup_meta_argument(arch) : argumentIR
 def $V1Model_setup_meta_argument(ARCH) = argumentIR_meta
   -- if PACKAGE `< theta `> `{ _ `}
-      = $find_object_e(ARCH, [ "main" ])
+      = $find_object(ARCH, [ "main" ])
   -- if typeIR_meta = $find_map<typeId, typeIR>(theta, "M") 
   -- if argumentIR_meta
       = ('.' "$meta") '#' `( typeIR_meta DYN `)
@@ -137,7 +137,7 @@ def $V1Model_setup_meta_argument(ARCH) = argumentIR_meta
 dec $V1Model_setup_standard_metadata_argument(evalContext) : argumentIR
 def $V1Model_setup_standard_metadata_argument(EC) = argumentIR_standard_metadata
   -- if typeDefIR_standard_metadata
-      = $find_typeDef_e(GLOBAL, EC, _BARE "standard_metadata_t")
+      = $find_typeDef(GLOBAL, EC, _BARE "standard_metadata_t")
   -- if typeIR_std_meta
       = $specialize_typeDefIR(typeDefIR_standard_metadata, eps)
   -- if argumentIR_standard_metadata
@@ -147,10 +147,10 @@ dec $V1Model_setup_main_callee(evalContext, arch) : typedExpressionIR
 def $V1Model_setup_main_callee(EC, ARCH) = typedExpressionIR_main
   ---- ;; get package type definition
   -- if typeDefIR_package
-      = $find_typeDef_e(GLOBAL, EC, _BARE "V1Switch")
+      = $find_typeDef(GLOBAL, EC, _BARE "V1Switch")
   ---- ;; get package type arguments
   -- if PACKAGE `< theta `> `{ _ `}
-      = $find_object_e(ARCH, [ "main" ])
+      = $find_object(ARCH, [ "main" ])
   -- if typeIR_hdr = $find_map<typeId, typeIR>(theta, "H")
   -- if typeIR_meta = $find_map<typeId, typeIR>(theta, "M")
   ---- ;; create callee
@@ -166,10 +166,10 @@ def $V1Model_setup_parser_callee(
     EC, ARCH, typedExpressionIR_main)
   = typedExpressionIR_parser
   ---- ;; get parser type definition
-  -- if typeDefIR_parser = $find_typeDef_e(GLOBAL, EC, _BARE "Parser")
+  -- if typeDefIR_parser = $find_typeDef(GLOBAL, EC, _BARE "Parser")
   ---- ;; get package type arguments
   -- if PACKAGE `< theta `> `{ _ `}
-      = $find_object_e(ARCH, [ "main" ])
+      = $find_object(ARCH, [ "main" ])
   -- if typeIR_hdr = $find_map<typeId, typeIR>(theta, "H")
   -- if typeIR_meta = $find_map<typeId, typeIR>(theta, "M")
   ---- ;; create callee
@@ -186,10 +186,10 @@ def $V1Model_setup_verify_callee(
   = typedExpressionIR_verify
   ---- ;; get parser type definition
   -- if typeDefIR_verify
-      = $find_typeDef_e(GLOBAL, EC, _BARE "VerifyChecksum")
+      = $find_typeDef(GLOBAL, EC, _BARE "VerifyChecksum")
   ---- ;; get package type arguments
   -- if PACKAGE `< theta `> `{ _ `}
-      = $find_object_e(ARCH, [ "main" ])
+      = $find_object(ARCH, [ "main" ])
   -- if typeIR_hdr = $find_map<typeId, typeIR>(theta, "H")
   -- if typeIR_meta = $find_map<typeId, typeIR>(theta, "M")
   ---- ;; create callee
@@ -206,10 +206,10 @@ def $V1Model_setup_ingress_callee(
   = typedExpressionIR_ingress
   ---- ;; get parser type definition
   -- if typeDefIR_ingress
-      = $find_typeDef_e(GLOBAL, EC, _BARE "Ingress")
+      = $find_typeDef(GLOBAL, EC, _BARE "Ingress")
   ---- ;; get package type arguments
   -- if PACKAGE `< theta `> `{ _ `}
-      = $find_object_e(ARCH, [ "main" ])
+      = $find_object(ARCH, [ "main" ])
   -- if typeIR_hdr = $find_map<typeId, typeIR>(theta, "H")
   -- if typeIR_meta = $find_map<typeId, typeIR>(theta, "M")
   ---- ;; create callee
@@ -226,10 +226,10 @@ def $V1Model_setup_egress_callee(
   = typedExpressionIR_egress
   ---- ;; get parser type definition
   -- if typeDefIR_egress
-      = $find_typeDef_e(GLOBAL, EC, _BARE "Egress")
+      = $find_typeDef(GLOBAL, EC, _BARE "Egress")
   ---- ;; get package type arguments
   -- if PACKAGE `< theta `> `{ _ `}
-      = $find_object_e(ARCH, [ "main" ])
+      = $find_object(ARCH, [ "main" ])
   -- if typeIR_hdr = $find_map<typeId, typeIR>(theta, "H")
   -- if typeIR_meta = $find_map<typeId, typeIR>(theta, "M")
   ---- ;; create callee
@@ -246,10 +246,10 @@ def $V1Model_setup_check_callee(
   = typedExpressionIR_check
   ---- ;; get parser type definition
   -- if typeDefIR_check
-      = $find_typeDef_e(GLOBAL, EC, _BARE "ComputeChecksum")
+      = $find_typeDef(GLOBAL, EC, _BARE "ComputeChecksum")
   ---- ;; get package type arguments
   -- if PACKAGE `< theta `> `{ _ `}
-      = $find_object_e(ARCH, [ "main" ])
+      = $find_object(ARCH, [ "main" ])
   -- if typeIR_hdr = $find_map<typeId, typeIR>(theta, "H")
   -- if typeIR_meta = $find_map<typeId, typeIR>(theta, "M")
   ---- ;; create callee
@@ -266,10 +266,10 @@ def $V1Model_setup_deparse_callee(
   = typedExpressionIR_deparse
   ---- ;; get parser type definition
   -- if typeDefIR_deparse
-      = $find_typeDef_e(GLOBAL, EC, _BARE "Deparser")
+      = $find_typeDef(GLOBAL, EC, _BARE "Deparser")
   ---- ;; get package type arguments
   -- if PACKAGE `< theta `> `{ _ `}
-      = $find_object_e(ARCH, [ "main" ])
+      = $find_object(ARCH, [ "main" ])
   -- if typeIR_hdr = $find_map<typeId, typeIR>(theta, "H")
   ---- ;; create callee
   -- if typeIR_deparse
@@ -633,7 +633,7 @@ def $field_has_field_list_index(_, _) = false
 
 dec $V1Model_meta_fields_of_index(arch, integerLiteral) : nameIR*
 def $V1Model_meta_fields_of_index(ARCH, integerLiteral_index) = nameIR_field*
-  -- if PACKAGE `< theta `> `{ _ `} = $find_object_e(ARCH, [ "main" ])
+  -- if PACKAGE `< theta `> `{ _ `} = $find_object(ARCH, [ "main" ])
   -- if typeIR_meta = $find_map<typeId, typeIR>(theta, "M")
   -- if STRUCT _ `< _ `> `{ fieldTypeIR* `} = typeIR_meta
   -- if (_ _ nameIR ';')* = fieldTypeIR*
@@ -666,7 +666,7 @@ relation V1Model_setup_preserved_meta_fields:
 
 rule V1Model_setup_preserved_meta_fields:
   EC_0 ARCH |- integerLiteral_index : EC_2
-  -- if PACKAGE `< theta `> `{ _ `} = $find_object_e(ARCH, [ "main" ])
+  -- if PACKAGE `< theta `> `{ _ `} = $find_object(ARCH, [ "main" ])
   -- if typeIR_meta = $find_map<typeId, typeIR>(theta, "M")
   -- Var_init: EC_0 |- typeIR_meta "$meta" : EC_1
   -- if nameIR_field*

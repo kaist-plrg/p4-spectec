@@ -51,7 +51,7 @@ rulegroup Expr_eval/literalExpressionIR {
 rule Expr_eval/referenceExpressionIR:
   p EC ARCH |- prefixedNameIR '#' _
              : EC ARCH expressionResult
-  -- if value = $find_var_e(prefixedNameIR, p, EC)
+  -- if value = $find_var(prefixedNameIR, p, EC)
   -- if expressionResult = _CONT value
 
 ;;;; defaultExpressionIR
@@ -298,7 +298,7 @@ rulegroup Expr_eval/recordExpressionIR {
 rule Expr_eval/errorAccessExpressionIR:
   p EC ARCH |- (ERROR '.' nameIR) '#' _ : EC ARCH expressionResult
   -- if nameIR_error = "error." ++ nameIR
-  -- if value_error = $find_var_e(_BARE nameIR_error, p, EC)
+  -- if value_error = $find_var(_BARE nameIR_error, p, EC)
   -- if expressionResult = _CONT value_error
 
 ;;;;; memberAccessExpressionIR
@@ -312,7 +312,7 @@ rulegroup Expr_eval/memberAccessExpressionIR-type {
   rule Expr_eval/enum:
     p EC ARCH |- ((TYPE prefixedNameIR) '.' nameIR) '#' _
                : EC ARCH expressionResult
-    -- if typeDefIR_base = $find_typeDef_e(p, EC, prefixedNameIR)
+    -- if typeDefIR_base = $find_typeDef(p, EC, prefixedNameIR)
     -- if typeIR_base = $typeIR_of_typeDefIR(typeDefIR_base)
     -- if ENUM typeId `{ _ `} = $unroll_typeIR(typeIR_base)
     -- if expressionResult = _CONT (typeId '.' nameIR)
@@ -320,7 +320,7 @@ rulegroup Expr_eval/memberAccessExpressionIR-type {
   rule Expr_eval/serenum:
     p EC ARCH |- ((TYPE prefixedNameIR) '.' nameIR) '#' _
                : EC ARCH expressionResult
-    -- if typeDefIR_base = $find_typeDef_e(p, EC, prefixedNameIR)
+    -- if typeDefIR_base = $find_typeDef(p, EC, prefixedNameIR)
     -- if typeIR_base = $typeIR_of_typeDefIR(typeDefIR_base)
     -- if ENUM typeId `< _ `> `{ (nameIR_member '=' value_member ';')* `}
         = $unroll_typeIR(typeIR_base)

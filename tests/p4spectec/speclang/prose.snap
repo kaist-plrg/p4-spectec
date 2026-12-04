@@ -14761,11 +14761,11 @@ def $Typing.Context.bound(p, TC)
 
     3. Return $Stdlib.union_set<IR.typeId>(B_block, B_local) [FAIL]
 
-def $Typing.Context.enter_t(TC)
+def $Typing.Context.enter(TC)
 
 1. Return TC[LOCAL.FRAMES = $empty_typeFrame :: TC.LOCAL.FRAMES] [FAIL]
 
-def $Typing.Context.exit_t(TC)
+def $Typing.Context.exit(TC)
 
 1. (Let (typeFrame)*{typeFrame <- typeFrame*} be TC.LOCAL.FRAMES)
 
@@ -14775,23 +14775,23 @@ def $Typing.Context.exit_t(TC)
 
   2. Return TC[LOCAL.FRAMES = (typeFrame_t)*{typeFrame_t <- typeFrame_t*}]
 
-def $Typing.Context.join_control_t(TC_a, TC_b)
+def $Typing.Context.join_control(TC_a, TC_b)
 
 1. Return $join_flow(TC_a.CONTROL, TC_b.CONTROL) [FAIL]
 
-def $Typing.Context.set_control_t(TC, flow)
+def $Typing.Context.set_control(TC, flow)
 
 1. Return TC[CONTROL = flow]
 
-def $Typing.Context.enter_loop_t(TC)
+def $Typing.Context.enter_loop(TC)
 
 1. Return TC[LOOP = (IN)]
 
-def $Typing.Context.set_loop_t(TC, loop)
+def $Typing.Context.set_loop(TC, loop)
 
 1. Return TC[LOOP = loop]
 
-def $Typing.Context.add_var_t(p, TC, id, varTypeIR)
+def $Typing.Context.add_var(p, TC, id, varTypeIR)
 
 1. Case analysis on p (total)
 
@@ -14847,7 +14847,7 @@ def $Typing.Context.add_var_t(p, TC, id, varTypeIR)
 
           4. Return TC'
 
-def $Typing.Context.add_vars_t(p, TC, (id)*{id <- id*}, (varTypeIR)*{varTypeIR <- varTypeIR*})
+def $Typing.Context.add_vars(p, TC, (id)*{id <- id*}, (varTypeIR)*{varTypeIR <- varTypeIR*})
 
 1. Case analysis on (id)*{id <- id*} (total)
 
@@ -14865,13 +14865,13 @@ def $Typing.Context.add_vars_t(p, TC, (id)*{id <- id*}, (varTypeIR)*{varTypeIR <
 
       1. (Let varTypeIR_h :: (varTypeIR_t)*{varTypeIR_t <- varTypeIR_t*} be (varTypeIR)*{varTypeIR <- varTypeIR*})
 
-      2. (Let TC' be $add_var_t(p, TC, id_h, varTypeIR_h)) [FAIL]
+      2. (Let TC' be $add_var(p, TC, id_h, varTypeIR_h)) [FAIL]
 
-      3. (Let TC'' be $add_vars_t(p, TC', (id_t)*{id_t <- id_t*}, (varTypeIR_t)*{varTypeIR_t <- varTypeIR_t*})) [FAIL]
+      3. (Let TC'' be $add_vars(p, TC', (id_t)*{id_t <- id_t*}, (varTypeIR_t)*{varTypeIR_t <- varTypeIR_t*})) [FAIL]
 
       4. Return TC''
 
-def $Typing.Context.add_parameter_t(cursor, TC, (_annotationList direction typeIR id _parameterInitializerOptIR))
+def $Typing.Context.add_parameter(cursor, TC, (_annotationList direction typeIR id _parameterInitializerOptIR))
 
 1. Case analysis on (direction matches pattern _EMPTY) (total)
 
@@ -14879,7 +14879,7 @@ def $Typing.Context.add_parameter_t(cursor, TC, (_annotationList direction typeI
 
     1. (Let varTypeIR be ((_EMPTY) typeIR (CTK) ?()))
 
-    2. (Let TC' be $add_var_t(cursor, TC, id, varTypeIR)) [FAIL]
+    2. (Let TC' be $add_var(cursor, TC, id, varTypeIR)) [FAIL]
 
     3. Return TC'
 
@@ -14887,11 +14887,11 @@ def $Typing.Context.add_parameter_t(cursor, TC, (_annotationList direction typeI
 
     1. (Let varTypeIR be (direction typeIR (DYN) ?()))
 
-    2. (Let TC' be $add_var_t(cursor, TC, id, varTypeIR)) [FAIL]
+    2. (Let TC' be $add_var(cursor, TC, id, varTypeIR)) [FAIL]
 
     3. Return TC'
 
-def $Typing.Context.add_parameters_t(cursor, TC, (parameterIR)*{parameterIR <- parameterIR*})
+def $Typing.Context.add_parameters(cursor, TC, (parameterIR)*{parameterIR <- parameterIR*})
 
 1. Case analysis on (parameterIR)*{parameterIR <- parameterIR*} (total)
 
@@ -14903,21 +14903,21 @@ def $Typing.Context.add_parameters_t(cursor, TC, (parameterIR)*{parameterIR <- p
 
     1. (Let parameterIR_h :: (parameterIR_t)*{parameterIR_t <- parameterIR_t*} be (parameterIR)*{parameterIR <- parameterIR*})
 
-    2. (Let TC' be $add_parameter_t(cursor, TC, parameterIR_h)) [FAIL]
+    2. (Let TC' be $add_parameter(cursor, TC, parameterIR_h)) [FAIL]
 
-    3. (Let TC'' be $add_parameters_t(cursor, TC', (parameterIR_t)*{parameterIR_t <- parameterIR_t*})) [FAIL]
+    3. (Let TC'' be $add_parameters(cursor, TC', (parameterIR_t)*{parameterIR_t <- parameterIR_t*})) [FAIL]
 
     4. Return TC''
 
-def $Typing.Context.add_constructorParameter_t(TC, (_annotationList direction typeIR id _parameterInitializerOptIR))
+def $Typing.Context.add_constructorParameter(TC, (_annotationList direction typeIR id _parameterInitializerOptIR))
 
 1. (Let varTypeIR be (direction typeIR (CTK) ?()))
 
-2. (Let TC' be $add_var_t((BLOCK), TC, id, varTypeIR)) [FAIL]
+2. (Let TC' be $add_var((BLOCK), TC, id, varTypeIR)) [FAIL]
 
 3. Return TC'
 
-def $Typing.Context.add_constructorParameters_t(TC, (parameterIR)*{parameterIR <- parameterIR*})
+def $Typing.Context.add_constructorParameters(TC, (parameterIR)*{parameterIR <- parameterIR*})
 
 1. Case analysis on (parameterIR)*{parameterIR <- parameterIR*} (total)
 
@@ -14929,13 +14929,13 @@ def $Typing.Context.add_constructorParameters_t(TC, (parameterIR)*{parameterIR <
 
     1. (Let parameterIR_h :: (parameterIR_t)*{parameterIR_t <- parameterIR_t*} be (parameterIR)*{parameterIR <- parameterIR*})
 
-    2. (Let TC' be $add_constructorParameter_t(TC, parameterIR_h)) [FAIL]
+    2. (Let TC' be $add_constructorParameter(TC, parameterIR_h)) [FAIL]
 
-    3. (Let TC'' be $add_constructorParameters_t(TC', (parameterIR_t)*{parameterIR_t <- parameterIR_t*})) [FAIL]
+    3. (Let TC'' be $add_constructorParameters(TC', (parameterIR_t)*{parameterIR_t <- parameterIR_t*})) [FAIL]
 
     4. Return TC''
 
-def $Typing.Context.add_typeDef_t(p, TC, typeId, typeDefIR)
+def $Typing.Context.add_typeDef(p, TC, typeId, typeDefIR)
 
 1. Case analysis on p (total)
 
@@ -14975,7 +14975,7 @@ def $Typing.Context.add_typeDef_t(p, TC, typeId, typeDefIR)
 
       3. Return TC'
 
-def $Typing.Context.add_typeDefs_t(p, TC, (typeId)*{typeId <- typeId*}, (typeDefIR)*{typeDefIR <- typeDefIR*})
+def $Typing.Context.add_typeDefs(p, TC, (typeId)*{typeId <- typeId*}, (typeDefIR)*{typeDefIR <- typeDefIR*})
 
 1. Case analysis on (typeId)*{typeId <- typeId*} (total)
 
@@ -14993,17 +14993,17 @@ def $Typing.Context.add_typeDefs_t(p, TC, (typeId)*{typeId <- typeId*}, (typeDef
 
       1. (Let typeDefIR_h :: (typeDefIR_t)*{typeDefIR_t <- typeDefIR_t*} be (typeDefIR)*{typeDefIR <- typeDefIR*})
 
-      2. (Let TC' be $add_typeDef_t(p, TC, typeId_h, typeDefIR_h)) [FAIL]
+      2. (Let TC' be $add_typeDef(p, TC, typeId_h, typeDefIR_h)) [FAIL]
 
-      3. (Let TC'' be $add_typeDefs_t(p, TC', (typeId_t)*{typeId_t <- typeId_t*}, (typeDefIR_t)*{typeDefIR_t <- typeDefIR_t*})) [FAIL]
+      3. (Let TC'' be $add_typeDefs(p, TC', (typeId_t)*{typeId_t <- typeId_t*}, (typeDefIR_t)*{typeDefIR_t <- typeDefIR_t*})) [FAIL]
 
       4. Return TC''
 
-def $Typing.Context.add_typeParameters_t(p, TC, (typeId)*{typeId <- typeId*})
+def $Typing.Context.add_typeParameters(p, TC, (typeId)*{typeId <- typeId*})
 
-1. Return $add_typeDefs_t(p, TC, (typeId)*{typeId <- typeId*}, (((_NAME typeId) as Static.typeDefIR))*{typeId <- typeId*}) [FAIL]
+1. Return $add_typeDefs(p, TC, (typeId)*{typeId <- typeId*}, (((_NAME typeId) as Static.typeDefIR))*{typeId <- typeId*}) [FAIL]
 
-def $Typing.Context.add_callableDef_overload_t(p, TC, callableId, callableTypeDefIR)
+def $Typing.Context.add_callableDef_overload(p, TC, callableId, callableTypeDefIR)
 
 1. Case analysis on p
 
@@ -15033,7 +15033,7 @@ def $Typing.Context.add_callableDef_overload_t(p, TC, callableId, callableTypeDe
 
 1. Else Dangling
 
-def $Typing.Context.add_callableDef_non_overload_t(p, TC, callableId, callableTypeDefIR)
+def $Typing.Context.add_callableDef_non_overload(p, TC, callableId, callableTypeDefIR)
 
 1. Case analysis on p
 
@@ -15071,7 +15071,7 @@ def $Typing.Context.add_callableDef_non_overload_t(p, TC, callableId, callableTy
 
 1. Else Dangling
 
-def $Typing.Context.add_constructorDef_t(TC, callableId, constructorTypeDefIR)
+def $Typing.Context.add_constructorDef(TC, callableId, constructorTypeDefIR)
 
 1. (Let constructorTypeDefEnv be TC.GLOBAL.CONSTRUCTOR)
 
@@ -15083,7 +15083,7 @@ def $Typing.Context.add_constructorDef_t(TC, callableId, constructorTypeDefIR)
 
   3. Return TC'
 
-def $Typing.Context.add_constructorDef_non_overload_t(TC, callableId, constructorTypeDefIR)
+def $Typing.Context.add_constructorDef_non_overload(TC, callableId, constructorTypeDefIR)
 
 1. (Let constructorTypeDefEnv be TC.GLOBAL.CONSTRUCTOR)
 
@@ -15099,7 +15099,7 @@ def $Typing.Context.add_constructorDef_non_overload_t(TC, callableId, constructo
 
   3. Return TC'
 
-def $Typing.Context.add_constructorDefs_t(TC, (callableId)*{callableId <- callableId*}, (constructorTypeDefIR)*{constructorTypeDefIR <- constructorTypeDefIR*})
+def $Typing.Context.add_constructorDefs(TC, (callableId)*{callableId <- callableId*}, (constructorTypeDefIR)*{constructorTypeDefIR <- constructorTypeDefIR*})
 
 1. Case analysis on (callableId)*{callableId <- callableId*} (total)
 
@@ -15117,13 +15117,13 @@ def $Typing.Context.add_constructorDefs_t(TC, (callableId)*{callableId <- callab
 
       1. (Let constructorTypeDefIR_h :: (constructorTypeDefIR_t)*{constructorTypeDefIR_t <- constructorTypeDefIR_t*} be (constructorTypeDefIR)*{constructorTypeDefIR <- constructorTypeDefIR*})
 
-      2. (Let TC' be $add_constructorDef_t(TC, callableId_h, constructorTypeDefIR_h)) [FAIL]
+      2. (Let TC' be $add_constructorDef(TC, callableId_h, constructorTypeDefIR_h)) [FAIL]
 
-      3. (Let TC'' be $add_constructorDefs_t(TC', (callableId_t)*{callableId_t <- callableId_t*}, (constructorTypeDefIR_t)*{constructorTypeDefIR_t <- constructorTypeDefIR_t*})) [FAIL]
+      3. (Let TC'' be $add_constructorDefs(TC', (callableId_t)*{callableId_t <- callableId_t*}, (constructorTypeDefIR_t)*{constructorTypeDefIR_t <- constructorTypeDefIR_t*})) [FAIL]
 
       4. Return TC''
 
-def $Typing.Context.find_var_t(prefixedNameIR, p, TC)
+def $Typing.Context.find_var(prefixedNameIR, p, TC)
 
 1. Case analysis on prefixedNameIR (total)
 
@@ -15161,7 +15161,7 @@ def $Typing.Context.find_var_t(prefixedNameIR, p, TC)
 
           1. Check (($Stdlib.find_map<IR.id, varTypeIR>(typeFrame, id) matches pattern ())) [FAIL]
 
-            1. Return $find_var_t((_BARE id), (GLOBAL), TC) [FAIL]
+            1. Return $find_var((_BARE id), (GLOBAL), TC) [FAIL]
 
       3. Case (% matches pattern LOCAL)
 
@@ -15181,11 +15181,11 @@ def $Typing.Context.find_var_t(prefixedNameIR, p, TC)
 
           1. Check (($Stdlib.find_maps<IR.id, varTypeIR>((typeFrame)*{typeFrame <- typeFrame*}, id) matches pattern ())) [FAIL]
 
-            1. Return $find_var_t((_BARE id), (BLOCK), TC) [FAIL]
+            1. Return $find_var((_BARE id), (BLOCK), TC) [FAIL]
 
-def $Typing.Context.find_var_value_t(prefixedNameIR, p, TC)
+def $Typing.Context.find_var_value(prefixedNameIR, p, TC)
 
-1. Check let ?((_direction _typeIR _ctk (value')?{value' <- value'?})) be $find_var_t(prefixedNameIR, p, TC) matching pattern (_) [FAIL]
+1. Check let ?((_direction _typeIR _ctk (value')?{value' <- value'?})) be $find_var(prefixedNameIR, p, TC) matching pattern (_) [FAIL]
 
   1. Check (((value')?{value' <- value'?} matches pattern (_)))
 
@@ -15193,7 +15193,7 @@ def $Typing.Context.find_var_value_t(prefixedNameIR, p, TC)
 
     2. Return value
 
-def $Typing.Context.find_typeDef_t(p, TC, prefixedNameIR)
+def $Typing.Context.find_typeDef(p, TC, prefixedNameIR)
 
 1. Block (2 arms)
 
@@ -15243,7 +15243,7 @@ Arm 2:
 
           1. Check (($Stdlib.find_map<IR.typeId, Static.typeDefIR>(typeDefEnv, typeId) matches pattern ())) [FAIL]
 
-            1. Return $find_typeDef_t((GLOBAL), TC, (_BARE typeId)) [FAIL]
+            1. Return $find_typeDef((GLOBAL), TC, (_BARE typeId)) [FAIL]
 
     3. Case (% matches pattern LOCAL)
 
@@ -15267,9 +15267,9 @@ Arm 2:
 
           1. Check (($Stdlib.find_maps<IR.typeId, Static.typeDefIR>((typeDefEnv)*{typeDefEnv <- typeDefEnv*}, typeId) matches pattern ())) [FAIL]
 
-            1. Return $find_typeDef_t((BLOCK), TC, (_BARE typeId)) [FAIL]
+            1. Return $find_typeDef((BLOCK), TC, (_BARE typeId)) [FAIL]
 
-def $Typing.Context.find_callableDef_overloaded_t(p, TC, prefixedNameIR, (argumentIR)*{argumentIR <- argumentIR*})
+def $Typing.Context.find_callableDef_overloaded(p, TC, prefixedNameIR, (argumentIR)*{argumentIR <- argumentIR*})
 
 1. Case analysis on p (total)
 
@@ -15317,11 +15317,11 @@ def $Typing.Context.find_callableDef_overloaded_t(p, TC, prefixedNameIR, (argume
 
           1. Check (($Ops.Overload.find_overloaded<Static.callableTypeDefIR>(callableTypeDefEnv, callTargetKey, $Ops.Typ.parameterListIR_of_callableTypeDefIR) matches pattern ())) [FAIL]
 
-            1. Return $find_callableDef_overloaded_t((GLOBAL), TC, (_BARE nameIR), (argumentIR)*{argumentIR <- argumentIR*}) [FAIL]
+            1. Return $find_callableDef_overloaded((GLOBAL), TC, (_BARE nameIR), (argumentIR)*{argumentIR <- argumentIR*}) [FAIL]
 
       2. Case (% matches pattern '.' %, let ('.' nameIR) = %)
 
-        1. Return $find_callableDef_overloaded_t((GLOBAL), TC, ('.' nameIR), (argumentIR)*{argumentIR <- argumentIR*}) [FAIL]
+        1. Return $find_callableDef_overloaded((GLOBAL), TC, ('.' nameIR), (argumentIR)*{argumentIR <- argumentIR*}) [FAIL]
 
   3. Case (% matches pattern LOCAL)
 
@@ -15329,13 +15329,13 @@ def $Typing.Context.find_callableDef_overloaded_t(p, TC, prefixedNameIR, (argume
 
       1. Case (% matches pattern _BARE %, let (_BARE nameIR) = %)
 
-        1. Return $find_callableDef_overloaded_t((BLOCK), TC, (_BARE nameIR), (argumentIR)*{argumentIR <- argumentIR*}) [FAIL]
+        1. Return $find_callableDef_overloaded((BLOCK), TC, (_BARE nameIR), (argumentIR)*{argumentIR <- argumentIR*}) [FAIL]
 
       2. Case (% matches pattern '.' %, let ('.' nameIR) = %)
 
-        1. Return $find_callableDef_overloaded_t((GLOBAL), TC, ('.' nameIR), (argumentIR)*{argumentIR <- argumentIR*}) [FAIL]
+        1. Return $find_callableDef_overloaded((GLOBAL), TC, ('.' nameIR), (argumentIR)*{argumentIR <- argumentIR*}) [FAIL]
 
-def $Typing.Context.find_callableDef_non_overloaded_t(p, TC, prefixedNameIR)
+def $Typing.Context.find_callableDef_non_overloaded(p, TC, prefixedNameIR)
 
 1. Block (2 arms)
 
@@ -15379,7 +15379,7 @@ Arm 2:
 
           1. Check (($Ops.Overload.find_non_overloaded<Static.callableTypeDefIR>(TC.BLOCK.CALLABLE, nameIR) matches pattern ())) [FAIL]
 
-            1. Return $find_callableDef_non_overloaded_t((GLOBAL), TC, (_BARE nameIR)) [FAIL]
+            1. Return $find_callableDef_non_overloaded((GLOBAL), TC, (_BARE nameIR)) [FAIL]
 
     3. Case (% matches pattern LOCAL)
 
@@ -15387,9 +15387,9 @@ Arm 2:
 
         1. (Let (_BARE nameIR) be prefixedNameIR)
 
-        2. Return $find_callableDef_non_overloaded_t((BLOCK), TC, (_BARE nameIR)) [FAIL]
+        2. Return $find_callableDef_non_overloaded((BLOCK), TC, (_BARE nameIR)) [FAIL]
 
-def $Typing.Context.find_constructorDef_overloaded_t(TC, prefixedNameIR, (argumentIR)*{argumentIR <- argumentIR*})
+def $Typing.Context.find_constructorDef_overloaded(TC, prefixedNameIR, (argumentIR)*{argumentIR <- argumentIR*})
 
 1. Case analysis on prefixedNameIR (total)
 
@@ -15405,7 +15405,7 @@ def $Typing.Context.find_constructorDef_overloaded_t(TC, prefixedNameIR, (argume
 
     2. Return $Ops.Overload.find_overloaded<Static.constructorTypeDefIR>(TC.GLOBAL.CONSTRUCTOR, callTargetKey, $Ops.Typ.parameterListIR_of_constructorTypeDefIR) [FAIL]
 
-def $Typing.Context.find_local_return_type_t(TC)
+def $Typing.Context.find_local_return_type(TC)
 
 1. Block (4 arms)
 
@@ -15488,13 +15488,13 @@ def $Typing.Context.empty_tableContext
 
 3. Return {KEYS [], ACTIONS [], PRIORITIES matchPriority, ENTRIES matchEntries, MODE (NONE)}
 
-def $Typing.Context.add_key_tbl(TBLC, id, typeIR)
+def $Typing.Context.add_key(TBLC, id, typeIR)
 
 1. (Let matchKey be (typeIR ':' id))
 
 2. Return TBLC[KEYS = TBLC.KEYS ++ [matchKey]]
 
-def $Typing.Context.add_action_tbl(TBLC, prefixedNameIR, (parameterIR)*{parameterIR <- parameterIR*}, argumentListIR)
+def $Typing.Context.add_action(TBLC, prefixedNameIR, (parameterIR)*{parameterIR <- parameterIR*}, argumentListIR)
 
 1. (Let matchAction be (prefixedNameIR `( (parameterIR)*{parameterIR <- parameterIR*} '@' argumentListIR `)))
 
@@ -15538,7 +15538,7 @@ def $Typing.Context.requires_priority'(t)
 
   1. Return false
 
-def $Typing.Context.update_mode_tbl(TBLC, (tableKeyIR)*{tableKeyIR <- tableKeyIR*})
+def $Typing.Context.update_mode(TBLC, (tableKeyIR)*{tableKeyIR <- tableKeyIR*})
 
 1. (LetEach b_pri be $requires_priority(tableKeyIR))*{tableKeyIR <- tableKeyIR*, b_pri -> b_pri*} [FAIL]
 
@@ -19853,7 +19853,7 @@ Arm 2:
 
       1. Group referenceExpressionIR: p TC |- ((prefixedNameIR as IR.expressionIR) '#' expressionNoteIR) ~> %
 
-        1. (Let value be $Typing.Context.find_var_value_t(prefixedNameIR, p, TC)) [→ group errorAccessExpressionIR]
+        1. (Let value be $Typing.Context.find_var_value(prefixedNameIR, p, TC)) [→ group errorAccessExpressionIR]
 
         2. Result in: % % |- % ~> value
 
@@ -20017,7 +20017,7 @@ Arm 3:
 
       1. (Let nameIR_error be "error." ++ nameIR)
 
-      2. (Let value_error be $Typing.Context.find_var_value_t((_BARE nameIR_error), p, TC)) [→ group memberAccessExpressionIR-type]
+      2. (Let value_error be $Typing.Context.find_var_value((_BARE nameIR_error), p, TC)) [→ group memberAccessExpressionIR-type]
 
       3. Result in: % % |- % ~> value_error
 
@@ -20035,7 +20035,7 @@ Arm 4:
 
           1. Group memberAccessExpressionIR-type: p TC |- ((((TYPE prefixedNameIR_base) '.' nameIR) as IR.expressionIR) '#' expressionNoteIR) ~> %
 
-            1. Check let ?(typeDefIR_base) be $Typing.Context.find_typeDef_t(p, TC, prefixedNameIR_base) matching pattern (_) [FAIL]
+            1. Check let ?(typeDefIR_base) be $Typing.Context.find_typeDef(p, TC, prefixedNameIR_base) matching pattern (_) [FAIL]
 
               1. Check ($Ops.Typ.is_monomorphic_typeDefIR(typeDefIR_base)) [FAIL]
 
@@ -20227,7 +20227,7 @@ Arm 4:
 
                         1. (LetEach varTypeIR be (direction_param_aligned typeIR_param_aligned (LCTK) ?(value_argument)))*{direction_param_aligned <- direction_param_aligned*, typeIR_param_aligned <- typeIR_param_aligned*, value_argument <- value_argument*, varTypeIR -> varTypeIR*}
 
-                        2. (Let TC_callee_1 be $Typing.Context.add_vars_t((LOCAL), TC_callee_0, (nameIR_param_aligned)*{nameIR_param_aligned <- nameIR_param_aligned*}, (varTypeIR)*{varTypeIR <- varTypeIR*})) [FAIL]
+                        2. (Let TC_callee_1 be $Typing.Context.add_vars((LOCAL), TC_callee_0, (nameIR_param_aligned)*{nameIR_param_aligned <- nameIR_param_aligned*}, (varTypeIR)*{varTypeIR <- varTypeIR*})) [FAIL]
 
                         3. (ExternFunctionCall_eval_lctk: TC_callee_1 |- "static_assert" `( (nameIR_param)*{nameIR_param <- nameIR_param*} `) ~> value) [FAIL]
 
@@ -20249,7 +20249,7 @@ Arm 4:
 
             3. Case (% matches pattern TYPE % '.' %, let (TYPE prefixedNameIR '.' nameIR) = %)
 
-              1. Check let ?(typeDefIR_base) be $Typing.Context.find_typeDef_t(p, TC, prefixedNameIR) matching pattern (_) [FAIL]
+              1. Check let ?(typeDefIR_base) be $Typing.Context.find_typeDef(p, TC, prefixedNameIR) matching pattern (_) [FAIL]
 
                 1. Case analysis on $Ops.Typ.is_monomorphic_typeDefIR(typeDefIR_base) (total) [FAIL]
 
@@ -20501,7 +20501,7 @@ Arm 2:
 
         1. (Let prefixedNameIR be $IR.prefixedTypeName(prefixedTypeName)) [→ group specializedType]
 
-        2. If let ?(typeDefIR) be $Typing.Context.find_typeDef_t(p, TC, prefixedNameIR) matching pattern (_), then [→ group specializedType]
+        2. If let ?(typeDefIR) be $Typing.Context.find_typeDef(p, TC, prefixedNameIR) matching pattern (_), then [→ group specializedType]
 
           1. Case analysis on $Ops.Typ.is_monomorphic_typeDefIR(typeDefIR) (total) [→ group specializedType]
 
@@ -20531,7 +20531,7 @@ Arm 3:
 
         1. (Let prefixedNameIR be $IR.prefixedTypeName(prefixedTypeName)) [FAIL]
 
-        2. Check let ?(typeDefIR) be $Typing.Context.find_typeDef_t(p, TC, prefixedNameIR) matching pattern (_) [FAIL]
+        2. Check let ?(typeDefIR) be $Typing.Context.find_typeDef(p, TC, prefixedNameIR) matching pattern (_) [FAIL]
 
           1. Check ($Ops.Typ.is_polymorphic_typeDefIR(typeDefIR)) [FAIL]
 
@@ -20631,7 +20631,7 @@ relation Typing.TypeParameterListOpt_ok: p TC_0 |- typeParameterListOpt : % %
 
   2. (LetEach typeId be $IR.name(typeParameter))*{typeParameter <- typeParameter*, typeId -> typeId*} [FAIL]
 
-  3. (Let TC_1 be $Typing.Context.add_typeParameters_t(p, TC_0, (typeId)*{typeId <- typeId*})) [FAIL]
+  3. (Let TC_1 be $Typing.Context.add_typeParameters(p, TC_0, (typeId)*{typeId <- typeId*})) [FAIL]
 
   4. Result in: % % |- % : TC_1 (typeId)*{typeId <- typeId*}
 
@@ -20779,7 +20779,7 @@ Arm 2:
 
         1. (Let prefixedNameIR be $IR.prefixedNonTypeName(prefixedNonTypeName)) [→ next]
 
-        2. If let ?((_direction typeIR ctk (_value)?{_value <- _value?})) be $Typing.Context.find_var_t(prefixedNameIR, p, TC) matching pattern (_), then [→ next]
+        2. If let ?((_direction typeIR ctk (_value)?{_value <- _value?})) be $Typing.Context.find_var(prefixedNameIR, p, TC) matching pattern (_), then [→ next]
 
           1. (Let expressionNoteIR be (`( typeIR ctk `)))
 
@@ -20795,7 +20795,7 @@ Arm 2:
 
         1. (Let prefixedNameIR be (_BARE "this"))
 
-        2. If let ?((_direction typeIR ctk (_value)?{_value <- _value?})) be $Typing.Context.find_var_t(prefixedNameIR, p, TC) matching pattern (_), then [→ group defaultExpression]
+        2. If let ?((_direction typeIR ctk (_value)?{_value <- _value?})) be $Typing.Context.find_var(prefixedNameIR, p, TC) matching pattern (_), then [→ group defaultExpression]
 
           1. (Let expressionNoteIR be (`( typeIR ctk `)))
 
@@ -21471,7 +21471,7 @@ Arm 3:
 
         2. (Let nameIR_error be "error." ++ nameIR)
 
-        3. Check ((((ERROR '.' nameIR) as IR.value) = $Typing.Context.find_var_value_t((_BARE nameIR_error), p, TC))) [FAIL]
+        3. Check ((((ERROR '.' nameIR) as IR.value) = $Typing.Context.find_var_value((_BARE nameIR_error), p, TC))) [FAIL]
 
           1. (Let expressionNoteIR be (`( ((ERROR) as IR.typeIR) (LCTK) `)))
 
@@ -21487,7 +21487,7 @@ Arm 3:
 
             1. (Let prefixedNameIR_base be $IR.prefixedTypeName(prefixedTypeName_base)) [FAIL]
 
-            2. Check let ?(typeDefIR_base) be $Typing.Context.find_typeDef_t(p, TC, prefixedNameIR_base) matching pattern (_) [FAIL]
+            2. Check let ?(typeDefIR_base) be $Typing.Context.find_typeDef(p, TC, prefixedNameIR_base) matching pattern (_) [FAIL]
 
               1. Check ($Ops.Typ.is_monomorphic_typeDefIR(typeDefIR_base)) [FAIL]
 
@@ -22133,7 +22133,7 @@ relation Typing.Lvalue_ok: p TC |- lvalue : %
 
       1. (Let prefixedNameIR be $IR.prefixedNonTypeName(prefixedNonTypeName)) [FAIL]
 
-      2. Check let ?((direction typeIR ctk (value)?{value <- value?})) be $Typing.Context.find_var_t(prefixedNameIR, p, TC) matching pattern (_) [FAIL]
+      2. Check let ?((direction typeIR ctk (value)?{value <- value?})) be $Typing.Context.find_var(prefixedNameIR, p, TC) matching pattern (_) [FAIL]
 
         1. Check ((ctk matches pattern DYN))
 
@@ -22533,7 +22533,7 @@ Arm 1:
 
                 1. (Let nameIR_object be "__direct_application")
 
-                2. (Let TC_1 be $Typing.Context.add_var_t(p, TC, nameIR_object, ((_EMPTY) typeIR_object (CTK) ?()))) [→ group returnStatement]
+                2. (Let TC_1 be $Typing.Context.add_var(p, TC, nameIR_object, ((_EMPTY) typeIR_object (CTK) ?()))) [→ group returnStatement]
 
                 3. (Let lvalue be (((_ID nameIR_object) as Surface.lvalue) '.' ((_ID "apply") as Surface.name)))
 
@@ -22599,7 +22599,7 @@ Arm 1:
 
               1. (Stmt_ok: p TC |- statement_then : TC_then statementIR_then) [→ group returnStatement]
 
-              2. (Let TC_post be $Typing.Context.set_control_t(TC_then, TC.CONTROL)) [→ group returnStatement]
+              2. (Let TC_post be $Typing.Context.set_control(TC_then, TC.CONTROL)) [→ group returnStatement]
 
               3. (Let conditionalStatementIR be (IF `( typedExpressionIR_cond `) statementIR_then))
 
@@ -22619,9 +22619,9 @@ Arm 1:
 
               2. (Stmt_ok: p TC |- statement_else : TC_else statementIR_else) [→ group returnStatement]
 
-              3. (Let f_post be $Typing.Context.join_control_t(TC_then, TC_else)) [→ group returnStatement]
+              3. (Let f_post be $Typing.Context.join_control(TC_then, TC_else)) [→ group returnStatement]
 
-              4. (Let TC_post be $Typing.Context.set_control_t(TC, f_post)) [→ group returnStatement]
+              4. (Let TC_post be $Typing.Context.set_control(TC, f_post)) [→ group returnStatement]
 
               5. (Let conditionalStatementIR be (IF `( typedExpressionIR_cond `) statementIR_then ELSE statementIR_else))
 
@@ -22645,9 +22645,9 @@ Arm 2:
 
             1. Case (% matches pattern RETURN ';')
 
-              1. Check ((?(((VOID) as IR.typeIR)) = $Typing.Context.find_local_return_type_t(TC))) [FAIL]
+              1. Check ((?(((VOID) as IR.typeIR)) = $Typing.Context.find_local_return_type(TC))) [FAIL]
 
-                1. (Let TC_1 be $Typing.Context.set_control_t(TC, (RET))) [FAIL]
+                1. (Let TC_1 be $Typing.Context.set_control(TC, (RET))) [FAIL]
 
                 2. Result in: % % |- % : TC_1 ((RETURN ';') as IR.statementIR)
 
@@ -22657,11 +22657,11 @@ Arm 2:
 
               2. (Let typeIR be $IR.type_of_typedExpressionIR(typedExpressionIR)) [FAIL]
 
-              3. Check let ?(typeIR_ret) be $Typing.Context.find_local_return_type_t(TC) matching pattern (_) [FAIL]
+              3. Check let ?(typeIR_ret) be $Typing.Context.find_local_return_type(TC) matching pattern (_) [FAIL]
 
                 1. Check let ?(typedExpressionIR_cast) be $Typing.Cast.cast_unary(typedExpressionIR, typeIR_ret) matching pattern (_) [FAIL]
 
-                  1. (Let TC_1 be $Typing.Context.set_control_t(TC, (RET))) [FAIL]
+                  1. (Let TC_1 be $Typing.Context.set_control(TC, (RET))) [FAIL]
 
                   2. Result in: % % |- % : TC_1 ((RETURN typedExpressionIR_cast ';') as IR.statementIR)
 
@@ -22669,11 +22669,11 @@ Arm 2:
 
         1. Group blockStatement: (LOCAL) TC |- (blockStatement as Surface.statement) : % %
 
-          1. (Let TC_1 be $Typing.Context.enter_t(TC)) [FAIL]
+          1. (Let TC_1 be $Typing.Context.enter(TC)) [FAIL]
 
           2. (Block_ok: TC_1 |- blockStatement : TC_2 blockStatementIR) [FAIL]
 
-          3. (Let TC_3 be $Typing.Context.exit_t(TC_2)) [FAIL]
+          3. (Let TC_3 be $Typing.Context.exit(TC_2)) [FAIL]
 
           4. Result in: % % |- % : TC_3 (blockStatementIR as IR.statementIR)
 
@@ -22687,7 +22687,7 @@ Arm 2:
 
             1. Group forStatement-three-clause: (LOCAL) TC |- ((annotationList FOR `( forInitStatementList ';' expression ';' forUpdateStatementList `) statement) as Surface.statement) : % %
 
-              1. (Let TC_1 be $Typing.Context.enter_t(TC)) [→ group forStatement-in]
+              1. (Let TC_1 be $Typing.Context.enter(TC)) [→ group forStatement-in]
 
               2. (ForInitStmtList_ok: TC_1 |- forInitStatementList : TC_2 (forInitStatementIR)*{forInitStatementIR <- forInitStatementIR*}) [→ group forStatement-in]
 
@@ -22699,15 +22699,15 @@ Arm 2:
 
                 1. (ForUpdateStmtList_ok: TC_2 |- forUpdateStatementList : (forUpdateStatementIR)*{forUpdateStatementIR <- forUpdateStatementIR*}) [→ group forStatement-in]
 
-                2. (Let TC_3 be $Typing.Context.enter_loop_t(TC_2)) [→ group forStatement-in]
+                2. (Let TC_3 be $Typing.Context.enter_loop(TC_2)) [→ group forStatement-in]
 
                 3. (Stmt_ok: (LOCAL) TC_3 |- statement : TC_4 statementIR) [→ group forStatement-in]
 
-                4. (Let TC_5 be $Typing.Context.exit_t(TC_4)) [→ group forStatement-in]
+                4. (Let TC_5 be $Typing.Context.exit(TC_4)) [→ group forStatement-in]
 
-                5. (Let TC_6 be $Typing.Context.set_control_t(TC_5, TC_2.CONTROL)) [→ group forStatement-in]
+                5. (Let TC_6 be $Typing.Context.set_control(TC_5, TC_2.CONTROL)) [→ group forStatement-in]
 
-                6. (Let TC_7 be $Typing.Context.set_loop_t(TC_6, TC_2.LOOP)) [→ group forStatement-in]
+                6. (Let TC_7 be $Typing.Context.set_loop(TC_6, TC_2.LOOP)) [→ group forStatement-in]
 
                 7. (Let forStatementIR be (annotationList FOR `( (forInitStatementIR)*{forInitStatementIR <- forInitStatementIR*} ';' typedExpressionIR ';' (forUpdateStatementIR)*{forUpdateStatementIR <- forUpdateStatementIR*} `) statementIR))
 
@@ -22737,21 +22737,21 @@ Arm 2:
 
                       1. (ForCollectionExpr_ok: TC typeIR |- forCollectionExpression : forCollectionExpressionIR) [FAIL]
 
-                      2. (Let TC_1 be $Typing.Context.enter_t(TC)) [FAIL]
+                      2. (Let TC_1 be $Typing.Context.enter(TC)) [FAIL]
 
                       3. (Let nameIR be $IR.name(name)) [FAIL]
 
-                      4. (Let TC_2 be $Typing.Context.add_var_t((LOCAL), TC_1, nameIR, ((INOUT) typeIR (DYN) ?()))) [FAIL]
+                      4. (Let TC_2 be $Typing.Context.add_var((LOCAL), TC_1, nameIR, ((INOUT) typeIR (DYN) ?()))) [FAIL]
 
-                      5. (Let TC_3 be $Typing.Context.enter_loop_t(TC_2)) [FAIL]
+                      5. (Let TC_3 be $Typing.Context.enter_loop(TC_2)) [FAIL]
 
                       6. (Stmt_ok: (LOCAL) TC_3 |- statement : TC_4 statementIR) [FAIL]
 
-                      7. (Let TC_5 be $Typing.Context.exit_t(TC_4)) [FAIL]
+                      7. (Let TC_5 be $Typing.Context.exit(TC_4)) [FAIL]
 
-                      8. (Let TC_6 be $Typing.Context.set_control_t(TC_5, TC_2.CONTROL)) [FAIL]
+                      8. (Let TC_6 be $Typing.Context.set_control(TC_5, TC_2.CONTROL)) [FAIL]
 
-                      9. (Let TC_7 be $Typing.Context.set_loop_t(TC_6, TC_2.LOOP)) [FAIL]
+                      9. (Let TC_7 be $Typing.Context.set_loop(TC_6, TC_2.LOOP)) [FAIL]
 
                       10. (Let forStatementIR be (annotationList FOR `( typeIR nameIR IN forCollectionExpressionIR `) statementIR))
 
@@ -22963,7 +22963,7 @@ relation Typing.ParameterList_ok: p TC_0 |- parameterList : % % '#' %
 
   2. (Parameters_ok: p TC_0 |- (parameter)*{parameter <- parameter*} : (parameterIR)*{parameterIR <- parameterIR*} '#' (typeId_fresh)*{typeId_fresh <- typeId_fresh*}) [FAIL]
 
-  3. (Let TC_1 be $Typing.Context.add_parameters_t(p, TC_0, (parameterIR)*{parameterIR <- parameterIR*})) [FAIL]
+  3. (Let TC_1 be $Typing.Context.add_parameters(p, TC_0, (parameterIR)*{parameterIR <- parameterIR*})) [FAIL]
 
   4. Result in: % % |- % : TC_1 (parameterIR)*{parameterIR <- parameterIR*} '#' (typeId_fresh)*{typeId_fresh <- typeId_fresh*}
 
@@ -22975,7 +22975,7 @@ relation Typing.ConstructorParameterListOpt_ok: TC_0 |- constructorParameterList
 
   2. (Parameters_ok: (BLOCK) TC_0 |- (constructorParameter)*{constructorParameter <- constructorParameter*} : (constructorParameterIR)*{constructorParameterIR <- constructorParameterIR*} '#' (typeId_fresh)*{typeId_fresh <- typeId_fresh*}) [FAIL]
 
-  3. (Let TC_1 be $Typing.Context.add_parameters_t((BLOCK), TC_0, (constructorParameterIR)*{constructorParameterIR <- constructorParameterIR*})) [FAIL]
+  3. (Let TC_1 be $Typing.Context.add_parameters((BLOCK), TC_0, (constructorParameterIR)*{constructorParameterIR <- constructorParameterIR*})) [FAIL]
 
   4. Result in: % |- % : TC_1 (constructorParameterIR)*{constructorParameterIR <- constructorParameterIR*} '#' (typeId_fresh)*{typeId_fresh <- typeId_fresh*}
 
@@ -23087,7 +23087,7 @@ relation Typing.ExternConstructor_ok: TC_0 typeId_extern |- (annotationList type
 
     1. (ConstructorParameterListOpt_ok: TC_0 |- (`( parameterList `)) : TC_1 (constructorParameterIR)*{constructorParameterIR <- constructorParameterIR*} '#' (typeId_impl)*{typeId_impl <- typeId_impl*}) [FAIL]
 
-    2. Check let ?(typeDefIR) be $Typing.Context.find_typeDef_t((GLOBAL), TC_0, (_BARE typeId_extern)) matching pattern (_) [FAIL]
+    2. Check let ?(typeDefIR) be $Typing.Context.find_typeDef((GLOBAL), TC_0, (_BARE typeId_extern)) matching pattern (_) [FAIL]
 
       1. Check ((typeDefIR has type Static.externObjectTypeDefIR))
 
@@ -23225,11 +23225,11 @@ relation Typing.ParserStmt_ok: TC |- parserStatement : % %
 
     1. Group parserBlockStatement: TC |- (parserBlockStatement as Surface.parserStatement) : % %
 
-      1. (Let TC_1 be $Typing.Context.enter_t(TC)) [FAIL]
+      1. (Let TC_1 be $Typing.Context.enter(TC)) [FAIL]
 
       2. (ParserBlock_ok: TC_1 |- parserBlockStatement : TC_2 parserBlockStatementIR) [FAIL]
 
-      3. (Let TC_3 be $Typing.Context.exit_t(TC_2)) [FAIL]
+      3. (Let TC_3 be $Typing.Context.exit(TC_2)) [FAIL]
 
       4. Result in: % |- % : TC_3 (parserBlockStatementIR as IR.parserStatementIR)
 
@@ -23317,13 +23317,13 @@ relation Typing.ParserState_ok: TC_0 (nameIR_state)*{nameIR_state <- nameIR_stat
 
   2. (Let nameIR be $IR.name(name)) [FAIL]
 
-  3. (Let TC_1 be $Typing.Context.enter_t(TC_0)) [FAIL]
+  3. (Let TC_1 be $Typing.Context.enter(TC_0)) [FAIL]
 
   4. (ParserBlockElementStmtList_ok: TC_1 |- parserBlockElementStatementList : TC_2 (parserBlockElementStatementIR)*{parserBlockElementStatementIR <- parserBlockElementStatementIR*}) [FAIL]
 
   5. (ParserTransition_ok: TC_2 (nameIR_state)*{nameIR_state <- nameIR_state*} |- transitionStatement : transitionStatementIR) [FAIL]
 
-  6. (Let TC_3 be $Typing.Context.exit_t(TC_2)) [FAIL]
+  6. (Let TC_3 be $Typing.Context.exit(TC_2)) [FAIL]
 
   7. (Let parserStateIR be (annotationList STATE nameIR `{ (parserBlockElementStatementIR)*{parserBlockElementStatementIR <- parserBlockElementStatementIR*} transitionStatementIR `}))
 
@@ -23399,7 +23399,7 @@ relation Typing.ParserLocalDecl_ok: TC_0 |- parserLocalDeclaration : % %
 
             2. (Let varTypeIR be ((_EMPTY) ((SET `< typeIR `>) as IR.typeIR) (CTK) ?()))
 
-            3. (Let TC_1 be $Typing.Context.add_var_t((BLOCK), TC_0, nameIR, varTypeIR)) [FAIL]
+            3. (Let TC_1 be $Typing.Context.add_var((BLOCK), TC_0, nameIR, varTypeIR)) [FAIL]
 
             4. (Let valueSetDeclarationIR be (annotationList VALUE_SET `< typeIR `> `( typedExpressionIR `) nameIR ';'))
 
@@ -23437,11 +23437,11 @@ relation Typing.TableKey_ok: TC TBLC_0 |- (expression ':' name_matchkind annotat
 
     4. (Let nameIR_matchkind be $IR.name(name_matchkind)) [FAIL]
 
-    5. Check ((((MATCH_KIND '.' nameIR_matchkind) as IR.value) = $Typing.Context.find_var_value_t((_BARE nameIR_matchkind), (LOCAL), TC))) [FAIL]
+    5. Check ((((MATCH_KIND '.' nameIR_matchkind) as IR.value) = $Typing.Context.find_var_value((_BARE nameIR_matchkind), (LOCAL), TC))) [FAIL]
 
       1. Check ($compat_table_key(nameIR_matchkind, typeIR)) [FAIL]
 
-        1. (Let TBLC_1 be $Typing.Context.add_key_tbl(TBLC_0, nameIR_matchkind, typeIR)) [FAIL]
+        1. (Let TBLC_1 be $Typing.Context.add_key(TBLC_0, nameIR_matchkind, typeIR)) [FAIL]
 
         2. (Let tableKeyIR be (typedExpressionIR '#' nameIR_key ':' nameIR_matchkind annotationList ';'))
 
@@ -23495,7 +23495,7 @@ relation Typing.TableAction_ok: TC TBLC_0 |- (annotationList tableActionReferenc
 
       1. (Let prefixedNameIR be $IR.prefixedNonTypeName(prefixedNonTypeName)) [FAIL]
 
-      2. Check let ?((_callableId, callableTypeDefIR)) be $Typing.Context.find_callableDef_non_overloaded_t((LOCAL), TC, prefixedNameIR) matching pattern (_) [FAIL]
+      2. Check let ?((_callableId, callableTypeDefIR)) be $Typing.Context.find_callableDef_non_overloaded((LOCAL), TC, prefixedNameIR) matching pattern (_) [FAIL]
 
         1. Check ((callableTypeDefIR has type Static.actionTypeIR))
 
@@ -23509,7 +23509,7 @@ relation Typing.TableAction_ok: TC TBLC_0 |- (annotationList tableActionReferenc
 
           5. Check (((argumentIR)*{argumentIR <- argumentIR*} matches pattern []))
 
-            1. (Let TBLC_1 be $Typing.Context.add_action_tbl(TBLC_0, prefixedNameIR, (parameterIR)*{parameterIR <- parameterIR*}, [])) [FAIL]
+            1. (Let TBLC_1 be $Typing.Context.add_action(TBLC_0, prefixedNameIR, (parameterIR)*{parameterIR <- parameterIR*}, [])) [FAIL]
 
             2. (Let tableActionIR be (annotationList_update (prefixedNameIR ?() `( [] `)) '#' `( (parameterIR_data)*{parameterIR_data <- parameterIR_data*} ',' (parameterIR_control)*{parameterIR_control <- parameterIR_control*} `) ';'))
 
@@ -23519,7 +23519,7 @@ relation Typing.TableAction_ok: TC TBLC_0 |- (annotationList tableActionReferenc
 
       1. (Let prefixedNameIR be $IR.prefixedNonTypeName(prefixedNonTypeName)) [FAIL]
 
-      2. Check let ?((_callableId, callableTypeDefIR)) be $Typing.Context.find_callableDef_non_overloaded_t((LOCAL), TC, prefixedNameIR) matching pattern (_) [FAIL]
+      2. Check let ?((_callableId, callableTypeDefIR)) be $Typing.Context.find_callableDef_non_overloaded((LOCAL), TC, prefixedNameIR) matching pattern (_) [FAIL]
 
         1. Check ((callableTypeDefIR has type Static.actionTypeIR))
 
@@ -23533,7 +23533,7 @@ relation Typing.TableAction_ok: TC TBLC_0 |- (annotationList tableActionReferenc
 
           5. (Call_action_partial_ok: TC |- (parameterIR)*{parameterIR <- parameterIR*} '@' (argumentIR)*{argumentIR <- argumentIR*} : (parameterIR_data)*{parameterIR_data <- parameterIR_data*} ',' (parameterIR_control)*{parameterIR_control <- parameterIR_control*} '@' (argumentIR_cast)*{argumentIR_cast <- argumentIR_cast*}) [FAIL]
 
-          6. (Let TBLC_1 be $Typing.Context.add_action_tbl(TBLC_0, prefixedNameIR, (parameterIR)*{parameterIR <- parameterIR*}, (argumentIR_cast)*{argumentIR_cast <- argumentIR_cast*})) [FAIL]
+          6. (Let TBLC_1 be $Typing.Context.add_action(TBLC_0, prefixedNameIR, (parameterIR)*{parameterIR <- parameterIR*}, (argumentIR_cast)*{argumentIR_cast <- argumentIR_cast*})) [FAIL]
 
           7. (Let tableActionIR be (annotationList_update (prefixedNameIR ?() `( (argumentIR_cast)*{argumentIR_cast <- argumentIR_cast*} `)) '#' `( (parameterIR_data)*{parameterIR_data <- parameterIR_data*} ',' (parameterIR_control)*{parameterIR_control <- parameterIR_control*} `) ';'))
 
@@ -23991,7 +23991,7 @@ relation Typing.TableProperty_ok: TC TBLC_0 |- tableProperty : % %
 
       2. (TableKeys_ok: TC TBLC_0 |- (tableKey)*{tableKey <- tableKey*} : TBLC_1 (tableKeyIR)*{tableKeyIR <- tableKeyIR*}) [FAIL]
 
-      3. (Let TBLC_2 be $Typing.Context.update_mode_tbl(TBLC_1, (tableKeyIR)*{tableKeyIR <- tableKeyIR*})) [FAIL]
+      3. (Let TBLC_2 be $Typing.Context.update_mode(TBLC_1, (tableKeyIR)*{tableKeyIR <- tableKeyIR*})) [FAIL]
 
       4. Result in: % % |- % : TBLC_2 ((KEY '=' `{ (tableKeyIR)*{tableKeyIR <- tableKeyIR*} `}) as IR.tablePropertyIR)
 
@@ -24217,7 +24217,7 @@ relation Typing.Table_ok: TC |- (tableProperty)*{tableProperty <- tableProperty*
 
             2. (TableProperties_ok: TC TBLC_0 |- (tableProperty)*{tableProperty <- tableProperty*} : TBLC_1 (tablePropertyIR)*{tablePropertyIR <- tablePropertyIR*}) [FAIL]
 
-            3. Check let ?((_callableId, callableTypeDefIR)) be $Typing.Context.find_callableDef_non_overloaded_t((LOCAL), TC, ('.' "NoAction")) matching pattern (_) [FAIL]
+            3. Check let ?((_callableId, callableTypeDefIR)) be $Typing.Context.find_callableDef_non_overloaded((LOCAL), TC, ('.' "NoAction")) matching pattern (_) [FAIL]
 
               1. Check ((callableTypeDefIR has type Static.actionTypeIR))
 
@@ -24261,7 +24261,7 @@ relation Typing.TableType_ok: TC_0 TBLC |- name : % %
 
   7. (LetEach varTypeIR_enum_field be ((_EMPTY) (tableMetadataEnumTypeIR as IR.typeIR) (LCTK) ?(value_enum_field)))*{value_enum_field <- value_enum_field*, varTypeIR_enum_field -> varTypeIR_enum_field*}
 
-  8. (Let TC_1 be $Typing.Context.add_vars_t((BLOCK), TC_0, (typeId_enum ++ "." ++ nameIR_enum_field)*{nameIR_enum_field <- nameIR_enum_field*}, (varTypeIR_enum_field)*{varTypeIR_enum_field <- varTypeIR_enum_field*})) [FAIL]
+  8. (Let TC_1 be $Typing.Context.add_vars((BLOCK), TC_0, (typeId_enum ++ "." ++ nameIR_enum_field)*{nameIR_enum_field <- nameIR_enum_field*}, (varTypeIR_enum_field)*{varTypeIR_enum_field <- varTypeIR_enum_field*})) [FAIL]
 
   9. (Let typeId_struct be "apply_result(" ++ nameIR ++ ")")
 
@@ -24325,7 +24325,7 @@ relation Typing.ControlLocalDecl_ok: TC_0 |- controlLocalDeclaration : % %
 
         6. (Let varTypeIR be ((_EMPTY) typeIR_table (DYN) ?()))
 
-        7. (Let TC_3 be $Typing.Context.add_var_t((BLOCK), TC_2, nameIR, varTypeIR)) [FAIL]
+        7. (Let TC_3 be $Typing.Context.add_var((BLOCK), TC_2, nameIR, varTypeIR)) [FAIL]
 
         8. (Let tableDeclarationIR be (annotationList TABLE typeIR_table nameIR `{ (tablePropertyIR)*{tablePropertyIR <- tablePropertyIR*} `}))
 
@@ -24361,7 +24361,7 @@ relation Typing.VarDecl_ok: p TC_0 |- (annotationList type name initializerOpt '
 
             1. (Let nameIR be $IR.name(name)) [FAIL]
 
-            2. (Let TC_1 be $Typing.Context.add_var_t(p, TC_0, nameIR, ((INOUT) typeIR (DYN) ?()))) [FAIL]
+            2. (Let TC_1 be $Typing.Context.add_var(p, TC_0, nameIR, ((INOUT) typeIR (DYN) ?()))) [FAIL]
 
             3. (Let variableDeclarationIR be (annotationList typeIR nameIR ?() ';'))
 
@@ -24387,7 +24387,7 @@ relation Typing.VarDecl_ok: p TC_0 |- (annotationList type name initializerOpt '
 
               1. (Let nameIR be $IR.name(name)) [FAIL]
 
-              2. (Let TC_1 be $Typing.Context.add_var_t(p, TC_0, nameIR, ((INOUT) typeIR (DYN) ?()))) [FAIL]
+              2. (Let TC_1 be $Typing.Context.add_var(p, TC_0, nameIR, ((INOUT) typeIR (DYN) ?()))) [FAIL]
 
               3. (Let variableDeclarationIR be (annotationList typeIR nameIR ?(('=' typedExpressionIR_init_cast)) ';'))
 
@@ -24417,7 +24417,7 @@ relation Typing.ConstDecl_ok: p TC_0 |- (annotationList CONST type name ('=' exp
 
           2. (Let nameIR be $IR.name(name)) [FAIL]
 
-          3. (Let TC_1 be $Typing.Context.add_var_t(p, TC_0, nameIR, ((_EMPTY) typeIR (LCTK) ?(value)))) [FAIL]
+          3. (Let TC_1 be $Typing.Context.add_var(p, TC_0, nameIR, ((_EMPTY) typeIR (LCTK) ?(value)))) [FAIL]
 
           4. (Let constantDeclarationIR be (annotationList CONST typeIR nameIR ('=' _VALUE value) ';'))
 
@@ -24497,7 +24497,7 @@ relation Typing.FuncDecl_ok: p TC_0 |- (annotationList (typeOrVoid name typePara
 
       5. If (Typing.Wf.CallableTypeDef_wf: B |- (definedFunctionTypeDefIR as Static.callableTypeDefIR)) holds, then
 
-        1. (Let TC_6 be $Typing.Context.add_callableDef_overload_t(p, TC_0, callableId, (definedFunctionTypeDefIR as Static.callableTypeDefIR))) [FAIL]
+        1. (Let TC_6 be $Typing.Context.add_callableDef_overload(p, TC_0, callableId, (definedFunctionTypeDefIR as Static.callableTypeDefIR))) [FAIL]
 
         2. (Let functionDeclarationIR be (annotationList (typeIR_ret nameIR `< (typeId_expl)*{typeId_expl <- typeId_expl*} ',' (typeId_impl)*{typeId_impl <- typeId_impl*} `> `( (parameterIR)*{parameterIR <- parameterIR*} `)) blockStatementIR))
 
@@ -24531,7 +24531,7 @@ relation Typing.ActionDecl_ok: p TC_0 |- (annotationList ACTION name `( paramete
 
       6. If (Typing.Wf.CallableTypeDef_wf: B |- (actionTypeDefIR as Static.callableTypeDefIR)) holds, then
 
-        1. (Let TC_4 be $Typing.Context.add_callableDef_non_overload_t(p, TC_0, callableId, (actionTypeDefIR as Static.callableTypeDefIR))) [FAIL]
+        1. (Let TC_4 be $Typing.Context.add_callableDef_non_overload(p, TC_0, callableId, (actionTypeDefIR as Static.callableTypeDefIR))) [FAIL]
 
         2. (Let actionDeclarationIR be (annotationList ACTION nameIR `( (parameterIR)*{parameterIR <- parameterIR*} `) blockStatementIR))
 
@@ -24591,7 +24591,7 @@ relation Typing.Decl_ok: TC_0 |- declaration : % %
 
         3. (LetEach varTypeIR be ((_EMPTY) ((ERROR) as IR.typeIR) (LCTK) ?(value_error)))*{value_error <- value_error*, varTypeIR -> varTypeIR*}
 
-        4. (Let TC_1 be $Typing.Context.add_vars_t((GLOBAL), TC_0, (nameIR_error)*{nameIR_error <- nameIR_error*}, (varTypeIR)*{varTypeIR <- varTypeIR*})) [FAIL]
+        4. (Let TC_1 be $Typing.Context.add_vars((GLOBAL), TC_0, (nameIR_error)*{nameIR_error <- nameIR_error*}, (varTypeIR)*{varTypeIR <- varTypeIR*})) [FAIL]
 
         5. Result in: % |- % : TC_1 ((ERROR `{ (nameIR)*{nameIR <- nameIR*} `}) as IR.declarationIR)
 
@@ -24609,7 +24609,7 @@ relation Typing.Decl_ok: TC_0 |- declaration : % %
 
         2. (LetEach varTypeIR be ((_EMPTY) ((MATCH_KIND) as IR.typeIR) (LCTK) ?(value_match_kind)))*{value_match_kind <- value_match_kind*, varTypeIR -> varTypeIR*}
 
-        3. (Let TC_1 be $Typing.Context.add_vars_t((GLOBAL), TC_0, (nameIR)*{nameIR <- nameIR*}, (varTypeIR)*{varTypeIR <- varTypeIR*})) [FAIL]
+        3. (Let TC_1 be $Typing.Context.add_vars((GLOBAL), TC_0, (nameIR)*{nameIR <- nameIR*}, (varTypeIR)*{varTypeIR <- varTypeIR*})) [FAIL]
 
         4. Result in: % |- % : TC_1 ((MATCH_KIND `{ (nameIR)*{nameIR <- nameIR*} `}) as IR.declarationIR)
 
@@ -24635,7 +24635,7 @@ relation Typing.Decl_ok: TC_0 |- declaration : % %
 
         5. If (Typing.Wf.CallableTypeDef_wf: B' |- (externFunctionTypeDefIR as Static.callableTypeDefIR)) holds, then
 
-          1. (Let TC_4 be $Typing.Context.add_callableDef_overload_t((GLOBAL), TC_0, callableId, (externFunctionTypeDefIR as Static.callableTypeDefIR))) [FAIL]
+          1. (Let TC_4 be $Typing.Context.add_callableDef_overload((GLOBAL), TC_0, callableId, (externFunctionTypeDefIR as Static.callableTypeDefIR))) [FAIL]
 
           2. (Let externFunctionDeclarationIR be (annotationList EXTERN (typeIR_ret nameIR `< (typeId_expl)*{typeId_expl <- typeId_expl*} ',' (typeId_impl)*{typeId_impl <- typeId_impl*} `> `( (parameterIR)*{parameterIR <- parameterIR*} `)) ';'))
 
@@ -24667,11 +24667,11 @@ relation Typing.Decl_ok: TC_0 |- declaration : % %
 
         3. (Let typeDefIR_extern be ((EXTERN nameIR `< (typeId_expl)*{typeId_expl <- typeId_expl*} ',' [] `> externMethodTypeDefEnv) as Static.typeDefIR))
 
-        4. (Let TC_3 be $Typing.Context.add_typeDef_t((GLOBAL), TC_0, nameIR, typeDefIR_extern)) [FAIL]
+        4. (Let TC_3 be $Typing.Context.add_typeDef((GLOBAL), TC_0, nameIR, typeDefIR_extern)) [FAIL]
 
         5. (Let TC_4 be TC_3[BLOCK.KIND = (EXTERN)])
 
-        6. (Let TC_5 be $Typing.Context.add_typeParameters_t((BLOCK), TC_4, (typeId_expl)*{typeId_expl <- typeId_expl*})) [FAIL]
+        6. (Let TC_5 be $Typing.Context.add_typeParameters((BLOCK), TC_4, (typeId_expl)*{typeId_expl <- typeId_expl*})) [FAIL]
 
         7. (ExternConstructor_ok: TC_5 nameIR |- externConstructorPrototype : externConstructorPrototypeIR)*{externConstructorPrototype <- externConstructorPrototype*, externConstructorPrototypeIR -> externConstructorPrototypeIR*} [FAIL]
 
@@ -24681,7 +24681,7 @@ relation Typing.Decl_ok: TC_0 |- declaration : % %
 
         10. (LetEach constructorTypeDefIR be $constructorTypeDef_of_externConstructorPrototypeIR((typeId_expl)*{typeId_expl <- typeId_expl*}, typeIR_extern, externConstructorPrototypeIR))*{externConstructorPrototypeIR <- externConstructorPrototypeIR*, constructorTypeDefIR -> constructorTypeDefIR*} [FAIL]
 
-        11. (Let TC_6 be $Typing.Context.add_constructorDefs_t(TC_3, (constructorId)*{constructorId <- constructorId*}, (constructorTypeDefIR)*{constructorTypeDefIR <- constructorTypeDefIR*})) [FAIL]
+        11. (Let TC_6 be $Typing.Context.add_constructorDefs(TC_3, (constructorId)*{constructorId <- constructorId*}, (constructorTypeDefIR)*{constructorTypeDefIR <- constructorTypeDefIR*})) [FAIL]
 
         12. (Let externObjectDeclarationIR be (annotationList EXTERN nameIR `< (typeId_expl)*{typeId_expl <- typeId_expl*} ',' `> `{ (externConstructorPrototypeIR)*{externConstructorPrototypeIR <- externConstructorPrototypeIR*} (externMethodPrototypeIR)*{externMethodPrototypeIR <- externMethodPrototypeIR*} `}))
 
@@ -24729,7 +24729,7 @@ relation Typing.Decl_ok: TC_0 |- declaration : % %
 
               7. If (Typing.Wf.ConstructorTypeDef_wf: B' |- constructorTypeDefIR) holds, then
 
-                1. (Let TC_6 be $Typing.Context.add_constructorDef_t(TC_0, constructorId, constructorTypeDefIR)) [FAIL]
+                1. (Let TC_6 be $Typing.Context.add_constructorDef(TC_0, constructorId, constructorTypeDefIR)) [FAIL]
 
                 2. (Let parserDeclarationIR be (annotationList PARSER nameIR `< [] ',' [] `> `( (parameterIR)*{parameterIR <- parameterIR*} `) `( (constructorParameterIR)*{constructorParameterIR <- constructorParameterIR*} `) `{ (parserLocalDeclarationIR)*{parserLocalDeclarationIR <- parserLocalDeclarationIR*} (parserStateIR)*{parserStateIR <- parserStateIR*} `}))
 
@@ -24783,7 +24783,7 @@ relation Typing.Decl_ok: TC_0 |- declaration : % %
 
               7. If (Typing.Wf.ConstructorTypeDef_wf: B' |- constructorTypeDefIR) holds, then
 
-                1. (Let TC_7 be $Typing.Context.add_constructorDef_t(TC_0, constructorId, constructorTypeDefIR)) [FAIL]
+                1. (Let TC_7 be $Typing.Context.add_constructorDef(TC_0, constructorId, constructorTypeDefIR)) [FAIL]
 
                 2. (Let controlDeclarationIR be (annotationList CONTROL nameIR `< [] ',' [] `> `( (parameterIR)*{parameterIR <- parameterIR*} `) `( (constructorParameterIR)*{constructorParameterIR <- constructorParameterIR*} `) `{ (controlLocalDeclarationIR)*{controlLocalDeclarationIR <- controlLocalDeclarationIR*} APPLY controlBodyIR `}))
 
@@ -24813,7 +24813,7 @@ relation Typing.Decl_ok: TC_0 |- declaration : % %
 
           6. If (Typing.Wf.TypeDef_wf: B' |- (enumTypeDefIR as Static.typeDefIR)) holds, then
 
-            1. (Let TC_1 be $Typing.Context.add_typeDef_t((GLOBAL), TC_0, nameIR, (enumTypeDefIR as Static.typeDefIR))) [FAIL]
+            1. (Let TC_1 be $Typing.Context.add_typeDef((GLOBAL), TC_0, nameIR, (enumTypeDefIR as Static.typeDefIR))) [FAIL]
 
             2. (LetEach id_field be nameIR ++ "." ++ nameIR_field)*{nameIR_field <- nameIR_field*, id_field -> id_field*}
 
@@ -24821,7 +24821,7 @@ relation Typing.Decl_ok: TC_0 |- declaration : % %
 
             4. (LetEach varTypeIR be ((_EMPTY) (enumTypeDefIR as IR.typeIR) (LCTK) ?(value_field)))*{value_field <- value_field*, varTypeIR -> varTypeIR*}
 
-            5. (Let TC_2 be $Typing.Context.add_vars_t((GLOBAL), TC_1, (id_field)*{id_field <- id_field*}, (varTypeIR)*{varTypeIR <- varTypeIR*})) [FAIL]
+            5. (Let TC_2 be $Typing.Context.add_vars((GLOBAL), TC_1, (id_field)*{id_field <- id_field*}, (varTypeIR)*{varTypeIR <- varTypeIR*})) [FAIL]
 
             6. (Let enumTypeDeclarationIR be (annotationList ENUM nameIR `{ (nameIR_field)*{nameIR_field <- nameIR_field*} `}))
 
@@ -24853,11 +24853,11 @@ relation Typing.Decl_ok: TC_0 |- declaration : % %
 
               6. (LetEach varTypeIR be ((_EMPTY) (enumTypeDefIR as IR.typeIR) (LCTK) ?(value_field)))*{value_field <- value_field*, varTypeIR -> varTypeIR*}
 
-              7. (Let TC_2 be $Typing.Context.add_vars_t((GLOBAL), TC_0, (id_field)*{id_field <- id_field*}, (varTypeIR)*{varTypeIR <- varTypeIR*})) [FAIL]
+              7. (Let TC_2 be $Typing.Context.add_vars((GLOBAL), TC_0, (id_field)*{id_field <- id_field*}, (varTypeIR)*{varTypeIR <- varTypeIR*})) [FAIL]
 
               8. If (Typing.Wf.TypeDef_wf: B |- (enumTypeDefIR as Static.typeDefIR)) holds, then
 
-                1. (Let TC_3 be $Typing.Context.add_typeDef_t((GLOBAL), TC_2, nameIR, (enumTypeDefIR as Static.typeDefIR))) [FAIL]
+                1. (Let TC_3 be $Typing.Context.add_typeDef((GLOBAL), TC_2, nameIR, (enumTypeDefIR as Static.typeDefIR))) [FAIL]
 
                 2. (Let enumTypeDeclarationIR be (annotationList ENUM typeIR nameIR `{ (namedValueIR_field)*{namedValueIR_field <- namedValueIR_field*} `}))
 
@@ -24889,7 +24889,7 @@ relation Typing.Decl_ok: TC_0 |- declaration : % %
 
         5. If (Typing.Wf.TypeDef_wf: B' |- (structTypeDefIR as Static.typeDefIR)) holds, then
 
-          1. (Let TC_2 be $Typing.Context.add_typeDef_t((GLOBAL), TC_0, nameIR, (structTypeDefIR as Static.typeDefIR))) [FAIL]
+          1. (Let TC_2 be $Typing.Context.add_typeDef((GLOBAL), TC_0, nameIR, (structTypeDefIR as Static.typeDefIR))) [FAIL]
 
           2. (Let structTypeDeclarationIR be (annotationList STRUCT nameIR `< (typeId)*{typeId <- typeId*} `> `{ ((annotationList_field typeIR_field nameIR_field ';'))*{annotationList_field <- annotationList_field*, nameIR_field <- nameIR_field*, typeIR_field <- typeIR_field*} `}))
 
@@ -24919,7 +24919,7 @@ relation Typing.Decl_ok: TC_0 |- declaration : % %
 
         5. If (Typing.Wf.TypeDef_wf: B' |- (headerTypeDefIR as Static.typeDefIR)) holds, then
 
-          1. (Let TC_2 be $Typing.Context.add_typeDef_t((GLOBAL), TC_0, nameIR, (headerTypeDefIR as Static.typeDefIR))) [FAIL]
+          1. (Let TC_2 be $Typing.Context.add_typeDef((GLOBAL), TC_0, nameIR, (headerTypeDefIR as Static.typeDefIR))) [FAIL]
 
           2. (Let headerTypeDeclarationIR be (annotationList HEADER nameIR `< (typeId)*{typeId <- typeId*} `> `{ ((annotationList_f typeIR_f nameIR_f ';'))*{annotationList_f <- annotationList_f*, nameIR_f <- nameIR_f*, typeIR_f <- typeIR_f*} `}))
 
@@ -24949,7 +24949,7 @@ relation Typing.Decl_ok: TC_0 |- declaration : % %
 
         5. If (Typing.Wf.TypeDef_wf: B' |- (headerUnionTypeDefIR as Static.typeDefIR)) holds, then
 
-          1. (Let TC_2 be $Typing.Context.add_typeDef_t((GLOBAL), TC_0, nameIR, (headerUnionTypeDefIR as Static.typeDefIR))) [FAIL]
+          1. (Let TC_2 be $Typing.Context.add_typeDef((GLOBAL), TC_0, nameIR, (headerUnionTypeDefIR as Static.typeDefIR))) [FAIL]
 
           2. (Let headerUnionTypeDeclarationIR be (annotationList HEADER_UNION nameIR `< (typeId)*{typeId <- typeId*} `> `{ ((annotationList_f typeIR_f nameIR_f ';'))*{annotationList_f <- annotationList_f*, nameIR_f <- nameIR_f*, typeIR_f <- typeIR_f*} `}))
 
@@ -24983,7 +24983,7 @@ relation Typing.Decl_ok: TC_0 |- declaration : % %
 
                   3. If (Typing.Wf.TypeDef_wf: B |- typeDefIR_typedef) holds, then
 
-                    1. (Let TC_1 be $Typing.Context.add_typeDef_t((GLOBAL), TC_0, nameIR, typeDefIR_typedef)) [FAIL]
+                    1. (Let TC_1 be $Typing.Context.add_typeDef((GLOBAL), TC_0, nameIR, typeDefIR_typedef)) [FAIL]
 
                     2. (Let typedefDeclarationIR be (annotationList TYPEDEF (typeIR as IR.typedefIR) nameIR ';'))
 
@@ -25011,7 +25011,7 @@ relation Typing.Decl_ok: TC_0 |- declaration : % %
 
                   1. (Let [typeId] be (typeId')*{typeId' <- typeId'*})
 
-                  2. Check let ?(typeDefIR) be $Typing.Context.find_typeDef_t((GLOBAL), TC_1, (_BARE typeId)) matching pattern (_) [FAIL]
+                  2. Check let ?(typeDefIR) be $Typing.Context.find_typeDef((GLOBAL), TC_1, (_BARE typeId)) matching pattern (_) [FAIL]
 
                     1. Case analysis on $Ops.Typ.is_monomorphic_typeDefIR(typeDefIR) (total) [FAIL]
 
@@ -25027,7 +25027,7 @@ relation Typing.Decl_ok: TC_0 |- declaration : % %
 
                         5. If (Typing.Wf.TypeDef_wf: B' |- (typedefTypeIR as Static.typeDefIR)) holds, then
 
-                          1. (Let TC_2 be $Typing.Context.add_typeDef_t((GLOBAL), TC_1, nameIR, (typedefTypeIR as Static.typeDefIR))) [FAIL]
+                          1. (Let TC_2 be $Typing.Context.add_typeDef((GLOBAL), TC_1, nameIR, (typedefTypeIR as Static.typeDefIR))) [FAIL]
 
                           2. (Let typedefDeclarationIR be (annotationList TYPEDEF (derivedTypeDeclarationIR as IR.typedefIR) nameIR ';'))
 
@@ -25049,7 +25049,7 @@ relation Typing.Decl_ok: TC_0 |- declaration : % %
 
                           5. If (Typing.Wf.TypeDef_wf: B' |- (typedefTypeIR as Static.typeDefIR)) holds, then
 
-                            1. (Let TC_2 be $Typing.Context.add_typeDef_t((GLOBAL), TC_1, nameIR, (typedefTypeIR as Static.typeDefIR))) [FAIL]
+                            1. (Let TC_2 be $Typing.Context.add_typeDef((GLOBAL), TC_1, nameIR, (typedefTypeIR as Static.typeDefIR))) [FAIL]
 
                             2. (Let typedefDeclarationIR be (annotationList TYPEDEF (derivedTypeDeclarationIR as IR.typedefIR) nameIR ';'))
 
@@ -25075,7 +25075,7 @@ relation Typing.Decl_ok: TC_0 |- declaration : % %
 
               3. If (Typing.Wf.TypeDef_wf: B |- (newTypeIR as Static.typeDefIR)) holds, then
 
-                1. (Let TC_1 be $Typing.Context.add_typeDef_t((GLOBAL), TC_0, nameIR, (newTypeIR as Static.typeDefIR))) [FAIL]
+                1. (Let TC_1 be $Typing.Context.add_typeDef((GLOBAL), TC_0, nameIR, (newTypeIR as Static.typeDefIR))) [FAIL]
 
                 2. (Let typedefDeclarationIR be (annotationList TYPE typeIR nameIR ';'))
 
@@ -25103,7 +25103,7 @@ relation Typing.Decl_ok: TC_0 |- declaration : % %
 
       7. If (Typing.Wf.TypeDef_wf: B' |- (parserObjectTypeDefIR as Static.typeDefIR)) holds, then
 
-        1. (Let TC_4 be $Typing.Context.add_typeDef_t((GLOBAL), TC_0, nameIR, (parserObjectTypeDefIR as Static.typeDefIR))) [FAIL]
+        1. (Let TC_4 be $Typing.Context.add_typeDef((GLOBAL), TC_0, nameIR, (parserObjectTypeDefIR as Static.typeDefIR))) [FAIL]
 
         2. (Let parserTypeDeclarationIR be (annotationList PARSER nameIR `< (typeId_expl)*{typeId_expl <- typeId_expl*} ',' (typeId_impl)*{typeId_impl <- typeId_impl*} `> `( (parameterIR)*{parameterIR <- parameterIR*} `) ';'))
 
@@ -25129,7 +25129,7 @@ relation Typing.Decl_ok: TC_0 |- declaration : % %
 
       7. If (Typing.Wf.TypeDef_wf: B' |- (controlObjectTypeDefIR as Static.typeDefIR)) holds, then
 
-        1. (Let TC_4 be $Typing.Context.add_typeDef_t((GLOBAL), TC_0, nameIR, (controlObjectTypeDefIR as Static.typeDefIR))) [FAIL]
+        1. (Let TC_4 be $Typing.Context.add_typeDef((GLOBAL), TC_0, nameIR, (controlObjectTypeDefIR as Static.typeDefIR))) [FAIL]
 
         2. (Let controlTypeDeclarationIR be (annotationList CONTROL nameIR `< (typeId_expl)*{typeId_expl <- typeId_expl*} ',' (typeId_impl)*{typeId_impl <- typeId_impl*} `> `( (parameterIR)*{parameterIR <- parameterIR*} `) ';'))
 
@@ -25157,7 +25157,7 @@ relation Typing.Decl_ok: TC_0 |- declaration : % %
 
       8. If (Typing.Wf.TypeDef_wf: B |- (packageObjectTypeDefIR as Static.typeDefIR)) holds, then
 
-        1. (Let TC_4 be $Typing.Context.add_typeDef_t((GLOBAL), TC_0, nameIR, (packageObjectTypeDefIR as Static.typeDefIR))) [FAIL]
+        1. (Let TC_4 be $Typing.Context.add_typeDef((GLOBAL), TC_0, nameIR, (packageObjectTypeDefIR as Static.typeDefIR))) [FAIL]
 
         2. (Let constructorId be $IR.constructorId(name, (`( parameterList `)))) [FAIL]
 
@@ -25167,7 +25167,7 @@ relation Typing.Decl_ok: TC_0 |- declaration : % %
 
         5. If (Typing.Wf.ConstructorTypeDef_wf: B |- constructorTypeDefIR) holds, then
 
-          1. (Let TC_5 be $Typing.Context.add_constructorDef_non_overload_t(TC_4, constructorId, constructorTypeDefIR)) [FAIL]
+          1. (Let TC_5 be $Typing.Context.add_constructorDef_non_overload(TC_4, constructorId, constructorTypeDefIR)) [FAIL]
 
           2. (Let packageTypeDeclarationIR be (annotationList PACKAGE nameIR `< (typeId_expl)*{typeId_expl <- typeId_expl*} ',' (typeId_impl)*{typeId_impl <- typeId_impl*} `> `( (constructorParameterIR)*{constructorParameterIR <- constructorParameterIR*} `) ';'))
 
@@ -25447,7 +25447,7 @@ relation Typing.CallableType_ok: p TC |- callableTargetIR' `< (typeArgumentIR)*{
 
         1. Group actionTypeIR: p TC |- (prefixedNameIR as IR.callableTargetIR) `< [] `> `( (argumentIR')*{argumentIR' <- argumentIR'*} `) : % `< '#' % `> `( '#' % '#' % `)
 
-          1. If let ?((callableId ':' callableTypeDefIR '#' (id_default)*{id_default <- id_default*} '#' (id_optional)*{id_optional <- id_optional*})) be $Typing.Context.find_callableDef_overloaded_t(p, TC, prefixedNameIR, (argumentIR')*{argumentIR' <- argumentIR'*}) matching pattern (_), then [→ group functionTypeIR]
+          1. If let ?((callableId ':' callableTypeDefIR '#' (id_default)*{id_default <- id_default*} '#' (id_optional)*{id_optional <- id_optional*})) be $Typing.Context.find_callableDef_overloaded(p, TC, prefixedNameIR, (argumentIR')*{argumentIR' <- argumentIR'*}) matching pattern (_), then [→ group functionTypeIR]
 
             1. If let actionTypeIR of type Static.actionTypeIR be callableTypeDefIR, then
 
@@ -25463,7 +25463,7 @@ relation Typing.CallableType_ok: p TC |- callableTargetIR' `< (typeArgumentIR)*{
 
       1. Group functionTypeIR: p TC |- (prefixedNameIR as IR.callableTargetIR) `< (typeArgumentIR)*{typeArgumentIR <- typeArgumentIR*} `> `( (argumentIR')*{argumentIR' <- argumentIR'*} `) : % `< '#' % `> `( '#' % '#' % `)
 
-        1. Check let ?((callableId ':' callableTypeDefIR '#' (id_default)*{id_default <- id_default*} '#' (id_optional)*{id_optional <- id_optional*})) be $Typing.Context.find_callableDef_overloaded_t(p, TC, prefixedNameIR, (argumentIR')*{argumentIR' <- argumentIR'*}) matching pattern (_) [FAIL]
+        1. Check let ?((callableId ':' callableTypeDefIR '#' (id_default)*{id_default <- id_default*} '#' (id_optional)*{id_optional <- id_optional*})) be $Typing.Context.find_callableDef_overloaded(p, TC, prefixedNameIR, (argumentIR')*{argumentIR' <- argumentIR'*}) matching pattern (_) [FAIL]
 
           1. Check ((callableTypeDefIR has type Static.functionTypeDefIR))
 
@@ -26015,9 +26015,9 @@ relation Typing.ConstructorType_ok: p TC |- (prefixedNameIR `< (typeArgumentIR')
 
   Arm 1:
 
-    1. If (($Typing.Context.find_typeDef_t(p, TC, prefixedNameIR) matches pattern ())), then [→ next]
+    1. If (($Typing.Context.find_typeDef(p, TC, prefixedNameIR) matches pattern ())), then [→ next]
 
-      1. If let ?((callableId ':' constructorTypeDefIR '#' (id_default)*{id_default <- id_default*} '#' (id_optional)*{id_optional <- id_optional*})) be $Typing.Context.find_constructorDef_overloaded_t(TC, prefixedNameIR, (argumentIR)*{argumentIR <- argumentIR*}) matching pattern (_), then [→ next]
+      1. If let ?((callableId ':' constructorTypeDefIR '#' (id_default)*{id_default <- id_default*} '#' (id_optional)*{id_optional <- id_optional*})) be $Typing.Context.find_constructorDef_overloaded(TC, prefixedNameIR, (argumentIR)*{argumentIR <- argumentIR*}) matching pattern (_), then [→ next]
 
         1. (Let (constructorTypeIR, (typeId_impl)*{typeId_impl <- typeId_impl*}) be $Ops.Typ.specialize_constructorTypeDefIR(constructorTypeDefIR, (typeArgumentIR')*{typeArgumentIR' <- typeArgumentIR'*})) [→ next]
 
@@ -26029,11 +26029,11 @@ relation Typing.ConstructorType_ok: p TC |- (prefixedNameIR `< (typeArgumentIR')
 
   Arm 2:
 
-    1. If let ?(typeDefIR) be $Typing.Context.find_typeDef_t(p, TC, prefixedNameIR) matching pattern (_), then [→ next]
+    1. If let ?(typeDefIR) be $Typing.Context.find_typeDef(p, TC, prefixedNameIR) matching pattern (_), then [→ next]
 
       1. If (~(typeDefIR has type IR.typedefTypeIR)), then
 
-        1. If let ?((callableId ':' constructorTypeDefIR '#' (id_default)*{id_default <- id_default*} '#' (id_optional)*{id_optional <- id_optional*})) be $Typing.Context.find_constructorDef_overloaded_t(TC, prefixedNameIR, (argumentIR)*{argumentIR <- argumentIR*}) matching pattern (_), then [→ next]
+        1. If let ?((callableId ':' constructorTypeDefIR '#' (id_default)*{id_default <- id_default*} '#' (id_optional)*{id_optional <- id_optional*})) be $Typing.Context.find_constructorDef_overloaded(TC, prefixedNameIR, (argumentIR)*{argumentIR <- argumentIR*}) matching pattern (_), then [→ next]
 
           1. (Let (constructorTypeIR, (typeId_impl)*{typeId_impl <- typeId_impl*}) be $Ops.Typ.specialize_constructorTypeDefIR(constructorTypeDefIR, (typeArgumentIR')*{typeArgumentIR' <- typeArgumentIR'*})) [→ next]
 
@@ -26049,7 +26049,7 @@ relation Typing.ConstructorType_ok: p TC |- (prefixedNameIR `< (typeArgumentIR')
 
     1. Check (((typeArgumentIR')*{typeArgumentIR' <- typeArgumentIR'*} matches pattern []))
 
-      1. Check let ?(typeDefIR') be $Typing.Context.find_typeDef_t(p, TC, prefixedNameIR) matching pattern (_) [FAIL]
+      1. Check let ?(typeDefIR') be $Typing.Context.find_typeDef(p, TC, prefixedNameIR) matching pattern (_) [FAIL]
 
         1. Check ((typeDefIR' has type IR.typedefTypeIR))
 
@@ -26057,7 +26057,7 @@ relation Typing.ConstructorType_ok: p TC |- (prefixedNameIR `< (typeArgumentIR')
 
           2. (Let (nameIR, (typeArgumentIR)*{typeArgumentIR <- typeArgumentIR*}) be $resolve_type_alias(typeIR_alias)) [FAIL]
 
-          3. Check let ?((callableId ':' constructorTypeDefIR '#' (id_default)*{id_default <- id_default*} '#' (id_optional)*{id_optional <- id_optional*})) be $Typing.Context.find_constructorDef_overloaded_t(TC, (_BARE nameIR), (argumentIR)*{argumentIR <- argumentIR*}) matching pattern (_) [FAIL]
+          3. Check let ?((callableId ':' constructorTypeDefIR '#' (id_default)*{id_default <- id_default*} '#' (id_optional)*{id_optional <- id_optional*})) be $Typing.Context.find_constructorDef_overloaded(TC, (_BARE nameIR), (argumentIR)*{argumentIR <- argumentIR*}) matching pattern (_) [FAIL]
 
             1. (Let (constructorTypeIR, (typeId_impl)*{typeId_impl <- typeId_impl*}) be $Ops.Typ.specialize_constructorTypeDefIR(constructorTypeDefIR, (typeArgumentIR)*{typeArgumentIR <- typeArgumentIR*})) [FAIL]
 
@@ -26913,7 +26913,7 @@ relation Typing.ForInitStmt_ok: TC |- forInitStatement : % %
 
                 1. (Let nameIR be $IR.name(name)) [FAIL]
 
-                2. (Let TC_1 be $Typing.Context.add_var_t((LOCAL), TC, nameIR, ((INOUT) typeIR (DYN) ?()))) [FAIL]
+                2. (Let TC_1 be $Typing.Context.add_var((LOCAL), TC, nameIR, ((INOUT) typeIR (DYN) ?()))) [FAIL]
 
                 3. Result in: % |- % : TC_1 (annotationList typeIR nameIR ?())
 
@@ -26937,7 +26937,7 @@ relation Typing.ForInitStmt_ok: TC |- forInitStatement : % %
 
                   1. (Let nameIR be $IR.name(name)) [FAIL]
 
-                  2. (Let TC_1 be $Typing.Context.add_var_t((LOCAL), TC, nameIR, ((INOUT) typeIR (DYN) ?()))) [FAIL]
+                  2. (Let TC_1 be $Typing.Context.add_var((LOCAL), TC, nameIR, ((INOUT) typeIR (DYN) ?()))) [FAIL]
 
                   3. Result in: % |- % : TC_1 (annotationList typeIR nameIR ?(('=' typedExpressionIR_init_cast)))
 
@@ -27133,7 +27133,7 @@ relation Typing.SwitchLabel_table_ok: TC typeId_table |- switchLabel : %
 
         3. (Let id_label be $Stdlib.concat_text([typeId_table_enum, ".", nameIR_label])) [FAIL]
 
-        4. Check let ?((_direction typeIR_label ctk_label (value)?{value <- value?})) be $Typing.Context.find_var_t((_BARE id_label), (LOCAL), TC) matching pattern (_) [FAIL]
+        4. Check let ?((_direction typeIR_label ctk_label (value)?{value <- value?})) be $Typing.Context.find_var((_BARE id_label), (LOCAL), TC) matching pattern (_) [FAIL]
 
           1. Check (((value)?{value <- value?} matches pattern (_)))
 
@@ -27386,7 +27386,7 @@ relation Typing.InstDecl_non_objectInitializer_ok: p TC_0 |- annotationList pref
 
       1. (Let nameIR be $IR.name(name)) [FAIL]
 
-      2. (Let TC_1 be $Typing.Context.add_var_t(p, TC_0, nameIR, ((_EMPTY) typeIR_object (CTK) ?()))) [FAIL]
+      2. (Let TC_1 be $Typing.Context.add_var(p, TC_0, nameIR, ((_EMPTY) typeIR_object (CTK) ?()))) [FAIL]
 
       3. (Let constructorTargetIR_inferred be (prefixedNameIR `< (typeArgumentIR_inferred)*{typeArgumentIR_inferred <- typeArgumentIR_inferred*} `>))
 
@@ -27408,7 +27408,7 @@ relation Typing.ObjectDecl_ok: p TC_0 typeFrame externMethodTypeDefEnv |- object
 
       3. (Destruct (_annotationList, _typeIR, _constructorTargetIR, _argumentListIR, nameIR, _objectInitializerOptIR) = instantiationIR)
 
-      4. Check let ?(varTypeIR) be $Typing.Context.find_var_t((_BARE nameIR), (BLOCK), TC_block_post) matching pattern (_) [FAIL]
+      4. Check let ?(varTypeIR) be $Typing.Context.find_var((_BARE nameIR), (BLOCK), TC_block_post) matching pattern (_) [FAIL]
 
         1. Check (~$Stdlib.in_set<IR.id>(nameIR, $Stdlib.dom_map<IR.id, Typing.Context.varTypeIR>(typeFrame))) [FAIL]
 
@@ -27554,7 +27554,7 @@ relation Typing.InstDecl_objectInitializer_ok: p TC_0 |- annotationList prefixed
 
       1. (Let (EXTERN typeId_extern `< (typeIR_arg)*{typeIR_arg <- typeIR_arg*} `> externMethodTypeDefEnv_extern) be (typeIR as IR.externObjectTypeIR))
 
-      2. (Let TC_1 be $Typing.Context.add_var_t((LOCAL), TC_0, "this", ((_EMPTY) typeIR_object (CTK) ?()))) [FAIL]
+      2. (Let TC_1 be $Typing.Context.add_var((LOCAL), TC_0, "this", ((_EMPTY) typeIR_object (CTK) ?()))) [FAIL]
 
       3. (ObjectDeclList_ok: p TC_1 |- objectDeclarationList : typeFrame_init externMethodTypeDefEnv_init (objectDeclarationIR)*{objectDeclarationIR <- objectDeclarationIR*}) [FAIL]
 
@@ -27566,7 +27566,7 @@ relation Typing.InstDecl_objectInitializer_ok: p TC_0 |- annotationList prefixed
 
         1. (Let nameIR be $IR.name(name)) [FAIL]
 
-        2. (Let TC_2 be $Typing.Context.add_var_t(p, TC_0, nameIR, ((_EMPTY) typeIR_object_init (CTK) ?()))) [FAIL]
+        2. (Let TC_2 be $Typing.Context.add_var(p, TC_0, nameIR, ((_EMPTY) typeIR_object_init (CTK) ?()))) [FAIL]
 
         3. (Let constructorTargetIR_inferred be (prefixedNameIR `< (typeArgumentIR_inferred)*{typeArgumentIR_inferred <- typeArgumentIR_inferred*} `>))
 
@@ -27618,7 +27618,7 @@ relation Typing.Enum_serializable_field_ok: TC_0 nameIR_enum typeIR |- (name '='
 
       3. (Let varTypeIR be ((_EMPTY) typeIR (LCTK) ?(value)))
 
-      4. (Let TC_1 be $Typing.Context.add_var_t((BLOCK), TC_0, nameIR, varTypeIR)) [FAIL]
+      4. (Let TC_1 be $Typing.Context.add_var((BLOCK), TC_0, nameIR, varTypeIR)) [FAIL]
 
       5. Result in: % % % |- % : TC_1 (nameIR '=' value)
 
@@ -28586,7 +28586,7 @@ def $Typing.insert_NoAction_tablePropertyIR(TBLC, (tablePropertyIR)*{tableProper
 
           1. Case false
 
-            1. (Let TBLC_1 be $Typing.Context.add_action_tbl(TBLC, ('.' "NoAction"), [], [])) [FAIL]
+            1. (Let TBLC_1 be $Typing.Context.add_action(TBLC, ('.' "NoAction"), [], [])) [FAIL]
 
             2. (Let tableActionIR_NoAction be ((_EMPTY) tableActionReferenceIR_NoAction '#' `( [] ',' [] `) ';'))
 
@@ -29278,11 +29278,11 @@ def $Inst.Context.empty_instContext
 
 5. Return IC
 
-def $Inst.Context.enter_i(IC)
+def $Inst.Context.enter(IC)
 
 1. Return IC[LOCAL.FRAMES = $Dynamic.empty_frame :: IC.LOCAL.FRAMES] [FAIL]
 
-def $Inst.Context.exit_i(IC)
+def $Inst.Context.exit(IC)
 
 1. (Let (frame)*{frame <- frame*} be IC.LOCAL.FRAMES)
 
@@ -29292,11 +29292,11 @@ def $Inst.Context.exit_i(IC)
 
   2. Return IC[LOCAL.FRAMES = (frame_t)*{frame_t <- frame_t*}]
 
-def $Inst.Context.enter_path_i(IC, id)
+def $Inst.Context.enter_path(IC, id)
 
 1. Return IC[PATH = IC.PATH ++ [id]]
 
-def $Inst.Context.inherit_i(p, IC)
+def $Inst.Context.inherit(p, IC)
 
 1. Case analysis on p (total)
 
@@ -29318,7 +29318,7 @@ def $Inst.Context.inherit_i(p, IC)
 
     1. Return IC
 
-def $Inst.Context.add_var_i(p, IC, id, value)
+def $Inst.Context.add_var(p, IC, id, value)
 
 1. Case analysis on p (total)
 
@@ -29352,7 +29352,7 @@ def $Inst.Context.add_var_i(p, IC, id, value)
 
         2. Return IC[LOCAL.FRAMES = frame_h' :: (frame_t)*{frame_t <- frame_t*}]
 
-def $Inst.Context.add_vars_i(p, IC, (id)*{id <- id*}, (value)*{value <- value*})
+def $Inst.Context.add_vars(p, IC, (id)*{id <- id*}, (value)*{value <- value*})
 
 1. Case analysis on (id)*{id <- id*} (total)
 
@@ -29370,13 +29370,13 @@ def $Inst.Context.add_vars_i(p, IC, (id)*{id <- id*}, (value)*{value <- value*})
 
       1. (Let value_h :: (value_t)*{value_t <- value_t*} be (value)*{value <- value*})
 
-      2. (Let IC' be $add_var_i(p, IC, id_h, value_h)) [FAIL]
+      2. (Let IC' be $add_var(p, IC, id_h, value_h)) [FAIL]
 
-      3. (Let IC'' be $add_vars_i(p, IC', (id_t)*{id_t <- id_t*}, (value_t)*{value_t <- value_t*})) [FAIL]
+      3. (Let IC'' be $add_vars(p, IC', (id_t)*{id_t <- id_t*}, (value_t)*{value_t <- value_t*})) [FAIL]
 
       4. Return IC''
 
-def $Inst.Context.add_typeDef_i(p, IC, typeId, typeDefIR)
+def $Inst.Context.add_typeDef(p, IC, typeId, typeDefIR)
 
 1. Check ((p matches pattern GLOBAL))
 
@@ -29384,7 +29384,7 @@ def $Inst.Context.add_typeDef_i(p, IC, typeId, typeDefIR)
 
   2. Return IC[GLOBAL.TYPE = typeDefEnv]
 
-def $Inst.Context.add_parserState_i(IC, nameIR, parserStateIR)
+def $Inst.Context.add_parserState(IC, nameIR, parserStateIR)
 
 1. Check (~$Stdlib.in_set<IR.nameIR>(nameIR, $Stdlib.dom_map<IR.nameIR, IR.parserStateIR>(IC.BLOCK.STATE))) [FAIL]
 
@@ -29392,7 +29392,7 @@ def $Inst.Context.add_parserState_i(IC, nameIR, parserStateIR)
 
   2. Return IC[BLOCK.STATE = stateEnv]
 
-def $Inst.Context.add_type_i(p, IC, typeId, typeIR)
+def $Inst.Context.add_type(p, IC, typeId, typeIR)
 
 1. Case analysis on p
 
@@ -29410,7 +29410,7 @@ def $Inst.Context.add_type_i(p, IC, typeId, typeIR)
 
 1. Else Dangling
 
-def $Inst.Context.add_types_i(p, IC, (typeId)*{typeId <- typeId*}, (typeIR)*{typeIR <- typeIR*})
+def $Inst.Context.add_types(p, IC, (typeId)*{typeId <- typeId*}, (typeIR)*{typeIR <- typeIR*})
 
 1. Case analysis on (typeId)*{typeId <- typeId*} (total)
 
@@ -29428,11 +29428,11 @@ def $Inst.Context.add_types_i(p, IC, (typeId)*{typeId <- typeId*}, (typeIR)*{typ
 
       1. (Let typeIR_h :: (typeIR_t)*{typeIR_t <- typeIR_t*} be (typeIR)*{typeIR <- typeIR*})
 
-      2. (Let IC' be $add_type_i(p, IC, typeId_h, typeIR_h)) [FAIL]
+      2. (Let IC' be $add_type(p, IC, typeId_h, typeIR_h)) [FAIL]
 
-      3. Return $add_types_i(p, IC', (typeId_t)*{typeId_t <- typeId_t*}, (typeIR_t)*{typeIR_t <- typeIR_t*}) [FAIL]
+      3. Return $add_types(p, IC', (typeId_t)*{typeId_t <- typeId_t*}, (typeIR_t)*{typeIR_t <- typeIR_t*}) [FAIL]
 
-def $Inst.Context.add_callableDef_overload_i(p, IC, callableId, callableDef)
+def $Inst.Context.add_callableDef_overload(p, IC, callableId, callableDef)
 
 1. Case analysis on p
 
@@ -29454,7 +29454,7 @@ def $Inst.Context.add_callableDef_overload_i(p, IC, callableId, callableDef)
 
 1. Else Dangling
 
-def $Inst.Context.add_callableDef_non_overload_i(p, IC, callableId, callableDef)
+def $Inst.Context.add_callableDef_non_overload(p, IC, callableId, callableDef)
 
 1. Case analysis on p
 
@@ -29484,7 +29484,7 @@ def $Inst.Context.add_callableDef_non_overload_i(p, IC, callableId, callableDef)
 
 1. Else Dangling
 
-def $Inst.Context.find_callableDef_non_overload_i(p, IC, prefixedNameIR)
+def $Inst.Context.find_callableDef_non_overload(p, IC, prefixedNameIR)
 
 1. Block (2 arms)
 
@@ -29522,7 +29522,7 @@ Arm 2:
 
         1. (Let (_BARE nameIR) be prefixedNameIR)
 
-        2. Return $find_callableDef_non_overload_i((GLOBAL), IC, ('.' nameIR)) [FAIL]
+        2. Return $find_callableDef_non_overload((GLOBAL), IC, ('.' nameIR)) [FAIL]
 
     2. Case (% matches pattern BLOCK)
 
@@ -29544,7 +29544,7 @@ Arm 2:
 
           1. Check (($Ops.Overload.find_non_overloaded<Dynamic.callableDef>(IC.BLOCK.CALLABLE, nameIR) matches pattern ())) [FAIL]
 
-            1. Return $find_callableDef_non_overload_i((GLOBAL), IC, (_BARE nameIR)) [FAIL]
+            1. Return $find_callableDef_non_overload((GLOBAL), IC, (_BARE nameIR)) [FAIL]
 
     3. Case (% matches pattern LOCAL)
 
@@ -29552,15 +29552,15 @@ Arm 2:
 
         1. (Let (_BARE nameIR) be prefixedNameIR)
 
-        2. Return $find_callableDef_non_overload_i((BLOCK), IC, (_BARE nameIR)) [FAIL]
+        2. Return $find_callableDef_non_overload((BLOCK), IC, (_BARE nameIR)) [FAIL]
 
-def $Inst.Context.add_constructorDef_i(IC, callableId, constructorDef)
+def $Inst.Context.add_constructorDef(IC, callableId, constructorDef)
 
 1. (Let constructorDefEnv be $Stdlib.add_map<IR.callableId, Dynamic.constructorDef>(IC.GLOBAL.CONSTRUCTOR, callableId, constructorDef)) [FAIL]
 
 2. Return IC[GLOBAL.CONSTRUCTOR = constructorDefEnv]
 
-def $Inst.Context.add_constructorDefs_i(IC, (callableId)*{callableId <- callableId*}, (constructorDef)*{constructorDef <- constructorDef*})
+def $Inst.Context.add_constructorDefs(IC, (callableId)*{callableId <- callableId*}, (constructorDef)*{constructorDef <- constructorDef*})
 
 1. Case analysis on (callableId)*{callableId <- callableId*} (total)
 
@@ -29578,13 +29578,13 @@ def $Inst.Context.add_constructorDefs_i(IC, (callableId)*{callableId <- callable
 
       1. (Let constructorDef_h :: (constructorDef_t)*{constructorDef_t <- constructorDef_t*} be (constructorDef)*{constructorDef <- constructorDef*})
 
-      2. (Let IC' be $add_constructorDef_i(IC, callableId_h, constructorDef_h)) [FAIL]
+      2. (Let IC' be $add_constructorDef(IC, callableId_h, constructorDef_h)) [FAIL]
 
-      3. (Let IC'' be $add_constructorDefs_i(IC', (callableId_t)*{callableId_t <- callableId_t*}, (constructorDef_t)*{constructorDef_t <- constructorDef_t*})) [FAIL]
+      3. (Let IC'' be $add_constructorDefs(IC', (callableId_t)*{callableId_t <- callableId_t*}, (constructorDef_t)*{constructorDef_t <- constructorDef_t*})) [FAIL]
 
       4. Return IC''
 
-def $Inst.Context.find_var_i(prefixedNameIR, p, IC)
+def $Inst.Context.find_var(prefixedNameIR, p, IC)
 
 1. Case analysis on prefixedNameIR (total)
 
@@ -29620,7 +29620,7 @@ def $Inst.Context.find_var_i(prefixedNameIR, p, IC)
 
           1. Check (($Stdlib.find_map<IR.id, IR.value>(IC.BLOCK.FRAME, id) matches pattern ())) [FAIL]
 
-            1. Return $find_var_i((_BARE id), (GLOBAL), IC) [FAIL]
+            1. Return $find_var((_BARE id), (GLOBAL), IC) [FAIL]
 
       3. Case (% matches pattern LOCAL)
 
@@ -29638,9 +29638,9 @@ def $Inst.Context.find_var_i(prefixedNameIR, p, IC)
 
           1. Check (($Stdlib.find_maps<IR.id, IR.value>(IC.LOCAL.FRAMES, id) matches pattern ())) [FAIL]
 
-            1. Return $find_var_i((_BARE id), (BLOCK), IC) [FAIL]
+            1. Return $find_var((_BARE id), (BLOCK), IC) [FAIL]
 
-def $Inst.Context.find_typeDef_i(_p, IC, prefixedNameIR)
+def $Inst.Context.find_typeDef(_p, IC, prefixedNameIR)
 
 1. Case analysis on prefixedNameIR (total)
 
@@ -29652,7 +29652,7 @@ def $Inst.Context.find_typeDef_i(_p, IC, prefixedNameIR)
 
     1. Return $Stdlib.find_map<IR.typeId, Static.typeDefIR>(IC.GLOBAL.TYPE, nameIR) [FAIL]
 
-def $Inst.Context.find_constructorDef_i(IC, prefixedNameIR, (argumentIR)*{argumentIR <- argumentIR*})
+def $Inst.Context.find_constructorDef(IC, prefixedNameIR, (argumentIR)*{argumentIR <- argumentIR*})
 
 1. Case analysis on prefixedNameIR (total)
 
@@ -29668,7 +29668,7 @@ def $Inst.Context.find_constructorDef_i(IC, prefixedNameIR, (argumentIR)*{argume
 
     2. Return $Ops.Overload.find_overloaded<Dynamic.constructorDef>(IC.GLOBAL.CONSTRUCTOR, callTargetKey, $Dynamic.parameterListIR_of_constructorDef) [FAIL]
 
-def $Inst.Context.subst_type_i(p, IC, typeIR)
+def $Inst.Context.subst_type(p, IC, typeIR)
 
 1. Case analysis on p (total)
 
@@ -29730,7 +29730,7 @@ Arm 2:
 
       1. Group referenceExpressionIR: p IC STO |- ((prefixedNameIR as IR.expressionIR) '#' expressionNoteIR) : % %
 
-        1. (Let value be $Inst.Context.find_var_i(prefixedNameIR, p, IC)) [FAIL]
+        1. (Let value be $Inst.Context.find_var(prefixedNameIR, p, IC)) [FAIL]
 
         2. Result in: % % % |- % : STO value
 
@@ -29892,7 +29892,7 @@ Arm 2:
 
         1. (Let nameIR_error be "error." ++ nameIR)
 
-        2. (Let value_error be $Inst.Context.find_var_i((_BARE nameIR_error), p, IC)) [FAIL]
+        2. (Let value_error be $Inst.Context.find_var((_BARE nameIR_error), p, IC)) [FAIL]
 
         3. Result in: % % % |- % : STO value_error
 
@@ -29904,7 +29904,7 @@ Arm 2:
 
           1. Group memberAccessExpressionIR-type: p IC STO |- ((((TYPE prefixedNameIR) '.' nameIR) as IR.expressionIR) '#' expressionNoteIR) : % %
 
-            1. Check let ?(typeDefIR_base) be $Inst.Context.find_typeDef_i(p, IC, prefixedNameIR) matching pattern (_) [FAIL]
+            1. Check let ?(typeDefIR_base) be $Inst.Context.find_typeDef(p, IC, prefixedNameIR) matching pattern (_) [FAIL]
 
               1. (Let typeIR_base be $Ops.Typ.typeIR_of_typeDefIR(typeDefIR_base)) [FAIL]
 
@@ -30090,7 +30090,7 @@ Arm 2:
 
                 2. Case (% matches pattern TYPE % '.' %, let (TYPE prefixedNameIR '.' nameIR) = %)
 
-                  1. If let ?(typeDefIR_base) be $Inst.Context.find_typeDef_i(p, IC, prefixedNameIR) matching pattern (_), then [→ group callExpressionIR-parenthesized]
+                  1. If let ?(typeDefIR_base) be $Inst.Context.find_typeDef(p, IC, prefixedNameIR) matching pattern (_), then [→ group callExpressionIR-parenthesized]
 
                     1. Case analysis on $Ops.Typ.is_monomorphic_typeDefIR(typeDefIR_base) (total) [→ group callExpressionIR-parenthesized]
 
@@ -30194,7 +30194,7 @@ relation Inst.DirectApplicationStmt_inst: p IC STO_0 |- (constructorTargetIR '.'
 
   3. (Let typeId be $IR.flatten_prefixedNameIR(prefixedNameIR)) [FAIL]
 
-  4. (Let IC_callee be $Inst.Context.enter_path_i(IC, typeId)) [FAIL]
+  4. (Let IC_callee be $Inst.Context.enter_path(IC, typeId)) [FAIL]
 
   5. (Constructor_call: p IC_callee STO_0 |- constructorDef `< typeArgumentListIR_inst `> `( [] '#' (id_default)*{id_default <- id_default*} '#' (id_optional)*{id_optional <- id_optional*} `) : STO_1 object) [FAIL]
 
@@ -30364,11 +30364,11 @@ Arm 2:
 
         1. Group blockStatementIR: (LOCAL) IC STO |- ((annotationList `{ blockElementStatementListIR `}) as IR.statementIR) : % % %
 
-          1. (Let IC_1 be $Inst.Context.enter_i(IC)) [FAIL]
+          1. (Let IC_1 be $Inst.Context.enter(IC)) [FAIL]
 
           2. (Block_inst: IC_1 STO |- (annotationList `{ blockElementStatementListIR `}) : IC_2 STO_1 (_annotationList `{ blockElementStatementListIR_inst `})) [FAIL]
 
-          3. (Let IC_3 be $Inst.Context.exit_i(IC_2)) [FAIL]
+          3. (Let IC_3 be $Inst.Context.exit(IC_2)) [FAIL]
 
           4. Result in: % % % |- % : IC_3 STO_1 ((annotationList `{ blockElementStatementListIR_inst `}) as IR.statementIR)
 
@@ -30436,7 +30436,7 @@ relation Inst.ExternMethod_inst: IC_0 |- externMethodPrototypeIR : %
 
       2. (Let externMethodDef be (EXTERN_METHOD nameIR `< typeParameterListIR ++ typeParameterListIR_inferred `> `( parameterListIR `) ?()))
 
-      3. (Let IC_1 be $Inst.Context.add_callableDef_overload_i((BLOCK), IC_0, callableId, (externMethodDef as Dynamic.callableDef))) [FAIL]
+      3. (Let IC_1 be $Inst.Context.add_callableDef_overload((BLOCK), IC_0, callableId, (externMethodDef as Dynamic.callableDef))) [FAIL]
 
       4. Result in: % |- % : IC_1
 
@@ -30446,7 +30446,7 @@ relation Inst.ExternMethod_inst: IC_0 |- externMethodPrototypeIR : %
 
       2. (Let externMethodDef be (EXTERN_METHOD ABSTRACT nameIR `< typeParameterListIR ++ typeParameterListIR_inferred `> `( parameterListIR `)))
 
-      3. (Let IC_1 be $Inst.Context.add_callableDef_overload_i((BLOCK), IC_0, callableId, (externMethodDef as Dynamic.callableDef))) [FAIL]
+      3. (Let IC_1 be $Inst.Context.add_callableDef_overload((BLOCK), IC_0, callableId, (externMethodDef as Dynamic.callableDef))) [FAIL]
 
       4. Result in: % |- % : IC_1
 
@@ -30524,11 +30524,11 @@ relation Inst.ParserStmt_inst: IC_0 STO_0 |- parserStatementIR : % % %
 
     1. Group parserBlockStatementIR: IC_0 STO_0 |- (parserBlockStatementIR as IR.parserStatementIR) : % % %
 
-      1. (Let IC_1 be $Inst.Context.enter_i(IC_0)) [FAIL]
+      1. (Let IC_1 be $Inst.Context.enter(IC_0)) [FAIL]
 
       2. (ParserBlock_inst: IC_1 STO_0 |- parserBlockStatementIR : IC_2 STO_1 parserBlockStatementIR_inst) [FAIL]
 
-      3. (Let IC_3 be $Inst.Context.exit_i(IC_2)) [FAIL]
+      3. (Let IC_3 be $Inst.Context.exit(IC_2)) [FAIL]
 
       4. Result in: % % |- % : IC_3 STO_1 (parserBlockStatementIR_inst as IR.parserStatementIR)
 
@@ -30608,15 +30608,15 @@ relation Inst.ParserState_inst: IC_0 STO_0 |- parserStateIR : % %
 
   1. (Let (annotationList STATE nameIR `{ parserBlockElementStatementListIR transitionStatementIR `}) be parserStateIR)
 
-  2. (Let IC_1 be $Inst.Context.enter_i(IC_0)) [FAIL]
+  2. (Let IC_1 be $Inst.Context.enter(IC_0)) [FAIL]
 
   3. (ParserBlockElementStmtList_inst: IC_1 STO_0 |- parserBlockElementStatementListIR : IC_2 STO_1 parserBlockElementStatementListIR_inst) [FAIL]
 
-  4. (Let IC_3 be $Inst.Context.exit_i(IC_2)) [FAIL]
+  4. (Let IC_3 be $Inst.Context.exit(IC_2)) [FAIL]
 
   5. (Let parserStateIR_inst be (annotationList STATE nameIR `{ parserBlockElementStatementListIR_inst transitionStatementIR `}))
 
-  6. (Let IC_4 be $Inst.Context.add_parserState_i(IC_3, nameIR, parserStateIR_inst)) [FAIL]
+  6. (Let IC_4 be $Inst.Context.add_parserState(IC_3, nameIR, parserStateIR_inst)) [FAIL]
 
   7. Result in: % % |- % : IC_4 STO_1
 
@@ -30678,7 +30678,7 @@ relation Inst.ParserLocalDecl_inst: IC_0 STO |- parserLocalDeclarationIR : % % %
 
         2. Check let ?(n_size) be $Ops.Value.nat_of_integerValue(integerValue_size) matching pattern (_) [FAIL]
 
-          1. (Let typeIR_subst be $Inst.Context.subst_type_i((BLOCK), IC_0, typeIR)) [FAIL]
+          1. (Let typeIR_subst be $Inst.Context.subst_type((BLOCK), IC_0, typeIR)) [FAIL]
 
           2. (Let valueSetObject be (VALUE_SET `{ [] `( n_size `) `}))
 
@@ -30718,7 +30718,7 @@ relation Inst.TableAction_inst: IC STO |- (annotationList tableActionReferenceIR
 
   1. (Let (prefixedNameIR _controlPlaneNameIR `( argumentListIR `)) be tableActionReferenceIR)
 
-  2. Check let ?((_p, _callableId, callableDef)) be $Inst.Context.find_callableDef_non_overload_i((LOCAL), IC, prefixedNameIR) matching pattern (_) [FAIL]
+  2. Check let ?((_p, _callableId, callableDef)) be $Inst.Context.find_callableDef_non_overload((LOCAL), IC, prefixedNameIR) matching pattern (_) [FAIL]
 
     1. Check ((callableDef has type Dynamic.actionDef))
 
@@ -30792,7 +30792,7 @@ relation Inst.TableProperty_inst: IC STO |- tablePropertyIR : % %
 
         1. Case (% matches pattern % % CUSTOM % % ';', let (annotationList constOptIR CUSTOM nameIR ('=' typedExpressionIR) ';') = %)
 
-          1. (Let IC_inner be $Inst.Context.enter_path_i(IC, nameIR)) [FAIL]
+          1. (Let IC_inner be $Inst.Context.enter_path(IC, nameIR)) [FAIL]
 
           2. (Expr_inst: (LOCAL) IC_inner STO |- typedExpressionIR : STO_1 value) [FAIL]
 
@@ -30866,11 +30866,11 @@ relation Inst.ControlLocalDecl_inst: IC_0 STO |- controlLocalDeclarationIR : % %
 
       1. (Let objectId be $objectId_of_table(IC_0.PATH, annotationList, nameIR)) [FAIL]
 
-      2. (Let IC_callee_0 be $Inst.Context.inherit_i((BLOCK), IC_0)) [FAIL]
+      2. (Let IC_callee_0 be $Inst.Context.inherit((BLOCK), IC_0)) [FAIL]
 
       3. (Let IC_callee_1 be IC_callee_0[PATH = objectId])
 
-      4. (Let IC_frame be $Inst.Context.enter_i(IC_callee_1)) [FAIL]
+      4. (Let IC_frame be $Inst.Context.enter(IC_callee_1)) [FAIL]
 
       5. (TableProperties_inst: IC_frame STO |- tablePropertyListIR : STO_1 tablePropertyListIR_inst) [FAIL]
 
@@ -30886,7 +30886,7 @@ relation Inst.ControlLocalDecl_inst: IC_0 STO |- controlLocalDeclarationIR : % %
 
         3. (Let STO_2 be $Inst.Context.add_store(STO_1, objectId, object_table)) [FAIL]
 
-        4. (Let IC_1 be $Inst.Context.add_var_i((BLOCK), IC_0, nameIR, ((REF objectId) as IR.value))) [FAIL]
+        4. (Let IC_1 be $Inst.Context.add_var((BLOCK), IC_0, nameIR, ((REF objectId) as IR.value))) [FAIL]
 
         5. (Let constantDeclarationIR be ((_EMPTY) CONST typeIR nameIR ('=' _VALUE ((REF objectId) as IR.value)) ';'))
 
@@ -30928,7 +30928,7 @@ relation Inst.ConstDecl_inst: p IC_0 |- (annotationList CONST typeIR nameIR ('='
 
 1. Group : p IC_0 |- (annotationList CONST typeIR nameIR ('=' _VALUE value) ';') : %
 
-  1. (Let IC_1 be $Inst.Context.add_var_i(p, IC_0, nameIR, value)) [FAIL]
+  1. (Let IC_1 be $Inst.Context.add_var(p, IC_0, nameIR, value)) [FAIL]
 
   2. Result in: % % |- % : IC_1
 
@@ -30944,13 +30944,13 @@ relation Inst.InstDecl_inst: p IC_0 STO_0 |- (annotationList typeIR constructorT
 
   Arm 1:
 
-    1. (Let IC_inner be $Inst.Context.enter_path_i(IC_0, nameIR)) [→ next]
+    1. (Let IC_inner be $Inst.Context.enter_path(IC_0, nameIR)) [→ next]
 
     2. (Constructor_call: p IC_inner STO_0 |- constructorDef `< typeArgumentListIR_inst `> `( argumentListIR '#' (id_default)*{id_default <- id_default*} '#' (id_optional)*{id_optional <- id_optional*} `) : STO_1 object) [→ next]
 
     3. If let (EXTERN typeId `< theta `> `{ objectState frame externMethodDefEnv `}) of type Dynamic.externObject be object, then
 
-      1. (Let IC_decl be $Inst.Context.inherit_i((GLOBAL), IC_inner)) [→ next]
+      1. (Let IC_decl be $Inst.Context.inherit((GLOBAL), IC_inner)) [→ next]
 
       2. (Let objectDeclarationListIR be $IR.flatten_objectInitializerOptIR(objectInitializerOptIR)) [→ next]
 
@@ -30966,7 +30966,7 @@ relation Inst.InstDecl_inst: p IC_0 STO_0 |- (annotationList typeIR constructorT
 
       8. (Let STO_3 be $Inst.Context.add_store(STO_2, objectId, object_merged)) [→ next]
 
-      9. (Let IC_1 be $Inst.Context.add_var_i(p, IC_0, nameIR, ((REF objectId) as IR.value))) [→ next]
+      9. (Let IC_1 be $Inst.Context.add_var(p, IC_0, nameIR, ((REF objectId) as IR.value))) [→ next]
 
       10. (Let constantDeclarationIR be ((_EMPTY) CONST typeIR nameIR ('=' _VALUE ((REF objectId) as IR.value)) ';'))
 
@@ -30978,7 +30978,7 @@ relation Inst.InstDecl_inst: p IC_0 STO_0 |- (annotationList typeIR constructorT
 
     1. (Let nameIR' be $Ops.Anno.name_annotation_default(annotationList, nameIR)) [FAIL]
 
-    2. (Let IC_inner be $Inst.Context.enter_path_i(IC_0, nameIR')) [FAIL]
+    2. (Let IC_inner be $Inst.Context.enter_path(IC_0, nameIR')) [FAIL]
 
     3. (Constructor_call: p IC_inner STO_0 |- constructorDef `< typeArgumentListIR_inst `> `( argumentListIR '#' (id_default)*{id_default <- id_default*} '#' (id_optional)*{id_optional <- id_optional*} `) : STO_1 object) [FAIL]
 
@@ -30988,7 +30988,7 @@ relation Inst.InstDecl_inst: p IC_0 STO_0 |- (annotationList typeIR constructorT
 
       2. (Let STO_2 be $Inst.Context.add_store(STO_1, objectId, object)) [FAIL]
 
-      3. (Let IC_1 be $Inst.Context.add_var_i(p, IC_0, nameIR, ((REF objectId) as IR.value))) [FAIL]
+      3. (Let IC_1 be $Inst.Context.add_var(p, IC_0, nameIR, ((REF objectId) as IR.value))) [FAIL]
 
       4. (Let constantDeclarationIR be ((_EMPTY) CONST typeIR nameIR ('=' _VALUE ((REF objectId) as IR.value)) ';'))
 
@@ -31004,7 +31004,7 @@ relation Inst.FuncDecl_inst: p IC_0 |- (annotationList (typeIR nameIR `< typePar
 
   3. (Let definedFunctionDef be (FUNCTION nameIR `< typeParameterListIR `> `( parameterListIR `) blockStatementIR))
 
-  4. (Let IC_1 be $Inst.Context.add_callableDef_overload_i(p, IC_0, callableId, (definedFunctionDef as Dynamic.callableDef))) [FAIL]
+  4. (Let IC_1 be $Inst.Context.add_callableDef_overload(p, IC_0, callableId, (definedFunctionDef as Dynamic.callableDef))) [FAIL]
 
   5. Result in: % % |- % : IC_1
 
@@ -31018,7 +31018,7 @@ relation Inst.ActionDecl_inst: p IC_0 |- (annotationList ACTION nameIR `( parame
 
   3. (Let actionDef be (annotationList ACTION nameIR nameIR_controlPlane `( parameterListIR `) blockStatementIR))
 
-  4. (Let IC_1 be $Inst.Context.add_callableDef_non_overload_i(p, IC_0, callableId, (actionDef as Dynamic.callableDef))) [FAIL]
+  4. (Let IC_1 be $Inst.Context.add_callableDef_non_overload(p, IC_0, callableId, (actionDef as Dynamic.callableDef))) [FAIL]
 
   5. Result in: % % |- % : IC_1
 
@@ -31066,7 +31066,7 @@ relation Inst.Decl_inst: IC_0 STO |- declarationIR : % %
 
       2. (LetEach value_error be ((ERROR '.' nameIR) as IR.value))*{nameIR <- nameIR*, value_error -> value_error*}
 
-      3. (Let IC_1 be $Inst.Context.add_vars_i((GLOBAL), IC_0, (nameIR_error)*{nameIR_error <- nameIR_error*}, (value_error)*{value_error <- value_error*})) [FAIL]
+      3. (Let IC_1 be $Inst.Context.add_vars((GLOBAL), IC_0, (nameIR_error)*{nameIR_error <- nameIR_error*}, (value_error)*{value_error <- value_error*})) [FAIL]
 
       4. Result in: % % |- % : IC_1 STO
 
@@ -31076,7 +31076,7 @@ relation Inst.Decl_inst: IC_0 STO |- declarationIR : % %
 
       1. (LetEach value_match_kind be ((MATCH_KIND '.' nameIR) as IR.value))*{nameIR <- nameIR*, value_match_kind -> value_match_kind*}
 
-      2. (Let IC_1 be $Inst.Context.add_vars_i((GLOBAL), IC_0, (nameIR)*{nameIR <- nameIR*}, (value_match_kind)*{value_match_kind <- value_match_kind*})) [FAIL]
+      2. (Let IC_1 be $Inst.Context.add_vars((GLOBAL), IC_0, (nameIR)*{nameIR <- nameIR*}, (value_match_kind)*{value_match_kind <- value_match_kind*})) [FAIL]
 
       3. Result in: % % |- % : IC_1 STO
 
@@ -31090,7 +31090,7 @@ relation Inst.Decl_inst: IC_0 STO |- declarationIR : % %
 
       3. (Let externFunctionDef be (EXTERN_FUNCTION nameIR `< typeParameterListIR `> `( parameterListIR `)))
 
-      4. (Let IC_1 be $Inst.Context.add_callableDef_overload_i((GLOBAL), IC_0, callableId, (externFunctionDef as Dynamic.callableDef))) [FAIL]
+      4. (Let IC_1 be $Inst.Context.add_callableDef_overload((GLOBAL), IC_0, callableId, (externFunctionDef as Dynamic.callableDef))) [FAIL]
 
       5. Result in: % % |- % : IC_1 STO
 
@@ -31110,13 +31110,13 @@ relation Inst.Decl_inst: IC_0 STO |- declarationIR : % %
 
           4. (Let externObjectTypeDefIR be (EXTERN nameIR `< typeParameterListIR ',' [] `> externMethodTypeDefEnv))
 
-          5. (Let IC_1 be $Inst.Context.add_typeDef_i((GLOBAL), IC_0, nameIR, (externObjectTypeDefIR as Static.typeDefIR))) [FAIL]
+          5. (Let IC_1 be $Inst.Context.add_typeDef((GLOBAL), IC_0, nameIR, (externObjectTypeDefIR as Static.typeDefIR))) [FAIL]
 
           6. (Let callableId_constructor be $Dynamic.callableId_IR(nameIR, [])) [FAIL]
 
           7. (Let constructorDef be ((EXTERN nameIR `< typeParameterListIR `> `( [] `) `{ (externMethodPrototypeIR)*{externMethodPrototypeIR <- externMethodPrototypeIR*} `}) as Dynamic.constructorDef))
 
-          8. (Let IC_2 be $Inst.Context.add_constructorDef_i(IC_1, callableId_constructor, constructorDef)) [FAIL]
+          8. (Let IC_2 be $Inst.Context.add_constructorDef(IC_1, callableId_constructor, constructorDef)) [FAIL]
 
           9. Result in: % % |- % : IC_2 STO
 
@@ -31130,13 +31130,13 @@ relation Inst.Decl_inst: IC_0 STO |- declarationIR : % %
 
           4. (Let externObjectTypeDefIR be (EXTERN nameIR `< typeParameterListIR ',' [] `> externMethodTypeDefEnv))
 
-          5. (Let IC_1 be $Inst.Context.add_typeDef_i((GLOBAL), IC_0, nameIR, (externObjectTypeDefIR as Static.typeDefIR))) [FAIL]
+          5. (Let IC_1 be $Inst.Context.add_typeDef((GLOBAL), IC_0, nameIR, (externObjectTypeDefIR as Static.typeDefIR))) [FAIL]
 
           6. (LetEach callableId_constructor be $callableId_of_externConstructorPrototypeIR(externConstructorPrototypeIR))*{externConstructorPrototypeIR <- externConstructorPrototypeIR*, callableId_constructor -> callableId_constructor*} [FAIL]
 
           7. (LetEach constructorDef be $constructor_of_externConstructorPrototypeIR(typeParameterListIR, (externMethodPrototypeIR)*{externMethodPrototypeIR <- externMethodPrototypeIR*}, externConstructorPrototypeIR))*{externConstructorPrototypeIR <- externConstructorPrototypeIR*, constructorDef -> constructorDef*} [FAIL]
 
-          8. (Let IC_2 be $Inst.Context.add_constructorDefs_i(IC_1, (callableId_constructor)*{callableId_constructor <- callableId_constructor*}, (constructorDef)*{constructorDef <- constructorDef*})) [FAIL]
+          8. (Let IC_2 be $Inst.Context.add_constructorDefs(IC_1, (callableId_constructor)*{callableId_constructor <- callableId_constructor*}, (constructorDef)*{constructorDef <- constructorDef*})) [FAIL]
 
           9. Result in: % % |- % : IC_2 STO
 
@@ -31150,7 +31150,7 @@ relation Inst.Decl_inst: IC_0 STO |- declarationIR : % %
 
       3. (Let constructorDef be ((PARSER `< typeParameterListIR `> `( parameterListIR `) `( constructorParameterListIR `) `{ parserLocalDeclarationListIR parserStateListIR `}) as Dynamic.constructorDef))
 
-      4. (Let IC_1 be $Inst.Context.add_constructorDef_i(IC_0, callableId, constructorDef)) [FAIL]
+      4. (Let IC_1 be $Inst.Context.add_constructorDef(IC_0, callableId, constructorDef)) [FAIL]
 
       5. Result in: % % |- % : IC_1 STO
 
@@ -31164,7 +31164,7 @@ relation Inst.Decl_inst: IC_0 STO |- declarationIR : % %
 
       3. (Let constructorDef be ((CONTROL `< typeParameterListIR `> `( parameterListIR `) `( constructorParameterListIR `) `{ controlLocalDeclarationListIR APPLY controlBodyIR `}) as Dynamic.constructorDef))
 
-      4. (Let IC_1 be $Inst.Context.add_constructorDef_i(IC_0, callableId, constructorDef)) [FAIL]
+      4. (Let IC_1 be $Inst.Context.add_constructorDef(IC_0, callableId, constructorDef)) [FAIL]
 
       5. Result in: % % |- % : IC_1 STO
 
@@ -31180,11 +31180,11 @@ relation Inst.Decl_inst: IC_0 STO |- declarationIR : % %
 
           2. (LetEach value_enum_field be ((nameIR '.' nameIR_field) as IR.value))*{nameIR_field <- nameIR_field*, value_enum_field -> value_enum_field*}
 
-          3. (Let IC_1 be $Inst.Context.add_vars_i((GLOBAL), IC_0, (nameIR_enum_field)*{nameIR_enum_field <- nameIR_enum_field*}, (value_enum_field)*{value_enum_field <- value_enum_field*})) [FAIL]
+          3. (Let IC_1 be $Inst.Context.add_vars((GLOBAL), IC_0, (nameIR_enum_field)*{nameIR_enum_field <- nameIR_enum_field*}, (value_enum_field)*{value_enum_field <- value_enum_field*})) [FAIL]
 
           4. (Let enumTypeDefIR be ((ENUM nameIR `{ (nameIR_field)*{nameIR_field <- nameIR_field*} `}) as IR.enumTypeIR))
 
-          5. (Let IC_2 be $Inst.Context.add_typeDef_i((GLOBAL), IC_1, nameIR, (enumTypeDefIR as Static.typeDefIR))) [FAIL]
+          5. (Let IC_2 be $Inst.Context.add_typeDef((GLOBAL), IC_1, nameIR, (enumTypeDefIR as Static.typeDefIR))) [FAIL]
 
           6. Result in: % % |- % : IC_2 STO
 
@@ -31196,11 +31196,11 @@ relation Inst.Decl_inst: IC_0 STO |- declarationIR : % %
 
           2. (LetEach value_serenum_field be ((nameIR '.' nameIR_field '.' value_field) as IR.value))*{nameIR_field <- nameIR_field*, value_field <- value_field*, value_serenum_field -> value_serenum_field*}
 
-          3. (Let IC_1 be $Inst.Context.add_vars_i((GLOBAL), IC_0, (nameIR_serenum_field)*{nameIR_serenum_field <- nameIR_serenum_field*}, (value_serenum_field)*{value_serenum_field <- value_serenum_field*})) [FAIL]
+          3. (Let IC_1 be $Inst.Context.add_vars((GLOBAL), IC_0, (nameIR_serenum_field)*{nameIR_serenum_field <- nameIR_serenum_field*}, (value_serenum_field)*{value_serenum_field <- value_serenum_field*})) [FAIL]
 
           4. (Let enumTypeDefIR be ((ENUM nameIR `< typeIR `> `{ ((nameIR_field '=' value_field ';'))*{nameIR_field <- nameIR_field*, value_field <- value_field*} `}) as IR.enumTypeIR))
 
-          5. (Let IC_2 be $Inst.Context.add_typeDef_i((GLOBAL), IC_1, nameIR, (enumTypeDefIR as Static.typeDefIR))) [FAIL]
+          5. (Let IC_2 be $Inst.Context.add_typeDef((GLOBAL), IC_1, nameIR, (enumTypeDefIR as Static.typeDefIR))) [FAIL]
 
           6. Result in: % % |- % : IC_2 STO
 
@@ -31212,7 +31212,7 @@ relation Inst.Decl_inst: IC_0 STO |- declarationIR : % %
 
       2. (Let structTypeDefIR be (STRUCT nameIR `< typeParameterListIR `> `{ ((annotationList_field typeIR_field nameIR_field ';'))*{annotationList_field <- annotationList_field*, nameIR_field <- nameIR_field*, typeIR_field <- typeIR_field*} `}))
 
-      3. (Let IC_1 be $Inst.Context.add_typeDef_i((GLOBAL), IC_0, nameIR, (structTypeDefIR as Static.typeDefIR))) [FAIL]
+      3. (Let IC_1 be $Inst.Context.add_typeDef((GLOBAL), IC_0, nameIR, (structTypeDefIR as Static.typeDefIR))) [FAIL]
 
       4. Result in: % % |- % : IC_1 STO
 
@@ -31224,7 +31224,7 @@ relation Inst.Decl_inst: IC_0 STO |- declarationIR : % %
 
       2. (Let headerTypeDefIR be (HEADER nameIR `< typeParameterListIR `> `{ ((annotationList_field typeIR_field nameIR_field ';'))*{annotationList_field <- annotationList_field*, nameIR_field <- nameIR_field*, typeIR_field <- typeIR_field*} `}))
 
-      3. (Let IC_1 be $Inst.Context.add_typeDef_i((GLOBAL), IC_0, nameIR, (headerTypeDefIR as Static.typeDefIR))) [FAIL]
+      3. (Let IC_1 be $Inst.Context.add_typeDef((GLOBAL), IC_0, nameIR, (headerTypeDefIR as Static.typeDefIR))) [FAIL]
 
       4. Result in: % % |- % : IC_1 STO
 
@@ -31236,7 +31236,7 @@ relation Inst.Decl_inst: IC_0 STO |- declarationIR : % %
 
       2. (Let headerUnionTypeDefIR be (HEADER_UNION nameIR `< typeParameterListIR `> `{ ((annotationList_field typeIR_field nameIR_field ';'))*{annotationList_field <- annotationList_field*, nameIR_field <- nameIR_field*, typeIR_field <- typeIR_field*} `}))
 
-      3. (Let IC_1 be $Inst.Context.add_typeDef_i((GLOBAL), IC_0, nameIR, (headerUnionTypeDefIR as Static.typeDefIR))) [FAIL]
+      3. (Let IC_1 be $Inst.Context.add_typeDef((GLOBAL), IC_0, nameIR, (headerUnionTypeDefIR as Static.typeDefIR))) [FAIL]
 
       4. Result in: % % |- % : IC_1 STO
 
@@ -31254,7 +31254,7 @@ relation Inst.Decl_inst: IC_0 STO |- declarationIR : % %
 
               1. (Let aliasTypeDefIR be ((TYPEDEF nameIR typeIR) as IR.aliasTypeIR))
 
-              2. (Let IC_1 be $Inst.Context.add_typeDef_i((GLOBAL), IC_0, nameIR, (aliasTypeDefIR as Static.typeDefIR))) [FAIL]
+              2. (Let IC_1 be $Inst.Context.add_typeDef((GLOBAL), IC_0, nameIR, (aliasTypeDefIR as Static.typeDefIR))) [FAIL]
 
               3. Result in: % % |- % : IC_1 STO
 
@@ -31272,7 +31272,7 @@ relation Inst.Decl_inst: IC_0 STO |- declarationIR : % %
 
                 1. (Let [typeId_newtype] be (typeId)*{typeId <- typeId*})
 
-                2. Check let ?(typeDefIR) be $Inst.Context.find_typeDef_i((GLOBAL), IC_1, ('.' typeId_newtype)) matching pattern (_) [FAIL]
+                2. Check let ?(typeDefIR) be $Inst.Context.find_typeDef((GLOBAL), IC_1, ('.' typeId_newtype)) matching pattern (_) [FAIL]
 
                   1. Case analysis on $Ops.Typ.is_monomorphic_typeDefIR(typeDefIR) (total) [FAIL]
 
@@ -31282,7 +31282,7 @@ relation Inst.Decl_inst: IC_0 STO |- declarationIR : % %
 
                       2. (Let aliasTypeDefIR be ((TYPEDEF nameIR typeIR) as IR.aliasTypeIR))
 
-                      3. (Let IC_2 be $Inst.Context.add_typeDef_i((GLOBAL), IC_1, nameIR, (aliasTypeDefIR as Static.typeDefIR))) [FAIL]
+                      3. (Let IC_2 be $Inst.Context.add_typeDef((GLOBAL), IC_1, nameIR, (aliasTypeDefIR as Static.typeDefIR))) [FAIL]
 
                       4. Result in: % % |- % : IC_2 STO
 
@@ -31294,7 +31294,7 @@ relation Inst.Decl_inst: IC_0 STO |- declarationIR : % %
 
                         2. (Let typedefTypeIR be (TYPEDEF nameIR typeIR))
 
-                        3. (Let IC_2 be $Inst.Context.add_typeDef_i((GLOBAL), IC_1, nameIR, (typedefTypeIR as Static.typeDefIR))) [FAIL]
+                        3. (Let IC_2 be $Inst.Context.add_typeDef((GLOBAL), IC_1, nameIR, (typedefTypeIR as Static.typeDefIR))) [FAIL]
 
                         4. Result in: % % |- % : IC_2 STO
 
@@ -31304,7 +31304,7 @@ relation Inst.Decl_inst: IC_0 STO |- declarationIR : % %
 
           1. (Let aliasTypeDefIR be ((TYPE nameIR typeIR) as IR.aliasTypeIR))
 
-          2. (Let IC_1 be $Inst.Context.add_typeDef_i((GLOBAL), IC_0, nameIR, (aliasTypeDefIR as Static.typeDefIR))) [FAIL]
+          2. (Let IC_1 be $Inst.Context.add_typeDef((GLOBAL), IC_0, nameIR, (aliasTypeDefIR as Static.typeDefIR))) [FAIL]
 
           3. Result in: % % |- % : IC_1 STO
 
@@ -31314,7 +31314,7 @@ relation Inst.Decl_inst: IC_0 STO |- declarationIR : % %
 
       1. (Let parserObjectTypeDefIR be (PARSER nameIR `< typeParameterListIR ',' typeParameterListIR_inferred `> `( (parameterIR)*{parameterIR <- parameterIR*} `)))
 
-      2. (Let IC_1 be $Inst.Context.add_typeDef_i((GLOBAL), IC_0, nameIR, (parserObjectTypeDefIR as Static.typeDefIR))) [FAIL]
+      2. (Let IC_1 be $Inst.Context.add_typeDef((GLOBAL), IC_0, nameIR, (parserObjectTypeDefIR as Static.typeDefIR))) [FAIL]
 
       3. Result in: % % |- % : IC_1 STO
 
@@ -31324,7 +31324,7 @@ relation Inst.Decl_inst: IC_0 STO |- declarationIR : % %
 
       1. (Let controlObjectTypeDefIR be (CONTROL nameIR `< typeParameterListIR ',' typeParameterListIR_inferred `> `( (parameterIR)*{parameterIR <- parameterIR*} `)))
 
-      2. (Let IC_1 be $Inst.Context.add_typeDef_i((GLOBAL), IC_0, nameIR, (controlObjectTypeDefIR as Static.typeDefIR))) [FAIL]
+      2. (Let IC_1 be $Inst.Context.add_typeDef((GLOBAL), IC_0, nameIR, (controlObjectTypeDefIR as Static.typeDefIR))) [FAIL]
 
       3. Result in: % % |- % : IC_1 STO
 
@@ -31336,13 +31336,13 @@ relation Inst.Decl_inst: IC_0 STO |- declarationIR : % %
 
       2. (Let packageObjectTypeDefIR be (PACKAGE nameIR `< typeParameterListIR ',' typeParameterListIR_inferred `> `{ (typeIR)*{typeIR <- typeIR*} `}))
 
-      3. (Let IC_1 be $Inst.Context.add_typeDef_i((GLOBAL), IC_0, nameIR, (packageObjectTypeDefIR as Static.typeDefIR))) [FAIL]
+      3. (Let IC_1 be $Inst.Context.add_typeDef((GLOBAL), IC_0, nameIR, (packageObjectTypeDefIR as Static.typeDefIR))) [FAIL]
 
       4. (Let callableId be $Dynamic.callableId_IR(nameIR, (parameterIR)*{parameterIR <- parameterIR*})) [FAIL]
 
       5. (Let constructorDef be ((PACKAGE `< typeParameterListIR ++ typeParameterListIR_inferred `> `( (parameterIR)*{parameterIR <- parameterIR*} `)) as Dynamic.constructorDef))
 
-      6. (Let IC_2 be $Inst.Context.add_constructorDef_i(IC_1, callableId, constructorDef)) [FAIL]
+      6. (Let IC_2 be $Inst.Context.add_constructorDef(IC_1, callableId, constructorDef)) [FAIL]
 
       7. Result in: % % |- % : IC_2 STO
 
@@ -31384,11 +31384,11 @@ relation Inst.Copy_in_arg_inst: STO_0 p_caller IC_caller argumentIR '@' p_callee
 
 1. Group : STO_0 p_caller IC_caller argumentIR '@' p_callee IC_callee_0 id ~> % %
 
-  1. (Let IC_caller_inner be $Inst.Context.enter_path_i(IC_caller, id)) [FAIL]
+  1. (Let IC_caller_inner be $Inst.Context.enter_path(IC_caller, id)) [FAIL]
 
   2. (Argument_inst: p_caller IC_caller_inner STO_0 |- argumentIR : STO_1 value) [FAIL]
 
-  3. (Let IC_callee_1 be $Inst.Context.add_var_i(p_callee, IC_callee_0, id, value)) [FAIL]
+  3. (Let IC_callee_1 be $Inst.Context.add_var(p_callee, IC_callee_0, id, value)) [FAIL]
 
   4. Result in: % % % % '@' % % % ~> STO_1 IC_callee_1
 
@@ -31432,17 +31432,17 @@ relation Inst.Copy_in_arg_inst_default: STO p_caller IC_caller '@' p_callee IC_c
 
       1. Case (% has type IR.initializerIR, let ('=' typedExpressionIR) = %)
 
-        1. (Let IC_caller_inner be $Inst.Context.enter_path_i(IC_caller, id)) [FAIL]
+        1. (Let IC_caller_inner be $Inst.Context.enter_path(IC_caller, id)) [FAIL]
 
         2. (Expr_inst: p_caller IC_caller_inner STO |- typedExpressionIR : STO_1 value) [FAIL]
 
-        3. (Let IC_callee_1 be $Inst.Context.add_var_i(p_callee, IC_callee_0, id, value)) [FAIL]
+        3. (Let IC_callee_1 be $Inst.Context.add_var(p_callee, IC_callee_0, id, value)) [FAIL]
 
         4. Result in: % % % '@' % % % ~> STO_1 IC_callee_1
 
       2. Case (% has type IR.constantInitializerIR, let ('=' _VALUE value) = %)
 
-        1. (Let IC_callee_1 be $Inst.Context.add_var_i(p_callee, IC_callee_0, id, value)) [FAIL]
+        1. (Let IC_callee_1 be $Inst.Context.add_var(p_callee, IC_callee_0, id, value)) [FAIL]
 
         2. Result in: % % % '@' % % % ~> STO IC_callee_1
 
@@ -31474,9 +31474,9 @@ relation Inst.Constructor_inst: p IC |- prefixedNameIR `< (typeArgumentIR')*{typ
 
   Arm 1:
 
-    1. If (($Inst.Context.find_typeDef_i(p, IC, prefixedNameIR) matches pattern ())), then [→ next]
+    1. If (($Inst.Context.find_typeDef(p, IC, prefixedNameIR) matches pattern ())), then [→ next]
 
-      1. If let ?((_callableId ':' constructorDef '#' (id_default)*{id_default <- id_default*} '#' (id_optional)*{id_optional <- id_optional*})) be $Inst.Context.find_constructorDef_i(IC, prefixedNameIR, (argumentIR)*{argumentIR <- argumentIR*}) matching pattern (_), then [→ next]
+      1. If let ?((_callableId ':' constructorDef '#' (id_default)*{id_default <- id_default*} '#' (id_optional)*{id_optional <- id_optional*})) be $Inst.Context.find_constructorDef(IC, prefixedNameIR, (argumentIR)*{argumentIR <- argumentIR*}) matching pattern (_), then [→ next]
 
         1. Result in: % % |- % `< % `> `( % `) : constructorDef `< (typeArgumentIR')*{typeArgumentIR' <- typeArgumentIR'*} `> `( '#' (id_default)*{id_default <- id_default*} '#' (id_optional)*{id_optional <- id_optional*} `)
 
@@ -31486,11 +31486,11 @@ relation Inst.Constructor_inst: p IC |- prefixedNameIR `< (typeArgumentIR')*{typ
 
   Arm 2:
 
-    1. If let ?(typeDefIR) be $Inst.Context.find_typeDef_i(p, IC, prefixedNameIR) matching pattern (_), then [→ next]
+    1. If let ?(typeDefIR) be $Inst.Context.find_typeDef(p, IC, prefixedNameIR) matching pattern (_), then [→ next]
 
       1. If (~(typeDefIR has type IR.typedefTypeIR)), then
 
-        1. If let ?((_callableId ':' constructorDef '#' (id_default)*{id_default <- id_default*} '#' (id_optional)*{id_optional <- id_optional*})) be $Inst.Context.find_constructorDef_i(IC, prefixedNameIR, (argumentIR)*{argumentIR <- argumentIR*}) matching pattern (_), then [→ next]
+        1. If let ?((_callableId ':' constructorDef '#' (id_default)*{id_default <- id_default*} '#' (id_optional)*{id_optional <- id_optional*})) be $Inst.Context.find_constructorDef(IC, prefixedNameIR, (argumentIR)*{argumentIR <- argumentIR*}) matching pattern (_), then [→ next]
 
           1. Result in: % % |- % `< % `> `( % `) : constructorDef `< (typeArgumentIR')*{typeArgumentIR' <- typeArgumentIR'*} `> `( '#' (id_default)*{id_default <- id_default*} '#' (id_optional)*{id_optional <- id_optional*} `)
 
@@ -31504,7 +31504,7 @@ relation Inst.Constructor_inst: p IC |- prefixedNameIR `< (typeArgumentIR')*{typ
 
     1. Check (((typeArgumentIR')*{typeArgumentIR' <- typeArgumentIR'*} matches pattern []))
 
-      1. Check let ?(typeDefIR') be $Inst.Context.find_typeDef_i(p, IC, prefixedNameIR) matching pattern (_) [FAIL]
+      1. Check let ?(typeDefIR') be $Inst.Context.find_typeDef(p, IC, prefixedNameIR) matching pattern (_) [FAIL]
 
         1. Check ((typeDefIR' has type IR.typedefTypeIR))
 
@@ -31512,7 +31512,7 @@ relation Inst.Constructor_inst: p IC |- prefixedNameIR `< (typeArgumentIR')*{typ
 
           2. (Let (nameIR, (typeArgumentIR)*{typeArgumentIR <- typeArgumentIR*}) be $Typing.resolve_type_alias(typeIR_alias)) [FAIL]
 
-          3. Check let ?((_callableId ':' constructorDef '#' (id_default)*{id_default <- id_default*} '#' (id_optional)*{id_optional <- id_optional*})) be $Inst.Context.find_constructorDef_i(IC, (_BARE nameIR), (argumentIR)*{argumentIR <- argumentIR*}) matching pattern (_) [FAIL]
+          3. Check let ?((_callableId ':' constructorDef '#' (id_default)*{id_default <- id_default*} '#' (id_optional)*{id_optional <- id_optional*})) be $Inst.Context.find_constructorDef(IC, (_BARE nameIR), (argumentIR)*{argumentIR <- argumentIR*}) matching pattern (_) [FAIL]
 
             1. Result in: % % |- % `< % `> `( % `) : constructorDef `< (typeArgumentIR)*{typeArgumentIR <- typeArgumentIR*} `> `( '#' (id_default)*{id_default <- id_default*} '#' (id_optional)*{id_optional <- id_optional*} `)
 
@@ -31528,7 +31528,7 @@ relation Inst.Constructor_call: p IC STO_0 |- constructorDef `< (typeArgumentIR)
 
       2. (Let p_callee be (BLOCK))
 
-      3. (Let IC_callee_0 be $Inst.Context.inherit_i((GLOBAL), IC)) [FAIL]
+      3. (Let IC_callee_0 be $Inst.Context.inherit((GLOBAL), IC)) [FAIL]
 
       4. Check ((|(typeArgumentIR)*{typeArgumentIR <- typeArgumentIR*}| = |(typeParameterIR)*{typeParameterIR <- typeParameterIR*}|))
 
@@ -31580,7 +31580,7 @@ relation Inst.Constructor_call: p IC STO_0 |- constructorDef `< (typeArgumentIR)
 
       2. (Let p_callee be (BLOCK))
 
-      3. (Let IC_callee_0 be $Inst.Context.inherit_i((GLOBAL), IC)) [FAIL]
+      3. (Let IC_callee_0 be $Inst.Context.inherit((GLOBAL), IC)) [FAIL]
 
       4. Check ((|(typeArgumentIR)*{typeArgumentIR <- typeArgumentIR*}| = |(typeParameterIR)*{typeParameterIR <- typeParameterIR*}|))
 
@@ -31616,7 +31616,7 @@ relation Inst.Constructor_call: p IC STO_0 |- constructorDef `< (typeArgumentIR)
 
       2. (Let p_callee be (BLOCK))
 
-      3. (Let IC_callee_0 be $Inst.Context.inherit_i((GLOBAL), IC)) [FAIL]
+      3. (Let IC_callee_0 be $Inst.Context.inherit((GLOBAL), IC)) [FAIL]
 
       4. Check ((|(typeArgumentIR)*{typeArgumentIR <- typeArgumentIR*}| = |(typeParameterIR)*{typeParameterIR <- typeParameterIR*}|))
 
@@ -31656,7 +31656,7 @@ relation Inst.Constructor_call: p IC STO_0 |- constructorDef `< (typeArgumentIR)
 
       2. (Let p_callee be (BLOCK))
 
-      3. (Let IC_callee_0 be $Inst.Context.inherit_i((GLOBAL), IC)) [FAIL]
+      3. (Let IC_callee_0 be $Inst.Context.inherit((GLOBAL), IC)) [FAIL]
 
       4. Check ((|(typeArgumentIR)*{typeArgumentIR <- typeArgumentIR*}| = |(typeParameterIR)*{typeParameterIR <- typeParameterIR*}|))
 
@@ -31930,11 +31930,11 @@ syntax Eval.Context.evalContext = {GLOBAL globalEvalLayer, BLOCK blockEvalLayer,
 
 var EC : evalContext
 
-def $Eval.Context.enter_e(EC)
+def $Eval.Context.enter(EC)
 
 1. Return EC[LOCAL.FRAMES = $Dynamic.empty_frame :: EC.LOCAL.FRAMES] [FAIL]
 
-def $Eval.Context.exit_e(EC)
+def $Eval.Context.exit(EC)
 
 1. (Let (frame)*{frame <- frame*} be EC.LOCAL.FRAMES)
 
@@ -31944,7 +31944,7 @@ def $Eval.Context.exit_e(EC)
 
   2. Return EC[LOCAL.FRAMES = (frame_t)*{frame_t <- frame_t*}]
 
-def $Eval.Context.inherit_e(p, EC)
+def $Eval.Context.inherit(p, EC)
 
 1. Case analysis on p (total)
 
@@ -31966,7 +31966,7 @@ def $Eval.Context.inherit_e(p, EC)
 
     1. Return EC
 
-def $Eval.Context.copy_e(p, EC_from, EC_to)
+def $Eval.Context.copy(p, EC_from, EC_to)
 
 1. Case analysis on p (total)
 
@@ -31982,7 +31982,7 @@ def $Eval.Context.copy_e(p, EC_from, EC_to)
 
     1. Return EC_to[GLOBAL = EC_from.GLOBAL][BLOCK = EC_from.BLOCK][LOCAL = EC_from.LOCAL]
 
-def $Eval.Context.add_var_e(p, EC, prefixedNameIR, value)
+def $Eval.Context.add_var(p, EC, prefixedNameIR, value)
 
 1. Case analysis on p (total)
 
@@ -32028,7 +32028,7 @@ def $Eval.Context.add_var_e(p, EC, prefixedNameIR, value)
 
         3. Return EC[LOCAL.FRAMES = frame_h' :: (frame_t)*{frame_t <- frame_t*}]
 
-def $Eval.Context.add_vars_e(p, EC, (prefixedNameIR)*{prefixedNameIR <- prefixedNameIR*}, (value)*{value <- value*})
+def $Eval.Context.add_vars(p, EC, (prefixedNameIR)*{prefixedNameIR <- prefixedNameIR*}, (value)*{value <- value*})
 
 1. Case analysis on (prefixedNameIR)*{prefixedNameIR <- prefixedNameIR*} (total)
 
@@ -32046,13 +32046,13 @@ def $Eval.Context.add_vars_e(p, EC, (prefixedNameIR)*{prefixedNameIR <- prefixed
 
       1. (Let value_h :: (value_t)*{value_t <- value_t*} be (value)*{value <- value*})
 
-      2. (Let EC' be $add_var_e(p, EC, prefixedNameIR_h, value_h)) [FAIL]
+      2. (Let EC' be $add_var(p, EC, prefixedNameIR_h, value_h)) [FAIL]
 
-      3. (Let EC'' be $add_vars_e(p, EC', (prefixedNameIR_t)*{prefixedNameIR_t <- prefixedNameIR_t*}, (value_t)*{value_t <- value_t*})) [FAIL]
+      3. (Let EC'' be $add_vars(p, EC', (prefixedNameIR_t)*{prefixedNameIR_t <- prefixedNameIR_t*}, (value_t)*{value_t <- value_t*})) [FAIL]
 
       4. Return EC''
 
-def $Eval.Context.update_var_e(p, EC, prefixedNameIR, value)
+def $Eval.Context.update_var(p, EC, prefixedNameIR, value)
 
 1. Block (2 arms)
 
@@ -32102,7 +32102,7 @@ Arm 2:
 
           2. Case false
 
-            1. Return $update_var_e((GLOBAL), EC, (_BARE id), value) [FAIL]
+            1. Return $update_var((GLOBAL), EC, (_BARE id), value) [FAIL]
 
     3. Case (% matches pattern LOCAL)
 
@@ -32116,7 +32116,7 @@ Arm 2:
 
           1. If ((EC.LOCAL.FRAMES matches pattern [])), then
 
-            1. Return $update_var_e((BLOCK), EC, (_BARE id), value) [→ next]
+            1. Return $update_var((BLOCK), EC, (_BARE id), value) [→ next]
 
           1. Else Dangling
 
@@ -32140,11 +32140,11 @@ Arm 2:
 
                 1. (Let EC_pop be EC[LOCAL.FRAMES = (frame_t)*{frame_t <- frame_t*}])
 
-                2. (Let EC_pop' be $update_var_e((LOCAL), EC_pop, (_BARE id), value)) [FAIL]
+                2. (Let EC_pop' be $update_var((LOCAL), EC_pop, (_BARE id), value)) [FAIL]
 
                 3. Return EC_pop'[LOCAL.FRAMES = frame_h :: EC_pop'.LOCAL.FRAMES]
 
-def $Eval.Context.find_var_e(prefixedNameIR, p, EC)
+def $Eval.Context.find_var(prefixedNameIR, p, EC)
 
 1. Case analysis on prefixedNameIR (total)
 
@@ -32180,7 +32180,7 @@ def $Eval.Context.find_var_e(prefixedNameIR, p, EC)
 
           1. Check (($Stdlib.find_map<IR.id, IR.value>(EC.BLOCK.FRAME, id) matches pattern ())) [FAIL]
 
-            1. Return $find_var_e((_BARE id), (GLOBAL), EC) [FAIL]
+            1. Return $find_var((_BARE id), (GLOBAL), EC) [FAIL]
 
       3. Case (% matches pattern LOCAL)
 
@@ -32198,9 +32198,9 @@ def $Eval.Context.find_var_e(prefixedNameIR, p, EC)
 
           1. Check (($Stdlib.find_maps<IR.id, IR.value>(EC.LOCAL.FRAMES, id) matches pattern ())) [FAIL]
 
-            1. Return $find_var_e((_BARE id), (BLOCK), EC) [FAIL]
+            1. Return $find_var((_BARE id), (BLOCK), EC) [FAIL]
 
-def $Eval.Context.find_typeDef_e(_p, EC, prefixedNameIR)
+def $Eval.Context.find_typeDef(_p, EC, prefixedNameIR)
 
 1. Case analysis on prefixedNameIR (total)
 
@@ -32212,7 +32212,7 @@ def $Eval.Context.find_typeDef_e(_p, EC, prefixedNameIR)
 
     1. Return $Stdlib.find_map<IR.typeId, Static.typeDefIR>(EC.GLOBAL.TYPE, nameIR) [FAIL]
 
-def $Eval.Context.find_type_e(p, EC, nameIR)
+def $Eval.Context.find_type(p, EC, nameIR)
 
 1. Case analysis on p
 
@@ -32236,11 +32236,11 @@ def $Eval.Context.find_type_e(p, EC, nameIR)
 
       1. Check (($Stdlib.find_map<IR.typeId, IR.typeIR>(EC.LOCAL.TYPE, nameIR) matches pattern ())) [FAIL]
 
-        1. Return $find_type_e((BLOCK), EC, nameIR) [FAIL]
+        1. Return $find_type((BLOCK), EC, nameIR) [FAIL]
 
 1. Else Dangling
 
-def $Eval.Context.find_callableDef_overloaded_e(p, EC, prefixedNameIR, (argumentIR)*{argumentIR <- argumentIR*})
+def $Eval.Context.find_callableDef_overloaded(p, EC, prefixedNameIR, (argumentIR)*{argumentIR <- argumentIR*})
 
 1. Case analysis on p (total)
 
@@ -32310,11 +32310,11 @@ def $Eval.Context.find_callableDef_overloaded_e(p, EC, prefixedNameIR, (argument
 
           1. Check (($Ops.Overload.find_overloaded<Dynamic.callableDef>(EC.BLOCK.CALLABLE, callTargetKey, $Dynamic.parameterListIR_of_callableDef) matches pattern ())) [FAIL]
 
-            1. Return $find_callableDef_overloaded_e((GLOBAL), EC, (_BARE nameIR), (argumentIR)*{argumentIR <- argumentIR*}) [FAIL]
+            1. Return $find_callableDef_overloaded((GLOBAL), EC, (_BARE nameIR), (argumentIR)*{argumentIR <- argumentIR*}) [FAIL]
 
       2. Case (% matches pattern '.' %, let ('.' nameIR) = %)
 
-        1. Return $find_callableDef_overloaded_e((GLOBAL), EC, ('.' nameIR), (argumentIR)*{argumentIR <- argumentIR*}) [FAIL]
+        1. Return $find_callableDef_overloaded((GLOBAL), EC, ('.' nameIR), (argumentIR)*{argumentIR <- argumentIR*}) [FAIL]
 
   3. Case (% matches pattern LOCAL)
 
@@ -32322,13 +32322,13 @@ def $Eval.Context.find_callableDef_overloaded_e(p, EC, prefixedNameIR, (argument
 
       1. Case (% matches pattern _BARE %, let (_BARE nameIR) = %)
 
-        1. Return $find_callableDef_overloaded_e((BLOCK), EC, (_BARE nameIR), (argumentIR)*{argumentIR <- argumentIR*}) [FAIL]
+        1. Return $find_callableDef_overloaded((BLOCK), EC, (_BARE nameIR), (argumentIR)*{argumentIR <- argumentIR*}) [FAIL]
 
       2. Case (% matches pattern '.' %, let ('.' nameIR) = %)
 
-        1. Return $find_callableDef_overloaded_e((GLOBAL), EC, ('.' nameIR), (argumentIR)*{argumentIR <- argumentIR*}) [FAIL]
+        1. Return $find_callableDef_overloaded((GLOBAL), EC, ('.' nameIR), (argumentIR)*{argumentIR <- argumentIR*}) [FAIL]
 
-def $Eval.Context.find_constructorDef_e(EC, prefixedNameIR, (argumentIR)*{argumentIR <- argumentIR*})
+def $Eval.Context.find_constructorDef(EC, prefixedNameIR, (argumentIR)*{argumentIR <- argumentIR*})
 
 1. Case analysis on prefixedNameIR (total)
 
@@ -32344,11 +32344,11 @@ def $Eval.Context.find_constructorDef_e(EC, prefixedNameIR, (argumentIR)*{argume
 
     2. Return $Ops.Overload.find_overloaded<Dynamic.constructorDef>(EC.GLOBAL.CONSTRUCTOR, callTargetKey, $Dynamic.parameterListIR_of_constructorDef) [FAIL]
 
-def $Eval.Context.find_parserState_e(EC, nameIR)
+def $Eval.Context.find_parserState(EC, nameIR)
 
 1. Return $Stdlib.find_map<IR.nameIR, IR.parserStateIR>(EC.BLOCK.STATE, nameIR) [FAIL]
 
-def $Eval.Context.subst_type_e(p, EC, typeIR)
+def $Eval.Context.subst_type(p, EC, typeIR)
 
 1. Case analysis on p (total)
 
@@ -32384,23 +32384,23 @@ syntax Eval.Context.arch = {STATE archState, STORE Inst.Context.store}
 
 var ARCH : arch
 
-def $Eval.Context.add_object_e(ARCH, objectId, object)
+def $Eval.Context.add_object(ARCH, objectId, object)
 
 1. (Let STO be $Stdlib.add_map<IR.objectId, Dynamic.object>(ARCH.STORE, objectId, object)) [FAIL]
 
 2. Return ARCH[STORE = STO]
 
-def $Eval.Context.find_archState_e(ARCH)
+def $Eval.Context.find_archState(ARCH)
 
 1. Return ARCH.STATE
 
-def $Eval.Context.find_object_e(ARCH, objectId)
+def $Eval.Context.find_object(ARCH, objectId)
 
 1. Return $Stdlib.find_map<IR.objectId, Dynamic.object>(ARCH.STORE, objectId) [FAIL]
 
-def $Eval.Context.find_object_qualified_e(ARCH, objectId)
+def $Eval.Context.find_object_qualified(ARCH, objectId)
 
-1. Return $find_object_e(ARCH, objectId) [FAIL]
+1. Return $find_object(ARCH, objectId) [FAIL]
 
 def $Eval.Context.is_table_named(objectId, object, id)
 
@@ -32412,9 +32412,9 @@ def $Eval.Context.is_table_named(objectId, object, id)
 
   1. Return false
 
-def $Eval.Context.find_table_qualified_e(ARCH, objectId)
+def $Eval.Context.find_table_qualified(ARCH, objectId)
 
-1. If let ?(object) be $find_object_e(ARCH, objectId) matching pattern (_), then [→ otherwise]
+1. If let ?(object) be $find_object(ARCH, objectId) matching pattern (_), then [→ otherwise]
 
   1. If ((object has type Dynamic.tableObject)), then
 
@@ -32424,7 +32424,7 @@ def $Eval.Context.find_table_qualified_e(ARCH, objectId)
 
   1. Return ?()
 
-def $Eval.Context.find_table_ids_e(STO, id)
+def $Eval.Context.find_table_ids(STO, id)
 
 1. (Let (`{ (pair)*{pair <- pair*} `}) be STO)
 
@@ -32436,35 +32436,35 @@ def $Eval.Context.find_table_ids_e(STO, id)
 
     1. Case true
 
-      1. (Let (objectId')*{objectId' <- objectId'*} be $find_table_ids_e((`{ ((objectId_t ':' object_t))*{objectId_t <- objectId_t*, object_t <- object_t*} `}), id)) [→ otherwise]
+      1. (Let (objectId')*{objectId' <- objectId'*} be $find_table_ids((`{ ((objectId_t ':' object_t))*{objectId_t <- objectId_t*, object_t <- object_t*} `}), id)) [→ otherwise]
 
       2. Return objectId :: (objectId')*{objectId' <- objectId'*}
 
     2. Case false
 
-      1. Return $find_table_ids_e((`{ ((objectId_t ':' object_t))*{objectId_t <- objectId_t*, object_t <- object_t*} `}), id) [→ otherwise]
+      1. Return $find_table_ids((`{ ((objectId_t ':' object_t))*{objectId_t <- objectId_t*, object_t <- object_t*} `}), id) [→ otherwise]
 
 3. Otherwise,
 
   1. Return []
 
-def $Eval.Context.find_table_unqualified_e(ARCH, id)
+def $Eval.Context.find_table_unqualified(ARCH, id)
 
-1. (Let (objectId')*{objectId' <- objectId'*} be $find_table_ids_e(ARCH.STORE, id)) [→ otherwise]
+1. (Let (objectId')*{objectId' <- objectId'*} be $find_table_ids(ARCH.STORE, id)) [→ otherwise]
 
 2. If (((objectId')*{objectId' <- objectId'*} matches pattern [ _/1 ])), then
 
   1. (Let [objectId] be (objectId')*{objectId' <- objectId'*})
 
-  2. Return $find_object_e(ARCH, objectId) [→ otherwise]
+  2. Return $find_object(ARCH, objectId) [→ otherwise]
 
 3. Otherwise,
 
   1. Return ?()
 
-def $Eval.Context.find_objectState_e(ARCH, objectId)
+def $Eval.Context.find_objectState(ARCH, objectId)
 
-1. If let ?(object) be $find_object_e(ARCH, objectId) matching pattern (_), then [→ otherwise]
+1. If let ?(object) be $find_object(ARCH, objectId) matching pattern (_), then [→ otherwise]
 
   1. If let externObject of type Dynamic.externObject be object, then
 
@@ -32476,33 +32476,33 @@ def $Eval.Context.find_objectState_e(ARCH, objectId)
 
   1. Return ?()
 
-def $Eval.Context.update_archState_e(ARCH, archState)
+def $Eval.Context.update_archState(ARCH, archState)
 
 1. Return ARCH[STATE = archState]
 
-def $Eval.Context.update_object_qualified_e(ARCH_0, objectId, object)
+def $Eval.Context.update_object_qualified(ARCH_0, objectId, object)
 
-1. Check (($find_object_qualified_e(ARCH_0, objectId) matches pattern (_))) [FAIL]
+1. Check (($find_object_qualified(ARCH_0, objectId) matches pattern (_))) [FAIL]
 
-  1. (Let ARCH_1 be $add_object_e(ARCH_0, objectId, object)) [FAIL]
+  1. (Let ARCH_1 be $add_object(ARCH_0, objectId, object)) [FAIL]
 
   2. Return ARCH_1
 
-def $Eval.Context.update_table_unqualified_e(ARCH_0, id, object)
+def $Eval.Context.update_table_unqualified(ARCH_0, id, object)
 
-1. (Let (objectId')*{objectId' <- objectId'*} be $find_table_ids_e(ARCH_0.STORE, id)) [FAIL]
+1. (Let (objectId')*{objectId' <- objectId'*} be $find_table_ids(ARCH_0.STORE, id)) [FAIL]
 
 2. Check (((objectId')*{objectId' <- objectId'*} matches pattern [ _/1 ]))
 
   1. (Let [objectId] be (objectId')*{objectId' <- objectId'*})
 
-  2. (Let ARCH_1 be $add_object_e(ARCH_0, objectId, object)) [FAIL]
+  2. (Let ARCH_1 be $add_object(ARCH_0, objectId, object)) [FAIL]
 
   3. Return ARCH_1
 
-def $Eval.Context.update_objectState_e(ARCH_0, objectId, objectState)
+def $Eval.Context.update_objectState(ARCH_0, objectId, objectState)
 
-1. If let ?(object) be $find_object_e(ARCH_0, objectId) matching pattern (_), then [→ otherwise]
+1. If let ?(object) be $find_object(ARCH_0, objectId) matching pattern (_), then [→ otherwise]
 
   1. If let externObject of type Dynamic.externObject be object, then
 
@@ -32510,7 +32510,7 @@ def $Eval.Context.update_objectState_e(ARCH_0, objectId, objectState)
 
     2. (Let externObject_update be (EXTERN typeId `< theta `> `{ objectState frame externMethodDefEnv `}))
 
-    3. (Let ARCH_1 be $add_object_e(ARCH_0, objectId, (externObject_update as Dynamic.object))) [→ otherwise]
+    3. (Let ARCH_1 be $add_object(ARCH_0, objectId, (externObject_update as Dynamic.object))) [→ otherwise]
 
     4. Return ?(ARCH_1)
 
@@ -32614,7 +32614,7 @@ Arm 2:
 
       1. Group referenceExpressionIR: p EC ARCH |- ((prefixedNameIR as IR.expressionIR) '#' expressionNoteIR) : % % %
 
-        1. (Let value be $Eval.Context.find_var_e(prefixedNameIR, p, EC)) [FAIL]
+        1. (Let value be $Eval.Context.find_var(prefixedNameIR, p, EC)) [FAIL]
 
         2. (Let expressionResult be ((_CONT value) as expressionResult))
 
@@ -32898,7 +32898,7 @@ Arm 2:
 
         1. (Let nameIR_error be "error." ++ nameIR)
 
-        2. (Let value_error be $Eval.Context.find_var_e((_BARE nameIR_error), p, EC)) [FAIL]
+        2. (Let value_error be $Eval.Context.find_var((_BARE nameIR_error), p, EC)) [FAIL]
 
         3. (Let expressionResult be ((_CONT value_error) as expressionResult))
 
@@ -32912,7 +32912,7 @@ Arm 2:
 
           1. Group memberAccessExpressionIR-type: p EC ARCH |- ((((TYPE prefixedNameIR) '.' nameIR) as IR.expressionIR) '#' expressionNoteIR) : % % %
 
-            1. Check let ?(typeDefIR_base) be $Eval.Context.find_typeDef_e(p, EC, prefixedNameIR) matching pattern (_) [FAIL]
+            1. Check let ?(typeDefIR_base) be $Eval.Context.find_typeDef(p, EC, prefixedNameIR) matching pattern (_) [FAIL]
 
               1. (Let typeIR_base be $Ops.Typ.typeIR_of_typeDefIR(typeDefIR_base)) [FAIL]
 
@@ -33589,7 +33589,7 @@ relation Eval.Lvalue_read: p EC ARCH |- storageReference' : %
 
     1. Group referenceExpressionIR: p EC ARCH |- (prefixedNameIR as Dynamic.storageReference) : %
 
-      1. (Let value be $Eval.Context.find_var_e(prefixedNameIR, p, EC)) [FAIL]
+      1. (Let value be $Eval.Context.find_var(prefixedNameIR, p, EC)) [FAIL]
 
       2. Result in: % % % |- % : value
 
@@ -33603,7 +33603,7 @@ relation Eval.Lvalue_read: p EC ARCH |- storageReference' : %
 
         1. Case (% has type IR.objectReferenceValue, let (REF objectId) = %)
 
-          1. Check let ?(object) be $Eval.Context.find_object_e(ARCH, objectId) matching pattern (_) [FAIL]
+          1. Check let ?(object) be $Eval.Context.find_object(ARCH, objectId) matching pattern (_) [FAIL]
 
             1. Check ((object has type Dynamic.packageObject))
 
@@ -33793,7 +33793,7 @@ relation Eval.Lvalue_write: p EC_0 ARCH |- storageReference' := value : %
 
     1. Group referenceExpressionIR: p EC_0 ARCH |- (prefixedNameIR as Dynamic.storageReference) := value : %
 
-      1. (Let EC_1 be $Eval.Context.update_var_e(p, EC_0, prefixedNameIR, value)) [FAIL]
+      1. (Let EC_1 be $Eval.Context.update_var(p, EC_0, prefixedNameIR, value)) [FAIL]
 
       2. Result in: % % % |- % := % : EC_1
 
@@ -34148,11 +34148,11 @@ Arm 1:
 
       1. Group blockStatementIR: p EC ARCH |- (blockStatementIR as IR.statementIR) : % % %
 
-        1. (Let EC_1 be $Eval.Context.enter_e(EC)) [→ group returnStatementIR]
+        1. (Let EC_1 be $Eval.Context.enter(EC)) [→ group returnStatementIR]
 
         2. (Block_eval: EC_1 ARCH |- blockStatementIR : EC_2 ARCH_1 statementResult) [→ group returnStatementIR]
 
-        3. (Let EC_3 be $Eval.Context.exit_e(EC_2)) [→ group returnStatementIR]
+        3. (Let EC_3 be $Eval.Context.exit(EC_2)) [→ group returnStatementIR]
 
         4. Result in: % % % |- % : EC_3 ARCH_1 statementResult
 
@@ -34266,7 +34266,7 @@ Arm 2:
 
             1. Group forStatementIR-three-clause: (LOCAL) EC ARCH |- ((annotationList FOR `( forInitStatementListIR ';' typedExpressionIR ';' forUpdateStatementListIR `) statementIR) as IR.statementIR) : % % %
 
-              1. (Let EC_1 be $Eval.Context.enter_e(EC)) [→ group forStatementIR-in]
+              1. (Let EC_1 be $Eval.Context.enter(EC)) [→ group forStatementIR-in]
 
               2. (ForInitStmts_eval: EC_1 ARCH |- forInitStatementListIR : EC_2 ARCH_1 statementResult') [→ group forStatementIR-in]
 
@@ -34274,7 +34274,7 @@ Arm 2:
 
                 1. Case (% has type abortResult, let abortResult = %)
 
-                  1. (Let EC_3 be $Eval.Context.exit_e(EC_2)) [→ group forStatementIR-in]
+                  1. (Let EC_3 be $Eval.Context.exit(EC_2)) [→ group forStatementIR-in]
 
                   2. Result in: % % % |- % : EC_3 ARCH_1 (abortResult as statementResult)
 
@@ -34282,7 +34282,7 @@ Arm 2:
 
                   1. (ForThreeClauseStmt_eval: EC_2 ARCH_1 |- typedExpressionIR statementIR forUpdateStatementListIR : EC_3 ARCH_2 statementResult) [→ group forStatementIR-in]
 
-                  2. (Let EC_4 be $Eval.Context.exit_e(EC_3)) [→ group forStatementIR-in]
+                  2. (Let EC_4 be $Eval.Context.exit(EC_3)) [→ group forStatementIR-in]
 
                   3. Result in: % % % |- % : EC_4 ARCH_2 statementResult
 
@@ -34298,7 +34298,7 @@ Arm 2:
 
               1. Case (% matches pattern % FOR `( % % IN % `) %, let (annotationList FOR `( typeIR nameIR IN forCollectionExpressionIR `) statementIR) = %)
 
-                1. (Let EC_1 be $Eval.Context.enter_e(EC)) [FAIL]
+                1. (Let EC_1 be $Eval.Context.enter(EC)) [FAIL]
 
                 2. (ForCollectionExpr_eval: EC_1 ARCH |- forCollectionExpressionIR : EC_2 ARCH_1 expressionListResult) [FAIL]
 
@@ -34306,21 +34306,21 @@ Arm 2:
 
                   1. Case (% has type abortResult, let abortResult = %)
 
-                    1. (Let EC_3 be $Eval.Context.exit_e(EC_2)) [FAIL]
+                    1. (Let EC_3 be $Eval.Context.exit(EC_2)) [FAIL]
 
                     2. Result in: % % % |- % : EC_3 ARCH_1 (abortResult as statementResult)
 
                   2. Case (% has type continueResult<IR.value*>, let (_CONT (value)*{value <- value*}) = %)
 
-                    1. (Let typeIR_subst be $Eval.Context.subst_type_e((LOCAL), EC, typeIR)) [FAIL]
+                    1. (Let typeIR_subst be $Eval.Context.subst_type((LOCAL), EC, typeIR)) [FAIL]
 
                     2. (Let value_init be $Choice.Init.uninit(typeIR_subst)) [FAIL]
 
-                    3. (Let EC_3 be $Eval.Context.add_var_e((LOCAL), EC_2, (_BARE nameIR), value_init)) [FAIL]
+                    3. (Let EC_3 be $Eval.Context.add_var((LOCAL), EC_2, (_BARE nameIR), value_init)) [FAIL]
 
                     4. (ForInStmt_eval: EC_3 ARCH_1 |- nameIR (value)*{value <- value*} statementIR : EC_4 ARCH_2 statementResult) [FAIL]
 
-                    5. (Let EC_5 be $Eval.Context.exit_e(EC_4)) [FAIL]
+                    5. (Let EC_5 be $Eval.Context.exit(EC_4)) [FAIL]
 
                     6. Result in: % % % |- % : EC_5 ARCH_2 statementResult
 
@@ -34504,11 +34504,11 @@ relation Eval.ParserStmt_eval: EC_0 ARCH_0 |- parserStatementIR : % % %
 
     1. Group parserBlockStatementIR: EC_0 ARCH_0 |- (parserBlockStatementIR as IR.parserStatementIR) : % % %
 
-      1. (Let EC_1 be $Eval.Context.enter_e(EC_0)) [FAIL]
+      1. (Let EC_1 be $Eval.Context.enter(EC_0)) [FAIL]
 
       2. (ParserBlock_eval: EC_1 ARCH_0 |- parserBlockStatementIR : EC_2 ARCH_1 parserStatementResult) [FAIL]
 
-      3. (Let EC_3 be $Eval.Context.exit_e(EC_2)) [FAIL]
+      3. (Let EC_3 be $Eval.Context.exit(EC_2)) [FAIL]
 
       4. Result in: % % |- % : EC_3 ARCH_1 parserStatementResult
 
@@ -34753,7 +34753,7 @@ relation Eval.ParserState_eval: EC_0 ARCH_0 |- parserStateIR : % % %
 
   1. (Let (annotationList STATE nameIR `{ parserBlockElementStatementListIR transitionStatementIR `}) be parserStateIR)
 
-  2. (Let EC_1 be $Eval.Context.enter_e(EC_0)) [FAIL]
+  2. (Let EC_1 be $Eval.Context.enter(EC_0)) [FAIL]
 
   3. (ParserBlockElementStmtList_eval: EC_1 ARCH_0 |- parserBlockElementStatementListIR : EC_2 ARCH_1 parserStatementResult) [FAIL]
 
@@ -34761,7 +34761,7 @@ relation Eval.ParserState_eval: EC_0 ARCH_0 |- parserStateIR : % % %
 
     1. Case (% has type rejectTransitionResult, let rejectTransitionResult = %)
 
-      1. (Let EC_3 be $Eval.Context.exit_e(EC_2)) [FAIL]
+      1. (Let EC_3 be $Eval.Context.exit(EC_2)) [FAIL]
 
       2. Result in: % % |- % : EC_3 ARCH_1 (rejectTransitionResult as transitionResult)
 
@@ -34769,7 +34769,7 @@ relation Eval.ParserState_eval: EC_0 ARCH_0 |- parserStateIR : % % %
 
       1. (ParserTransition_eval: EC_2 ARCH_1 |- transitionStatementIR : EC_3 ARCH_2 transitionResult) [FAIL]
 
-      2. (Let EC_4 be $Eval.Context.exit_e(EC_3)) [FAIL]
+      2. (Let EC_4 be $Eval.Context.exit(EC_3)) [FAIL]
 
       3. Result in: % % |- % : EC_4 ARCH_2 transitionResult
 
@@ -34777,7 +34777,7 @@ relation Eval.ParserState_trans: EC_0 ARCH_0 |- TRANSITION nameIR : % % %
 
 1. Group : EC_0 ARCH_0 |- TRANSITION nameIR : % % %
 
-  1. Check let ?(parserStateIR) be $Eval.Context.find_parserState_e(EC_0, nameIR) matching pattern (_) [FAIL]
+  1. Check let ?(parserStateIR) be $Eval.Context.find_parserState(EC_0, nameIR) matching pattern (_) [FAIL]
 
     1. (ParserState_eval: EC_0 ARCH_0 |- parserStateIR : EC_1 ARCH_1 transitionResult') [FAIL]
 
@@ -35026,11 +35026,11 @@ relation Eval.VarDecl_eval: p EC_0 ARCH |- (annotationList typeIR nameIR (initia
 
     1. Case (% matches pattern ())
 
-      1. (Let typeIR_subst be $Eval.Context.subst_type_e((LOCAL), EC_0, typeIR)) [FAIL]
+      1. (Let typeIR_subst be $Eval.Context.subst_type((LOCAL), EC_0, typeIR)) [FAIL]
 
       2. (Let value_init be $Choice.Init.uninit(typeIR_subst)) [FAIL]
 
-      3. (Let EC_1 be $Eval.Context.add_var_e(p, EC_0, (_BARE nameIR), value_init)) [FAIL]
+      3. (Let EC_1 be $Eval.Context.add_var(p, EC_0, (_BARE nameIR), value_init)) [FAIL]
 
       4. Result in: % % % |- % : EC_1 ARCH ((_EMPTY) as declarationResult)
 
@@ -35048,7 +35048,7 @@ relation Eval.VarDecl_eval: p EC_0 ARCH |- (annotationList typeIR nameIR (initia
 
         2. Case (% has type continueResult<IR.value>, let (_CONT value_init) = %)
 
-          1. (Let EC_2 be $Eval.Context.add_var_e(p, EC_1, (_BARE nameIR), value_init)) [FAIL]
+          1. (Let EC_2 be $Eval.Context.add_var(p, EC_1, (_BARE nameIR), value_init)) [FAIL]
 
           2. Result in: % % % |- % : EC_2 ARCH_1 ((_EMPTY) as declarationResult)
 
@@ -35056,7 +35056,7 @@ relation Eval.ConstDecl_eval: p EC_0 |- (annotationList CONST typeIR nameIR ('='
 
 1. Group : p EC_0 |- (annotationList CONST typeIR nameIR ('=' _VALUE value) ';') : %
 
-  1. (Let EC_1 be $Eval.Context.add_var_e(p, EC_0, (_BARE nameIR), value)) [FAIL]
+  1. (Let EC_1 be $Eval.Context.add_var(p, EC_0, (_BARE nameIR), value)) [FAIL]
 
   2. Result in: % % |- % : EC_1
 
@@ -35081,7 +35081,7 @@ Arm 1:
 
         1. Group actionCallee: p EC ARCH |- (referenceExpressionIR as IR.callableTargetIR) `< '_' `> `( argumentListIR `) : % % %
 
-          1. If let ?((_callableId ':' (cursor, callableDef) '#' (id_default)*{id_default <- id_default*} '#' (_nameIR)*{_nameIR <- _nameIR*})) be $Eval.Context.find_callableDef_overloaded_e(p, EC, referenceExpressionIR, argumentListIR) matching pattern (_), then [→ group externFunctionCallee]
+          1. If let ?((_callableId ':' (cursor, callableDef) '#' (id_default)*{id_default <- id_default*} '#' (_nameIR)*{_nameIR <- _nameIR*})) be $Eval.Context.find_callableDef_overloaded(p, EC, referenceExpressionIR, argumentListIR) matching pattern (_), then [→ group externFunctionCallee]
 
             1. If let (p_ref, actionDef) of type (Common.cursor, Dynamic.actionDef) be (cursor, callableDef), then
 
@@ -35099,7 +35099,7 @@ Arm 1:
 
         1. Group externFunctionCallee: p EC ARCH |- (referenceExpressionIR as IR.callableTargetIR) `< '_' `> `( argumentListIR `) : % % %
 
-          1. If let ?((_callableId ':' (_p, callableDef) '#' (id_default)*{id_default <- id_default*} '#' (id_optional)*{id_optional <- id_optional*})) be $Eval.Context.find_callableDef_overloaded_e(p, EC, referenceExpressionIR, argumentListIR) matching pattern (_), then [→ group definedFunctionCallee]
+          1. If let ?((_callableId ':' (_p, callableDef) '#' (id_default)*{id_default <- id_default*} '#' (id_optional)*{id_optional <- id_optional*})) be $Eval.Context.find_callableDef_overloaded(p, EC, referenceExpressionIR, argumentListIR) matching pattern (_), then [→ group definedFunctionCallee]
 
             1. If let externFunctionDef of type Dynamic.externFunctionDef be callableDef, then
 
@@ -35117,7 +35117,7 @@ Arm 1:
 
         1. Group definedFunctionCallee: p EC ARCH |- (referenceExpressionIR as IR.callableTargetIR) `< '_' `> `( argumentListIR `) : % % %
 
-          1. If let ?((_callableId ':' (_p, callableDef) '#' (id_default)*{id_default <- id_default*} '#' (_nameIR)*{_nameIR <- _nameIR*})) be $Eval.Context.find_callableDef_overloaded_e(p, EC, referenceExpressionIR, argumentListIR) matching pattern (_), then [→ group builtinSizeMethodCallee]
+          1. If let ?((_callableId ':' (_p, callableDef) '#' (id_default)*{id_default <- id_default*} '#' (_nameIR)*{_nameIR <- _nameIR*})) be $Eval.Context.find_callableDef_overloaded(p, EC, referenceExpressionIR, argumentListIR) matching pattern (_), then [→ group builtinSizeMethodCallee]
 
             1. If let definedFunctionDef of type Dynamic.definedFunctionDef be callableDef, then
 
@@ -35423,7 +35423,7 @@ Arm 3:
 
                 3. If let (REF objectId) of type IR.objectReferenceValue be value, then
 
-                  1. If let ?(object) be $Eval.Context.find_object_e(ARCH_1, objectId) matching pattern (_), then [→ group parserApplyMethodCallee]
+                  1. If let ?(object) be $Eval.Context.find_object(ARCH_1, objectId) matching pattern (_), then [→ group parserApplyMethodCallee]
 
                     1. If let (EXTERN _typeId `< theta `> `{ _objectState frame externMethodDefEnv `}) of type Dynamic.externObject be object, then
 
@@ -35485,7 +35485,7 @@ Arm 3:
 
                     3. If let (REF objectId) of type IR.objectReferenceValue be value, then
 
-                      1. If let ?(object) be $Eval.Context.find_object_e(ARCH_1, objectId) matching pattern (_), then [→ group controlApplyMethodCallee]
+                      1. If let ?(object) be $Eval.Context.find_object(ARCH_1, objectId) matching pattern (_), then [→ group controlApplyMethodCallee]
 
                         1. If let (PARSER `< theta `> `( parameterListIR `) `{ frame parserLocalDeclarationListIR stateEnv `}) of type Dynamic.parserObject be object, then
 
@@ -35537,7 +35537,7 @@ Arm 3:
 
                     3. If let (REF objectId) of type IR.objectReferenceValue be value, then
 
-                      1. If let ?(object) be $Eval.Context.find_object_e(ARCH_1, objectId) matching pattern (_), then [→ group tableApplyMethodCallee]
+                      1. If let ?(object) be $Eval.Context.find_object(ARCH_1, objectId) matching pattern (_), then [→ group tableApplyMethodCallee]
 
                         1. If let (CONTROL `< theta `> `( parameterListIR `) `{ frame controlLocalDeclarationListIR actionDefEnv controlBodyIR `}) of type Dynamic.controlObject be object, then
 
@@ -35601,7 +35601,7 @@ Arm 4:
 
                   3. If let (REF objectId) of type IR.objectReferenceValue be value, then
 
-                    1. If let ?(object) be $Eval.Context.find_object_e(ARCH_1, objectId) matching pattern (_), then [→ group parenthesized]
+                    1. If let ?(object) be $Eval.Context.find_object(ARCH_1, objectId) matching pattern (_), then [→ group parenthesized]
 
                       1. If let (TABLE typeId `{ frame TBL `}) of type Dynamic.tableObject be object, then
 
@@ -35662,7 +35662,7 @@ Arm 1:
 
         2. Case (% has type continueResult<IR.value>, let (_CONT value) = %)
 
-          1. (Let EC_callee_1 be $Eval.Context.add_var_e(p_callee, EC_callee_0, (_BARE nameIR), value)) [→ group inout]
+          1. (Let EC_callee_1 be $Eval.Context.add_var(p_callee, EC_callee_0, (_BARE nameIR), value)) [→ group inout]
 
           2. Result in: % |- % % % '@' % % % ~> ARCH_1 EC_caller_1 EC_callee_1 '#' ((_CONT ?()) as copyInArgumentResult)
 
@@ -35692,7 +35692,7 @@ Arm 2:
 
               2. (Lvalue_read: p_caller EC_caller_1 ARCH_1 |- storageReference : value) [FAIL]
 
-              3. (Let EC_callee_1 be $Eval.Context.add_var_e(p_callee, EC_callee_0, (_BARE nameIR), value)) [FAIL]
+              3. (Let EC_callee_1 be $Eval.Context.add_var(p_callee, EC_callee_0, (_BARE nameIR), value)) [FAIL]
 
               4. Result in: % |- % % % '@' % % % ~> ARCH_1 EC_caller_1 EC_callee_1 '#' ((_CONT ?(storageReference)) as copyInArgumentResult)
 
@@ -35710,11 +35710,11 @@ Arm 2:
 
           2. Case (% has type continueResult<Dynamic.storageReference?>, let (_CONT (storageReference)?{storageReference <- storageReference?}) = %)
 
-            1. (Let typeIR_subst be $Eval.Context.subst_type_e(p_callee, EC_callee_0, typeIR)) [FAIL]
+            1. (Let typeIR_subst be $Eval.Context.subst_type(p_callee, EC_callee_0, typeIR)) [FAIL]
 
             2. (Let value_init be $Choice.Init.uninit(typeIR_subst)) [FAIL]
 
-            3. (Let EC_callee_1 be $Eval.Context.add_var_e(p_callee, EC_callee_0, (_BARE nameIR), value_init)) [FAIL]
+            3. (Let EC_callee_1 be $Eval.Context.add_var(p_callee, EC_callee_0, (_BARE nameIR), value_init)) [FAIL]
 
             4. Result in: % |- % % % '@' % % % ~> ARCH_1 EC_caller_1 EC_callee_1 '#' ((_CONT (storageReference)?{storageReference <- storageReference?}) as copyInArgumentResult)
 
@@ -35735,7 +35735,7 @@ relation Eval.Copy_in: p_shared ARCH |- p_caller EC (parameterIR)*{parameterIR <
 
       1. Check (((argumentIR)*{argumentIR <- argumentIR*} matches pattern []))
 
-        1. (Let EC_callee_1 be $Eval.Context.copy_e(p_shared, EC, EC_callee_0)) [FAIL]
+        1. (Let EC_callee_1 be $Eval.Context.copy(p_shared, EC, EC_callee_0)) [FAIL]
 
         2. Result in: % % |- % % % '@' % % % ~> ARCH EC EC_callee_1 '#' ((_CONT []) as copyInResult)
 
@@ -35785,7 +35785,7 @@ relation Eval.Copy_in_default: (parameterIR)*{parameterIR <- parameterIR*} '@' p
 
       1. (Let ('=' _VALUE value) be (parameterInitializerIR as IR.constantInitializerIR))*{parameterInitializerIR <- parameterInitializerIR*, value -> value*}
 
-      2. (Let EC_callee_1 be $Eval.Context.add_vars_e(p_callee, EC_callee_0, ((_BARE nameIR))*{nameIR <- nameIR*}, (value)*{value <- value*})) [FAIL]
+      2. (Let EC_callee_1 be $Eval.Context.add_vars(p_callee, EC_callee_0, ((_BARE nameIR))*{nameIR <- nameIR*}, (value)*{value <- value*})) [FAIL]
 
       3. Result in: % '@' % % ~> EC_callee_1
 
@@ -35811,11 +35811,11 @@ relation Eval.Copy_in_optional: (parameterIR)*{parameterIR <- parameterIR*} '@' 
 
         1. If (((direction = (OUT)) \/ (direction = (INOUT)))), then
 
-          1. (Let typeIR_subst be $Eval.Context.subst_type_e(p_callee, EC, typeIR)) [→ next]
+          1. (Let typeIR_subst be $Eval.Context.subst_type(p_callee, EC, typeIR)) [→ next]
 
           2. (Let value be $Ops.Value.default(typeIR_subst)) [→ next]
 
-          3. (Let EC_callee_1 be $Eval.Context.add_var_e(p_callee, EC, (_BARE nameIR), value)) [→ next]
+          3. (Let EC_callee_1 be $Eval.Context.add_var(p_callee, EC, (_BARE nameIR), value)) [→ next]
 
           4. (Copy_in_optional: (parameterIR_t)*{parameterIR_t <- parameterIR_t*} '@' p_callee EC_callee_1 ~> EC_callee_2) [→ next]
 
@@ -35867,7 +35867,7 @@ Arm 2:
 
         2. Check (((direction = (OUT)) \/ (direction = (INOUT))))
 
-          1. (Let value be $Eval.Context.find_var_e((_BARE nameIR), p_callee, EC_callee)) [FAIL]
+          1. (Let value be $Eval.Context.find_var((_BARE nameIR), p_callee, EC_callee)) [FAIL]
 
           2. (Lvalue_write: p_caller EC_caller_0 ARCH |- storageReference := value : EC_caller_1) [FAIL]
 
@@ -35877,7 +35877,7 @@ relation Eval.Copy_out: p_shared ARCH |- p_caller EC_caller_0 parameterListIR '@
 
 1. Group : p_shared ARCH |- p_caller EC_caller_0 parameterListIR '@' p_callee EC_callee ((storageReference)?{storageReference <- storageReference?})*{storageReference? <- storageReference?*} ~> %
 
-  1. (Let EC_caller_1 be $Eval.Context.copy_e(p_shared, EC_callee, EC_caller_0)) [FAIL]
+  1. (Let EC_caller_1 be $Eval.Context.copy(p_shared, EC_callee, EC_caller_0)) [FAIL]
 
   2. (Copy_out_inner: ARCH |- p_caller EC_caller_1 parameterListIR '@' p_callee EC_callee ((storageReference)?{storageReference <- storageReference?})*{storageReference? <- storageReference?*} ~> EC_caller_2) [FAIL]
 
@@ -35905,7 +35905,7 @@ Arm 1:
 
             1. (Let (ACTION p_shared '.' nameIR `( (parameterIR)*{parameterIR <- parameterIR*} '#' (id_default)*{id_default <- id_default*} `) blockStatementIR) be actionCallee)
 
-            2. (Let EC_callee_0 be $Eval.Context.inherit_e(p_shared, EC_0)) [→ group externFunctionCallee]
+            2. (Let EC_callee_0 be $Eval.Context.inherit(p_shared, EC_0)) [→ group externFunctionCallee]
 
             3. (Let (GIVEN (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT (parameterIR_default)*{parameterIR_default <- parameterIR_default*} OPTIONAL (parameterIR')*{parameterIR' <- parameterIR'*}) be $Ops.Overload.align_parameterListIR((parameterIR)*{parameterIR <- parameterIR*}, argumentListIR, (id_default)*{id_default <- id_default*}, [])) [→ group externFunctionCallee]
 
@@ -35957,7 +35957,7 @@ Arm 1:
 
           1. (Let (FUNCTION nameIR `< (typeParameterIR)*{typeParameterIR <- typeParameterIR*} `> `( (parameterIR)*{parameterIR <- parameterIR*} '#' (id_default)*{id_default <- id_default*} `) blockStatementIR) be definedFunctionCallee)
 
-          2. (Let EC_callee_0 be $Eval.Context.inherit_e((GLOBAL), EC_0)) [→ group externFunctionCallee]
+          2. (Let EC_callee_0 be $Eval.Context.inherit((GLOBAL), EC_0)) [→ group externFunctionCallee]
 
           3. If ((|(typeArgumentIR)*{typeArgumentIR <- typeArgumentIR*}| = |(typeParameterIR)*{typeParameterIR <- typeParameterIR*}|)), then
 
@@ -36001,7 +36001,7 @@ Arm 1:
 
         1. (Let (EXTERN_FUNCTION nameIR `< (typeParameterIR)*{typeParameterIR <- typeParameterIR*} `> `( (parameterIR)*{parameterIR <- parameterIR*} '#' (id_default)*{id_default <- id_default*} '#' (id_optional)*{id_optional <- id_optional*} `)) be externFunctionCallee)
 
-        2. (Let EC_callee_0 be $Eval.Context.inherit_e((GLOBAL), EC_0)) [→ group builtinPushFrontMethodCallee]
+        2. (Let EC_callee_0 be $Eval.Context.inherit((GLOBAL), EC_0)) [→ group builtinPushFrontMethodCallee]
 
         3. If ((|(typeArgumentIR)*{typeArgumentIR <- typeArgumentIR*}| = |(typeParameterIR)*{typeParameterIR <- typeParameterIR*}|)), then
 
@@ -36419,7 +36419,7 @@ Arm 1:
 
               1. (Let ?(blockStatementIR) be (blockStatementIR')?{blockStatementIR' <- blockStatementIR'?})
 
-              2. (Let EC_callee_0 be $Eval.Context.inherit_e((GLOBAL), EC_0)) [→ group parserApplyMethodCallee]
+              2. (Let EC_callee_0 be $Eval.Context.inherit((GLOBAL), EC_0)) [→ group parserApplyMethodCallee]
 
               3. (Let EC_callee_1 be EC_callee_0[BLOCK.TYPE = theta])
 
@@ -36429,7 +36429,7 @@ Arm 1:
 
                 1. (Let EC_callee_3 be EC_callee_2[LOCAL.TYPE = (`{ ((typeParameterIR ':' typeArgumentIR))*{typeArgumentIR <- typeArgumentIR*, typeParameterIR <- typeParameterIR*} `})])
 
-                2. (Let EC_callee_4 be $Eval.Context.add_var_e((LOCAL), EC_callee_3, (_BARE "this"), ((REF objectId) as IR.value))) [→ group parserApplyMethodCallee]
+                2. (Let EC_callee_4 be $Eval.Context.add_var((LOCAL), EC_callee_3, (_BARE "this"), ((REF objectId) as IR.value))) [→ group parserApplyMethodCallee]
 
                 3. (Let (GIVEN (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT (parameterIR_default)*{parameterIR_default <- parameterIR_default*} OPTIONAL (parameterIR')*{parameterIR' <- parameterIR'*}) be $Ops.Overload.align_parameterListIR((parameterIR)*{parameterIR <- parameterIR*}, (argumentIR)*{argumentIR <- argumentIR*}, (id_default)*{id_default <- id_default*}, (id_optional)*{id_optional <- id_optional*})) [→ group parserApplyMethodCallee]
 
@@ -36459,7 +36459,7 @@ Arm 1:
 
             2. Case (% matches pattern ())
 
-              1. (Let EC_callee_0 be $Eval.Context.inherit_e((GLOBAL), EC_0)) [→ group parserApplyMethodCallee]
+              1. (Let EC_callee_0 be $Eval.Context.inherit((GLOBAL), EC_0)) [→ group parserApplyMethodCallee]
 
               2. (Let EC_callee_1 be EC_callee_0[BLOCK.TYPE = theta])
 
@@ -36519,7 +36519,7 @@ Arm 2:
 
         1. (Let (PARSER _objectId '.' APPLY `( parameterListIR '#' (id_default)*{id_default <- id_default*} `) `{ theta ';' frame ';' parserLocalDeclarationListIR ';' stateEnv `}) be parserApplyMethodCallee)
 
-        2. (Let EC_callee_0 be $Eval.Context.inherit_e((GLOBAL), EC_0)) [FAIL]
+        2. (Let EC_callee_0 be $Eval.Context.inherit((GLOBAL), EC_0)) [FAIL]
 
         3. (Let EC_callee_1 be EC_callee_0[BLOCK.TYPE = theta][BLOCK.FRAME = frame][BLOCK.STATE = stateEnv])
 
@@ -36579,7 +36579,7 @@ Arm 2:
 
         1. (Let (CONTROL _objectId '.' APPLY `( parameterListIR '#' (id_default)*{id_default <- id_default*} `) `{ theta ';' frame ';' controlLocalDeclarationListIR ';' actionDefEnv ';' controlBodyIR `}) be controlApplyMethodCallee)
 
-        2. (Let EC_callee_0 be $Eval.Context.inherit_e((GLOBAL), EC_0)) [FAIL]
+        2. (Let EC_callee_0 be $Eval.Context.inherit((GLOBAL), EC_0)) [FAIL]
 
         3. (Let (`{ ((callableId ':' actionDef))*{actionDef <- actionDef*, callableId <- callableId*} `}) be actionDefEnv)
 
@@ -36645,7 +36645,7 @@ Arm 2:
 
         1. (Let (TABLE objectId '.' APPLY `{ frame ';' TBL `}) be tableApplyMethodCallee)
 
-        2. (Let EC_callee_0 be $Eval.Context.inherit_e((BLOCK), EC_0)) [FAIL]
+        2. (Let EC_callee_0 be $Eval.Context.inherit((BLOCK), EC_0)) [FAIL]
 
         3. (Let EC_callee_1 be EC_callee_0[LOCAL.FRAMES = [frame]])
 
@@ -36661,13 +36661,13 @@ Arm 2:
 
             1. Case (% has type exitResult, let exitResult = %)
 
-              1. (Let EC_1 be $Eval.Context.copy_e((BLOCK), EC_callee_2, EC_0)) [FAIL]
+              1. (Let EC_1 be $Eval.Context.copy((BLOCK), EC_callee_2, EC_0)) [FAIL]
 
               2. Result in: % % % |- % '@' `< % `> `( % `) : EC_1 ARCH_1 ((EXIT) as callResult)
 
             2. Case (% has type returnResult, let returnResult = %)
 
-              1. (Let EC_1 be $Eval.Context.copy_e((BLOCK), EC_callee_2, EC_0)) [FAIL]
+              1. (Let EC_1 be $Eval.Context.copy((BLOCK), EC_callee_2, EC_0)) [FAIL]
 
               2. Result in: % % % |- % '@' `< % `> `( % `) : EC_1 ARCH_1 (returnResult as callResult)
 
@@ -36812,7 +36812,7 @@ Arm 1:
 
               2. Case (% has type IR.objectReferenceValue, let (REF objectId) = %)
 
-                1. If let ?(object) be $Eval.Context.find_object_e(ARCH_1, objectId) matching pattern (_), then [→ group default-any]
+                1. If let ?(object) be $Eval.Context.find_object(ARCH_1, objectId) matching pattern (_), then [→ group default-any]
 
                   1. If let (VALUE_SET `{ (value)*{value <- value*} `( n_size `) `}) of type Dynamic.valueSetObject be object, then
 
@@ -36996,11 +36996,11 @@ relation Eval.ForInitStmt_eval: EC_0 ARCH |- forInitStatementIR : % % %
 
         2. If (((initializerIR)?{initializerIR <- initializerIR?} matches pattern ())), then
 
-          1. (Let typeIR_subst be $Eval.Context.subst_type_e((LOCAL), EC_0, typeIR)) [→ next]
+          1. (Let typeIR_subst be $Eval.Context.subst_type((LOCAL), EC_0, typeIR)) [→ next]
 
           2. (Let value_init be $Choice.Init.uninit(typeIR_subst)) [→ next]
 
-          3. (Let EC_1 be $Eval.Context.add_var_e((LOCAL), EC_0, (_BARE nameIR), value_init)) [→ next]
+          3. (Let EC_1 be $Eval.Context.add_var((LOCAL), EC_0, (_BARE nameIR), value_init)) [→ next]
 
           4. Result in: % % |- % : EC_1 ARCH ((_EMPTY) as statementResult)
 
@@ -37024,7 +37024,7 @@ relation Eval.ForInitStmt_eval: EC_0 ARCH |- forInitStatementIR : % % %
 
             2. Case (% has type continueResult<IR.value>, let (_CONT value_init) = %)
 
-              1. (Let EC_2 be $Eval.Context.add_var_e((LOCAL), EC_1, (_BARE nameIR), value_init)) [FAIL]
+              1. (Let EC_2 be $Eval.Context.add_var((LOCAL), EC_1, (_BARE nameIR), value_init)) [FAIL]
 
               2. Result in: % % |- % : EC_2 ARCH_1 ((_EMPTY) as statementResult)
 
@@ -37254,7 +37254,7 @@ relation Eval.ForInStmt_eval: EC ARCH |- nameIR (value)*{value <- value*} statem
 
       1. (Let value_h :: (value_t)*{value_t <- value_t*} be (value)*{value <- value*})
 
-      2. (Let EC_1 be $Eval.Context.update_var_e((LOCAL), EC, (_BARE nameIR), value_h)) [FAIL]
+      2. (Let EC_1 be $Eval.Context.update_var((LOCAL), EC, (_BARE nameIR), value_h)) [FAIL]
 
       3. (Stmt_eval: (LOCAL) EC_1 ARCH |- statementIR : EC_2 ARCH_1 statementResult') [FAIL]
 
@@ -37902,7 +37902,7 @@ relation Arch.Var_init: EC_0 |- typeIR nameIR : %
 
   1. (Let value be $Choice.Init.uninit(typeIR)) [FAIL]
 
-  2. (Let EC_1 be $Eval.Context.add_var_e((GLOBAL), EC_0, (_BARE nameIR), value)) [FAIL]
+  2. (Let EC_1 be $Eval.Context.add_var((GLOBAL), EC_0, (_BARE nameIR), value)) [FAIL]
 
   3. Result in: % |- % % : EC_1
 
@@ -37928,7 +37928,7 @@ relation Arch.Extern_init: EC ARCH_0 |- nameIR_extern nameIR : %
 
         4. (Let objectId_object be [nameIR])
 
-        5. (Let ARCH_2 be $Eval.Context.add_object_e(ARCH_1, objectId_object, object)) [FAIL]
+        5. (Let ARCH_2 be $Eval.Context.add_object(ARCH_1, objectId_object, object)) [FAIL]
 
         6. Result in: % % |- % % : ARCH_2
 
@@ -38784,9 +38784,9 @@ relation Arch.V1model.V1Model_init_packet_in: EC_0 ARCH_0 |- objectState_packet_
 
   1. (Arch.Extern_init: EC_0 ARCH_0 |- "packet_in" "$packet_in" : ARCH_1) [FAIL]
 
-  2. (Let EC_1 be $Eval.Context.add_var_e((GLOBAL), EC_0, (_BARE "$packet_in"), ((REF ["$packet_in"]) as IR.value))) [FAIL]
+  2. (Let EC_1 be $Eval.Context.add_var((GLOBAL), EC_0, (_BARE "$packet_in"), ((REF ["$packet_in"]) as IR.value))) [FAIL]
 
-  3. Check let ?(object) be $Eval.Context.find_object_e(ARCH_1, ["$packet_in"]) matching pattern (_) [FAIL]
+  3. Check let ?(object) be $Eval.Context.find_object(ARCH_1, ["$packet_in"]) matching pattern (_) [FAIL]
 
     1. Check ((object has type Dynamic.externObject))
 
@@ -38796,7 +38796,7 @@ relation Arch.V1model.V1Model_init_packet_in: EC_0 ARCH_0 |- objectState_packet_
 
       3. (Let externObject_packet_in_init be (EXTERN typeId `< theta `> `{ objectState_packet_in frame externMethodDefEnv `}))
 
-      4. (Let ARCH_2 be $Eval.Context.add_object_e(ARCH_1, ["$packet_in"], (externObject_packet_in_init as Dynamic.object))) [FAIL]
+      4. (Let ARCH_2 be $Eval.Context.add_object(ARCH_1, ["$packet_in"], (externObject_packet_in_init as Dynamic.object))) [FAIL]
 
       5. Result in: % % |- % : EC_1 ARCH_2
 
@@ -38806,9 +38806,9 @@ relation Arch.V1model.V1Model_init_packet_out: EC_0 ARCH_0 |- objectState_packet
 
   1. (Arch.Extern_init: EC_0 ARCH_0 |- "packet_out" "$packet_out" : ARCH_1) [FAIL]
 
-  2. (Let EC_1 be $Eval.Context.add_var_e((GLOBAL), EC_0, (_BARE "$packet_out"), ((REF ["$packet_out"]) as IR.value))) [FAIL]
+  2. (Let EC_1 be $Eval.Context.add_var((GLOBAL), EC_0, (_BARE "$packet_out"), ((REF ["$packet_out"]) as IR.value))) [FAIL]
 
-  3. Check let ?(object) be $Eval.Context.find_object_e(ARCH_1, ["$packet_out"]) matching pattern (_) [FAIL]
+  3. Check let ?(object) be $Eval.Context.find_object(ARCH_1, ["$packet_out"]) matching pattern (_) [FAIL]
 
     1. Check ((object has type Dynamic.externObject))
 
@@ -38818,7 +38818,7 @@ relation Arch.V1model.V1Model_init_packet_out: EC_0 ARCH_0 |- objectState_packet
 
       3. (Let externObject_packet_out_init be (EXTERN typeId `< theta `> `{ objectState_packet_out frame externMethodDefEnv `}))
 
-      4. (Let ARCH_2 be $Eval.Context.add_object_e(ARCH_1, ["$packet_out"], (externObject_packet_out_init as Dynamic.object))) [FAIL]
+      4. (Let ARCH_2 be $Eval.Context.add_object(ARCH_1, ["$packet_out"], (externObject_packet_out_init as Dynamic.object))) [FAIL]
 
       5. Result in: % % |- % : EC_1 ARCH_2
 
@@ -38826,7 +38826,7 @@ relation Arch.V1model.V1Model_init_globals: EC_0 ARCH |- i_port : %
 
 1. Group : EC_0 ARCH |- i_port : %
 
-  1. Check let ?(object) be $Eval.Context.find_object_e(ARCH, ["main"]) matching pattern (_) [FAIL]
+  1. Check let ?(object) be $Eval.Context.find_object(ARCH, ["main"]) matching pattern (_) [FAIL]
 
     1. Check ((object has type Dynamic.packageObject))
 
@@ -38840,7 +38840,7 @@ relation Arch.V1model.V1Model_init_globals: EC_0 ARCH |- i_port : %
 
           2. (Arch.Var_init: EC_1 |- typeIR_meta "$meta" : EC_2) [FAIL]
 
-          3. Check let ?(typeDefIR_standard_metadata) be $Eval.Context.find_typeDef_e((GLOBAL), EC_2, (_BARE "standard_metadata_t")) matching pattern (_) [FAIL]
+          3. Check let ?(typeDefIR_standard_metadata) be $Eval.Context.find_typeDef((GLOBAL), EC_2, (_BARE "standard_metadata_t")) matching pattern (_) [FAIL]
 
             1. (Let typeIR_std_meta be $Ops.Typ.specialize_typeDefIR(typeDefIR_standard_metadata, [])) [FAIL]
 
@@ -38858,7 +38858,7 @@ relation Arch.V1model.V1Model_init_globals: EC_0 ARCH |- i_port : %
 
 def $Arch.V1model.V1Model_setup_packet_in_argument(EC)
 
-1. Check let ?(typeDefIR_packet_in) be $Eval.Context.find_typeDef_e((GLOBAL), EC, (_BARE "packet_in")) matching pattern (_) [FAIL]
+1. Check let ?(typeDefIR_packet_in) be $Eval.Context.find_typeDef((GLOBAL), EC, (_BARE "packet_in")) matching pattern (_) [FAIL]
 
   1. (Let typeIR_packet_in be $Ops.Typ.specialize_typeDefIR(typeDefIR_packet_in, [])) [FAIL]
 
@@ -38868,7 +38868,7 @@ def $Arch.V1model.V1Model_setup_packet_in_argument(EC)
 
 def $Arch.V1model.V1Model_setup_packet_out_argument(EC)
 
-1. Check let ?(typeDefIR_packet_out) be $Eval.Context.find_typeDef_e((GLOBAL), EC, (_BARE "packet_out")) matching pattern (_) [FAIL]
+1. Check let ?(typeDefIR_packet_out) be $Eval.Context.find_typeDef((GLOBAL), EC, (_BARE "packet_out")) matching pattern (_) [FAIL]
 
   1. (Let typeIR_packet_out be $Ops.Typ.specialize_typeDefIR(typeDefIR_packet_out, [])) [FAIL]
 
@@ -38878,7 +38878,7 @@ def $Arch.V1model.V1Model_setup_packet_out_argument(EC)
 
 def $Arch.V1model.V1Model_setup_hdr_argument(ARCH)
 
-1. Check let ?(object) be $Eval.Context.find_object_e(ARCH, ["main"]) matching pattern (_) [FAIL]
+1. Check let ?(object) be $Eval.Context.find_object(ARCH, ["main"]) matching pattern (_) [FAIL]
 
   1. Check ((object has type Dynamic.packageObject))
 
@@ -38892,7 +38892,7 @@ def $Arch.V1model.V1Model_setup_hdr_argument(ARCH)
 
 def $Arch.V1model.V1Model_setup_meta_argument(ARCH)
 
-1. Check let ?(object) be $Eval.Context.find_object_e(ARCH, ["main"]) matching pattern (_) [FAIL]
+1. Check let ?(object) be $Eval.Context.find_object(ARCH, ["main"]) matching pattern (_) [FAIL]
 
   1. Check ((object has type Dynamic.packageObject))
 
@@ -38906,7 +38906,7 @@ def $Arch.V1model.V1Model_setup_meta_argument(ARCH)
 
 def $Arch.V1model.V1Model_setup_standard_metadata_argument(EC)
 
-1. Check let ?(typeDefIR_standard_metadata) be $Eval.Context.find_typeDef_e((GLOBAL), EC, (_BARE "standard_metadata_t")) matching pattern (_) [FAIL]
+1. Check let ?(typeDefIR_standard_metadata) be $Eval.Context.find_typeDef((GLOBAL), EC, (_BARE "standard_metadata_t")) matching pattern (_) [FAIL]
 
   1. (Let typeIR_std_meta be $Ops.Typ.specialize_typeDefIR(typeDefIR_standard_metadata, [])) [FAIL]
 
@@ -38916,9 +38916,9 @@ def $Arch.V1model.V1Model_setup_standard_metadata_argument(EC)
 
 def $Arch.V1model.V1Model_setup_main_callee(EC, ARCH)
 
-1. Check let ?(typeDefIR_package) be $Eval.Context.find_typeDef_e((GLOBAL), EC, (_BARE "V1Switch")) matching pattern (_) [FAIL]
+1. Check let ?(typeDefIR_package) be $Eval.Context.find_typeDef((GLOBAL), EC, (_BARE "V1Switch")) matching pattern (_) [FAIL]
 
-  1. Check let ?(object) be $Eval.Context.find_object_e(ARCH, ["main"]) matching pattern (_) [FAIL]
+  1. Check let ?(object) be $Eval.Context.find_object(ARCH, ["main"]) matching pattern (_) [FAIL]
 
     1. Check ((object has type Dynamic.packageObject))
 
@@ -38936,9 +38936,9 @@ def $Arch.V1model.V1Model_setup_main_callee(EC, ARCH)
 
 def $Arch.V1model.V1Model_setup_parser_callee(EC, ARCH, typedExpressionIR_main)
 
-1. Check let ?(typeDefIR_parser) be $Eval.Context.find_typeDef_e((GLOBAL), EC, (_BARE "Parser")) matching pattern (_) [FAIL]
+1. Check let ?(typeDefIR_parser) be $Eval.Context.find_typeDef((GLOBAL), EC, (_BARE "Parser")) matching pattern (_) [FAIL]
 
-  1. Check let ?(object) be $Eval.Context.find_object_e(ARCH, ["main"]) matching pattern (_) [FAIL]
+  1. Check let ?(object) be $Eval.Context.find_object(ARCH, ["main"]) matching pattern (_) [FAIL]
 
     1. Check ((object has type Dynamic.packageObject))
 
@@ -38956,9 +38956,9 @@ def $Arch.V1model.V1Model_setup_parser_callee(EC, ARCH, typedExpressionIR_main)
 
 def $Arch.V1model.V1Model_setup_verify_callee(EC, ARCH, typedExpressionIR_main)
 
-1. Check let ?(typeDefIR_verify) be $Eval.Context.find_typeDef_e((GLOBAL), EC, (_BARE "VerifyChecksum")) matching pattern (_) [FAIL]
+1. Check let ?(typeDefIR_verify) be $Eval.Context.find_typeDef((GLOBAL), EC, (_BARE "VerifyChecksum")) matching pattern (_) [FAIL]
 
-  1. Check let ?(object) be $Eval.Context.find_object_e(ARCH, ["main"]) matching pattern (_) [FAIL]
+  1. Check let ?(object) be $Eval.Context.find_object(ARCH, ["main"]) matching pattern (_) [FAIL]
 
     1. Check ((object has type Dynamic.packageObject))
 
@@ -38976,9 +38976,9 @@ def $Arch.V1model.V1Model_setup_verify_callee(EC, ARCH, typedExpressionIR_main)
 
 def $Arch.V1model.V1Model_setup_ingress_callee(EC, ARCH, typedExpressionIR_main)
 
-1. Check let ?(typeDefIR_ingress) be $Eval.Context.find_typeDef_e((GLOBAL), EC, (_BARE "Ingress")) matching pattern (_) [FAIL]
+1. Check let ?(typeDefIR_ingress) be $Eval.Context.find_typeDef((GLOBAL), EC, (_BARE "Ingress")) matching pattern (_) [FAIL]
 
-  1. Check let ?(object) be $Eval.Context.find_object_e(ARCH, ["main"]) matching pattern (_) [FAIL]
+  1. Check let ?(object) be $Eval.Context.find_object(ARCH, ["main"]) matching pattern (_) [FAIL]
 
     1. Check ((object has type Dynamic.packageObject))
 
@@ -38996,9 +38996,9 @@ def $Arch.V1model.V1Model_setup_ingress_callee(EC, ARCH, typedExpressionIR_main)
 
 def $Arch.V1model.V1Model_setup_egress_callee(EC, ARCH, typedExpressionIR_main)
 
-1. Check let ?(typeDefIR_egress) be $Eval.Context.find_typeDef_e((GLOBAL), EC, (_BARE "Egress")) matching pattern (_) [FAIL]
+1. Check let ?(typeDefIR_egress) be $Eval.Context.find_typeDef((GLOBAL), EC, (_BARE "Egress")) matching pattern (_) [FAIL]
 
-  1. Check let ?(object) be $Eval.Context.find_object_e(ARCH, ["main"]) matching pattern (_) [FAIL]
+  1. Check let ?(object) be $Eval.Context.find_object(ARCH, ["main"]) matching pattern (_) [FAIL]
 
     1. Check ((object has type Dynamic.packageObject))
 
@@ -39016,9 +39016,9 @@ def $Arch.V1model.V1Model_setup_egress_callee(EC, ARCH, typedExpressionIR_main)
 
 def $Arch.V1model.V1Model_setup_check_callee(EC, ARCH, typedExpressionIR_main)
 
-1. Check let ?(typeDefIR_check) be $Eval.Context.find_typeDef_e((GLOBAL), EC, (_BARE "ComputeChecksum")) matching pattern (_) [FAIL]
+1. Check let ?(typeDefIR_check) be $Eval.Context.find_typeDef((GLOBAL), EC, (_BARE "ComputeChecksum")) matching pattern (_) [FAIL]
 
-  1. Check let ?(object) be $Eval.Context.find_object_e(ARCH, ["main"]) matching pattern (_) [FAIL]
+  1. Check let ?(object) be $Eval.Context.find_object(ARCH, ["main"]) matching pattern (_) [FAIL]
 
     1. Check ((object has type Dynamic.packageObject))
 
@@ -39036,9 +39036,9 @@ def $Arch.V1model.V1Model_setup_check_callee(EC, ARCH, typedExpressionIR_main)
 
 def $Arch.V1model.V1Model_setup_deparse_callee(EC, ARCH, typedExpressionIR_main)
 
-1. Check let ?(typeDefIR_deparse) be $Eval.Context.find_typeDef_e((GLOBAL), EC, (_BARE "Deparser")) matching pattern (_) [FAIL]
+1. Check let ?(typeDefIR_deparse) be $Eval.Context.find_typeDef((GLOBAL), EC, (_BARE "Deparser")) matching pattern (_) [FAIL]
 
-  1. Check let ?(object) be $Eval.Context.find_object_e(ARCH, ["main"]) matching pattern (_) [FAIL]
+  1. Check let ?(object) be $Eval.Context.find_object(ARCH, ["main"]) matching pattern (_) [FAIL]
 
     1. Check ((object has type Dynamic.packageObject))
 
@@ -39326,7 +39326,7 @@ def $Arch.V1model.field_has_field_list_index(fieldTypeIR, integerLiteral)
 
 def $Arch.V1model.V1Model_meta_fields_of_index(ARCH, integerLiteral_index)
 
-1. Check let ?(object) be $Eval.Context.find_object_e(ARCH, ["main"]) matching pattern (_) [FAIL]
+1. Check let ?(object) be $Eval.Context.find_object(ARCH, ["main"]) matching pattern (_) [FAIL]
 
   1. Check ((object has type Dynamic.packageObject))
 
@@ -39370,7 +39370,7 @@ relation Arch.V1model.V1Model_setup_preserved_meta_fields: EC_0 ARCH |- integerL
 
 1. Group : EC_0 ARCH |- integerLiteral_index : %
 
-  1. Check let ?(object) be $Eval.Context.find_object_e(ARCH, ["main"]) matching pattern (_) [FAIL]
+  1. Check let ?(object) be $Eval.Context.find_object(ARCH, ["main"]) matching pattern (_) [FAIL]
 
     1. Check ((object has type Dynamic.packageObject))
 
@@ -39402,9 +39402,9 @@ relation Arch.Ebpf.EBPF_init_packet_in: EC_0 ARCH_0 |- objectState_packet_in : %
 
   1. (Arch.Extern_init: EC_0 ARCH_0 |- "packet_in" "$packet_in" : ARCH_1) [FAIL]
 
-  2. (Let EC_1 be $Eval.Context.add_var_e((GLOBAL), EC_0, (_BARE "$packet_in"), ((REF ["$packet_in"]) as IR.value))) [FAIL]
+  2. (Let EC_1 be $Eval.Context.add_var((GLOBAL), EC_0, (_BARE "$packet_in"), ((REF ["$packet_in"]) as IR.value))) [FAIL]
 
-  3. Check let ?(object) be $Eval.Context.find_object_e(ARCH_1, ["$packet_in"]) matching pattern (_) [FAIL]
+  3. Check let ?(object) be $Eval.Context.find_object(ARCH_1, ["$packet_in"]) matching pattern (_) [FAIL]
 
     1. Check ((object has type Dynamic.externObject))
 
@@ -39414,7 +39414,7 @@ relation Arch.Ebpf.EBPF_init_packet_in: EC_0 ARCH_0 |- objectState_packet_in : %
 
       3. (Let externObject_packet_in_init be (EXTERN typeId `< theta `> `{ objectState_packet_in frame externMethodDefEnv `}))
 
-      4. (Let ARCH_2 be $Eval.Context.add_object_e(ARCH_1, ["$packet_in"], (externObject_packet_in_init as Dynamic.object))) [FAIL]
+      4. (Let ARCH_2 be $Eval.Context.add_object(ARCH_1, ["$packet_in"], (externObject_packet_in_init as Dynamic.object))) [FAIL]
 
       5. Result in: % % |- % : EC_1 ARCH_2
 
@@ -39422,7 +39422,7 @@ relation Arch.Ebpf.EBPF_init_globals: EC_0 ARCH |- %
 
 1. Group : EC_0 ARCH |- %
 
-  1. Check let ?(object) be $Eval.Context.find_object_e(ARCH, ["main"]) matching pattern (_) [FAIL]
+  1. Check let ?(object) be $Eval.Context.find_object(ARCH, ["main"]) matching pattern (_) [FAIL]
 
     1. Check ((object has type Dynamic.packageObject))
 
@@ -39438,7 +39438,7 @@ relation Arch.Ebpf.EBPF_init_globals: EC_0 ARCH |- %
 
 def $Arch.Ebpf.eBPF_setup_packet_in_argument(EC)
 
-1. Check let ?(typeDefIR_packet_in) be $Eval.Context.find_typeDef_e((GLOBAL), EC, (_BARE "packet_in")) matching pattern (_) [FAIL]
+1. Check let ?(typeDefIR_packet_in) be $Eval.Context.find_typeDef((GLOBAL), EC, (_BARE "packet_in")) matching pattern (_) [FAIL]
 
   1. (Let typeIR_packet_in be $Ops.Typ.specialize_typeDefIR(typeDefIR_packet_in, [])) [FAIL]
 
@@ -39448,7 +39448,7 @@ def $Arch.Ebpf.eBPF_setup_packet_in_argument(EC)
 
 def $Arch.Ebpf.eBPF_setup_headers_argument(ARCH)
 
-1. Check let ?(object) be $Eval.Context.find_object_e(ARCH, ["main"]) matching pattern (_) [FAIL]
+1. Check let ?(object) be $Eval.Context.find_object(ARCH, ["main"]) matching pattern (_) [FAIL]
 
   1. Check ((object has type Dynamic.packageObject))
 
@@ -39462,9 +39462,9 @@ def $Arch.Ebpf.eBPF_setup_headers_argument(ARCH)
 
 def $Arch.Ebpf.eBPF_setup_main_callee(EC, ARCH)
 
-1. Check let ?(typeDefIR_package) be $Eval.Context.find_typeDef_e((GLOBAL), EC, (_BARE "ebpfFilter")) matching pattern (_) [FAIL]
+1. Check let ?(typeDefIR_package) be $Eval.Context.find_typeDef((GLOBAL), EC, (_BARE "ebpfFilter")) matching pattern (_) [FAIL]
 
-  1. Check let ?(object) be $Eval.Context.find_object_e(ARCH, ["main"]) matching pattern (_) [FAIL]
+  1. Check let ?(object) be $Eval.Context.find_object(ARCH, ["main"]) matching pattern (_) [FAIL]
 
     1. Check ((object has type Dynamic.packageObject))
 
@@ -39480,9 +39480,9 @@ def $Arch.Ebpf.eBPF_setup_main_callee(EC, ARCH)
 
 def $Arch.Ebpf.eBPF_setup_parse_callee(EC, ARCH, typedExpressionIR_main)
 
-1. Check let ?(typeDefIR_parse) be $Eval.Context.find_typeDef_e((GLOBAL), EC, (_BARE "parse")) matching pattern (_) [FAIL]
+1. Check let ?(typeDefIR_parse) be $Eval.Context.find_typeDef((GLOBAL), EC, (_BARE "parse")) matching pattern (_) [FAIL]
 
-  1. Check let ?(object) be $Eval.Context.find_object_e(ARCH, ["main"]) matching pattern (_) [FAIL]
+  1. Check let ?(object) be $Eval.Context.find_object(ARCH, ["main"]) matching pattern (_) [FAIL]
 
     1. Check ((object has type Dynamic.packageObject))
 
@@ -39498,9 +39498,9 @@ def $Arch.Ebpf.eBPF_setup_parse_callee(EC, ARCH, typedExpressionIR_main)
 
 def $Arch.Ebpf.eBPF_setup_filter_callee(EC, ARCH, typedExpressionIR_main)
 
-1. Check let ?(typeDefIR_filter) be $Eval.Context.find_typeDef_e((GLOBAL), EC, (_BARE "filter")) matching pattern (_) [FAIL]
+1. Check let ?(typeDefIR_filter) be $Eval.Context.find_typeDef((GLOBAL), EC, (_BARE "filter")) matching pattern (_) [FAIL]
 
-  1. Check let ?(object) be $Eval.Context.find_object_e(ARCH, ["main"]) matching pattern (_) [FAIL]
+  1. Check let ?(object) be $Eval.Context.find_object(ARCH, ["main"]) matching pattern (_) [FAIL]
 
     1. Check ((object has type Dynamic.packageObject))
 
@@ -39586,7 +39586,7 @@ relation Arch.Psa.PSA_init: |- p4program : % %
 
 def $Arch.Psa.PSA_setup_normal_meta_argument(ARCH)
 
-1. Check let ?(object) be $Eval.Context.find_object_e(ARCH, ["main"]) matching pattern (_) [FAIL]
+1. Check let ?(object) be $Eval.Context.find_object(ARCH, ["main"]) matching pattern (_) [FAIL]
 
   1. Check ((object has type Dynamic.packageObject))
 
@@ -39600,7 +39600,7 @@ def $Arch.Psa.PSA_setup_normal_meta_argument(ARCH)
 
 def $Arch.Psa.PSA_setup_clone_i2e_meta_argument(ARCH)
 
-1. Check let ?(object) be $Eval.Context.find_object_e(ARCH, ["main"]) matching pattern (_) [FAIL]
+1. Check let ?(object) be $Eval.Context.find_object(ARCH, ["main"]) matching pattern (_) [FAIL]
 
   1. Check ((object has type Dynamic.packageObject))
 
@@ -39614,7 +39614,7 @@ def $Arch.Psa.PSA_setup_clone_i2e_meta_argument(ARCH)
 
 def $Arch.Psa.PSA_setup_clone_e2e_meta_argument(ARCH)
 
-1. Check let ?(object) be $Eval.Context.find_object_e(ARCH, ["main"]) matching pattern (_) [FAIL]
+1. Check let ?(object) be $Eval.Context.find_object(ARCH, ["main"]) matching pattern (_) [FAIL]
 
   1. Check ((object has type Dynamic.packageObject))
 
@@ -39628,7 +39628,7 @@ def $Arch.Psa.PSA_setup_clone_e2e_meta_argument(ARCH)
 
 def $Arch.Psa.PSA_setup_resubmit_meta_argument(ARCH)
 
-1. Check let ?(object) be $Eval.Context.find_object_e(ARCH, ["main"]) matching pattern (_) [FAIL]
+1. Check let ?(object) be $Eval.Context.find_object(ARCH, ["main"]) matching pattern (_) [FAIL]
 
   1. Check ((object has type Dynamic.packageObject))
 
@@ -39642,7 +39642,7 @@ def $Arch.Psa.PSA_setup_resubmit_meta_argument(ARCH)
 
 def $Arch.Psa.PSA_setup_recirculate_meta_argument(ARCH)
 
-1. Check let ?(object) be $Eval.Context.find_object_e(ARCH, ["main"]) matching pattern (_) [FAIL]
+1. Check let ?(object) be $Eval.Context.find_object(ARCH, ["main"]) matching pattern (_) [FAIL]
 
   1. Check ((object has type Dynamic.packageObject))
 
@@ -39656,9 +39656,9 @@ def $Arch.Psa.PSA_setup_recirculate_meta_argument(ARCH)
 
 def $Arch.Psa.PSA_setup_main_callee(EC, ARCH)
 
-1. Check let ?(typeDefIR_package) be $Eval.Context.find_typeDef_e((GLOBAL), EC, (_BARE "PSA_Switch")) matching pattern (_) [FAIL]
+1. Check let ?(typeDefIR_package) be $Eval.Context.find_typeDef((GLOBAL), EC, (_BARE "PSA_Switch")) matching pattern (_) [FAIL]
 
-  1. Check let ?(object) be $Eval.Context.find_object_e(ARCH, ["main"]) matching pattern (_) [FAIL]
+  1. Check let ?(object) be $Eval.Context.find_object(ARCH, ["main"]) matching pattern (_) [FAIL]
 
     1. Check ((object has type Dynamic.packageObject))
 
@@ -39696,9 +39696,9 @@ relation Arch.Psa.PSA_ingress_init_packet_in: EC_0 ARCH_0 |- objectState_packet_
 
   1. (Arch.Extern_init: EC_0 ARCH_0 |- "packet_in" "$ingress_packet_in" : ARCH_1) [FAIL]
 
-  2. (Let EC_1 be $Eval.Context.add_var_e((GLOBAL), EC_0, (_BARE "$ingress_packet_in"), ((REF ["$ingress_packet_in"]) as IR.value))) [FAIL]
+  2. (Let EC_1 be $Eval.Context.add_var((GLOBAL), EC_0, (_BARE "$ingress_packet_in"), ((REF ["$ingress_packet_in"]) as IR.value))) [FAIL]
 
-  3. Check let ?(object) be $Eval.Context.find_object_e(ARCH_1, ["$ingress_packet_in"]) matching pattern (_) [FAIL]
+  3. Check let ?(object) be $Eval.Context.find_object(ARCH_1, ["$ingress_packet_in"]) matching pattern (_) [FAIL]
 
     1. Check ((object has type Dynamic.externObject))
 
@@ -39708,7 +39708,7 @@ relation Arch.Psa.PSA_ingress_init_packet_in: EC_0 ARCH_0 |- objectState_packet_
 
       3. (Let externObject_packet_in_init be (EXTERN typeId `< theta `> `{ objectState_packet_in frame externMethodDefEnv `}))
 
-      4. (Let ARCH_2 be $Eval.Context.add_object_e(ARCH_1, ["$ingress_packet_in"], (externObject_packet_in_init as Dynamic.object))) [FAIL]
+      4. (Let ARCH_2 be $Eval.Context.add_object(ARCH_1, ["$ingress_packet_in"], (externObject_packet_in_init as Dynamic.object))) [FAIL]
 
       5. Result in: % % |- % : EC_1 ARCH_2
 
@@ -39718,9 +39718,9 @@ relation Arch.Psa.PSA_ingress_init_packet_out: EC_0 ARCH_0 |- objectState_packet
 
   1. (Arch.Extern_init: EC_0 ARCH_0 |- "packet_out" "$ingress_packet_out" : ARCH_1) [FAIL]
 
-  2. (Let EC_1 be $Eval.Context.add_var_e((GLOBAL), EC_0, (_BARE "$ingress_packet_out"), ((REF ["$ingress_packet_out"]) as IR.value))) [FAIL]
+  2. (Let EC_1 be $Eval.Context.add_var((GLOBAL), EC_0, (_BARE "$ingress_packet_out"), ((REF ["$ingress_packet_out"]) as IR.value))) [FAIL]
 
-  3. Check let ?(object) be $Eval.Context.find_object_e(ARCH_1, ["$ingress_packet_out"]) matching pattern (_) [FAIL]
+  3. Check let ?(object) be $Eval.Context.find_object(ARCH_1, ["$ingress_packet_out"]) matching pattern (_) [FAIL]
 
     1. Check ((object has type Dynamic.externObject))
 
@@ -39730,7 +39730,7 @@ relation Arch.Psa.PSA_ingress_init_packet_out: EC_0 ARCH_0 |- objectState_packet
 
       3. (Let externObject_packet_out_init be (EXTERN typeId `< theta `> `{ objectState_packet_out frame externMethodDefEnv `}))
 
-      4. (Let ARCH_2 be $Eval.Context.add_object_e(ARCH_1, ["$ingress_packet_out"], (externObject_packet_out_init as Dynamic.object))) [FAIL]
+      4. (Let ARCH_2 be $Eval.Context.add_object(ARCH_1, ["$ingress_packet_out"], (externObject_packet_out_init as Dynamic.object))) [FAIL]
 
       5. Result in: % % |- % : EC_1 ARCH_2
 
@@ -39832,7 +39832,7 @@ relation Arch.Psa.PSA_ingress_init_globals: EC_0 ARCH |- i_port : %
 
 1. Group : EC_0 ARCH |- i_port : %
 
-  1. Check let ?(object) be $Eval.Context.find_object_e(ARCH, ["main"]) matching pattern (_) [FAIL]
+  1. Check let ?(object) be $Eval.Context.find_object(ARCH, ["main"]) matching pattern (_) [FAIL]
 
     1. Check ((object has type Dynamic.packageObject))
 
@@ -39846,19 +39846,19 @@ relation Arch.Psa.PSA_ingress_init_globals: EC_0 ARCH |- i_port : %
 
           2. (Arch.Var_init: EC_1 |- typeIR_user_meta "$ingress_user_meta" : EC_2) [FAIL]
 
-          3. Check let ?(typeDefIR_psa_ingress_parser_input_metadata) be $Eval.Context.find_typeDef_e((GLOBAL), EC_2, (_BARE "psa_ingress_parser_input_metadata_t")) matching pattern (_) [FAIL]
+          3. Check let ?(typeDefIR_psa_ingress_parser_input_metadata) be $Eval.Context.find_typeDef((GLOBAL), EC_2, (_BARE "psa_ingress_parser_input_metadata_t")) matching pattern (_) [FAIL]
 
             1. (Let typeIR_psa_ingress_parser_input_metadata be $Ops.Typ.specialize_typeDefIR(typeDefIR_psa_ingress_parser_input_metadata, [])) [FAIL]
 
             2. (Arch.Var_init: EC_2 |- typeIR_psa_ingress_parser_input_metadata "$ingress_parser_input_metadata" : EC_3) [FAIL]
 
-            3. Check let ?(typeDefIR_psa_ingress_input_metadata) be $Eval.Context.find_typeDef_e((GLOBAL), EC_3, (_BARE "psa_ingress_input_metadata_t")) matching pattern (_) [FAIL]
+            3. Check let ?(typeDefIR_psa_ingress_input_metadata) be $Eval.Context.find_typeDef((GLOBAL), EC_3, (_BARE "psa_ingress_input_metadata_t")) matching pattern (_) [FAIL]
 
               1. (Let typeIR_psa_ingress_input_metadata be $Ops.Typ.specialize_typeDefIR(typeDefIR_psa_ingress_input_metadata, [])) [FAIL]
 
               2. (Arch.Var_init: EC_3 |- typeIR_psa_ingress_input_metadata "$ingress_input_metadata" : EC_4) [FAIL]
 
-              3. Check let ?(typeDefIR_psa_ingress_output_metadata) be $Eval.Context.find_typeDef_e((GLOBAL), EC_4, (_BARE "psa_ingress_output_metadata_t")) matching pattern (_) [FAIL]
+              3. Check let ?(typeDefIR_psa_ingress_output_metadata) be $Eval.Context.find_typeDef((GLOBAL), EC_4, (_BARE "psa_ingress_output_metadata_t")) matching pattern (_) [FAIL]
 
                 1. (Let typeIR_psa_ingress_output_metadata be $Ops.Typ.specialize_typeDefIR(typeDefIR_psa_ingress_output_metadata, [])) [FAIL]
 
@@ -39886,7 +39886,7 @@ relation Arch.Psa.PSA_ingress_init_globals: EC_0 ARCH |- i_port : %
 
 def $Arch.Psa.PSA_setup_ingress_packet_in_argument(EC)
 
-1. Check let ?(typeDefIR_packet_in) be $Eval.Context.find_typeDef_e((GLOBAL), EC, (_BARE "packet_in")) matching pattern (_) [FAIL]
+1. Check let ?(typeDefIR_packet_in) be $Eval.Context.find_typeDef((GLOBAL), EC, (_BARE "packet_in")) matching pattern (_) [FAIL]
 
   1. (Let typeIR_packet_in be $Ops.Typ.specialize_typeDefIR(typeDefIR_packet_in, [])) [FAIL]
 
@@ -39896,7 +39896,7 @@ def $Arch.Psa.PSA_setup_ingress_packet_in_argument(EC)
 
 def $Arch.Psa.PSA_setup_ingress_packet_out_argument(EC)
 
-1. Check let ?(typeDefIR_packet_out) be $Eval.Context.find_typeDef_e((GLOBAL), EC, (_BARE "packet_out")) matching pattern (_) [FAIL]
+1. Check let ?(typeDefIR_packet_out) be $Eval.Context.find_typeDef((GLOBAL), EC, (_BARE "packet_out")) matching pattern (_) [FAIL]
 
   1. (Let typeIR_packet_out be $Ops.Typ.specialize_typeDefIR(typeDefIR_packet_out, [])) [FAIL]
 
@@ -39906,7 +39906,7 @@ def $Arch.Psa.PSA_setup_ingress_packet_out_argument(EC)
 
 def $Arch.Psa.PSA_setup_ingress_hdr_argument(ARCH)
 
-1. Check let ?(object) be $Eval.Context.find_object_e(ARCH, ["main"]) matching pattern (_) [FAIL]
+1. Check let ?(object) be $Eval.Context.find_object(ARCH, ["main"]) matching pattern (_) [FAIL]
 
   1. Check ((object has type Dynamic.packageObject))
 
@@ -39920,7 +39920,7 @@ def $Arch.Psa.PSA_setup_ingress_hdr_argument(ARCH)
 
 def $Arch.Psa.PSA_setup_ingress_user_meta_argument(ARCH)
 
-1. Check let ?(object) be $Eval.Context.find_object_e(ARCH, ["main"]) matching pattern (_) [FAIL]
+1. Check let ?(object) be $Eval.Context.find_object(ARCH, ["main"]) matching pattern (_) [FAIL]
 
   1. Check ((object has type Dynamic.packageObject))
 
@@ -39934,7 +39934,7 @@ def $Arch.Psa.PSA_setup_ingress_user_meta_argument(ARCH)
 
 def $Arch.Psa.PSA_setup_ingress_parser_input_metadata_argument(EC)
 
-1. Check let ?(typeDefIR_parser_input_metadata) be $Eval.Context.find_typeDef_e((GLOBAL), EC, (_BARE "psa_ingress_parser_input_metadata_t")) matching pattern (_) [FAIL]
+1. Check let ?(typeDefIR_parser_input_metadata) be $Eval.Context.find_typeDef((GLOBAL), EC, (_BARE "psa_ingress_parser_input_metadata_t")) matching pattern (_) [FAIL]
 
   1. (Let typeIR_parser_input_metadata be $Ops.Typ.specialize_typeDefIR(typeDefIR_parser_input_metadata, [])) [FAIL]
 
@@ -39944,7 +39944,7 @@ def $Arch.Psa.PSA_setup_ingress_parser_input_metadata_argument(EC)
 
 def $Arch.Psa.PSA_setup_ingress_input_metadata_argument(EC)
 
-1. Check let ?(typeDefIR_input_metadata) be $Eval.Context.find_typeDef_e((GLOBAL), EC, (_BARE "psa_ingress_input_metadata_t")) matching pattern (_) [FAIL]
+1. Check let ?(typeDefIR_input_metadata) be $Eval.Context.find_typeDef((GLOBAL), EC, (_BARE "psa_ingress_input_metadata_t")) matching pattern (_) [FAIL]
 
   1. (Let typeIR_input_metadata be $Ops.Typ.specialize_typeDefIR(typeDefIR_input_metadata, [])) [FAIL]
 
@@ -39954,7 +39954,7 @@ def $Arch.Psa.PSA_setup_ingress_input_metadata_argument(EC)
 
 def $Arch.Psa.PSA_setup_ingress_output_metadata_argument(EC)
 
-1. Check let ?(typeDefIR_output_metadata) be $Eval.Context.find_typeDef_e((GLOBAL), EC, (_BARE "psa_ingress_output_metadata_t")) matching pattern (_) [FAIL]
+1. Check let ?(typeDefIR_output_metadata) be $Eval.Context.find_typeDef((GLOBAL), EC, (_BARE "psa_ingress_output_metadata_t")) matching pattern (_) [FAIL]
 
   1. (Let typeIR_output_metadata be $Ops.Typ.specialize_typeDefIR(typeDefIR_output_metadata, [])) [FAIL]
 
@@ -39964,9 +39964,9 @@ def $Arch.Psa.PSA_setup_ingress_output_metadata_argument(EC)
 
 def $Arch.Psa.PSA_setup_ingress_pipeline_callee(EC, ARCH, typedExpressionIR_main)
 
-1. Check let ?(typeDefIR_package) be $Eval.Context.find_typeDef_e((GLOBAL), EC, (_BARE "IngressPipeline")) matching pattern (_) [FAIL]
+1. Check let ?(typeDefIR_package) be $Eval.Context.find_typeDef((GLOBAL), EC, (_BARE "IngressPipeline")) matching pattern (_) [FAIL]
 
-  1. Check let ?(object) be $Eval.Context.find_object_e(ARCH, ["main"]) matching pattern (_) [FAIL]
+  1. Check let ?(object) be $Eval.Context.find_object(ARCH, ["main"]) matching pattern (_) [FAIL]
 
     1. Check ((object has type Dynamic.packageObject))
 
@@ -39994,9 +39994,9 @@ def $Arch.Psa.PSA_setup_ingress_pipeline_callee(EC, ARCH, typedExpressionIR_main
 
 def $Arch.Psa.PSA_setup_ingress_parser_callee(EC, ARCH, typedExpressionIR_ingress_pipeline)
 
-1. Check let ?(typeDefIR_ingress_parser) be $Eval.Context.find_typeDef_e((GLOBAL), EC, (_BARE "IngressParser")) matching pattern (_) [FAIL]
+1. Check let ?(typeDefIR_ingress_parser) be $Eval.Context.find_typeDef((GLOBAL), EC, (_BARE "IngressParser")) matching pattern (_) [FAIL]
 
-  1. Check let ?(object) be $Eval.Context.find_object_e(ARCH, ["main"]) matching pattern (_) [FAIL]
+  1. Check let ?(object) be $Eval.Context.find_object(ARCH, ["main"]) matching pattern (_) [FAIL]
 
     1. Check ((object has type Dynamic.packageObject))
 
@@ -40020,9 +40020,9 @@ def $Arch.Psa.PSA_setup_ingress_parser_callee(EC, ARCH, typedExpressionIR_ingres
 
 def $Arch.Psa.PSA_setup_ingress_callee(EC, ARCH, typedExpressionIR_ingress_pipeline)
 
-1. Check let ?(typeDefIR_ingress) be $Eval.Context.find_typeDef_e((GLOBAL), EC, (_BARE "Ingress")) matching pattern (_) [FAIL]
+1. Check let ?(typeDefIR_ingress) be $Eval.Context.find_typeDef((GLOBAL), EC, (_BARE "Ingress")) matching pattern (_) [FAIL]
 
-  1. Check let ?(object) be $Eval.Context.find_object_e(ARCH, ["main"]) matching pattern (_) [FAIL]
+  1. Check let ?(object) be $Eval.Context.find_object(ARCH, ["main"]) matching pattern (_) [FAIL]
 
     1. Check ((object has type Dynamic.packageObject))
 
@@ -40042,9 +40042,9 @@ def $Arch.Psa.PSA_setup_ingress_callee(EC, ARCH, typedExpressionIR_ingress_pipel
 
 def $Arch.Psa.PSA_setup_ingress_deparser_callee(EC, ARCH, typedExpressionIR_ingress_pipeline)
 
-1. Check let ?(typeDefIR_ingress_deparser) be $Eval.Context.find_typeDef_e((GLOBAL), EC, (_BARE "IngressDeparser")) matching pattern (_) [FAIL]
+1. Check let ?(typeDefIR_ingress_deparser) be $Eval.Context.find_typeDef((GLOBAL), EC, (_BARE "IngressDeparser")) matching pattern (_) [FAIL]
 
-  1. Check let ?(object) be $Eval.Context.find_object_e(ARCH, ["main"]) matching pattern (_) [FAIL]
+  1. Check let ?(object) be $Eval.Context.find_object(ARCH, ["main"]) matching pattern (_) [FAIL]
 
     1. Check ((object has type Dynamic.packageObject))
 
@@ -40192,9 +40192,9 @@ relation Arch.Psa.PSA_egress_init_packet_in: EC_0 ARCH_0 |- objectState_packet_i
 
   1. (Arch.Extern_init: EC_0 ARCH_0 |- "packet_in" "$egress_packet_in" : ARCH_1) [FAIL]
 
-  2. (Let EC_1 be $Eval.Context.add_var_e((GLOBAL), EC_0, (_BARE "$egress_packet_in"), ((REF ["$egress_packet_in"]) as IR.value))) [FAIL]
+  2. (Let EC_1 be $Eval.Context.add_var((GLOBAL), EC_0, (_BARE "$egress_packet_in"), ((REF ["$egress_packet_in"]) as IR.value))) [FAIL]
 
-  3. Check let ?(object) be $Eval.Context.find_object_e(ARCH_1, ["$egress_packet_in"]) matching pattern (_) [FAIL]
+  3. Check let ?(object) be $Eval.Context.find_object(ARCH_1, ["$egress_packet_in"]) matching pattern (_) [FAIL]
 
     1. Check ((object has type Dynamic.externObject))
 
@@ -40204,7 +40204,7 @@ relation Arch.Psa.PSA_egress_init_packet_in: EC_0 ARCH_0 |- objectState_packet_i
 
       3. (Let externObject_packet_in_init be (EXTERN typeId `< theta `> `{ objectState_packet_in frame externMethodDefEnv `}))
 
-      4. (Let ARCH_2 be $Eval.Context.add_object_e(ARCH_1, ["$egress_packet_in"], (externObject_packet_in_init as Dynamic.object))) [FAIL]
+      4. (Let ARCH_2 be $Eval.Context.add_object(ARCH_1, ["$egress_packet_in"], (externObject_packet_in_init as Dynamic.object))) [FAIL]
 
       5. Result in: % % |- % : EC_1 ARCH_2
 
@@ -40214,9 +40214,9 @@ relation Arch.Psa.PSA_egress_init_packet_out: EC_0 ARCH_0 |- objectState_packet_
 
   1. (Arch.Extern_init: EC_0 ARCH_0 |- "packet_out" "$egress_packet_out" : ARCH_1) [FAIL]
 
-  2. (Let EC_1 be $Eval.Context.add_var_e((GLOBAL), EC_0, (_BARE "$egress_packet_out"), ((REF ["$egress_packet_out"]) as IR.value))) [FAIL]
+  2. (Let EC_1 be $Eval.Context.add_var((GLOBAL), EC_0, (_BARE "$egress_packet_out"), ((REF ["$egress_packet_out"]) as IR.value))) [FAIL]
 
-  3. Check let ?(object) be $Eval.Context.find_object_e(ARCH_1, ["$egress_packet_out"]) matching pattern (_) [FAIL]
+  3. Check let ?(object) be $Eval.Context.find_object(ARCH_1, ["$egress_packet_out"]) matching pattern (_) [FAIL]
 
     1. Check ((object has type Dynamic.externObject))
 
@@ -40226,7 +40226,7 @@ relation Arch.Psa.PSA_egress_init_packet_out: EC_0 ARCH_0 |- objectState_packet_
 
       3. (Let externObject_packet_out_init be (EXTERN typeId `< theta `> `{ objectState_packet_out frame externMethodDefEnv `}))
 
-      4. (Let ARCH_2 be $Eval.Context.add_object_e(ARCH_1, ["$egress_packet_out"], (externObject_packet_out_init as Dynamic.object))) [FAIL]
+      4. (Let ARCH_2 be $Eval.Context.add_object(ARCH_1, ["$egress_packet_out"], (externObject_packet_out_init as Dynamic.object))) [FAIL]
 
       5. Result in: % % |- % : EC_1 ARCH_2
 
@@ -40342,7 +40342,7 @@ relation Arch.Psa.PSA_egress_init_globals: EC_0 ARCH |- i_port : %
 
 1. Group : EC_0 ARCH |- i_port : %
 
-  1. Check let ?(object) be $Eval.Context.find_object_e(ARCH, ["main"]) matching pattern (_) [FAIL]
+  1. Check let ?(object) be $Eval.Context.find_object(ARCH, ["main"]) matching pattern (_) [FAIL]
 
     1. Check ((object has type Dynamic.packageObject))
 
@@ -40356,25 +40356,25 @@ relation Arch.Psa.PSA_egress_init_globals: EC_0 ARCH |- i_port : %
 
           2. (Arch.Var_init: EC_1 |- typeIR_user_meta "$egress_user_meta" : EC_2) [FAIL]
 
-          3. Check let ?(typeDefIR_psa_egress_parser_input_metadata) be $Eval.Context.find_typeDef_e((GLOBAL), EC_2, (_BARE "psa_egress_parser_input_metadata_t")) matching pattern (_) [FAIL]
+          3. Check let ?(typeDefIR_psa_egress_parser_input_metadata) be $Eval.Context.find_typeDef((GLOBAL), EC_2, (_BARE "psa_egress_parser_input_metadata_t")) matching pattern (_) [FAIL]
 
             1. (Let typeIR_psa_egress_parser_input_metadata be $Ops.Typ.specialize_typeDefIR(typeDefIR_psa_egress_parser_input_metadata, [])) [FAIL]
 
             2. (Arch.Var_init: EC_2 |- typeIR_psa_egress_parser_input_metadata "$egress_parser_input_metadata" : EC_3) [FAIL]
 
-            3. Check let ?(typeDefIR_psa_egress_input_metadata) be $Eval.Context.find_typeDef_e((GLOBAL), EC_3, (_BARE "psa_egress_input_metadata_t")) matching pattern (_) [FAIL]
+            3. Check let ?(typeDefIR_psa_egress_input_metadata) be $Eval.Context.find_typeDef((GLOBAL), EC_3, (_BARE "psa_egress_input_metadata_t")) matching pattern (_) [FAIL]
 
               1. (Let typeIR_psa_egress_input_metadata be $Ops.Typ.specialize_typeDefIR(typeDefIR_psa_egress_input_metadata, [])) [FAIL]
 
               2. (Arch.Var_init: EC_3 |- typeIR_psa_egress_input_metadata "$egress_input_metadata" : EC_4) [FAIL]
 
-              3. Check let ?(typeDefIR_psa_egress_output_metadata) be $Eval.Context.find_typeDef_e((GLOBAL), EC_4, (_BARE "psa_egress_output_metadata_t")) matching pattern (_) [FAIL]
+              3. Check let ?(typeDefIR_psa_egress_output_metadata) be $Eval.Context.find_typeDef((GLOBAL), EC_4, (_BARE "psa_egress_output_metadata_t")) matching pattern (_) [FAIL]
 
                 1. (Let typeIR_psa_egress_output_metadata be $Ops.Typ.specialize_typeDefIR(typeDefIR_psa_egress_output_metadata, [])) [FAIL]
 
                 2. (Arch.Var_init: EC_4 |- typeIR_psa_egress_output_metadata "$egress_output_metadata" : EC_5) [FAIL]
 
-                3. Check let ?(typeDefIR_psa_egress_deparser_input_metadata) be $Eval.Context.find_typeDef_e((GLOBAL), EC_5, (_BARE "psa_egress_deparser_input_metadata_t")) matching pattern (_) [FAIL]
+                3. Check let ?(typeDefIR_psa_egress_deparser_input_metadata) be $Eval.Context.find_typeDef((GLOBAL), EC_5, (_BARE "psa_egress_deparser_input_metadata_t")) matching pattern (_) [FAIL]
 
                   1. (Let typeIR_psa_egress_deparser_input_metadata be $Ops.Typ.specialize_typeDefIR(typeDefIR_psa_egress_deparser_input_metadata, [])) [FAIL]
 
@@ -40400,7 +40400,7 @@ relation Arch.Psa.PSA_egress_init_globals: EC_0 ARCH |- i_port : %
 
 def $Arch.Psa.PSA_setup_egress_packet_in_argument(EC)
 
-1. Check let ?(typeDefIR_packet_in) be $Eval.Context.find_typeDef_e((GLOBAL), EC, (_BARE "packet_in")) matching pattern (_) [FAIL]
+1. Check let ?(typeDefIR_packet_in) be $Eval.Context.find_typeDef((GLOBAL), EC, (_BARE "packet_in")) matching pattern (_) [FAIL]
 
   1. (Let typeIR_packet_in be $Ops.Typ.specialize_typeDefIR(typeDefIR_packet_in, [])) [FAIL]
 
@@ -40410,7 +40410,7 @@ def $Arch.Psa.PSA_setup_egress_packet_in_argument(EC)
 
 def $Arch.Psa.PSA_setup_egress_packet_out_argument(EC)
 
-1. Check let ?(typeDefIR_packet_out) be $Eval.Context.find_typeDef_e((GLOBAL), EC, (_BARE "packet_out")) matching pattern (_) [FAIL]
+1. Check let ?(typeDefIR_packet_out) be $Eval.Context.find_typeDef((GLOBAL), EC, (_BARE "packet_out")) matching pattern (_) [FAIL]
 
   1. (Let typeIR_packet_out be $Ops.Typ.specialize_typeDefIR(typeDefIR_packet_out, [])) [FAIL]
 
@@ -40420,7 +40420,7 @@ def $Arch.Psa.PSA_setup_egress_packet_out_argument(EC)
 
 def $Arch.Psa.PSA_setup_egress_hdr_argument(ARCH)
 
-1. Check let ?(object) be $Eval.Context.find_object_e(ARCH, ["main"]) matching pattern (_) [FAIL]
+1. Check let ?(object) be $Eval.Context.find_object(ARCH, ["main"]) matching pattern (_) [FAIL]
 
   1. Check ((object has type Dynamic.packageObject))
 
@@ -40434,7 +40434,7 @@ def $Arch.Psa.PSA_setup_egress_hdr_argument(ARCH)
 
 def $Arch.Psa.PSA_setup_egress_user_meta_argument(ARCH)
 
-1. Check let ?(object) be $Eval.Context.find_object_e(ARCH, ["main"]) matching pattern (_) [FAIL]
+1. Check let ?(object) be $Eval.Context.find_object(ARCH, ["main"]) matching pattern (_) [FAIL]
 
   1. Check ((object has type Dynamic.packageObject))
 
@@ -40448,7 +40448,7 @@ def $Arch.Psa.PSA_setup_egress_user_meta_argument(ARCH)
 
 def $Arch.Psa.PSA_setup_egress_parser_input_metadata_argument(EC)
 
-1. Check let ?(typeDefIR_parser_input_metadata) be $Eval.Context.find_typeDef_e((GLOBAL), EC, (_BARE "psa_egress_parser_input_metadata_t")) matching pattern (_) [FAIL]
+1. Check let ?(typeDefIR_parser_input_metadata) be $Eval.Context.find_typeDef((GLOBAL), EC, (_BARE "psa_egress_parser_input_metadata_t")) matching pattern (_) [FAIL]
 
   1. (Let typeIR_parser_input_metadata be $Ops.Typ.specialize_typeDefIR(typeDefIR_parser_input_metadata, [])) [FAIL]
 
@@ -40458,7 +40458,7 @@ def $Arch.Psa.PSA_setup_egress_parser_input_metadata_argument(EC)
 
 def $Arch.Psa.PSA_setup_egress_input_metadata_argument(EC)
 
-1. Check let ?(typeDefIR_input_metadata) be $Eval.Context.find_typeDef_e((GLOBAL), EC, (_BARE "psa_egress_input_metadata_t")) matching pattern (_) [FAIL]
+1. Check let ?(typeDefIR_input_metadata) be $Eval.Context.find_typeDef((GLOBAL), EC, (_BARE "psa_egress_input_metadata_t")) matching pattern (_) [FAIL]
 
   1. (Let typeIR_input_metadata be $Ops.Typ.specialize_typeDefIR(typeDefIR_input_metadata, [])) [FAIL]
 
@@ -40468,7 +40468,7 @@ def $Arch.Psa.PSA_setup_egress_input_metadata_argument(EC)
 
 def $Arch.Psa.PSA_setup_egress_output_metadata_argument(EC)
 
-1. Check let ?(typeDefIR_output_metadata) be $Eval.Context.find_typeDef_e((GLOBAL), EC, (_BARE "psa_egress_output_metadata_t")) matching pattern (_) [FAIL]
+1. Check let ?(typeDefIR_output_metadata) be $Eval.Context.find_typeDef((GLOBAL), EC, (_BARE "psa_egress_output_metadata_t")) matching pattern (_) [FAIL]
 
   1. (Let typeIR_output_metadata be $Ops.Typ.specialize_typeDefIR(typeDefIR_output_metadata, [])) [FAIL]
 
@@ -40478,7 +40478,7 @@ def $Arch.Psa.PSA_setup_egress_output_metadata_argument(EC)
 
 def $Arch.Psa.PSA_setup_egress_deparser_input_metadata_argument(EC)
 
-1. Check let ?(typeDefIR_deparser_input_metadata) be $Eval.Context.find_typeDef_e((GLOBAL), EC, (_BARE "psa_egress_deparser_input_metadata_t")) matching pattern (_) [FAIL]
+1. Check let ?(typeDefIR_deparser_input_metadata) be $Eval.Context.find_typeDef((GLOBAL), EC, (_BARE "psa_egress_deparser_input_metadata_t")) matching pattern (_) [FAIL]
 
   1. (Let typeIR_deparser_input_metadata be $Ops.Typ.specialize_typeDefIR(typeDefIR_deparser_input_metadata, [])) [FAIL]
 
@@ -40488,9 +40488,9 @@ def $Arch.Psa.PSA_setup_egress_deparser_input_metadata_argument(EC)
 
 def $Arch.Psa.PSA_setup_egress_pipeline_callee(EC, ARCH, typedExpressionIR_main)
 
-1. Check let ?(typeDefIR_package) be $Eval.Context.find_typeDef_e((GLOBAL), EC, (_BARE "EgressPipeline")) matching pattern (_) [FAIL]
+1. Check let ?(typeDefIR_package) be $Eval.Context.find_typeDef((GLOBAL), EC, (_BARE "EgressPipeline")) matching pattern (_) [FAIL]
 
-  1. Check let ?(object) be $Eval.Context.find_object_e(ARCH, ["main"]) matching pattern (_) [FAIL]
+  1. Check let ?(object) be $Eval.Context.find_object(ARCH, ["main"]) matching pattern (_) [FAIL]
 
     1. Check ((object has type Dynamic.packageObject))
 
@@ -40518,9 +40518,9 @@ def $Arch.Psa.PSA_setup_egress_pipeline_callee(EC, ARCH, typedExpressionIR_main)
 
 def $Arch.Psa.PSA_setup_egress_parser_callee(EC, ARCH, typedExpressionIR_egress_pipeline)
 
-1. Check let ?(typeDefIR_egress_parser) be $Eval.Context.find_typeDef_e((GLOBAL), EC, (_BARE "EgressParser")) matching pattern (_) [FAIL]
+1. Check let ?(typeDefIR_egress_parser) be $Eval.Context.find_typeDef((GLOBAL), EC, (_BARE "EgressParser")) matching pattern (_) [FAIL]
 
-  1. Check let ?(object) be $Eval.Context.find_object_e(ARCH, ["main"]) matching pattern (_) [FAIL]
+  1. Check let ?(object) be $Eval.Context.find_object(ARCH, ["main"]) matching pattern (_) [FAIL]
 
     1. Check ((object has type Dynamic.packageObject))
 
@@ -40546,9 +40546,9 @@ def $Arch.Psa.PSA_setup_egress_parser_callee(EC, ARCH, typedExpressionIR_egress_
 
 def $Arch.Psa.PSA_setup_egress_callee(EC, ARCH, typedExpressionIR_egress_pipeline)
 
-1. Check let ?(typeDefIR_egress) be $Eval.Context.find_typeDef_e((GLOBAL), EC, (_BARE "Egress")) matching pattern (_) [FAIL]
+1. Check let ?(typeDefIR_egress) be $Eval.Context.find_typeDef((GLOBAL), EC, (_BARE "Egress")) matching pattern (_) [FAIL]
 
-  1. Check let ?(object) be $Eval.Context.find_object_e(ARCH, ["main"]) matching pattern (_) [FAIL]
+  1. Check let ?(object) be $Eval.Context.find_object(ARCH, ["main"]) matching pattern (_) [FAIL]
 
     1. Check ((object has type Dynamic.packageObject))
 
@@ -40568,9 +40568,9 @@ def $Arch.Psa.PSA_setup_egress_callee(EC, ARCH, typedExpressionIR_egress_pipelin
 
 def $Arch.Psa.PSA_setup_egress_deparser_callee(EC, ARCH, typedExpressionIR_egress_pipeline)
 
-1. Check let ?(typeDefIR_egress_deparser) be $Eval.Context.find_typeDef_e((GLOBAL), EC, (_BARE "EgressDeparser")) matching pattern (_) [FAIL]
+1. Check let ?(typeDefIR_egress_deparser) be $Eval.Context.find_typeDef((GLOBAL), EC, (_BARE "EgressDeparser")) matching pattern (_) [FAIL]
 
-  1. Check let ?(object) be $Eval.Context.find_object_e(ARCH, ["main"]) matching pattern (_) [FAIL]
+  1. Check let ?(object) be $Eval.Context.find_object(ARCH, ["main"]) matching pattern (_) [FAIL]
 
     1. Check ((object has type Dynamic.packageObject))
 

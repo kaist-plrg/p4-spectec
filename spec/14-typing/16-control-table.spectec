@@ -65,12 +65,12 @@ rule TableKey_ok:
   ---- ;; check match kind
   -- if nameIR_matchkind = $name(name_matchkind)
   -- if MATCH_KIND '.' nameIR_matchkind
-      = $find_var_value_t(_BARE nameIR_matchkind, LOCAL, TC)
+      = $find_var_value(_BARE nameIR_matchkind, LOCAL, TC)
   ---- ;; check compatibility with the match kind
   -- if $compat_table_key(nameIR_matchkind, typeIR)
   ---- ;; update table context
   -- if TBLC_1
-      = $add_key_tbl(TBLC_0, nameIR_matchkind, typeIR)
+      = $add_key(TBLC_0, nameIR_matchkind, typeIR)
   ---- ;; create IR
   -- if tableKeyIR
       = typedExpressionIR '#' nameIR_key ':' nameIR_matchkind annotationList ';'
@@ -161,7 +161,7 @@ rulegroup TableAction_ok {
     ---- ;; check that the action exists
     -- if prefixedNameIR = $prefixedNonTypeName(prefixedNonTypeName)
     -- if (_, annotationList_action ACTION _ `( parameterIR* `))
-        = $find_callableDef_non_overloaded_t(LOCAL, TC, prefixedNameIR)
+        = $find_callableDef_non_overloaded(LOCAL, TC, prefixedNameIR)
     -- if annotation_name? = $find_name_annotation_opt(annotationList_action)
     -- if annotationList_update = $add_annotationList(annotationList, annotation_name?)
     ---- ;; check that the action reference is a valid data-plane call
@@ -170,7 +170,7 @@ rulegroup TableAction_ok {
               : parameterIR_data* ',' parameterIR_control* '@' eps
     ---- ;; update the table context with the action
     -- if TBLC_1
-        = $add_action_tbl(TBLC_0, prefixedNameIR, parameterIR*, eps)
+        = $add_action(TBLC_0, prefixedNameIR, parameterIR*, eps)
     ---- ;; create IR
     -- if tableActionIR
         = annotationList_update (prefixedNameIR eps `( eps `))
@@ -184,7 +184,7 @@ rulegroup TableAction_ok {
     ---- ;; check that the action exists
     -- if prefixedNameIR = $prefixedNonTypeName(prefixedNonTypeName)
     -- if (_, annotationList_action ACTION _ `( parameterIR* `))
-        = $find_callableDef_non_overloaded_t(LOCAL, TC, prefixedNameIR)
+        = $find_callableDef_non_overloaded(LOCAL, TC, prefixedNameIR)
     -- if annotation_name? = $find_name_annotation_opt(annotationList_action)
     -- if annotationList_update = $add_annotationList(annotationList, annotation_name?)
     ---- ;; check arguments
@@ -196,7 +196,7 @@ rulegroup TableAction_ok {
             : parameterIR_data* ',' parameterIR_control* '@' argumentIR_cast*
     ---- ;; update the table context with the action
     -- if TBLC_1
-        = $add_action_tbl(TBLC_0, prefixedNameIR, parameterIR*, argumentIR_cast*)
+        = $add_action(TBLC_0, prefixedNameIR, parameterIR*, argumentIR_cast*)
     ---- ;; create IR
     -- if tableActionIR
         = annotationList_update (prefixedNameIR eps `( argumentIR_cast* `))
@@ -789,7 +789,7 @@ rule TableProperty_ok/key:
   -- if tableKey* = $flatten_tableKeyList(tableKeyList)
   -- TableKeys_ok:
       TC TBLC_0 |- tableKey* : TBLC_1 tableKeyIR*
-  -- if TBLC_2 = $update_mode_tbl(TBLC_1, tableKeyIR*)
+  -- if TBLC_2 = $update_mode(TBLC_1, tableKeyIR*)
 
 ;;; ACTIONS `= `{ tableActionList }
 
@@ -987,7 +987,7 @@ def $insert_NoAction_tablePropertyIR(
   -- if tableActionReferenceIR_NoAction = ('.' "NoAction") eps `( eps `)
   -- if ~(tableActionReferenceIR_NoAction <- tableActionReferenceIR*)
   ---- ;; insert NoAction to table context and table properties
-  -- if TBLC_1 = $add_action_tbl(TBLC_0, '.' "NoAction", eps, eps)
+  -- if TBLC_1 = $add_action(TBLC_0, '.' "NoAction", eps, eps)
   -- if tableActionIR_NoAction
       = _EMPTY tableActionReferenceIR_NoAction '#' `( eps ',' eps `) ';'
   -- if tablePropertyIR_h_updated
@@ -1032,7 +1032,7 @@ rulegroup Table_ok {
     -- TableProperties_ok: TC TBLC_0 |- tableProperty* : TBLC_1 tablePropertyIR*
     ---- ;; insert NoAction as default_action
     -- if (_, _ ACTION _ `( eps `))
-        = $find_callableDef_non_overloaded_t(LOCAL, TC, '.' "NoAction")
+        = $find_callableDef_non_overloaded(LOCAL, TC, '.' "NoAction")
     -- if tablePropertyIR_default_action
         = _EMPTY eps DEFAULT_ACTION '=' ((_BARE "NoAction") eps `( eps `)) ';'
     -- if (TBLC_2, tablePropertyIR_updated*)
@@ -1071,7 +1071,7 @@ rule TableType_ok:
   -- if (varTypeIR_enum_field
         = _EMPTY tableMetadataEnumTypeIR LCTK value_enum_field)*
   -- if TC_1
-      = $add_vars_t(
+      = $add_vars(
           BLOCK, TC_0,
           (typeId_enum ++ "." ++ nameIR_enum_field)*,
           varTypeIR_enum_field*)

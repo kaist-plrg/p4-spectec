@@ -16,11 +16,11 @@ rule Copy_in_arg_inst:
   STO_0 p_caller IC_caller argumentIR
      '@' p_callee IC_callee_0 id
   ~> STO_1 IC_callee_1
-  -- if IC_caller_inner = $enter_path_i(IC_caller, id)
+  -- if IC_caller_inner = $enter_path(IC_caller, id)
   -- Argument_inst:
       p_caller IC_caller_inner STO_0 |- argumentIR
                                       : STO_1 value
-  -- if IC_callee_1 = $add_var_i(p_callee, IC_callee_0, id, value)
+  -- if IC_callee_1 = $add_var(p_callee, IC_callee_0, id, value)
 
 rulegroup Copy_in_inst {
 
@@ -51,18 +51,18 @@ rulegroup Copy_in_arg_inst_default {
        '@' p_callee IC_callee_0 parameterIR
     ~> STO_1 IC_callee_1
     -- if _ _ _ id ('=' typedExpressionIR) = parameterIR
-    -- if IC_caller_inner = $enter_path_i(IC_caller, id)
+    -- if IC_caller_inner = $enter_path(IC_caller, id)
     -- Expr_inst:
         p_caller IC_caller_inner STO_0 |- typedExpressionIR
                                         : STO_1 value
-    -- if IC_callee_1 = $add_var_i(p_callee, IC_callee_0, id, value)
+    -- if IC_callee_1 = $add_var(p_callee, IC_callee_0, id, value)
 
   rule Copy_in_arg_inst_default/constantInitializerIR:
     STO p_caller IC_caller
      '@' p_callee IC_callee_0 parameterIR
     ~> STO IC_callee_1
     -- if _ _ _ id ('=' _VALUE value) = parameterIR
-    -- if IC_callee_1 = $add_var_i(p_callee, IC_callee_0, id, value)
+    -- if IC_callee_1 = $add_var(p_callee, IC_callee_0, id, value)
 
 }
 
@@ -108,7 +108,7 @@ rule Constructor_call/externConstructorDef:
       = externObjectConstructorDef
   ---- ;; initialize the callee context
   -- if p_callee = BLOCK
-  -- if IC_callee_0 = $inherit_i(GLOBAL, IC)
+  -- if IC_callee_0 = $inherit(GLOBAL, IC)
   ---- ;; bind type arguments to the callee context
   -- if theta = `{ (typeParameterIR ':' typeArgumentIR)* `}
   -- if IC_callee_1 = IC_callee_0[ .BLOCK.TYPE = theta ]
@@ -166,7 +166,7 @@ rule Constructor_call/parserConstructorDef:
           `{ parserLocalDeclarationIR* parserStateIR* `}
       = parserObjectConstructorDef
   -- if p_callee = BLOCK
-  -- if IC_callee_0 = $inherit_i(GLOBAL, IC)
+  -- if IC_callee_0 = $inherit(GLOBAL, IC)
   ---- ;; bind type arguments to the callee context
   -- if theta_parser = `{ (typeParameterIR ':' typeArgumentIR)* `}
   -- if IC_callee_1 = IC_callee_0[ .BLOCK.TYPE = theta_parser ]
@@ -220,7 +220,7 @@ rule Constructor_call/controlConstructorDef:
       = controlObjectConstructorDef
   ---- ;; initialize the callee context
   -- if p_callee = BLOCK
-  -- if IC_callee_0 = $inherit_i(GLOBAL, IC)
+  -- if IC_callee_0 = $inherit(GLOBAL, IC)
   ---- ;; bind type arguments to the callee context
   -- if theta_control = `{ (typeParameterIR ':' typeArgumentIR)* `}
   -- if IC_callee_1 = IC_callee_0[ .BLOCK.TYPE = theta_control ]
@@ -273,7 +273,7 @@ rule Constructor_call/packageConstructorDef:
       = packageObjectConstructorDef
   ---- ;; initialize callee context
   -- if p_callee = BLOCK
-  -- if IC_callee_0 = $inherit_i(GLOBAL, IC)
+  -- if IC_callee_0 = $inherit(GLOBAL, IC)
   ---- ;; bind type arguments to the callee context
   -- if IC_callee_1
       = IC_callee_0[ .BLOCK.TYPE = `{ (typeParameterIR ':' typeArgumentIR)* `} ]

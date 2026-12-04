@@ -201,7 +201,7 @@ rule Lvalue_eval/parenthesized:
 
 rule Lvalue_read/referenceExpressionIR:
   p EC ARCH |- prefixedNameIR : value
-  -- if value = $find_var_e(prefixedNameIR, p, EC)
+  -- if value = $find_var(prefixedNameIR, p, EC)
 
 ;;; storageReference `. nameIR
 
@@ -215,7 +215,7 @@ rulegroup Lvalue_read/memberAccess {
     ---- ;; if the base value is a reference to a package
     -- if REF objectId = value_base
     -- if PACKAGE `< _ `> `{ frame `}
-        = $find_object_e(ARCH, objectId)
+        = $find_object(ARCH, objectId)
     ---- ;; look up the name in the package frame
     -- if value
         = $find_map<nameIR, value>(frame, nameIR)
@@ -370,7 +370,7 @@ rulegroup Lvalue_read/sliceAccess {
 
 rule Lvalue_write/referenceExpressionIR:
   p EC_0 ARCH |- prefixedNameIR := value : EC_1
-  -- if EC_1 = $update_var_e(p, EC_0, prefixedNameIR, value)
+  -- if EC_1 = $update_var(p, EC_0, prefixedNameIR, value)
 
 ;;; storageReference `. nameIR
 

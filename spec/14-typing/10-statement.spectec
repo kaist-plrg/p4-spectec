@@ -168,7 +168,7 @@ rule Stmt_ok/directApplicationStatement:
         \/ (typeIR_object_unroll <: controlObjectTypeIR)
   ---- ;; insert temporary variable for the constructed type
   -- if nameIR_object = "__direct_application"
-  -- if TC_1 = $add_var_t(p, TC_0, nameIR_object, _EMPTY typeIR_object CTK eps)
+  -- if TC_1 = $add_var(p, TC_0, nameIR_object, _EMPTY typeIR_object CTK eps)
   ---- ;; check apply method
   -- if lvalue = (_ID nameIR_object) '.' (_ID "apply")
   -- Stmt_ok: p TC_1 |- lvalue `( argumentList `) ';' : _ callStatementIR
@@ -194,9 +194,9 @@ rulegroup Stmt_ok/returnStatement {
     LOCAL TC_0 |- RETURN ';'
                 : TC_1 (RETURN ';')
     ---- ;; check that the return type in the context is VOID
-    -- if VOID = $find_local_return_type_t(TC_0)
+    -- if VOID = $find_local_return_type(TC_0)
     ---- ;; update context
-    -- if TC_1 = $set_control_t(TC_0, RET)
+    -- if TC_1 = $set_control(TC_0, RET)
 
   rule Stmt_ok/expression:
     LOCAL TC_0 |- RETURN expression ';'
@@ -206,12 +206,12 @@ rulegroup Stmt_ok/returnStatement {
     ---- ;; fetch annotation
     -- if typeIR = $type_of_typedExpressionIR(typedExpressionIR)
     ---- ;; check the return type in the context
-    -- if typeIR_ret = $find_local_return_type_t(TC_0)
+    -- if typeIR_ret = $find_local_return_type(TC_0)
     ---- ;; check type compatibility
     ---- ;; while inserting implicit casts if necessary
     -- if typedExpressionIR_cast = $cast_unary(typedExpressionIR, typeIR_ret)
     ---- ;; update context
-    -- if TC_1 = $set_control_t(TC_0, RET)
+    -- if TC_1 = $set_control(TC_0, RET)
 
 }
 
@@ -226,9 +226,9 @@ rule Stmt_ok/exitStatement:
 rule Stmt_ok/blockStatement:
   LOCAL TC_0 |- blockStatement
               : TC_3 blockStatementIR
-  -- if TC_1 = $enter_t(TC_0)
+  -- if TC_1 = $enter(TC_0)
   -- Block_ok: TC_1 |- blockStatement : TC_2 blockStatementIR
-  -- if TC_3 = $exit_t(TC_2)
+  -- if TC_3 = $exit(TC_2)
 
 ;;; conditionalStatement
 ;;; syntax conditionalStatement
@@ -250,7 +250,7 @@ rulegroup Stmt_ok/conditionalStatement {
     ---- ;; check then statement
     -- Stmt_ok: p TC |- statement_then : TC_then statementIR_then
     ---- ;; update control flow
-    -- if TC_post = $set_control_t(TC_then, TC.CONTROL)
+    -- if TC_post = $set_control(TC_then, TC.CONTROL)
     ---- ;; create IR
     -- if conditionalStatementIR
         = IF `( typedExpressionIR_cond `) statementIR_then
@@ -268,8 +268,8 @@ rulegroup Stmt_ok/conditionalStatement {
     -- Stmt_ok: p TC |- statement_then : TC_then statementIR_then
     -- Stmt_ok: p TC |- statement_else : TC_else statementIR_else
     ---- ;; update control flow
-    -- if f_post = $join_control_t(TC_then, TC_else)
-    -- if TC_post = $set_control_t(TC, f_post)
+    -- if f_post = $join_control(TC_then, TC_else)
+    -- if TC_post = $set_control(TC, f_post)
     ---- ;; create IR
     -- if conditionalStatementIR
         = IF `( typedExpressionIR_cond `) statementIR_then ELSE statementIR_else
@@ -357,7 +357,7 @@ rulegroup ForInitStmt_ok {
     -- if $is_assignable_typeIR(typeIR)
     ---- ;; update the context
     -- if nameIR = $name(name)
-    -- if TC_1 = $add_var_t(LOCAL, TC_0, nameIR, INOUT typeIR DYN eps)
+    -- if TC_1 = $add_var(LOCAL, TC_0, nameIR, INOUT typeIR DYN eps)
 
   rule ForInitStmt_ok/variableDeclaration-initializer:
     TC_0 |- annotationList type name ('=' expression_init)
@@ -375,7 +375,7 @@ rulegroup ForInitStmt_ok {
         = $cast_unary(typedExpressionIR_init, typeIR)
     ---- ;; update the context
     -- if nameIR = $name(name)
-    -- if TC_1 = $add_var_t(LOCAL, TC_0, nameIR, INOUT typeIR DYN eps)
+    -- if TC_1 = $add_var(LOCAL, TC_0, nameIR, INOUT typeIR DYN eps)
 
   rule ForInitStmt_ok/forUpdateStatement:
     TC |- forUpdateStatement : TC forUpdateStatementIR
@@ -424,7 +424,7 @@ rule Stmt_ok/forStatement-three-clause:
                      forUpdateStatementList `) statement
               : TC_7 forStatementIR
   ---- ;; enter new scope
-  -- if TC_1 = $enter_t(TC_0)
+  -- if TC_1 = $enter(TC_0)
   ---- ;; check init statements
   -- ForInitStmtList_ok:
       TC_1 |- forInitStatementList : TC_2 forInitStatementIR*
@@ -436,13 +436,13 @@ rule Stmt_ok/forStatement-three-clause:
   -- ForUpdateStmtList_ok:
       TC_2 |- forUpdateStatementList : forUpdateStatementIR*
   ---- ;; check loop body
-  -- if TC_3 = $enter_loop_t(TC_2)
+  -- if TC_3 = $enter_loop(TC_2)
   -- Stmt_ok:
       LOCAL TC_3 |- statement : TC_4 statementIR
   ---- ;; exit scope
-  -- if TC_5 = $exit_t(TC_4)
-  -- if TC_6 = $set_control_t(TC_5, TC_2.CONTROL)
-  -- if TC_7 = $set_loop_t(TC_6, TC_2.LOOP)
+  -- if TC_5 = $exit(TC_4)
+  -- if TC_6 = $set_control(TC_5, TC_2.CONTROL)
+  -- if TC_7 = $set_loop(TC_6, TC_2.LOOP)
   ---- ;; create IR
   -- if forStatementIR
       = annotationList FOR `( forInitStatementIR* ';' typedExpressionIR ';'
@@ -543,17 +543,17 @@ rulegroup Stmt_ok/forStatement-in {
         TC_0 typeIR |- forCollectionExpression
                      : forCollectionExpressionIR
     ---- ;; enter new scope
-    -- if TC_1 = $enter_t(TC_0)
+    -- if TC_1 = $enter(TC_0)
     -- if nameIR = $name(name)
     ---- ;; update the context
-    -- if TC_2 = $add_var_t(LOCAL, TC_1, nameIR, INOUT typeIR DYN eps)
+    -- if TC_2 = $add_var(LOCAL, TC_1, nameIR, INOUT typeIR DYN eps)
     ---- ;; check loop body
-    -- if TC_3 = $enter_loop_t(TC_2)
+    -- if TC_3 = $enter_loop(TC_2)
     -- Stmt_ok: LOCAL TC_3 |- statement : TC_4 statementIR
     ---- ;; exit scope
-    -- if TC_5 = $exit_t(TC_4)
-    -- if TC_6 = $set_control_t(TC_5, TC_2.CONTROL)
-    -- if TC_7 = $set_loop_t(TC_6, TC_2.LOOP)
+    -- if TC_5 = $exit(TC_4)
+    -- if TC_6 = $set_control(TC_5, TC_2.CONTROL)
+    -- if TC_7 = $set_loop(TC_6, TC_2.LOOP)
     ---- ;; create IR
     -- if forStatementIR
         = annotationList FOR `( typeIR nameIR IN forCollectionExpressionIR `)
@@ -626,7 +626,7 @@ rulegroup SwitchLabel_table_ok {
     -- if typeId_table_enum = $concat_text([ "action_list(", typeId_table, ")" ])
     -- if id_label = $concat_text([ typeId_table_enum, ".", nameIR_label ])
     -- if _ typeIR_label ctk_label value_label
-        = $find_var_t(_BARE id_label, LOCAL, TC)
+        = $find_var(_BARE id_label, LOCAL, TC)
     -- if value_label
         = TABLE_ENUM typeId_table_enum '.' nameIR_label
     ---- ;; create typed switch label

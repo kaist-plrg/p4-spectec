@@ -74,20 +74,20 @@ def $empty_tableContext
 
 ;;; Adder for keys
 
-dec $add_key_tbl(tableContext, id, typeIR) : tableContext
+dec $add_key(tableContext, id, typeIR) : tableContext
   hint(prose_in %0 "with match key" %1 "of type" %2 "added")
 
-def $add_key_tbl(TBLC, id, typeIR)
+def $add_key(TBLC, id, typeIR)
   = TBLC[ .KEYS = TBLC.KEYS ++ [ matchKey ] ]
   -- if matchKey = typeIR ':' id
 
 ;;; Adder for actions
 
-dec $add_action_tbl(tableContext, prefixedNameIR, parameterIR*, argumentListIR)
+dec $add_action(tableContext, prefixedNameIR, parameterIR*, argumentListIR)
   : tableContext
   hint(prose_in %0 "with match action" %1 `( %2 `) "applied using" %3 "added")
 
-def $add_action_tbl(TBLC, prefixedNameIR, parameterIR*, argumentListIR)
+def $add_action(TBLC, prefixedNameIR, parameterIR*, argumentListIR)
   = TBLC[ .ACTIONS = TBLC.ACTIONS ++ [ matchAction ] ]
   -- if matchAction = prefixedNameIR `( parameterIR* '@' argumentListIR `)
 
@@ -128,15 +128,15 @@ def $requires_priority'(nameIR) = false
 
 ;;; Updater for modes
 
-dec $update_mode_tbl(tableContext, tableKeyIR*) : tableContext
+dec $update_mode(tableContext, tableKeyIR*) : tableContext
   hint(prose_in %0 "with match mode updated based on keys" %1)
 
-def $update_mode_tbl(TBLC, tableKeyIR*)
+def $update_mode(TBLC, tableKeyIR*)
   = TBLC[ .MODE = PRI ]
   -- (if b_pri = $requires_priority(tableKeyIR))*
   -- if $exists_(b_pri*)
 
-def $update_mode_tbl(TBLC, tableKeyIR*)
+def $update_mode(TBLC, tableKeyIR*)
   = TBLC[ .MODE = LPM n ]
   -- (if b_pri = $requires_priority(tableKeyIR))*
   -- if ~$exists_(b_pri*)
@@ -147,7 +147,7 @@ def $update_mode_tbl(TBLC, tableKeyIR*)
   -- if integerTypeIR = $unroll_aliasTypeIR(typeIR)
   -- if n = $width_of_integerTypeIR(integerTypeIR)
 
-def $update_mode_tbl(TBLC, tableKeyIR*)
+def $update_mode(TBLC, tableKeyIR*)
   = TBLC[ .MODE = NONE ]
   -- (if b_pri = $requires_priority(tableKeyIR))*
   -- if ~$exists_(b_pri*)
