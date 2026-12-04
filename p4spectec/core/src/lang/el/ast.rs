@@ -30,8 +30,10 @@ pub type QId = common::QId;
 
 /// A name of a declaration.
 ///
-/// `Local(id)` is written without a module, `Global(qid)` with one:
-/// `$A.B.f` is `Global` of `f` in `A.B`, its id spanning the whole name.
+/// Between parsing and `resolve`, `Local(id)` is a name written without a module,
+/// not yet looked up, and `Global(qid)` one written with it, `$A.B.f`,
+/// its id spanning the whole name.
+/// After `resolve`, `Local` is a local binder and `Global` a global.
 pub type Name = common::Name;
 
 // Atoms

@@ -12,6 +12,10 @@
 //! `find_*_opt` returns an option,
 //! `find_*` a located undefined error,
 //! and `bound_*` a boolean.
+//!
+//! References arrive resolved; `scope` resolves the meta-variable of a variable.
+
+use std::rc::Rc;
 
 use crate::lang::{
     common::{Id, ds::set::IdSet, source::Span},
@@ -28,6 +32,8 @@ use crate::runtime::{
 
 use crate::phrase;
 
+use crate::pass::resolve::FileScope;
+
 use super::error::{self, ElabError};
 
 /// Bindings and fresh state threaded through one elaboration operation.
@@ -43,6 +49,8 @@ pub(super) struct Context {
     pub(super) renv: REnv,
     /// Function definitions.
     pub(super) fenv: FEnv,
+    /// The module, uses, and visible declarations of the file under elaboration.
+    pub(super) scope: Rc<FileScope>,
 }
 
 impl Context {
@@ -68,6 +76,7 @@ impl Context {
             menv,
             renv: REnv::new(),
             fenv: FEnv::new(),
+            scope: Rc::new(FileScope::default()),
         }
     }
 

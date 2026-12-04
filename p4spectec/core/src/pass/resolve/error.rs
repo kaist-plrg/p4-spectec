@@ -2,28 +2,29 @@
 //!
 //! Each constructor owns one stable `resolve/...` code:
 //! module headers and uses, the module graph they form,
-//! and the module a definition head names.
+//! the module a definition head names, and the names a reference can see.
 
 use crate::lang::common::{
-    Id, ModId,
+    Id, ModId, QId,
     source::{Phrase, Span},
 };
 
 use crate::diagnostic::{Diagnostic, Label, Report, Severity};
 
+use super::scope::Namespace;
+
 /// Names a structured name-resolution failure without adding a wrapper.
 pub type ResolveError = Box<Report>;
 
 /// Creates a boxed error report.
-fn cause(code: &str, message: impl Into<String>, labels: Vec<Label>) -> ResolveError {
-    let diagnostic = Diagnostic::new(
-        "resolve",
-        Severity::Error,
-        Some(code.to_owned()),
-        message,
-        labels,
-        Vec::new(),
-    );
+fn cause(
+    code: &str,
+    message: impl Into<String>,
+    labels: Vec<Label>,
+    notes: Vec<String>,
+) -> ResolveError {
+    let diagnostic =
+        Diagnostic::new("resolve", Severity::Error, Some(code.to_owned()), message, labels, notes);
     Box::new(diagnostic.into())
 }
 
@@ -35,7 +36,7 @@ const MODULE_UNDEFINED: &str = "resolve/module-undefined";
 pub(super) fn module_undefined(module: ModId, span: &Span) -> ResolveError {
     let message = format!("module `{module}` is undefined");
     let labels = vec![Label::primary(span, "no earlier file declares this module")];
-    cause(MODULE_UNDEFINED, message, labels)
+    cause(MODULE_UNDEFINED, message, labels, Vec::new())
 }
 
 const MODULE_CYCLE: &str = "resolve/module-cycle";
@@ -55,7 +56,7 @@ pub(super) fn module_cycle(module: ModId, cycle: &[(ModId, Span)]) -> ResolveErr
         source = *target;
     }
     let message = format!("module `{module}` depends on itself");
-    cause(MODULE_CYCLE, message, labels)
+    cause(MODULE_CYCLE, message, labels, Vec::new())
 }
 
 // == Use
@@ -67,7 +68,7 @@ pub(super) fn use_repeated(module: &Phrase<ModId>, span_previous: &Span) -> Reso
     let labels =
         vec![Label::primary(&module.span, ""), Label::secondary(span_previous, "first use")];
     let message = format!("module `{}` is already used", module.node);
-    cause(USE_REPEATED, message, labels)
+    cause(USE_REPEATED, message, labels, Vec::new())
 }
 
 const USE_SELF: &str = "resolve/use-self";
@@ -75,7 +76,7 @@ const USE_SELF: &str = "resolve/use-self";
 /// Reports a file that uses its own module.
 pub(super) fn use_self(module: &Phrase<ModId>) -> ResolveError {
     let message = format!("module `{}` cannot use itself", module.node);
-    cause(USE_SELF, message, vec![Label::primary(&module.span, "")])
+    cause(USE_SELF, message, vec![Label::primary(&module.span, "")], Vec::new())
 }
 
 // == Definition
@@ -93,5 +94,40 @@ pub(super) fn definition_outside_module(
         Label::secondary(span_declaration, format!("declared in module `{module}`")),
     ];
     let message = format!("`{}` belongs to module `{module}`", id.node);
-    cause(DEFINITION_OUTSIDE_MODULE, message, labels)
+    cause(DEFINITION_OUTSIDE_MODULE, message, labels, Vec::new())
+}
+
+// == Name
+
+const NAME_NOT_VISIBLE: &str = "resolve/name-not-visible";
+
+/// Reports a bare name declared in a module the file neither is nor uses.
+pub(super) fn name_not_visible(
+    namespace: Namespace,
+    id: &Id,
+    module: ModId,
+    span_declaration: &Span,
+) -> ResolveError {
+    let labels = vec![
+        Label::primary(&id.span, ""),
+        Label::secondary(span_declaration, format!("declared in module `{module}`")),
+    ];
+    let message = format!("`{}` is not visible here", id.node);
+    // Meta-variables can only be opened by a use
+    let note = match namespace {
+        Namespace::Metavar => format!("add `use {module}`"),
+        Namespace::Func => format!("add `use {module}` or write `${module}.{}`", id.node),
+        Namespace::Typ | Namespace::Rel => {
+            format!("add `use {module}` or write `{module}.{}`", id.node)
+        }
+    };
+    cause(NAME_NOT_VISIBLE, message, labels, vec![note])
+}
+
+const QUALIFIED_NAME_UNDEFINED: &str = "resolve/qualified-name-undefined";
+
+/// Reports a qualified name its module does not declare.
+pub(super) fn qualified_name_undefined(qid: &QId) -> ResolveError {
+    let message = format!("module `{}` does not declare `{}`", qid.module, qid.id.node);
+    cause(QUALIFIED_NAME_UNDEFINED, message, vec![Label::primary(&qid.id.span, "")], Vec::new())
 }
