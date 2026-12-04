@@ -24717,7 +24717,7 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(2)}} & \mathsf{\_}\,\mathsf{\_}\,\mathsf{\_}\,\left(\mathsf{\_}\right)\,\mathsf{nameIR}\,\mathsf{\_}\,\mathbin{\mathtt{;}} = \mathsf{instantiationIR} \\
 {\scriptstyle\mathtt{(3)}} & \mathsf{varTypeIR} = \mathrm{find\_var\_t}\left({\,}_{\mathsf{BARE}}\,\mathsf{nameIR}, \mathsf{p}, {\mathsf{TC}}_{\mathsf{1}}\right) \\
 {\scriptstyle\mathtt{(4)}} & \neg \mathrm{in\_set}\left\langle\mathsf{id}\right\rangle\left(\mathsf{nameIR}, \mathrm{dom\_map}\left\langle\mathsf{id}, \mathsf{varTypeIR}\right\rangle\left(\mathsf{typeFrame}\right)\right) \\
-{\scriptstyle\mathtt{(5)}} & {\mathsf{typeFrame}}_{\mathsf{init}} = \mathrm{update\_map}\left\langle\mathsf{id}, \mathsf{varTypeIR}\right\rangle\left(\mathsf{typeFrame}, \mathsf{nameIR}, \mathsf{varTypeIR}\right)
+{\scriptstyle\mathtt{(5)}} & {\mathsf{typeFrame}}_{\mathsf{init}} = \mathrm{add\_map}\left\langle\mathsf{id}, \mathsf{varTypeIR}\right\rangle\left(\mathsf{typeFrame}, \mathsf{nameIR}, \mathsf{varTypeIR}\right)
 \end{array}}{\begin{array}{l}
 \mathsf{p}\,{\mathsf{TC}}_{\mathsf{0}}\,\mathsf{typeFrame}\,\mathsf{externMethodTypeDefEnv} \\
 \quad\quad\mathrel{\vdash} \mathsf{instantiation} : {\mathsf{typeFrame}}_{\mathsf{init}}\,\mathsf{externMethodTypeDefEnv}\,\mathsf{instantiationIR}
@@ -24743,8 +24743,12 @@ source: test-driver/tests/speclang.rs
 \quad\quad{\mathsf{typeIR}}_{\mathsf{ret}}
 \end{array} \\
 {\scriptstyle\mathtt{(13)}} & \mathrm{bound}\left(\mathsf{p}, {\mathsf{TC}}_{\mathsf{0}}\right) \mathrel{\vdash} \mathsf{externMethodTypeDefIR} \\
-{\scriptstyle\mathtt{(14)}} & {\mathsf{externMethodTypeDefEnv}}_{\mathsf{init}} \\
- & \quad\quad= \mathrm{update\_map}\left\langle\begin{array}{l}
+{\scriptstyle\mathtt{(14)}} & \neg \mathrm{in\_set}\left\langle\mathsf{callableId}\right\rangle\left(\begin{array}{l}
+\mathsf{callableId}, \\
+\mathrm{dom\_map}\left\langle\mathsf{callableId}, \mathsf{externMethodTypeDefIR}\right\rangle\left(\mathsf{externMethodTypeDefEnv}\right)
+\end{array}\right) \\
+{\scriptstyle\mathtt{(15)}} & {\mathsf{externMethodTypeDefEnv}}_{\mathsf{init}} \\
+ & \quad\quad= \mathrm{add\_map}\left\langle\begin{array}{l}
 \mathsf{callableId}, \\
 \quad\quad\mathsf{externMethodTypeDefIR}
 \end{array}\right\rangle\left(\begin{array}{l}
@@ -24752,7 +24756,7 @@ source: test-driver/tests/speclang.rs
 \quad\quad\mathsf{callableId}, \\
 \quad\quad\mathsf{externMethodTypeDefIR}
 \end{array}\right) \\
-{\scriptstyle\mathtt{(15)}} & \mathsf{functionDeclarationIR} \\
+{\scriptstyle\mathtt{(16)}} & \mathsf{functionDeclarationIR} \\
  & \quad\quad= \begin{array}{l}
 \mathsf{annotationList} \\
 \quad\quad\left({\mathsf{typeIR}}_{\mathsf{ret}}\,\mathsf{nameIR}\,\left\langle{{\mathsf{typeId}}_{\mathsf{expl}}}^{\ast}\,\mathbin{\mathtt{,}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}\right\rangle\,\left({\mathsf{parameterIR}}^{\ast}\right)\right) \\

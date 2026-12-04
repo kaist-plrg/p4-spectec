@@ -160,7 +160,7 @@ rulegroup ObjectDecl_ok {
     -- if varTypeIR = $find_var_t(_BARE nameIR, p, TC_1)
     -- if ~$in_set<id>(nameIR, $dom_map<id, varTypeIR>(typeFrame))
     -- if typeFrame_init
-        = $update_map<id, varTypeIR>(typeFrame, nameIR, varTypeIR)
+        = $add_map<id, varTypeIR>(typeFrame, nameIR, varTypeIR)
 
   rule ObjectDecl_ok/functionDeclaration:
     p TC_0 typeFrame externMethodTypeDefEnv
@@ -193,8 +193,10 @@ rulegroup ObjectDecl_ok {
             `< typeId_expl* ',' typeId_impl* `>
             `( parameterIR* `) ':' typeIR_ret
     -- CallableTypeDef_wf: $bound(p, TC_0) |- externMethodTypeDefIR
+    -- if ~$in_set<callableId>(callableId,
+            $dom_map<callableId, externMethodTypeDefIR>(externMethodTypeDefEnv))
     -- if externMethodTypeDefEnv_init
-        = $update_map<callableId, externMethodTypeDefIR>(
+        = $add_map<callableId, externMethodTypeDefIR>(
             externMethodTypeDefEnv,
             callableId, externMethodTypeDefIR)
     ---- ;; create IR

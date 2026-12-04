@@ -12988,7 +12988,7 @@ relation ObjectDecl_ok: cursor typingContext typeFrame externMethodTypeDefEnv |-
     -- if (_annotationList _typeIR _constructorTargetIR `( _argumentListIR `) nameIR _objectInitializerOptIR ';' = instantiationIR)
     -- if (?(varTypeIR) = $find_var_t(_BARE nameIR, p, TC_1))
     -- if ~$in_set<id>(nameIR, $dom_map<id, varTypeIR>(typeFrame))
-    -- if (typeFrame_init = $update_map<id, varTypeIR>(typeFrame, nameIR, varTypeIR))
+    -- if (typeFrame_init = $add_map<id, varTypeIR>(typeFrame, nameIR, varTypeIR))
 
     rule functionDeclaration: p TC_0 typeFrame externMethodTypeDefEnv |- annotationList typeOrVoid name typeParameterListOpt `( parameterList `) blockStatement as objectDeclaration : typeFrame externMethodTypeDefEnv_init functionDeclarationIR as objectDeclarationIR
     -- if (TC_1 = TC_0[BLOCK.KIND = EXTERN])
@@ -13004,7 +13004,8 @@ relation ObjectDecl_ok: cursor typingContext typeFrame externMethodTypeDefEnv |-
     -- if (nameIR = $name(name))
     -- if (externMethodTypeDefIR = EXTERN_METHOD nameIR `< typeId_expl*{typeId_expl <- typeId_expl*} ',' typeId_impl*{typeId_impl <- typeId_impl*} `> `( parameterIR*{parameterIR <- parameterIR*} `) ':' typeIR_ret)
     -- if CallableTypeDef_wf: $bound(p, TC_0) |- externMethodTypeDefIR as callableTypeDefIR holds
-    -- if (externMethodTypeDefEnv_init = $update_map<callableId, externMethodTypeDefIR>(externMethodTypeDefEnv, callableId, externMethodTypeDefIR))
+    -- if ~$in_set<callableId>(callableId, $dom_map<callableId, externMethodTypeDefIR>(externMethodTypeDefEnv))
+    -- if (externMethodTypeDefEnv_init = $add_map<callableId, externMethodTypeDefIR>(externMethodTypeDefEnv, callableId, externMethodTypeDefIR))
     -- if (functionDeclarationIR = annotationList typeIR_ret nameIR `< typeId_expl*{typeId_expl <- typeId_expl*} ',' typeId_impl*{typeId_impl <- typeId_impl*} `> `( parameterIR*{parameterIR <- parameterIR*} `) blockStatementIR)
 
 relation ObjectDecls_ok: cursor typingContext typeFrame externMethodTypeDefEnv |- objectDeclaration* : typeFrame externMethodTypeDefEnv objectDeclarationListIR

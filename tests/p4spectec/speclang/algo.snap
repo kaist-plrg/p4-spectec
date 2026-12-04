@@ -22767,7 +22767,7 @@ relation ObjectDecl_ok: cursor typingContext typeFrame externMethodTypeDefEnv |-
     -- if varTypeIR'?{varTypeIR' <- varTypeIR'?} matches (_)
     -- let ?(varTypeIR) = varTypeIR'?{varTypeIR' <- varTypeIR'?}
     -- if ~$in_set<id>(nameIR, $dom_map<id, varTypeIR>(typeFrame))
-    -- let typeFrame_init = $update_map<id, varTypeIR>(typeFrame, nameIR, varTypeIR)
+    -- let typeFrame_init = $add_map<id, varTypeIR>(typeFrame, nameIR, varTypeIR)
     -- output: % % % % |- % : typeFrame_init externMethodTypeDefEnv instantiationIR as objectDeclarationIR
 
     rulepath functionDeclaration
@@ -22788,7 +22788,8 @@ relation ObjectDecl_ok: cursor typingContext typeFrame externMethodTypeDefEnv |-
     -- let nameIR = $name(name)
     -- let externMethodTypeDefIR = EXTERN_METHOD nameIR `< typeId_expl*{typeId_expl <- typeId_expl*} ',' typeId_impl*{typeId_impl <- typeId_impl*} `> `( parameterIR*{parameterIR <- parameterIR*} `) ':' typeIR_ret
     -- if CallableTypeDef_wf: $bound(p, TC_0) |- externMethodTypeDefIR as callableTypeDefIR holds
-    -- let externMethodTypeDefEnv_init = $update_map<callableId, externMethodTypeDefIR>(externMethodTypeDefEnv, callableId, externMethodTypeDefIR)
+    -- if ~$in_set<callableId>(callableId, $dom_map<callableId, externMethodTypeDefIR>(externMethodTypeDefEnv))
+    -- let externMethodTypeDefEnv_init = $add_map<callableId, externMethodTypeDefIR>(externMethodTypeDefEnv, callableId, externMethodTypeDefIR)
     -- let functionDeclarationIR = annotationList typeIR_ret nameIR `< typeId_expl*{typeId_expl <- typeId_expl*} ',' typeId_impl*{typeId_impl <- typeId_impl*} `> `( parameterIR*{parameterIR <- parameterIR*} `) blockStatementIR
     -- output: % % % % |- % : typeFrame externMethodTypeDefEnv_init functionDeclarationIR as objectDeclarationIR
 
