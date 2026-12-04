@@ -153,14 +153,16 @@ rulegroup ObjectDecl_ok {
     externMethodTypeDefEnv |- instantiation
                             : typeFrame_init externMethodTypeDefEnv instantiationIR
     ---- ;; check instantiation
-    -- InstDecl_ok: p TC_0 |- instantiation
-                            : TC_1 instantiationIR
+    -- if TC_block = TC_0[ .BLOCK.FRAME = typeFrame ]
+    -- InstDecl_ok:
+        BLOCK TC_block |- instantiation
+                        : TC_block_post instantiationIR
     ---- ;; add instance
     -- if _ _ _ `( _ `) nameIR _ ';' = instantiationIR
-    -- if varTypeIR = $find_var_t(_BARE nameIR, p, TC_1)
+    -- if varTypeIR = $find_var_t(_BARE nameIR, BLOCK, TC_block_post)
     -- if ~$in_set<id>(nameIR, $dom_map<id, varTypeIR>(typeFrame))
     -- if typeFrame_init
-        = $update_map<id, varTypeIR>(typeFrame, nameIR, varTypeIR)
+        = $add_map<id, varTypeIR>(typeFrame, nameIR, varTypeIR)
 
   rule ObjectDecl_ok/functionDeclaration:
     p TC_0 typeFrame externMethodTypeDefEnv
@@ -193,8 +195,10 @@ rulegroup ObjectDecl_ok {
             `< typeId_expl* ',' typeId_impl* `>
             `( parameterIR* `) ':' typeIR_ret
     -- CallableTypeDef_wf: $bound(p, TC_0) |- externMethodTypeDefIR
+    -- if ~$in_set<callableId>(callableId,
+            $dom_map<callableId, externMethodTypeDefIR>(externMethodTypeDefEnv))
     -- if externMethodTypeDefEnv_init
-        = $update_map<callableId, externMethodTypeDefIR>(
+        = $add_map<callableId, externMethodTypeDefIR>(
             externMethodTypeDefEnv,
             callableId, externMethodTypeDefIR)
     ---- ;; create IR

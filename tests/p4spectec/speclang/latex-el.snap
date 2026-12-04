@@ -24713,11 +24713,12 @@ source: test-driver/tests/speclang.rs
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{ObjectDecl\_ok-instantiation}}} \\
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,{\mathsf{TC}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{instantiation} : {\mathsf{TC}}_{\mathsf{1}}\,\mathsf{instantiationIR} \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{\_}\,\mathsf{\_}\,\mathsf{\_}\,\left(\mathsf{\_}\right)\,\mathsf{nameIR}\,\mathsf{\_}\,\mathbin{\mathtt{;}} = \mathsf{instantiationIR} \\
-{\scriptstyle\mathtt{(3)}} & \mathsf{varTypeIR} = \mathrm{find\_var\_t}\left({\,}_{\mathsf{BARE}}\,\mathsf{nameIR}, \mathsf{p}, {\mathsf{TC}}_{\mathsf{1}}\right) \\
-{\scriptstyle\mathtt{(4)}} & \neg \mathrm{in\_set}\left\langle\mathsf{id}\right\rangle\left(\mathsf{nameIR}, \mathrm{dom\_map}\left\langle\mathsf{id}, \mathsf{varTypeIR}\right\rangle\left(\mathsf{typeFrame}\right)\right) \\
-{\scriptstyle\mathtt{(5)}} & {\mathsf{typeFrame}}_{\mathsf{init}} = \mathrm{update\_map}\left\langle\mathsf{id}, \mathsf{varTypeIR}\right\rangle\left(\mathsf{typeFrame}, \mathsf{nameIR}, \mathsf{varTypeIR}\right)
+{\scriptstyle\mathtt{(1)}} & {\mathsf{TC}}_{\mathsf{block}} = {\mathsf{TC}}_{\mathsf{0}}\left[\mathsf{BLOCK}.\mathsf{FRAME} = \mathsf{typeFrame}\right] \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{BLOCK}\,{\mathsf{TC}}_{\mathsf{block}} \mathrel{\vdash} \mathsf{instantiation} : {\mathsf{TC}}_{\mathsf{block\_post}}\,\mathsf{instantiationIR} \\
+{\scriptstyle\mathtt{(3)}} & \mathsf{\_}\,\mathsf{\_}\,\mathsf{\_}\,\left(\mathsf{\_}\right)\,\mathsf{nameIR}\,\mathsf{\_}\,\mathbin{\mathtt{;}} = \mathsf{instantiationIR} \\
+{\scriptstyle\mathtt{(4)}} & \mathsf{varTypeIR} = \mathrm{find\_var\_t}\left({\,}_{\mathsf{BARE}}\,\mathsf{nameIR}, \mathsf{BLOCK}, {\mathsf{TC}}_{\mathsf{block\_post}}\right) \\
+{\scriptstyle\mathtt{(5)}} & \neg \mathrm{in\_set}\left\langle\mathsf{id}\right\rangle\left(\mathsf{nameIR}, \mathrm{dom\_map}\left\langle\mathsf{id}, \mathsf{varTypeIR}\right\rangle\left(\mathsf{typeFrame}\right)\right) \\
+{\scriptstyle\mathtt{(6)}} & {\mathsf{typeFrame}}_{\mathsf{init}} = \mathrm{add\_map}\left\langle\mathsf{id}, \mathsf{varTypeIR}\right\rangle\left(\mathsf{typeFrame}, \mathsf{nameIR}, \mathsf{varTypeIR}\right)
 \end{array}}{\begin{array}{l}
 \mathsf{p}\,{\mathsf{TC}}_{\mathsf{0}}\,\mathsf{typeFrame}\,\mathsf{externMethodTypeDefEnv} \\
 \quad\quad\mathrel{\vdash} \mathsf{instantiation} : {\mathsf{typeFrame}}_{\mathsf{init}}\,\mathsf{externMethodTypeDefEnv}\,\mathsf{instantiationIR}
@@ -24743,8 +24744,12 @@ source: test-driver/tests/speclang.rs
 \quad\quad{\mathsf{typeIR}}_{\mathsf{ret}}
 \end{array} \\
 {\scriptstyle\mathtt{(13)}} & \mathrm{bound}\left(\mathsf{p}, {\mathsf{TC}}_{\mathsf{0}}\right) \mathrel{\vdash} \mathsf{externMethodTypeDefIR} \\
-{\scriptstyle\mathtt{(14)}} & {\mathsf{externMethodTypeDefEnv}}_{\mathsf{init}} \\
- & \quad\quad= \mathrm{update\_map}\left\langle\begin{array}{l}
+{\scriptstyle\mathtt{(14)}} & \neg \mathrm{in\_set}\left\langle\mathsf{callableId}\right\rangle\left(\begin{array}{l}
+\mathsf{callableId}, \\
+\mathrm{dom\_map}\left\langle\mathsf{callableId}, \mathsf{externMethodTypeDefIR}\right\rangle\left(\mathsf{externMethodTypeDefEnv}\right)
+\end{array}\right) \\
+{\scriptstyle\mathtt{(15)}} & {\mathsf{externMethodTypeDefEnv}}_{\mathsf{init}} \\
+ & \quad\quad= \mathrm{add\_map}\left\langle\begin{array}{l}
 \mathsf{callableId}, \\
 \quad\quad\mathsf{externMethodTypeDefIR}
 \end{array}\right\rangle\left(\begin{array}{l}
@@ -24752,7 +24757,7 @@ source: test-driver/tests/speclang.rs
 \quad\quad\mathsf{callableId}, \\
 \quad\quad\mathsf{externMethodTypeDefIR}
 \end{array}\right) \\
-{\scriptstyle\mathtt{(15)}} & \mathsf{functionDeclarationIR} \\
+{\scriptstyle\mathtt{(16)}} & \mathsf{functionDeclarationIR} \\
  & \quad\quad= \begin{array}{l}
 \mathsf{annotationList} \\
 \quad\quad\left({\mathsf{typeIR}}_{\mathsf{ret}}\,\mathsf{nameIR}\,\left\langle{{\mathsf{typeId}}_{\mathsf{expl}}}^{\ast}\,\mathbin{\mathtt{,}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}\right\rangle\,\left({\mathsf{parameterIR}}^{\ast}\right)\right) \\
@@ -31556,7 +31561,7 @@ source: test-driver/tests/speclang.rs
 \end{array} \\
  & \quad\quad\quad\quad: {\mathsf{STO}}_{\mathsf{1}}\,\mathsf{object} \\
 {\scriptstyle\mathtt{(5)}} & \mathsf{EXTERN}\,\mathsf{typeId}\,\left\langle\mathsf{theta}\right\rangle\,\left\{\mathsf{objectState}\,\mathsf{frame}\,\mathsf{externMethodDefEnv}\right\} = \mathsf{object} \\
-{\scriptstyle\mathtt{(6)}} & {\mathsf{IC}}_{\mathsf{decl}} = \mathrm{inherit\_i}\left(\mathsf{GLOBAL}, {\mathsf{IC}}_{\mathsf{0}}\right) \\
+{\scriptstyle\mathtt{(6)}} & {\mathsf{IC}}_{\mathsf{decl}} = \mathrm{inherit\_i}\left(\mathsf{GLOBAL}, {\mathsf{IC}}_{\mathsf{inner}}\right) \\
 {\scriptstyle\mathtt{(7)}} & \mathsf{objectDeclarationListIR} \\
  & \quad\quad= \mathrm{flatten\_objectInitializerOptIR}\left(\mathsf{objectInitializerOptIR}\right) \\
 {\scriptstyle\mathtt{(8)}} & {\mathsf{IC}}_{\mathsf{decl}}\,{\mathsf{STO}}_{\mathsf{1}} \mathrel{\vdash} \mathsf{objectDeclarationListIR} : {\mathsf{IC}}_{\mathsf{decl\_post}}\,{\mathsf{STO}}_{\mathsf{2}} \\
@@ -34312,6 +34317,8 @@ source: test-driver/tests/speclang.rs
 \mathrm{Copy\_in} : \mathsf{cursor}\,\mathsf{arch} \mathrel{\vdash} \mathsf{cursor}\,\mathsf{evalContext}\,\mathsf{parameterListIR}\,\mathbin{\mathtt{@}}\,\mathsf{cursor}\,\mathsf{evalContext}\,\mathsf{argumentListIR} \hookrightarrow \mathsf{arch}\,\mathsf{evalContext}\,\mathsf{evalContext}\,\mathbin{\mathtt{\#}}\,\mathsf{copyInResult}
 
 \mathrm{Copy\_in\_default} : \mathsf{parameterListIR}\,\mathbin{\mathtt{@}}\,\mathsf{cursor}\,\mathsf{evalContext} \hookrightarrow \mathsf{evalContext}
+
+\mathrm{Copy\_in\_optional} : \mathsf{parameterListIR}\,\mathbin{\mathtt{@}}\,\mathsf{cursor}\,\mathsf{evalContext} \hookrightarrow \mathsf{evalContext}
 
 \mathrm{Copy\_out\_argument} : \mathsf{arch} \mathrel{\vdash} \mathsf{cursor}\,\mathsf{evalContext}\,\mathsf{parameterIR}\,\mathbin{\mathtt{@}}\,\mathsf{cursor}\,\mathsf{evalContext}\,{\mathsf{storageReference}}^{?} \hookrightarrow \mathsf{evalContext}
 
@@ -38068,6 +38075,34 @@ source: test-driver/tests/speclang.rs
 
 
 
+\begin{gathered}
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Copy\_in\_optional-nil}}} \\
+{\displaystyle \frac{}{\epsilon\,\mathbin{\mathtt{@}}\,{\mathsf{p}}_{\mathsf{callee}}\,{\mathsf{EC}}_{\mathsf{callee}} \hookrightarrow {\mathsf{EC}}_{\mathsf{callee}}}}
+\end{array} \\[1ex]
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Copy\_in\_optional-cons-output}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{\_}\,\mathsf{direction}\,\mathsf{typeIR}\,\mathsf{nameIR}\,\mathsf{\_} = {\mathsf{parameterIR}}_{\mathsf{h}} \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{direction} = \mathsf{OUT} \lor \mathsf{direction} = \mathsf{INOUT} \\
+{\scriptstyle\mathtt{(3)}} & {\mathsf{typeIR}}_{\mathsf{subst}} = \mathrm{subst\_type\_e}\left({\mathsf{p}}_{\mathsf{callee}}, {\mathsf{EC}}_{\mathsf{callee\_0}}, \mathsf{typeIR}\right) \\
+{\scriptstyle\mathtt{(4)}} & \mathsf{value} = \mathrm{default}\left({\mathsf{typeIR}}_{\mathsf{subst}}\right) \\
+{\scriptstyle\mathtt{(5)}} & {\mathsf{EC}}_{\mathsf{callee\_1}} = \mathrm{add\_var\_e}\left({\mathsf{p}}_{\mathsf{callee}}, {\mathsf{EC}}_{\mathsf{callee\_0}}, {\,}_{\mathsf{BARE}}\,\mathsf{nameIR}, \mathsf{value}\right) \\
+{\scriptstyle\mathtt{(6)}} & {{\mathsf{parameterIR}}_{\mathsf{t}}}^{\ast}\,\mathbin{\mathtt{@}}\,{\mathsf{p}}_{\mathsf{callee}}\,{\mathsf{EC}}_{\mathsf{callee\_1}} \hookrightarrow {\mathsf{EC}}_{\mathsf{callee\_2}}
+\end{array}}{\left({\mathsf{parameterIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{parameterIR}}_{\mathsf{t}}}^{\ast}\right)\,\mathbin{\mathtt{@}}\,{\mathsf{p}}_{\mathsf{callee}}\,{\mathsf{EC}}_{\mathsf{callee\_0}} \hookrightarrow {\mathsf{EC}}_{\mathsf{callee\_2}}}}
+\end{array} \\[1ex]
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Copy\_in\_optional-cons-non-output}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{\_}\,\mathsf{direction}\,\mathsf{\_}\,\mathsf{\_}\,\mathsf{\_} = {\mathsf{parameterIR}}_{\mathsf{h}} \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{direction} = {\,}_{\mathsf{EMPTY}} \lor \mathsf{direction} = \mathsf{IN} \\
+{\scriptstyle\mathtt{(3)}} & {{\mathsf{parameterIR}}_{\mathsf{t}}}^{\ast}\,\mathbin{\mathtt{@}}\,{\mathsf{p}}_{\mathsf{callee}}\,{\mathsf{EC}}_{\mathsf{callee\_0}} \hookrightarrow {\mathsf{EC}}_{\mathsf{callee\_1}}
+\end{array}}{\left({\mathsf{parameterIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{parameterIR}}_{\mathsf{t}}}^{\ast}\right)\,\mathbin{\mathtt{@}}\,{\mathsf{p}}_{\mathsf{callee}}\,{\mathsf{EC}}_{\mathsf{callee\_0}} \hookrightarrow {\mathsf{EC}}_{\mathsf{callee\_1}}}}
+\end{array}
+\end{gathered}
+
+
+
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Copy\_out\_argument-in-directionless}}} \\
 {\displaystyle \frac{\mathsf{direction} = \mathsf{IN} \lor \mathsf{direction} = {\,}_{\mathsf{EMPTY}}}{\mathsf{ARCH} \mathrel{\vdash} {\mathsf{p}}_{\mathsf{caller}}\,{\mathsf{EC}}_{\mathsf{caller\_0}}\,\left(\mathsf{\_}\,\mathsf{direction}\,\mathsf{typeIR}\,\mathsf{nameIR}\,\mathsf{\_}\right)\,\mathbin{\mathtt{@}}\,{\mathsf{p}}_{\mathsf{callee}}\,{\mathsf{EC}}_{\mathsf{callee}}\,\epsilon \hookrightarrow {\mathsf{EC}}_{\mathsf{caller\_0}}}}
@@ -38179,15 +38214,16 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(1)}} & \mathsf{ACTION}\,{\mathsf{p}}_{\mathsf{shared}}\,\mathbin{\mathtt{.}}\,\mathsf{nameIR}\,\left({\mathsf{parameterIR}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\right)\,\mathsf{blockStatementIR} \\
  & \quad\quad= \mathsf{actionCallee} \\
 {\scriptstyle\mathtt{(2)}} & {\mathsf{EC}}_{\mathsf{callee\_0}} = \mathrm{inherit\_e}\left({\mathsf{p}}_{\mathsf{shared}}, {\mathsf{EC}}_{\mathsf{0}}\right) \\
-{\scriptstyle\mathtt{(3)}} & \mathsf{GIVEN}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathsf{DEFAULT}\,{{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathsf{OPTIONAL}\,\mathsf{\_} \\
+{\scriptstyle\mathtt{(3)}} & \mathsf{GIVEN}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathsf{DEFAULT}\,{{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathsf{OPTIONAL}\,{{\mathsf{parameterIR}}_{\mathsf{optional}}}^{\ast} \\
  & \quad\quad= \mathrm{align\_parameterListIR}\left({\mathsf{parameterIR}}^{\ast}, \mathsf{argumentListIR}, {{\mathsf{id}}_{\mathsf{default}}}^{\ast}, \epsilon\right) \\
 {\scriptstyle\mathtt{(4)}} & {\mathsf{p}}_{\mathsf{shared}}\,{\mathsf{ARCH}}_{\mathsf{0}} \\
  & \quad\quad\mathrel{\vdash} \mathsf{p}\,{\mathsf{EC}}_{\mathsf{0}}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{callee\_0}}\,\mathsf{argumentListIR} \\
  & \quad\quad\quad\quad\hookrightarrow {\mathsf{ARCH}}_{\mathsf{1}}\,{\mathsf{EC}}_{\mathsf{1}}\,{\mathsf{EC}}_{\mathsf{callee\_1}}\,\mathbin{\mathtt{\#}}\,\left({\,}_{\mathsf{CONT}}\,{{\mathsf{storageReference}}^{?}}^{\ast}\right) \\
 {\scriptstyle\mathtt{(5)}} & {{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{callee\_1}} \hookrightarrow {\mathsf{EC}}_{\mathsf{callee\_2}} \\
-{\scriptstyle\mathtt{(6)}} & {\mathsf{EC}}_{\mathsf{callee\_2}}\,{\mathsf{ARCH}}_{\mathsf{1}} \mathrel{\vdash} \mathsf{blockStatementIR} : {\mathsf{EC}}_{\mathsf{callee\_3}}\,{\mathsf{ARCH}}_{\mathsf{2}}\,\mathsf{EXIT} \\
-{\scriptstyle\mathtt{(7)}} & {\mathsf{p}}_{\mathsf{shared}}\,{\mathsf{ARCH}}_{\mathsf{2}} \\
- & \quad\quad\mathrel{\vdash} \mathsf{p}\,{\mathsf{EC}}_{\mathsf{1}}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{callee\_3}}\,{{\mathsf{storageReference}}^{?}}^{\ast} \hookrightarrow {\mathsf{EC}}_{\mathsf{2}}
+{\scriptstyle\mathtt{(6)}} & {{\mathsf{parameterIR}}_{\mathsf{optional}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{callee\_2}} \hookrightarrow {\mathsf{EC}}_{\mathsf{callee\_3}} \\
+{\scriptstyle\mathtt{(7)}} & {\mathsf{EC}}_{\mathsf{callee\_3}}\,{\mathsf{ARCH}}_{\mathsf{1}} \mathrel{\vdash} \mathsf{blockStatementIR} : {\mathsf{EC}}_{\mathsf{callee\_4}}\,{\mathsf{ARCH}}_{\mathsf{2}}\,\mathsf{EXIT} \\
+{\scriptstyle\mathtt{(8)}} & {\mathsf{p}}_{\mathsf{shared}}\,{\mathsf{ARCH}}_{\mathsf{2}} \\
+ & \quad\quad\mathrel{\vdash} \mathsf{p}\,{\mathsf{EC}}_{\mathsf{1}}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{callee\_4}}\,{{\mathsf{storageReference}}^{?}}^{\ast} \hookrightarrow {\mathsf{EC}}_{\mathsf{2}}
 \end{array}}{\mathsf{p}\,{\mathsf{EC}}_{\mathsf{0}}\,{\mathsf{ARCH}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{actionCallee}\,\mathbin{\mathtt{@}}\,\left\langle\epsilon\right\rangle\,\left(\mathsf{argumentListIR}\right) : {\mathsf{EC}}_{\mathsf{2}}\,{\mathsf{ARCH}}_{\mathsf{2}}\,\mathsf{EXIT}}}
 \end{array} \\[1ex]
 \begin{array}{l}
@@ -38196,15 +38232,16 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(1)}} & \mathsf{ACTION}\,{\mathsf{p}}_{\mathsf{shared}}\,\mathbin{\mathtt{.}}\,\mathsf{nameIR}\,\left({\mathsf{parameterIR}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\right)\,\mathsf{blockStatementIR} \\
  & \quad\quad= \mathsf{actionCallee} \\
 {\scriptstyle\mathtt{(2)}} & {\mathsf{EC}}_{\mathsf{callee\_0}} = \mathrm{inherit\_e}\left({\mathsf{p}}_{\mathsf{shared}}, {\mathsf{EC}}_{\mathsf{0}}\right) \\
-{\scriptstyle\mathtt{(3)}} & \mathsf{GIVEN}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathsf{DEFAULT}\,{{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathsf{OPTIONAL}\,\mathsf{\_} \\
+{\scriptstyle\mathtt{(3)}} & \mathsf{GIVEN}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathsf{DEFAULT}\,{{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathsf{OPTIONAL}\,{{\mathsf{parameterIR}}_{\mathsf{optional}}}^{\ast} \\
  & \quad\quad= \mathrm{align\_parameterListIR}\left({\mathsf{parameterIR}}^{\ast}, \mathsf{argumentListIR}, {{\mathsf{id}}_{\mathsf{default}}}^{\ast}, \epsilon\right) \\
 {\scriptstyle\mathtt{(4)}} & {\mathsf{p}}_{\mathsf{shared}}\,{\mathsf{ARCH}}_{\mathsf{0}} \\
  & \quad\quad\mathrel{\vdash} \mathsf{p}\,{\mathsf{EC}}_{\mathsf{0}}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{callee\_0}}\,\mathsf{argumentListIR} \\
  & \quad\quad\quad\quad\hookrightarrow {\mathsf{ARCH}}_{\mathsf{1}}\,{\mathsf{EC}}_{\mathsf{1}}\,{\mathsf{EC}}_{\mathsf{callee\_1}}\,\mathbin{\mathtt{\#}}\,\left({\,}_{\mathsf{CONT}}\,{{\mathsf{storageReference}}^{?}}^{\ast}\right) \\
 {\scriptstyle\mathtt{(5)}} & {{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{callee\_1}} \hookrightarrow {\mathsf{EC}}_{\mathsf{callee\_2}} \\
-{\scriptstyle\mathtt{(6)}} & {\mathsf{EC}}_{\mathsf{callee\_2}}\,{\mathsf{ARCH}}_{\mathsf{1}} \mathrel{\vdash} \mathsf{blockStatementIR} : {\mathsf{EC}}_{\mathsf{callee\_3}}\,{\mathsf{ARCH}}_{\mathsf{2}}\,\left(\mathsf{RETURN}\,\epsilon\right) \\
-{\scriptstyle\mathtt{(7)}} & {\mathsf{p}}_{\mathsf{shared}}\,{\mathsf{ARCH}}_{\mathsf{2}} \\
- & \quad\quad\mathrel{\vdash} \mathsf{p}\,{\mathsf{EC}}_{\mathsf{1}}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{callee\_3}}\,{{\mathsf{storageReference}}^{?}}^{\ast} \hookrightarrow {\mathsf{EC}}_{\mathsf{2}}
+{\scriptstyle\mathtt{(6)}} & {{\mathsf{parameterIR}}_{\mathsf{optional}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{callee\_2}} \hookrightarrow {\mathsf{EC}}_{\mathsf{callee\_3}} \\
+{\scriptstyle\mathtt{(7)}} & {\mathsf{EC}}_{\mathsf{callee\_3}}\,{\mathsf{ARCH}}_{\mathsf{1}} \mathrel{\vdash} \mathsf{blockStatementIR} : {\mathsf{EC}}_{\mathsf{callee\_4}}\,{\mathsf{ARCH}}_{\mathsf{2}}\,\left(\mathsf{RETURN}\,\epsilon\right) \\
+{\scriptstyle\mathtt{(8)}} & {\mathsf{p}}_{\mathsf{shared}}\,{\mathsf{ARCH}}_{\mathsf{2}} \\
+ & \quad\quad\mathrel{\vdash} \mathsf{p}\,{\mathsf{EC}}_{\mathsf{1}}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{callee\_4}}\,{{\mathsf{storageReference}}^{?}}^{\ast} \hookrightarrow {\mathsf{EC}}_{\mathsf{2}}
 \end{array}}{\mathsf{p}\,{\mathsf{EC}}_{\mathsf{0}}\,{\mathsf{ARCH}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{actionCallee}\,\mathbin{\mathtt{@}}\,\left\langle\epsilon\right\rangle\,\left(\mathsf{argumentListIR}\right) : {\mathsf{EC}}_{\mathsf{2}}\,{\mathsf{ARCH}}_{\mathsf{2}}\,\left(\mathsf{RETURN}\,\epsilon\right)}}
 \end{array}
 \end{gathered}
@@ -38266,16 +38303,20 @@ source: test-driver/tests/speclang.rs
  & \quad\quad= \mathsf{definedFunctionCallee} \\
 {\scriptstyle\mathtt{(2)}} & {\mathsf{EC}}_{\mathsf{callee\_0}} = \mathrm{inherit\_e}\left(\mathsf{GLOBAL}, {\mathsf{EC}}_{\mathsf{0}}\right) \\
 {\scriptstyle\mathtt{(3)}} & {\mathsf{EC}}_{\mathsf{callee\_1}} = {\mathsf{EC}}_{\mathsf{callee\_0}}\left[\mathsf{LOCAL}.\mathsf{TYPE} = \left\{{\left(\mathsf{typeParameterIR}\,\mathbin{\mathtt{:}}\,\mathsf{typeArgumentIR}\right)}^{\ast}\right\}\right] \\
-{\scriptstyle\mathtt{(4)}} & \mathsf{GIVEN}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathsf{DEFAULT}\,{{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathsf{OPTIONAL}\,\mathsf{\_} \\
+{\scriptstyle\mathtt{(4)}} & \begin{array}{l}
+\mathsf{GIVEN}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathsf{DEFAULT}\,{{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathsf{OPTIONAL} \\
+{{\mathsf{parameterIR}}_{\mathsf{optional}}}^{\ast}
+\end{array} \\
  & \quad\quad= \mathrm{align\_parameterListIR}\left({\mathsf{parameterIR}}^{\ast}, \mathsf{argumentListIR}, {{\mathsf{id}}_{\mathsf{default}}}^{\ast}, \epsilon\right) \\
 {\scriptstyle\mathtt{(5)}} & {\mathsf{p}}_{\mathsf{shared}} = \mathsf{GLOBAL} \\
 {\scriptstyle\mathtt{(6)}} & {\mathsf{p}}_{\mathsf{shared}}\,{\mathsf{ARCH}}_{\mathsf{0}} \\
  & \quad\quad\mathrel{\vdash} \mathsf{p}\,{\mathsf{EC}}_{\mathsf{0}}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{callee\_1}}\,\mathsf{argumentListIR} \\
  & \quad\quad\quad\quad\hookrightarrow {\mathsf{ARCH}}_{\mathsf{1}}\,{\mathsf{EC}}_{\mathsf{1}}\,{\mathsf{EC}}_{\mathsf{callee\_2}}\,\mathbin{\mathtt{\#}}\,\left({\,}_{\mathsf{CONT}}\,{{\mathsf{storageReference}}^{?}}^{\ast}\right) \\
 {\scriptstyle\mathtt{(7)}} & {{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{callee\_2}} \hookrightarrow {\mathsf{EC}}_{\mathsf{callee\_3}} \\
-{\scriptstyle\mathtt{(8)}} & {\mathsf{EC}}_{\mathsf{callee\_3}}\,{\mathsf{ARCH}}_{\mathsf{1}} \mathrel{\vdash} \mathsf{blockStatementIR} : {\mathsf{EC}}_{\mathsf{callee\_4}}\,{\mathsf{ARCH}}_{\mathsf{2}}\,\mathsf{definedFunctionResult} \\
-{\scriptstyle\mathtt{(9)}} & {\mathsf{p}}_{\mathsf{shared}}\,{\mathsf{ARCH}}_{\mathsf{2}} \\
- & \quad\quad\mathrel{\vdash} \mathsf{p}\,{\mathsf{EC}}_{\mathsf{1}}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{callee\_4}}\,{{\mathsf{storageReference}}^{?}}^{\ast} \hookrightarrow {\mathsf{EC}}_{\mathsf{2}}
+{\scriptstyle\mathtt{(8)}} & {{\mathsf{parameterIR}}_{\mathsf{optional}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{callee\_3}} \hookrightarrow {\mathsf{EC}}_{\mathsf{callee\_4}} \\
+{\scriptstyle\mathtt{(9)}} & {\mathsf{EC}}_{\mathsf{callee\_4}}\,{\mathsf{ARCH}}_{\mathsf{1}} \mathrel{\vdash} \mathsf{blockStatementIR} : {\mathsf{EC}}_{\mathsf{callee\_5}}\,{\mathsf{ARCH}}_{\mathsf{2}}\,\mathsf{definedFunctionResult} \\
+{\scriptstyle\mathtt{(10)}} & {\mathsf{p}}_{\mathsf{shared}}\,{\mathsf{ARCH}}_{\mathsf{2}} \\
+ & \quad\quad\mathrel{\vdash} \mathsf{p}\,{\mathsf{EC}}_{\mathsf{1}}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{callee\_5}}\,{{\mathsf{storageReference}}^{?}}^{\ast} \hookrightarrow {\mathsf{EC}}_{\mathsf{2}}
 \end{array}}{\begin{array}{l}
 \mathsf{p}\,{\mathsf{EC}}_{\mathsf{0}}\,{\mathsf{ARCH}}_{\mathsf{0}} \\
 \quad\quad\mathrel{\vdash} \mathsf{definedFunctionCallee}\,\mathbin{\mathtt{@}}\,\left\langle{\mathsf{typeArgumentIR}}^{\ast}\right\rangle\,\left(\mathsf{argumentListIR}\right) \\
@@ -38319,15 +38360,20 @@ source: test-driver/tests/speclang.rs
  & \quad\quad= \mathsf{externFunctionCallee} \\
 {\scriptstyle\mathtt{(2)}} & {\mathsf{EC}}_{\mathsf{callee\_0}} = \mathrm{inherit\_e}\left(\mathsf{GLOBAL}, {\mathsf{EC}}_{\mathsf{0}}\right) \\
 {\scriptstyle\mathtt{(3)}} & {\mathsf{EC}}_{\mathsf{callee\_1}} = {\mathsf{EC}}_{\mathsf{callee\_0}}\left[\mathsf{LOCAL}.\mathsf{TYPE} = \left\{{\left(\mathsf{typeParameterIR}\,\mathbin{\mathtt{:}}\,\mathsf{typeArgumentIR}\right)}^{\ast}\right\}\right] \\
-{\scriptstyle\mathtt{(4)}} & \mathsf{GIVEN}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathsf{DEFAULT}\,{{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathsf{OPTIONAL}\,\mathsf{\_} \\
+{\scriptstyle\mathtt{(4)}} & \begin{array}{l}
+\mathsf{GIVEN}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathsf{DEFAULT}\,{{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathsf{OPTIONAL} \\
+{{\mathsf{parameterIR}}_{\mathsf{optional}}}^{\ast}
+\end{array} \\
  & \quad\quad= \mathrm{align\_parameterListIR}\left({\mathsf{parameterIR}}^{\ast}, {\mathsf{argumentIR}}^{\ast}, {{\mathsf{id}}_{\mathsf{default}}}^{\ast}, {{\mathsf{id}}_{\mathsf{optional}}}^{\ast}\right) \\
 {\scriptstyle\mathtt{(5)}} & {\mathsf{p}}_{\mathsf{shared}} = \mathsf{GLOBAL} \\
 {\scriptstyle\mathtt{(6)}} & {\mathsf{p}}_{\mathsf{shared}}\,{\mathsf{ARCH}}_{\mathsf{0}} \\
  & \quad\quad\mathrel{\vdash} \mathsf{p}\,{\mathsf{EC}}_{\mathsf{0}}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{callee\_1}}\,{\mathsf{argumentIR}}^{\ast} \\
  & \quad\quad\quad\quad\hookrightarrow {\mathsf{ARCH}}_{\mathsf{1}}\,{\mathsf{EC}}_{\mathsf{1}}\,{\mathsf{EC}}_{\mathsf{callee\_2}}\,\mathbin{\mathtt{\#}}\,\left({\,}_{\mathsf{CONT}}\,{{\mathsf{storageReference}}^{?}}^{\ast}\right) \\
 {\scriptstyle\mathtt{(7)}} & {{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{callee\_2}} \hookrightarrow {\mathsf{EC}}_{\mathsf{callee\_3}} \\
-{\scriptstyle\mathtt{(8)}} & {\left(\left(\mathsf{\_}\,\mathsf{\_}\,\mathsf{\_}\,{\mathsf{nameIR}}_{\mathsf{param}}\,\mathsf{\_} = \mathsf{parameterIR}\right)\right)}^{\ast} \\
-{\scriptstyle\mathtt{(9)}} & {\mathsf{EC}}_{\mathsf{callee\_3}}\,{\mathsf{ARCH}}_{\mathsf{1}} \mathrel{\vdash} \mathsf{nameIR}\,\left({{\mathsf{nameIR}}_{\mathsf{param}}}^{\ast}\right) : {\mathsf{EC}}_{\mathsf{callee\_4}}\,{\mathsf{ARCH}}_{\mathsf{2}}\,\mathsf{rejectTransitionResult}
+{\scriptstyle\mathtt{(8)}} & {{\mathsf{parameterIR}}_{\mathsf{optional}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{callee\_3}} \hookrightarrow {\mathsf{EC}}_{\mathsf{callee\_4}} \\
+{\scriptstyle\mathtt{(9)}} & {\left(\left(\mathsf{\_}\,\mathsf{\_}\,\mathsf{\_}\,{\mathsf{nameIR}}_{\mathsf{param}}\,\mathsf{\_} = \mathsf{parameterIR}\right)\right)}^{\ast} \\
+{\scriptstyle\mathtt{(10)}} & {\mathsf{EC}}_{\mathsf{callee\_4}}\,{\mathsf{ARCH}}_{\mathsf{1}} \\
+ & \quad\quad\mathrel{\vdash} \mathsf{nameIR}\,\left({{\mathsf{nameIR}}_{\mathsf{param}}}^{\ast}\right) : {\mathsf{EC}}_{\mathsf{callee\_5}}\,{\mathsf{ARCH}}_{\mathsf{2}}\,\mathsf{rejectTransitionResult}
 \end{array}}{\begin{array}{l}
 \mathsf{p}\,{\mathsf{EC}}_{\mathsf{0}}\,{\mathsf{ARCH}}_{\mathsf{0}} \\
 \quad\quad\mathrel{\vdash} \mathsf{externFunctionCallee}\,\mathbin{\mathtt{@}}\,\left\langle{\mathsf{typeArgumentIR}}^{\ast}\right\rangle\,\left({\mathsf{argumentIR}}^{\ast}\right) \\
@@ -38344,18 +38390,22 @@ source: test-driver/tests/speclang.rs
  & \quad\quad= \mathsf{externFunctionCallee} \\
 {\scriptstyle\mathtt{(2)}} & {\mathsf{EC}}_{\mathsf{callee\_0}} = \mathrm{inherit\_e}\left(\mathsf{GLOBAL}, {\mathsf{EC}}_{\mathsf{0}}\right) \\
 {\scriptstyle\mathtt{(3)}} & {\mathsf{EC}}_{\mathsf{callee\_1}} = {\mathsf{EC}}_{\mathsf{callee\_0}}\left[\mathsf{LOCAL}.\mathsf{TYPE} = \left\{{\left(\mathsf{typeParameterIR}\,\mathbin{\mathtt{:}}\,\mathsf{typeArgumentIR}\right)}^{\ast}\right\}\right] \\
-{\scriptstyle\mathtt{(4)}} & \mathsf{GIVEN}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathsf{DEFAULT}\,{{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathsf{OPTIONAL}\,\mathsf{\_} \\
+{\scriptstyle\mathtt{(4)}} & \begin{array}{l}
+\mathsf{GIVEN}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathsf{DEFAULT}\,{{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathsf{OPTIONAL} \\
+{{\mathsf{parameterIR}}_{\mathsf{optional}}}^{\ast}
+\end{array} \\
  & \quad\quad= \mathrm{align\_parameterListIR}\left({\mathsf{parameterIR}}^{\ast}, {\mathsf{argumentIR}}^{\ast}, {{\mathsf{id}}_{\mathsf{default}}}^{\ast}, {{\mathsf{id}}_{\mathsf{optional}}}^{\ast}\right) \\
 {\scriptstyle\mathtt{(5)}} & {\mathsf{p}}_{\mathsf{shared}} = \mathsf{GLOBAL} \\
 {\scriptstyle\mathtt{(6)}} & {\mathsf{p}}_{\mathsf{shared}}\,{\mathsf{ARCH}}_{\mathsf{0}} \\
  & \quad\quad\mathrel{\vdash} \mathsf{p}\,{\mathsf{EC}}_{\mathsf{0}}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{callee\_1}}\,{\mathsf{argumentIR}}^{\ast} \\
  & \quad\quad\quad\quad\hookrightarrow {\mathsf{ARCH}}_{\mathsf{1}}\,{\mathsf{EC}}_{\mathsf{1}}\,{\mathsf{EC}}_{\mathsf{callee\_2}}\,\mathbin{\mathtt{\#}}\,\left({\,}_{\mathsf{CONT}}\,{{\mathsf{storageReference}}^{?}}^{\ast}\right) \\
 {\scriptstyle\mathtt{(7)}} & {{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{callee\_2}} \hookrightarrow {\mathsf{EC}}_{\mathsf{callee\_3}} \\
-{\scriptstyle\mathtt{(8)}} & {\left(\left(\mathsf{\_}\,\mathsf{\_}\,\mathsf{\_}\,{\mathsf{nameIR}}_{\mathsf{param}}\,\mathsf{\_} = \mathsf{parameterIR}\right)\right)}^{\ast} \\
-{\scriptstyle\mathtt{(9)}} & {\mathsf{EC}}_{\mathsf{callee\_3}}\,{\mathsf{ARCH}}_{\mathsf{1}} \mathrel{\vdash} \mathsf{nameIR}\,\left({{\mathsf{nameIR}}_{\mathsf{param}}}^{\ast}\right) : {\mathsf{EC}}_{\mathsf{callee\_4}}\,{\mathsf{ARCH}}_{\mathsf{2}}\,\mathsf{callResult} \\
-{\scriptstyle\mathtt{(10)}} & \neg \left(\mathsf{callResult} \mathrel{<:} \mathsf{rejectTransitionResult}\right) \\
-{\scriptstyle\mathtt{(11)}} & {\mathsf{p}}_{\mathsf{shared}}\,{\mathsf{ARCH}}_{\mathsf{2}} \\
- & \quad\quad\mathrel{\vdash} \mathsf{p}\,{\mathsf{EC}}_{\mathsf{1}}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{callee\_4}}\,{{\mathsf{storageReference}}^{?}}^{\ast} \hookrightarrow {\mathsf{EC}}_{\mathsf{2}}
+{\scriptstyle\mathtt{(8)}} & {{\mathsf{parameterIR}}_{\mathsf{optional}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{callee\_3}} \hookrightarrow {\mathsf{EC}}_{\mathsf{callee\_4}} \\
+{\scriptstyle\mathtt{(9)}} & {\left(\left(\mathsf{\_}\,\mathsf{\_}\,\mathsf{\_}\,{\mathsf{nameIR}}_{\mathsf{param}}\,\mathsf{\_} = \mathsf{parameterIR}\right)\right)}^{\ast} \\
+{\scriptstyle\mathtt{(10)}} & {\mathsf{EC}}_{\mathsf{callee\_4}}\,{\mathsf{ARCH}}_{\mathsf{1}} \mathrel{\vdash} \mathsf{nameIR}\,\left({{\mathsf{nameIR}}_{\mathsf{param}}}^{\ast}\right) : {\mathsf{EC}}_{\mathsf{callee\_5}}\,{\mathsf{ARCH}}_{\mathsf{2}}\,\mathsf{callResult} \\
+{\scriptstyle\mathtt{(11)}} & \neg \left(\mathsf{callResult} \mathrel{<:} \mathsf{rejectTransitionResult}\right) \\
+{\scriptstyle\mathtt{(12)}} & {\mathsf{p}}_{\mathsf{shared}}\,{\mathsf{ARCH}}_{\mathsf{2}} \\
+ & \quad\quad\mathrel{\vdash} \mathsf{p}\,{\mathsf{EC}}_{\mathsf{1}}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{callee\_5}}\,{{\mathsf{storageReference}}^{?}}^{\ast} \hookrightarrow {\mathsf{EC}}_{\mathsf{2}}
 \end{array}}{\begin{array}{l}
 \mathsf{p}\,{\mathsf{EC}}_{\mathsf{0}}\,{\mathsf{ARCH}}_{\mathsf{0}} \\
 \quad\quad\mathrel{\vdash} \mathsf{externFunctionCallee}\,\mathbin{\mathtt{@}}\,\left\langle{\mathsf{typeArgumentIR}}^{\ast}\right\rangle\,\left({\mathsf{argumentIR}}^{\ast}\right) \\
@@ -38585,16 +38635,20 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(4)}} & {\mathsf{EC}}_{\mathsf{callee\_2}} = {\mathsf{EC}}_{\mathsf{callee\_1}}\left[\mathsf{BLOCK}.\mathsf{FRAME} = \mathsf{frame}\right] \\
 {\scriptstyle\mathtt{(5)}} & {\mathsf{EC}}_{\mathsf{callee\_3}} = {\mathsf{EC}}_{\mathsf{callee\_2}}\left[\mathsf{LOCAL}.\mathsf{TYPE} = \left\{{\left(\mathsf{typeParameterIR}\,\mathbin{\mathtt{:}}\,\mathsf{typeArgumentIR}\right)}^{\ast}\right\}\right] \\
 {\scriptstyle\mathtt{(6)}} & {\mathsf{EC}}_{\mathsf{callee\_4}} = \mathrm{add\_var\_e}\left(\mathsf{LOCAL}, {\mathsf{EC}}_{\mathsf{callee\_3}}, {\,}_{\mathsf{BARE}}\,\texttt{"this"}, \mathsf{REF}\,\mathsf{objectId}\right) \\
-{\scriptstyle\mathtt{(7)}} & \mathsf{GIVEN}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathsf{DEFAULT}\,{{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathsf{OPTIONAL}\,\mathsf{\_} \\
+{\scriptstyle\mathtt{(7)}} & \begin{array}{l}
+\mathsf{GIVEN}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathsf{DEFAULT}\,{{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathsf{OPTIONAL} \\
+{{\mathsf{parameterIR}}_{\mathsf{optional}}}^{\ast}
+\end{array} \\
  & \quad\quad= \mathrm{align\_parameterListIR}\left({\mathsf{parameterIR}}^{\ast}, {\mathsf{argumentIR}}^{\ast}, {{\mathsf{id}}_{\mathsf{default}}}^{\ast}, {{\mathsf{id}}_{\mathsf{optional}}}^{\ast}\right) \\
 {\scriptstyle\mathtt{(8)}} & {\mathsf{p}}_{\mathsf{shared}} = \mathsf{GLOBAL} \\
 {\scriptstyle\mathtt{(9)}} & {\mathsf{p}}_{\mathsf{shared}}\,{\mathsf{ARCH}}_{\mathsf{0}} \\
  & \quad\quad\mathrel{\vdash} \mathsf{p}\,{\mathsf{EC}}_{\mathsf{0}}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{callee\_4}}\,{\mathsf{argumentIR}}^{\ast} \\
  & \quad\quad\quad\quad\hookrightarrow {\mathsf{ARCH}}_{\mathsf{1}}\,{\mathsf{EC}}_{\mathsf{1}}\,{\mathsf{EC}}_{\mathsf{callee\_5}}\,\mathbin{\mathtt{\#}}\,\left({\,}_{\mathsf{CONT}}\,{{\mathsf{storageReference}}^{?}}^{\ast}\right) \\
 {\scriptstyle\mathtt{(10)}} & {{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{callee\_5}} \hookrightarrow {\mathsf{EC}}_{\mathsf{callee\_6}} \\
-{\scriptstyle\mathtt{(11)}} & {\mathsf{EC}}_{\mathsf{callee\_6}}\,{\mathsf{ARCH}}_{\mathsf{1}} \mathrel{\vdash} \mathsf{blockStatementIR} : {\mathsf{EC}}_{\mathsf{callee\_7}}\,{\mathsf{ARCH}}_{\mathsf{2}}\,\mathsf{definedFunctionResult} \\
-{\scriptstyle\mathtt{(12)}} & {\mathsf{p}}_{\mathsf{shared}}\,{\mathsf{ARCH}}_{\mathsf{2}} \\
- & \quad\quad\mathrel{\vdash} \mathsf{p}\,{\mathsf{EC}}_{\mathsf{1}}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{callee\_7}}\,{{\mathsf{storageReference}}^{?}}^{\ast} \hookrightarrow {\mathsf{EC}}_{\mathsf{2}}
+{\scriptstyle\mathtt{(11)}} & {{\mathsf{parameterIR}}_{\mathsf{optional}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{callee\_6}} \hookrightarrow {\mathsf{EC}}_{\mathsf{callee\_7}} \\
+{\scriptstyle\mathtt{(12)}} & {\mathsf{EC}}_{\mathsf{callee\_7}}\,{\mathsf{ARCH}}_{\mathsf{1}} \mathrel{\vdash} \mathsf{blockStatementIR} : {\mathsf{EC}}_{\mathsf{callee\_8}}\,{\mathsf{ARCH}}_{\mathsf{2}}\,\mathsf{definedFunctionResult} \\
+{\scriptstyle\mathtt{(13)}} & {\mathsf{p}}_{\mathsf{shared}}\,{\mathsf{ARCH}}_{\mathsf{2}} \\
+ & \quad\quad\mathrel{\vdash} \mathsf{p}\,{\mathsf{EC}}_{\mathsf{1}}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{callee\_8}}\,{{\mathsf{storageReference}}^{?}}^{\ast} \hookrightarrow {\mathsf{EC}}_{\mathsf{2}}
 \end{array}}{\begin{array}{l}
 \mathsf{p}\,{\mathsf{EC}}_{\mathsf{0}}\,{\mathsf{ARCH}}_{\mathsf{0}} \\
 \quad\quad\mathrel{\vdash} \mathsf{externMethodCallee}\,\mathbin{\mathtt{@}}\,\left\langle{\mathsf{typeArgumentIR}}^{\ast}\right\rangle\,\left({\mathsf{argumentIR}}^{\ast}\right) \\
@@ -38637,17 +38691,21 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(3)}} & {\mathsf{EC}}_{\mathsf{callee\_1}} = {\mathsf{EC}}_{\mathsf{callee\_0}}\left[\mathsf{BLOCK}.\mathsf{TYPE} = \mathsf{theta}\right] \\
 {\scriptstyle\mathtt{(4)}} & {\mathsf{EC}}_{\mathsf{callee\_2}} = {\mathsf{EC}}_{\mathsf{callee\_1}}\left[\mathsf{BLOCK}.\mathsf{FRAME} = \mathsf{frame}\right] \\
 {\scriptstyle\mathtt{(5)}} & {\mathsf{EC}}_{\mathsf{callee\_3}} = {\mathsf{EC}}_{\mathsf{callee\_2}}\left[\mathsf{LOCAL}.\mathsf{TYPE} = \left\{{\left(\mathsf{typeParameterIR}\,\mathbin{\mathtt{:}}\,\mathsf{typeArgumentIR}\right)}^{\ast}\right\}\right] \\
-{\scriptstyle\mathtt{(6)}} & \mathsf{GIVEN}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathsf{DEFAULT}\,{{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathsf{OPTIONAL}\,\mathsf{\_} \\
+{\scriptstyle\mathtt{(6)}} & \begin{array}{l}
+\mathsf{GIVEN}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathsf{DEFAULT}\,{{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathsf{OPTIONAL} \\
+{{\mathsf{parameterIR}}_{\mathsf{optional}}}^{\ast}
+\end{array} \\
  & \quad\quad= \mathrm{align\_parameterListIR}\left({\mathsf{parameterIR}}^{\ast}, {\mathsf{argumentIR}}^{\ast}, {{\mathsf{id}}_{\mathsf{default}}}^{\ast}, {{\mathsf{id}}_{\mathsf{optional}}}^{\ast}\right) \\
 {\scriptstyle\mathtt{(7)}} & {\mathsf{p}}_{\mathsf{shared}} = \mathsf{GLOBAL} \\
 {\scriptstyle\mathtt{(8)}} & {\mathsf{p}}_{\mathsf{shared}}\,{\mathsf{ARCH}}_{\mathsf{0}} \\
  & \quad\quad\mathrel{\vdash} \mathsf{p}\,{\mathsf{EC}}_{\mathsf{0}}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{callee\_3}}\,{\mathsf{argumentIR}}^{\ast} \\
  & \quad\quad\quad\quad\hookrightarrow {\mathsf{ARCH}}_{\mathsf{1}}\,{\mathsf{EC}}_{\mathsf{1}}\,{\mathsf{EC}}_{\mathsf{callee\_4}}\,\mathbin{\mathtt{\#}}\,\left({\,}_{\mathsf{CONT}}\,{{\mathsf{storageReference}}^{?}}^{\ast}\right) \\
 {\scriptstyle\mathtt{(9)}} & {{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{callee\_4}} \hookrightarrow {\mathsf{EC}}_{\mathsf{callee\_5}} \\
-{\scriptstyle\mathtt{(10)}} & {\left(\left(\mathsf{\_}\,\mathsf{\_}\,\mathsf{\_}\,{\mathsf{nameIR}}_{\mathsf{param}}\,\mathsf{\_} = \mathsf{parameterIR}\right)\right)}^{\ast} \\
-{\scriptstyle\mathtt{(11)}} & {\mathsf{EC}}_{\mathsf{callee\_5}}\,{\mathsf{ARCH}}_{\mathsf{1}} \\
+{\scriptstyle\mathtt{(10)}} & {{\mathsf{parameterIR}}_{\mathsf{optional}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{callee\_5}} \hookrightarrow {\mathsf{EC}}_{\mathsf{callee\_6}} \\
+{\scriptstyle\mathtt{(11)}} & {\left(\left(\mathsf{\_}\,\mathsf{\_}\,\mathsf{\_}\,{\mathsf{nameIR}}_{\mathsf{param}}\,\mathsf{\_} = \mathsf{parameterIR}\right)\right)}^{\ast} \\
+{\scriptstyle\mathtt{(12)}} & {\mathsf{EC}}_{\mathsf{callee\_6}}\,{\mathsf{ARCH}}_{\mathsf{1}} \\
  & \quad\quad\mathrel{\vdash} \mathsf{objectId}\,\mathbin{\mathtt{.}}\,\mathsf{nameIR}\,\left({{\mathsf{nameIR}}_{\mathsf{param}}}^{\ast}\right) \\
- & \quad\quad\quad\quad: {\mathsf{EC}}_{\mathsf{callee\_6}}\,{\mathsf{ARCH}}_{\mathsf{2}}\,\mathsf{rejectTransitionResult}
+ & \quad\quad\quad\quad: {\mathsf{EC}}_{\mathsf{callee\_7}}\,{\mathsf{ARCH}}_{\mathsf{2}}\,\mathsf{rejectTransitionResult}
 \end{array}}{\begin{array}{l}
 \mathsf{p}\,{\mathsf{EC}}_{\mathsf{0}}\,{\mathsf{ARCH}}_{\mathsf{0}} \\
 \quad\quad\mathrel{\vdash} \mathsf{externMethodCallee}\,\mathbin{\mathtt{@}}\,\left\langle{\mathsf{typeArgumentIR}}^{\ast}\right\rangle\,\left({\mathsf{argumentIR}}^{\ast}\right) \\
@@ -38666,18 +38724,22 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(3)}} & {\mathsf{EC}}_{\mathsf{callee\_1}} = {\mathsf{EC}}_{\mathsf{callee\_0}}\left[\mathsf{BLOCK}.\mathsf{TYPE} = \mathsf{theta}\right] \\
 {\scriptstyle\mathtt{(4)}} & {\mathsf{EC}}_{\mathsf{callee\_2}} = {\mathsf{EC}}_{\mathsf{callee\_1}}\left[\mathsf{BLOCK}.\mathsf{FRAME} = \mathsf{frame}\right] \\
 {\scriptstyle\mathtt{(5)}} & {\mathsf{EC}}_{\mathsf{callee\_3}} = {\mathsf{EC}}_{\mathsf{callee\_2}}\left[\mathsf{LOCAL}.\mathsf{TYPE} = \left\{{\left(\mathsf{typeParameterIR}\,\mathbin{\mathtt{:}}\,\mathsf{typeArgumentIR}\right)}^{\ast}\right\}\right] \\
-{\scriptstyle\mathtt{(6)}} & \mathsf{GIVEN}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathsf{DEFAULT}\,{{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathsf{OPTIONAL}\,\mathsf{\_} \\
+{\scriptstyle\mathtt{(6)}} & \begin{array}{l}
+\mathsf{GIVEN}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathsf{DEFAULT}\,{{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathsf{OPTIONAL} \\
+{{\mathsf{parameterIR}}_{\mathsf{optional}}}^{\ast}
+\end{array} \\
  & \quad\quad= \mathrm{align\_parameterListIR}\left({\mathsf{parameterIR}}^{\ast}, {\mathsf{argumentIR}}^{\ast}, {{\mathsf{id}}_{\mathsf{default}}}^{\ast}, {{\mathsf{id}}_{\mathsf{optional}}}^{\ast}\right) \\
 {\scriptstyle\mathtt{(7)}} & {\mathsf{p}}_{\mathsf{shared}} = \mathsf{GLOBAL} \\
 {\scriptstyle\mathtt{(8)}} & {\mathsf{p}}_{\mathsf{shared}}\,{\mathsf{ARCH}}_{\mathsf{0}} \\
  & \quad\quad\mathrel{\vdash} \mathsf{p}\,{\mathsf{EC}}_{\mathsf{0}}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{callee\_3}}\,{\mathsf{argumentIR}}^{\ast} \\
  & \quad\quad\quad\quad\hookrightarrow {\mathsf{ARCH}}_{\mathsf{1}}\,{\mathsf{EC}}_{\mathsf{1}}\,{\mathsf{EC}}_{\mathsf{callee\_4}}\,\mathbin{\mathtt{\#}}\,\left({\,}_{\mathsf{CONT}}\,{{\mathsf{storageReference}}^{?}}^{\ast}\right) \\
 {\scriptstyle\mathtt{(9)}} & {{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{callee\_4}} \hookrightarrow {\mathsf{EC}}_{\mathsf{callee\_5}} \\
-{\scriptstyle\mathtt{(10)}} & {\left(\left(\mathsf{\_}\,\mathsf{\_}\,\mathsf{\_}\,{\mathsf{nameIR}}_{\mathsf{param}}\,\mathsf{\_} = \mathsf{parameterIR}\right)\right)}^{\ast} \\
-{\scriptstyle\mathtt{(11)}} & {\mathsf{EC}}_{\mathsf{callee\_5}}\,{\mathsf{ARCH}}_{\mathsf{1}} \mathrel{\vdash} \mathsf{objectId}\,\mathbin{\mathtt{.}}\,\mathsf{nameIR}\,\left({{\mathsf{nameIR}}_{\mathsf{param}}}^{\ast}\right) : {\mathsf{EC}}_{\mathsf{callee\_6}}\,{\mathsf{ARCH}}_{\mathsf{2}}\,\mathsf{callResult} \\
-{\scriptstyle\mathtt{(12)}} & \neg \left(\mathsf{callResult} \mathrel{<:} \mathsf{rejectTransitionResult}\right) \\
-{\scriptstyle\mathtt{(13)}} & {\mathsf{p}}_{\mathsf{shared}}\,{\mathsf{ARCH}}_{\mathsf{2}} \\
- & \quad\quad\mathrel{\vdash} \mathsf{p}\,{\mathsf{EC}}_{\mathsf{1}}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{callee\_6}}\,{{\mathsf{storageReference}}^{?}}^{\ast} \hookrightarrow {\mathsf{EC}}_{\mathsf{2}}
+{\scriptstyle\mathtt{(10)}} & {{\mathsf{parameterIR}}_{\mathsf{optional}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{callee\_5}} \hookrightarrow {\mathsf{EC}}_{\mathsf{callee\_6}} \\
+{\scriptstyle\mathtt{(11)}} & {\left(\left(\mathsf{\_}\,\mathsf{\_}\,\mathsf{\_}\,{\mathsf{nameIR}}_{\mathsf{param}}\,\mathsf{\_} = \mathsf{parameterIR}\right)\right)}^{\ast} \\
+{\scriptstyle\mathtt{(12)}} & {\mathsf{EC}}_{\mathsf{callee\_6}}\,{\mathsf{ARCH}}_{\mathsf{1}} \mathrel{\vdash} \mathsf{objectId}\,\mathbin{\mathtt{.}}\,\mathsf{nameIR}\,\left({{\mathsf{nameIR}}_{\mathsf{param}}}^{\ast}\right) : {\mathsf{EC}}_{\mathsf{callee\_7}}\,{\mathsf{ARCH}}_{\mathsf{2}}\,\mathsf{callResult} \\
+{\scriptstyle\mathtt{(13)}} & \neg \left(\mathsf{callResult} \mathrel{<:} \mathsf{rejectTransitionResult}\right) \\
+{\scriptstyle\mathtt{(14)}} & {\mathsf{p}}_{\mathsf{shared}}\,{\mathsf{ARCH}}_{\mathsf{2}} \\
+ & \quad\quad\mathrel{\vdash} \mathsf{p}\,{\mathsf{EC}}_{\mathsf{1}}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{LOCAL}\,{\mathsf{EC}}_{\mathsf{callee\_7}}\,{{\mathsf{storageReference}}^{?}}^{\ast} \hookrightarrow {\mathsf{EC}}_{\mathsf{2}}
 \end{array}}{\begin{array}{l}
 \mathsf{p}\,{\mathsf{EC}}_{\mathsf{0}}\,{\mathsf{ARCH}}_{\mathsf{0}} \\
 \quad\quad\mathrel{\vdash} \mathsf{externMethodCallee}\,\mathbin{\mathtt{@}}\,\left\langle{\mathsf{typeArgumentIR}}^{\ast}\right\rangle\,\left({\mathsf{argumentIR}}^{\ast}\right) \\
@@ -38723,17 +38785,22 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(2)}} & {\mathsf{EC}}_{\mathsf{callee\_0}} = \mathrm{inherit\_e}\left(\mathsf{GLOBAL}, {\mathsf{EC}}_{\mathsf{0}}\right) \\
 {\scriptstyle\mathtt{(3)}} & {\mathsf{EC}}_{\mathsf{callee\_1}} \\
  & \quad\quad= {\mathsf{EC}}_{\mathsf{callee\_0}}\left[\mathsf{BLOCK}.\mathsf{TYPE} = \mathsf{theta}\right]\left[\mathsf{BLOCK}.\mathsf{FRAME} = \mathsf{frame}\right]\left[\mathsf{BLOCK}.\mathsf{STATE} = \mathsf{stateEnv}\right] \\
-{\scriptstyle\mathtt{(4)}} & \mathsf{GIVEN}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathsf{DEFAULT}\,{{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathsf{OPTIONAL}\,\mathsf{\_} \\
+{\scriptstyle\mathtt{(4)}} & \begin{array}{l}
+\mathsf{GIVEN}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathsf{DEFAULT}\,{{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathsf{OPTIONAL} \\
+{{\mathsf{parameterIR}}_{\mathsf{optional}}}^{\ast}
+\end{array} \\
  & \quad\quad= \mathrm{align\_parameterListIR}\left(\mathsf{parameterListIR}, \mathsf{argumentListIR}, {{\mathsf{id}}_{\mathsf{default}}}^{\ast}, \epsilon\right) \\
 {\scriptstyle\mathtt{(5)}} & {\mathsf{p}}_{\mathsf{shared}} = \mathsf{GLOBAL} \\
 {\scriptstyle\mathtt{(6)}} & {\mathsf{p}}_{\mathsf{shared}}\,{\mathsf{ARCH}}_{\mathsf{0}} \\
  & \quad\quad\mathrel{\vdash} \mathsf{p}\,{\mathsf{EC}}_{\mathsf{0}}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{BLOCK}\,{\mathsf{EC}}_{\mathsf{callee\_1}}\,\mathsf{argumentListIR} \\
  & \quad\quad\quad\quad\hookrightarrow {\mathsf{ARCH}}_{\mathsf{1}}\,{\mathsf{EC}}_{\mathsf{1}}\,{\mathsf{EC}}_{\mathsf{callee\_2}}\,\mathbin{\mathtt{\#}}\,\left({\,}_{\mathsf{CONT}}\,{{\mathsf{storageReference}}^{?}}^{\ast}\right) \\
 {\scriptstyle\mathtt{(7)}} & {{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{BLOCK}\,{\mathsf{EC}}_{\mathsf{callee\_2}} \hookrightarrow {\mathsf{EC}}_{\mathsf{callee\_3}} \\
-{\scriptstyle\mathtt{(8)}} & {\mathsf{EC}}_{\mathsf{callee\_3}}\,{\mathsf{ARCH}}_{\mathsf{1}} \\
- & \quad\quad\mathrel{\vdash} \mathsf{parserLocalDeclarationListIR} : {\mathsf{EC}}_{\mathsf{callee\_4}}\,{\mathsf{ARCH}}_{\mathsf{2}}\,\mathsf{rejectTransitionResult} \\
-{\scriptstyle\mathtt{(9)}} & {\mathsf{p}}_{\mathsf{shared}}\,{\mathsf{ARCH}}_{\mathsf{2}} \\
- & \quad\quad\mathrel{\vdash} \mathsf{p}\,{\mathsf{EC}}_{\mathsf{1}}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{BLOCK}\,{\mathsf{EC}}_{\mathsf{callee\_4}}\,{{\mathsf{storageReference}}^{?}}^{\ast} \hookrightarrow {\mathsf{EC}}_{\mathsf{2}}
+{\scriptstyle\mathtt{(8)}} & {{\mathsf{parameterIR}}_{\mathsf{optional}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{BLOCK}\,{\mathsf{EC}}_{\mathsf{callee\_3}} \hookrightarrow {\mathsf{EC}}_{\mathsf{callee\_4}} \\
+{\scriptstyle\mathtt{(9)}} & {\mathsf{EC}}_{\mathsf{callee\_4}}\,{\mathsf{ARCH}}_{\mathsf{1}} \\
+ & \quad\quad\mathrel{\vdash} \mathsf{parserLocalDeclarationListIR} \\
+ & \quad\quad\quad\quad: {\mathsf{EC}}_{\mathsf{callee\_5}}\,{\mathsf{ARCH}}_{\mathsf{2}}\,\mathsf{rejectTransitionResult} \\
+{\scriptstyle\mathtt{(10)}} & {\mathsf{p}}_{\mathsf{shared}}\,{\mathsf{ARCH}}_{\mathsf{2}} \\
+ & \quad\quad\mathrel{\vdash} \mathsf{p}\,{\mathsf{EC}}_{\mathsf{1}}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{BLOCK}\,{\mathsf{EC}}_{\mathsf{callee\_5}}\,{{\mathsf{storageReference}}^{?}}^{\ast} \hookrightarrow {\mathsf{EC}}_{\mathsf{2}}
 \end{array}}{\begin{array}{l}
 \mathsf{p}\,{\mathsf{EC}}_{\mathsf{0}}\,{\mathsf{ARCH}}_{\mathsf{0}} \\
 \quad\quad\mathrel{\vdash} \mathsf{parserApplyMethodCallee}\,\mathbin{\mathtt{@}}\,\left\langle\mathsf{typeArgumentListIR}\right\rangle\,\left(\mathsf{argumentListIR}\right) \\
@@ -38751,18 +38818,22 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(2)}} & {\mathsf{EC}}_{\mathsf{callee\_0}} = \mathrm{inherit\_e}\left(\mathsf{GLOBAL}, {\mathsf{EC}}_{\mathsf{0}}\right) \\
 {\scriptstyle\mathtt{(3)}} & {\mathsf{EC}}_{\mathsf{callee\_1}} \\
  & \quad\quad= {\mathsf{EC}}_{\mathsf{callee\_0}}\left[\mathsf{BLOCK}.\mathsf{TYPE} = \mathsf{theta}\right]\left[\mathsf{BLOCK}.\mathsf{FRAME} = \mathsf{frame}\right]\left[\mathsf{BLOCK}.\mathsf{STATE} = \mathsf{stateEnv}\right] \\
-{\scriptstyle\mathtt{(4)}} & \mathsf{GIVEN}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathsf{DEFAULT}\,{{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathsf{OPTIONAL}\,\mathsf{\_} \\
+{\scriptstyle\mathtt{(4)}} & \begin{array}{l}
+\mathsf{GIVEN}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathsf{DEFAULT}\,{{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathsf{OPTIONAL} \\
+{{\mathsf{parameterIR}}_{\mathsf{optional}}}^{\ast}
+\end{array} \\
  & \quad\quad= \mathrm{align\_parameterListIR}\left(\mathsf{parameterListIR}, \mathsf{argumentListIR}, {{\mathsf{id}}_{\mathsf{default}}}^{\ast}, \epsilon\right) \\
 {\scriptstyle\mathtt{(5)}} & {\mathsf{p}}_{\mathsf{shared}} = \mathsf{GLOBAL} \\
 {\scriptstyle\mathtt{(6)}} & {\mathsf{p}}_{\mathsf{shared}}\,{\mathsf{ARCH}}_{\mathsf{0}} \\
  & \quad\quad\mathrel{\vdash} \mathsf{p}\,{\mathsf{EC}}_{\mathsf{0}}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{BLOCK}\,{\mathsf{EC}}_{\mathsf{callee\_1}}\,\mathsf{argumentListIR} \\
  & \quad\quad\quad\quad\hookrightarrow {\mathsf{ARCH}}_{\mathsf{1}}\,{\mathsf{EC}}_{\mathsf{1}}\,{\mathsf{EC}}_{\mathsf{callee\_2}}\,\mathbin{\mathtt{\#}}\,\left({\,}_{\mathsf{CONT}}\,{{\mathsf{storageReference}}^{?}}^{\ast}\right) \\
 {\scriptstyle\mathtt{(7)}} & {{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{BLOCK}\,{\mathsf{EC}}_{\mathsf{callee\_2}} \hookrightarrow {\mathsf{EC}}_{\mathsf{callee\_3}} \\
-{\scriptstyle\mathtt{(8)}} & {\mathsf{EC}}_{\mathsf{callee\_3}}\,{\mathsf{ARCH}}_{\mathsf{1}} \\
- & \quad\quad\mathrel{\vdash} \mathsf{parserLocalDeclarationListIR} : {\mathsf{EC}}_{\mathsf{callee\_4}}\,{\mathsf{ARCH}}_{\mathsf{2}}\,\mathsf{continueEmptyResult} \\
-{\scriptstyle\mathtt{(9)}} & {\mathsf{EC}}_{\mathsf{callee\_4}}\,{\mathsf{ARCH}}_{\mathsf{2}} \mathrel{\vdash} \mathsf{TRANSITION}\,\texttt{"start"} : {\mathsf{EC}}_{\mathsf{callee\_5}}\,{\mathsf{ARCH}}_{\mathsf{3}}\,\mathsf{rejectTransitionResult} \\
-{\scriptstyle\mathtt{(10)}} & {\mathsf{p}}_{\mathsf{shared}}\,{\mathsf{ARCH}}_{\mathsf{3}} \\
- & \quad\quad\mathrel{\vdash} \mathsf{p}\,{\mathsf{EC}}_{\mathsf{1}}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{BLOCK}\,{\mathsf{EC}}_{\mathsf{callee\_5}}\,{{\mathsf{storageReference}}^{?}}^{\ast} \hookrightarrow {\mathsf{EC}}_{\mathsf{2}}
+{\scriptstyle\mathtt{(8)}} & {{\mathsf{parameterIR}}_{\mathsf{optional}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{BLOCK}\,{\mathsf{EC}}_{\mathsf{callee\_3}} \hookrightarrow {\mathsf{EC}}_{\mathsf{callee\_4}} \\
+{\scriptstyle\mathtt{(9)}} & {\mathsf{EC}}_{\mathsf{callee\_4}}\,{\mathsf{ARCH}}_{\mathsf{1}} \\
+ & \quad\quad\mathrel{\vdash} \mathsf{parserLocalDeclarationListIR} : {\mathsf{EC}}_{\mathsf{callee\_5}}\,{\mathsf{ARCH}}_{\mathsf{2}}\,\mathsf{continueEmptyResult} \\
+{\scriptstyle\mathtt{(10)}} & {\mathsf{EC}}_{\mathsf{callee\_5}}\,{\mathsf{ARCH}}_{\mathsf{2}} \mathrel{\vdash} \mathsf{TRANSITION}\,\texttt{"start"} : {\mathsf{EC}}_{\mathsf{callee\_6}}\,{\mathsf{ARCH}}_{\mathsf{3}}\,\mathsf{rejectTransitionResult} \\
+{\scriptstyle\mathtt{(11)}} & {\mathsf{p}}_{\mathsf{shared}}\,{\mathsf{ARCH}}_{\mathsf{3}} \\
+ & \quad\quad\mathrel{\vdash} \mathsf{p}\,{\mathsf{EC}}_{\mathsf{1}}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{BLOCK}\,{\mathsf{EC}}_{\mathsf{callee\_6}}\,{{\mathsf{storageReference}}^{?}}^{\ast} \hookrightarrow {\mathsf{EC}}_{\mathsf{2}}
 \end{array}}{\begin{array}{l}
 \mathsf{p}\,{\mathsf{EC}}_{\mathsf{0}}\,{\mathsf{ARCH}}_{\mathsf{0}} \\
 \quad\quad\mathrel{\vdash} \mathsf{parserApplyMethodCallee}\,\mathbin{\mathtt{@}}\,\left\langle\mathsf{typeArgumentListIR}\right\rangle\,\left(\mathsf{argumentListIR}\right) \\
@@ -38780,18 +38851,22 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(2)}} & {\mathsf{EC}}_{\mathsf{callee\_0}} = \mathrm{inherit\_e}\left(\mathsf{GLOBAL}, {\mathsf{EC}}_{\mathsf{0}}\right) \\
 {\scriptstyle\mathtt{(3)}} & {\mathsf{EC}}_{\mathsf{callee\_1}} \\
  & \quad\quad= {\mathsf{EC}}_{\mathsf{callee\_0}}\left[\mathsf{BLOCK}.\mathsf{TYPE} = \mathsf{theta}\right]\left[\mathsf{BLOCK}.\mathsf{FRAME} = \mathsf{frame}\right]\left[\mathsf{BLOCK}.\mathsf{STATE} = \mathsf{stateEnv}\right] \\
-{\scriptstyle\mathtt{(4)}} & \mathsf{GIVEN}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathsf{DEFAULT}\,{{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathsf{OPTIONAL}\,\mathsf{\_} \\
+{\scriptstyle\mathtt{(4)}} & \begin{array}{l}
+\mathsf{GIVEN}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathsf{DEFAULT}\,{{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathsf{OPTIONAL} \\
+{{\mathsf{parameterIR}}_{\mathsf{optional}}}^{\ast}
+\end{array} \\
  & \quad\quad= \mathrm{align\_parameterListIR}\left(\mathsf{parameterListIR}, \mathsf{argumentListIR}, {{\mathsf{id}}_{\mathsf{default}}}^{\ast}, \epsilon\right) \\
 {\scriptstyle\mathtt{(5)}} & {\mathsf{p}}_{\mathsf{shared}} = \mathsf{GLOBAL} \\
 {\scriptstyle\mathtt{(6)}} & {\mathsf{p}}_{\mathsf{shared}}\,{\mathsf{ARCH}}_{\mathsf{0}} \\
  & \quad\quad\mathrel{\vdash} \mathsf{p}\,{\mathsf{EC}}_{\mathsf{0}}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{BLOCK}\,{\mathsf{EC}}_{\mathsf{callee\_1}}\,\mathsf{argumentListIR} \\
  & \quad\quad\quad\quad\hookrightarrow {\mathsf{ARCH}}_{\mathsf{1}}\,{\mathsf{EC}}_{\mathsf{1}}\,{\mathsf{EC}}_{\mathsf{callee\_2}}\,\mathbin{\mathtt{\#}}\,\left({\,}_{\mathsf{CONT}}\,{{\mathsf{storageReference}}^{?}}^{\ast}\right) \\
 {\scriptstyle\mathtt{(7)}} & {{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{BLOCK}\,{\mathsf{EC}}_{\mathsf{callee\_2}} \hookrightarrow {\mathsf{EC}}_{\mathsf{callee\_3}} \\
-{\scriptstyle\mathtt{(8)}} & {\mathsf{EC}}_{\mathsf{callee\_3}}\,{\mathsf{ARCH}}_{\mathsf{1}} \\
- & \quad\quad\mathrel{\vdash} \mathsf{parserLocalDeclarationListIR} : {\mathsf{EC}}_{\mathsf{callee\_4}}\,{\mathsf{ARCH}}_{\mathsf{2}}\,\mathsf{continueEmptyResult} \\
-{\scriptstyle\mathtt{(9)}} & {\mathsf{EC}}_{\mathsf{callee\_4}}\,{\mathsf{ARCH}}_{\mathsf{2}} \mathrel{\vdash} \mathsf{TRANSITION}\,\texttt{"start"} : {\mathsf{EC}}_{\mathsf{callee\_5}}\,{\mathsf{ARCH}}_{\mathsf{3}}\,\mathsf{ACCEPT} \\
-{\scriptstyle\mathtt{(10)}} & {\mathsf{p}}_{\mathsf{shared}}\,{\mathsf{ARCH}}_{\mathsf{3}} \\
- & \quad\quad\mathrel{\vdash} \mathsf{p}\,{\mathsf{EC}}_{\mathsf{1}}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{BLOCK}\,{\mathsf{EC}}_{\mathsf{callee\_5}}\,{{\mathsf{storageReference}}^{?}}^{\ast} \hookrightarrow {\mathsf{EC}}_{\mathsf{2}}
+{\scriptstyle\mathtt{(8)}} & {{\mathsf{parameterIR}}_{\mathsf{optional}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{BLOCK}\,{\mathsf{EC}}_{\mathsf{callee\_3}} \hookrightarrow {\mathsf{EC}}_{\mathsf{callee\_4}} \\
+{\scriptstyle\mathtt{(9)}} & {\mathsf{EC}}_{\mathsf{callee\_4}}\,{\mathsf{ARCH}}_{\mathsf{1}} \\
+ & \quad\quad\mathrel{\vdash} \mathsf{parserLocalDeclarationListIR} : {\mathsf{EC}}_{\mathsf{callee\_5}}\,{\mathsf{ARCH}}_{\mathsf{2}}\,\mathsf{continueEmptyResult} \\
+{\scriptstyle\mathtt{(10)}} & {\mathsf{EC}}_{\mathsf{callee\_5}}\,{\mathsf{ARCH}}_{\mathsf{2}} \mathrel{\vdash} \mathsf{TRANSITION}\,\texttt{"start"} : {\mathsf{EC}}_{\mathsf{callee\_6}}\,{\mathsf{ARCH}}_{\mathsf{3}}\,\mathsf{ACCEPT} \\
+{\scriptstyle\mathtt{(11)}} & {\mathsf{p}}_{\mathsf{shared}}\,{\mathsf{ARCH}}_{\mathsf{3}} \\
+ & \quad\quad\mathrel{\vdash} \mathsf{p}\,{\mathsf{EC}}_{\mathsf{1}}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{BLOCK}\,{\mathsf{EC}}_{\mathsf{callee\_6}}\,{{\mathsf{storageReference}}^{?}}^{\ast} \hookrightarrow {\mathsf{EC}}_{\mathsf{2}}
 \end{array}}{\begin{array}{l}
 \mathsf{p}\,{\mathsf{EC}}_{\mathsf{0}}\,{\mathsf{ARCH}}_{\mathsf{0}} \\
 \quad\quad\mathrel{\vdash} \mathsf{parserApplyMethodCallee}\,\mathbin{\mathtt{@}}\,\left\langle\mathsf{typeArgumentListIR}\right\rangle\,\left(\mathsf{argumentListIR}\right) \\
@@ -38851,16 +38926,20 @@ source: test-driver/tests/speclang.rs
 \mathsf{callableId} \\
 \quad\quad\mathbin{\mathtt{:}}\,\mathsf{actionDef}
 \end{array}\right)}^{\ast}\right\}\right] \\
-{\scriptstyle\mathtt{(5)}} & \mathsf{GIVEN}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathsf{DEFAULT}\,{{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathsf{OPTIONAL}\,\mathsf{\_} \\
+{\scriptstyle\mathtt{(5)}} & \begin{array}{l}
+\mathsf{GIVEN}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathsf{DEFAULT}\,{{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathsf{OPTIONAL} \\
+{{\mathsf{parameterIR}}_{\mathsf{optional}}}^{\ast}
+\end{array} \\
  & \quad\quad= \mathrm{align\_parameterListIR}\left(\mathsf{parameterListIR}, \mathsf{argumentListIR}, {{\mathsf{id}}_{\mathsf{default}}}^{\ast}, \epsilon\right) \\
 {\scriptstyle\mathtt{(6)}} & {\mathsf{p}}_{\mathsf{shared}} = \mathsf{GLOBAL} \\
 {\scriptstyle\mathtt{(7)}} & {\mathsf{p}}_{\mathsf{shared}}\,{\mathsf{ARCH}}_{\mathsf{0}} \\
  & \quad\quad\mathrel{\vdash} \mathsf{p}\,{\mathsf{EC}}_{\mathsf{0}}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{BLOCK}\,{\mathsf{EC}}_{\mathsf{callee\_1}}\,\mathsf{argumentListIR} \\
  & \quad\quad\quad\quad\hookrightarrow {\mathsf{ARCH}}_{\mathsf{1}}\,{\mathsf{EC}}_{\mathsf{1}}\,{\mathsf{EC}}_{\mathsf{callee\_2}}\,\mathbin{\mathtt{\#}}\,\left({\,}_{\mathsf{CONT}}\,{{\mathsf{storageReference}}^{?}}^{\ast}\right) \\
 {\scriptstyle\mathtt{(8)}} & {{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{BLOCK}\,{\mathsf{EC}}_{\mathsf{callee\_2}} \hookrightarrow {\mathsf{EC}}_{\mathsf{callee\_3}} \\
-{\scriptstyle\mathtt{(9)}} & {\mathsf{EC}}_{\mathsf{callee\_3}}\,{\mathsf{ARCH}}_{\mathsf{1}} \mathrel{\vdash} \mathsf{controlLocalDeclarationListIR} : {\mathsf{EC}}_{\mathsf{callee\_4}}\,{\mathsf{ARCH}}_{\mathsf{2}}\,\mathsf{EXIT} \\
-{\scriptstyle\mathtt{(10)}} & {\mathsf{p}}_{\mathsf{shared}}\,{\mathsf{ARCH}}_{\mathsf{2}} \\
- & \quad\quad\mathrel{\vdash} \mathsf{p}\,{\mathsf{EC}}_{\mathsf{1}}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{BLOCK}\,{\mathsf{EC}}_{\mathsf{callee\_4}}\,{{\mathsf{storageReference}}^{?}}^{\ast} \hookrightarrow {\mathsf{EC}}_{\mathsf{2}}
+{\scriptstyle\mathtt{(9)}} & {{\mathsf{parameterIR}}_{\mathsf{optional}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{BLOCK}\,{\mathsf{EC}}_{\mathsf{callee\_3}} \hookrightarrow {\mathsf{EC}}_{\mathsf{callee\_4}} \\
+{\scriptstyle\mathtt{(10)}} & {\mathsf{EC}}_{\mathsf{callee\_4}}\,{\mathsf{ARCH}}_{\mathsf{1}} \mathrel{\vdash} \mathsf{controlLocalDeclarationListIR} : {\mathsf{EC}}_{\mathsf{callee\_5}}\,{\mathsf{ARCH}}_{\mathsf{2}}\,\mathsf{EXIT} \\
+{\scriptstyle\mathtt{(11)}} & {\mathsf{p}}_{\mathsf{shared}}\,{\mathsf{ARCH}}_{\mathsf{2}} \\
+ & \quad\quad\mathrel{\vdash} \mathsf{p}\,{\mathsf{EC}}_{\mathsf{1}}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{BLOCK}\,{\mathsf{EC}}_{\mathsf{callee\_5}}\,{{\mathsf{storageReference}}^{?}}^{\ast} \hookrightarrow {\mathsf{EC}}_{\mathsf{2}}
 \end{array}}{\begin{array}{l}
 \mathsf{p}\,{\mathsf{EC}}_{\mathsf{0}}\,{\mathsf{ARCH}}_{\mathsf{0}} \\
 \quad\quad\mathrel{\vdash} \mathsf{controlApplyMethodCallee}\,\mathbin{\mathtt{@}}\,\left\langle\mathsf{typeArgumentListIR}\right\rangle\,\left(\mathsf{argumentListIR}\right) \\
@@ -38885,17 +38964,21 @@ source: test-driver/tests/speclang.rs
 \mathsf{callableId} \\
 \quad\quad\mathbin{\mathtt{:}}\,\mathsf{actionDef}
 \end{array}\right)}^{\ast}\right\}\right] \\
-{\scriptstyle\mathtt{(5)}} & \mathsf{GIVEN}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathsf{DEFAULT}\,{{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathsf{OPTIONAL}\,\mathsf{\_} \\
+{\scriptstyle\mathtt{(5)}} & \begin{array}{l}
+\mathsf{GIVEN}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathsf{DEFAULT}\,{{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathsf{OPTIONAL} \\
+{{\mathsf{parameterIR}}_{\mathsf{optional}}}^{\ast}
+\end{array} \\
  & \quad\quad= \mathrm{align\_parameterListIR}\left(\mathsf{parameterListIR}, \mathsf{argumentListIR}, {{\mathsf{id}}_{\mathsf{default}}}^{\ast}, \epsilon\right) \\
 {\scriptstyle\mathtt{(6)}} & {\mathsf{p}}_{\mathsf{shared}} = \mathsf{GLOBAL} \\
 {\scriptstyle\mathtt{(7)}} & {\mathsf{p}}_{\mathsf{shared}}\,{\mathsf{ARCH}}_{\mathsf{0}} \\
  & \quad\quad\mathrel{\vdash} \mathsf{p}\,{\mathsf{EC}}_{\mathsf{0}}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{BLOCK}\,{\mathsf{EC}}_{\mathsf{callee\_1}}\,\mathsf{argumentListIR} \\
  & \quad\quad\quad\quad\hookrightarrow {\mathsf{ARCH}}_{\mathsf{1}}\,{\mathsf{EC}}_{\mathsf{1}}\,{\mathsf{EC}}_{\mathsf{callee\_2}}\,\mathbin{\mathtt{\#}}\,\left({\,}_{\mathsf{CONT}}\,{{\mathsf{storageReference}}^{?}}^{\ast}\right) \\
 {\scriptstyle\mathtt{(8)}} & {{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{BLOCK}\,{\mathsf{EC}}_{\mathsf{callee\_2}} \hookrightarrow {\mathsf{EC}}_{\mathsf{callee\_3}} \\
-{\scriptstyle\mathtt{(9)}} & {\mathsf{EC}}_{\mathsf{callee\_3}}\,{\mathsf{ARCH}}_{\mathsf{1}} \mathrel{\vdash} \mathsf{controlLocalDeclarationListIR} : {\mathsf{EC}}_{\mathsf{callee\_4}}\,{\mathsf{ARCH}}_{\mathsf{2}}\,{\,}_{\mathsf{EMPTY}} \\
-{\scriptstyle\mathtt{(10)}} & {\mathsf{EC}}_{\mathsf{callee\_4}}\,{\mathsf{ARCH}}_{\mathsf{2}} \mathrel{\vdash} \mathsf{controlBodyIR} : {\mathsf{EC}}_{\mathsf{callee\_5}}\,{\mathsf{ARCH}}_{\mathsf{3}}\,\mathsf{EXIT} \\
-{\scriptstyle\mathtt{(11)}} & {\mathsf{p}}_{\mathsf{shared}}\,{\mathsf{ARCH}}_{\mathsf{3}} \\
- & \quad\quad\mathrel{\vdash} \mathsf{p}\,{\mathsf{EC}}_{\mathsf{1}}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{BLOCK}\,{\mathsf{EC}}_{\mathsf{callee\_5}}\,{{\mathsf{storageReference}}^{?}}^{\ast} \hookrightarrow {\mathsf{EC}}_{\mathsf{2}}
+{\scriptstyle\mathtt{(9)}} & {{\mathsf{parameterIR}}_{\mathsf{optional}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{BLOCK}\,{\mathsf{EC}}_{\mathsf{callee\_3}} \hookrightarrow {\mathsf{EC}}_{\mathsf{callee\_4}} \\
+{\scriptstyle\mathtt{(10)}} & {\mathsf{EC}}_{\mathsf{callee\_4}}\,{\mathsf{ARCH}}_{\mathsf{1}} \mathrel{\vdash} \mathsf{controlLocalDeclarationListIR} : {\mathsf{EC}}_{\mathsf{callee\_5}}\,{\mathsf{ARCH}}_{\mathsf{2}}\,{\,}_{\mathsf{EMPTY}} \\
+{\scriptstyle\mathtt{(11)}} & {\mathsf{EC}}_{\mathsf{callee\_5}}\,{\mathsf{ARCH}}_{\mathsf{2}} \mathrel{\vdash} \mathsf{controlBodyIR} : {\mathsf{EC}}_{\mathsf{callee\_6}}\,{\mathsf{ARCH}}_{\mathsf{3}}\,\mathsf{EXIT} \\
+{\scriptstyle\mathtt{(12)}} & {\mathsf{p}}_{\mathsf{shared}}\,{\mathsf{ARCH}}_{\mathsf{3}} \\
+ & \quad\quad\mathrel{\vdash} \mathsf{p}\,{\mathsf{EC}}_{\mathsf{1}}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{BLOCK}\,{\mathsf{EC}}_{\mathsf{callee\_6}}\,{{\mathsf{storageReference}}^{?}}^{\ast} \hookrightarrow {\mathsf{EC}}_{\mathsf{2}}
 \end{array}}{\begin{array}{l}
 \mathsf{p}\,{\mathsf{EC}}_{\mathsf{0}}\,{\mathsf{ARCH}}_{\mathsf{0}} \\
 \quad\quad\mathrel{\vdash} \mathsf{controlApplyMethodCallee}\,\mathbin{\mathtt{@}}\,\left\langle\mathsf{typeArgumentListIR}\right\rangle\,\left(\mathsf{argumentListIR}\right) \\
@@ -38920,17 +39003,21 @@ source: test-driver/tests/speclang.rs
 \mathsf{callableId} \\
 \quad\quad\mathbin{\mathtt{:}}\,\mathsf{actionDef}
 \end{array}\right)}^{\ast}\right\}\right] \\
-{\scriptstyle\mathtt{(5)}} & \mathsf{GIVEN}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathsf{DEFAULT}\,{{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathsf{OPTIONAL}\,\mathsf{\_} \\
+{\scriptstyle\mathtt{(5)}} & \begin{array}{l}
+\mathsf{GIVEN}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathsf{DEFAULT}\,{{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathsf{OPTIONAL} \\
+{{\mathsf{parameterIR}}_{\mathsf{optional}}}^{\ast}
+\end{array} \\
  & \quad\quad= \mathrm{align\_parameterListIR}\left(\mathsf{parameterListIR}, \mathsf{argumentListIR}, {{\mathsf{id}}_{\mathsf{default}}}^{\ast}, \epsilon\right) \\
 {\scriptstyle\mathtt{(6)}} & {\mathsf{p}}_{\mathsf{shared}} = \mathsf{GLOBAL} \\
 {\scriptstyle\mathtt{(7)}} & {\mathsf{p}}_{\mathsf{shared}}\,{\mathsf{ARCH}}_{\mathsf{0}} \\
  & \quad\quad\mathrel{\vdash} \mathsf{p}\,{\mathsf{EC}}_{\mathsf{0}}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{BLOCK}\,{\mathsf{EC}}_{\mathsf{callee\_1}}\,\mathsf{argumentListIR} \\
  & \quad\quad\quad\quad\hookrightarrow {\mathsf{ARCH}}_{\mathsf{1}}\,{\mathsf{EC}}_{\mathsf{1}}\,{\mathsf{EC}}_{\mathsf{callee\_2}}\,\mathbin{\mathtt{\#}}\,\left({\,}_{\mathsf{CONT}}\,{{\mathsf{storageReference}}^{?}}^{\ast}\right) \\
 {\scriptstyle\mathtt{(8)}} & {{\mathsf{parameterIR}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{BLOCK}\,{\mathsf{EC}}_{\mathsf{callee\_2}} \hookrightarrow {\mathsf{EC}}_{\mathsf{callee\_3}} \\
-{\scriptstyle\mathtt{(9)}} & {\mathsf{EC}}_{\mathsf{callee\_3}}\,{\mathsf{ARCH}}_{\mathsf{1}} \mathrel{\vdash} \mathsf{controlLocalDeclarationListIR} : {\mathsf{EC}}_{\mathsf{callee\_4}}\,{\mathsf{ARCH}}_{\mathsf{2}}\,{\,}_{\mathsf{EMPTY}} \\
-{\scriptstyle\mathtt{(10)}} & {\mathsf{EC}}_{\mathsf{callee\_4}}\,{\mathsf{ARCH}}_{\mathsf{2}} \mathrel{\vdash} \mathsf{controlBodyIR} : {\mathsf{EC}}_{\mathsf{callee\_5}}\,{\mathsf{ARCH}}_{\mathsf{3}}\,\left(\mathsf{RETURN}\,\epsilon\right) \\
-{\scriptstyle\mathtt{(11)}} & {\mathsf{p}}_{\mathsf{shared}}\,{\mathsf{ARCH}}_{\mathsf{3}} \\
- & \quad\quad\mathrel{\vdash} \mathsf{p}\,{\mathsf{EC}}_{\mathsf{1}}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{BLOCK}\,{\mathsf{EC}}_{\mathsf{callee\_5}}\,{{\mathsf{storageReference}}^{?}}^{\ast} \hookrightarrow {\mathsf{EC}}_{\mathsf{2}}
+{\scriptstyle\mathtt{(9)}} & {{\mathsf{parameterIR}}_{\mathsf{optional}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{BLOCK}\,{\mathsf{EC}}_{\mathsf{callee\_3}} \hookrightarrow {\mathsf{EC}}_{\mathsf{callee\_4}} \\
+{\scriptstyle\mathtt{(10)}} & {\mathsf{EC}}_{\mathsf{callee\_4}}\,{\mathsf{ARCH}}_{\mathsf{1}} \mathrel{\vdash} \mathsf{controlLocalDeclarationListIR} : {\mathsf{EC}}_{\mathsf{callee\_5}}\,{\mathsf{ARCH}}_{\mathsf{2}}\,{\,}_{\mathsf{EMPTY}} \\
+{\scriptstyle\mathtt{(11)}} & {\mathsf{EC}}_{\mathsf{callee\_5}}\,{\mathsf{ARCH}}_{\mathsf{2}} \mathrel{\vdash} \mathsf{controlBodyIR} : {\mathsf{EC}}_{\mathsf{callee\_6}}\,{\mathsf{ARCH}}_{\mathsf{3}}\,\left(\mathsf{RETURN}\,\epsilon\right) \\
+{\scriptstyle\mathtt{(12)}} & {\mathsf{p}}_{\mathsf{shared}}\,{\mathsf{ARCH}}_{\mathsf{3}} \\
+ & \quad\quad\mathrel{\vdash} \mathsf{p}\,{\mathsf{EC}}_{\mathsf{1}}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{BLOCK}\,{\mathsf{EC}}_{\mathsf{callee\_6}}\,{{\mathsf{storageReference}}^{?}}^{\ast} \hookrightarrow {\mathsf{EC}}_{\mathsf{2}}
 \end{array}}{\begin{array}{l}
 \mathsf{p}\,{\mathsf{EC}}_{\mathsf{0}}\,{\mathsf{ARCH}}_{\mathsf{0}} \\
 \quad\quad\mathrel{\vdash} \mathsf{controlApplyMethodCallee}\,\mathbin{\mathtt{@}}\,\left\langle\mathsf{typeArgumentListIR}\right\rangle\,\left(\mathsf{argumentListIR}\right) \\

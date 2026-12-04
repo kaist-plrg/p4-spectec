@@ -26986,15 +26986,17 @@ relation ObjectDecl_ok: p TC_0 typeFrame externMethodTypeDefEnv |- objectDeclara
 
     1. Case (% has type instantiation, let instantiation = %)
 
-      1. (InstDecl_ok: p TC_0 |- instantiation : TC_1 instantiationIR) [FAIL]
+      1. (Let TC_block be TC_0[BLOCK.FRAME = typeFrame])
 
-      2. (Destruct (_annotationList, _typeIR, _constructorTargetIR, _argumentListIR, nameIR, _objectInitializerOptIR) = instantiationIR)
+      2. (InstDecl_ok: (BLOCK) TC_block |- instantiation : TC_block_post instantiationIR) [FAIL]
 
-      3. Check let ?(varTypeIR) be $find_var_t((_BARE nameIR), p, TC_1) matching pattern (_) [FAIL]
+      3. (Destruct (_annotationList, _typeIR, _constructorTargetIR, _argumentListIR, nameIR, _objectInitializerOptIR) = instantiationIR)
+
+      4. Check let ?(varTypeIR) be $find_var_t((_BARE nameIR), (BLOCK), TC_block_post) matching pattern (_) [FAIL]
 
         1. Check (~$in_set<id>(nameIR, $dom_map<id, varTypeIR>(typeFrame))) [FAIL]
 
-          1. (Let typeFrame_init be $update_map<id, varTypeIR>(typeFrame, nameIR, varTypeIR)) [FAIL]
+          1. (Let typeFrame_init be $add_map<id, varTypeIR>(typeFrame, nameIR, varTypeIR)) [FAIL]
 
           2. Result in: % % % % |- % : typeFrame_init externMethodTypeDefEnv (instantiationIR as objectDeclarationIR)
 
@@ -27030,11 +27032,13 @@ relation ObjectDecl_ok: p TC_0 typeFrame externMethodTypeDefEnv |- objectDeclara
 
           5. If (CallableTypeDef_wf: B |- (externMethodTypeDefIR as callableTypeDefIR)) holds, then
 
-            1. (Let externMethodTypeDefEnv_init be $update_map<callableId, externMethodTypeDefIR>(externMethodTypeDefEnv, callableId, externMethodTypeDefIR)) [FAIL]
+            1. Check (~$in_set<callableId>(callableId, $dom_map<callableId, externMethodTypeDefIR>(externMethodTypeDefEnv))) [FAIL]
 
-            2. (Let functionDeclarationIR be (annotationList (typeIR_ret nameIR `< (typeId_expl)*{typeId_expl <- typeId_expl*} ',' (typeId_impl)*{typeId_impl <- typeId_impl*} `> `( (parameterIR)*{parameterIR <- parameterIR*} `)) blockStatementIR))
+              1. (Let externMethodTypeDefEnv_init be $add_map<callableId, externMethodTypeDefIR>(externMethodTypeDefEnv, callableId, externMethodTypeDefIR)) [FAIL]
 
-            3. Result in: % % % % |- % : typeFrame externMethodTypeDefEnv_init (functionDeclarationIR as objectDeclarationIR)
+              2. (Let functionDeclarationIR be (annotationList (typeIR_ret nameIR `< (typeId_expl)*{typeId_expl <- typeId_expl*} ',' (typeId_impl)*{typeId_impl <- typeId_impl*} `> `( (parameterIR)*{parameterIR <- parameterIR*} `)) blockStatementIR))
+
+              3. Result in: % % % % |- % : typeFrame externMethodTypeDefEnv_init (functionDeclarationIR as objectDeclarationIR)
 
           5. Else Dangling
 
@@ -30946,7 +30950,7 @@ relation InstDecl_inst: p IC_0 STO_0 |- (annotationList typeIR constructorTarget
 
     3. If let (EXTERN typeId `< theta `> `{ objectState frame externMethodDefEnv `}) of type externObject be object, then
 
-      1. (Let IC_decl be $inherit_i((GLOBAL), IC_0)) [→ next]
+      1. (Let IC_decl be $inherit_i((GLOBAL), IC_inner)) [→ next]
 
       2. (Let objectDeclarationListIR be $flatten_objectInitializerOptIR(objectInitializerOptIR)) [→ next]
 
@@ -35759,6 +35763,48 @@ relation Copy_in_default: (parameterIR)*{parameterIR <- parameterIR*} '@' p_call
 
       3. Result in: % '@' % % ~> EC_callee_1
 
+relation Copy_in_optional: (parameterIR)*{parameterIR <- parameterIR*} '@' p_callee EC ~> %
+
+1. Group : (parameterIR)*{parameterIR <- parameterIR*} '@' p_callee EC ~> %
+
+  1. Case analysis on (parameterIR)*{parameterIR <- parameterIR*} (total)
+
+    1. Case (% matches pattern [])
+
+      1. Result in: % '@' % % ~> EC
+
+    2. Case (% matches pattern _ :: _)
+
+      1. (Let parameterIR_h :: (parameterIR_t)*{parameterIR_t <- parameterIR_t*} be (parameterIR)*{parameterIR <- parameterIR*})
+
+      2. (Destruct (_annotationList, direction, typeIR, nameIR, _parameterInitializerOptIR) = parameterIR_h)
+
+      3. Block (2 arms)
+
+      Arm 1:
+
+        1. If (((direction = (OUT)) \/ (direction = (INOUT)))), then
+
+          1. (Let typeIR_subst be $subst_type_e(p_callee, EC, typeIR)) [→ next]
+
+          2. (Let value be $default(typeIR_subst)) [→ next]
+
+          3. (Let EC_callee_1 be $add_var_e(p_callee, EC, (_BARE nameIR), value)) [→ next]
+
+          4. (Copy_in_optional: (parameterIR_t)*{parameterIR_t <- parameterIR_t*} '@' p_callee EC_callee_1 ~> EC_callee_2) [→ next]
+
+          5. Result in: % '@' % % ~> EC_callee_2
+
+        1. Else Dangling
+
+      Arm 2:
+
+        1. Check (((direction = (_EMPTY)) \/ (direction = (IN))))
+
+          1. (Copy_in_optional: (parameterIR_t)*{parameterIR_t <- parameterIR_t*} '@' p_callee EC ~> EC_callee_1) [FAIL]
+
+          2. Result in: % '@' % % ~> EC_callee_1
+
 relation Copy_out_argument: ARCH |- p_caller EC_caller_0 (annotationList direction typeIR nameIR parameterInitializerOptIR) '@' p_callee EC_callee (storageReference')?{storageReference' <- storageReference'?} ~> %
 
 1. Block (2 arms)
@@ -35835,7 +35881,7 @@ Arm 1:
 
             2. (Let EC_callee_0 be $inherit_e(p_shared, EC_0)) [→ group externFunctionCallee]
 
-            3. (Let (GIVEN (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT (parameterIR_default)*{parameterIR_default <- parameterIR_default*} OPTIONAL (_parameterIR)*{_parameterIR <- _parameterIR*}) be $align_parameterListIR((parameterIR)*{parameterIR <- parameterIR*}, argumentListIR, (id_default)*{id_default <- id_default*}, [])) [→ group externFunctionCallee]
+            3. (Let (GIVEN (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT (parameterIR_default)*{parameterIR_default <- parameterIR_default*} OPTIONAL (parameterIR')*{parameterIR' <- parameterIR'*}) be $align_parameterListIR((parameterIR)*{parameterIR <- parameterIR*}, argumentListIR, (id_default)*{id_default <- id_default*}, [])) [→ group externFunctionCallee]
 
             4. (Copy_in: p_shared ARCH_0 |- p EC_0 (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} '@' (LOCAL) EC_callee_0 argumentListIR ~> ARCH_1 EC_1 EC_callee_1 '#' copyInResult) [→ group externFunctionCallee]
 
@@ -35849,15 +35895,17 @@ Arm 1:
 
                 1. (Copy_in_default: (parameterIR_default)*{parameterIR_default <- parameterIR_default*} '@' (LOCAL) EC_callee_1 ~> EC_callee_2) [→ group externFunctionCallee]
 
-                2. (ActionBody_eval: EC_callee_2 ARCH_1 |- blockStatementIR : EC_callee_3 ARCH_2 actionResult) [→ group externFunctionCallee]
+                2. (Copy_in_optional: (parameterIR')*{parameterIR' <- parameterIR'*} '@' (LOCAL) EC_callee_2 ~> EC_callee_3) [→ group externFunctionCallee]
 
-                3. Block (2 arms)
+                3. (ActionBody_eval: EC_callee_3 ARCH_1 |- blockStatementIR : EC_callee_4 ARCH_2 actionResult) [→ group externFunctionCallee]
+
+                4. Block (2 arms)
 
                 Arm 1:
 
                   1. If let exitResult of type exitResult be actionResult, then
 
-                    1. (Copy_out: p_shared ARCH_2 |- p EC_1 (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} '@' (LOCAL) EC_callee_3 ((storageReference)?{storageReference <- storageReference?})*{storageReference? <- storageReference?*} ~> EC_2) [→ next]
+                    1. (Copy_out: p_shared ARCH_2 |- p EC_1 (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} '@' (LOCAL) EC_callee_4 ((storageReference)?{storageReference <- storageReference?})*{storageReference? <- storageReference?*} ~> EC_2) [→ next]
 
                     2. Result in: % % % |- % '@' `< % `> `( % `) : EC_2 ARCH_2 ((EXIT) as callResult)
 
@@ -35867,7 +35915,7 @@ Arm 1:
 
                   1. If ((actionResult = ((RETURN ?()) as actionResult))), then
 
-                    1. (Copy_out: p_shared ARCH_2 |- p EC_1 (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} '@' (LOCAL) EC_callee_3 ((storageReference)?{storageReference <- storageReference?})*{storageReference? <- storageReference?*} ~> EC_2) [→ group externFunctionCallee]
+                    1. (Copy_out: p_shared ARCH_2 |- p EC_1 (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} '@' (LOCAL) EC_callee_4 ((storageReference)?{storageReference <- storageReference?})*{storageReference? <- storageReference?*} ~> EC_2) [→ group externFunctionCallee]
 
                     2. Result in: % % % |- % '@' `< % `> `( % `) : EC_2 ARCH_2 ((RETURN ?()) as callResult)
 
@@ -35889,7 +35937,7 @@ Arm 1:
 
             1. (Let EC_callee_1 be EC_callee_0[LOCAL.TYPE = (`{ ((typeParameterIR ':' typeArgumentIR))*{typeArgumentIR <- typeArgumentIR*, typeParameterIR <- typeParameterIR*} `})])
 
-            2. (Let (GIVEN (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT (parameterIR_default)*{parameterIR_default <- parameterIR_default*} OPTIONAL (_parameterIR)*{_parameterIR <- _parameterIR*}) be $align_parameterListIR((parameterIR)*{parameterIR <- parameterIR*}, argumentListIR, (id_default)*{id_default <- id_default*}, [])) [→ group externFunctionCallee]
+            2. (Let (GIVEN (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT (parameterIR_default)*{parameterIR_default <- parameterIR_default*} OPTIONAL (parameterIR')*{parameterIR' <- parameterIR'*}) be $align_parameterListIR((parameterIR)*{parameterIR <- parameterIR*}, argumentListIR, (id_default)*{id_default <- id_default*}, [])) [→ group externFunctionCallee]
 
             3. (Let p_shared be (GLOBAL))
 
@@ -35905,11 +35953,13 @@ Arm 1:
 
                 1. (Copy_in_default: (parameterIR_default)*{parameterIR_default <- parameterIR_default*} '@' (LOCAL) EC_callee_2 ~> EC_callee_3) [→ group externFunctionCallee]
 
-                2. (DefinedFunctionBody_eval: EC_callee_3 ARCH_1 |- blockStatementIR : EC_callee_4 ARCH_2 definedFunctionResult) [→ group externFunctionCallee]
+                2. (Copy_in_optional: (parameterIR')*{parameterIR' <- parameterIR'*} '@' (LOCAL) EC_callee_3 ~> EC_callee_4) [→ group externFunctionCallee]
 
-                3. (Copy_out: p_shared ARCH_2 |- p EC_1 (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} '@' (LOCAL) EC_callee_4 ((storageReference)?{storageReference <- storageReference?})*{storageReference? <- storageReference?*} ~> EC_2) [→ group externFunctionCallee]
+                3. (DefinedFunctionBody_eval: EC_callee_4 ARCH_1 |- blockStatementIR : EC_callee_5 ARCH_2 definedFunctionResult) [→ group externFunctionCallee]
 
-                4. Result in: % % % |- % '@' `< % `> `( % `) : EC_2 ARCH_2 (definedFunctionResult as callResult)
+                4. (Copy_out: p_shared ARCH_2 |- p EC_1 (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} '@' (LOCAL) EC_callee_5 ((storageReference)?{storageReference <- storageReference?})*{storageReference? <- storageReference?*} ~> EC_2) [→ group externFunctionCallee]
+
+                5. Result in: % % % |- % '@' `< % `> `( % `) : EC_2 ARCH_2 (definedFunctionResult as callResult)
 
           3. Else Dangling
 
@@ -35931,7 +35981,7 @@ Arm 1:
 
           1. (Let EC_callee_1 be EC_callee_0[LOCAL.TYPE = (`{ ((typeParameterIR ':' typeArgumentIR))*{typeArgumentIR <- typeArgumentIR*, typeParameterIR <- typeParameterIR*} `})])
 
-          2. (Let (GIVEN (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT (parameterIR_default)*{parameterIR_default <- parameterIR_default*} OPTIONAL (_parameterIR)*{_parameterIR <- _parameterIR*}) be $align_parameterListIR((parameterIR)*{parameterIR <- parameterIR*}, (argumentIR)*{argumentIR <- argumentIR*}, (id_default)*{id_default <- id_default*}, (id_optional)*{id_optional <- id_optional*})) [→ group builtinPushFrontMethodCallee]
+          2. (Let (GIVEN (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT (parameterIR_default)*{parameterIR_default <- parameterIR_default*} OPTIONAL (parameterIR')*{parameterIR' <- parameterIR'*}) be $align_parameterListIR((parameterIR)*{parameterIR <- parameterIR*}, (argumentIR)*{argumentIR <- argumentIR*}, (id_default)*{id_default <- id_default*}, (id_optional)*{id_optional <- id_optional*})) [→ group builtinPushFrontMethodCallee]
 
           3. (Let p_shared be (GLOBAL))
 
@@ -35947,11 +35997,13 @@ Arm 1:
 
               1. (Copy_in_default: (parameterIR_default)*{parameterIR_default <- parameterIR_default*} '@' (LOCAL) EC_callee_2 ~> EC_callee_3) [→ group builtinPushFrontMethodCallee]
 
-              2. (DestructEach (_annotationList, _direction, _typeIR, nameIR_param, _parameterInitializerOptIR) = parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, _typeIR -> _typeIR*, nameIR_param -> nameIR_param*, _parameterInitializerOptIR -> _parameterInitializerOptIR*}
+              2. (Copy_in_optional: (parameterIR')*{parameterIR' <- parameterIR'*} '@' (LOCAL) EC_callee_3 ~> EC_callee_4) [→ group builtinPushFrontMethodCallee]
 
-              3. (ExternFunctionCall_eval: EC_callee_3 ARCH_1 |- nameIR `( (nameIR_param)*{nameIR_param <- nameIR_param*} `) : EC_callee_4 ARCH_2 callResult) [→ group builtinPushFrontMethodCallee]
+              3. (DestructEach (_annotationList, _direction, _typeIR, nameIR_param, _parameterInitializerOptIR) = parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, _typeIR -> _typeIR*, nameIR_param -> nameIR_param*, _parameterInitializerOptIR -> _parameterInitializerOptIR*}
 
-              4. Case analysis on (callResult has type rejectTransitionResult) (total)
+              4. (ExternFunctionCall_eval: EC_callee_4 ARCH_1 |- nameIR `( (nameIR_param)*{nameIR_param <- nameIR_param*} `) : EC_callee_5 ARCH_2 callResult) [→ group builtinPushFrontMethodCallee]
+
+              5. Case analysis on (callResult has type rejectTransitionResult) (total)
 
                 1. Case true
 
@@ -35961,7 +36013,7 @@ Arm 1:
 
                 2. Case false
 
-                  1. (Copy_out: p_shared ARCH_2 |- p EC_1 (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} '@' (LOCAL) EC_callee_4 ((storageReference)?{storageReference <- storageReference?})*{storageReference? <- storageReference?*} ~> EC_2) [→ group builtinPushFrontMethodCallee]
+                  1. (Copy_out: p_shared ARCH_2 |- p EC_1 (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} '@' (LOCAL) EC_callee_5 ((storageReference)?{storageReference <- storageReference?})*{storageReference? <- storageReference?*} ~> EC_2) [→ group builtinPushFrontMethodCallee]
 
                   2. Result in: % % % |- % '@' `< % `> `( % `) : EC_2 ARCH_2 callResult
 
@@ -36353,7 +36405,7 @@ Arm 1:
 
                 2. (Let EC_callee_4 be $add_var_e((LOCAL), EC_callee_3, (_BARE "this"), ((REF objectId) as value))) [→ group parserApplyMethodCallee]
 
-                3. (Let (GIVEN (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT (parameterIR_default)*{parameterIR_default <- parameterIR_default*} OPTIONAL (_parameterIR)*{_parameterIR <- _parameterIR*}) be $align_parameterListIR((parameterIR)*{parameterIR <- parameterIR*}, (argumentIR)*{argumentIR <- argumentIR*}, (id_default)*{id_default <- id_default*}, (id_optional)*{id_optional <- id_optional*})) [→ group parserApplyMethodCallee]
+                3. (Let (GIVEN (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT (parameterIR_default)*{parameterIR_default <- parameterIR_default*} OPTIONAL (parameterIR')*{parameterIR' <- parameterIR'*}) be $align_parameterListIR((parameterIR)*{parameterIR <- parameterIR*}, (argumentIR)*{argumentIR <- argumentIR*}, (id_default)*{id_default <- id_default*}, (id_optional)*{id_optional <- id_optional*})) [→ group parserApplyMethodCallee]
 
                 4. (Let p_shared be (GLOBAL))
 
@@ -36369,11 +36421,13 @@ Arm 1:
 
                     1. (Copy_in_default: (parameterIR_default)*{parameterIR_default <- parameterIR_default*} '@' (LOCAL) EC_callee_5 ~> EC_callee_6) [→ group parserApplyMethodCallee]
 
-                    2. (DefinedFunctionBody_eval: EC_callee_6 ARCH_1 |- blockStatementIR : EC_callee_7 ARCH_2 definedFunctionResult) [→ group parserApplyMethodCallee]
+                    2. (Copy_in_optional: (parameterIR')*{parameterIR' <- parameterIR'*} '@' (LOCAL) EC_callee_6 ~> EC_callee_7) [→ group parserApplyMethodCallee]
 
-                    3. (Copy_out: p_shared ARCH_2 |- p EC_1 (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} '@' (LOCAL) EC_callee_7 ((storageReference)?{storageReference <- storageReference?})*{storageReference? <- storageReference?*} ~> EC_2) [→ group parserApplyMethodCallee]
+                    3. (DefinedFunctionBody_eval: EC_callee_7 ARCH_1 |- blockStatementIR : EC_callee_8 ARCH_2 definedFunctionResult) [→ group parserApplyMethodCallee]
 
-                    4. Result in: % % % |- % '@' `< % `> `( % `) : EC_2 ARCH_2 (definedFunctionResult as callResult)
+                    4. (Copy_out: p_shared ARCH_2 |- p EC_1 (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} '@' (LOCAL) EC_callee_8 ((storageReference)?{storageReference <- storageReference?})*{storageReference? <- storageReference?*} ~> EC_2) [→ group parserApplyMethodCallee]
+
+                    5. Result in: % % % |- % '@' `< % `> `( % `) : EC_2 ARCH_2 (definedFunctionResult as callResult)
 
               5. Else Dangling
 
@@ -36389,7 +36443,7 @@ Arm 1:
 
                 1. (Let EC_callee_3 be EC_callee_2[LOCAL.TYPE = (`{ ((typeParameterIR ':' typeArgumentIR))*{typeArgumentIR <- typeArgumentIR*, typeParameterIR <- typeParameterIR*} `})])
 
-                2. (Let (GIVEN (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT (parameterIR_default)*{parameterIR_default <- parameterIR_default*} OPTIONAL (_parameterIR)*{_parameterIR <- _parameterIR*}) be $align_parameterListIR((parameterIR)*{parameterIR <- parameterIR*}, (argumentIR)*{argumentIR <- argumentIR*}, (id_default)*{id_default <- id_default*}, (id_optional)*{id_optional <- id_optional*})) [→ group parserApplyMethodCallee]
+                2. (Let (GIVEN (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT (parameterIR_default)*{parameterIR_default <- parameterIR_default*} OPTIONAL (parameterIR')*{parameterIR' <- parameterIR'*}) be $align_parameterListIR((parameterIR)*{parameterIR <- parameterIR*}, (argumentIR)*{argumentIR <- argumentIR*}, (id_default)*{id_default <- id_default*}, (id_optional)*{id_optional <- id_optional*})) [→ group parserApplyMethodCallee]
 
                 3. (Let p_shared be (GLOBAL))
 
@@ -36405,11 +36459,13 @@ Arm 1:
 
                     1. (Copy_in_default: (parameterIR_default)*{parameterIR_default <- parameterIR_default*} '@' (LOCAL) EC_callee_4 ~> EC_callee_5) [→ group parserApplyMethodCallee]
 
-                    2. (DestructEach (_annotationList, _direction, _typeIR, nameIR_param, _parameterInitializerOptIR) = parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, _typeIR -> _typeIR*, nameIR_param -> nameIR_param*, _parameterInitializerOptIR -> _parameterInitializerOptIR*}
+                    2. (Copy_in_optional: (parameterIR')*{parameterIR' <- parameterIR'*} '@' (LOCAL) EC_callee_5 ~> EC_callee_6) [→ group parserApplyMethodCallee]
 
-                    3. (ExternMethodCall_eval: EC_callee_5 ARCH_1 |- objectId '.' nameIR `( (nameIR_param)*{nameIR_param <- nameIR_param*} `) : EC_callee_6 ARCH_2 callResult) [→ group parserApplyMethodCallee]
+                    3. (DestructEach (_annotationList, _direction, _typeIR, nameIR_param, _parameterInitializerOptIR) = parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _direction -> _direction*, _typeIR -> _typeIR*, nameIR_param -> nameIR_param*, _parameterInitializerOptIR -> _parameterInitializerOptIR*}
 
-                    4. Case analysis on (callResult has type rejectTransitionResult) (total)
+                    4. (ExternMethodCall_eval: EC_callee_6 ARCH_1 |- objectId '.' nameIR `( (nameIR_param)*{nameIR_param <- nameIR_param*} `) : EC_callee_7 ARCH_2 callResult) [→ group parserApplyMethodCallee]
+
+                    5. Case analysis on (callResult has type rejectTransitionResult) (total)
 
                       1. Case true
 
@@ -36419,7 +36475,7 @@ Arm 1:
 
                       2. Case false
 
-                        1. (Copy_out: p_shared ARCH_2 |- p EC_1 (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} '@' (LOCAL) EC_callee_6 ((storageReference)?{storageReference <- storageReference?})*{storageReference? <- storageReference?*} ~> EC_2) [→ group parserApplyMethodCallee]
+                        1. (Copy_out: p_shared ARCH_2 |- p EC_1 (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} '@' (LOCAL) EC_callee_7 ((storageReference)?{storageReference <- storageReference?})*{storageReference? <- storageReference?*} ~> EC_2) [→ group parserApplyMethodCallee]
 
                         2. Result in: % % % |- % '@' `< % `> `( % `) : EC_2 ARCH_2 callResult
 
@@ -36441,7 +36497,7 @@ Arm 2:
 
         3. (Let EC_callee_1 be EC_callee_0[BLOCK.TYPE = theta][BLOCK.FRAME = frame][BLOCK.STATE = stateEnv])
 
-        4. (Let (GIVEN (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT (parameterIR_default)*{parameterIR_default <- parameterIR_default*} OPTIONAL (_parameterIR)*{_parameterIR <- _parameterIR*}) be $align_parameterListIR(parameterListIR, argumentListIR, (id_default)*{id_default <- id_default*}, [])) [FAIL]
+        4. (Let (GIVEN (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT (parameterIR_default)*{parameterIR_default <- parameterIR_default*} OPTIONAL (parameterIR)*{parameterIR <- parameterIR*}) be $align_parameterListIR(parameterListIR, argumentListIR, (id_default)*{id_default <- id_default*}, [])) [FAIL]
 
         5. (Let p_shared be (GLOBAL))
 
@@ -36457,31 +36513,33 @@ Arm 2:
 
             1. (Copy_in_default: (parameterIR_default)*{parameterIR_default <- parameterIR_default*} '@' (BLOCK) EC_callee_2 ~> EC_callee_3) [FAIL]
 
-            2. (ParserLocalDecls_eval: EC_callee_3 ARCH_1 |- parserLocalDeclarationListIR : EC_callee_4 ARCH_2 parserDeclarationResult) [FAIL]
+            2. (Copy_in_optional: (parameterIR)*{parameterIR <- parameterIR*} '@' (BLOCK) EC_callee_3 ~> EC_callee_4) [FAIL]
 
-            3. Case analysis on parserDeclarationResult (total)
+            3. (ParserLocalDecls_eval: EC_callee_4 ARCH_1 |- parserLocalDeclarationListIR : EC_callee_5 ARCH_2 parserDeclarationResult) [FAIL]
+
+            4. Case analysis on parserDeclarationResult (total)
 
               1. Case (% has type rejectTransitionResult, let rejectTransitionResult = %)
 
-                1. (Copy_out: p_shared ARCH_2 |- p EC_1 (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} '@' (BLOCK) EC_callee_4 ((storageReference)?{storageReference <- storageReference?})*{storageReference? <- storageReference?*} ~> EC_2) [FAIL]
+                1. (Copy_out: p_shared ARCH_2 |- p EC_1 (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} '@' (BLOCK) EC_callee_5 ((storageReference)?{storageReference <- storageReference?})*{storageReference? <- storageReference?*} ~> EC_2) [FAIL]
 
                 2. Result in: % % % |- % '@' `< % `> `( % `) : EC_2 ARCH_2 (rejectTransitionResult as callResult)
 
               2. Case (% has type continueEmptyResult)
 
-                1. (ParserState_trans: EC_callee_4 ARCH_2 |- TRANSITION "start" : EC_callee_5 ARCH_3 transitionResult) [FAIL]
+                1. (ParserState_trans: EC_callee_5 ARCH_2 |- TRANSITION "start" : EC_callee_6 ARCH_3 transitionResult) [FAIL]
 
                 2. Case analysis on transitionResult
 
                   1. Case (% has type rejectTransitionResult, let rejectTransitionResult = %)
 
-                    1. (Copy_out: p_shared ARCH_3 |- p EC_1 (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} '@' (BLOCK) EC_callee_5 ((storageReference)?{storageReference <- storageReference?})*{storageReference? <- storageReference?*} ~> EC_2) [FAIL]
+                    1. (Copy_out: p_shared ARCH_3 |- p EC_1 (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} '@' (BLOCK) EC_callee_6 ((storageReference)?{storageReference <- storageReference?})*{storageReference? <- storageReference?*} ~> EC_2) [FAIL]
 
                     2. Result in: % % % |- % '@' `< % `> `( % `) : EC_2 ARCH_3 (rejectTransitionResult as callResult)
 
                   2. Case (% has type acceptTransitionResult, let acceptTransitionResult = %)
 
-                    1. (Copy_out: p_shared ARCH_3 |- p EC_1 (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} '@' (BLOCK) EC_callee_5 ((storageReference)?{storageReference <- storageReference?})*{storageReference? <- storageReference?*} ~> EC_2) [FAIL]
+                    1. (Copy_out: p_shared ARCH_3 |- p EC_1 (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} '@' (BLOCK) EC_callee_6 ((storageReference)?{storageReference <- storageReference?})*{storageReference? <- storageReference?*} ~> EC_2) [FAIL]
 
                     2. Result in: % % % |- % '@' `< % `> `( % `) : EC_2 ARCH_3 ((RETURN ?()) as callResult)
 
@@ -36501,7 +36559,7 @@ Arm 2:
 
         4. (Let EC_callee_1 be EC_callee_0[BLOCK.TYPE = theta][BLOCK.FRAME = frame][BLOCK.CALLABLE = (`{ ((callableId ':' (actionDef as callableDef)))*{actionDef <- actionDef*, callableId <- callableId*} `})])
 
-        5. (Let (GIVEN (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT (parameterIR_default)*{parameterIR_default <- parameterIR_default*} OPTIONAL (_parameterIR)*{_parameterIR <- _parameterIR*}) be $align_parameterListIR(parameterListIR, argumentListIR, (id_default)*{id_default <- id_default*}, [])) [FAIL]
+        5. (Let (GIVEN (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT (parameterIR_default)*{parameterIR_default <- parameterIR_default*} OPTIONAL (parameterIR)*{parameterIR <- parameterIR*}) be $align_parameterListIR(parameterListIR, argumentListIR, (id_default)*{id_default <- id_default*}, [])) [FAIL]
 
         6. (Let p_shared be (GLOBAL))
 
@@ -36517,19 +36575,21 @@ Arm 2:
 
             1. (Copy_in_default: (parameterIR_default)*{parameterIR_default <- parameterIR_default*} '@' (BLOCK) EC_callee_2 ~> EC_callee_3) [FAIL]
 
-            2. (ControlLocalDecls_eval: EC_callee_3 ARCH_1 |- controlLocalDeclarationListIR : EC_callee_4 ARCH_2 controlLocalDeclarationResult) [FAIL]
+            2. (Copy_in_optional: (parameterIR)*{parameterIR <- parameterIR*} '@' (BLOCK) EC_callee_3 ~> EC_callee_4) [FAIL]
 
-            3. Case analysis on controlLocalDeclarationResult (total)
+            3. (ControlLocalDecls_eval: EC_callee_4 ARCH_1 |- controlLocalDeclarationListIR : EC_callee_5 ARCH_2 controlLocalDeclarationResult) [FAIL]
+
+            4. Case analysis on controlLocalDeclarationResult (total)
 
               1. Case (% has type exitResult, let exitResult = %)
 
-                1. (Copy_out: p_shared ARCH_2 |- p EC_1 (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} '@' (BLOCK) EC_callee_4 ((storageReference)?{storageReference <- storageReference?})*{storageReference? <- storageReference?*} ~> EC_2) [FAIL]
+                1. (Copy_out: p_shared ARCH_2 |- p EC_1 (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} '@' (BLOCK) EC_callee_5 ((storageReference)?{storageReference <- storageReference?})*{storageReference? <- storageReference?*} ~> EC_2) [FAIL]
 
                 2. Result in: % % % |- % '@' `< % `> `( % `) : EC_2 ARCH_2 ((EXIT) as callResult)
 
               2. Case (% has type continueEmptyResult, let continueEmptyResult = %)
 
-                1. (ControlBody_eval: EC_callee_4 ARCH_2 |- controlBodyIR : EC_callee_5 ARCH_3 controlBodyResult) [FAIL]
+                1. (ControlBody_eval: EC_callee_5 ARCH_2 |- controlBodyIR : EC_callee_6 ARCH_3 controlBodyResult) [FAIL]
 
                 2. Block (2 arms)
 
@@ -36537,7 +36597,7 @@ Arm 2:
 
                   1. If let exitResult of type exitResult be controlBodyResult, then
 
-                    1. (Copy_out: p_shared ARCH_3 |- p EC_1 (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} '@' (BLOCK) EC_callee_5 ((storageReference)?{storageReference <- storageReference?})*{storageReference? <- storageReference?*} ~> EC_2) [→ next]
+                    1. (Copy_out: p_shared ARCH_3 |- p EC_1 (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} '@' (BLOCK) EC_callee_6 ((storageReference)?{storageReference <- storageReference?})*{storageReference? <- storageReference?*} ~> EC_2) [→ next]
 
                     2. Result in: % % % |- % '@' `< % `> `( % `) : EC_2 ARCH_3 ((EXIT) as callResult)
 
@@ -36547,7 +36607,7 @@ Arm 2:
 
                   1. Check ((controlBodyResult = ((RETURN ?()) as controlBodyResult)))
 
-                    1. (Copy_out: p_shared ARCH_3 |- p EC_1 (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} '@' (BLOCK) EC_callee_5 ((storageReference)?{storageReference <- storageReference?})*{storageReference? <- storageReference?*} ~> EC_2) [FAIL]
+                    1. (Copy_out: p_shared ARCH_3 |- p EC_1 (parameterIR_aligned)*{parameterIR_aligned <- parameterIR_aligned*} '@' (BLOCK) EC_callee_6 ((storageReference)?{storageReference <- storageReference?})*{storageReference? <- storageReference?*} ~> EC_2) [FAIL]
 
                     2. Result in: % % % |- % '@' `< % `> `( % `) : EC_2 ARCH_3 ((RETURN ?()) as callResult)
 

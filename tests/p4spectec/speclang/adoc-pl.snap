@@ -13847,11 +13847,12 @@ xref:ObjectDecl_ok[ObjectDecl_ok]:
 xref:ObjectDecl_ok[Typing ``objectDeclaration`` under context ``TC~0~`` with ``typeFrame`` and ``externMethodTypeDefEnv`` at ``p``]:
 
 . If let ``instantiation`` of type ``instantiation`` be ``objectDeclaration``:
- .. Let context ``TC~1~`` and ``instantiationIR`` be the result of xref:InstDecl_ok[typing ``instantiation``, under context ``TC~0~`` at ``p``].+++<sub class="bk-mark">[FAIL]</sub>+++
+ .. Let ``TC~block~`` be ``TC~0~`` with ``+BLOCK+.+FRAME+`` set to ``typeFrame``.
+ .. Let context ``TC~block_post~`` and ``instantiationIR`` be the result of xref:InstDecl_ok[typing ``instantiation``, under context ``TC~block~`` at ``+BLOCK+``].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Let ``nameIR`` be the name of ``instantiationIR``.
- .. Let some ``varTypeIR`` be xref:find_var_t[the type of variable ``{nbsp}~BARE~`` ``nameIR`` from the ``p`` layer of ``TC~1~``].+++<sub class="bk-mark">[FAIL]</sub>+++
+ .. Let some ``varTypeIR`` be xref:find_var_t[the type of variable ``{nbsp}~BARE~`` ``nameIR`` from the ``+BLOCK+`` layer of ``TC~block_post~``].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Check that xref:in_set[``nameIR`` is not an element of the set the domain of the map ``typeFrame``].+++<sub class="bk-mark">[FAIL]</sub>+++
- .. Let ``typeFrame~init~`` be xref:update_map[the map ``typeFrame`` with the value for ``nameIR`` is updated to ``varTypeIR``].+++<sub class="bk-mark">[FAIL]</sub>+++
+ .. Let ``typeFrame~init~`` be xref:add_map[``typeFrame`` where ``nameIR`` to ``varTypeIR`` is added].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. The result is ``typeFrame~init~`` and ``externMethodTypeDefEnv`` of the object declaration and ``instantiationIR``.
 . Else:
  .. Let ``annotationList`` ``typeOrVoid`` ``name`` ``typeParameterListOpt`` ``+`(+`` ``parameterList`` ``+`)+`` ``blockStatement`` be ``objectDeclaration``.
@@ -13870,7 +13871,8 @@ xref:ObjectDecl_ok[Typing ``objectDeclaration`` under context ``TC~0~`` with ``t
  .. Let ``externMethodTypeDefIR`` be ``+EXTERN_METHOD+`` ``nameIR`` ``+`<+`` ``typeId~expl~^{asterisk}^`` ``+','+`` ``typeId~impl~^{asterisk}^`` ``+`>+`` ``+`(+`` ``parameterIR^{asterisk}^`` ``+`)+`` ``+':'+`` ``typeIR~ret~``.
  .. Let ``B`` be xref:bound[bound type variables from the ``p`` layer of ``TC~0~``].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. If xref:CallableTypeDef_wf[``externMethodTypeDefIR`` is a well-formed callable type definition, with bound type variables ``B``]:
-  ... Let ``externMethodTypeDefEnv~init~`` be xref:update_map[the map ``externMethodTypeDefEnv`` with the value for ``callableId`` is updated to ``externMethodTypeDefIR``].+++<sub class="bk-mark">[FAIL]</sub>+++
+  ... Check that xref:in_set[``callableId`` is not an element of the set the domain of the map ``externMethodTypeDefEnv``].+++<sub class="bk-mark">[FAIL]</sub>+++
+  ... Let ``externMethodTypeDefEnv~init~`` be xref:add_map[``externMethodTypeDefEnv`` where ``callableId`` to ``externMethodTypeDefIR`` is added].+++<sub class="bk-mark">[FAIL]</sub>+++
   ... Let ``functionDeclarationIR`` be ``annotationList`` ``typeIR~ret~`` ``nameIR`` ``+`<+`` ``typeId~expl~^{asterisk}^`` ``+','+`` ``typeId~impl~^{asterisk}^`` ``+`>+`` ``+`(+`` ``parameterIR^{asterisk}^`` ``+`)+`` ``blockStatementIR``.
   ... The result is ``typeFrame`` and ``externMethodTypeDefEnv~init~`` of the object declaration and ``functionDeclarationIR``.
 
@@ -16100,7 +16102,7 @@ xref:InstDecl_inst[Loading ``annotationList`` ``typeIR`` ``constructorTargetIR``
  .. Let ``IC~inner~`` be xref:enter_path_i[``IC~0~`` with ``nameIR`` added to the path].+++<sub class="bk-mark">[<a href="#bk-169-arm-2">→ 4</a>]</sub>+++
  .. Let store ``STO~1~`` and instantiated ``object`` be the result of xref:Constructor_call[instantiating ``constructorDef`` ``+`<+`` ``typeArgumentListIR~inst~`` ``+`>+`` ``+`(+`` ``argumentListIR`` ``+`)+`` with defaults ``id~default~^{asterisk}^`` and optionals ``id~optional~^{asterisk}^``, under context ``IC~inner~`` and store ``STO~0~`` at ``p``].+++<sub class="bk-mark">[<a href="#bk-169-arm-2">→ 4</a>]</sub>+++
  .. If let ``+EXTERN+`` ``typeId`` ``+`<+`` ``theta`` ``+`>+`` ``+`{+`` ``objectState`` ``frame`` ``externMethodDefEnv`` ``+`}+`` of type ``externObject`` be ``object``:
-  ... Let ``IC~decl~`` be xref:inherit_i[an instantiation context same as ``IC~0~`` up to the ``+GLOBAL+`` layer].+++<sub class="bk-mark">[<a href="#bk-169-arm-2">→ 4</a>]</sub>+++
+  ... Let ``IC~decl~`` be xref:inherit_i[an instantiation context same as ``IC~inner~`` up to the ``+GLOBAL+`` layer].+++<sub class="bk-mark">[<a href="#bk-169-arm-2">→ 4</a>]</sub>+++
   ... Let ``objectDeclarationListIR`` be xref:flatten_objectInitializerOptIR[the list of object declarations in ``objectInitializerOptIR``].+++<sub class="bk-mark">[<a href="#bk-169-arm-2">→ 4</a>]</sub>+++
   ... Let the updated instantiation context ``IC~decl_post~`` and store ``STO~2~`` be the result of xref:ObjectDecls_inst[loading ``objectDeclarationListIR`` under instantiation context ``IC~decl~`` and store ``STO~1~``].+++<sub class="bk-mark">[<a href="#bk-169-arm-2">→ 4</a>]</sub>+++
   ... Let ``frame~merged~`` be xref:merge_frames[the merged frame of ``frame`` and ``IC~decl_post~.+BLOCK+.+FRAME+``].+++<sub class="bk-mark">[<a href="#bk-169-arm-2">→ 4</a>]</sub>+++
@@ -18878,6 +18880,32 @@ Let ``value^{asterisk}^`` be the resulting list.
 Copy_in_default dispatch:
  Goto xref:Copy_in_default-[]
 
+xref:Copy_in_optional[Copy_in_optional]:
+
+* Copying optionals for ``parameterListIR``, under context ``p`` and context ``EC``:
+* The result is ``EC``.
+
+xref:Copy_in_optional[Copying optionals for ``parameterIR^{asterisk}^``, under context ``p~callee~`` and context ``EC``]:
+
+. If ``parameterIR^{asterisk}^`` matches pattern ``[]``: the result is ``EC``.
+. Else:
+ .. Let ``parameterIR~h~`` ``{two-colons}`` ``parameterIR~t~^{asterisk}^`` be ``parameterIR^{asterisk}^``.
+ .. Let ``direction``, ``typeIR``, and ``nameIR`` be the direction, the type, and the name of ``parameterIR~h~``.
+ .. +++<span class="bk-arm-anchor" id="bk-210-arm-1"></span>+++Try:
+  ... If ``direction`` is equal to ``+OUT+`` or ``direction`` is equal to ``+INOUT+``:
+   .... Let ``typeIR~subst~`` be xref:subst_type_e[``typeIR`` substituted by bound type variables in ``EC`` from the ``p~callee~`` layer].+++<sub class="bk-mark">[<a href="#bk-210-arm-2">→ d</a>]</sub>+++
+   .... Let ``value`` be xref:default[the default value for type ``typeIR~subst~``].+++<sub class="bk-mark">[<a href="#bk-210-arm-2">→ d</a>]</sub>+++
+   .... Let ``EC~callee_1~`` be xref:add_var_e[``EC`` where ``{nbsp}~BARE~`` ``nameIR`` to ``value`` is added to the ``p~callee~`` layer].+++<sub class="bk-mark">[<a href="#bk-210-arm-2">→ d</a>]</sub>+++
+   .... Let ``EC~callee_2~`` be the result of xref:Copy_in_optional[copying optionals for ``parameterIR~t~^{asterisk}^``, under context ``p~callee~`` and context ``EC~callee_1~``].+++<sub class="bk-mark">[<a href="#bk-210-arm-2">→ d</a>]</sub>+++
+   .... The result is ``EC~callee_2~``.
+ .. +++<span class="bk-arm-anchor" id="bk-210-arm-2"></span>+++Then, try:
+  ... Check that ``direction`` is equal to ``{nbsp}~EMPTY~`` or ``direction`` is equal to ``+IN+``.
+  ... Let ``EC~callee_1~`` be the result of xref:Copy_in_optional[copying optionals for ``parameterIR~t~^{asterisk}^``, under context ``p~callee~`` and context ``EC``].+++<sub class="bk-mark">[FAIL]</sub>+++
+  ... The result is ``EC~callee_1~``.
+
+Copy_in_optional dispatch:
+ Goto xref:Copy_in_optional-[]
+
 xref:Copy_out_argument[Copy_out_argument]:
 
 * Copy-out from ``parameterIR`` at ``p`` of ``EC`` to ``storageReference^?^`` at ``p'`` of ``EC'``, under state ``ARCH``:
@@ -18902,9 +18930,9 @@ xref:Copy_out_argument[Copy-out from ``annotationList`` ``direction`` ``typeIR``
 
 Copy_out_argument dispatch:
 
-. +++<span class="bk-arm-anchor" id="bk-210-arm-1"></span>+++Try:
+. +++<span class="bk-arm-anchor" id="bk-211-arm-1"></span>+++Try:
  .. If ``storageReference'^?^`` is none: goto xref:Copy_out_argument-in-directionless[in-directionless]
-. +++<span class="bk-arm-anchor" id="bk-210-arm-2"></span>+++Then, try:
+. +++<span class="bk-arm-anchor" id="bk-211-arm-2"></span>+++Then, try:
  .. Goto xref:Copy_out_argument-out-inout[out-inout]
 
 xref:Copy_out[Copy_out]:
@@ -18930,20 +18958,21 @@ xref:Call_eval[Calling ``actionCallee`` ``+`<+`` ``·`` ``+`>+`` ``+`(+`` ``argu
 
 . Let ``+ACTION+`` ``p~shared~`` ``+'.'+`` ``nameIR`` ``+`(+`` ``parameterIR^{asterisk}^`` ``+'#'+`` ``id~default~^{asterisk}^`` ``+`)+`` ``blockStatementIR`` be ``actionCallee``.
 . Let ``EC~callee_0~`` be xref:inherit_e[copy of ``EC~0~`` from the ``p~shared~`` layer].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
-. Let ``+GIVEN+`` ``parameterIR~aligned~^{asterisk}^`` ``+DEFAULT+`` ``parameterIR~default~^{asterisk}^`` ``+OPTIONAL+`` ``++_++^{asterisk}^`` be xref:align_parameterListIR[aligning ``parameterIR^{asterisk}^`` with ``argumentListIR`` where defaults are ``id~default~^{asterisk}^`` and optionals are ``·``].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
+. Let ``+GIVEN+`` ``parameterIR~aligned~^{asterisk}^`` ``+DEFAULT+`` ``parameterIR~default~^{asterisk}^`` ``+OPTIONAL+`` ``parameterIR'^{asterisk}^`` be xref:align_parameterListIR[aligning ``parameterIR^{asterisk}^`` with ``argumentListIR`` where defaults are ``id~default~^{asterisk}^`` and optionals are ``·``].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
 . Let state ``ARCH~1~``, caller's context ``EC~1~``, callee's context ``EC~callee_1~``, and copy-in result ``copyInResult`` be the result of xref:Copy_in[copy-in from ``argumentListIR`` at ``+LOCAL+`` of ``EC~callee_0~`` to ``parameterIR~aligned~^{asterisk}^`` in ``p`` at ``EC~0~``, under state ``ARCH~0~`` at shared ``p~shared~``].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
 . If let ``exitResult`` of type ``exitResult`` be ``copyInResult``:
  .. The result is context ``EC~1~``, state ``ARCH~1~``, and call result ``+EXIT+``.
 . Else if let ``{nbsp}~CONT~`` ``storageReference^?^^{asterisk}^`` of type ``continueResult<storageReference?*>`` be ``copyInResult``:
  .. Let ``EC~callee_2~`` be the result of xref:Copy_in_default[copying defaults for ``parameterIR~default~^{asterisk}^``, under context ``+LOCAL+`` and context ``EC~callee_1~``].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
- .. Let context ``EC~callee_3~``, state ``ARCH~2~`` and result ``actionResult`` be the result of xref:ActionBody_eval[evaluating action body ``blockStatementIR``, under context ``EC~callee_2~`` and state ``ARCH~1~``].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
- .. +++<span class="bk-arm-anchor" id="bk-214-arm-1"></span>+++Try:
+ .. Let ``EC~callee_3~`` be the result of xref:Copy_in_optional[copying optionals for ``parameterIR'^{asterisk}^``, under context ``+LOCAL+`` and context ``EC~callee_2~``].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
+ .. Let context ``EC~callee_4~``, state ``ARCH~2~`` and result ``actionResult`` be the result of xref:ActionBody_eval[evaluating action body ``blockStatementIR``, under context ``EC~callee_3~`` and state ``ARCH~1~``].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
+ .. +++<span class="bk-arm-anchor" id="bk-215-arm-1"></span>+++Try:
   ... If let ``exitResult`` of type ``exitResult`` be ``actionResult``:
-   .... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+LOCAL+`` of ``EC~callee_3~``, under state ``ARCH~2~`` at shared ``p~shared~``].+++<sub class="bk-mark">[<a href="#bk-214-arm-2">→ d</a>]</sub>+++
+   .... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+LOCAL+`` of ``EC~callee_4~``, under state ``ARCH~2~`` at shared ``p~shared~``].+++<sub class="bk-mark">[<a href="#bk-215-arm-2">→ e</a>]</sub>+++
    .... The result is context ``EC~2~``, state ``ARCH~2~``, and call result ``+EXIT+``.
- .. +++<span class="bk-arm-anchor" id="bk-214-arm-2"></span>+++Then, try:
+ .. +++<span class="bk-arm-anchor" id="bk-215-arm-2"></span>+++Then, try:
   ... If ``actionResult`` is equal to ``+RETURN+`` ``·``:
-   .... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+LOCAL+`` of ``EC~callee_3~``, under state ``ARCH~2~`` at shared ``p~shared~``].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
+   .... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+LOCAL+`` of ``EC~callee_4~``, under state ``ARCH~2~`` at shared ``p~shared~``].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
    .... The result is context ``EC~2~``, state ``ARCH~2~``, and call result ``+RETURN+`` ``·``.
 
 xref:Call_eval[Calling ``definedFunctionCallee`` ``+`<+`` ``typeArgumentIR^{asterisk}^`` ``+`>+`` ``+`(+`` ``argumentListIR`` ``+`)+``, under context ``EC~0~`` and state ``ARCH~0~`` at ``p``]:
@@ -18952,7 +18981,7 @@ xref:Call_eval[Calling ``definedFunctionCallee`` ``+`<+`` ``typeArgumentIR^{aste
 . Let ``EC~callee_0~`` be xref:inherit_e[copy of ``EC~0~`` from the ``+GLOBAL+`` layer].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
 . If the length of ``typeArgumentIR^{asterisk}^`` is equal to the length of ``typeParameterIR^{asterisk}^``:
  .. Let ``EC~callee_1~`` be ``EC~callee_0~`` with ``+LOCAL+.+TYPE+`` set to ``+`{+`` ``(`` ``typeParameterIR`` ``+':'+`` ``typeArgumentIR`` ``)^{asterisk}^`` ``+`}+``.
- .. Let ``+GIVEN+`` ``parameterIR~aligned~^{asterisk}^`` ``+DEFAULT+`` ``parameterIR~default~^{asterisk}^`` ``+OPTIONAL+`` ``++_++^{asterisk}^`` be xref:align_parameterListIR[aligning ``parameterIR^{asterisk}^`` with ``argumentListIR`` where defaults are ``id~default~^{asterisk}^`` and optionals are ``·``].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
+ .. Let ``+GIVEN+`` ``parameterIR~aligned~^{asterisk}^`` ``+DEFAULT+`` ``parameterIR~default~^{asterisk}^`` ``+OPTIONAL+`` ``parameterIR'^{asterisk}^`` be xref:align_parameterListIR[aligning ``parameterIR^{asterisk}^`` with ``argumentListIR`` where defaults are ``id~default~^{asterisk}^`` and optionals are ``·``].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
  .. Let ``p~shared~`` be ``+GLOBAL+``.
  .. Let state ``ARCH~1~``, caller's context ``EC~1~``, callee's context ``EC~callee_2~``, and copy-in result ``copyInResult`` be the result of xref:Copy_in[copy-in from ``argumentListIR`` at ``+LOCAL+`` of ``EC~callee_1~`` to ``parameterIR~aligned~^{asterisk}^`` in ``p`` at ``EC~0~``, under state ``ARCH~0~`` at shared ``p~shared~``].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
  .. If let ``abortResult`` of type ``abortResult`` be ``copyInResult``:
@@ -18960,8 +18989,9 @@ xref:Call_eval[Calling ``definedFunctionCallee`` ``+`<+`` ``typeArgumentIR^{aste
  .. Else:
   ... Let ``{nbsp}~CONT~`` ``storageReference^?^^{asterisk}^`` be ``copyInResult``.
   ... Let ``EC~callee_3~`` be the result of xref:Copy_in_default[copying defaults for ``parameterIR~default~^{asterisk}^``, under context ``+LOCAL+`` and context ``EC~callee_2~``].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
-  ... Let context ``EC~callee_4~``, state ``ARCH~2~`` and result ``definedFunctionResult`` be the result of xref:DefinedFunctionBody_eval[evaluating function body ``blockStatementIR``, under context ``EC~callee_3~`` and state ``ARCH~1~``].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
-  ... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+LOCAL+`` of ``EC~callee_4~``, under state ``ARCH~2~`` at shared ``p~shared~``].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
+  ... Let ``EC~callee_4~`` be the result of xref:Copy_in_optional[copying optionals for ``parameterIR'^{asterisk}^``, under context ``+LOCAL+`` and context ``EC~callee_3~``].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
+  ... Let context ``EC~callee_5~``, state ``ARCH~2~`` and result ``definedFunctionResult`` be the result of xref:DefinedFunctionBody_eval[evaluating function body ``blockStatementIR``, under context ``EC~callee_4~`` and state ``ARCH~1~``].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
+  ... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+LOCAL+`` of ``EC~callee_5~``, under state ``ARCH~2~`` at shared ``p~shared~``].+++<sub class="bk-mark">[<a href="#Call_eval-externFunctionCallee">→ externFunctionCallee</a>]</sub>+++
   ... The result is context ``EC~2~``, state ``ARCH~2~``, and call result ``definedFunctionResult``.
 
 xref:Call_eval[Calling ``externFunctionCallee`` ``+`<+`` ``typeArgumentIR^{asterisk}^`` ``+`>+`` ``+`(+`` ``argumentIR^{asterisk}^`` ``+`)+``, under context ``EC~0~`` and state ``ARCH~0~`` at ``p``]:
@@ -18970,7 +19000,7 @@ xref:Call_eval[Calling ``externFunctionCallee`` ``+`<+`` ``typeArgumentIR^{aster
 . Let ``EC~callee_0~`` be xref:inherit_e[copy of ``EC~0~`` from the ``+GLOBAL+`` layer].+++<sub class="bk-mark">[<a href="#Call_eval-builtinPushFrontMethodCallee">→ builtinPushFrontMethodCallee</a>]</sub>+++
 . If the length of ``typeArgumentIR^{asterisk}^`` is equal to the length of ``typeParameterIR^{asterisk}^``:
  .. Let ``EC~callee_1~`` be ``EC~callee_0~`` with ``+LOCAL+.+TYPE+`` set to ``+`{+`` ``(`` ``typeParameterIR`` ``+':'+`` ``typeArgumentIR`` ``)^{asterisk}^`` ``+`}+``.
- .. Let ``+GIVEN+`` ``parameterIR~aligned~^{asterisk}^`` ``+DEFAULT+`` ``parameterIR~default~^{asterisk}^`` ``+OPTIONAL+`` ``++_++^{asterisk}^`` be xref:align_parameterListIR[aligning ``parameterIR^{asterisk}^`` with ``argumentIR^{asterisk}^`` where defaults are ``id~default~^{asterisk}^`` and optionals are ``id~optional~^{asterisk}^``].+++<sub class="bk-mark">[<a href="#Call_eval-builtinPushFrontMethodCallee">→ builtinPushFrontMethodCallee</a>]</sub>+++
+ .. Let ``+GIVEN+`` ``parameterIR~aligned~^{asterisk}^`` ``+DEFAULT+`` ``parameterIR~default~^{asterisk}^`` ``+OPTIONAL+`` ``parameterIR'^{asterisk}^`` be xref:align_parameterListIR[aligning ``parameterIR^{asterisk}^`` with ``argumentIR^{asterisk}^`` where defaults are ``id~default~^{asterisk}^`` and optionals are ``id~optional~^{asterisk}^``].+++<sub class="bk-mark">[<a href="#Call_eval-builtinPushFrontMethodCallee">→ builtinPushFrontMethodCallee</a>]</sub>+++
  .. Let ``p~shared~`` be ``+GLOBAL+``.
  .. Let state ``ARCH~1~``, caller's context ``EC~1~``, callee's context ``EC~callee_2~``, and copy-in result ``copyInResult`` be the result of xref:Copy_in[copy-in from ``argumentIR^{asterisk}^`` at ``+LOCAL+`` of ``EC~callee_1~`` to ``parameterIR~aligned~^{asterisk}^`` in ``p`` at ``EC~0~``, under state ``ARCH~0~`` at shared ``p~shared~``].+++<sub class="bk-mark">[<a href="#Call_eval-builtinPushFrontMethodCallee">→ builtinPushFrontMethodCallee</a>]</sub>+++
  .. If let ``abortResult`` of type ``abortResult`` be ``copyInResult``:
@@ -18978,13 +19008,14 @@ xref:Call_eval[Calling ``externFunctionCallee`` ``+`<+`` ``typeArgumentIR^{aster
  .. Else:
   ... Let ``{nbsp}~CONT~`` ``storageReference^?^^{asterisk}^`` be ``copyInResult``.
   ... Let ``EC~callee_3~`` be the result of xref:Copy_in_default[copying defaults for ``parameterIR~default~^{asterisk}^``, under context ``+LOCAL+`` and context ``EC~callee_2~``].+++<sub class="bk-mark">[<a href="#Call_eval-builtinPushFrontMethodCallee">→ builtinPushFrontMethodCallee</a>]</sub>+++
+  ... Let ``EC~callee_4~`` be the result of xref:Copy_in_optional[copying optionals for ``parameterIR'^{asterisk}^``, under context ``+LOCAL+`` and context ``EC~callee_3~``].+++<sub class="bk-mark">[<a href="#Call_eval-builtinPushFrontMethodCallee">→ builtinPushFrontMethodCallee</a>]</sub>+++
   ... Let ``nameIR~param~^{asterisk}^`` be the name of ``parameterIR``, for each ``parameterIR`` in ``parameterIR^{asterisk}^``.
-  ... Let context ``EC~callee_4~``, state ``ARCH~2~``, and call result ``callResult`` be the result of xref:ExternFunctionCall_eval[calling an extern function ``nameIR`` ``+`(+`` ``nameIR~param~^{asterisk}^`` ``+`)+``, under context ``EC~callee_3~``, and state ``ARCH~1~``].+++<sub class="bk-mark">[<a href="#Call_eval-builtinPushFrontMethodCallee">→ builtinPushFrontMethodCallee</a>]</sub>+++
+  ... Let context ``EC~callee_5~``, state ``ARCH~2~``, and call result ``callResult`` be the result of xref:ExternFunctionCall_eval[calling an extern function ``nameIR`` ``+`(+`` ``nameIR~param~^{asterisk}^`` ``+`)+``, under context ``EC~callee_4~``, and state ``ARCH~1~``].+++<sub class="bk-mark">[<a href="#Call_eval-builtinPushFrontMethodCallee">→ builtinPushFrontMethodCallee</a>]</sub>+++
   ... If ``callResult`` has type ``rejectTransitionResult``:
    .... Let ``rejectTransitionResult`` be ``callResult``.
    .... The result is context ``EC~1~``, state ``ARCH~2~``, and call result ``rejectTransitionResult``.
   ... Else:
-   .... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+LOCAL+`` of ``EC~callee_4~``, under state ``ARCH~2~`` at shared ``p~shared~``].+++<sub class="bk-mark">[<a href="#Call_eval-builtinPushFrontMethodCallee">→ builtinPushFrontMethodCallee</a>]</sub>+++
+   .... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+LOCAL+`` of ``EC~callee_5~``, under state ``ARCH~2~`` at shared ``p~shared~``].+++<sub class="bk-mark">[<a href="#Call_eval-builtinPushFrontMethodCallee">→ builtinPushFrontMethodCallee</a>]</sub>+++
    .... The result is context ``EC~2~``, state ``ARCH~2~``, and call result ``callResult``.
 
 xref:Call_eval[Calling ``builtinPushFrontMethodCallee`` ``+`<+`` ``·`` ``+`>+`` ``+`(+`` ``argumentIR`` ``+`)+``, under context ``EC~0~`` and state ``ARCH~0~`` at ``p``]:
@@ -18993,31 +19024,31 @@ xref:Call_eval[Calling ``builtinPushFrontMethodCallee`` ``+`<+`` ``·`` ``+`>+``
 . Let value ``value`` be the result of xref:Lvalue_read[reading from ``storageReference``, under context ``EC~0~`` and state ``ARCH~0~`` at ``p``].+++<sub class="bk-mark">[<a href="#Call_eval-builtinIsValidMethodCallee-header">→ builtinIsValidMethodCallee-header</a>]</sub>+++
 . If let ``headerStackValue`` of type ``headerStackValue`` be ``value``:
  .. Let ``+HEADER_STACK+`` ``+`[+`` ``value~element~^{asterisk}^`` ``+`(+`` ``n~idx~`` ``+`)+`` ``+`]+`` be ``headerStackValue``.
- .. +++<span class="bk-arm-anchor" id="bk-215-arm-1"></span>+++Try:
-  ... Let context ``EC~1~``, state ``ARCH~1~``, and ``expressionResult`` be the result of xref:Argument_eval[evaluating ``argumentIR``, under context ``EC~0~`` and state ``ARCH~0~`` at ``p``].+++<sub class="bk-mark">[<a href="#bk-215-arm-2">→ c</a>]</sub>+++
+ .. +++<span class="bk-arm-anchor" id="bk-216-arm-1"></span>+++Try:
+  ... Let context ``EC~1~``, state ``ARCH~1~``, and ``expressionResult`` be the result of xref:Argument_eval[evaluating ``argumentIR``, under context ``EC~0~`` and state ``ARCH~0~`` at ``p``].+++<sub class="bk-mark">[<a href="#bk-216-arm-2">→ c</a>]</sub>+++
   ... If let ``abortResult`` of type ``abortResult`` be ``expressionResult``:
    .... The result is context ``EC~1~``, state ``ARCH~1~``, and call result ``abortResult``.
- .. +++<span class="bk-arm-anchor" id="bk-215-arm-2"></span>+++Then, try:
+ .. +++<span class="bk-arm-anchor" id="bk-216-arm-2"></span>+++Then, try:
   ... Let ``n~size~`` be the length of ``value~element~^{asterisk}^``.
   ... Let context ``EC~1~``, state ``ARCH~1~``, and ``expressionResult`` be the result of xref:Argument_eval[evaluating ``argumentIR``, under context ``EC~0~`` and state ``ARCH~0~`` at ``p``].+++<sub class="bk-mark">[<a href="#Call_eval-builtinIsValidMethodCallee-header">→ builtinIsValidMethodCallee-header</a>]</sub>+++
   ... If let ``{nbsp}~CONT~`` ``value'`` of type ``continueResult<value>`` be ``expressionResult``:
    .... If let ``integerValue~count~`` of type ``integerValue`` be ``value'``:
     ..... If let some ``n~count~`` be xref:nat_of_integerValue[the natural number representation of  ``integerValue~count~``]:+++<sub class="bk-mark">[<a href="#Call_eval-builtinIsValidMethodCallee-header">→ builtinIsValidMethodCallee-header</a>]</sub>+++
-     ...... +++<span class="bk-arm-anchor" id="bk-216-arm-1"></span>+++Try:
+     ...... +++<span class="bk-arm-anchor" id="bk-217-arm-1"></span>+++Try:
       ....... If ``n~count~`` is less than ``n~size~``:
        ........ If ``0`` ``{plus}`` ``n~count~`` is less than or equal to the length of ``value~element~^{asterisk}^``:
         ......... Let ``value~front~^{asterisk}^`` be ``value~element~^{asterisk}^[0`` ``:`` ``n~count~]``.
-        ......... Let ``value~front_invalidated~^{asterisk}^`` be xref:invalidate_value[``$invalidate_value(value~front~)``], for each ``value~front~`` in ``value~front~^{asterisk}^``.+++<sub class="bk-mark">[<a href="#bk-216-arm-2">→ 2</a>]</sub>+++
-        ......... Let ``i`` be <<max_int,max``+`(+`` ``+[+`` ``0,`` ``n~size~`` ``-`` ``n~count~`` ``+]+`` ``+`)+``>>.+++<sub class="bk-mark">[<a href="#bk-216-arm-2">→ 2</a>]</sub>+++
+        ......... Let ``value~front_invalidated~^{asterisk}^`` be xref:invalidate_value[``$invalidate_value(value~front~)``], for each ``value~front~`` in ``value~front~^{asterisk}^``.+++<sub class="bk-mark">[<a href="#bk-217-arm-2">→ 2</a>]</sub>+++
+        ......... Let ``i`` be <<max_int,max``+`(+`` ``+[+`` ``0,`` ``n~size~`` ``-`` ``n~count~`` ``+]+`` ``+`)+``>>.+++<sub class="bk-mark">[<a href="#bk-217-arm-2">→ 2</a>]</sub>+++
         ......... If let ``n~back~`` of type ``nat`` be ``i``:
          .......... If ``0`` ``{plus}`` ``n~back~`` is less than or equal to the length of ``value~element~^{asterisk}^``:
           ........... Let ``value~back~^{asterisk}^`` be ``value~element~^{asterisk}^[0`` ``:`` ``n~back~]``.
           ........... Let ``value~element_updated~^{asterisk}^`` be ``value~front_invalidated~^{asterisk}^`` concatenated with ``value~back~^{asterisk}^``.
-          ........... Let ``n~idx_updated~`` be <<min_nat,min``+`(+`` ``+[+`` ``n~size~,`` ``n~idx~`` ``{plus}`` ``n~count~`` ``+]+`` ``+`)+``>>.+++<sub class="bk-mark">[<a href="#bk-216-arm-2">→ 2</a>]</sub>+++
+          ........... Let ``n~idx_updated~`` be <<min_nat,min``+`(+`` ``+[+`` ``n~size~,`` ``n~idx~`` ``{plus}`` ``n~count~`` ``+]+`` ``+`)+``>>.+++<sub class="bk-mark">[<a href="#bk-217-arm-2">→ 2</a>]</sub>+++
           ........... Let ``headerStackValue~updated~`` be ``+HEADER_STACK+`` ``+`[+`` ``value~element_updated~^{asterisk}^`` ``+`(+`` ``n~idx_updated~`` ``+`)+`` ``+`]+``.
-          ........... Let context ``EC~2~`` be the result of xref:Lvalue_write[writing ``headerStackValue~updated~`` to ``storageReference``, under context ``EC~1~`` and state ``ARCH~1~`` at ``p``].+++<sub class="bk-mark">[<a href="#bk-216-arm-2">→ 2</a>]</sub>+++
+          ........... Let context ``EC~2~`` be the result of xref:Lvalue_write[writing ``headerStackValue~updated~`` to ``storageReference``, under context ``EC~1~`` and state ``ARCH~1~`` at ``p``].+++<sub class="bk-mark">[<a href="#bk-217-arm-2">→ 2</a>]</sub>+++
           ........... The result is context ``EC~2~``, state ``ARCH~1~``, and call result ``+RETURN+`` ``·``.
-     ...... +++<span class="bk-arm-anchor" id="bk-216-arm-2"></span>+++Then, try:
+     ...... +++<span class="bk-arm-anchor" id="bk-217-arm-2"></span>+++Then, try:
       ....... If ``n~count~`` is greater than or equal to ``n~size~``:
        ........ Let ``value~element_updated~^{asterisk}^`` be xref:invalidate_value[``$invalidate_value(value~element~)``], for each ``value~element~`` in ``value~element~^{asterisk}^``.+++<sub class="bk-mark">[<a href="#Call_eval-builtinIsValidMethodCallee-header">→ builtinIsValidMethodCallee-header</a>]</sub>+++
        ........ Let ``n~idx_updated~`` be <<min_nat,min``+`(+`` ``+[+`` ``n~size~,`` ``n~idx~`` ``{plus}`` ``n~count~`` ``+]+`` ``+`)+``>>.+++<sub class="bk-mark">[<a href="#Call_eval-builtinIsValidMethodCallee-header">→ builtinIsValidMethodCallee-header</a>]</sub>+++
@@ -19031,30 +19062,30 @@ xref:Call_eval[Calling ``builtinPopFrontMethodCallee`` ``+`<+`` ``·`` ``+`>+`` 
 . Let value ``value`` be the result of xref:Lvalue_read[reading from ``storageReference``, under context ``EC~0~`` and state ``ARCH~0~`` at ``p``].+++<sub class="bk-mark">[<a href="#Call_eval-builtinIsValidMethodCallee-header">→ builtinIsValidMethodCallee-header</a>]</sub>+++
 . If let ``headerStackValue`` of type ``headerStackValue`` be ``value``:
  .. Let ``+HEADER_STACK+`` ``+`[+`` ``value~element~^{asterisk}^`` ``+`(+`` ``n~idx~`` ``+`)+`` ``+`]+`` be ``headerStackValue``.
- .. +++<span class="bk-arm-anchor" id="bk-217-arm-1"></span>+++Try:
-  ... Let context ``EC~1~``, state ``ARCH~1~``, and ``expressionResult`` be the result of xref:Argument_eval[evaluating ``argumentIR``, under context ``EC~0~`` and state ``ARCH~0~`` at ``p``].+++<sub class="bk-mark">[<a href="#bk-217-arm-2">→ c</a>]</sub>+++
+ .. +++<span class="bk-arm-anchor" id="bk-218-arm-1"></span>+++Try:
+  ... Let context ``EC~1~``, state ``ARCH~1~``, and ``expressionResult`` be the result of xref:Argument_eval[evaluating ``argumentIR``, under context ``EC~0~`` and state ``ARCH~0~`` at ``p``].+++<sub class="bk-mark">[<a href="#bk-218-arm-2">→ c</a>]</sub>+++
   ... If let ``abortResult`` of type ``abortResult`` be ``expressionResult``:
    .... The result is context ``EC~1~``, state ``ARCH~1~``, and call result ``abortResult``.
- .. +++<span class="bk-arm-anchor" id="bk-217-arm-2"></span>+++Then, try:
+ .. +++<span class="bk-arm-anchor" id="bk-218-arm-2"></span>+++Then, try:
   ... Let ``n~size~`` be the length of ``value~element~^{asterisk}^``.
   ... Let context ``EC~1~``, state ``ARCH~1~``, and ``expressionResult`` be the result of xref:Argument_eval[evaluating ``argumentIR``, under context ``EC~0~`` and state ``ARCH~0~`` at ``p``].+++<sub class="bk-mark">[<a href="#Call_eval-builtinIsValidMethodCallee-header">→ builtinIsValidMethodCallee-header</a>]</sub>+++
   ... If let ``{nbsp}~CONT~`` ``value'`` of type ``continueResult<value>`` be ``expressionResult``:
    .... If let ``integerValue~count~`` of type ``integerValue`` be ``value'``:
     ..... If let some ``n~count~`` be xref:nat_of_integerValue[the natural number representation of  ``integerValue~count~``]:+++<sub class="bk-mark">[<a href="#Call_eval-builtinIsValidMethodCallee-header">→ builtinIsValidMethodCallee-header</a>]</sub>+++
-     ...... +++<span class="bk-arm-anchor" id="bk-218-arm-1"></span>+++Try:
+     ...... +++<span class="bk-arm-anchor" id="bk-219-arm-1"></span>+++Try:
       ....... If ``n~count~`` is less than ``n~size~``:
-       ........ Let ``i`` be <<max_int,max``+`(+`` ``+[+`` ``0,`` ``n~size~`` ``-`` ``n~count~`` ``+]+`` ``+`)+``>>.+++<sub class="bk-mark">[<a href="#bk-218-arm-2">→ 2</a>]</sub>+++
+       ........ Let ``i`` be <<max_int,max``+`(+`` ``+[+`` ``0,`` ``n~size~`` ``-`` ``n~count~`` ``+]+`` ``+`)+``>>.+++<sub class="bk-mark">[<a href="#bk-219-arm-2">→ 2</a>]</sub>+++
        ........ If let ``n~front~`` of type ``nat`` be ``i``:
         ......... If ``n~count~`` ``{plus}`` ``n~front~`` is less than or equal to the length of ``value~element~^{asterisk}^``:
          .......... Let ``value~front~^{asterisk}^`` be ``value~element~^{asterisk}^[n~count~`` ``:`` ``n~front~]``.
          .......... If ``0`` ``{plus}`` ``n~count~`` is less than or equal to the length of ``value~element~^{asterisk}^``:
           ........... Let ``value~back~^{asterisk}^`` be ``value~element~^{asterisk}^[0`` ``:`` ``n~count~]``.
-          ........... Let ``value~back_invalidated~^{asterisk}^`` be xref:invalidate_value[``$invalidate_value(value~back~)``], for each ``value~back~`` in ``value~back~^{asterisk}^``.+++<sub class="bk-mark">[<a href="#bk-218-arm-2">→ 2</a>]</sub>+++
+          ........... Let ``value~back_invalidated~^{asterisk}^`` be xref:invalidate_value[``$invalidate_value(value~back~)``], for each ``value~back~`` in ``value~back~^{asterisk}^``.+++<sub class="bk-mark">[<a href="#bk-219-arm-2">→ 2</a>]</sub>+++
           ........... Let ``value~element_updated~^{asterisk}^`` be ``value~front~^{asterisk}^`` concatenated with ``value~back_invalidated~^{asterisk}^``.
           ........... Let ``headerStackValue~updated~`` be ``+HEADER_STACK+`` ``+`[+`` ``value~element_updated~^{asterisk}^`` ``+`(+`` ``n~front~`` ``+`)+`` ``+`]+``.
-          ........... Let context ``EC~2~`` be the result of xref:Lvalue_write[writing ``headerStackValue~updated~`` to ``storageReference``, under context ``EC~1~`` and state ``ARCH~1~`` at ``p``].+++<sub class="bk-mark">[<a href="#bk-218-arm-2">→ 2</a>]</sub>+++
+          ........... Let context ``EC~2~`` be the result of xref:Lvalue_write[writing ``headerStackValue~updated~`` to ``storageReference``, under context ``EC~1~`` and state ``ARCH~1~`` at ``p``].+++<sub class="bk-mark">[<a href="#bk-219-arm-2">→ 2</a>]</sub>+++
           ........... The result is context ``EC~2~``, state ``ARCH~1~``, and call result ``+RETURN+`` ``·``.
-     ...... +++<span class="bk-arm-anchor" id="bk-218-arm-2"></span>+++Then, try:
+     ...... +++<span class="bk-arm-anchor" id="bk-219-arm-2"></span>+++Then, try:
       ....... If ``n~count~`` is greater than or equal to ``n~size~``:
        ........ Let ``value~element_updated~^{asterisk}^`` be xref:invalidate_value[``$invalidate_value(value~element~)``], for each ``value~element~`` in ``value~element~^{asterisk}^``.+++<sub class="bk-mark">[<a href="#Call_eval-builtinIsValidMethodCallee-header">→ builtinIsValidMethodCallee-header</a>]</sub>+++
        ........ Let ``i`` be <<max_int,max``+`(+`` ``+[+`` ``0,`` ``n~size~`` ``-`` ``n~count~`` ``+]+`` ``+`)+``>>.+++<sub class="bk-mark">[<a href="#Call_eval-builtinIsValidMethodCallee-header">→ builtinIsValidMethodCallee-header</a>]</sub>+++
@@ -19130,7 +19161,7 @@ xref:Call_eval[Calling ``externMethodCallee`` ``+`<+`` ``typeArgumentIR^{asteris
  .. If the length of ``typeArgumentIR^{asterisk}^`` is equal to the length of ``typeParameterIR^{asterisk}^``:
   ... Let ``EC~callee_3~`` be ``EC~callee_2~`` with ``+LOCAL+.+TYPE+`` set to ``+`{+`` ``(`` ``typeParameterIR`` ``+':'+`` ``typeArgumentIR`` ``)^{asterisk}^`` ``+`}+``.
   ... Let ``EC~callee_4~`` be xref:add_var_e[``EC~callee_3~`` where ``{nbsp}~BARE~`` ``{quot}this{quot}`` to ``+REF+`` ``objectId`` is added to the ``+LOCAL+`` layer].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
-  ... Let ``+GIVEN+`` ``parameterIR~aligned~^{asterisk}^`` ``+DEFAULT+`` ``parameterIR~default~^{asterisk}^`` ``+OPTIONAL+`` ``++_++^{asterisk}^`` be xref:align_parameterListIR[aligning ``parameterIR^{asterisk}^`` with ``argumentIR^{asterisk}^`` where defaults are ``id~default~^{asterisk}^`` and optionals are ``id~optional~^{asterisk}^``].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
+  ... Let ``+GIVEN+`` ``parameterIR~aligned~^{asterisk}^`` ``+DEFAULT+`` ``parameterIR~default~^{asterisk}^`` ``+OPTIONAL+`` ``parameterIR'^{asterisk}^`` be xref:align_parameterListIR[aligning ``parameterIR^{asterisk}^`` with ``argumentIR^{asterisk}^`` where defaults are ``id~default~^{asterisk}^`` and optionals are ``id~optional~^{asterisk}^``].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
   ... Let ``p~shared~`` be ``+GLOBAL+``.
   ... Let state ``ARCH~1~``, caller's context ``EC~1~``, callee's context ``EC~callee_5~``, and copy-in result ``copyInResult`` be the result of xref:Copy_in[copy-in from ``argumentIR^{asterisk}^`` at ``+LOCAL+`` of ``EC~callee_4~`` to ``parameterIR~aligned~^{asterisk}^`` in ``p`` at ``EC~0~``, under state ``ARCH~0~`` at shared ``p~shared~``].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
   ... If let ``abortResult`` of type ``abortResult`` be ``copyInResult``:
@@ -19138,8 +19169,9 @@ xref:Call_eval[Calling ``externMethodCallee`` ``+`<+`` ``typeArgumentIR^{asteris
   ... Else:
    .... Let ``{nbsp}~CONT~`` ``storageReference^?^^{asterisk}^`` be ``copyInResult``.
    .... Let ``EC~callee_6~`` be the result of xref:Copy_in_default[copying defaults for ``parameterIR~default~^{asterisk}^``, under context ``+LOCAL+`` and context ``EC~callee_5~``].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
-   .... Let context ``EC~callee_7~``, state ``ARCH~2~`` and result ``definedFunctionResult`` be the result of xref:DefinedFunctionBody_eval[evaluating function body ``blockStatementIR``, under context ``EC~callee_6~`` and state ``ARCH~1~``].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
-   .... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+LOCAL+`` of ``EC~callee_7~``, under state ``ARCH~2~`` at shared ``p~shared~``].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
+   .... Let ``EC~callee_7~`` be the result of xref:Copy_in_optional[copying optionals for ``parameterIR'^{asterisk}^``, under context ``+LOCAL+`` and context ``EC~callee_6~``].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
+   .... Let context ``EC~callee_8~``, state ``ARCH~2~`` and result ``definedFunctionResult`` be the result of xref:DefinedFunctionBody_eval[evaluating function body ``blockStatementIR``, under context ``EC~callee_7~`` and state ``ARCH~1~``].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
+   .... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+LOCAL+`` of ``EC~callee_8~``, under state ``ARCH~2~`` at shared ``p~shared~``].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
    .... The result is context ``EC~2~``, state ``ARCH~2~``, and call result ``definedFunctionResult``.
 . Else:
  .. Let ``EC~callee_0~`` be xref:inherit_e[copy of ``EC~0~`` from the ``+GLOBAL+`` layer].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
@@ -19147,7 +19179,7 @@ xref:Call_eval[Calling ``externMethodCallee`` ``+`<+`` ``typeArgumentIR^{asteris
  .. Let ``EC~callee_2~`` be ``EC~callee_1~`` with ``+BLOCK+.+FRAME+`` set to ``frame``.
  .. If the length of ``typeArgumentIR^{asterisk}^`` is equal to the length of ``typeParameterIR^{asterisk}^``:
   ... Let ``EC~callee_3~`` be ``EC~callee_2~`` with ``+LOCAL+.+TYPE+`` set to ``+`{+`` ``(`` ``typeParameterIR`` ``+':'+`` ``typeArgumentIR`` ``)^{asterisk}^`` ``+`}+``.
-  ... Let ``+GIVEN+`` ``parameterIR~aligned~^{asterisk}^`` ``+DEFAULT+`` ``parameterIR~default~^{asterisk}^`` ``+OPTIONAL+`` ``++_++^{asterisk}^`` be xref:align_parameterListIR[aligning ``parameterIR^{asterisk}^`` with ``argumentIR^{asterisk}^`` where defaults are ``id~default~^{asterisk}^`` and optionals are ``id~optional~^{asterisk}^``].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
+  ... Let ``+GIVEN+`` ``parameterIR~aligned~^{asterisk}^`` ``+DEFAULT+`` ``parameterIR~default~^{asterisk}^`` ``+OPTIONAL+`` ``parameterIR'^{asterisk}^`` be xref:align_parameterListIR[aligning ``parameterIR^{asterisk}^`` with ``argumentIR^{asterisk}^`` where defaults are ``id~default~^{asterisk}^`` and optionals are ``id~optional~^{asterisk}^``].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
   ... Let ``p~shared~`` be ``+GLOBAL+``.
   ... Let state ``ARCH~1~``, caller's context ``EC~1~``, callee's context ``EC~callee_4~``, and copy-in result ``copyInResult`` be the result of xref:Copy_in[copy-in from ``argumentIR^{asterisk}^`` at ``+LOCAL+`` of ``EC~callee_3~`` to ``parameterIR~aligned~^{asterisk}^`` in ``p`` at ``EC~0~``, under state ``ARCH~0~`` at shared ``p~shared~``].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
   ... If let ``abortResult`` of type ``abortResult`` be ``copyInResult``:
@@ -19155,13 +19187,14 @@ xref:Call_eval[Calling ``externMethodCallee`` ``+`<+`` ``typeArgumentIR^{asteris
   ... Else:
    .... Let ``{nbsp}~CONT~`` ``storageReference^?^^{asterisk}^`` be ``copyInResult``.
    .... Let ``EC~callee_5~`` be the result of xref:Copy_in_default[copying defaults for ``parameterIR~default~^{asterisk}^``, under context ``+LOCAL+`` and context ``EC~callee_4~``].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
+   .... Let ``EC~callee_6~`` be the result of xref:Copy_in_optional[copying optionals for ``parameterIR'^{asterisk}^``, under context ``+LOCAL+`` and context ``EC~callee_5~``].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
    .... Let ``nameIR~param~^{asterisk}^`` be the name of ``parameterIR``, for each ``parameterIR`` in ``parameterIR^{asterisk}^``.
-   .... Let context ``EC~callee_6~``, state ``ARCH~2~``, and call result ``callResult`` be the result of xref:ExternMethodCall_eval[calling an extern method ``nameIR`` ``+`(+`` ``nameIR~param~^{asterisk}^`` ``+`)+`` on object ``objectId``, under context ``EC~callee_5~``, and state ``ARCH~1~``].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
+   .... Let context ``EC~callee_7~``, state ``ARCH~2~``, and call result ``callResult`` be the result of xref:ExternMethodCall_eval[calling an extern method ``nameIR`` ``+`(+`` ``nameIR~param~^{asterisk}^`` ``+`)+`` on object ``objectId``, under context ``EC~callee_6~``, and state ``ARCH~1~``].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
    .... If ``callResult`` has type ``rejectTransitionResult``:
     ..... Let ``rejectTransitionResult`` be ``callResult``.
     ..... The result is context ``EC~1~``, state ``ARCH~2~``, and call result ``rejectTransitionResult``.
    .... Else:
-    ..... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+LOCAL+`` of ``EC~callee_6~``, under state ``ARCH~2~`` at shared ``p~shared~``].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
+    ..... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+LOCAL+`` of ``EC~callee_7~``, under state ``ARCH~2~`` at shared ``p~shared~``].+++<sub class="bk-mark">[<a href="#Call_eval-parserApplyMethodCallee">→ parserApplyMethodCallee</a>]</sub>+++
     ..... The result is context ``EC~2~``, state ``ARCH~2~``, and call result ``callResult``.
 
 xref:Call_eval[Calling ``parserApplyMethodCallee`` ``+`<+`` ``typeArgumentListIR`` ``+`>+`` ``+`(+`` ``argumentListIR`` ``+`)+``, under context ``EC~0~`` and state ``ARCH~0~`` at ``p``]:
@@ -19169,24 +19202,25 @@ xref:Call_eval[Calling ``parserApplyMethodCallee`` ``+`<+`` ``typeArgumentListIR
 . Let ``+PARSER+`` ``++_++`` ``+'.'+`` ``+APPLY+`` ``+`(+`` ``parameterListIR`` ``+'#'+`` ``id~default~^{asterisk}^`` ``+`)+`` ``+`{+`` ``theta`` ``+';'+`` ``frame`` ``+';'+`` ``parserLocalDeclarationListIR`` ``+';'+`` ``stateEnv`` ``+`}+`` be ``parserApplyMethodCallee``.
 . Let ``EC~callee_0~`` be xref:inherit_e[copy of ``EC~0~`` from the ``+GLOBAL+`` layer].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Let ``EC~callee_1~`` be ``EC~callee_0~[+BLOCK+.+TYPE+`` ``=`` ``theta][+BLOCK+.+FRAME+`` ``=`` ``frame]`` with ``+BLOCK+.+STATE+`` set to ``stateEnv``.
-. Let ``+GIVEN+`` ``parameterIR~aligned~^{asterisk}^`` ``+DEFAULT+`` ``parameterIR~default~^{asterisk}^`` ``+OPTIONAL+`` ``++_++^{asterisk}^`` be xref:align_parameterListIR[aligning ``parameterListIR`` with ``argumentListIR`` where defaults are ``id~default~^{asterisk}^`` and optionals are ``·``].+++<sub class="bk-mark">[FAIL]</sub>+++
+. Let ``+GIVEN+`` ``parameterIR~aligned~^{asterisk}^`` ``+DEFAULT+`` ``parameterIR~default~^{asterisk}^`` ``+OPTIONAL+`` ``parameterIR^{asterisk}^`` be xref:align_parameterListIR[aligning ``parameterListIR`` with ``argumentListIR`` where defaults are ``id~default~^{asterisk}^`` and optionals are ``·``].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Let ``p~shared~`` be ``+GLOBAL+``.
 . Let state ``ARCH~1~``, caller's context ``EC~1~``, callee's context ``EC~callee_2~``, and copy-in result ``copyInResult`` be the result of xref:Copy_in[copy-in from ``argumentListIR`` at ``+BLOCK+`` of ``EC~callee_1~`` to ``parameterIR~aligned~^{asterisk}^`` in ``p`` at ``EC~0~``, under state ``ARCH~0~`` at shared ``p~shared~``].+++<sub class="bk-mark">[FAIL]</sub>+++
 . If let ``rejectTransitionResult`` of type ``rejectTransitionResult`` be ``copyInResult``:
  .. The result is context ``EC~1~``, state ``ARCH~1~``, and call result ``rejectTransitionResult``.
 . Else if let ``{nbsp}~CONT~`` ``storageReference^?^^{asterisk}^`` of type ``continueResult<storageReference?*>`` be ``copyInResult``:
  .. Let ``EC~callee_3~`` be the result of xref:Copy_in_default[copying defaults for ``parameterIR~default~^{asterisk}^``, under context ``+BLOCK+`` and context ``EC~callee_2~``].+++<sub class="bk-mark">[FAIL]</sub>+++
- .. Let context ``EC~callee_4~``, state ``ARCH~2~``, and result ``parserDeclarationResult`` be the result of xref:ParserLocalDecls_eval[evaluating parser local declarations ``parserLocalDeclarationListIR``, under context ``EC~callee_3~``, and state ``ARCH~1~``].+++<sub class="bk-mark">[FAIL]</sub>+++
+ .. Let ``EC~callee_4~`` be the result of xref:Copy_in_optional[copying optionals for ``parameterIR^{asterisk}^``, under context ``+BLOCK+`` and context ``EC~callee_3~``].+++<sub class="bk-mark">[FAIL]</sub>+++
+ .. Let context ``EC~callee_5~``, state ``ARCH~2~``, and result ``parserDeclarationResult`` be the result of xref:ParserLocalDecls_eval[evaluating parser local declarations ``parserLocalDeclarationListIR``, under context ``EC~callee_4~``, and state ``ARCH~1~``].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. If let ``rejectTransitionResult`` of type ``rejectTransitionResult`` be ``parserDeclarationResult``:
-  ... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+BLOCK+`` of ``EC~callee_4~``, under state ``ARCH~2~`` at shared ``p~shared~``].+++<sub class="bk-mark">[FAIL]</sub>+++
+  ... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+BLOCK+`` of ``EC~callee_5~``, under state ``ARCH~2~`` at shared ``p~shared~``].+++<sub class="bk-mark">[FAIL]</sub>+++
   ... The result is context ``EC~2~``, state ``ARCH~2~``, and call result ``rejectTransitionResult``.
  .. Else:
-  ... Let context ``EC~callee_5~``, state ``ARCH~3~``, and ``transitionResult`` be the result of xref:ParserState_trans[runtime evaluation of parser transition ``{quot}start{quot}``, under context ``EC~callee_4~`` and state ``ARCH~2~``].+++<sub class="bk-mark">[FAIL]</sub>+++
+  ... Let context ``EC~callee_6~``, state ``ARCH~3~``, and ``transitionResult`` be the result of xref:ParserState_trans[runtime evaluation of parser transition ``{quot}start{quot}``, under context ``EC~callee_5~`` and state ``ARCH~2~``].+++<sub class="bk-mark">[FAIL]</sub>+++
   ... If let ``rejectTransitionResult`` of type ``rejectTransitionResult`` be ``transitionResult``:
-   .... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+BLOCK+`` of ``EC~callee_5~``, under state ``ARCH~3~`` at shared ``p~shared~``].+++<sub class="bk-mark">[FAIL]</sub>+++
+   .... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+BLOCK+`` of ``EC~callee_6~``, under state ``ARCH~3~`` at shared ``p~shared~``].+++<sub class="bk-mark">[FAIL]</sub>+++
    .... The result is context ``EC~2~``, state ``ARCH~3~``, and call result ``rejectTransitionResult``.
   ... Else if let ``acceptTransitionResult`` of type ``acceptTransitionResult`` be ``transitionResult``:
-   .... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+BLOCK+`` of ``EC~callee_5~``, under state ``ARCH~3~`` at shared ``p~shared~``].+++<sub class="bk-mark">[FAIL]</sub>+++
+   .... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+BLOCK+`` of ``EC~callee_6~``, under state ``ARCH~3~`` at shared ``p~shared~``].+++<sub class="bk-mark">[FAIL]</sub>+++
    .... The result is context ``EC~2~``, state ``ARCH~3~``, and call result ``+RETURN+`` ``·``.
 
 xref:Call_eval[Calling ``controlApplyMethodCallee`` ``+`<+`` ``typeArgumentListIR`` ``+`>+`` ``+`(+`` ``argumentListIR`` ``+`)+``, under context ``EC~0~`` and state ``ARCH~0~`` at ``p``]:
@@ -19195,27 +19229,28 @@ xref:Call_eval[Calling ``controlApplyMethodCallee`` ``+`<+`` ``typeArgumentListI
 . Let ``EC~callee_0~`` be xref:inherit_e[copy of ``EC~0~`` from the ``+GLOBAL+`` layer].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Let ``+`{+`` ``(`` ``callableId`` ``+':'+`` ``actionDef`` ``)^{asterisk}^`` ``+`}+`` be ``actionDefEnv``.
 . Let ``EC~callee_1~`` be ``EC~callee_0~[+BLOCK+.+TYPE+`` ``=`` ``theta][+BLOCK+.+FRAME+`` ``=`` ``frame]`` with ``+BLOCK+.+CALLABLE+`` set to ``+`{+`` ``(`` ``callableId`` ``+':'+`` ``actionDef`` ``)^{asterisk}^`` ``+`}+``.
-. Let ``+GIVEN+`` ``parameterIR~aligned~^{asterisk}^`` ``+DEFAULT+`` ``parameterIR~default~^{asterisk}^`` ``+OPTIONAL+`` ``++_++^{asterisk}^`` be xref:align_parameterListIR[aligning ``parameterListIR`` with ``argumentListIR`` where defaults are ``id~default~^{asterisk}^`` and optionals are ``·``].+++<sub class="bk-mark">[FAIL]</sub>+++
+. Let ``+GIVEN+`` ``parameterIR~aligned~^{asterisk}^`` ``+DEFAULT+`` ``parameterIR~default~^{asterisk}^`` ``+OPTIONAL+`` ``parameterIR^{asterisk}^`` be xref:align_parameterListIR[aligning ``parameterListIR`` with ``argumentListIR`` where defaults are ``id~default~^{asterisk}^`` and optionals are ``·``].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Let ``p~shared~`` be ``+GLOBAL+``.
 . Let state ``ARCH~1~``, caller's context ``EC~1~``, callee's context ``EC~callee_2~``, and copy-in result ``copyInResult`` be the result of xref:Copy_in[copy-in from ``argumentListIR`` at ``+BLOCK+`` of ``EC~callee_1~`` to ``parameterIR~aligned~^{asterisk}^`` in ``p`` at ``EC~0~``, under state ``ARCH~0~`` at shared ``p~shared~``].+++<sub class="bk-mark">[FAIL]</sub>+++
 . If let ``exitResult`` of type ``exitResult`` be ``copyInResult``:
  .. The result is context ``EC~1~``, state ``ARCH~1~``, and call result ``+EXIT+``.
 . Else if let ``{nbsp}~CONT~`` ``storageReference^?^^{asterisk}^`` of type ``continueResult<storageReference?*>`` be ``copyInResult``:
  .. Let ``EC~callee_3~`` be the result of xref:Copy_in_default[copying defaults for ``parameterIR~default~^{asterisk}^``, under context ``+BLOCK+`` and context ``EC~callee_2~``].+++<sub class="bk-mark">[FAIL]</sub>+++
- .. Let context ``EC~callee_4~``, state ``ARCH~2~``, and result ``controlLocalDeclarationResult`` be the result of xref:ControlLocalDecls_eval[evaluating ``controlLocalDeclarationListIR``, under context ``EC~callee_3~``, and state ``ARCH~1~``].+++<sub class="bk-mark">[FAIL]</sub>+++
+ .. Let ``EC~callee_4~`` be the result of xref:Copy_in_optional[copying optionals for ``parameterIR^{asterisk}^``, under context ``+BLOCK+`` and context ``EC~callee_3~``].+++<sub class="bk-mark">[FAIL]</sub>+++
+ .. Let context ``EC~callee_5~``, state ``ARCH~2~``, and result ``controlLocalDeclarationResult`` be the result of xref:ControlLocalDecls_eval[evaluating ``controlLocalDeclarationListIR``, under context ``EC~callee_4~``, and state ``ARCH~1~``].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. If let ``exitResult`` of type ``exitResult`` be ``controlLocalDeclarationResult``:
-  ... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+BLOCK+`` of ``EC~callee_4~``, under state ``ARCH~2~`` at shared ``p~shared~``].+++<sub class="bk-mark">[FAIL]</sub>+++
+  ... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+BLOCK+`` of ``EC~callee_5~``, under state ``ARCH~2~`` at shared ``p~shared~``].+++<sub class="bk-mark">[FAIL]</sub>+++
   ... The result is context ``EC~2~``, state ``ARCH~2~``, and call result ``+EXIT+``.
  .. Else:
   ... Let ``continueEmptyResult`` be ``controlLocalDeclarationResult``.
-  ... Let context ``EC~callee_5~``, state ``ARCH~3~``, and result ``controlBodyResult`` be the result of xref:ControlBody_eval[evaluating ``controlBodyIR``, under context ``EC~callee_4~``, and state ``ARCH~2~``].+++<sub class="bk-mark">[FAIL]</sub>+++
-  ... +++<span class="bk-arm-anchor" id="bk-219-arm-1"></span>+++Try:
+  ... Let context ``EC~callee_6~``, state ``ARCH~3~``, and result ``controlBodyResult`` be the result of xref:ControlBody_eval[evaluating ``controlBodyIR``, under context ``EC~callee_5~``, and state ``ARCH~2~``].+++<sub class="bk-mark">[FAIL]</sub>+++
+  ... +++<span class="bk-arm-anchor" id="bk-220-arm-1"></span>+++Try:
    .... If let ``exitResult`` of type ``exitResult`` be ``controlBodyResult``:
-    ..... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+BLOCK+`` of ``EC~callee_5~``, under state ``ARCH~3~`` at shared ``p~shared~``].+++<sub class="bk-mark">[<a href="#bk-219-arm-2">→ iv</a>]</sub>+++
+    ..... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+BLOCK+`` of ``EC~callee_6~``, under state ``ARCH~3~`` at shared ``p~shared~``].+++<sub class="bk-mark">[<a href="#bk-220-arm-2">→ iv</a>]</sub>+++
     ..... The result is context ``EC~2~``, state ``ARCH~3~``, and call result ``+EXIT+``.
-  ... +++<span class="bk-arm-anchor" id="bk-219-arm-2"></span>+++Then, try:
+  ... +++<span class="bk-arm-anchor" id="bk-220-arm-2"></span>+++Then, try:
    .... Check that ``controlBodyResult`` is equal to ``+RETURN+`` ``·``.
-   .... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+BLOCK+`` of ``EC~callee_5~``, under state ``ARCH~3~`` at shared ``p~shared~``].+++<sub class="bk-mark">[FAIL]</sub>+++
+   .... Let ``EC~2~`` be the result of xref:Copy_out[copy-out from ``parameterIR~aligned~^{asterisk}^`` at ``p`` of ``EC~1~`` to ``storageReference^?^^{asterisk}^`` at ``+BLOCK+`` of ``EC~callee_6~``, under state ``ARCH~3~`` at shared ``p~shared~``].+++<sub class="bk-mark">[FAIL]</sub>+++
    .... The result is context ``EC~2~``, state ``ARCH~3~``, and call result ``+RETURN+`` ``·``.
 
 xref:Call_eval[Calling ``tableApplyMethodCallee`` ``+`<+`` ``typeArgumentListIR`` ``+`>+`` ``+`(+`` ``argumentListIR`` ``+`)+``, under context ``EC~0~`` and state ``ARCH~0~`` at ``p``]:
@@ -19237,30 +19272,30 @@ xref:Call_eval[Calling ``tableApplyMethodCallee`` ``+`<+`` ``typeArgumentListIR`
 
 Call_eval dispatch:
 
-. +++<span class="bk-arm-anchor" id="bk-211-arm-1"></span>+++Try:
+. +++<span class="bk-arm-anchor" id="bk-212-arm-1"></span>+++Try:
  .. Let ``typeArgumentIR^{asterisk}^`` be ``typeArgumentListIR``.
- .. +++<span class="bk-arm-anchor" id="bk-212-arm-1"></span>+++Try:
+ .. +++<span class="bk-arm-anchor" id="bk-213-arm-1"></span>+++Try:
   ... If let ``actionCallee`` of type ``actionCallee`` be ``callee``:
    .... If ``typeArgumentIR^{asterisk}^`` is an empty list: goto xref:Call_eval-actionCallee[actionCallee]
   ... Else if let ``definedFunctionCallee`` of type ``definedFunctionCallee`` be ``callee``: goto xref:Call_eval-definedFunctionCallee[definedFunctionCallee]
- .. +++<span class="bk-arm-anchor" id="bk-212-arm-2"></span>+++Then, try:
+ .. +++<span class="bk-arm-anchor" id="bk-213-arm-2"></span>+++Then, try:
   ... Let ``argumentIR^{asterisk}^`` be ``argumentListIR``.
   ... If let ``externFunctionCallee`` of type ``externFunctionCallee`` be ``callee``: goto xref:Call_eval-externFunctionCallee[externFunctionCallee]
- .. +++<span class="bk-arm-anchor" id="bk-212-arm-3"></span>+++Then, try:
+ .. +++<span class="bk-arm-anchor" id="bk-213-arm-3"></span>+++Then, try:
   ... If let ``builtinPushFrontMethodCallee`` of type ``builtinPushFrontMethodCallee`` be ``callee``:
    .... If ``typeArgumentIR^{asterisk}^`` is an empty list:
     ..... If let ``+[+`` ``argumentIR`` ``+]+`` be ``argumentListIR``: goto xref:Call_eval-builtinPushFrontMethodCallee[builtinPushFrontMethodCallee]
   ... Else if let ``builtinPopFrontMethodCallee`` of type ``builtinPopFrontMethodCallee`` be ``callee``:
    .... If ``typeArgumentIR^{asterisk}^`` is an empty list:
     ..... If let ``+[+`` ``argumentIR`` ``+]+`` be ``argumentListIR``: goto xref:Call_eval-builtinPopFrontMethodCallee[builtinPopFrontMethodCallee]
- .. +++<span class="bk-arm-anchor" id="bk-212-arm-4"></span>+++Then, try:
+ .. +++<span class="bk-arm-anchor" id="bk-213-arm-4"></span>+++Then, try:
   ... Let ``argumentIR^{asterisk}^`` be ``argumentListIR``.
   ... If let ``builtinIsValidMethodCallee`` of type ``builtinIsValidMethodCallee`` be ``callee``:
    .... If ``typeArgumentIR^{asterisk}^`` is an empty list:
     ..... If ``argumentIR^{asterisk}^`` is an empty list:
-     ...... +++<span class="bk-arm-anchor" id="bk-213-arm-1"></span>+++Try:
+     ...... +++<span class="bk-arm-anchor" id="bk-214-arm-1"></span>+++Try:
       ....... Goto xref:Call_eval-builtinIsValidMethodCallee-header[builtinIsValidMethodCallee-header]
-     ...... +++<span class="bk-arm-anchor" id="bk-213-arm-2"></span>+++Then, try:
+     ...... +++<span class="bk-arm-anchor" id="bk-214-arm-2"></span>+++Then, try:
       ....... Goto xref:Call_eval-builtinIsValidMethodCallee-header-union[builtinIsValidMethodCallee-header-union]
   ... Else if let ``builtinSetValidMethodCallee`` of type ``builtinSetValidMethodCallee`` be ``callee``:
    .... If ``typeArgumentIR^{asterisk}^`` is an empty list:
@@ -19272,7 +19307,7 @@ Call_eval dispatch:
    .... If ``typeArgumentIR^{asterisk}^`` is an empty list:
     ..... If ``argumentIR^{asterisk}^`` is an empty list: goto xref:Call_eval-builtinSizeMethodCallee[builtinSizeMethodCallee]
   ... Else if let ``externMethodCallee`` of type ``externMethodCallee`` be ``callee``: goto xref:Call_eval-externMethodCallee[externMethodCallee]
-. +++<span class="bk-arm-anchor" id="bk-211-arm-2"></span>+++Then, try:
+. +++<span class="bk-arm-anchor" id="bk-212-arm-2"></span>+++Then, try:
  .. If let ``parserApplyMethodCallee`` of type ``parserApplyMethodCallee`` be ``callee``: goto xref:Call_eval-parserApplyMethodCallee[parserApplyMethodCallee]
  .. Else if let ``controlApplyMethodCallee`` of type ``controlApplyMethodCallee`` be ``callee``: goto xref:Call_eval-controlApplyMethodCallee[controlApplyMethodCallee]
  .. Else if let ``tableApplyMethodCallee`` of type ``tableApplyMethodCallee`` be ``callee``: goto xref:Call_eval-tableApplyMethodCallee[tableApplyMethodCallee]
@@ -19289,7 +19324,7 @@ xref:ExternMethodCall_eval[ExternMethodCall_eval]:
 
 xref:match_keysets[``value^{asterisk}^`` matches ``setValue'^{asterisk}^``]
 
-. +++<span class="bk-arm-anchor" id="bk-220-arm-1"></span>+++Try:
+. +++<span class="bk-arm-anchor" id="bk-221-arm-1"></span>+++Try:
  .. If ``setValue'^{asterisk}^`` matches pattern ``[]``:
   ... If ``value^{asterisk}^`` is an empty list: return ``true``.
  .. Else if ``setValue'^{asterisk}^`` matches pattern ``[`` ``_/1`` ``]``:
@@ -19297,10 +19332,10 @@ xref:match_keysets[``value^{asterisk}^`` matches ``setValue'^{asterisk}^``]
   ... If ``value^{asterisk}^`` is a list of length 1:
    .... Let ``value~key~`` be ``value^{asterisk}^``.
    .... If ``setValue`` does not match pattern ``+SET+`` ``+`{+`` ``+'...'+`` ``+`}+``:
-    ..... Return xref:match_keyset[``$match_keyset(setValue,`` ``value~key~)``].+++<sub class="bk-mark">[<a href="#bk-220-arm-2">→ 2</a>]</sub>+++
-. +++<span class="bk-arm-anchor" id="bk-220-arm-2"></span>+++Then, try:
+    ..... Return xref:match_keyset[``$match_keyset(setValue,`` ``value~key~)``].+++<sub class="bk-mark">[<a href="#bk-221-arm-2">→ 2</a>]</sub>+++
+. +++<span class="bk-arm-anchor" id="bk-221-arm-2"></span>+++Then, try:
  .. If ``setValue'^{asterisk}^`` is equal to ``+SET+`` ``+`{+`` ``+'...'+`` ``+`}+``: return ``true``.
-. +++<span class="bk-arm-anchor" id="bk-220-arm-3"></span>+++Then, try:
+. +++<span class="bk-arm-anchor" id="bk-221-arm-3"></span>+++Then, try:
  .. Check that ``setValue'^{asterisk}^`` is a non-empty list.
  .. Let ``setValue~h~`` ``{two-colons}`` ``setValue~t~^{asterisk}^`` be ``setValue'^{asterisk}^``.
  .. Check that ``value^{asterisk}^`` is a non-empty list.
@@ -19386,11 +19421,11 @@ xref:Eval_keyset_simple[Evaluating ``simpleKeysetExpressionIR``, under context `
 
 Eval_keyset_simple dispatch:
 
-. +++<span class="bk-arm-anchor" id="bk-221-arm-1"></span>+++Try:
+. +++<span class="bk-arm-anchor" id="bk-222-arm-1"></span>+++Try:
  .. If let ``typedExpressionIR`` of type ``typedExpressionIR`` be ``simpleKeysetExpressionIR``: goto xref:Eval_keyset_simple-typedExpressionIR[typedExpressionIR]
  .. Else if let ``typedExpressionIR~l~`` ``+'&&&'+`` ``typedExpressionIR~r~`` be ``simpleKeysetExpressionIR``: goto xref:Eval_keyset_simple-mask[mask]
  .. Else if let ``typedExpressionIR~l~`` ``+'..'+`` ``typedExpressionIR~r~`` be ``simpleKeysetExpressionIR``: goto xref:Eval_keyset_simple-range[range]
-. +++<span class="bk-arm-anchor" id="bk-221-arm-2"></span>+++Then, try:
+. +++<span class="bk-arm-anchor" id="bk-222-arm-2"></span>+++Then, try:
  .. Goto xref:Eval_keyset_simple-default-any[default-any]
 
 xref:Eval_keysets_simple[Eval_keysets_simple]:
@@ -19467,14 +19502,14 @@ xref:ForInitStmt_eval[ForInitStmt_eval]:
 xref:ForInitStmt_eval[Runtime evaluation of ``forInitStatementIR``, under evaluation context ``EC~0~`` and state ``ARCH``]:
 
 . If ``forInitStatementIR`` matches pattern ``%`` ``%`` ``%`` ``%``:
- .. +++<span class="bk-arm-anchor" id="bk-222-arm-1"></span>+++Try:
+ .. +++<span class="bk-arm-anchor" id="bk-223-arm-1"></span>+++Try:
   ... Let ``annotationList`` ``typeIR`` ``nameIR`` ``initializerIR^?^`` be ``forInitStatementIR``.
   ... If ``initializerIR^?^`` is none:
-   .... Let ``typeIR~subst~`` be xref:subst_type_e[``typeIR`` substituted by bound type variables in ``EC~0~`` from the ``+LOCAL+`` layer].+++<sub class="bk-mark">[<a href="#bk-222-arm-2">→ b</a>]</sub>+++
-   .... Let ``value~init~`` be xref:default[the default value for type ``typeIR~subst~``].+++<sub class="bk-mark">[<a href="#bk-222-arm-2">→ b</a>]</sub>+++
-   .... Let ``EC~1~`` be xref:add_var_e[``EC~0~`` where ``{nbsp}~BARE~`` ``nameIR`` to ``value~init~`` is added to the ``+LOCAL+`` layer].+++<sub class="bk-mark">[<a href="#bk-222-arm-2">→ b</a>]</sub>+++
+   .... Let ``typeIR~subst~`` be xref:subst_type_e[``typeIR`` substituted by bound type variables in ``EC~0~`` from the ``+LOCAL+`` layer].+++<sub class="bk-mark">[<a href="#bk-223-arm-2">→ b</a>]</sub>+++
+   .... Let ``value~init~`` be xref:default[the default value for type ``typeIR~subst~``].+++<sub class="bk-mark">[<a href="#bk-223-arm-2">→ b</a>]</sub>+++
+   .... Let ``EC~1~`` be xref:add_var_e[``EC~0~`` where ``{nbsp}~BARE~`` ``nameIR`` to ``value~init~`` is added to the ``+LOCAL+`` layer].+++<sub class="bk-mark">[<a href="#bk-223-arm-2">→ b</a>]</sub>+++
    .... The result is context ``EC~1~``, state ``ARCH``, and ``{nbsp}~EMPTY~``.
- .. +++<span class="bk-arm-anchor" id="bk-222-arm-2"></span>+++Then, try:
+ .. +++<span class="bk-arm-anchor" id="bk-223-arm-2"></span>+++Then, try:
   ... Let ``annotationList`` ``typeIR`` ``nameIR`` ``initializerOptIR`` be ``forInitStatementIR``.
   ... Check that ``initializerOptIR`` is some.
   ... Let ``+'='+`` ``typedExpressionIR~init~`` be ``initializerOptIR``.
@@ -19522,22 +19557,22 @@ xref:ForThreeClauseStmt_eval[ForThreeClauseStmt_eval]:
 xref:ForThreeClauseStmt_eval[Looping ``statementIR`` with condition ``typedExpressionIR`` and updates ``forUpdateStatementListIR``, under evaluation context ``EC~0~`` and state ``ARCH~0~``]:
 
 . Let context ``EC~1~``, state ``ARCH~1~`` and ``expressionResult`` be the result of xref:Expr_eval[evaluating ``typedExpressionIR``, under context ``EC~0~`` and state ``ARCH~0~`` at ``+LOCAL+``].+++<sub class="bk-mark">[FAIL]</sub>+++
-. +++<span class="bk-arm-anchor" id="bk-223-arm-1"></span>+++Try:
+. +++<span class="bk-arm-anchor" id="bk-224-arm-1"></span>+++Try:
  .. If let ``abortResult`` of type ``abortResult`` be ``expressionResult``:
   ... The result is context ``EC~1~``, state ``ARCH~1~``, and ``abortResult``.
-. +++<span class="bk-arm-anchor" id="bk-223-arm-2"></span>+++Then, try:
+. +++<span class="bk-arm-anchor" id="bk-224-arm-2"></span>+++Then, try:
  .. If ``expressionResult`` is equal to ``{nbsp}~CONT~`` ``{nbsp}~B~`` ``false``:
   ... The result is context ``EC~1~``, state ``ARCH~1~``, and ``{nbsp}~EMPTY~``.
  .. Else if ``expressionResult`` is equal to ``{nbsp}~CONT~`` ``{nbsp}~B~`` ``true``:
   ... Let context ``EC~2~``, state ``ARCH~2~``, and ``statementResult'`` be the result of xref:Stmt_eval[runtime evaluation of ``statementIR``, under context ``EC~1~`` and state ``ARCH~1~`` at ``+LOCAL+``].+++<sub class="bk-mark">[FAIL]</sub>+++
-  ... +++<span class="bk-arm-anchor" id="bk-224-arm-1"></span>+++Try:
+  ... +++<span class="bk-arm-anchor" id="bk-225-arm-1"></span>+++Try:
    .... If let ``abortResult`` of type ``abortResult`` be ``statementResult'``:
     ..... The result is context ``EC~2~``, state ``ARCH~2~``, and ``abortResult``.
    .... Else if let ``returnResult`` of type ``returnResult`` be ``statementResult'``:
     ..... The result is context ``EC~2~``, state ``ARCH~2~``, and ``returnResult``.
    .... Else if let ``forBreakResult`` of type ``forBreakResult`` be ``statementResult'``:
     ..... The result is context ``EC~2~``, state ``ARCH~2~``, and ``{nbsp}~EMPTY~``.
-  ... +++<span class="bk-arm-anchor" id="bk-224-arm-2"></span>+++Then, try:
+  ... +++<span class="bk-arm-anchor" id="bk-225-arm-2"></span>+++Then, try:
    .... Check that ``statementResult'`` is equal to ``{nbsp}~EMPTY~`` or ``statementResult'`` is equal to ``+CONTINUE+``.
    .... Let context ``EC~3~``, state ``ARCH~3~``, and ``statementResult''`` be the result of xref:ForUpdateStmts_eval[runtime evaluation of ``forUpdateStatementListIR``, under evaluation context ``EC~2~`` and state ``ARCH~2~``].+++<sub class="bk-mark">[FAIL]</sub>+++
    .... If let ``exitResult`` of type ``exitResult`` be ``statementResult''``:
@@ -19598,15 +19633,15 @@ xref:values_of_setValue[The values in ``setValue`` of type ``+SET+`` ``+`<+`` ``
 
 . Check that ``setValue`` matches pattern ``+SET+`` ``+`{+`` ``%`` ``+'..'+`` ``%`` ``+`}+``.
 . Let ``+SET+`` ``+`{+`` ``value~l~`` ``+'..'+`` ``value~r~`` ``+`}+`` be ``setValue``.
-. +++<span class="bk-arm-anchor" id="bk-225-arm-1"></span>+++Try:
- .. If xref:bin_lt[``value~l~`` ``+'<'+`` ``value~r~``]:+++<sub class="bk-mark">[<a href="#bk-225-arm-2">→ 4</a>]</sub>+++
-  ... Let ``value~one~`` be xref:cast_op[``+D+`` ``1`` casted to type ``typeIR``].+++<sub class="bk-mark">[<a href="#bk-225-arm-2">→ 4</a>]</sub>+++
-  ... Let ``value~l_inc~`` be xref:bin_plus[``value~l~`` ``{apos}{plus}{apos}`` ``value~one~``].+++<sub class="bk-mark">[<a href="#bk-225-arm-2">→ 4</a>]</sub>+++
-  ... Let ``value^{asterisk}^`` be xref:values_of_setValue[the values in ``+SET+`` ``+`{+`` ``value~l_inc~`` ``+'..'+`` ``value~r~`` ``+`}+`` of type ``+SET+`` ``+`<+`` ``typeIR`` ``+`>+``].+++<sub class="bk-mark">[<a href="#bk-225-arm-2">→ 4</a>]</sub>+++
+. +++<span class="bk-arm-anchor" id="bk-226-arm-1"></span>+++Try:
+ .. If xref:bin_lt[``value~l~`` ``+'<'+`` ``value~r~``]:+++<sub class="bk-mark">[<a href="#bk-226-arm-2">→ 4</a>]</sub>+++
+  ... Let ``value~one~`` be xref:cast_op[``+D+`` ``1`` casted to type ``typeIR``].+++<sub class="bk-mark">[<a href="#bk-226-arm-2">→ 4</a>]</sub>+++
+  ... Let ``value~l_inc~`` be xref:bin_plus[``value~l~`` ``{apos}{plus}{apos}`` ``value~one~``].+++<sub class="bk-mark">[<a href="#bk-226-arm-2">→ 4</a>]</sub>+++
+  ... Let ``value^{asterisk}^`` be xref:values_of_setValue[the values in ``+SET+`` ``+`{+`` ``value~l_inc~`` ``+'..'+`` ``value~r~`` ``+`}+`` of type ``+SET+`` ``+`<+`` ``typeIR`` ``+`>+``].+++<sub class="bk-mark">[<a href="#bk-226-arm-2">→ 4</a>]</sub>+++
   ... Return ``value~l~`` ``{two-colons}`` ``value^{asterisk}^``.
-. +++<span class="bk-arm-anchor" id="bk-225-arm-2"></span>+++Then, try:
- .. If xref:bin_eq[``value~l~`` ``+'=='+`` ``value~r~``]:+++<sub class="bk-mark">[<a href="#bk-225-arm-3">→ 5</a>]</sub>+++ return ``value~l~``.
-. +++<span class="bk-arm-anchor" id="bk-225-arm-3"></span>+++Then, try:
+. +++<span class="bk-arm-anchor" id="bk-226-arm-2"></span>+++Then, try:
+ .. If xref:bin_eq[``value~l~`` ``+'=='+`` ``value~r~``]:+++<sub class="bk-mark">[<a href="#bk-226-arm-3">→ 5</a>]</sub>+++ return ``value~l~``.
+. +++<span class="bk-arm-anchor" id="bk-226-arm-3"></span>+++Then, try:
  .. Check that xref:bin_gt[``value~l~`` ``+'>'+`` ``value~r~``].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Return ``·``.
 
@@ -19623,14 +19658,14 @@ xref:ForInStmt_eval[Looping over ``value^{asterisk}^`` with loop variable ``name
  .. Let ``value~h~`` ``{two-colons}`` ``value~t~^{asterisk}^`` be ``value^{asterisk}^``.
  .. Let ``EC~1~`` be xref:update_var_e[``EC`` where ``{nbsp}~BARE~`` ``nameIR`` is updated to ``value~h~`` from the ``+LOCAL+`` layer].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Let context ``EC~2~``, state ``ARCH~1~``, and ``statementResult'`` be the result of xref:Stmt_eval[runtime evaluation of ``statementIR``, under context ``EC~1~`` and state ``ARCH`` at ``+LOCAL+``].+++<sub class="bk-mark">[FAIL]</sub>+++
- .. +++<span class="bk-arm-anchor" id="bk-226-arm-1"></span>+++Try:
+ .. +++<span class="bk-arm-anchor" id="bk-227-arm-1"></span>+++Try:
   ... If let ``abortResult`` of type ``abortResult`` be ``statementResult'``:
    .... The result is context ``EC~2~``, state ``ARCH~1~``, and ``abortResult``.
   ... Else if let ``returnResult`` of type ``returnResult`` be ``statementResult'``:
    .... The result is context ``EC~2~``, state ``ARCH~1~``, and ``returnResult``.
   ... Else if let ``forBreakResult`` of type ``forBreakResult`` be ``statementResult'``:
    .... The result is context ``EC~2~``, state ``ARCH~1~``, and ``{nbsp}~EMPTY~``.
- .. +++<span class="bk-arm-anchor" id="bk-226-arm-2"></span>+++Then, try:
+ .. +++<span class="bk-arm-anchor" id="bk-227-arm-2"></span>+++Then, try:
   ... Check that ``statementResult'`` is equal to ``{nbsp}~EMPTY~`` or ``statementResult'`` is equal to ``+CONTINUE+``.
   ... Let context ``EC~3~``, state ``ARCH~2~``, and ``statementResult`` be the result of xref:ForInStmt_eval[looping over ``value~t~^{asterisk}^`` with loop variable ``nameIR`` and body ``statementIR``, under evaluation context ``EC~2~`` and state ``ARCH~1~``].+++<sub class="bk-mark">[FAIL]</sub>+++
   ... The result is context ``EC~3~``, state ``ARCH~2~``, and ``statementResult``.
@@ -19736,9 +19771,9 @@ SwitchLabel_general_eval dispatch:
 
 xref:match_switchLabelIR_general[``value`` matches ``value'``]
 
-. +++<span class="bk-arm-anchor" id="bk-227-arm-1"></span>+++Try:
+. +++<span class="bk-arm-anchor" id="bk-228-arm-1"></span>+++Try:
  .. If let ``defaultValue`` of type ``defaultValue`` be ``value'``: return ``true``.
-. +++<span class="bk-arm-anchor" id="bk-227-arm-2"></span>+++Then, try:
+. +++<span class="bk-arm-anchor" id="bk-228-arm-2"></span>+++Then, try:
  .. Check that ``value'`` is not equal to ``+DEFAULT+``.
  .. Return xref:bin_eq[``value`` ``+'=='+`` ``value'``].+++<sub class="bk-mark">[FAIL]</sub>+++
 
@@ -19800,7 +19835,7 @@ xref:SelectCases_match[Matching ``value~key~^{asterisk}^`` against ``selectCaseI
 . Else:
  .. Let ``selectCaseIR~h~`` ``{two-colons}`` ``selectCaseIR~t~^{asterisk}^`` be ``selectCaseIR^{asterisk}^``.
  .. Let the updated context ``EC~1~``, state ``ARCH~1~``, and ``selectCaseMatchResult'`` be the result of xref:SelectCase_match[matching ``value~key~^{asterisk}^`` against ``selectCaseIR~h~`` under context ``EC`` and state ``ARCH``].+++<sub class="bk-mark">[FAIL]</sub>+++
- .. +++<span class="bk-arm-anchor" id="bk-228-arm-1"></span>+++Try:
+ .. +++<span class="bk-arm-anchor" id="bk-229-arm-1"></span>+++Try:
   ... If let ``rejectTransitionResult`` of type ``rejectTransitionResult`` be ``selectCaseMatchResult'``:
    .... The result is the updated context ``EC~1~``, state ``ARCH~1~``, and ``rejectTransitionResult``.
   ... Else:
@@ -19808,7 +19843,7 @@ xref:SelectCases_match[Matching ``value~key~^{asterisk}^`` against ``selectCaseI
    .... If ``nameIR^?^`` is some:
     ..... Let ``nameIR~state~`` be ``nameIR^?^``.
     ..... The result is the updated context ``EC~1~``, state ``ARCH~1~``, and ``{nbsp}~CONT~`` ``nameIR~state~``.
- .. +++<span class="bk-arm-anchor" id="bk-228-arm-2"></span>+++Then, try:
+ .. +++<span class="bk-arm-anchor" id="bk-229-arm-2"></span>+++Then, try:
   ... Check that ``selectCaseMatchResult'`` is equal to ``{nbsp}~CONT~`` ``·``.
   ... Let the updated context ``EC~2~``, state ``ARCH~2~``, and ``selectCaseMatchResult`` be the result of xref:SelectCases_match[matching ``value~key~^{asterisk}^`` against ``selectCaseIR~t~^{asterisk}^`` under context ``EC~1~`` and state ``ARCH~1~``].+++<sub class="bk-mark">[FAIL]</sub>+++
   ... The result is the updated context ``EC~2~``, state ``ARCH~2~``, and ``selectCaseMatchResult``.
@@ -19928,14 +19963,14 @@ TableMatches_eval dispatch:
 xref:largest_priority_wins[``TBL`` has largest_priority_wins property]
 
 . Let ``tableCustomPropertyIR^{asterisk}^`` be ``TBL.+CUSTOMS+``.
-. +++<span class="bk-arm-anchor" id="bk-229-arm-1"></span>+++Try:
- .. Let ``b'^{asterisk}^`` be xref:is_largest_priority_wins[``$is_largest_priority_wins(tableCustomPropertyIR)``], for each ``tableCustomPropertyIR`` in ``tableCustomPropertyIR^{asterisk}^``.+++<sub class="bk-mark">[<a href="#bk-229-arm-2">→ 3</a>]</sub>+++
- .. Let ``tableCustomPropertyIR''^{asterisk}^`` be xref:filter_[``tableCustomPropertyIR^{asterisk}^`` filtered by ``b'^{asterisk}^``].+++<sub class="bk-mark">[<a href="#bk-229-arm-2">→ 3</a>]</sub>+++
+. +++<span class="bk-arm-anchor" id="bk-230-arm-1"></span>+++Try:
+ .. Let ``b'^{asterisk}^`` be xref:is_largest_priority_wins[``$is_largest_priority_wins(tableCustomPropertyIR)``], for each ``tableCustomPropertyIR`` in ``tableCustomPropertyIR^{asterisk}^``.+++<sub class="bk-mark">[<a href="#bk-230-arm-2">→ 3</a>]</sub>+++
+ .. Let ``tableCustomPropertyIR''^{asterisk}^`` be xref:filter_[``tableCustomPropertyIR^{asterisk}^`` filtered by ``b'^{asterisk}^``].+++<sub class="bk-mark">[<a href="#bk-230-arm-2">→ 3</a>]</sub>+++
  .. If ``tableCustomPropertyIR''^{asterisk}^`` is a list of length 1:
   ... Let ``tableCustomPropertyIR'`` be ``tableCustomPropertyIR''^{asterisk}^``.
   ... If let ``++_++`` ``++_++`` ``+CUSTOM_CONST+`` ``++_++`` ``+'='+`` ``{nbsp}~VALUE~`` ``value`` ``+';'+`` be ``tableCustomPropertyIR'``:
    .... If let ``{nbsp}~B~`` ``b`` of type ``boolValue`` be ``value``: return ``b``.
-. +++<span class="bk-arm-anchor" id="bk-229-arm-2"></span>+++Then, try:
+. +++<span class="bk-arm-anchor" id="bk-230-arm-2"></span>+++Then, try:
  .. Check that xref:filter_[``tableCustomPropertyIR^{asterisk}^`` filtered by ``$is_largest_priority_wins(tableCustomPropertyIR)^{asterisk}^``] is an empty list.+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Return ``true``.
 
@@ -19948,7 +19983,7 @@ xref:is_largest_priority_wins[$is_largest_priority_wins(tableCustomPropertyIR)]
 
 xref:select_action[Tie-breaking among matches ``tableMatch'^{asterisk}^`` for table object ``TBL``]
 
-. +++<span class="bk-arm-anchor" id="bk-230-arm-1"></span>+++Try:
+. +++<span class="bk-arm-anchor" id="bk-231-arm-1"></span>+++Try:
  .. If ``tableMatch'^{asterisk}^`` matches pattern ``[]``:
   ... Let ``++_++`` ``++_++`` ``+DEFAULT_ACTION+`` ``+'='+`` ``tableActionReferenceIR`` ``+';'+`` be ``TBL.+DEFAULT_ACTION+``.
   ... Return ``tableActionReferenceIR``.
@@ -19956,7 +19991,7 @@ xref:select_action[Tie-breaking among matches ``tableMatch'^{asterisk}^`` for ta
   ... Let ``tableMatch`` be ``tableMatch'^{asterisk}^``.
   ... Let ``++_++^?^`` ``+':'+`` ``tableActionReferenceIR`` be ``tableMatch``.
   ... Return ``tableActionReferenceIR``.
-. +++<span class="bk-arm-anchor" id="bk-230-arm-2"></span>+++Then, try:
+. +++<span class="bk-arm-anchor" id="bk-231-arm-2"></span>+++Then, try:
  .. Check that the length of ``tableMatch'^{asterisk}^`` is greater than ``1``.
  .. For each ``tableMatch'`` in ``tableMatch'^{asterisk}^``:
 +
@@ -20014,12 +20049,12 @@ xref:ActionBody_eval[ActionBody_eval]:
 xref:ActionBody_eval[Evaluating action body ``blockStatementIR``, under context ``EC~0~`` and state ``ARCH~0~``]:
 
 . Let context ``EC~1~``, state ``ARCH~1~``, and ``statementResult`` be the result of xref:Block_eval[runtime evaluation of ``blockStatementIR``, under context ``EC~0~``, and state ``ARCH~0~``].+++<sub class="bk-mark">[FAIL]</sub>+++
-. +++<span class="bk-arm-anchor" id="bk-231-arm-1"></span>+++Try:
+. +++<span class="bk-arm-anchor" id="bk-232-arm-1"></span>+++Try:
  .. If let ``continueEmptyResult`` of type ``continueEmptyResult`` be ``statementResult``:
   ... The result is context ``EC~1~``, state ``ARCH~1~`` and result ``+RETURN+`` ``·``.
  .. Else if let ``exitResult`` of type ``exitResult`` be ``statementResult``:
   ... The result is context ``EC~1~``, state ``ARCH~1~`` and result ``+EXIT+``.
-. +++<span class="bk-arm-anchor" id="bk-231-arm-2"></span>+++Then, try:
+. +++<span class="bk-arm-anchor" id="bk-232-arm-2"></span>+++Then, try:
  .. Check that ``statementResult`` is equal to ``+RETURN+`` ``·``.
  .. The result is context ``EC~1~``, state ``ARCH~1~`` and result ``+RETURN+`` ``·``.
 
@@ -20098,31 +20133,31 @@ Program_init dispatch:
 
 xref:cast_control_plane[``typedExpressionIR`` from control plane cast to ``typeIR~to~`` in ``EC``]
 
-. +++<span class="bk-arm-anchor" id="bk-232-arm-1"></span>+++Try:
- .. If let some ``typedExpressionIR~cast~`` be xref:cast_unary[``typedExpressionIR`` implicitly cast to ``typeIR~to~``]:+++<sub class="bk-mark">[<a href="#bk-232-arm-2">→ 2</a>]</sub>+++ return ``typedExpressionIR~cast~``.
-. +++<span class="bk-arm-anchor" id="bk-232-arm-2"></span>+++Then, try:
+. +++<span class="bk-arm-anchor" id="bk-233-arm-1"></span>+++Try:
+ .. If let some ``typedExpressionIR~cast~`` be xref:cast_unary[``typedExpressionIR`` implicitly cast to ``typeIR~to~``]:+++<sub class="bk-mark">[<a href="#bk-233-arm-2">→ 2</a>]</sub>+++ return ``typedExpressionIR~cast~``.
+. +++<span class="bk-arm-anchor" id="bk-233-arm-2"></span>+++Then, try:
  .. If xref:cast_unary[``typedExpressionIR`` implicitly cast to ``typeIR~to~``] is none:+++<sub class="bk-mark">[<a href="#func:cast_control_plane-else">→ ⋅</a>]</sub>+++
-  ... +++<span class="bk-arm-anchor" id="bk-233-arm-1"></span>+++Try:
+  ... +++<span class="bk-arm-anchor" id="bk-234-arm-1"></span>+++Try:
    .... If ``+BOOL+`` is equal to ``typeIR~to~``:
-    ..... If ``+INT+`` is equal to xref:type_of_typedExpressionIR[the type of ``typedExpressionIR``]:+++<sub class="bk-mark">[<a href="#bk-233-arm-2">→ ii</a>]</sub>+++
-     ...... Let ``ctk`` be xref:ctk_of_typedExpressionIR[the compile-time known-ness of ``typedExpressionIR``].+++<sub class="bk-mark">[<a href="#bk-233-arm-2">→ ii</a>]</sub>+++
+    ..... If ``+INT+`` is equal to xref:type_of_typedExpressionIR[the type of ``typedExpressionIR``]:+++<sub class="bk-mark">[<a href="#bk-234-arm-2">→ ii</a>]</sub>+++
+     ...... Let ``ctk`` be xref:ctk_of_typedExpressionIR[the compile-time known-ness of ``typedExpressionIR``].+++<sub class="bk-mark">[<a href="#bk-234-arm-2">→ ii</a>]</sub>+++
      ...... Let ``typedExpressionIR~cast~`` be xref:typedExpressionIR[``+`(+`` ``typeIR~to~`` ``+`)+`` ``typedExpressionIR`` annotated with a pair of type ``typeIR~to~`` and compile-time known-ness ``ctk``].
      ...... Return ``typedExpressionIR~cast~``.
-  ... +++<span class="bk-arm-anchor" id="bk-233-arm-2"></span>+++Then, try:
+  ... +++<span class="bk-arm-anchor" id="bk-234-arm-2"></span>+++Then, try:
    .... If ``+ERROR+`` is equal to ``typeIR~to~``:
     ..... Let ``expressionIR`` and xref:expressionNoteIR[a pair of type ``typeIR`` and compile-time known-ness ``ctk``] be the expression and the note of ``typedExpressionIR``.
     ..... If let ``integerLiteral`` of type ``integerLiteral`` be ``expressionIR``:
      ...... If let ``+D+`` ``i`` be ``integerLiteral``:
       ....... If let ``n`` of type ``nat`` be ``i``:
        ........ If let ``intTypeIR`` of type ``intTypeIR`` be ``typeIR``:
-        ......... Let ``+`{+`` ``value~frame~^{asterisk}^`` ``+`}+`` be xref:codom_map[the codomain of the map ``EC.+GLOBAL+.+FRAME+``].+++<sub class="bk-mark">[<a href="#bk-233-arm-3">→ iii</a>]</sub>+++
-        ......... Let ``value~error~^{asterisk}^`` be xref:filter_[``value~frame~^{asterisk}^`` filtered by ``(`` ``value~frame~`` ``has`` ``type`` ``errorValue`` ``)^{asterisk}^``].+++<sub class="bk-mark">[<a href="#bk-233-arm-3">→ iii</a>]</sub>+++
+        ......... Let ``+`{+`` ``value~frame~^{asterisk}^`` ``+`}+`` be xref:codom_map[the codomain of the map ``EC.+GLOBAL+.+FRAME+``].+++<sub class="bk-mark">[<a href="#bk-234-arm-3">→ iii</a>]</sub>+++
+        ......... Let ``value~error~^{asterisk}^`` be xref:filter_[``value~frame~^{asterisk}^`` filtered by ``(`` ``value~frame~`` ``has`` ``type`` ``errorValue`` ``)^{asterisk}^``].+++<sub class="bk-mark">[<a href="#bk-234-arm-3">→ iii</a>]</sub>+++
         ......... If ``n`` is less than the length of ``value~error~^{asterisk}^``:
          .......... Let ``value`` be ``value~error~^{asterisk}^[n]``.
          .......... If let ``+ERROR+`` ``+'.'+`` ``nameIR~error~`` of type ``errorValue`` be ``value``:
           ........... Let ``typedExpressionIR~error~`` be xref:typedExpressionIR[``+ERROR+`` ``+'.'+`` ``nameIR~error~`` annotated with a pair of type ``typeIR~to~`` and compile-time known-ness ``ctk``].
           ........... Return ``typedExpressionIR~error~``.
-  ... +++<span class="bk-arm-anchor" id="bk-233-arm-3"></span>+++Then, try:
+  ... +++<span class="bk-arm-anchor" id="bk-234-arm-3"></span>+++Then, try:
    .... If let ``+TYPEDEF+`` ``++_++`` ``typeIR~base~`` of type ``typedefTypeIR`` be ``typeIR~to~``:
     ..... If let some ``typedExpressionIR~typedef~`` be xref:cast_control_plane[``typedExpressionIR`` from control plane cast to ``typeIR~base~`` in ``EC``]:+++<sub class="bk-mark">[<a href="#func:cast_control_plane-else">→ ⋅</a>]</sub>+++
      ...... Let ``ctk`` be xref:ctk_of_typedExpressionIR[the compile-time known-ness of ``typedExpressionIR~typedef~``].+++<sub class="bk-mark">[<a href="#func:cast_control_plane-else">→ ⋅</a>]</sub>+++
@@ -20155,9 +20190,9 @@ xref:reverse_bytes_of_hex[$reverse_bytes_of_hex(t)]
 
 xref:reverse_bytes_of_hex'[$reverse_bytes_of_hex'(t)]
 
-. +++<span class="bk-arm-anchor" id="bk-234-arm-1"></span>+++Try:
+. +++<span class="bk-arm-anchor" id="bk-235-arm-1"></span>+++Try:
  .. If the length of ``t`` is less than or equal to ``2``: return ``t``.
-. +++<span class="bk-arm-anchor" id="bk-234-arm-2"></span>+++Then, try:
+. +++<span class="bk-arm-anchor" id="bk-235-arm-2"></span>+++Then, try:
  .. Let ``n~len~`` be the length of ``t``.
  .. Check that ``n~len~`` is greater than ``2``.
  .. Check that ``0`` ``{plus}`` ``2`` is less than or equal to the length of ``t``.
@@ -20181,10 +20216,10 @@ xref:text_of_number_tableKeyValueInterface[$text_of_number_tableKeyValueInterfac
 
 xref:tableObject_create_entry_priority[$tableObject_create_entry_priority(tableEntryPriorityInterface)]
 
-. +++<span class="bk-arm-anchor" id="bk-235-arm-1"></span>+++Try:
+. +++<span class="bk-arm-anchor" id="bk-236-arm-1"></span>+++Try:
  .. Let ``i^?^`` be ``tableEntryPriorityInterface``.
  .. If ``i^?^`` is none: return ``·``.
-. +++<span class="bk-arm-anchor" id="bk-235-arm-2"></span>+++Then, try:
+. +++<span class="bk-arm-anchor" id="bk-236-arm-2"></span>+++Then, try:
  .. Check that ``tableEntryPriorityInterface`` is some.
  .. Let ``i`` be ``tableEntryPriorityInterface``.
  .. Check that ``i`` has type ``nat``.
@@ -20336,16 +20371,16 @@ TableObject_create_entry_key dispatch:
 
 . If ``t`` is equal to ``{quot}exact{quot}``: goto xref:TableObject_create_entry_key-exact[exact]
 . Else if ``t`` is equal to ``{quot}ternary{quot}``:
- .. +++<span class="bk-arm-anchor" id="bk-236-arm-1"></span>+++Try:
+ .. +++<span class="bk-arm-anchor" id="bk-237-arm-1"></span>+++Try:
   ... Goto xref:TableObject_create_entry_key-ternary-hex[ternary-hex]
- .. +++<span class="bk-arm-anchor" id="bk-236-arm-2"></span>+++Then, try:
+ .. +++<span class="bk-arm-anchor" id="bk-237-arm-2"></span>+++Then, try:
   ... Goto xref:TableObject_create_entry_key-ternary-bin[ternary-bin]
 . Else if ``t`` is equal to ``{quot}lpm{quot}``:
- .. +++<span class="bk-arm-anchor" id="bk-237-arm-1"></span>+++Try:
+ .. +++<span class="bk-arm-anchor" id="bk-238-arm-1"></span>+++Try:
   ... Goto xref:TableObject_create_entry_key-lpm-hex[lpm-hex]
- .. +++<span class="bk-arm-anchor" id="bk-237-arm-2"></span>+++Then, try:
+ .. +++<span class="bk-arm-anchor" id="bk-238-arm-2"></span>+++Then, try:
   ... Goto xref:TableObject_create_entry_key-lpm-bin[lpm-bin]
- .. +++<span class="bk-arm-anchor" id="bk-237-arm-3"></span>+++Then, try:
+ .. +++<span class="bk-arm-anchor" id="bk-238-arm-3"></span>+++Then, try:
   ... Goto xref:TableObject_create_entry_key-lpm-prefix[lpm-prefix]
 . Else if ``t`` is equal to ``{quot}optional{quot}``: goto xref:TableObject_create_entry_key-optional[optional]
 . Else if ``t`` is equal to ``{quot}selector{quot}``: goto xref:TableObject_create_entry_key-selector[selector]
@@ -20363,9 +20398,9 @@ xref:TableObject_create_entry_keys[``EC`` ``+|-+`` ``(`` ``nameIR~key_h~,`` ``na
 
 TableObject_create_entry_keys dispatch:
 
-. +++<span class="bk-arm-anchor" id="bk-238-arm-1"></span>+++Try:
+. +++<span class="bk-arm-anchor" id="bk-239-arm-1"></span>+++Try:
  .. If ``(nameIR,`` ``nameIR,`` ``typeIR)^{asterisk}^`` is an empty list: goto xref:TableObject_create_entry_keys-nil[nil]
-. +++<span class="bk-arm-anchor" id="bk-238-arm-2"></span>+++Then, try:
+. +++<span class="bk-arm-anchor" id="bk-239-arm-2"></span>+++Then, try:
  .. Let ``tableKeyInterface^{asterisk}^`` be ``tableKeysetInterface``.
  .. Check that ``(nameIR,`` ``nameIR,`` ``typeIR)^{asterisk}^`` is a non-empty list.
  .. Let ``(`` ``nameIR~key_h~,`` ``nameIR~matchKind_h~,`` ``typeIR~h~`` ``)`` ``{two-colons}`` ``(`` ``nameIR~key_t~,`` ``nameIR~matchKind_t~,`` ``typeIR~t~`` ``)^{asterisk}^`` be ``(nameIR,`` ``nameIR,`` ``typeIR)^{asterisk}^``.
@@ -20490,9 +20525,9 @@ Let ``nameIR~arg_resolved~^{asterisk}^`` be the resulting list.
 
 xref:align_tableActionArgumentInterfaces'[$align_tableActionArgumentInterfaces'(+`{+ ( id~arg~ +':'+ i~arg~ )^{asterisk}^ +`}+, ++_++ ++_++ ++_++ nameIR~param~ ++_++)]
 
-. +++<span class="bk-arm-anchor" id="bk-239-arm-1"></span>+++Try:
- .. If let some ``i`` be xref:find_map[the value of ``nameIR~param~`` in map ``+`{+`` ``(`` ``id~arg~`` ``+':'+`` ``i~arg~`` ``)^{asterisk}^`` ``+`}+``]:+++<sub class="bk-mark">[<a href="#bk-239-arm-2">→ 2</a>]</sub>+++ return ``i``.
-. +++<span class="bk-arm-anchor" id="bk-239-arm-2"></span>+++Then, try:
+. +++<span class="bk-arm-anchor" id="bk-240-arm-1"></span>+++Try:
+ .. If let some ``i`` be xref:find_map[the value of ``nameIR~param~`` in map ``+`{+`` ``(`` ``id~arg~`` ``+':'+`` ``i~arg~`` ``)^{asterisk}^`` ``+`}+``]:+++<sub class="bk-mark">[<a href="#bk-240-arm-2">→ 2</a>]</sub>+++ return ``i``.
+. +++<span class="bk-arm-anchor" id="bk-240-arm-2"></span>+++Then, try:
  .. Check that xref:find_map[the value of ``nameIR~param~`` in map ``+`{+`` ``(`` ``id~arg~`` ``+':'+`` ``i~arg~`` ``)^{asterisk}^`` ``+`}+``] is none.+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Return ``0``.
 
@@ -20503,10 +20538,10 @@ xref:find_tableActionIR_qualified[$find_tableActionIR_qualified(tableActionIR^{a
  .. Let ``tableActionIR~h~`` ``{two-colons}`` ``tableActionIR~t~^{asterisk}^`` be ``tableActionIR^{asterisk}^``.
  .. Let ``annotationList`` ``tableActionReferenceIR`` ``+'#'+`` ``+`(+`` ``++_++`` ``+','+`` ``parameterIR~control~^{asterisk}^`` ``+`)+`` ``+';'+`` be ``tableActionIR~h~``.
  .. Let ``prefixedNameIR`` ``controlPlaneNameIR`` ``+`(+`` ``argumentIR~data~^{asterisk}^`` ``+`)+`` be ``tableActionReferenceIR``.
- .. +++<span class="bk-arm-anchor" id="bk-240-arm-1"></span>+++Try:
+ .. +++<span class="bk-arm-anchor" id="bk-241-arm-1"></span>+++Try:
   ... If ``nameIR`` is not equal to ``controlPlaneNameIR``:
-   .... Return xref:find_tableActionIR_qualified[``$find_tableActionIR_qualified(tableActionIR~t~^{asterisk}^,`` ``nameIR)``].+++<sub class="bk-mark">[<a href="#bk-240-arm-2">→ e</a>]</sub>+++
- .. +++<span class="bk-arm-anchor" id="bk-240-arm-2"></span>+++Then, try:
+   .... Return xref:find_tableActionIR_qualified[``$find_tableActionIR_qualified(tableActionIR~t~^{asterisk}^,`` ``nameIR)``].+++<sub class="bk-mark">[<a href="#bk-241-arm-2">→ e</a>]</sub>+++
+ .. +++<span class="bk-arm-anchor" id="bk-241-arm-2"></span>+++Then, try:
   ... Check that ``nameIR`` is equal to ``controlPlaneNameIR``.
   ... Let ``nameIR~action~`` be xref:flatten_prefixedNameIR[the string form of  ``prefixedNameIR``].+++<sub class="bk-mark">[FAIL]</sub>+++
   ... Return ( ``nameIR~action~``, ``tableActionIR~h~`` ).
@@ -20532,10 +20567,10 @@ xref:find_tableActionIR_unqualified'[$find_tableActionIR_unqualified'(tableActio
  .. Let ``nameIR'^{asterisk}^`` be xref:rev_[the reversal of ``nameIR~split~^{asterisk}^``].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Check that ``nameIR'^{asterisk}^`` is a non-empty list.
  .. Let ``nameIR~unqualified~`` ``{two-colons}`` ``++_++^{asterisk}^`` be ``nameIR'^{asterisk}^``.
- .. +++<span class="bk-arm-anchor" id="bk-241-arm-1"></span>+++Try:
+ .. +++<span class="bk-arm-anchor" id="bk-242-arm-1"></span>+++Try:
   ... If ``nameIR`` is not equal to ``nameIR~unqualified~``:
-   .... Return xref:find_tableActionIR_unqualified'[``$find_tableActionIR_unqualified'(tableActionIR~t~^{asterisk}^,`` ``nameIR)``].+++<sub class="bk-mark">[<a href="#bk-241-arm-2">→ k</a>]</sub>+++
- .. +++<span class="bk-arm-anchor" id="bk-241-arm-2"></span>+++Then, try:
+   .... Return xref:find_tableActionIR_unqualified'[``$find_tableActionIR_unqualified'(tableActionIR~t~^{asterisk}^,`` ``nameIR)``].+++<sub class="bk-mark">[<a href="#bk-242-arm-2">→ k</a>]</sub>+++
+ .. +++<span class="bk-arm-anchor" id="bk-242-arm-2"></span>+++Then, try:
   ... Check that ``nameIR`` is equal to ``nameIR~unqualified~``.
   ... Let ``nameIR~action~`` be xref:flatten_prefixedNameIR[the string form of  ``prefixedNameIR``].+++<sub class="bk-mark">[FAIL]</sub>+++
   ... Return ( ``nameIR~action~``, ``tableActionIR~h~`` ).
@@ -20597,9 +20632,9 @@ Let ``typedExpressionIR~arg_cast~^{asterisk}^`` be the resulting list.
 
 TableObject_create_entry_action dispatch:
 
-. +++<span class="bk-arm-anchor" id="bk-242-arm-1"></span>+++Try:
+. +++<span class="bk-arm-anchor" id="bk-243-arm-1"></span>+++Try:
  .. Goto xref:TableObject_create_entry_action-qualified[qualified]
-. +++<span class="bk-arm-anchor" id="bk-242-arm-2"></span>+++Then, try:
+. +++<span class="bk-arm-anchor" id="bk-243-arm-2"></span>+++Then, try:
  .. Goto xref:TableObject_create_entry_action-unqualified[unqualified]
 
 xref:TableObject_add_entry[TableObject_add_entry: ``EC`` ``+|-+`` ``+TABLE+`` ``typeId`` ``+`{+`` ``frame`` ``TBL`` ``+`}+`` ``+'@'+`` ``tableEntryPriorityInterface`` ``+','+`` ``tableKeysetInterface`` ``+','+`` ``tableActionInterface`` ``+:+`` ``%``]

@@ -12984,11 +12984,12 @@ relation ObjectDecl_ok: cursor typingContext typeFrame externMethodTypeDefEnv |-
   rulegroup
 
     rule instantiation: p TC_0 typeFrame externMethodTypeDefEnv |- instantiation as objectDeclaration : typeFrame_init externMethodTypeDefEnv instantiationIR as objectDeclarationIR
-    -- InstDecl_ok: p TC_0 |- instantiation : TC_1 instantiationIR
+    -- if (TC_block = TC_0[BLOCK.FRAME = typeFrame])
+    -- InstDecl_ok: BLOCK TC_block |- instantiation : TC_block_post instantiationIR
     -- if (_annotationList _typeIR _constructorTargetIR `( _argumentListIR `) nameIR _objectInitializerOptIR ';' = instantiationIR)
-    -- if (?(varTypeIR) = $find_var_t(_BARE nameIR, p, TC_1))
+    -- if (?(varTypeIR) = $find_var_t(_BARE nameIR, BLOCK, TC_block_post))
     -- if ~$in_set<id>(nameIR, $dom_map<id, varTypeIR>(typeFrame))
-    -- if (typeFrame_init = $update_map<id, varTypeIR>(typeFrame, nameIR, varTypeIR))
+    -- if (typeFrame_init = $add_map<id, varTypeIR>(typeFrame, nameIR, varTypeIR))
 
     rule functionDeclaration: p TC_0 typeFrame externMethodTypeDefEnv |- annotationList typeOrVoid name typeParameterListOpt `( parameterList `) blockStatement as objectDeclaration : typeFrame externMethodTypeDefEnv_init functionDeclarationIR as objectDeclarationIR
     -- if (TC_1 = TC_0[BLOCK.KIND = EXTERN])
@@ -13004,7 +13005,8 @@ relation ObjectDecl_ok: cursor typingContext typeFrame externMethodTypeDefEnv |-
     -- if (nameIR = $name(name))
     -- if (externMethodTypeDefIR = EXTERN_METHOD nameIR `< typeId_expl*{typeId_expl <- typeId_expl*} ',' typeId_impl*{typeId_impl <- typeId_impl*} `> `( parameterIR*{parameterIR <- parameterIR*} `) ':' typeIR_ret)
     -- if CallableTypeDef_wf: $bound(p, TC_0) |- externMethodTypeDefIR as callableTypeDefIR holds
-    -- if (externMethodTypeDefEnv_init = $update_map<callableId, externMethodTypeDefIR>(externMethodTypeDefEnv, callableId, externMethodTypeDefIR))
+    -- if ~$in_set<callableId>(callableId, $dom_map<callableId, externMethodTypeDefIR>(externMethodTypeDefEnv))
+    -- if (externMethodTypeDefEnv_init = $add_map<callableId, externMethodTypeDefIR>(externMethodTypeDefEnv, callableId, externMethodTypeDefIR))
     -- if (functionDeclarationIR = annotationList typeIR_ret nameIR `< typeId_expl*{typeId_expl <- typeId_expl*} ',' typeId_impl*{typeId_impl <- typeId_impl*} `> `( parameterIR*{parameterIR <- parameterIR*} `) blockStatementIR)
 
 relation ObjectDecls_ok: cursor typingContext typeFrame externMethodTypeDefEnv |- objectDeclaration* : typeFrame externMethodTypeDefEnv objectDeclarationListIR
@@ -14937,7 +14939,7 @@ relation InstDecl_inst: cursor instContext store |- instantiationIR : instContex
     -- if (IC_inner = $enter_path_i(IC_0, nameIR))
     -- Constructor_call: p IC_inner STO_0 |- constructorDef `< typeArgumentListIR_inst `> `( argumentListIR '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*} `) : STO_1 object
     -- if (EXTERN typeId `< theta `> `{ objectState frame externMethodDefEnv `} as object = object)
-    -- if (IC_decl = $inherit_i(GLOBAL, IC_0))
+    -- if (IC_decl = $inherit_i(GLOBAL, IC_inner))
     -- if (objectDeclarationListIR = $flatten_objectInitializerOptIR(objectInitializerOptIR))
     -- ObjectDecls_inst: IC_decl STO_1 |- objectDeclarationListIR : IC_decl_post STO_2
     -- if (frame_merged = $merge_frames(frame, IC_decl_post.BLOCK.FRAME))
@@ -17133,6 +17135,25 @@ relation Copy_in_default: parameterListIR '@' cursor evalContext ~> evalContext
     -- (if (_annotationList _direction _typeIR nameIR ?('=' _VALUE value as parameterInitializerIR) = parameterIR))*{_annotationList <- _annotationList*, _direction <- _direction*, _typeIR <- _typeIR*, nameIR <- nameIR*, parameterIR <- parameterIR*, value <- value*}
     -- if (EC_callee_1 = $add_vars_e(p_callee, EC_callee_0, _BARE nameIR*{nameIR <- nameIR*}, value*{value <- value*}))
 
+relation Copy_in_optional: parameterListIR '@' cursor evalContext ~> evalContext
+
+  rulegroup
+
+    rule nil: [] '@' p_callee EC_callee ~> EC_callee
+
+    rule cons-output: parameterIR_h :: parameterIR_t*{parameterIR_t <- parameterIR_t*} '@' p_callee EC_callee_0 ~> EC_callee_2
+    -- if (_annotationList direction typeIR nameIR _parameterInitializerOptIR = parameterIR_h)
+    -- if ((direction = OUT) \/ (direction = INOUT))
+    -- if (typeIR_subst = $subst_type_e(p_callee, EC_callee_0, typeIR))
+    -- if (value = $default(typeIR_subst))
+    -- if (EC_callee_1 = $add_var_e(p_callee, EC_callee_0, _BARE nameIR, value))
+    -- Copy_in_optional: parameterIR_t*{parameterIR_t <- parameterIR_t*} '@' p_callee EC_callee_1 ~> EC_callee_2
+
+    rule cons-non-output: parameterIR_h :: parameterIR_t*{parameterIR_t <- parameterIR_t*} '@' p_callee EC_callee_0 ~> EC_callee_1
+    -- if (_annotationList direction _typeIR _id _parameterInitializerOptIR = parameterIR_h)
+    -- if ((direction = _EMPTY) \/ (direction = IN))
+    -- Copy_in_optional: parameterIR_t*{parameterIR_t <- parameterIR_t*} '@' p_callee EC_callee_0 ~> EC_callee_1
+
 relation Copy_out_argument: arch |- cursor evalContext parameterIR '@' cursor evalContext storageReference? ~> evalContext
 
   rulegroup in-directionless
@@ -17171,20 +17192,22 @@ relation Call_eval: cursor evalContext arch |- callee '@' `< typeArgumentListIR 
     rule copyin-cont-ActionBody-exit: p EC_0 ARCH_0 |- actionCallee as callee '@' `< [] `> `( argumentListIR `) : EC_2 ARCH_2 EXIT as callResult
     -- if (ACTION p_shared '.' nameIR `( parameterIR*{parameterIR <- parameterIR*} '#' id_default*{id_default <- id_default*} `) blockStatementIR = actionCallee)
     -- if (EC_callee_0 = $inherit_e(p_shared, EC_0))
-    -- if (GIVEN parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT parameterIR_default*{parameterIR_default <- parameterIR_default*} OPTIONAL _parameterIR*{_parameterIR <- _parameterIR*} = $align_parameterListIR(parameterIR*{parameterIR <- parameterIR*}, argumentListIR, id_default*{id_default <- id_default*}, []))
+    -- if (GIVEN parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT parameterIR_default*{parameterIR_default <- parameterIR_default*} OPTIONAL parameterIR_optional*{parameterIR_optional <- parameterIR_optional*} = $align_parameterListIR(parameterIR*{parameterIR <- parameterIR*}, argumentListIR, id_default*{id_default <- id_default*}, []))
     -- Copy_in: p_shared ARCH_0 |- p EC_0 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' LOCAL EC_callee_0 argumentListIR ~> ARCH_1 EC_1 EC_callee_1 '#' _CONT storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} as copyInResult
     -- Copy_in_default: parameterIR_default*{parameterIR_default <- parameterIR_default*} '@' LOCAL EC_callee_1 ~> EC_callee_2
-    -- ActionBody_eval: EC_callee_2 ARCH_1 |- blockStatementIR : EC_callee_3 ARCH_2 EXIT as actionResult
-    -- Copy_out: p_shared ARCH_2 |- p EC_1 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' LOCAL EC_callee_3 storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} ~> EC_2
+    -- Copy_in_optional: parameterIR_optional*{parameterIR_optional <- parameterIR_optional*} '@' LOCAL EC_callee_2 ~> EC_callee_3
+    -- ActionBody_eval: EC_callee_3 ARCH_1 |- blockStatementIR : EC_callee_4 ARCH_2 EXIT as actionResult
+    -- Copy_out: p_shared ARCH_2 |- p EC_1 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' LOCAL EC_callee_4 storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} ~> EC_2
 
     rule return: p EC_0 ARCH_0 |- actionCallee as callee '@' `< [] `> `( argumentListIR `) : EC_2 ARCH_2 RETURN ?() as callResult
     -- if (ACTION p_shared '.' nameIR `( parameterIR*{parameterIR <- parameterIR*} '#' id_default*{id_default <- id_default*} `) blockStatementIR = actionCallee)
     -- if (EC_callee_0 = $inherit_e(p_shared, EC_0))
-    -- if (GIVEN parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT parameterIR_default*{parameterIR_default <- parameterIR_default*} OPTIONAL _parameterIR*{_parameterIR <- _parameterIR*} = $align_parameterListIR(parameterIR*{parameterIR <- parameterIR*}, argumentListIR, id_default*{id_default <- id_default*}, []))
+    -- if (GIVEN parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT parameterIR_default*{parameterIR_default <- parameterIR_default*} OPTIONAL parameterIR_optional*{parameterIR_optional <- parameterIR_optional*} = $align_parameterListIR(parameterIR*{parameterIR <- parameterIR*}, argumentListIR, id_default*{id_default <- id_default*}, []))
     -- Copy_in: p_shared ARCH_0 |- p EC_0 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' LOCAL EC_callee_0 argumentListIR ~> ARCH_1 EC_1 EC_callee_1 '#' _CONT storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} as copyInResult
     -- Copy_in_default: parameterIR_default*{parameterIR_default <- parameterIR_default*} '@' LOCAL EC_callee_1 ~> EC_callee_2
-    -- ActionBody_eval: EC_callee_2 ARCH_1 |- blockStatementIR : EC_callee_3 ARCH_2 RETURN ?() as actionResult
-    -- Copy_out: p_shared ARCH_2 |- p EC_1 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' LOCAL EC_callee_3 storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} ~> EC_2
+    -- Copy_in_optional: parameterIR_optional*{parameterIR_optional <- parameterIR_optional*} '@' LOCAL EC_callee_2 ~> EC_callee_3
+    -- ActionBody_eval: EC_callee_3 ARCH_1 |- blockStatementIR : EC_callee_4 ARCH_2 RETURN ?() as actionResult
+    -- Copy_out: p_shared ARCH_2 |- p EC_1 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' LOCAL EC_callee_4 storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} ~> EC_2
 
   rulegroup definedFunctionCallee
 
@@ -17200,12 +17223,13 @@ relation Call_eval: cursor evalContext arch |- callee '@' `< typeArgumentListIR 
     -- if (FUNCTION nameIR `< typeParameterIR*{typeParameterIR <- typeParameterIR*} `> `( parameterIR*{parameterIR <- parameterIR*} '#' id_default*{id_default <- id_default*} `) blockStatementIR = definedFunctionCallee)
     -- if (EC_callee_0 = $inherit_e(GLOBAL, EC_0))
     -- if (EC_callee_1 = EC_callee_0[LOCAL.TYPE = `{ typeParameterIR ':' typeArgumentIR*{typeArgumentIR <- typeArgumentIR*, typeParameterIR <- typeParameterIR*} `}])
-    -- if (GIVEN parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT parameterIR_default*{parameterIR_default <- parameterIR_default*} OPTIONAL _parameterIR*{_parameterIR <- _parameterIR*} = $align_parameterListIR(parameterIR*{parameterIR <- parameterIR*}, argumentListIR, id_default*{id_default <- id_default*}, []))
+    -- if (GIVEN parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT parameterIR_default*{parameterIR_default <- parameterIR_default*} OPTIONAL parameterIR_optional*{parameterIR_optional <- parameterIR_optional*} = $align_parameterListIR(parameterIR*{parameterIR <- parameterIR*}, argumentListIR, id_default*{id_default <- id_default*}, []))
     -- if (p_shared = GLOBAL)
     -- Copy_in: p_shared ARCH_0 |- p EC_0 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' LOCAL EC_callee_1 argumentListIR ~> ARCH_1 EC_1 EC_callee_2 '#' _CONT storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} as copyInResult
     -- Copy_in_default: parameterIR_default*{parameterIR_default <- parameterIR_default*} '@' LOCAL EC_callee_2 ~> EC_callee_3
-    -- DefinedFunctionBody_eval: EC_callee_3 ARCH_1 |- blockStatementIR : EC_callee_4 ARCH_2 definedFunctionResult
-    -- Copy_out: p_shared ARCH_2 |- p EC_1 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' LOCAL EC_callee_4 storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} ~> EC_2
+    -- Copy_in_optional: parameterIR_optional*{parameterIR_optional <- parameterIR_optional*} '@' LOCAL EC_callee_3 ~> EC_callee_4
+    -- DefinedFunctionBody_eval: EC_callee_4 ARCH_1 |- blockStatementIR : EC_callee_5 ARCH_2 definedFunctionResult
+    -- Copy_out: p_shared ARCH_2 |- p EC_1 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' LOCAL EC_callee_5 storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} ~> EC_2
 
   rulegroup externFunctionCallee
 
@@ -17221,25 +17245,27 @@ relation Call_eval: cursor evalContext arch |- callee '@' `< typeArgumentListIR 
     -- if (EXTERN_FUNCTION nameIR `< typeParameterIR*{typeParameterIR <- typeParameterIR*} `> `( parameterIR*{parameterIR <- parameterIR*} '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*} `) = externFunctionCallee)
     -- if (EC_callee_0 = $inherit_e(GLOBAL, EC_0))
     -- if (EC_callee_1 = EC_callee_0[LOCAL.TYPE = `{ typeParameterIR ':' typeArgumentIR*{typeArgumentIR <- typeArgumentIR*, typeParameterIR <- typeParameterIR*} `}])
-    -- if (GIVEN parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT parameterIR_default*{parameterIR_default <- parameterIR_default*} OPTIONAL _parameterIR*{_parameterIR <- _parameterIR*} = $align_parameterListIR(parameterIR*{parameterIR <- parameterIR*}, argumentIR*{argumentIR <- argumentIR*}, id_default*{id_default <- id_default*}, id_optional*{id_optional <- id_optional*}))
+    -- if (GIVEN parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT parameterIR_default*{parameterIR_default <- parameterIR_default*} OPTIONAL parameterIR_optional*{parameterIR_optional <- parameterIR_optional*} = $align_parameterListIR(parameterIR*{parameterIR <- parameterIR*}, argumentIR*{argumentIR <- argumentIR*}, id_default*{id_default <- id_default*}, id_optional*{id_optional <- id_optional*}))
     -- if (p_shared = GLOBAL)
     -- Copy_in: p_shared ARCH_0 |- p EC_0 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' LOCAL EC_callee_1 argumentIR*{argumentIR <- argumentIR*} ~> ARCH_1 EC_1 EC_callee_2 '#' _CONT storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} as copyInResult
     -- Copy_in_default: parameterIR_default*{parameterIR_default <- parameterIR_default*} '@' LOCAL EC_callee_2 ~> EC_callee_3
+    -- Copy_in_optional: parameterIR_optional*{parameterIR_optional <- parameterIR_optional*} '@' LOCAL EC_callee_3 ~> EC_callee_4
     -- (if (_annotationList _direction _typeIR nameIR_param _parameterInitializerOptIR = parameterIR))*{_annotationList <- _annotationList*, _direction <- _direction*, _parameterInitializerOptIR <- _parameterInitializerOptIR*, _typeIR <- _typeIR*, nameIR_param <- nameIR_param*, parameterIR <- parameterIR*}
-    -- ExternFunctionCall_eval: EC_callee_3 ARCH_1 |- nameIR `( nameIR_param*{nameIR_param <- nameIR_param*} `) : EC_callee_4 ARCH_2 rejectTransitionResult as callResult
+    -- ExternFunctionCall_eval: EC_callee_4 ARCH_1 |- nameIR `( nameIR_param*{nameIR_param <- nameIR_param*} `) : EC_callee_5 ARCH_2 rejectTransitionResult as callResult
 
     rule externFunctionCallee-copyin-cont-call-non-reject: p EC_0 ARCH_0 |- externFunctionCallee as callee '@' `< typeArgumentIR*{typeArgumentIR <- typeArgumentIR*} `> `( argumentIR*{argumentIR <- argumentIR*} `) : EC_2 ARCH_2 callResult
     -- if (EXTERN_FUNCTION nameIR `< typeParameterIR*{typeParameterIR <- typeParameterIR*} `> `( parameterIR*{parameterIR <- parameterIR*} '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*} `) = externFunctionCallee)
     -- if (EC_callee_0 = $inherit_e(GLOBAL, EC_0))
     -- if (EC_callee_1 = EC_callee_0[LOCAL.TYPE = `{ typeParameterIR ':' typeArgumentIR*{typeArgumentIR <- typeArgumentIR*, typeParameterIR <- typeParameterIR*} `}])
-    -- if (GIVEN parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT parameterIR_default*{parameterIR_default <- parameterIR_default*} OPTIONAL _parameterIR*{_parameterIR <- _parameterIR*} = $align_parameterListIR(parameterIR*{parameterIR <- parameterIR*}, argumentIR*{argumentIR <- argumentIR*}, id_default*{id_default <- id_default*}, id_optional*{id_optional <- id_optional*}))
+    -- if (GIVEN parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT parameterIR_default*{parameterIR_default <- parameterIR_default*} OPTIONAL parameterIR_optional*{parameterIR_optional <- parameterIR_optional*} = $align_parameterListIR(parameterIR*{parameterIR <- parameterIR*}, argumentIR*{argumentIR <- argumentIR*}, id_default*{id_default <- id_default*}, id_optional*{id_optional <- id_optional*}))
     -- if (p_shared = GLOBAL)
     -- Copy_in: p_shared ARCH_0 |- p EC_0 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' LOCAL EC_callee_1 argumentIR*{argumentIR <- argumentIR*} ~> ARCH_1 EC_1 EC_callee_2 '#' _CONT storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} as copyInResult
     -- Copy_in_default: parameterIR_default*{parameterIR_default <- parameterIR_default*} '@' LOCAL EC_callee_2 ~> EC_callee_3
+    -- Copy_in_optional: parameterIR_optional*{parameterIR_optional <- parameterIR_optional*} '@' LOCAL EC_callee_3 ~> EC_callee_4
     -- (if (_annotationList _direction _typeIR nameIR_param _parameterInitializerOptIR = parameterIR))*{_annotationList <- _annotationList*, _direction <- _direction*, _parameterInitializerOptIR <- _parameterInitializerOptIR*, _typeIR <- _typeIR*, nameIR_param <- nameIR_param*, parameterIR <- parameterIR*}
-    -- ExternFunctionCall_eval: EC_callee_3 ARCH_1 |- nameIR `( nameIR_param*{nameIR_param <- nameIR_param*} `) : EC_callee_4 ARCH_2 callResult
+    -- ExternFunctionCall_eval: EC_callee_4 ARCH_1 |- nameIR `( nameIR_param*{nameIR_param <- nameIR_param*} `) : EC_callee_5 ARCH_2 callResult
     -- if ~callResult <: rejectTransitionResult
-    -- Copy_out: p_shared ARCH_2 |- p EC_1 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' LOCAL EC_callee_4 storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} ~> EC_2
+    -- Copy_out: p_shared ARCH_2 |- p EC_1 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' LOCAL EC_callee_5 storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} ~> EC_2
 
   rulegroup builtinPushFrontMethodCallee
 
@@ -17381,12 +17407,13 @@ relation Call_eval: cursor evalContext arch |- callee '@' `< typeArgumentListIR 
     -- if (EC_callee_2 = EC_callee_1[BLOCK.FRAME = frame])
     -- if (EC_callee_3 = EC_callee_2[LOCAL.TYPE = `{ typeParameterIR ':' typeArgumentIR*{typeArgumentIR <- typeArgumentIR*, typeParameterIR <- typeParameterIR*} `}])
     -- if (EC_callee_4 = $add_var_e(LOCAL, EC_callee_3, _BARE "this", REF objectId as value))
-    -- if (GIVEN parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT parameterIR_default*{parameterIR_default <- parameterIR_default*} OPTIONAL _parameterIR*{_parameterIR <- _parameterIR*} = $align_parameterListIR(parameterIR*{parameterIR <- parameterIR*}, argumentIR*{argumentIR <- argumentIR*}, id_default*{id_default <- id_default*}, id_optional*{id_optional <- id_optional*}))
+    -- if (GIVEN parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT parameterIR_default*{parameterIR_default <- parameterIR_default*} OPTIONAL parameterIR_optional*{parameterIR_optional <- parameterIR_optional*} = $align_parameterListIR(parameterIR*{parameterIR <- parameterIR*}, argumentIR*{argumentIR <- argumentIR*}, id_default*{id_default <- id_default*}, id_optional*{id_optional <- id_optional*}))
     -- if (p_shared = GLOBAL)
     -- Copy_in: p_shared ARCH_0 |- p EC_0 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' LOCAL EC_callee_4 argumentIR*{argumentIR <- argumentIR*} ~> ARCH_1 EC_1 EC_callee_5 '#' _CONT storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} as copyInResult
     -- Copy_in_default: parameterIR_default*{parameterIR_default <- parameterIR_default*} '@' LOCAL EC_callee_5 ~> EC_callee_6
-    -- DefinedFunctionBody_eval: EC_callee_6 ARCH_1 |- blockStatementIR : EC_callee_7 ARCH_2 definedFunctionResult
-    -- Copy_out: p_shared ARCH_2 |- p EC_1 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' LOCAL EC_callee_7 storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} ~> EC_2
+    -- Copy_in_optional: parameterIR_optional*{parameterIR_optional <- parameterIR_optional*} '@' LOCAL EC_callee_6 ~> EC_callee_7
+    -- DefinedFunctionBody_eval: EC_callee_7 ARCH_1 |- blockStatementIR : EC_callee_8 ARCH_2 definedFunctionResult
+    -- Copy_out: p_shared ARCH_2 |- p EC_1 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' LOCAL EC_callee_8 storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} ~> EC_2
 
     rule copyin-abort: p EC_0 ARCH_0 |- externMethodCallee as callee '@' `< typeArgumentIR*{typeArgumentIR <- typeArgumentIR*} `> `( argumentIR*{argumentIR <- argumentIR*} `) : EC_1 ARCH_1 abortResult as callResult
     -- if (EXTERN_METHOD objectId '.' nameIR `< typeParameterIR*{typeParameterIR <- typeParameterIR*} `> `( parameterIR*{parameterIR <- parameterIR*} '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*} `) `{ theta ';' frame ';' ?() `} = externMethodCallee)
@@ -17404,12 +17431,13 @@ relation Call_eval: cursor evalContext arch |- callee '@' `< typeArgumentListIR 
     -- if (EC_callee_1 = EC_callee_0[BLOCK.TYPE = theta])
     -- if (EC_callee_2 = EC_callee_1[BLOCK.FRAME = frame])
     -- if (EC_callee_3 = EC_callee_2[LOCAL.TYPE = `{ typeParameterIR ':' typeArgumentIR*{typeArgumentIR <- typeArgumentIR*, typeParameterIR <- typeParameterIR*} `}])
-    -- if (GIVEN parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT parameterIR_default*{parameterIR_default <- parameterIR_default*} OPTIONAL _parameterIR*{_parameterIR <- _parameterIR*} = $align_parameterListIR(parameterIR*{parameterIR <- parameterIR*}, argumentIR*{argumentIR <- argumentIR*}, id_default*{id_default <- id_default*}, id_optional*{id_optional <- id_optional*}))
+    -- if (GIVEN parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT parameterIR_default*{parameterIR_default <- parameterIR_default*} OPTIONAL parameterIR_optional*{parameterIR_optional <- parameterIR_optional*} = $align_parameterListIR(parameterIR*{parameterIR <- parameterIR*}, argumentIR*{argumentIR <- argumentIR*}, id_default*{id_default <- id_default*}, id_optional*{id_optional <- id_optional*}))
     -- if (p_shared = GLOBAL)
     -- Copy_in: p_shared ARCH_0 |- p EC_0 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' LOCAL EC_callee_3 argumentIR*{argumentIR <- argumentIR*} ~> ARCH_1 EC_1 EC_callee_4 '#' _CONT storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} as copyInResult
     -- Copy_in_default: parameterIR_default*{parameterIR_default <- parameterIR_default*} '@' LOCAL EC_callee_4 ~> EC_callee_5
+    -- Copy_in_optional: parameterIR_optional*{parameterIR_optional <- parameterIR_optional*} '@' LOCAL EC_callee_5 ~> EC_callee_6
     -- (if (_annotationList _direction _typeIR nameIR_param _parameterInitializerOptIR = parameterIR))*{_annotationList <- _annotationList*, _direction <- _direction*, _parameterInitializerOptIR <- _parameterInitializerOptIR*, _typeIR <- _typeIR*, nameIR_param <- nameIR_param*, parameterIR <- parameterIR*}
-    -- ExternMethodCall_eval: EC_callee_5 ARCH_1 |- objectId '.' nameIR `( nameIR_param*{nameIR_param <- nameIR_param*} `) : EC_callee_6 ARCH_2 rejectTransitionResult as callResult
+    -- ExternMethodCall_eval: EC_callee_6 ARCH_1 |- objectId '.' nameIR `( nameIR_param*{nameIR_param <- nameIR_param*} `) : EC_callee_7 ARCH_2 rejectTransitionResult as callResult
 
     rule copyin-cont-non-abstract-non-reject: p EC_0 ARCH_0 |- externMethodCallee as callee '@' `< typeArgumentIR*{typeArgumentIR <- typeArgumentIR*} `> `( argumentIR*{argumentIR <- argumentIR*} `) : EC_2 ARCH_2 callResult
     -- if (EXTERN_METHOD objectId '.' nameIR `< typeParameterIR*{typeParameterIR <- typeParameterIR*} `> `( parameterIR*{parameterIR <- parameterIR*} '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*} `) `{ theta ';' frame ';' ?() `} = externMethodCallee)
@@ -17417,14 +17445,15 @@ relation Call_eval: cursor evalContext arch |- callee '@' `< typeArgumentListIR 
     -- if (EC_callee_1 = EC_callee_0[BLOCK.TYPE = theta])
     -- if (EC_callee_2 = EC_callee_1[BLOCK.FRAME = frame])
     -- if (EC_callee_3 = EC_callee_2[LOCAL.TYPE = `{ typeParameterIR ':' typeArgumentIR*{typeArgumentIR <- typeArgumentIR*, typeParameterIR <- typeParameterIR*} `}])
-    -- if (GIVEN parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT parameterIR_default*{parameterIR_default <- parameterIR_default*} OPTIONAL _parameterIR*{_parameterIR <- _parameterIR*} = $align_parameterListIR(parameterIR*{parameterIR <- parameterIR*}, argumentIR*{argumentIR <- argumentIR*}, id_default*{id_default <- id_default*}, id_optional*{id_optional <- id_optional*}))
+    -- if (GIVEN parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT parameterIR_default*{parameterIR_default <- parameterIR_default*} OPTIONAL parameterIR_optional*{parameterIR_optional <- parameterIR_optional*} = $align_parameterListIR(parameterIR*{parameterIR <- parameterIR*}, argumentIR*{argumentIR <- argumentIR*}, id_default*{id_default <- id_default*}, id_optional*{id_optional <- id_optional*}))
     -- if (p_shared = GLOBAL)
     -- Copy_in: p_shared ARCH_0 |- p EC_0 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' LOCAL EC_callee_3 argumentIR*{argumentIR <- argumentIR*} ~> ARCH_1 EC_1 EC_callee_4 '#' _CONT storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} as copyInResult
     -- Copy_in_default: parameterIR_default*{parameterIR_default <- parameterIR_default*} '@' LOCAL EC_callee_4 ~> EC_callee_5
+    -- Copy_in_optional: parameterIR_optional*{parameterIR_optional <- parameterIR_optional*} '@' LOCAL EC_callee_5 ~> EC_callee_6
     -- (if (_annotationList _direction _typeIR nameIR_param _parameterInitializerOptIR = parameterIR))*{_annotationList <- _annotationList*, _direction <- _direction*, _parameterInitializerOptIR <- _parameterInitializerOptIR*, _typeIR <- _typeIR*, nameIR_param <- nameIR_param*, parameterIR <- parameterIR*}
-    -- ExternMethodCall_eval: EC_callee_5 ARCH_1 |- objectId '.' nameIR `( nameIR_param*{nameIR_param <- nameIR_param*} `) : EC_callee_6 ARCH_2 callResult
+    -- ExternMethodCall_eval: EC_callee_6 ARCH_1 |- objectId '.' nameIR `( nameIR_param*{nameIR_param <- nameIR_param*} `) : EC_callee_7 ARCH_2 callResult
     -- if ~callResult <: rejectTransitionResult
-    -- Copy_out: p_shared ARCH_2 |- p EC_1 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' LOCAL EC_callee_6 storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} ~> EC_2
+    -- Copy_out: p_shared ARCH_2 |- p EC_1 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' LOCAL EC_callee_7 storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} ~> EC_2
 
   rulegroup parserApplyMethodCallee
 
@@ -17440,36 +17469,39 @@ relation Call_eval: cursor evalContext arch |- callee '@' `< typeArgumentListIR 
     -- if (PARSER _objectId '.' APPLY `( parameterListIR '#' id_default*{id_default <- id_default*} `) `{ theta ';' frame ';' parserLocalDeclarationListIR ';' stateEnv `} = parserApplyMethodCallee)
     -- if (EC_callee_0 = $inherit_e(GLOBAL, EC_0))
     -- if (EC_callee_1 = EC_callee_0[BLOCK.TYPE = theta][BLOCK.FRAME = frame][BLOCK.STATE = stateEnv])
-    -- if (GIVEN parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT parameterIR_default*{parameterIR_default <- parameterIR_default*} OPTIONAL _parameterIR*{_parameterIR <- _parameterIR*} = $align_parameterListIR(parameterListIR, argumentListIR, id_default*{id_default <- id_default*}, []))
+    -- if (GIVEN parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT parameterIR_default*{parameterIR_default <- parameterIR_default*} OPTIONAL parameterIR_optional*{parameterIR_optional <- parameterIR_optional*} = $align_parameterListIR(parameterListIR, argumentListIR, id_default*{id_default <- id_default*}, []))
     -- if (p_shared = GLOBAL)
     -- Copy_in: p_shared ARCH_0 |- p EC_0 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' BLOCK EC_callee_1 argumentListIR ~> ARCH_1 EC_1 EC_callee_2 '#' _CONT storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} as copyInResult
     -- Copy_in_default: parameterIR_default*{parameterIR_default <- parameterIR_default*} '@' BLOCK EC_callee_2 ~> EC_callee_3
-    -- ParserLocalDecls_eval: EC_callee_3 ARCH_1 |- parserLocalDeclarationListIR : EC_callee_4 ARCH_2 rejectTransitionResult as parserDeclarationResult
-    -- Copy_out: p_shared ARCH_2 |- p EC_1 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' BLOCK EC_callee_4 storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} ~> EC_2
+    -- Copy_in_optional: parameterIR_optional*{parameterIR_optional <- parameterIR_optional*} '@' BLOCK EC_callee_3 ~> EC_callee_4
+    -- ParserLocalDecls_eval: EC_callee_4 ARCH_1 |- parserLocalDeclarationListIR : EC_callee_5 ARCH_2 rejectTransitionResult as parserDeclarationResult
+    -- Copy_out: p_shared ARCH_2 |- p EC_1 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' BLOCK EC_callee_5 storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} ~> EC_2
 
     rule copyin-cont-parserLocalDeclarationListIR-cont-transition-reject: p EC_0 ARCH_0 |- parserApplyMethodCallee as callee '@' `< typeArgumentListIR `> `( argumentListIR `) : EC_2 ARCH_3 rejectTransitionResult as callResult
     -- if (PARSER _objectId '.' APPLY `( parameterListIR '#' id_default*{id_default <- id_default*} `) `{ theta ';' frame ';' parserLocalDeclarationListIR ';' stateEnv `} = parserApplyMethodCallee)
     -- if (EC_callee_0 = $inherit_e(GLOBAL, EC_0))
     -- if (EC_callee_1 = EC_callee_0[BLOCK.TYPE = theta][BLOCK.FRAME = frame][BLOCK.STATE = stateEnv])
-    -- if (GIVEN parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT parameterIR_default*{parameterIR_default <- parameterIR_default*} OPTIONAL _parameterIR*{_parameterIR <- _parameterIR*} = $align_parameterListIR(parameterListIR, argumentListIR, id_default*{id_default <- id_default*}, []))
+    -- if (GIVEN parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT parameterIR_default*{parameterIR_default <- parameterIR_default*} OPTIONAL parameterIR_optional*{parameterIR_optional <- parameterIR_optional*} = $align_parameterListIR(parameterListIR, argumentListIR, id_default*{id_default <- id_default*}, []))
     -- if (p_shared = GLOBAL)
     -- Copy_in: p_shared ARCH_0 |- p EC_0 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' BLOCK EC_callee_1 argumentListIR ~> ARCH_1 EC_1 EC_callee_2 '#' _CONT storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} as copyInResult
     -- Copy_in_default: parameterIR_default*{parameterIR_default <- parameterIR_default*} '@' BLOCK EC_callee_2 ~> EC_callee_3
-    -- ParserLocalDecls_eval: EC_callee_3 ARCH_1 |- parserLocalDeclarationListIR : EC_callee_4 ARCH_2 continueEmptyResult as parserDeclarationResult
-    -- ParserState_trans: EC_callee_4 ARCH_2 |- TRANSITION "start" : EC_callee_5 ARCH_3 rejectTransitionResult as transitionResult
-    -- Copy_out: p_shared ARCH_3 |- p EC_1 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' BLOCK EC_callee_5 storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} ~> EC_2
+    -- Copy_in_optional: parameterIR_optional*{parameterIR_optional <- parameterIR_optional*} '@' BLOCK EC_callee_3 ~> EC_callee_4
+    -- ParserLocalDecls_eval: EC_callee_4 ARCH_1 |- parserLocalDeclarationListIR : EC_callee_5 ARCH_2 continueEmptyResult as parserDeclarationResult
+    -- ParserState_trans: EC_callee_5 ARCH_2 |- TRANSITION "start" : EC_callee_6 ARCH_3 rejectTransitionResult as transitionResult
+    -- Copy_out: p_shared ARCH_3 |- p EC_1 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' BLOCK EC_callee_6 storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} ~> EC_2
 
     rule parserLocalDeclarationListIR-cont-transition-accept: p EC_0 ARCH_0 |- parserApplyMethodCallee as callee '@' `< typeArgumentListIR `> `( argumentListIR `) : EC_2 ARCH_3 RETURN ?() as callResult
     -- if (PARSER _objectId '.' APPLY `( parameterListIR '#' id_default*{id_default <- id_default*} `) `{ theta ';' frame ';' parserLocalDeclarationListIR ';' stateEnv `} = parserApplyMethodCallee)
     -- if (EC_callee_0 = $inherit_e(GLOBAL, EC_0))
     -- if (EC_callee_1 = EC_callee_0[BLOCK.TYPE = theta][BLOCK.FRAME = frame][BLOCK.STATE = stateEnv])
-    -- if (GIVEN parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT parameterIR_default*{parameterIR_default <- parameterIR_default*} OPTIONAL _parameterIR*{_parameterIR <- _parameterIR*} = $align_parameterListIR(parameterListIR, argumentListIR, id_default*{id_default <- id_default*}, []))
+    -- if (GIVEN parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT parameterIR_default*{parameterIR_default <- parameterIR_default*} OPTIONAL parameterIR_optional*{parameterIR_optional <- parameterIR_optional*} = $align_parameterListIR(parameterListIR, argumentListIR, id_default*{id_default <- id_default*}, []))
     -- if (p_shared = GLOBAL)
     -- Copy_in: p_shared ARCH_0 |- p EC_0 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' BLOCK EC_callee_1 argumentListIR ~> ARCH_1 EC_1 EC_callee_2 '#' _CONT storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} as copyInResult
     -- Copy_in_default: parameterIR_default*{parameterIR_default <- parameterIR_default*} '@' BLOCK EC_callee_2 ~> EC_callee_3
-    -- ParserLocalDecls_eval: EC_callee_3 ARCH_1 |- parserLocalDeclarationListIR : EC_callee_4 ARCH_2 continueEmptyResult as parserDeclarationResult
-    -- ParserState_trans: EC_callee_4 ARCH_2 |- TRANSITION "start" : EC_callee_5 ARCH_3 ACCEPT as transitionResult
-    -- Copy_out: p_shared ARCH_3 |- p EC_1 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' BLOCK EC_callee_5 storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} ~> EC_2
+    -- Copy_in_optional: parameterIR_optional*{parameterIR_optional <- parameterIR_optional*} '@' BLOCK EC_callee_3 ~> EC_callee_4
+    -- ParserLocalDecls_eval: EC_callee_4 ARCH_1 |- parserLocalDeclarationListIR : EC_callee_5 ARCH_2 continueEmptyResult as parserDeclarationResult
+    -- ParserState_trans: EC_callee_5 ARCH_2 |- TRANSITION "start" : EC_callee_6 ARCH_3 ACCEPT as transitionResult
+    -- Copy_out: p_shared ARCH_3 |- p EC_1 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' BLOCK EC_callee_6 storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} ~> EC_2
 
   rulegroup controlApplyMethodCallee
 
@@ -17487,38 +17519,41 @@ relation Call_eval: cursor evalContext arch |- callee '@' `< typeArgumentListIR 
     -- if (EC_callee_0 = $inherit_e(GLOBAL, EC_0))
     -- if (`{ callableId ':' actionDef*{actionDef <- actionDef*, callableId <- callableId*} `} = actionDefEnv)
     -- if (EC_callee_1 = EC_callee_0[BLOCK.TYPE = theta][BLOCK.FRAME = frame][BLOCK.CALLABLE = `{ callableId ':' actionDef as callableDef*{actionDef <- actionDef*, callableId <- callableId*} `}])
-    -- if (GIVEN parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT parameterIR_default*{parameterIR_default <- parameterIR_default*} OPTIONAL _parameterIR*{_parameterIR <- _parameterIR*} = $align_parameterListIR(parameterListIR, argumentListIR, id_default*{id_default <- id_default*}, []))
+    -- if (GIVEN parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT parameterIR_default*{parameterIR_default <- parameterIR_default*} OPTIONAL parameterIR_optional*{parameterIR_optional <- parameterIR_optional*} = $align_parameterListIR(parameterListIR, argumentListIR, id_default*{id_default <- id_default*}, []))
     -- if (p_shared = GLOBAL)
     -- Copy_in: p_shared ARCH_0 |- p EC_0 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' BLOCK EC_callee_1 argumentListIR ~> ARCH_1 EC_1 EC_callee_2 '#' _CONT storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} as copyInResult
     -- Copy_in_default: parameterIR_default*{parameterIR_default <- parameterIR_default*} '@' BLOCK EC_callee_2 ~> EC_callee_3
-    -- ControlLocalDecls_eval: EC_callee_3 ARCH_1 |- controlLocalDeclarationListIR : EC_callee_4 ARCH_2 EXIT as controlLocalDeclarationResult
-    -- Copy_out: p_shared ARCH_2 |- p EC_1 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' BLOCK EC_callee_4 storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} ~> EC_2
+    -- Copy_in_optional: parameterIR_optional*{parameterIR_optional <- parameterIR_optional*} '@' BLOCK EC_callee_3 ~> EC_callee_4
+    -- ControlLocalDecls_eval: EC_callee_4 ARCH_1 |- controlLocalDeclarationListIR : EC_callee_5 ARCH_2 EXIT as controlLocalDeclarationResult
+    -- Copy_out: p_shared ARCH_2 |- p EC_1 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' BLOCK EC_callee_5 storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} ~> EC_2
 
     rule controlApplyMethodCallee-controlBodyIR-exit: p EC_0 ARCH_0 |- controlApplyMethodCallee as callee '@' `< typeArgumentListIR `> `( argumentListIR `) : EC_2 ARCH_3 EXIT as callResult
     -- if (CONTROL _objectId '.' APPLY `( parameterListIR '#' id_default*{id_default <- id_default*} `) `{ theta ';' frame ';' controlLocalDeclarationListIR ';' actionDefEnv ';' controlBodyIR `} = controlApplyMethodCallee)
     -- if (EC_callee_0 = $inherit_e(GLOBAL, EC_0))
     -- if (`{ callableId ':' actionDef*{actionDef <- actionDef*, callableId <- callableId*} `} = actionDefEnv)
     -- if (EC_callee_1 = EC_callee_0[BLOCK.TYPE = theta][BLOCK.FRAME = frame][BLOCK.CALLABLE = `{ callableId ':' actionDef as callableDef*{actionDef <- actionDef*, callableId <- callableId*} `}])
-    -- if (GIVEN parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT parameterIR_default*{parameterIR_default <- parameterIR_default*} OPTIONAL _parameterIR*{_parameterIR <- _parameterIR*} = $align_parameterListIR(parameterListIR, argumentListIR, id_default*{id_default <- id_default*}, []))
+    -- if (GIVEN parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT parameterIR_default*{parameterIR_default <- parameterIR_default*} OPTIONAL parameterIR_optional*{parameterIR_optional <- parameterIR_optional*} = $align_parameterListIR(parameterListIR, argumentListIR, id_default*{id_default <- id_default*}, []))
     -- if (p_shared = GLOBAL)
     -- Copy_in: p_shared ARCH_0 |- p EC_0 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' BLOCK EC_callee_1 argumentListIR ~> ARCH_1 EC_1 EC_callee_2 '#' _CONT storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} as copyInResult
     -- Copy_in_default: parameterIR_default*{parameterIR_default <- parameterIR_default*} '@' BLOCK EC_callee_2 ~> EC_callee_3
-    -- ControlLocalDecls_eval: EC_callee_3 ARCH_1 |- controlLocalDeclarationListIR : EC_callee_4 ARCH_2 _EMPTY as controlLocalDeclarationResult
-    -- ControlBody_eval: EC_callee_4 ARCH_2 |- controlBodyIR : EC_callee_5 ARCH_3 EXIT as controlBodyResult
-    -- Copy_out: p_shared ARCH_3 |- p EC_1 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' BLOCK EC_callee_5 storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} ~> EC_2
+    -- Copy_in_optional: parameterIR_optional*{parameterIR_optional <- parameterIR_optional*} '@' BLOCK EC_callee_3 ~> EC_callee_4
+    -- ControlLocalDecls_eval: EC_callee_4 ARCH_1 |- controlLocalDeclarationListIR : EC_callee_5 ARCH_2 _EMPTY as controlLocalDeclarationResult
+    -- ControlBody_eval: EC_callee_5 ARCH_2 |- controlBodyIR : EC_callee_6 ARCH_3 EXIT as controlBodyResult
+    -- Copy_out: p_shared ARCH_3 |- p EC_1 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' BLOCK EC_callee_6 storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} ~> EC_2
 
     rule controlApplyMethodCallee-cont: p EC_0 ARCH_0 |- controlApplyMethodCallee as callee '@' `< typeArgumentListIR `> `( argumentListIR `) : EC_2 ARCH_3 RETURN ?() as callResult
     -- if (CONTROL _objectId '.' APPLY `( parameterListIR '#' id_default*{id_default <- id_default*} `) `{ theta ';' frame ';' controlLocalDeclarationListIR ';' actionDefEnv ';' controlBodyIR `} = controlApplyMethodCallee)
     -- if (EC_callee_0 = $inherit_e(GLOBAL, EC_0))
     -- if (`{ callableId ':' actionDef*{actionDef <- actionDef*, callableId <- callableId*} `} = actionDefEnv)
     -- if (EC_callee_1 = EC_callee_0[BLOCK.TYPE = theta][BLOCK.FRAME = frame][BLOCK.CALLABLE = `{ callableId ':' actionDef as callableDef*{actionDef <- actionDef*, callableId <- callableId*} `}])
-    -- if (GIVEN parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT parameterIR_default*{parameterIR_default <- parameterIR_default*} OPTIONAL _parameterIR*{_parameterIR <- _parameterIR*} = $align_parameterListIR(parameterListIR, argumentListIR, id_default*{id_default <- id_default*}, []))
+    -- if (GIVEN parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} DEFAULT parameterIR_default*{parameterIR_default <- parameterIR_default*} OPTIONAL parameterIR_optional*{parameterIR_optional <- parameterIR_optional*} = $align_parameterListIR(parameterListIR, argumentListIR, id_default*{id_default <- id_default*}, []))
     -- if (p_shared = GLOBAL)
     -- Copy_in: p_shared ARCH_0 |- p EC_0 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' BLOCK EC_callee_1 argumentListIR ~> ARCH_1 EC_1 EC_callee_2 '#' _CONT storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} as copyInResult
     -- Copy_in_default: parameterIR_default*{parameterIR_default <- parameterIR_default*} '@' BLOCK EC_callee_2 ~> EC_callee_3
-    -- ControlLocalDecls_eval: EC_callee_3 ARCH_1 |- controlLocalDeclarationListIR : EC_callee_4 ARCH_2 _EMPTY as controlLocalDeclarationResult
-    -- ControlBody_eval: EC_callee_4 ARCH_2 |- controlBodyIR : EC_callee_5 ARCH_3 RETURN ?() as controlBodyResult
-    -- Copy_out: p_shared ARCH_3 |- p EC_1 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' BLOCK EC_callee_5 storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} ~> EC_2
+    -- Copy_in_optional: parameterIR_optional*{parameterIR_optional <- parameterIR_optional*} '@' BLOCK EC_callee_3 ~> EC_callee_4
+    -- ControlLocalDecls_eval: EC_callee_4 ARCH_1 |- controlLocalDeclarationListIR : EC_callee_5 ARCH_2 _EMPTY as controlLocalDeclarationResult
+    -- ControlBody_eval: EC_callee_5 ARCH_2 |- controlBodyIR : EC_callee_6 ARCH_3 RETURN ?() as controlBodyResult
+    -- Copy_out: p_shared ARCH_3 |- p EC_1 parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} '@' BLOCK EC_callee_6 storageReference?{storageReference <- storageReference?}*{storageReference? <- storageReference?*} ~> EC_2
 
   rulegroup tableApplyMethodCallee
 

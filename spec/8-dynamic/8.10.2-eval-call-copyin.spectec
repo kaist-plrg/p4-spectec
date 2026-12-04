@@ -176,3 +176,35 @@ rule Copy_in_default:
   -- if (_ _ _ nameIR ('=' _VALUE value) = parameterIR)*
   -- if EC_callee_1
       = $add_vars_e(p_callee, EC_callee_0, (_BARE nameIR)*, value*)
+
+;;
+;; Copy-in (optional, multiple argument)
+;;
+
+rulegroup Copy_in_optional {
+
+  rule Copy_in_optional/nil:
+    eps '@' p_callee EC_callee ~> EC_callee
+
+  rule Copy_in_optional/cons-output:
+    (parameterIR_h :: parameterIR_t*) '@' p_callee EC_callee_0 ~> EC_callee_2
+    ---- ;; bind an omitted output to its default value
+    -- if _ direction typeIR nameIR _ = parameterIR_h
+    -- if direction = OUT \/ direction = INOUT
+    -- if typeIR_subst = $subst_type_e(p_callee, EC_callee_0, typeIR)
+    -- if value = $default(typeIR_subst)
+    -- if EC_callee_1 = $add_var_e(p_callee, EC_callee_0, _BARE nameIR, value)
+    ----
+    -- Copy_in_optional:
+        parameterIR_t* '@' p_callee EC_callee_1 ~> EC_callee_2
+
+  rule Copy_in_optional/cons-non-output:
+    (parameterIR_h :: parameterIR_t*) '@' p_callee EC_callee_0 ~> EC_callee_1
+    ---- ;; leave an omitted input or directionless parameter unbound
+    -- if _ direction _ _ _ = parameterIR_h
+    -- if direction = _EMPTY \/ direction = IN
+    ----
+    -- Copy_in_optional:
+        parameterIR_t* '@' p_callee EC_callee_0 ~> EC_callee_1
+
+}
