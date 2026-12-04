@@ -17139,12 +17139,20 @@ relation Copy_in_optional: parameterListIR '@' cursor evalContext ~> evalContext
 
   rulegroup
 
-    rule : parameterIR*{parameterIR <- parameterIR*} '@' p_callee EC_callee_0 ~> EC_callee_1
-    -- (if (_annotationList direction typeIR nameIR _parameterInitializerOptIR = parameterIR))*{_annotationList <- _annotationList*, _parameterInitializerOptIR <- _parameterInitializerOptIR*, direction <- direction*, nameIR <- nameIR*, parameterIR <- parameterIR*, typeIR <- typeIR*}
-    -- (if ((direction = OUT) \/ (direction = INOUT)))*{direction <- direction*}
-    -- (if (typeIR_subst = $subst_type_e(p_callee, EC_callee_0, typeIR)))*{typeIR <- typeIR*, typeIR_subst <- typeIR_subst*}
-    -- (if (value = $default(typeIR_subst)))*{typeIR_subst <- typeIR_subst*, value <- value*}
-    -- if (EC_callee_1 = $add_vars_e(p_callee, EC_callee_0, _BARE nameIR*{nameIR <- nameIR*}, value*{value <- value*}))
+    rule nil: [] '@' p_callee EC_callee ~> EC_callee
+
+    rule cons-output: parameterIR_h :: parameterIR_t*{parameterIR_t <- parameterIR_t*} '@' p_callee EC_callee_0 ~> EC_callee_2
+    -- if (_annotationList direction typeIR nameIR _parameterInitializerOptIR = parameterIR_h)
+    -- if ((direction = OUT) \/ (direction = INOUT))
+    -- if (typeIR_subst = $subst_type_e(p_callee, EC_callee_0, typeIR))
+    -- if (value = $default(typeIR_subst))
+    -- if (EC_callee_1 = $add_var_e(p_callee, EC_callee_0, _BARE nameIR, value))
+    -- Copy_in_optional: parameterIR_t*{parameterIR_t <- parameterIR_t*} '@' p_callee EC_callee_1 ~> EC_callee_2
+
+    rule cons-non-output: parameterIR_h :: parameterIR_t*{parameterIR_t <- parameterIR_t*} '@' p_callee EC_callee_0 ~> EC_callee_1
+    -- if (_annotationList direction _typeIR _id _parameterInitializerOptIR = parameterIR_h)
+    -- if ((direction = _EMPTY) \/ (direction = IN))
+    -- Copy_in_optional: parameterIR_t*{parameterIR_t <- parameterIR_t*} '@' p_callee EC_callee_0 ~> EC_callee_1
 
 relation Copy_out_argument: arch |- cursor evalContext parameterIR '@' cursor evalContext storageReference? ~> evalContext
 

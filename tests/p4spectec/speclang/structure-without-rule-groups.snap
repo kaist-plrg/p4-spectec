@@ -40755,21 +40755,41 @@ relation Copy_in_default: parameterIR*{parameterIR <- parameterIR*} '@' p_callee
 
   1. Else Dangling
 
-relation Copy_in_optional: parameterIR*{parameterIR <- parameterIR*} '@' p_callee EC_callee_0 ~> %
+relation Copy_in_optional: parameterIR*{parameterIR <- parameterIR*} '@' p_callee EC ~> %
 
-1. (Let _annotationList direction typeIR nameIR _parameterInitializerOptIR be parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _parameterInitializerOptIR -> _parameterInitializerOptIR*, direction -> direction*, nameIR -> nameIR*, typeIR -> typeIR*}
+1. Case analysis on parameterIR*{parameterIR <- parameterIR*} (total)
 
-  1. If (((direction = OUT) \/ (direction = INOUT)))*{direction <- direction*}, then
+  1. Case (% matches pattern [])
 
-    1. (Let typeIR_subst be $subst_type_e(p_callee, EC_callee_0, typeIR))*{typeIR <- typeIR*, typeIR_subst -> typeIR_subst*}
+    1. Result in: % '@' % % ~> EC
 
-      1. (Let value be $default(typeIR_subst))*{typeIR_subst <- typeIR_subst*, value -> value*}
+  2. Case (% matches pattern _ :: _)
 
-        1. (Let EC_callee_1 be $add_vars_e(p_callee, EC_callee_0, _BARE nameIR*{nameIR <- nameIR*}, value*{value <- value*}))
+    1. (Let parameterIR_h :: parameterIR_t*{parameterIR_t <- parameterIR_t*} be parameterIR*{parameterIR <- parameterIR*})
 
-          1. Result in: % '@' % % ~> EC_callee_1
+      1. (Let _annotationList direction typeIR nameIR _parameterInitializerOptIR be parameterIR_h)
 
-  1. Else Dangling
+        1. If (((direction = OUT) \/ (direction = INOUT))), then
+
+          1. (Let typeIR_subst be $subst_type_e(p_callee, EC, typeIR))
+
+            1. (Let value be $default(typeIR_subst))
+
+              1. (Let EC_callee_1 be $add_var_e(p_callee, EC, _BARE nameIR, value))
+
+                1. (Copy_in_optional: parameterIR_t*{parameterIR_t <- parameterIR_t*} '@' p_callee EC_callee_1 ~> EC_callee_2)
+
+                  1. Result in: % '@' % % ~> EC_callee_2
+
+        1. Else Dangling
+
+        2. If (((direction = _EMPTY) \/ (direction = IN))), then
+
+          1. (Copy_in_optional: parameterIR_t*{parameterIR_t <- parameterIR_t*} '@' p_callee EC ~> EC_callee_1)
+
+            1. Result in: % '@' % % ~> EC_callee_1
+
+        2. Else Dangling
 
 relation Copy_out_argument: ARCH |- p_caller EC_caller_0 _annotationList direction typeIR nameIR _parameterInitializerOptIR '@' p_callee EC_callee storageReference'?{storageReference' <- storageReference'?} ~> %
 

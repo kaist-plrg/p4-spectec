@@ -35763,21 +35763,47 @@ relation Copy_in_default: (parameterIR)*{parameterIR <- parameterIR*} '@' p_call
 
       3. Result in: % '@' % % ~> EC_callee_1
 
-relation Copy_in_optional: (parameterIR)*{parameterIR <- parameterIR*} '@' p_callee EC_callee_0 ~> %
+relation Copy_in_optional: (parameterIR)*{parameterIR <- parameterIR*} '@' p_callee EC ~> %
 
-1. Group : (parameterIR)*{parameterIR <- parameterIR*} '@' p_callee EC_callee_0 ~> %
+1. Group : (parameterIR)*{parameterIR <- parameterIR*} '@' p_callee EC ~> %
 
-  1. (DestructEach (_annotationList, direction, typeIR, nameIR, _parameterInitializerOptIR) = parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, direction -> direction*, typeIR -> typeIR*, nameIR -> nameIR*, _parameterInitializerOptIR -> _parameterInitializerOptIR*}
+  1. Case analysis on (parameterIR)*{parameterIR <- parameterIR*} (total)
 
-  2. Check (((direction = (OUT)) \/ (direction = (INOUT))))*{direction <- direction*}
+    1. Case (% matches pattern [])
 
-    1. (LetEach typeIR_subst be $subst_type_e(p_callee, EC_callee_0, typeIR))*{typeIR <- typeIR*, typeIR_subst -> typeIR_subst*} [FAIL]
+      1. Result in: % '@' % % ~> EC
 
-    2. (LetEach value be $default(typeIR_subst))*{typeIR_subst <- typeIR_subst*, value -> value*} [FAIL]
+    2. Case (% matches pattern _ :: _)
 
-    3. (Let EC_callee_1 be $add_vars_e(p_callee, EC_callee_0, ((_BARE nameIR))*{nameIR <- nameIR*}, (value)*{value <- value*})) [FAIL]
+      1. (Let parameterIR_h :: (parameterIR_t)*{parameterIR_t <- parameterIR_t*} be (parameterIR)*{parameterIR <- parameterIR*})
 
-    4. Result in: % '@' % % ~> EC_callee_1
+      2. (Destruct (_annotationList, direction, typeIR, nameIR, _parameterInitializerOptIR) = parameterIR_h)
+
+      3. Block (2 arms)
+
+      Arm 1:
+
+        1. If (((direction = (OUT)) \/ (direction = (INOUT)))), then
+
+          1. (Let typeIR_subst be $subst_type_e(p_callee, EC, typeIR)) [→ next]
+
+          2. (Let value be $default(typeIR_subst)) [→ next]
+
+          3. (Let EC_callee_1 be $add_var_e(p_callee, EC, (_BARE nameIR), value)) [→ next]
+
+          4. (Copy_in_optional: (parameterIR_t)*{parameterIR_t <- parameterIR_t*} '@' p_callee EC_callee_1 ~> EC_callee_2) [→ next]
+
+          5. Result in: % '@' % % ~> EC_callee_2
+
+        1. Else Dangling
+
+      Arm 2:
+
+        1. Check (((direction = (_EMPTY)) \/ (direction = (IN))))
+
+          1. (Copy_in_optional: (parameterIR_t)*{parameterIR_t <- parameterIR_t*} '@' p_callee EC ~> EC_callee_1) [FAIL]
+
+          2. Result in: % '@' % % ~> EC_callee_1
 
 relation Copy_out_argument: ARCH |- p_caller EC_caller_0 (annotationList direction typeIR nameIR parameterInitializerOptIR) '@' p_callee EC_callee (storageReference')?{storageReference' <- storageReference'?} ~> %
 

@@ -31437,17 +31437,37 @@ relation Copy_in_optional: parameterListIR '@' cursor evalContext ~> evalContext
 
    match
 
-    (signature) parameterIR*{parameterIR <- parameterIR*} '@' p_callee EC_callee_0 ~> %
-    parameterIR*{parameterIR <- parameterIR*} '@' p_callee EC_callee_0 ~> %
+    (signature) parameterIR'*{parameterIR' <- parameterIR'*} '@' p_callee EC ~> %
+    parameterIR'*{parameterIR' <- parameterIR'*} '@' p_callee EC ~> %
 
    paths
 
-    rulepath
-    -- (let _annotationList direction typeIR nameIR _parameterInitializerOptIR = parameterIR)*{parameterIR <- parameterIR*, _annotationList -> _annotationList*, _parameterInitializerOptIR -> _parameterInitializerOptIR*, direction -> direction*, nameIR -> nameIR*, typeIR -> typeIR*}
-    -- (if ((direction = OUT) \/ (direction = INOUT)))*{direction <- direction*}
-    -- (let typeIR_subst = $subst_type_e(p_callee, EC_callee_0, typeIR))*{typeIR <- typeIR*, typeIR_subst -> typeIR_subst*}
-    -- (let value = $default(typeIR_subst))*{typeIR_subst <- typeIR_subst*, value -> value*}
-    -- let EC_callee_1 = $add_vars_e(p_callee, EC_callee_0, _BARE nameIR*{nameIR <- nameIR*}, value*{value <- value*})
+    rulepath nil
+    -- if (parameterIR'*{parameterIR' <- parameterIR'*} = [])
+    -- let EC_callee = EC
+    -- output: % '@' % % ~> EC_callee
+
+    rulepath cons-output
+    -- let parameterIR''*{parameterIR'' <- parameterIR''*} = parameterIR'*{parameterIR' <- parameterIR'*}
+    -- if parameterIR''*{parameterIR'' <- parameterIR''*} matches _ :: _
+    -- let parameterIR_h :: parameterIR_t*{parameterIR_t <- parameterIR_t*} = parameterIR''*{parameterIR'' <- parameterIR''*}
+    -- let EC_callee_0 = EC
+    -- let _annotationList direction typeIR nameIR _parameterInitializerOptIR = parameterIR_h
+    -- if ((direction = OUT) \/ (direction = INOUT))
+    -- let typeIR_subst = $subst_type_e(p_callee, EC_callee_0, typeIR)
+    -- let value = $default(typeIR_subst)
+    -- let EC_callee_1 = $add_var_e(p_callee, EC_callee_0, _BARE nameIR, value)
+    -- Copy_in_optional: parameterIR_t*{parameterIR_t <- parameterIR_t*} '@' p_callee EC_callee_1 ~> EC_callee_2
+    -- output: % '@' % % ~> EC_callee_2
+
+    rulepath cons-non-output
+    -- let parameterIR''*{parameterIR'' <- parameterIR''*} = parameterIR'*{parameterIR' <- parameterIR'*}
+    -- if parameterIR''*{parameterIR'' <- parameterIR''*} matches _ :: _
+    -- let parameterIR_h :: parameterIR_t*{parameterIR_t <- parameterIR_t*} = parameterIR''*{parameterIR'' <- parameterIR''*}
+    -- let EC_callee_0 = EC
+    -- let _annotationList direction _typeIR _id _parameterInitializerOptIR = parameterIR_h
+    -- if ((direction = _EMPTY) \/ (direction = IN))
+    -- Copy_in_optional: parameterIR_t*{parameterIR_t <- parameterIR_t*} '@' p_callee EC_callee_0 ~> EC_callee_1
     -- output: % '@' % % ~> EC_callee_1
 
 relation Copy_out_argument: arch |- cursor evalContext parameterIR '@' cursor evalContext storageReference? ~> evalContext
