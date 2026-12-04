@@ -1,0 +1,69 @@
+;;
+;; Callable definitions
+;;
+
+syntax actionDefEnv, tableObjectProperty
+
+;; Map from variable identifiers to values
+syntax frame = map<id, value>
+
+dec $empty_frame : frame
+def $empty_frame = $empty_map<id, value>
+
+;; Map from parser state names to parser states
+syntax stateEnv = map<id, parserStateIR>
+
+dec $empty_stateEnv() : stateEnv
+def $empty_stateEnv() = $empty_map<id, parserStateIR>
+
+;;
+;;;; Action definitions
+;;
+
+syntax actionDef =
+  annotationList ACTION nameIR nameIR `( parameterListIR `) blockStatementIR
+
+;;
+;;;; Function definitions
+;;
+
+syntax definedFunctionDef =
+  FUNCTION nameIR `< typeParameterListIR `>
+    `( parameterListIR `) blockStatementIR
+
+syntax externFunctionDef =
+  EXTERN_FUNCTION nameIR
+    `< typeParameterListIR `> `( parameterListIR `)
+
+syntax functionDef =
+  | definedFunctionDef
+  | externFunctionDef
+
+;;
+;;;; Method definitions
+;;
+
+syntax externMethodDef =
+  | EXTERN_METHOD nameIR `< typeParameterListIR `>
+      `( parameterListIR `) blockStatementIR?
+  | EXTERN_METHOD ABSTRACT nameIR
+      `< typeParameterListIR `> `( parameterListIR `)
+
+syntax parserApplyMethodDef =
+  PARSER_APPLY `( parameterListIR `)
+    `{ parserLocalDeclarationListIR ';' stateEnv `}
+
+syntax controlApplyMethodDef =
+  CONTROL_APPLY `( parameterListIR `)
+    `{ controlLocalDeclarationListIR ';' actionDefEnv ';' controlBodyIR `}
+
+syntax tableApplyMethodDef =
+  TABLE_APPLY `{ tablePropertyListIR `}
+
+syntax methodDef =
+  | externMethodDef
+  | parserApplyMethodDef
+  | controlApplyMethodDef
+  | tableApplyMethodDef
+
+syntax callableDef = actionDef | functionDef | methodDef

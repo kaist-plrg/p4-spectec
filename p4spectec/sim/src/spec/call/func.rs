@@ -104,9 +104,9 @@ pub fn subst_type_e_local(
         .result
 }
 
-/// The default value of a type.
-pub fn default(host: &mut dyn SpecHost, value_typ: Value) -> Result<Value, InterpreterError> {
-    host.call_func("default", &[], &[value_typ]).result
+/// The value a variable of a type starts with.
+pub fn uninit(host: &mut dyn SpecHost, value_typ: Value) -> Result<Value, InterpreterError> {
+    host.call_func("uninit", &[], &[value_typ]).result
 }
 
 /// The minimum size of a type in bits.

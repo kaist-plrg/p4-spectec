@@ -2,27 +2,36 @@
 //!
 //! `fixtures` enters `tests/p4spectec/` and lists a fixture directory,
 //! so that reports show paths such as `elab/neg/foo.spectec`.
+//! A subdirectory of a fixture directory is one fixture of several files.
 //! `check` renders a fixture's reports and compares them with the snapshot beside it;
 //! a fixture with no reports and no snapshot passes,
 //! so a passing fixture keeps a snapshot only when it warns.
 
 use std::{
     fmt::Display,
+    fs,
     path::{Path, PathBuf},
 };
 
 use p4spectec::diagnostic::{DisplayStyle, RenderConfig, Renderer, Report};
 
-use super::{collect, root};
+use super::root;
 
-/// Enters `tests/p4spectec/` and lists the files of `dir` ending in one of `suffixes`.
+/// Enters `tests/p4spectec/` and lists the fixtures of `dir`:
+/// its files ending in one of `suffixes`, and its subdirectories.
 ///
 /// Paths are relative to `tests/p4spectec/`.
 pub fn fixtures(dir: &str, suffixes: &[&str]) -> Vec<PathBuf> {
     std::env::set_current_dir(root().join("tests/p4spectec")).expect("enter tests/p4spectec");
-    let mut paths: Vec<PathBuf> = suffixes
-        .iter()
-        .flat_map(|suffix| collect(Path::new(dir), suffix).expect("fixture directory"))
+    let mut paths: Vec<PathBuf> = fs::read_dir(dir)
+        .expect("fixture directory")
+        .map(|entry| entry.expect("fixture directory entry").path())
+        .filter(|path| {
+            path.is_dir()
+                || suffixes
+                    .iter()
+                    .any(|suffix| path.to_string_lossy().ends_with(suffix))
+        })
         .collect();
     assert!(!paths.is_empty(), "no fixtures in {dir}");
     paths.sort();

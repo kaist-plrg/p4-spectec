@@ -98,6 +98,7 @@ Every test file already picks up every file in its directories, so a new input n
 
 For an input under `tests/p4spectec/`, run its test once with `INSTA_UPDATE=always` to create the `.snap`, check it, and commit both files.
 A passing input (`pos`) gets a `.snap` only if it prints warnings.
+A `.spectec` input of several files is a directory `<name>/`, its files parsed in name order, with `<name>.snap` beside it.
 
 A P4 program under `tests/p4/` has no snapshot: it only has to pass (or fail, for `neg`).
 If a program fails for a known reason, list its path in a `.exclude` file under `tests/p4/excludes/` instead of deleting it:
