@@ -22761,9 +22761,10 @@ relation ObjectDecl_ok: cursor typingContext typeFrame externMethodTypeDefEnv |-
     -- let objectDeclaration' = objectDeclaration
     -- if objectDeclaration' <: instantiation
     -- let instantiation = objectDeclaration' as instantiation
-    -- InstDecl_ok: p TC_0 |- instantiation : TC_1 instantiationIR
+    -- let TC_block = TC_0[BLOCK.FRAME = typeFrame]
+    -- InstDecl_ok: BLOCK TC_block |- instantiation : TC_block_post instantiationIR
     -- let _annotationList _typeIR _constructorTargetIR `( _argumentListIR `) nameIR _objectInitializerOptIR ';' = instantiationIR
-    -- let varTypeIR'?{varTypeIR' <- varTypeIR'?} = $find_var_t(_BARE nameIR, p, TC_1)
+    -- let varTypeIR'?{varTypeIR' <- varTypeIR'?} = $find_var_t(_BARE nameIR, BLOCK, TC_block_post)
     -- if varTypeIR'?{varTypeIR' <- varTypeIR'?} matches (_)
     -- let ?(varTypeIR) = varTypeIR'?{varTypeIR' <- varTypeIR'?}
     -- if ~$in_set<id>(nameIR, $dom_map<id, varTypeIR>(typeFrame))

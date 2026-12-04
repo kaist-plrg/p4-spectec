@@ -26986,11 +26986,13 @@ relation ObjectDecl_ok: p TC_0 typeFrame externMethodTypeDefEnv |- objectDeclara
 
     1. Case (% has type instantiation, let instantiation = %)
 
-      1. (InstDecl_ok: p TC_0 |- instantiation : TC_1 instantiationIR) [FAIL]
+      1. (Let TC_block be TC_0[BLOCK.FRAME = typeFrame])
 
-      2. (Destruct (_annotationList, _typeIR, _constructorTargetIR, _argumentListIR, nameIR, _objectInitializerOptIR) = instantiationIR)
+      2. (InstDecl_ok: (BLOCK) TC_block |- instantiation : TC_block_post instantiationIR) [FAIL]
 
-      3. Check let ?(varTypeIR) be $find_var_t((_BARE nameIR), p, TC_1) matching pattern (_) [FAIL]
+      3. (Destruct (_annotationList, _typeIR, _constructorTargetIR, _argumentListIR, nameIR, _objectInitializerOptIR) = instantiationIR)
+
+      4. Check let ?(varTypeIR) be $find_var_t((_BARE nameIR), (BLOCK), TC_block_post) matching pattern (_) [FAIL]
 
         1. Check (~$in_set<id>(nameIR, $dom_map<id, varTypeIR>(typeFrame))) [FAIL]
 

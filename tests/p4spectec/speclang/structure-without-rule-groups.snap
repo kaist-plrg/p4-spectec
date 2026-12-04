@@ -31130,25 +31130,27 @@ relation ObjectDecl_ok: p TC_0 typeFrame externMethodTypeDefEnv |- objectDeclara
 
     1. (Let instantiation be objectDeclaration as instantiation)
 
-      1. (InstDecl_ok: p TC_0 |- instantiation : TC_1 instantiationIR)
+      1. (Let TC_block be TC_0[BLOCK.FRAME = typeFrame])
 
-        1. (Let _annotationList _typeIR _constructorTargetIR `( _argumentListIR `) nameIR _objectInitializerOptIR ';' be instantiationIR)
+        1. (InstDecl_ok: BLOCK TC_block |- instantiation : TC_block_post instantiationIR)
 
-          1. (Let varTypeIR'?{varTypeIR' <- varTypeIR'?} be $find_var_t(_BARE nameIR, p, TC_1))
+          1. (Let _annotationList _typeIR _constructorTargetIR `( _argumentListIR `) nameIR _objectInitializerOptIR ';' be instantiationIR)
 
-            1. If (varTypeIR'?{varTypeIR' <- varTypeIR'?} matches (_)), then
+            1. (Let varTypeIR'?{varTypeIR' <- varTypeIR'?} be $find_var_t(_BARE nameIR, BLOCK, TC_block_post))
 
-              1. (Let ?(varTypeIR) be varTypeIR'?{varTypeIR' <- varTypeIR'?})
+              1. If (varTypeIR'?{varTypeIR' <- varTypeIR'?} matches (_)), then
 
-                1. If (~$in_set<id>(nameIR, $dom_map<id, varTypeIR>(typeFrame))), then
+                1. (Let ?(varTypeIR) be varTypeIR'?{varTypeIR' <- varTypeIR'?})
 
-                  1. (Let typeFrame_init be $add_map<id, varTypeIR>(typeFrame, nameIR, varTypeIR))
+                  1. If (~$in_set<id>(nameIR, $dom_map<id, varTypeIR>(typeFrame))), then
 
-                    1. Result in: % % % % |- % : typeFrame_init externMethodTypeDefEnv instantiationIR as objectDeclarationIR
+                    1. (Let typeFrame_init be $add_map<id, varTypeIR>(typeFrame, nameIR, varTypeIR))
 
-                1. Else Dangling
+                      1. Result in: % % % % |- % : typeFrame_init externMethodTypeDefEnv instantiationIR as objectDeclarationIR
 
-            1. Else Dangling
+                  1. Else Dangling
+
+              1. Else Dangling
 
   2. Case (% has type functionDeclaration)
 

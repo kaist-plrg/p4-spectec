@@ -12984,9 +12984,10 @@ relation ObjectDecl_ok: cursor typingContext typeFrame externMethodTypeDefEnv |-
   rulegroup
 
     rule instantiation: p TC_0 typeFrame externMethodTypeDefEnv |- instantiation as objectDeclaration : typeFrame_init externMethodTypeDefEnv instantiationIR as objectDeclarationIR
-    -- InstDecl_ok: p TC_0 |- instantiation : TC_1 instantiationIR
+    -- if (TC_block = TC_0[BLOCK.FRAME = typeFrame])
+    -- InstDecl_ok: BLOCK TC_block |- instantiation : TC_block_post instantiationIR
     -- if (_annotationList _typeIR _constructorTargetIR `( _argumentListIR `) nameIR _objectInitializerOptIR ';' = instantiationIR)
-    -- if (?(varTypeIR) = $find_var_t(_BARE nameIR, p, TC_1))
+    -- if (?(varTypeIR) = $find_var_t(_BARE nameIR, BLOCK, TC_block_post))
     -- if ~$in_set<id>(nameIR, $dom_map<id, varTypeIR>(typeFrame))
     -- if (typeFrame_init = $add_map<id, varTypeIR>(typeFrame, nameIR, varTypeIR))
 
