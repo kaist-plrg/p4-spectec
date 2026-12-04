@@ -2,6 +2,8 @@
 //!
 //! Every node is a `Phrase` carrying its source span.
 //! Variant docs give the concrete syntax each form is parsed from.
+//! A specification is a list of source files,
+//! each opening with its module header `mod A.B` and its `use` lines.
 
 use crate::lang::common::{self, notation::atom, prim::num, source::Phrase};
 
@@ -19,6 +21,18 @@ pub type Text = String;
 
 /// An identifier with its span.
 pub type Id = common::Id;
+
+/// A module name, interned once per process.
+pub type ModId = common::ModId;
+
+/// A global definition's name, qualified by its module.
+pub type QId = common::QId;
+
+/// A name of a declaration.
+///
+/// `Local(id)` is written without a module, `Global(qid)` with one:
+/// `$A.B.f` is `Global` of `f` in `A.B`, its id spanning the whole name.
+pub type Name = common::Name;
 
 // Atoms
 
@@ -44,8 +58,8 @@ pub enum PlainTypKind {
     Num(num::Typ),
     /// `text`
     Text,
-    /// `id (`<` list(targ, `,`) `>`)?`
-    Var(Id, Vec<Targ>),
+    /// `name (`<` list(targ, `,`) `>`)?`
+    Var(Name, Vec<Targ>),
     /// `(` plain_typ `)`
     Paren(Box<PlainTyp>),
     /// `(` list(plain_typ, `,`) `)`
@@ -146,8 +160,8 @@ pub enum ExpKind {
     Paren(Box<Exp>),
     /// `(` list2(exp, `,`) `)`
     Tuple(Vec<Exp>),
-    /// `$defid (<targ, ...>)? ((arg, ...))?`
-    Call(Id, Vec<Targ>, Vec<Arg>),
+    /// `$name (<targ, ...>)? ((arg, ...))?`
+    Call(Name, Vec<Targ>, Vec<Arg>),
     /// `exp iter`
     Iter(Box<Exp>, Iter),
     /// `exp <: typ`
@@ -213,8 +227,8 @@ pub type Arg = Phrase<ArgKind>;
 pub enum ArgKind {
     /// `exp`
     Exp(Box<Exp>),
-    /// `$id`
-    Def(Id),
+    /// `$name`
+    Def(Name),
 }
 
 // Type arguments
@@ -318,17 +332,17 @@ pub struct VarPrem {
     pub plain_typ: PlainTyp,
 }
 
-/// `id: exp`, the relation `id` derives `exp`.
+/// `name: exp`, the relation `name` derives `exp`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RulePrem {
-    pub id: Id,
+    pub rel: Name,
     pub exp: Exp,
 }
 
-/// `id:/ exp`, the relation `id` does not derive `exp`.
+/// `name:/ exp`, the relation `name` does not derive `exp`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RuleNotPrem {
-    pub id: Id,
+    pub rel: Name,
     pub exp: Exp,
 }
 
@@ -528,5 +542,23 @@ pub enum DefKind {
     Sep,
 }
 
-/// A whole specification: its definitions in source order.
-pub type Spec = Vec<Def>;
+// Files
+
+/// `use A.B`, opens a module for the bare names of one file.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Use {
+    pub module: Phrase<ModId>,
+}
+
+/// One source file: `mod A.B`, its `use` lines, and its definitions.
+///
+/// Several files may declare the same module.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct File {
+    pub module: Phrase<ModId>,
+    pub uses: Vec<Use>,
+    pub defs: Vec<Def>,
+}
+
+/// A whole specification: its files in source order.
+pub type Spec = Vec<File>;

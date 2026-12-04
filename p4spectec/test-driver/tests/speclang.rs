@@ -97,7 +97,11 @@ impl Output {
             }
             Self::AdocEl => {
                 let spec_el = p4spectec::parse(spec()).unwrap_or_else(|report| panic!("{report}"));
-                let texts = spec_el.iter().map(adoc::el::render_def).collect::<Vec<_>>();
+                let texts = spec_el
+                    .iter()
+                    .flat_map(|file_el| &file_el.defs)
+                    .map(adoc::el::render_def)
+                    .collect::<Vec<_>>();
                 texts.join("\n\n")
             }
             Self::LatexEl => {
@@ -105,6 +109,7 @@ impl Output {
                 let anchor_ctx = latex::AnchorContext::default();
                 let texts = spec_el
                     .iter()
+                    .flat_map(|file_el| &file_el.defs)
                     .map(|def| {
                         latex::render_def(&anchor_ctx, def)
                             .unwrap_or_else(|report| panic!("{report}"))

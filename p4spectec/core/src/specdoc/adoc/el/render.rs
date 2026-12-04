@@ -56,6 +56,7 @@ impl Doc {
 //
 //   Doc::of_varid(x)            -> x
 //   Doc::of_defid(f)            -> $f
+//   Doc::of_def_ref(A.f)        -> $A.f
 //   Doc::of_rule_suffix(step)   -> /step
 //   Doc::of_rule_suffix("")     -> (empty)
 
@@ -74,6 +75,18 @@ impl Doc {
 
     fn of_defid(id_def: &Id) -> Doc {
         Doc::text(format!("${}", id_def.node))
+    }
+
+    fn of_typ_ref(name_typ: &Name) -> Doc {
+        Doc::text(name_typ.to_string())
+    }
+
+    fn of_rel_ref(name_rel: &Name) -> Doc {
+        Doc::text(name_rel.to_string())
+    }
+
+    fn of_def_ref(name_def: &Name) -> Doc {
+        Doc::text(format!("${}", name_def.to_string()))
     }
 
     fn of_tparam(tparam: &TParam) -> Doc {
@@ -278,7 +291,7 @@ impl Doc {
             PlainTypKind::Bool => Doc::of_bool_typ(),
             PlainTypKind::Num(num_typ) => Doc::of_num_typ(num_typ),
             PlainTypKind::Text => Doc::of_text_typ(),
-            PlainTypKind::Var(id_typ, targs) => Doc::of_var_typ(atom_mode, id_typ, targs),
+            PlainTypKind::Var(name_typ, targs) => Doc::of_var_typ(atom_mode, name_typ, targs),
             PlainTypKind::Paren(plain_typ) => Doc::of_paren_typ(atom_mode, plain_typ),
             PlainTypKind::Tuple(plain_typs) => Doc::of_tuple_typ(atom_mode, plain_typs),
             PlainTypKind::Iter(plain_typ, iter) => Doc::of_iter_typ(atom_mode, plain_typ, *iter),
@@ -317,8 +330,8 @@ impl Doc {
     //                                     nat,
     //                                     text>
 
-    fn of_var_typ(atom_mode: AtomMode, id_typ: &Id, targs: &[Targ]) -> Doc {
-        let doc_id = Doc::of_typid(id_typ);
+    fn of_var_typ(atom_mode: AtomMode, name_typ: &Name, targs: &[Targ]) -> Doc {
+        let doc_id = Doc::of_typ_ref(name_typ);
         let doc_targs = Doc::of_targs(atom_mode, targs);
         Doc::concat([doc_id, doc_targs])
     }
@@ -547,7 +560,9 @@ impl Doc {
             }
             ExpKind::Paren(exp_inner) => Doc::of_paren_exp(atom_mode, exp_inner),
             ExpKind::Tuple(exps) => Doc::of_tuple_exp(atom_mode, exps),
-            ExpKind::Call(id_def, targs, args) => Doc::of_call_exp(atom_mode, id_def, targs, args),
+            ExpKind::Call(name_def, targs, args) => {
+                Doc::of_call_exp(atom_mode, name_def, targs, args)
+            }
             ExpKind::Iter(exp_inner, iter) => Doc::of_iter_exp(atom_mode, exp_inner, *iter),
             ExpKind::Sub(exp_inner, plain_typ) => Doc::of_sub_exp(atom_mode, exp_inner, plain_typ),
             ExpKind::Atom(atom) => Doc::of_atom(atom_mode, atom),
@@ -808,8 +823,8 @@ impl Doc {
     //                                x,
     //                                y)
 
-    fn of_call_exp(atom_mode: AtomMode, id_def: &Id, targs: &[Targ], args: &[Arg]) -> Doc {
-        let doc_id = Doc::of_defid(id_def);
+    fn of_call_exp(atom_mode: AtomMode, name_def: &Name, targs: &[Targ], args: &[Arg]) -> Doc {
+        let doc_id = Doc::of_def_ref(name_def);
         let doc_targs = Doc::of_targs(atom_mode, targs);
         let doc_args = Doc::of_args(atom_mode, args);
         Doc::group(Doc::concat([doc_id, doc_targs, doc_args]))
@@ -989,7 +1004,7 @@ impl Doc {
     fn of_arg(atom_mode: AtomMode, arg: &Arg) -> Doc {
         match &arg.node {
             ArgKind::Exp(exp) => Doc::of_exp(atom_mode, exp),
-            ArgKind::Def(id_def) => Doc::of_def_arg(id_def),
+            ArgKind::Def(name_def) => Doc::of_def_arg(name_def),
         }
     }
 
@@ -997,8 +1012,8 @@ impl Doc {
     //
     //   def $g   -> def $g
 
-    fn of_def_arg(id_def: &Id) -> Doc {
-        let doc_id = Doc::of_defid(id_def);
+    fn of_def_arg(name_def: &Name) -> Doc {
+        let doc_id = Doc::of_def_ref(name_def);
         Doc::concat([Doc::text("def "), doc_id])
     }
 
@@ -1087,8 +1102,8 @@ impl Doc {
     //   Eval: x at width 4   -> Eval:
     //                               x
 
-    fn of_rel_prem(atom_mode: AtomMode, marker: &str, id_rel: &Id, exp: &Exp) -> Doc {
-        let doc_id = Doc::of_relid(id_rel);
+    fn of_rel_prem(atom_mode: AtomMode, marker: &str, name_rel: &Name, exp: &Exp) -> Doc {
+        let doc_id = Doc::of_rel_ref(name_rel);
         let doc_exp = Doc::of_exp(atom_mode, exp);
         let doc_body = Doc::nest(4, Doc::concat([Doc::break_(" "), doc_exp]));
         Doc::group(Doc::concat([doc_id, Doc::text(marker), doc_body]))
@@ -1127,8 +1142,8 @@ impl Doc {
     //   Eval: x   -> Eval: x
 
     fn of_rule_prem(atom_mode: AtomMode, prem: &RulePrem) -> Doc {
-        let RulePrem { id, exp } = prem;
-        Doc::of_rel_prem(atom_mode, ":", id, exp)
+        let RulePrem { rel, exp } = prem;
+        Doc::of_rel_prem(atom_mode, ":", rel, exp)
     }
 
     // - Negated relation premises
@@ -1136,8 +1151,8 @@ impl Doc {
     //   Eval:/ x   -> Eval:/ x
 
     fn of_rule_not_prem(atom_mode: AtomMode, prem: &RuleNotPrem) -> Doc {
-        let RuleNotPrem { id, exp } = prem;
-        Doc::of_rel_prem(atom_mode, ":/", id, exp)
+        let RuleNotPrem { rel, exp } = prem;
+        Doc::of_rel_prem(atom_mode, ":/", rel, exp)
     }
 
     // - Condition premises

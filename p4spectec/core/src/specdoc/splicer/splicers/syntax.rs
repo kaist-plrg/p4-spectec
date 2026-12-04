@@ -21,6 +21,7 @@ use super::super::{error::Error, splicer::Kind};
 fn init_from_el(spec_el: &el::Spec) -> BTreeMap<String, &el::Def> {
     spec_el
         .iter()
+        .flat_map(|file_el| &file_el.defs)
         .filter_map(|def_el| match &def_el.node {
             el::DefKind::ExternSyntax(def) => Some((def.id.node.to_string(), def_el)),
             el::DefKind::Typ(def) => Some((def.id.node.to_string(), def_el)),

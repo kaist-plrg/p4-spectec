@@ -1421,10 +1421,6 @@ p4program
     : /* empty */ | p4program declaration | p4program ;
     ;
 
-
-
-
-
 dec $flatten_nameList(nameList) : name*
 
 def $flatten_nameList(name) = name
@@ -1748,10 +1744,6 @@ def $flatten_p4program(p4program declaration)
 
 def $flatten_p4program(p4program ';') = $flatten_p4program(p4program)
 
-
-
-
-
 dec $expressionNonBrace_as_expression(expressionNonBrace) : expression
 
 def $expressionNonBrace_as_expression(literalExpression) = literalExpression
@@ -1955,10 +1947,6 @@ def $assignop_as_binop('|=') = '|'
 def $assignop_as_binop(assignop) = eps
   -- otherwise
 
-
-
-
-
 dec $is_externConstructorPrototype(externConstructorOrMethodPrototype) : bool
 
 def $is_externConstructorPrototype(externConstructorPrototype) = true
@@ -2049,10 +2037,6 @@ def $objectId_ends_with(objectId, nameIR) = true
 
 def $objectId_ends_with(objectId, nameIR) = false
   -- otherwise
-
-
-
-
 
 boolValue
     : _B bool
@@ -3384,10 +3368,6 @@ def $typedExpressionIR_as_typedLvalueIR(
   = (`( typedLvalueIR `)) '#' `( typeIR `)
   -- if typedLvalueIR = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR)
 
-
-
-
-
 dec $type_of_typedExpressionIR(typedExpressionIR) : typeIR
 
 def $type_of_typedExpressionIR(typedExpressionIR) = typeIR
@@ -3427,10 +3407,6 @@ dec $tableEntryPriorityOptIR_of_tableEntryIR(tableEntryIR)
 def $tableEntryPriorityOptIR_of_tableEntryIR(tableEntryIR)
   = tableEntryPriorityOptIR
   -- if _ tableEntryPriorityOptIR _ ':' _ _ ';' = tableEntryIR
-
-
-
-
 
 nameTypeDefIR = nameTypeIR
 
@@ -3497,10 +3473,6 @@ objectTypeDefIR
 typeDefIR
     : nameTypeDefIR | aliasTypeDefIR | dataTypeDefIR | objectTypeDefIR
     ;
-
-
-
-
 
 actionTypeIR
     : annotationList ACTION nameIR ( parameterIR* )
@@ -3602,10 +3574,6 @@ methodTypeIR
 callableTypeIR
     : actionTypeIR | functionTypeIR | methodTypeIR
     ;
-
-
-
-
 
 actionTypeDefIR = actionTypeIR
 
@@ -4871,10 +4839,6 @@ def $subst_constructorTypeIR'(
     constructorParameterIR_subst
         = $subst_parameterIR'(theta, constructorParameterIR)))*
   -- if typeIR_subst = $subst_typeIR'(theta, typeIR)
-
-
-
-
 
 dec $specialize_typeDefIR(typeDefIR, typeIR*) : typeIR
 
@@ -6791,10 +6755,6 @@ def $sizeof_maxSizeInBytes(typeIR) = D $(n_size / 8)
 
 def $sizeof(typeIR, "maxSizeInBytes") = $sizeof_maxSizeInBytes(typeIR)
 
-
-
-
-
 dec $partition_parameterListIR(parameterIR*, nameIR*, nameIR*)
   : (parameterIR*, parameterIR*, parameterIR*)
 
@@ -7312,10 +7272,6 @@ def $find_non_overloadeds<V>(
   -- if (callableId_t_found, V_t_found)*
       = $find_non_overloadeds<V>(`{ (callableId_t ':' V_t)* `}, nameIR_f)
 
-
-
-
-
 dec $name_annotation(annotationList) : nameIR*
 
 dec $name_annotation_opt(annotation) : nameIR?
@@ -7502,10 +7458,6 @@ def $subexpressions_of_argumentIR(_) = eps
 
 def $subexpressions_of_argumentListIR(argumentIR*)
   = $concat_<typedExpressionIR>($subexpressions_of_argumentIR(argumentIR)*)
-
-
-
-
 
 dec $lift_nameIR_as_identifier(nameIR) : identifier?
 
@@ -10321,10 +10273,6 @@ loop
 
 var l : loop
 
-
-
-
-
 varTypeIR
     : direction typeIR ctk value?
     ;
@@ -10365,10 +10313,6 @@ dec $empty_constructorTypeDefEnv : constructorTypeDefEnv
 
 def $empty_constructorTypeDefEnv()
   = $empty_map<constructorId, constructorTypeDefIR>()
-
-
-
-
 
 globalTypingLayer = {
   CONSTRUCTOR constructorTypeDefEnv,
@@ -13644,14 +13588,6 @@ relation Inst_ok:
       `( argumentListIR '#' id* '#' id* `)
           : typeIR `< typeArgumentListIR `> `( argumentListIR `)
 
-
-
-
-
-
-
-
-
 rule Type_ok/void:
   p TC |- VOID : VOID '#' eps
 
@@ -13837,10 +13773,6 @@ rule Type_ok/tupleType:
   -- TypeArgumentList_ok:
       p TC |- typeArgumentList : typeIR_arg* '#' typeId_fresh*
 
-
-
-
-
 rulegroup TypeArgument_ok {
 
   rule TypeArgument_ok/type:
@@ -13892,10 +13824,6 @@ rule TypeParameterListOpt_ok:
   -- if typeParameter* = $flatten_typeParameterListOpt(typeParameterListOpt)
   -- (if (typeId = $name(typeParameter)))*
   -- if TC_1 = $add_typeParameters_t(p, TC_0, typeId*)
-
-
-
-
 
 rulegroup Expr_ok/literalExpression {
 
@@ -15317,10 +15245,6 @@ rule Expr_ok/parenthesizedExpression:
   -- if ctk = $ctk_of_typedExpressionIR(typedExpressionIR)
   -- if expressionNoteIR = `( typeIR ctk `)
 
-
-
-
-
 rulegroup Expr_eval_lctk/literalExpressionIR {
 
   rule Expr_eval_lctk/booleanLiteral:
@@ -15723,10 +15647,6 @@ rulegroup Argument_eval_lctk {
 
 }
 
-
-
-
-
 rulegroup Argument_ok {
 
   rule Argument_ok/expression:
@@ -15755,10 +15675,6 @@ rule ArgumentList_ok:
   p TC |- argumentList : argumentIR*
   -- if argument* = $flatten_argumentList(argumentList)
   -- (Argument_ok: p TC |- argument : argumentIR)*
-
-
-
-
 
 rule Lvalue_ok/referenceExpression:
   p TC |- prefixedNonTypeName : prefixedNameIR '#' `( typeIR `)
@@ -15979,10 +15895,6 @@ rule Lvalue_ok/parenthesized:
   -- if _ '#' `( typeIR_base `) = typedLvalueIR_base
   -- if typedLvalueIR = (`( typedLvalueIR_base `)) '#' `( typeIR_base `)
 
-
-
-
-
 rulegroup Parameter_ok {
 
   rule Parameter_ok/non-initializer:
@@ -16073,10 +15985,6 @@ rule ConstructorParameterListOpt_ok:
       BLOCK TC_0
           |- constructorParameter* : constructorParameterIR* '#' typeId_fresh*
   -- if TC_1 = $add_parameters_t(BLOCK, TC_0, constructorParameterIR*)
-
-
-
-
 
 rule Stmt_ok/emptyStatement:
   p TC |- ';' : TC ';'
@@ -17870,10 +17778,6 @@ rule Program_ok:
   -- if TC_0 = $empty_typingContext()
   -- Decls_ok: TC_0 |- declaration* : TC_1 declarationIR*
 
-
-
-
-
 rulegroup ExternMethod_ok {
 
   rule ExternMethod_ok/non-abstract:
@@ -17950,10 +17854,6 @@ rule ExternConstructor_ok:
   -- if externConstructorPrototypeIR
       = annotationList nameIR `< ',' typeId_impl* `>
       `( constructorParameterIR* `) ';'
-
-
-
-
 
 relation SelectCase_keyset_simple_ok:
   typingContext typeIR |- simpleKeysetExpression : simpleKeysetExpressionIR
@@ -18454,10 +18354,6 @@ rule ParserStateList_ok:
   -- if ~("accept" <- nameIR_state*) /\ ~("reject" <- nameIR_state*)
   -- if nameIR_state_impl* = "accept" :: "reject" :: nameIR_state*
   -- (ParserState_ok: TC nameIR_state_impl* |- parserState : parserStateIR)*
-
-
-
-
 
 rule ParserLocalDecl_ok/constantDeclaration:
   TC_0 |- constantDeclaration : TC_1 constantDeclarationIR
@@ -19476,10 +19372,6 @@ rule TableType_ok:
       `{ HIT BOOL ';' MISS BOOL ';' ACTION_RUN tableMetadataEnumTypeIR ';' `}
   -- if typeIR_table = TABLE nameIR `{ tableMetadataStructTypeIR `}
 
-
-
-
-
 rule ControlLocalDecl_ok/constantDeclaration:
   TC_0 |- constantDeclaration : TC_1 constantDeclarationIR
   -- ConstDecl_ok:
@@ -19558,10 +19450,6 @@ rule ControlLocalDeclList_ok:
       = $flatten_controlLocalDeclarationList(controlLocalDeclarationList)
   -- ControlLocalDecls_ok:
       TC_0 |- controlLocalDeclaration* : TC_1 controlLocalDeclarationIR*
-
-
-
-
 
 rule Call_convention_expr_ok/in:
   p TC actctxt
@@ -19872,14 +19760,6 @@ rulegroup Inst_ok {
             |- parameterIR_aligned_inferred* '@' argumentIR* : argumentIR_cast*
 
 }
-
-
-
-
-
-
-
-
 
 rulegroup CallableTarget_ok {
 
@@ -20599,10 +20479,6 @@ def $parameterListIR_of_methodDef(tableApplyMethodDef)
 def $parameterListIR_of_callableDef(methodDef)
   = $parameterListIR_of_methodDef(methodDef)
 
-
-
-
-
 actionCallee
     : ACTION cursor . nameIR ( parameterListIR # id* ) blockStatementIR
     ;
@@ -20734,10 +20610,6 @@ def $parameterListIR_of_constructorDef(
     PACKAGE `< _ `> `( constructorParameterListIR `))
   = constructorParameterListIR
 
-
-
-
-
 extern syntax objectState
 
 externMethodDefEnv = map<callableId, externMethodDef>
@@ -20819,10 +20691,6 @@ dec $empty_constructorDefEnv : constructorDefEnv
 
 def $empty_constructorDefEnv() = $empty_map<callableId, constructorDef>()
 
-
-
-
-
 store = map<objectId, object>
 
 var STO : store
@@ -20850,10 +20718,6 @@ dec $find_store(store, objectId) : object
 
 def $find_store(store, objectId) = object
   -- if object = $find_map<objectId, object>(store, objectId)
-
-
-
-
 
 globalInstLayer = {
   CONSTRUCTOR constructorDefEnv,
@@ -21398,10 +21262,6 @@ relation Constructor_call:
       `( argumentListIR '#' id* '#' id* `)
           : store object
 
-
-
-
-
 rulegroup Expr_inst/literalExpressionIR {
 
   rule Expr_inst/booleanLiteral:
@@ -21823,10 +21683,6 @@ rulegroup Argument_inst {
 
 }
 
-
-
-
-
 rule Stmt_inst/emptyStatementIR:
   p IC STO |- emptyStatementIR : IC STO emptyStatementIR
 
@@ -22120,10 +21976,6 @@ rule Block_inst:
       IC_0 STO_0
           |- blockElementStatementListIR
               : IC_1 STO_1 blockElementStatementListIR_inst
-
-
-
-
 
 rule ConstDecl_inst:
   p IC_0 |- annotationList CONST typeIR nameIR ('=' _VALUE value) ';' : IC_1
@@ -22707,10 +22559,6 @@ rule Program_inst:
   -- if STO_0 = $empty_store()
   -- Decls_inst: IC_0 STO_0 |- declarationIR* : IC_1 STO_1
 
-
-
-
-
 rulegroup ExternMethod_inst {
 
   rule ExternMethod_inst/non-abstract:
@@ -22762,10 +22610,6 @@ rulegroup ExternMethods_inst {
     -- ExternMethods_inst: IC_1 |- externMethodPrototypeIR_t* : IC_2
 
 }
-
-
-
-
 
 rule ParserStmt_inst/emptyStatementIR:
   IC_0 STO_0 |- emptyStatementIR : IC_1 STO_1 emptyStatementIR_inst
@@ -22947,10 +22791,6 @@ rulegroup ParserStates_inst {
     -- ParserStates_inst: IC_1 STO_1 |- parserStateIR_t* : IC_2 STO_2
 
 }
-
-
-
-
 
 rule ParserLocalDecl_inst/constantDeclarationIR:
   IC_0 STO |- constantDeclarationIR : IC_1 STO constantDeclarationIR
@@ -23199,10 +23039,6 @@ def $init_table(tablePropertyIR*) = TBL
         ENTRIES tableEntriesPropertyIR,
         CUSTOMS tableCustomPropertyIR*
       }
-
-
-
-
 
 rule ControlLocalDecl_inst/constantDeclarationIR:
   IC_0 STO |- constantDeclarationIR : IC_1 STO constantDeclarationIR
@@ -23552,10 +23388,6 @@ rule Constructor_call/packageConstructorDef:
   -- if theta_package = IC_callee_3.BLOCK.TYPE
   -- if frame_package = IC_callee_3.BLOCK.FRAME
   -- if object_package = PACKAGE `< theta_package `> `{ frame_package `}
-
-
-
-
 
 globalEvalLayer = globalInstLayer
 
@@ -24009,10 +23841,6 @@ def $break_tie(true, tableActionReferenceIR*) = tableActionReferenceIR_last
 
 def $break_tie(false, tableActionReferenceIR_h :: _) = tableActionReferenceIR_h
 
-
-
-
-
 continueEmptyResult
     : /* empty */
     ;
@@ -24308,10 +24136,6 @@ extern relation ExternFunctionCall_eval:
 extern relation ExternMethodCall_eval:
   evalContext arch
       |- objectId '.' nameIR `( nameIR* `) : evalContext arch callResult
-
-
-
-
 
 rulegroup Expr_eval/literalExpressionIR {
 
@@ -25224,10 +25048,6 @@ rulegroup Argument_eval_lvalue {
 
 }
 
-
-
-
-
 rule Lvalue_eval/referenceExpressionIR:
   p EC ARCH
       |- referenceExpressionIR '#' _ : EC ARCH (_CONT referenceExpressionIR)
@@ -25681,10 +25501,6 @@ rulegroup Lvalue_write/sliceAccess {
     -- Lvalue_write: p EC_0 ARCH |- storageReference := value_base_update : EC_1
 
 }
-
-
-
-
 
 rule Stmt_eval/emptyStatementIR:
   p EC ARCH |- ';' : EC ARCH _EMPTY
@@ -26978,10 +26794,6 @@ rule ParserBlock_eval:
           |- parserBlockElementStatementListIR
               : EC_1 ARCH_1 parserStatementResult
 
-
-
-
-
 rule ParserLocalDecl_eval/constantDeclarationIR:
   EC_0 ARCH |- constantDeclarationIR : EC_1 ARCH _EMPTY
   -- ConstDecl_eval: BLOCK EC_0 |- constantDeclarationIR : EC_1
@@ -27385,10 +27197,6 @@ rulegroup ControlBody_eval {
 
 }
 
-
-
-
-
 rule ControlLocalDecl_eval/constantDeclarationIR:
   EC_0 ARCH |- constantDeclarationIR : EC_1 ARCH _EMPTY
   -- ConstDecl_eval: BLOCK EC_0 |- constantDeclarationIR : EC_1
@@ -27443,10 +27251,6 @@ rulegroup ControlLocalDecls_eval {
                 : EC_2 ARCH_2 controlLocalDeclarationResult
 
 }
-
-
-
-
 
 rule Callee_eval/actionCallee:
   p EC ARCH
@@ -27782,10 +27586,6 @@ rule Callee_eval/parenthesized:
           |- callableTargetIR `< '_' `> `( argumentListIR `)
               : EC_1 ARCH_1 calleeResult
 
-
-
-
-
 rulegroup Copy_in_arg/directionless-in {
 
   rule Copy_in_arg/abort:
@@ -27966,10 +27766,6 @@ rulegroup Copy_in_optional {
 
 }
 
-
-
-
-
 rule Copy_out_argument/in-directionless:
   ARCH
       |- p_caller EC_caller_0 (_ direction typeIR nameIR _) '@' p_callee
@@ -28046,10 +27842,6 @@ rule Copy_out:
           |- p_caller EC_caller_1 parameterListIR '@' p_callee EC_callee
           storageReference?*
               ~> EC_caller_2
-
-
-
-
 
 actionResult
     : exitResult | returnResult
@@ -29029,10 +28821,6 @@ rulegroup Call_eval/tableApplyMethodCallee {
     -- if EC_1 = $copy_e(BLOCK, EC_callee_2, EC_0)
 
 }
-
-
-
-
 
 relation Var_init:
   evalContext |- typeIR nameIR : evalContext

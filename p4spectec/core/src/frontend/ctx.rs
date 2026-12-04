@@ -8,6 +8,7 @@
 //! the token adapter reads `in_arith` while classifying `*`.
 //! `location` turns a [`Position`] into a compact [`Location`]
 //! that LALRPOP can copy and later resolve through `position` or `span`.
+//! `intern_module` interns the module a header or a qualified reference writes.
 //!
 //! # Example
 //!
@@ -20,9 +21,12 @@
 use std::{cell::RefCell, collections::BTreeSet, rc::Rc};
 
 use crate::lang::common::{
+    Id, ModId,
     ids::id::strip_suffix,
-    source::{Position, Span},
+    source::{Phrase, Position, Span},
 };
+
+use super::error::{self, FrontendError};
 
 /// A compact source location for LALRPOP.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
@@ -89,6 +93,13 @@ impl Context {
         Span::new(self.position(loc_l), self.position(loc_r))
     }
 
+    /// The span of a dot-prefixed token without its dot, as in `.name`.
+    pub(crate) fn span_after_dot(&self, loc_l: Location, loc_r: Location) -> Span {
+        let mut pos_l = self.position(loc_l);
+        pos_l.column += 1;
+        Span::new(pos_l, self.position(loc_r))
+    }
+
     // - Variable scopes
 
     /// Opens a scope; names added until `exit_scope` are removed with it.
@@ -149,6 +160,27 @@ impl Context {
     pub(crate) fn in_arith(&self) -> bool {
         matches!(self.modes.borrow().last(), Some(Mode::Arith))
     }
+}
+
+/// Interns a written module, checking that every segment after the first is uppercase.
+///
+/// The first segment is an uppercase identifier token already;
+/// `A.B` interns `A.B`, spanning both segments.
+pub(crate) fn intern_module(head: Id, tail: &[Id]) -> Result<Phrase<ModId>, FrontendError> {
+    if let Some(segment) = tail
+        .iter()
+        .find(|segment| !segment.node.starts_with(|c: char| c.is_ascii_uppercase()))
+    {
+        return Err(error::module_segment_invalid(segment.span));
+    }
+    let segments = std::iter::once(&head).chain(tail);
+    let name = segments
+        .clone()
+        .map(|segment| &*segment.node)
+        .collect::<Vec<_>>()
+        .join(".");
+    let span = Span::over_iter(segments.map(|segment| segment.span));
+    Ok(crate::phrase!(node: ModId::intern(&name), span: span))
 }
 
 impl Default for Context {

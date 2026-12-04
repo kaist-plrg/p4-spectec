@@ -235,7 +235,10 @@ fn elab_plain_typ(ctx: &Context, plain_typ: &el::PlainTyp) -> Result<il::Typ, El
         el::PlainTypKind::Num(num_typ) => il::TypKind::Num(*num_typ),
         el::PlainTypKind::Text => il::TypKind::Text,
         // Named types must be defined and fully applied
-        el::PlainTypKind::Var(id, targs) => {
+        el::PlainTypKind::Var(
+            el::Name::Local(id) | el::Name::Global(el::QId { id, .. }),
+            targs,
+        ) => {
             let (id_declaration, typdef) = ctx
                 .tdenv
                 .get_key_value(id)
@@ -521,7 +524,11 @@ fn infer_exp(ctx: &mut Context, exp: &el::Exp) -> Backtrack<il::Exp> {
             infer_upd_exp(ctx, &exp.span, exp_base, path, exp_field)
         }
         el::ExpKind::Paren(exp_inner) => return infer_paren_exp(ctx, &exp.span, exp_inner),
-        el::ExpKind::Call(id, targs, args) => infer_call_exp(ctx, &exp.span, id, targs, args),
+        el::ExpKind::Call(
+            el::Name::Local(id) | el::Name::Global(el::QId { id, .. }),
+            targs,
+            args,
+        ) => infer_call_exp(ctx, &exp.span, id, targs, args),
         el::ExpKind::Sub(exp_inner, plain_typ) => {
             infer_sub_exp(ctx, &exp.span, exp_inner, plain_typ)
         }
@@ -2354,7 +2361,9 @@ fn elab_arg(
         // Clause definition: bind the function parameter under its own name
         (
             il::ParamKind::Def(id_param, tparams_il, params_il, typ_ret_il),
-            el::ArgKind::Def(id_arg),
+            el::ArgKind::Def(
+                el::Name::Local(id_arg) | el::Name::Global(el::QId { id: id_arg, .. }),
+            ),
         ) if mode == ArgMode::Def => {
             if id_param.node != id_arg.node {
                 return fatal!(error: error::arg::function_argument_name_mismatch(id_arg, id_param));
@@ -2378,7 +2387,9 @@ fn elab_arg(
         // Call: the named function must have an equivalent signature
         (
             il::ParamKind::Def(id_param, tparams_il, params_il, typ_ret_il),
-            el::ArgKind::Def(id_arg),
+            el::ArgKind::Def(
+                el::Name::Local(id_arg) | el::Name::Global(el::QId { id: id_arg, .. }),
+            ),
         ) => {
             let (id_arg_declaration, tparams_arg_il, params_arg_il, typ_ret_arg_il) =
                 match ctx.find_func_signature(id_arg) {
@@ -2580,12 +2591,12 @@ fn elab_var_prem(ctx: &mut Context, prem: &el::VarPrem) -> Backtrack<()> {
 
 /// Elaborates a rule premise; one without outputs becomes a holding check.
 fn elab_rule_prem(ctx: &mut Context, prem: &el::RulePrem) -> Backtrack<il::PremKind> {
-    let (not_typ_il, input_hint) = match ctx.find_rel_signature(&prem.id) {
+    let (not_typ_il, input_hint) = match ctx.find_rel_signature(prem.rel.id()) {
         Ok((not_typ_il, input_hint)) => (not_typ_il.clone(), input_hint.clone()),
         Err(error) => return fatal!(error: error),
     };
     let not_exp_il = unwrap!(
-        elab_not_exp(ctx, &NotExpect::rel(&prem.id, &not_typ_il), &prem.exp)
+        elab_not_exp(ctx, &NotExpect::rel(prem.rel.id(), &not_typ_il), &prem.exp)
             .recoverable_as_failure()
     );
     let exps_il = not_exp_il.args();
@@ -2597,10 +2608,13 @@ fn elab_rule_prem(ctx: &mut Context, prem: &el::RulePrem) -> Backtrack<il::PremK
     };
     // A premise without outputs only checks that the relation holds
     if conditional {
-        success!(il::PremKind::IfHold(il::IfHoldPrem { id: prem.id.clone(), not_exp: not_exp_il }))
+        success!(il::PremKind::IfHold(il::IfHoldPrem {
+            id: prem.rel.id().clone(),
+            not_exp: not_exp_il
+        }))
     } else {
         success!(il::PremKind::Rule(il::RulePrem {
-            id: prem.id.clone(),
+            id: prem.rel.id().clone(),
             not_exp: not_exp_il,
             input_hint,
         }))
@@ -2611,12 +2625,12 @@ fn elab_rule_prem(ctx: &mut Context, prem: &el::RulePrem) -> Backtrack<il::PremK
 
 /// Elaborates a negated rule premise, which may not yield outputs.
 fn elab_rule_not_prem(ctx: &mut Context, prem: &el::RuleNotPrem) -> Backtrack<il::PremKind> {
-    let (not_typ_il, input_hint) = match ctx.find_rel_signature(&prem.id) {
+    let (not_typ_il, input_hint) = match ctx.find_rel_signature(prem.rel.id()) {
         Ok((not_typ_il, input_hint)) => (not_typ_il.clone(), input_hint.clone()),
         Err(error) => return fatal!(error: error),
     };
     let not_exp_il = unwrap!(
-        elab_not_exp(ctx, &NotExpect::rel(&prem.id, &not_typ_il), &prem.exp)
+        elab_not_exp(ctx, &NotExpect::rel(prem.rel.id(), &not_typ_il), &prem.exp)
             .recoverable_as_failure()
     );
     let exps_il = not_exp_il.args().iter().collect();
@@ -2629,13 +2643,13 @@ fn elab_rule_not_prem(ctx: &mut Context, prem: &el::RuleNotPrem) -> Backtrack<il
     // A negated premise cannot bind outputs
     if let Some(exp_output_il) = exps_output_il.first() {
         return fatal!(error: error::prem::premise_negated_output_unsupported(
-            &prem.id,
+            prem.rel.id(),
             &exp_output_il.span,
             &not_typ_il.span,
         ));
     }
     success!(il::PremKind::IfNotHold(il::IfNotHoldPrem {
-        id: prem.id.clone(),
+        id: prem.rel.id().clone(),
         not_exp: not_exp_il
     }))
 }
@@ -3527,7 +3541,7 @@ pub(super) fn elab_spec(
     let mut ctx = Context::new();
     let mut defs_il = Vec::new();
     // Declarations become IL definitions, bodies are collected in the context
-    for def_el in spec_el {
+    for def_el in spec_el.into_iter().flat_map(|file_el| file_el.defs) {
         if let Some(def_il) = elab_def(&mut ctx, warnings, def_el)? {
             defs_il.push(def_il);
         }
