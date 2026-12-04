@@ -148,7 +148,6 @@ pub fn hash(env: &mut ExternEnv) -> Result<CallResult, ExternError> {
     let int_base: BigInt = env.get_local("base")?.try_into()?;
     let int_max: BigInt = env.get_local("max")?.try_into()?;
     let int = hash_data(env, None)?;
-    // The source simulator uses max - base as the range divisor
     let int = adjust(&int_base, &int_max, &int)?;
     // Cast the arbitrary-precision result to the output type `O`
     let typ = env.get_type("O")?;
@@ -157,20 +156,20 @@ pub fn hash(env: &mut ExternEnv) -> Result<CallResult, ExternError> {
     Ok(CallResult::Return(None))
 }
 
-/// Folds `int` into `[int_base, int_max)`, or returns `int_base` when `int_max` is zero.
+/// Folds `int` into `[int_base, int_base + int_max - 1]`,
+/// or returns `int_base` when `int_max` is zero.
 fn adjust(int_base: &BigInt, int_max: &BigInt, int: &BigInt) -> Result<BigInt, ExternError> {
     // max = 0: the result is always base
     if int_max.is_zero() {
         return Ok(int_base.clone());
     }
-    let int_range = int_max - int_base;
-    // The divisor max - base must be positive
-    if int_range <= BigInt::zero() {
+    // `M` may be `int<W>`, so max can be negative
+    if *int_max < BigInt::zero() {
         return Err(
-            error::hash_range_invalid("hash range divisor must be positive".to_owned()).into()
+            error::hash_range_invalid("hash range size must not be negative".to_owned()).into()
         );
     }
-    Ok(remainder(int, &int_range) + int_base)
+    Ok(remainder(int, int_max) + int_base)
 }
 
 /// Hashes the `data` tuple, plus the unparsed payload if given, with `algo`.
