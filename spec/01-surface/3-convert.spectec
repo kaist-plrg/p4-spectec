@@ -1,5 +1,9 @@
 ;;
-;; Conversion
+;; Expressions
+;;
+
+;;
+;;;; Non-brace expressions
 ;;
 
 dec $expressionNonBrace_as_expression(expressionNonBrace) : expression
@@ -96,6 +100,10 @@ def $expression_as_expressionNonBrace(
   -- if expressionNonBrace = $expression_as_expressionNonBrace(expression)
 def $expression_as_expressionNonBrace(parenthesizedExpression) = parenthesizedExpression
 
+;;
+;; L-values
+;;
+
 dec $lvalue_as_expression(lvalue) : expression
   hint(prose_in "the expression corresponding to" %0)
 def $lvalue_as_expression(referenceExpression) = referenceExpression
@@ -130,6 +138,14 @@ def $expression_as_lvalue(expression_base `[ expression_hi '+:' expression_lo `]
   -- if lvalue_base = $expression_as_lvalue(expression_base)
 def $expression_as_lvalue(`( expression `)) = `( lvalue `)
   -- if lvalue = $expression_as_lvalue(expression)
+
+;;
+;; Statements
+;;
+
+;;
+;;;; Assignment statements
+;;
 
 dec $assignop_as_binop(assignop) : binop?
   hint(prose_in "the binary operator corresponding to" %0)

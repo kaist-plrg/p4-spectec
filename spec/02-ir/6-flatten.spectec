@@ -1,11 +1,15 @@
 ;;
-;; Flattening
+;; Names
 ;;
 
 dec $flatten_prefixedNameIR(prefixedNameIR) : nameIR
   hint(prose_in "the string form of " %0)
 def $flatten_prefixedNameIR(_BARE nameIR) = nameIR
 def $flatten_prefixedNameIR('.' nameIR) = "." ++ nameIR
+
+;;
+;; Keyset expressions
+;;
 
 dec $flatten_keysetExpressionIR(keysetExpressionIR)
   : simpleKeysetExpressionListIR
@@ -15,6 +19,14 @@ def $flatten_keysetExpressionIR(simpleKeysetExpressionIR)
   = [ simpleKeysetExpressionIR ]
 def $flatten_keysetExpressionIR(`( simpleKeysetExpressionListIR `))
   = simpleKeysetExpressionListIR
+
+;;
+;; Declarations
+;;
+
+;;
+;;;; Instantiations
+;;
 
 dec $flatten_objectInitializerOptIR(objectInitializerOptIR)
   : objectDeclarationListIR
