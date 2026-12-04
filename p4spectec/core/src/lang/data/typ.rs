@@ -11,7 +11,7 @@ use std::{
 
 use crate::lang::{
     common::{
-        Id, Iter, TId,
+        Iter, Name, TId,
         prim::num,
         source::{Phrase, Span},
     },
@@ -38,7 +38,7 @@ pub enum TypKind {
     /// `text`
     Text,
     /// `id (`<` list(targ, `,`) `>`)?`
-    Var(Id, Vec<Typ>),
+    Var(Name, Vec<Typ>),
     /// `(` list(typ, `,`) `)`
     Tuple(Vec<Typ>),
     /// `typ iter`
@@ -163,8 +163,8 @@ pub mod make {
     }
 
     /// A named type with arguments.
-    pub fn var(id: Id, targs: Vec<Typ>) -> Typ {
-        let typ_kind = TypKind::Var(id, targs);
+    pub fn var(name_typ: Name, targs: Vec<Typ>) -> Typ {
+        let typ_kind = TypKind::Var(name_typ, targs);
         phrase!(node: typ_kind, span: Span::default())
     }
 

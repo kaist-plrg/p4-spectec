@@ -74,20 +74,26 @@ pub(crate) fn subst_typ_inner<'env>(
     let typ_kind = match &typ.node {
         // Primitives have no variables
         TypKind::Bool | TypKind::Num(_) | TypKind::Text => return Ok(typ.clone()),
-        // A variable is replaced when substituted, else its arguments recurse
-        TypKind::Var(id, targs) => match find_subst(id) {
-            // A substituted variable cannot take arguments
-            Some(_) if !targs.is_empty() => {
-                return Err(TypeError::new(
-                    TypeErrorKind::HigherOrderSubstitutionUnsupported,
-                    typ.span,
-                ));
+        // A type parameter is replaced when substituted, else the arguments recurse
+        TypKind::Var(name_typ, targs) => {
+            let typ_subst_opt = match name_typ {
+                ast::Name::Local(tparam) => find_subst(tparam),
+                ast::Name::Global(_) => None,
+            };
+            match typ_subst_opt {
+                // A substituted variable cannot take arguments
+                Some(_) if !targs.is_empty() => {
+                    return Err(TypeError::new(
+                        TypeErrorKind::HigherOrderSubstitutionUnsupported,
+                        typ.span,
+                    ));
+                }
+                // Replace the whole variable
+                Some(typ_subst) => return Ok(typ_subst.clone()),
+                // Not substituted: recurse into the arguments
+                None => TypKind::Var(name_typ.clone(), subst_typs_inner(fresh, find_subst, targs)?),
             }
-            // Replace the whole variable
-            Some(typ_subst) => return Ok(typ_subst.clone()),
-            // Not substituted: recurse into the arguments
-            None => TypKind::Var(id.clone(), subst_typs_inner(fresh, find_subst, targs)?),
-        },
+        }
         // Componentwise
         TypKind::Tuple(typs) => TypKind::Tuple(subst_typs_inner(fresh, find_subst, typs)?),
         // Into the element type

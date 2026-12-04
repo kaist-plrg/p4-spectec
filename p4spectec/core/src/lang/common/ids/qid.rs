@@ -15,10 +15,12 @@ use std::{
 use crate::lang::traits::{
     cmp::SyntaxCmp,
     eq::SyntaxEq,
-    print::{Print, Printer},
+    print::{Names, Print, Printer},
 };
 
 use super::id::Id;
+
+use crate::lang::common::source::Span;
 
 // == Modules
 
@@ -111,11 +113,23 @@ impl QId {
     pub fn new(module: ModId, id: Id) -> Self {
         Self { module, id }
     }
+
+    /// Splits a dotted name at its last `.`; a name without one has no module.
+    ///
+    /// `Typing.Cast.cast` names `cast` in `Typing.Cast`.
+    pub fn parse(text: &str) -> Option<Self> {
+        let (text_module, text_id) = text.rsplit_once('.')?;
+        let id = crate::phrase!(node: text_id.into(), span: Span::default());
+        Some(Self::new(ModId::intern(text_module), id))
+    }
 }
 
 impl Print for QId {
     fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
-        write!(printer, "{}.{}", self.module, self.id.node)
+        match printer.names() {
+            Names::Qualified => write!(printer, "{}.{}", self.module, self.id.node),
+            Names::Bare => self.id.print(printer),
+        }
     }
 }
 

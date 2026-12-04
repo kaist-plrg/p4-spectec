@@ -198,7 +198,7 @@ arch/v1model/
 ```rust
 // arch/v1model/target/pipe.rs, in parse_and_verify
 // Parser errors are visible to the controls
-if let BlockResult::Reject(error) = sim.run_block("V1Model_parser")? {
+if let BlockResult::Reject(error) = sim.run_block("Arch.V1model.V1Model_parser")? {
     sim.set_global("standard_metadata.parser_error", P4Value::Error(error))?;
 }
 ```
@@ -209,7 +209,7 @@ relation V1Model_parser:
   evalContext arch |- evalContext arch transitionResult
 ```
 
-- `sim.run_block("V1Model_parser")` runs this relation: it takes the evaluation context and the architecture state, and returns both, updated, with how the parser ended.
+- `sim.run_block("Arch.V1model.V1Model_parser")` runs this relation: it takes the evaluation context and the architecture state, and returns both, updated, with how the parser ended.
 - A parser that rejects returns its error, which the simulator writes to `standard_metadata.parser_error` for the controls to read.
 
 ### 4.2. Handling an extern call

@@ -17,7 +17,7 @@ use crate::lang::{
     traits::{cmp::SyntaxCmp, eq::SyntaxEq},
 };
 
-use crate::lang::il::ast::Typ;
+use crate::lang::il::ast::{Name, QId, Typ};
 
 use super::{BuiltinError, extract};
 
@@ -155,7 +155,7 @@ impl ValueSet<'static> {
         let typ_list = typ::make::list(typ_key.clone());
         let value_set =
             value::make::list(arena, typ_list.node.into(), values_elem, Span::default())?;
-        let set_id = crate::phrase!(node: "set".into(), span: Span::default());
+        let set_id = Name::Global(QId::parse("Stdlib.set").expect("a qualified type name"));
         let typ = typ::make::var(set_id, vec![typ_key.clone()]);
         let mixop_set = set_mixop(arena)?;
         let value_case = notation::Mixfix::new(&arena.mixop, mixop_set, vec![value_set])

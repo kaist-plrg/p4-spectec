@@ -885,13 +885,14 @@ fn lower_else_clause(
 
 /// All case notations of a variant type, as the pattern space of one argument.
 fn pattern_set_covered_by_typ(ctx: &Context, typ: &ast::Typ) -> Result<PatternSet, AlgoError> {
-    let ast::TypKind::Var(id, _) = &typ.node else {
+    let ast::TypKind::Var(name_typ, _) = &typ.node else {
         return Err(error::table::table_pattern_type_invalid(typ, None));
     };
-    let (id_decl, _) = ctx
+    let (key_decl, _) = ctx
         .tdenv
-        .get_key_value(id)
-        .ok_or_else(|| error::typ::type_undefined(id))?;
+        .get_key_value(name_typ)
+        .ok_or_else(|| error::typ::type_undefined(name_typ.id()))?;
+    let id_decl = key_decl.id();
     // Look through aliases to the nominal type that declares the cases
     let typ_expanded = expand_typ(&ctx.tdenv, typ).map_err(error::typ::type_operation_invalid)?;
     let ast::TypKind::Var(id_expanded, _) = &typ_expanded.node else {
@@ -1130,7 +1131,8 @@ fn lower_defined_func(
     // Type parameters shadow global definitions only within this function
     let mut ctx = ctx.clone();
     for tparam in &defined_func_il.tparams {
-        ctx.tdenv.insert(tparam.clone(), TypeDef::Parameter);
+        ctx.tdenv
+            .insert(ast::Name::Local(tparam.clone()), TypeDef::Parameter);
     }
     let mut clauses_al = Vec::with_capacity(defined_func_il.clauses.len());
     for clause_il in defined_func_il.clauses {

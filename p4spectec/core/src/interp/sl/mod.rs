@@ -13,13 +13,13 @@ mod prepare;
 
 pub mod eval;
 
-use crate::lang::{common::source::Span, data::value::flat::Value};
+use crate::lang::data::value::flat::Value;
 
 use crate::lang::sl::ast;
 
 use crate::runner::{Extern, Interface, Interpreter, InterpreterError, RunnerContext};
 
-use crate::interp::shared::{cache::Cache, eval::Invoker};
+use crate::interp::shared::{cache::Cache, context::qid_of_name, error::EntityKind, eval::Invoker};
 
 use context::{Context, SpecEnv};
 
@@ -75,7 +75,7 @@ impl<Iface: Interface, Ext: Extern> Interpreter<Iface, Ext> for SlInterp {
         name: &str,
         values: &[Value],
     ) -> Result<Vec<Value>, InterpreterError> {
-        let id = crate::phrase!(node: name.into(), span: Span::default());
+        let id = qid_of_name(EntityKind::Relation, name)?;
         let ctx = Context::new(runner_ctx.spec_env());
         // Check the caller's inputs before running the definition
         eval::call::check_rel_inputs(
@@ -94,7 +94,7 @@ impl<Iface: Interface, Ext: Extern> Interpreter<Iface, Ext> for SlInterp {
         targs: &[ast::Typ],
         values: &[Value],
     ) -> Result<Value, InterpreterError> {
-        let id = crate::phrase!(node: name.into(), span: Span::default());
+        let id = qid_of_name(EntityKind::Function, name)?;
         let ctx = Context::new(runner_ctx.spec_env());
         // Check the caller's inputs before running the definition
         eval::call::check_func_inputs(
@@ -105,6 +105,6 @@ impl<Iface: Interface, Ext: Extern> Interpreter<Iface, Ext> for SlInterp {
             values,
             runner_ctx.interp().config.guard,
         )?;
-        Self::invoke_func(runner_ctx, &ctx, &id, targs, values)
+        Self::invoke_func(runner_ctx, &ctx, &ast::Name::Global(id), targs, values)
     }
 }

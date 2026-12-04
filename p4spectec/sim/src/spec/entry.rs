@@ -59,9 +59,9 @@ macro_rules! impl_extern {
                 {
                     let checkpoint = ctx.effect_checkpoint();
                     let result = match name {
-                        "ExternFunctionCall_eval_lctk" => eval_compile_time_call(ctx, values),
-                        "ExternFunctionCall_eval" => eval_function_call(ctx, values),
-                        "ExternMethodCall_eval" => eval_method_call(ctx, values),
+                        "Typing.ExternFunctionCall_eval_lctk" => eval_compile_time_call(ctx, values),
+                        "Eval.ExternFunctionCall_eval" => eval_function_call(ctx, values),
+                        "Eval.ExternMethodCall_eval" => eval_method_call(ctx, values),
                         _ => Err(error::extern_relation_unsupported(format!(
                             "unimplemented extern relation: {name}"
                         ))
@@ -85,8 +85,8 @@ macro_rules! impl_extern {
                 {
                     let checkpoint = ctx.effect_checkpoint();
                     let result = match name {
-                        "init_objectState" => eval_init_object(ctx, values),
-                        "init_archState" => {
+                        "Dynamic.init_objectState" => eval_init_object(ctx, values),
+                        "Eval.Context.init_archState" => {
                             arch_state_to_spec(ctx, &<Self as Architecture>::State::default()).map(|value| value.0)
                         }
                         _ => Err(error::extern_function_unsupported(format!(
@@ -125,7 +125,7 @@ impl Extern for Dummy {
     {
         let checkpoint = ctx.effect_checkpoint();
         let result = match name {
-            "ExternFunctionCall_eval_lctk" => eval_compile_time_call(ctx, values),
+            "Typing.ExternFunctionCall_eval_lctk" => eval_compile_time_call(ctx, values),
             _ => Err(error::extern_relation_unsupported(format!(
                 "unimplemented extern relation: {name}"
             ))
@@ -149,11 +149,11 @@ impl Extern for Dummy {
     {
         let checkpoint = ctx.effect_checkpoint();
         let result = match name {
-            "init_objectState" => {
+            "Dynamic.init_objectState" => {
                 let typdef = ctx.external().typdef_object;
                 host_value_to_spec(ctx, typdef, ()).map(|value| value.0)
             }
-            "init_archState" => {
+            "Eval.Context.init_archState" => {
                 let typdef = ctx.external().typdef_state;
                 host_value_to_spec(ctx, typdef, ()).map(|value| value.0)
             }

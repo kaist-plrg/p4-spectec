@@ -2,8 +2,8 @@
 //!
 //! Construction installs the standard entries in specification order
 //! and then applies interface-specific overrides.
-//! Invocation resolves one name and calls its implementation;
-//! for example, `sum_nat` dispatches to `nats::sum_nat`,
+//! Invocation resolves one qualified name and calls its implementation;
+//! for example, `Stdlib.sum_nat` dispatches to `nats::sum_nat`,
 //! while `fresh_typeId` advances state owned by its builtin entry
 //! and is therefore marked impure, so its results are never cached.
 
@@ -14,7 +14,10 @@ use hashbrown::HashMap;
 
 use crate::lang::data::{arena::Arena, value::flat::Value};
 
-use crate::lang::il::ast::{Id, Typ};
+use crate::lang::{
+    il::ast::{QId, Typ},
+    traits::print::Print,
+};
 
 use super::{BuiltinError, fresh, ints, lists, maps, nats, numerics, sets, texts};
 
@@ -51,7 +54,7 @@ enum BuiltinEntry {
 
 /// The builtin table of one interface.
 pub struct Builtins {
-    /// Entries by the specification's builtin name.
+    /// Entries by the qualified name of the builtin, like `Stdlib.sum_nat`.
     funcs: HashMap<String, BuiltinEntry, RandomState>,
 }
 
@@ -72,75 +75,84 @@ impl Builtins {
     pub fn with_extensions<const N: usize>(entries: [(&str, BuiltinImpl); N]) -> Self {
         let mut funcs: HashMap<_, _, RandomState> = [
             // Nats
-            ("sum_nat".to_owned(), BuiltinEntry::Pure(Box::new(nats::sum_nat))),
-            ("max_nat".to_owned(), BuiltinEntry::Pure(Box::new(nats::max_nat))),
-            ("min_nat".to_owned(), BuiltinEntry::Pure(Box::new(nats::min_nat))),
+            ("Stdlib.sum_nat".to_owned(), BuiltinEntry::Pure(Box::new(nats::sum_nat))),
+            ("Stdlib.max_nat".to_owned(), BuiltinEntry::Pure(Box::new(nats::max_nat))),
+            ("Stdlib.min_nat".to_owned(), BuiltinEntry::Pure(Box::new(nats::min_nat))),
             // Ints
-            ("sum_int".to_owned(), BuiltinEntry::Pure(Box::new(ints::sum_int))),
-            ("max_int".to_owned(), BuiltinEntry::Pure(Box::new(ints::max_int))),
-            ("min_int".to_owned(), BuiltinEntry::Pure(Box::new(ints::min_int))),
+            ("Stdlib.sum_int".to_owned(), BuiltinEntry::Pure(Box::new(ints::sum_int))),
+            ("Stdlib.max_int".to_owned(), BuiltinEntry::Pure(Box::new(ints::max_int))),
+            ("Stdlib.min_int".to_owned(), BuiltinEntry::Pure(Box::new(ints::min_int))),
             // Texts
-            ("text_to_int".to_owned(), BuiltinEntry::Pure(Box::new(texts::text_to_int))),
-            ("int_to_text".to_owned(), BuiltinEntry::Pure(Box::new(texts::int_to_text))),
-            ("split_text".to_owned(), BuiltinEntry::Pure(Box::new(texts::split_text))),
-            ("strip_prefix".to_owned(), BuiltinEntry::Pure(Box::new(texts::strip_prefix))),
-            ("strip_suffix".to_owned(), BuiltinEntry::Pure(Box::new(texts::strip_suffix))),
+            ("Stdlib.text_to_int".to_owned(), BuiltinEntry::Pure(Box::new(texts::text_to_int))),
+            ("Stdlib.int_to_text".to_owned(), BuiltinEntry::Pure(Box::new(texts::int_to_text))),
+            ("Stdlib.split_text".to_owned(), BuiltinEntry::Pure(Box::new(texts::split_text))),
+            ("Stdlib.strip_prefix".to_owned(), BuiltinEntry::Pure(Box::new(texts::strip_prefix))),
+            ("Stdlib.strip_suffix".to_owned(), BuiltinEntry::Pure(Box::new(texts::strip_suffix))),
             (
-                "strip_all_whitespace".to_owned(),
+                "Stdlib.strip_all_whitespace".to_owned(),
                 BuiltinEntry::Pure(Box::new(texts::strip_all_whitespace)),
             ),
             // Lists
-            ("rev_".to_owned(), BuiltinEntry::Pure(Box::new(lists::rev_))),
-            ("concat_".to_owned(), BuiltinEntry::Pure(Box::new(lists::concat_))),
-            ("distinct_".to_owned(), BuiltinEntry::Pure(Box::new(lists::distinct_))),
-            ("partition_".to_owned(), BuiltinEntry::Pure(Box::new(lists::partition_))),
-            ("assoc_".to_owned(), BuiltinEntry::Pure(Box::new(lists::assoc_))),
-            ("sort_".to_owned(), BuiltinEntry::Pure(Box::new(lists::sort_))),
-            ("transpose_".to_owned(), BuiltinEntry::Pure(Box::new(lists::transpose_))),
+            ("Stdlib.rev_".to_owned(), BuiltinEntry::Pure(Box::new(lists::rev_))),
+            ("Stdlib.concat_".to_owned(), BuiltinEntry::Pure(Box::new(lists::concat_))),
+            ("Stdlib.distinct_".to_owned(), BuiltinEntry::Pure(Box::new(lists::distinct_))),
+            ("Stdlib.partition_".to_owned(), BuiltinEntry::Pure(Box::new(lists::partition_))),
+            ("Stdlib.assoc_".to_owned(), BuiltinEntry::Pure(Box::new(lists::assoc_))),
+            ("Stdlib.sort_".to_owned(), BuiltinEntry::Pure(Box::new(lists::sort_))),
+            ("Stdlib.transpose_".to_owned(), BuiltinEntry::Pure(Box::new(lists::transpose_))),
             // Sets
-            ("intersect_set".to_owned(), BuiltinEntry::Pure(Box::new(sets::intersect_set))),
-            ("union_set".to_owned(), BuiltinEntry::Pure(Box::new(sets::union_set))),
-            ("unions_set".to_owned(), BuiltinEntry::Pure(Box::new(sets::unions_set))),
-            ("diff_set".to_owned(), BuiltinEntry::Pure(Box::new(sets::diff_set))),
-            ("sub_set".to_owned(), BuiltinEntry::Pure(Box::new(sets::sub_set))),
-            ("eq_set".to_owned(), BuiltinEntry::Pure(Box::new(sets::eq_set))),
+            ("Stdlib.intersect_set".to_owned(), BuiltinEntry::Pure(Box::new(sets::intersect_set))),
+            ("Stdlib.union_set".to_owned(), BuiltinEntry::Pure(Box::new(sets::union_set))),
+            ("Stdlib.unions_set".to_owned(), BuiltinEntry::Pure(Box::new(sets::unions_set))),
+            ("Stdlib.diff_set".to_owned(), BuiltinEntry::Pure(Box::new(sets::diff_set))),
+            ("Stdlib.sub_set".to_owned(), BuiltinEntry::Pure(Box::new(sets::sub_set))),
+            ("Stdlib.eq_set".to_owned(), BuiltinEntry::Pure(Box::new(sets::eq_set))),
             // Maps
-            ("find_map".to_owned(), BuiltinEntry::Pure(Box::new(maps::find_map))),
-            ("find_maps".to_owned(), BuiltinEntry::Pure(Box::new(maps::find_maps))),
-            ("add_map".to_owned(), BuiltinEntry::Pure(Box::new(maps::add_map))),
-            ("adds_map".to_owned(), BuiltinEntry::Pure(Box::new(maps::adds_map))),
-            ("update_map".to_owned(), BuiltinEntry::Pure(Box::new(maps::update_map))),
+            ("Stdlib.find_map".to_owned(), BuiltinEntry::Pure(Box::new(maps::find_map))),
+            ("Stdlib.find_maps".to_owned(), BuiltinEntry::Pure(Box::new(maps::find_maps))),
+            ("Stdlib.add_map".to_owned(), BuiltinEntry::Pure(Box::new(maps::add_map))),
+            ("Stdlib.adds_map".to_owned(), BuiltinEntry::Pure(Box::new(maps::adds_map))),
+            ("Stdlib.update_map".to_owned(), BuiltinEntry::Pure(Box::new(maps::update_map))),
             // Fresh type id
-            ("fresh_typeId".to_owned(), BuiltinEntry::Impure(ImpureBuiltin::new(fresh::make))),
+            ("IR.fresh_typeId".to_owned(), BuiltinEntry::Impure(ImpureBuiltin::new(fresh::make))),
             // Numerics
-            ("shl".to_owned(), BuiltinEntry::Pure(Box::new(numerics::shl))),
-            ("shr".to_owned(), BuiltinEntry::Pure(Box::new(numerics::shr))),
-            ("shr_arith".to_owned(), BuiltinEntry::Pure(Box::new(numerics::shr_arith))),
-            ("pow2".to_owned(), BuiltinEntry::Pure(Box::new(numerics::pow2))),
-            ("bitstr_to_int".to_owned(), BuiltinEntry::Pure(Box::new(numerics::bitstr_to_int))),
-            ("int_to_bitstr".to_owned(), BuiltinEntry::Pure(Box::new(numerics::int_to_bitstr))),
+            ("Ops.Value.shl".to_owned(), BuiltinEntry::Pure(Box::new(numerics::shl))),
+            ("Ops.Value.shr".to_owned(), BuiltinEntry::Pure(Box::new(numerics::shr))),
+            ("Ops.Value.shr_arith".to_owned(), BuiltinEntry::Pure(Box::new(numerics::shr_arith))),
+            ("Ops.Value.pow2".to_owned(), BuiltinEntry::Pure(Box::new(numerics::pow2))),
             (
-                "bits_to_int_unsigned".to_owned(),
+                "Ops.Value.bitstr_to_int".to_owned(),
+                BuiltinEntry::Pure(Box::new(numerics::bitstr_to_int)),
+            ),
+            (
+                "Ops.Value.int_to_bitstr".to_owned(),
+                BuiltinEntry::Pure(Box::new(numerics::int_to_bitstr)),
+            ),
+            (
+                "Ops.Value.bits_to_int_unsigned".to_owned(),
                 BuiltinEntry::Pure(Box::new(numerics::bits_to_int_unsigned)),
             ),
             (
-                "bits_to_int_signed".to_owned(),
+                "Ops.Value.bits_to_int_signed".to_owned(),
                 BuiltinEntry::Pure(Box::new(numerics::bits_to_int_signed)),
             ),
             (
-                "int_to_bits_unsigned".to_owned(),
+                "Ops.Value.int_to_bits_unsigned".to_owned(),
                 BuiltinEntry::Pure(Box::new(numerics::int_to_bits_unsigned)),
             ),
             (
-                "int_to_bits_signed".to_owned(),
+                "Ops.Value.int_to_bits_signed".to_owned(),
                 BuiltinEntry::Pure(Box::new(numerics::int_to_bits_signed)),
             ),
-            ("bneg".to_owned(), BuiltinEntry::Pure(Box::new(numerics::bneg))),
-            ("band".to_owned(), BuiltinEntry::Pure(Box::new(numerics::band))),
-            ("bxor".to_owned(), BuiltinEntry::Pure(Box::new(numerics::bxor))),
-            ("bor".to_owned(), BuiltinEntry::Pure(Box::new(numerics::bor))),
-            ("bitacc".to_owned(), BuiltinEntry::Pure(Box::new(numerics::bitacc))),
-            ("bitacc_replace".to_owned(), BuiltinEntry::Pure(Box::new(numerics::bitacc_replace))),
+            ("Ops.Value.bneg".to_owned(), BuiltinEntry::Pure(Box::new(numerics::bneg))),
+            ("Ops.Value.band".to_owned(), BuiltinEntry::Pure(Box::new(numerics::band))),
+            ("Ops.Value.bxor".to_owned(), BuiltinEntry::Pure(Box::new(numerics::bxor))),
+            ("Ops.Value.bor".to_owned(), BuiltinEntry::Pure(Box::new(numerics::bor))),
+            ("Ops.Value.bitacc".to_owned(), BuiltinEntry::Pure(Box::new(numerics::bitacc))),
+            (
+                "Ops.Value.bitacc_replace".to_owned(),
+                BuiltinEntry::Pure(Box::new(numerics::bitacc_replace)),
+            ),
         ]
         .into_iter()
         .collect();
@@ -169,16 +181,14 @@ impl Builtins {
     pub fn invoke(
         &mut self,
         arena: &mut Arena,
-        id: &Id,
+        id: &QId,
         targs: &[Typ],
         values: &[Value],
     ) -> Eval<Value, BuiltinError> {
         // Unknown host failures retain the conservative impure classification
-        let Some(entry) = self.funcs.get_mut(id.node.as_ref()) else {
-            return Eval::new(
-                Err(BuiltinError::implementation_missing(&id.node)),
-                SideEffect::Impure,
-            );
+        let name = id.to_string();
+        let Some(entry) = self.funcs.get_mut(&name) else {
+            return Eval::new(Err(BuiltinError::implementation_missing(&name)), SideEffect::Impure);
         };
         // Impure builtins remain impure even when their operation fails
         let (result, effect) = match entry {

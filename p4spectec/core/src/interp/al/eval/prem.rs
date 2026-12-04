@@ -66,7 +66,7 @@ fn eval_rule_prem<'global, Iface: Interface, Ext: Extern>(
 ) -> Backtrack<Context<'global>> {
     // Evaluate the inputs, call the relation, and bind its outputs
     let values_input = unwrap!(expr::eval_exps(runner_ctx, &ctx, &prem.exps_input));
-    let values_output = unwrap!(AlInterp::invoke_rel(runner_ctx, &ctx, &prem.id.id, &values_input));
+    let values_output = unwrap!(AlInterp::invoke_rel(runner_ctx, &ctx, &prem.id, &values_input));
     unwrap!(assign::assign_exps(
         runner_ctx.arena_mut(),
         &mut ctx,
@@ -104,7 +104,7 @@ fn eval_if_hold_prem<'global, Iface: Interface, Ext: Extern>(
     prem: &ast::IfHoldPrem,
 ) -> Backtrack<Context<'global>> {
     let values = unwrap!(expr::eval_exps(runner_ctx, &ctx, prem.not_exp.args()));
-    match AlInterp::invoke_rel(runner_ctx, &ctx, &prem.id.id, &values) {
+    match AlInterp::invoke_rel(runner_ctx, &ctx, &prem.id, &values) {
         // The relation applied: the premise passes
         ok!(_) => ok!(ctx),
         // Fatal errors propagate
@@ -129,7 +129,7 @@ fn eval_if_not_hold_prem<'global, Iface: Interface, Ext: Extern>(
     prem: &ast::IfNotHoldPrem,
 ) -> Backtrack<Context<'global>> {
     let values = unwrap!(expr::eval_exps(runner_ctx, &ctx, prem.not_exp.args()));
-    match AlInterp::invoke_rel(runner_ctx, &ctx, &prem.id.id, &values) {
+    match AlInterp::invoke_rel(runner_ctx, &ctx, &prem.id, &values) {
         // The relation applied: the premise fails
         ok!(_) => unmatch!(
             prem.id.id.span.clone(),

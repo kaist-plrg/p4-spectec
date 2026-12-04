@@ -12,7 +12,7 @@
 use crate::lang::{
     common::ds::{
         map::{ArityMismatch, IdMap},
-        set::IdSet,
+        set::PhraseSet,
     },
     il::ast,
 };
@@ -41,24 +41,24 @@ pub enum Cardinality {
 /// Unlike `has_single_constructor`, this inspects constructor payloads.
 /// An unsure component propagates through products, variants, and iterations.
 pub fn cardinality(tdenv: &TDEnv, typ: &ast::Typ) -> Result<Cardinality, TypeError> {
-    cardinality_inner(tdenv, &IdMap::new(), &IdSet::new(), typ)
+    cardinality_inner(tdenv, &IdMap::new(), &PhraseSet::new(), typ)
 }
 
 /// Classifies a type with parameter cardinalities and the active definition path.
 fn cardinality_inner(
     tdenv: &TDEnv,
     cenv: &IdMap<Cardinality>,
-    ids_active: &IdSet,
+    names_typ_active: &PhraseSet<ast::Name>,
     typ: &ast::Typ,
 ) -> Result<Cardinality, TypeError> {
     match &typ.node {
         ast::TypKind::Bool | ast::TypKind::Num(_) | ast::TypKind::Text => Ok(Cardinality::Many),
-        ast::TypKind::Var(id, targs) => {
-            cardinality_var_typ(tdenv, cenv, ids_active, typ, id, targs)
+        ast::TypKind::Var(name_typ, targs) => {
+            cardinality_var_typ(tdenv, cenv, names_typ_active, typ, name_typ, targs)
         }
-        ast::TypKind::Tuple(typs) => cardinality_tuple_typ(tdenv, cenv, ids_active, typs),
+        ast::TypKind::Tuple(typs) => cardinality_tuple_typ(tdenv, cenv, names_typ_active, typs),
         ast::TypKind::Iter(typ_inner, _) => {
-            cardinality_iter_typ(tdenv, cenv, ids_active, typ_inner)
+            cardinality_iter_typ(tdenv, cenv, names_typ_active, typ_inner)
         }
         ast::TypKind::Func(_) => Ok(Cardinality::Unsure),
     }
@@ -70,13 +70,15 @@ fn cardinality_inner(
 fn cardinality_var_typ(
     tdenv: &TDEnv,
     cenv: &IdMap<Cardinality>,
-    ids_active: &IdSet,
+    names_typ_active: &PhraseSet<ast::Name>,
     typ: &ast::Typ,
-    id: &ast::Id,
+    name_typ: &ast::Name,
     targs: &[ast::Typ],
 ) -> Result<Cardinality, TypeError> {
-    // Instantiated parameters shadow global type names
-    if let Some(cardinality_param) = cenv.get(id) {
+    // Instantiated parameters are known by their arguments
+    if let ast::Name::Local(tparam) = name_typ
+        && let Some(cardinality_param) = cenv.get(tparam)
+    {
         if !targs.is_empty() {
             return Err(TypeError::new(
                 TypeErrorKind::HigherOrderSubstitutionUnsupported,
@@ -86,8 +88,8 @@ fn cardinality_var_typ(
         return Ok(*cardinality_param);
     }
     // Externs, parameters, and incomplete definitions leave cardinality unsure
-    let typdef = tdenv.get(id).ok_or_else(|| {
-        TypeError::new(TypeErrorKind::TypeUndefined(id.node.to_string()), typ.span)
+    let typdef = tdenv.get(name_typ).ok_or_else(|| {
+        TypeError::new(TypeErrorKind::TypeUndefined(name_typ.id().node.to_string()), typ.span)
     })?;
     let TypeDef::Defined(tparams, def_typ) = typdef else {
         return Ok(Cardinality::Unsure);
@@ -98,18 +100,18 @@ fn cardinality_var_typ(
         return Err(TypeError::new(TypeErrorKind::ArityMismatch(arity_mismatch), typ.span));
     }
     // Track names so recursion also terminates when type arguments grow
-    if ids_active.contains(id) {
+    if names_typ_active.contains(name_typ) {
         return Ok(Cardinality::Unsure);
     }
     // Evaluate arguments in the caller scope before entering this definition
     let cardinalities = targs
         .iter()
-        .map(|typ| cardinality_inner(tdenv, cenv, ids_active, typ))
+        .map(|typ| cardinality_inner(tdenv, cenv, names_typ_active, typ))
         .collect::<Result<Vec<_>, _>>()?;
     let cenv = tparams.iter().cloned().zip(cardinalities).collect();
-    let mut ids_active = ids_active.clone();
-    ids_active.insert(id.clone());
-    cardinality_def_typ(tdenv, &cenv, &ids_active, def_typ)
+    let mut names_typ_active = names_typ_active.clone();
+    names_typ_active.insert(name_typ.clone());
+    cardinality_def_typ(tdenv, &cenv, &names_typ_active, def_typ)
 }
 
 // - Tuples
@@ -118,13 +120,13 @@ fn cardinality_var_typ(
 fn cardinality_tuple_typ<'a>(
     tdenv: &TDEnv,
     cenv: &IdMap<Cardinality>,
-    ids_active: &IdSet,
+    names_typ_active: &PhraseSet<ast::Name>,
     typs: impl IntoIterator<Item = &'a ast::Typ>,
 ) -> Result<Cardinality, TypeError> {
     let mut cardinality_all = Cardinality::One;
     // A product is inhabited only when every component is known to be inhabited
     for typ in typs {
-        match cardinality_inner(tdenv, cenv, ids_active, typ)? {
+        match cardinality_inner(tdenv, cenv, names_typ_active, typ)? {
             // An unsure component determines the whole product
             Cardinality::Unsure => return Ok(Cardinality::Unsure),
             // Multiple values in any inhabited component make a product non-singleton
@@ -142,11 +144,11 @@ fn cardinality_tuple_typ<'a>(
 fn cardinality_iter_typ(
     tdenv: &TDEnv,
     cenv: &IdMap<Cardinality>,
-    ids_active: &IdSet,
+    names_typ_active: &PhraseSet<ast::Name>,
     typ_inner: &ast::Typ,
 ) -> Result<Cardinality, TypeError> {
     // An inhabited element type admits both empty and nonempty iterations
-    Ok(match cardinality_inner(tdenv, cenv, ids_active, typ_inner)? {
+    Ok(match cardinality_inner(tdenv, cenv, names_typ_active, typ_inner)? {
         Cardinality::One | Cardinality::Many => Cardinality::Many,
         Cardinality::Unsure => Cardinality::Unsure,
     })
@@ -158,13 +160,17 @@ fn cardinality_iter_typ(
 fn cardinality_def_typ(
     tdenv: &TDEnv,
     cenv: &IdMap<Cardinality>,
-    ids_active: &IdSet,
+    names_typ_active: &PhraseSet<ast::Name>,
     def_typ: &ast::DefTyp,
 ) -> Result<Cardinality, TypeError> {
     match &def_typ.node {
-        ast::DefTypKind::Plain(typ) => cardinality_inner(tdenv, cenv, ids_active, typ),
-        ast::DefTypKind::Struct(fields) => cardinality_struct_typ(tdenv, cenv, ids_active, fields),
-        ast::DefTypKind::Variant(cases) => cardinality_variant_typ(tdenv, cenv, ids_active, cases),
+        ast::DefTypKind::Plain(typ) => cardinality_inner(tdenv, cenv, names_typ_active, typ),
+        ast::DefTypKind::Struct(fields) => {
+            cardinality_struct_typ(tdenv, cenv, names_typ_active, fields)
+        }
+        ast::DefTypKind::Variant(cases) => {
+            cardinality_variant_typ(tdenv, cenv, names_typ_active, cases)
+        }
     }
 }
 
@@ -174,10 +180,10 @@ fn cardinality_def_typ(
 fn cardinality_struct_typ(
     tdenv: &TDEnv,
     cenv: &IdMap<Cardinality>,
-    ids_active: &IdSet,
+    names_typ_active: &PhraseSet<ast::Name>,
     fields: &[ast::TypField],
 ) -> Result<Cardinality, TypeError> {
-    cardinality_tuple_typ(tdenv, cenv, ids_active, fields.iter().map(|field| &field.typ))
+    cardinality_tuple_typ(tdenv, cenv, names_typ_active, fields.iter().map(|field| &field.typ))
 }
 
 // - Variants
@@ -186,14 +192,14 @@ fn cardinality_struct_typ(
 fn cardinality_variant_typ(
     tdenv: &TDEnv,
     cenv: &IdMap<Cardinality>,
-    ids_active: &IdSet,
+    names_typ_active: &PhraseSet<ast::Name>,
     cases: &[ast::TypCase],
 ) -> Result<Cardinality, TypeError> {
     // Distinct cases add inhabitants, but unsure payloads remain conservative
     let mut cardinality_cases = None;
     for case in cases {
         let cardinality_case =
-            cardinality_tuple_typ(tdenv, cenv, ids_active, case.not_typ.node.args())?;
+            cardinality_tuple_typ(tdenv, cenv, names_typ_active, case.not_typ.node.args())?;
         cardinality_cases = Some(match (cardinality_cases, cardinality_case) {
             (_, Cardinality::Unsure) => return Ok(Cardinality::Unsure),
             (None, cardinality_case) => cardinality_case,

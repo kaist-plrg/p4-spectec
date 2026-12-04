@@ -414,7 +414,7 @@ fn eval_hold_instr<'global, Tier, Iface: Interface, Ext: Extern>(
     let cond =
         unwrap!(eval_cond_iter(runner_ctx, &ctx, &instr.iter_exps, &mut |runner_ctx, ctx| {
             let values = unwrap!(eval_exps(runner_ctx, ctx, instr.not_exp.args()));
-            match PlInterp::invoke_rel(runner_ctx, ctx, &instr.id.id, &values) {
+            match PlInterp::invoke_rel(runner_ctx, ctx, &instr.id, &values) {
                 // A match means it holds
                 ok!(_) => ok!(true),
                 // Keep the reason if this hold condition fails
@@ -608,7 +608,7 @@ fn eval_rule_instr<'global, Iface: Interface, Ext: Extern>(
         &instr.iter_instrs,
         &mut |runner_ctx, mut ctx| {
             let values = unwrap!(eval_exps(runner_ctx, &ctx, &instr.exps_input));
-            let values = unwrap!(PlInterp::invoke_rel(runner_ctx, &ctx, &instr.id.id, &values));
+            let values = unwrap!(PlInterp::invoke_rel(runner_ctx, &ctx, &instr.id, &values));
             // Extend the local bindings with relation outputs
             unwrap!(assign::assign_exps(
                 runner_ctx.arena_mut(),

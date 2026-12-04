@@ -19,7 +19,7 @@ use crate::lang::{
     },
 };
 
-use crate::lang::il::ast::Typ;
+use crate::lang::il::ast::{Name, QId, Typ};
 
 use super::{BuiltinError, extract};
 
@@ -43,7 +43,7 @@ fn bits_of_value(arena: &Arena, value: &Value) -> Result<Vec<bool>, BuiltinError
 
 /// A `bit` list value from booleans.
 fn value_of_bits(arena: &mut Arena, bits: Vec<bool>) -> Result<Value, BuiltinError> {
-    let bit_id = crate::phrase!(node: "bit".into(), span: Span::default());
+    let bit_id = Name::Global(QId::parse("Ops.Value.bit").expect("a qualified type name"));
     let typ = typ::make::var(bit_id, Vec::new());
     let mut bit_values = Vec::with_capacity(bits.len());
     for bit in bits {

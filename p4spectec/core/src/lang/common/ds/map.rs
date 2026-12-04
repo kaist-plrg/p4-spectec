@@ -15,7 +15,7 @@ use imbl::{GenericOrdMap, shared_ptr::RcK};
 use thiserror::Error;
 
 use crate::lang::{
-    common::{Id, Name},
+    common::{Id, Name, QId},
     traits::{cmp::SyntaxCmp, eq::SyntaxEq},
 };
 
@@ -253,6 +253,26 @@ impl<V> FrozenPhraseMap<Id, V> {
     }
 }
 
+impl<V> FrozenPhraseMap<QId, V> {
+    /// Returns the value for an equivalent key, panicking until frozen.
+    pub fn get(&self, key: &QId) -> Option<&V> {
+        assert!(self.frozen, "unfrozen map cannot look up {}", key.id.node);
+        self.entries.get(&ByKey(key.clone()))
+    }
+
+    /// Returns whether an equivalent key is present, panicking until frozen.
+    pub fn contains_key(&self, key: &QId) -> bool {
+        assert!(self.frozen, "unfrozen map cannot look up {}", key.id.node);
+        self.entries.contains_key(&ByKey(key.clone()))
+    }
+
+    /// Inserts a binding and returns the previous value, panicking once frozen.
+    pub fn insert(&mut self, key: QId, value: V) -> Option<V> {
+        assert!(!self.frozen, "frozen map cannot bind {}", key.id.node);
+        self.entries.insert(ByKey(key), value)
+    }
+}
+
 impl<K: SyntaxCmp, V> Default for FrozenPhraseMap<K, V> {
     fn default() -> Self {
         Self::new()
@@ -261,6 +281,9 @@ impl<K: SyntaxCmp, V> Default for FrozenPhraseMap<K, V> {
 
 /// Hash map keyed by source-annotated identifiers.
 pub type FrozenIdMap<V> = FrozenPhraseMap<Id, V>;
+
+/// Hash map keyed by qualified identifiers of global definitions.
+pub type FrozenQIdMap<V> = FrozenPhraseMap<QId, V>;
 
 /// A map of a few bindings that compares keys through `SyntaxEq`, shared when cloned.
 ///

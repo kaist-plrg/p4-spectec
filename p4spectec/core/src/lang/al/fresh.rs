@@ -7,7 +7,10 @@
 
 use crate::lang::{
     common::{ds::set::IdSet, source::Span},
-    traits::{eq::SyntaxEq, print::Print},
+    traits::{
+        eq::SyntaxEq,
+        print::{Names, Print},
+    },
 };
 
 use crate::lang::il;
@@ -34,14 +37,14 @@ pub fn exp_from_typ(menv: &MEnv, is_dim: bool, ids: &IdSet, typ: &Typ) -> (IdSet
 
 /// Names a variable for `typ`: its unique alias if any, else its own text.
 fn var_from_typ(menv: &MEnv, span: &Span, typ: &Typ) -> Var {
-    let typ_name = Print::to_string(typ);
+    let typ_name = typ.to_string_as(Names::Bare);
     // An alias must have the type and not just be named after it
     let mut vars_alias = menv.iter().filter(|(id_alias, typ_alias)| {
-        typ.syntax_eq(typ_alias) && typ_name.as_str() != id_alias.node.as_ref()
+        typ.syntax_eq(typ_alias) && typ_name.as_str() != id_alias.id().node.as_ref()
     });
     // Exactly one alias names the whole type
     if let (Some((id_alias, typ_alias)), None) = (vars_alias.next(), vars_alias.next()) {
-        let id = crate::phrase! { node: id_alias.node.clone(), span: *span };
+        let id = crate::phrase! { node: id_alias.id().node.clone(), span: *span };
         return Var { id, typ: typ_alias.clone(), iters: vec![] };
     }
 
@@ -55,7 +58,7 @@ fn var_from_typ(menv: &MEnv, span: &Span, typ: &Typ) -> Var {
         // Otherwise the printed type is the name
         _ => Var {
             id: crate::phrase! {
-                node: Print::to_string(typ).into(),
+                node: typ.to_string_as(Names::Bare).into(),
                 span: *span,
             },
             typ: typ.clone(),

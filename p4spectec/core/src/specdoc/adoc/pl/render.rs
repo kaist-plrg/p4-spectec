@@ -28,7 +28,7 @@ use crate::lang::{
     },
     data::notation::tree::{self as notation, MixfixRef, MixfixView},
     hints::{alter, input},
-    traits::print::Print,
+    traits::print::{Names, Print},
 };
 
 use crate::lang::el;
@@ -395,7 +395,7 @@ impl Prose {
 
 impl Code {
     fn of_typ(typ: &pl::Typ) -> Code {
-        Code::token(Print::to_string(typ))
+        Code::token(typ.to_string_as(Names::Bare))
     }
 }
 
@@ -1106,7 +1106,7 @@ impl Prose {
                 false,
             );
             let link = Link::Subject(Subject::Type(
-                crate::phrase! { node: id_typ.node.clone(), span: hint.span },
+                crate::phrase! { node: id_typ.id().node.clone(), span: hint.span },
             ));
             return Prose::link(link, prose_case);
         }
@@ -1414,7 +1414,10 @@ fn string_of_targs(targs: &[pl::Targ]) -> String {
         return String::new();
     }
 
-    let texts_targ: Vec<String> = targs.iter().map(Print::to_string).collect();
+    let texts_targ: Vec<String> = targs
+        .iter()
+        .map(|targ| targ.to_string_as(Names::Bare))
+        .collect();
     let text_targs = texts_targ.join(", ");
     format!("<{text_targs}>")
 }

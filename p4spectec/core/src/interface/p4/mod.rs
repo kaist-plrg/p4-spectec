@@ -12,7 +12,7 @@ use std::path::PathBuf;
 use crate::lang::{
     common::source::Span,
     data::{arena::Arena, value::flat::Value},
-    il::ast::{Id, Typ},
+    il::ast::{QId, Typ},
 };
 
 use crate::runner::{Eval, Extern, Interface, InterfaceError, Interpreter, RunnerContext};
@@ -65,7 +65,7 @@ impl Interface for P4Interface {
 
     fn call_builtin<Interp, Ext>(
         ctx: &mut RunnerContext<'_, Interp, Self, Ext>,
-        id: &Id,
+        id: &QId,
         targs: &[Typ],
         values: &[Value],
     ) -> Eval<Value, InterfaceError>

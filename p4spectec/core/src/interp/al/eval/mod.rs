@@ -25,17 +25,17 @@ impl<Iface: Interface, Ext: Extern> Invoker<Iface, Ext> for AlInterp {
     fn invoke_func<'global>(
         runner_ctx: &mut RunnerContext<'_, AlInterp, Iface, Ext>,
         ctx: &Context<'global>,
-        id: &ast::Id,
+        name_func: &ast::Name,
         targs: &[ast::Typ],
         values: &[Value],
     ) -> Backtrack<Value> {
-        call::invoke_func(runner_ctx, ctx, id, targs, values)
+        call::invoke_func(runner_ctx, ctx, name_func, targs, values)
     }
 
     fn invoke_rel<'global>(
         runner_ctx: &mut RunnerContext<'_, AlInterp, Iface, Ext>,
         ctx: &Context<'global>,
-        id: &ast::Id,
+        id: &ast::QId,
         values: &[Value],
     ) -> Backtrack<Vec<Value>> {
         call::invoke_rel(runner_ctx, ctx, id, values)

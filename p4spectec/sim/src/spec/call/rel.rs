@@ -45,7 +45,7 @@ impl ToSpec for Cursor {
             arena: arena,
             shape: shape,
             args: vec![],
-            typ: "cursor",
+            typ: "Common.cursor",
             span: Span::default(),
         }?)
     }
@@ -90,7 +90,7 @@ impl ToSpec for StorageReference {
                     arena: arena,
                     shape: "storageReference '.' nameIR",
                     args: vec![value_base, value_id],
-                    typ: "storageReference",
+                    typ: "Dynamic.storageReference",
                     span: Span::default(),
                 }?)
             }
@@ -110,7 +110,7 @@ pub fn lvalue_read(
     let value_ref = reference.to_spec(host.arena_mut())?;
     // The relation returns the single value read
     let values = host
-        .call_rel("Lvalue_read", &[value_cursor, value_ctx, value_arch, value_ref])
+        .call_rel("Eval.Lvalue_read", &[value_cursor, value_ctx, value_arch, value_ref])
         .result?;
     Ok(*value::get::one(&values).map_err(ExternError::from)?)
 }
@@ -128,7 +128,7 @@ pub fn lvalue_write(
     let value_ref = reference.to_spec(host.arena_mut())?;
     // Writing returns the updated context
     let values = host
-        .call_rel("Lvalue_write", &[value_cursor, value_ctx, value_arch, value_ref, value])
+        .call_rel("Eval.Lvalue_write", &[value_cursor, value_ctx, value_arch, value_ref, value])
         .result?;
     Ok(*value::get::one(&values).map_err(ExternError::from)?)
 }
@@ -147,7 +147,7 @@ pub fn table_object_add_entry(
     // The relation returns the updated table, or `eps` on rejection
     let values = host
         .call_rel(
-            "TableObject_add_entry",
+            "Arch.TableObject_add_entry",
             &[value_ctx, value_table, value_priority, value_keys, value_action],
         )
         .result?;
@@ -163,7 +163,7 @@ pub fn table_object_add_default_action(
     value_action: Value,
 ) -> Result<Value, InterpreterError> {
     let values = host
-        .call_rel("TableObject_add_default_action", &[value_ctx, value_table, value_action])
+        .call_rel("Arch.TableObject_add_default_action", &[value_ctx, value_table, value_action])
         .result?;
     Ok(*value::get::one(&values).map_err(ExternError::from)?)
 }

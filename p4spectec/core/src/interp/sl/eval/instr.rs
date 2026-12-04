@@ -187,7 +187,7 @@ fn eval_hold_instr<Iface: Interface, Ext: Extern>(
         &instr.iter_exps,
         &mut |runner_ctx, ctx| {
             let values = unwrap!(eval_exps(runner_ctx, ctx, instr.not_exp.args()));
-            match SlInterp::invoke_rel(runner_ctx, ctx, &instr.id.id, &values) {
+            match SlInterp::invoke_rel(runner_ctx, ctx, &instr.id, &values) {
                 // A match means it holds
                 ok!(_) => ok!(true),
                 // Keep the reason if this hold condition fails
@@ -343,8 +343,7 @@ fn eval_rule_instr<Iface: Interface, Ext: Extern>(
         &instr.iter_instrs,
         &mut |runner_ctx, mut ctx| {
             let values_input = unwrap!(eval_exps(runner_ctx, &ctx, &instr.exps_input));
-            let values =
-                unwrap!(SlInterp::invoke_rel(runner_ctx, &ctx, &instr.id.id, &values_input));
+            let values = unwrap!(SlInterp::invoke_rel(runner_ctx, &ctx, &instr.id, &values_input));
             unwrap!(assign::assign_exps(
                 runner_ctx.arena_mut(),
                 &mut ctx,

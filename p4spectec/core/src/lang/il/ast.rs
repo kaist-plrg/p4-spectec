@@ -41,7 +41,7 @@ pub type Id = common::Id;
 /// A global definition's name, qualified by its module.
 pub type QId = common::QId;
 
-/// A function reference: a global function or a function parameter.
+/// A reference to a global definition or a local binder.
 pub type Name = common::Name;
 
 // Atoms
@@ -106,7 +106,7 @@ pub type TypOrigin = Phrase<TypOriginKind>;
 /// A type name with its arguments, naming where a case came from.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TypOriginKind {
-    pub id: Id,
+    pub id: QId,
     pub targs: Vec<Targ>,
 }
 

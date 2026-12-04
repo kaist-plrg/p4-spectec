@@ -21,7 +21,7 @@ impl Fresh {
         let next = self.next;
         self.next += 1;
         let tparam = phrase!(node: format!("__FRESH{next}").into(), span: Span::default());
-        let typ_kind = TypKind::Var(tparam.clone(), vec![]);
+        let typ_kind = TypKind::Var(ast::Name::Local(tparam.clone()), vec![]);
         let typ = phrase!(node: typ_kind, span: Span::default());
         (tparam, typ)
     }

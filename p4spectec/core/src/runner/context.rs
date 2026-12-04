@@ -9,7 +9,7 @@ use crate::lang::data::{arena::Arena, value::flat::Value};
 
 use crate::lang::{al, sl};
 
-use crate::lang::il::ast::{Id, Typ};
+use crate::lang::il::ast::{QId, Typ};
 
 use crate::runner::{Eval, Extern, Hooks, Interface, Interpreter, InterpreterError, SideEffect};
 
@@ -185,7 +185,7 @@ where
     /// Calls a builtin, recording its effect before exposing the result.
     pub fn call_builtin(
         &mut self,
-        id: &Id,
+        id: &QId,
         targs: &[Typ],
         values: &[Value],
     ) -> Result<Value, InterpreterError> {

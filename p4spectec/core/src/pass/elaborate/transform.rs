@@ -24,7 +24,7 @@ use crate::lang::{
     },
     data::notation::tree::{self as notation, MixfixRef, MixfixView},
     hints::input,
-    traits::{at::At, free::FreeIds, print::Print},
+    traits::{at::At, eq::SyntaxEq, free::FreeIds, print::Print},
 };
 
 use crate::lang::el::ast as el;
@@ -43,7 +43,7 @@ use crate::runtime::{
 
 use crate::{note_phrase, phrase};
 
-use crate::pass::resolve::Resolution;
+use crate::pass::resolve::{Namespace, Resolution};
 
 use super::{
     backtrack::{
@@ -239,9 +239,9 @@ fn elab_plain_typ(ctx: &Context, plain_typ: &el::PlainTyp) -> Result<il::Typ, El
         // Named types must be defined and fully applied
         el::PlainTypKind::Var(name_typ, targs) => {
             let id = name_typ.id();
-            let (id_declaration, typdef) = ctx
+            let (key_declaration, typdef) = ctx
                 .tdenv
-                .get_key_value(id)
+                .get_key_value(name_typ)
                 .ok_or_else(|| error::decl::type_undefined(id))?;
             let tparams = typdef.tparams();
             if tparams.len() != targs.len() {
@@ -253,7 +253,7 @@ fn elab_plain_typ(ctx: &Context, plain_typ: &el::PlainTyp) -> Result<il::Typ, El
                     tparams.len(),
                     targs.len(),
                     &span,
-                    Some(&id_declaration.span),
+                    Some(&key_declaration.id().span),
                 ));
             }
             let mut targs_il = Vec::with_capacity(targs.len());
@@ -261,7 +261,7 @@ fn elab_plain_typ(ctx: &Context, plain_typ: &el::PlainTyp) -> Result<il::Typ, El
                 let targ_il = elab_plain_typ(ctx, targ)?;
                 targs_il.push(targ_il);
             }
-            il::TypKind::Var(id.clone(), targs_il)
+            il::TypKind::Var(name_typ.clone(), targs_il)
         }
         // Parentheses leave no trace in IL
         el::PlainTypKind::Paren(plain_typ) => {
@@ -338,14 +338,15 @@ fn elab_typ_case_plain(ctx: &Context, typ_il: &il::Typ) -> Result<Vec<il::TypCas
     let typ_il = expand_typ(&ctx.tdenv, typ_il).map_err(|error| {
         error::typ::type_operation_invalid("cannot expand variant extension", error)
     })?;
-    let il::TypKind::Var(id, targs_il) = &typ_il.node else {
+    let il::TypKind::Var(name_typ, targs_il) = &typ_il.node else {
         return Err(error::typ::type_extension_primitive_unsupported(&*typ_il, &typ_il.span));
     };
+    let id = name_typ.id();
     let span_declaration = ctx
         .tdenv
-        .get_key_value(id)
-        .map(|(id_declaration, _)| id_declaration.span);
-    match ctx.find_typdef(id)? {
+        .get_key_value(name_typ)
+        .map(|(key_declaration, _)| key_declaration.id().span);
+    match ctx.find_typdef(name_typ)? {
         // Only a completed variant type can be extended
         TypeDef::Defining(_) => Err(error::typ::type_extension_incomplete(
             &*typ_il,
@@ -431,11 +432,11 @@ fn elab_def_typ(
             let targs_il = tparams
                 .iter()
                 .map(|tparam| {
-                    let typ_kind_il = il::TypKind::Var(tparam.clone(), vec![]);
+                    let typ_kind_il = il::TypKind::Var(Name::Local(tparam.clone()), vec![]);
                     phrase!(node: typ_kind_il, span: tparam.span)
                 })
                 .collect();
-            let typ_origin_kind_il = il::TypOriginKind { id: id.clone(), targs: targs_il };
+            let typ_origin_kind_il = il::TypOriginKind { id: ctx.qualify(id), targs: targs_il };
             let typ_origin_il = phrase!(node: typ_origin_kind_il, span: id.span);
             let mut typ_cases_il = vec![];
             // Plain cases inherit another variant, notation cases are new
@@ -1528,20 +1529,20 @@ fn elab_exp_normal_fallback(
         return elab_wildcard_exp(ctx, typ_expect_il, exp);
     }
     // Unfold a named expected type into its definition
-    if let il::TypKind::Var(id, targs_il) = &typ_expect_il.node
-        && let Some(TypeDef::Defined(tparams, def_typ_il)) = ctx.find_typdef_opt(id)
+    if let il::TypKind::Var(name_typ, targs_il) = &typ_expect_il.node
+        && let Some(TypeDef::Defined(tparams, def_typ_il)) = ctx.find_typdef_opt(name_typ)
     {
         let theta = match Theta::from_lists(tparams, targs_il) {
             Ok(theta) => theta,
             Err(mismatch) => {
                 return fatal!(error: error::typ::type_argument_arity_mismatch(
-                    id,
+                    name_typ.id(),
                     mismatch.expected,
                     mismatch.actual,
                     &typ_expect_il.span,
                     ctx.tdenv
-                        .get_key_value(id)
-                        .map(|(id_declaration, _)| &id_declaration.span),
+                        .get_key_value(name_typ)
+                        .map(|(key_declaration, _)| &key_declaration.id().span),
                 ));
             }
         };
@@ -2048,8 +2049,10 @@ fn elab_variant_exp(
                     continue;
                 }
             };
-        let typ_case_kind_il =
-            il::TypKind::Var(typ_origin_il.node.id.clone(), typ_origin_il.node.targs.clone());
+        let typ_case_kind_il = il::TypKind::Var(
+            Name::Global(typ_origin_il.node.id.clone()),
+            typ_origin_il.node.targs.clone(),
+        );
         let typ_case_il = phrase!(node: typ_case_kind_il, span: typ_origin_il.span);
         let exp_case_kind_il = il::ExpKind::Case(Box::new(not_exp_il));
         let exp_case_il = note_phrase! {
@@ -2430,7 +2433,7 @@ fn elab_arg(
                 typs_params: params_arg_il.iter().map(typ_of_param).collect(),
                 typ_ret: Box::new(typ_ret_arg_il.clone()),
             };
-            let find_typdef_opt = |id: &il::Id| ctx.tdenv.get(id);
+            let find_typdef_opt = |name_typ: &il::Name| ctx.tdenv.get(name_typ);
             let equivalent = unwrap_from_result!(
                 equiv_func_typ(&find_typdef_opt, &arg.span, &typ_param_il, &typ_arg_il,).map_err(
                     |type_error| error::typ::type_operation_invalid(
@@ -2577,8 +2580,8 @@ fn elab_var_prem(ctx: &mut Context, prem: &el::VarPrem) -> Backtrack<()> {
         return fatal!(error: error::prem::premise_variable_identifier_invalid(&prem.id));
     }
     // A meta-variable name must not clash with a type
-    if let Some((id_previous, _)) = ctx.tdenv.get_key_value(&prem.id) {
-        return fatal!(error: error::prem::premise_variable_type_repeated(&prem.id, &id_previous.span));
+    if let Some(key_previous) = ctx.find_shadowed(&ctx.tdenv, Namespace::Typ, &prem.id) {
+        return fatal!(error: error::prem::premise_variable_type_repeated(&prem.id, &key_previous.id().span));
     }
     let typ_il = match elab_plain_typ(ctx, &prem.plain_typ) {
         Ok(typ_il) => typ_il,
@@ -2733,7 +2736,7 @@ fn elab_rule_group(
 ) -> Result<(Option<il::RuleGroup>, Option<il::ElseGroup>), ElabError> {
     let span = &def.span;
     let def = def.node;
-    let defined_rel_il = ctx.find_defined_rel(&ctx.qualify(&def.relid))?;
+    let defined_rel_il = ctx.find_defined_rel(&Name::Global(ctx.qualify(&def.relid)))?;
     let not_typ_il = defined_rel_il.not_typ.clone();
     let mut rules_il = Vec::with_capacity(def.rules.len());
     let mut rules_else_il = Vec::new();
@@ -2799,7 +2802,7 @@ fn elab_clause(
         params: params_il,
         typ: typ_ret_il,
         ..
-    } = ctx.find_defined_func(&ctx.qualify(&def.id))?;
+    } = ctx.find_defined_func(&Name::Global(ctx.qualify(&def.id)))?;
     let span_declaration = id_declaration.span;
     let span_tparams_declaration = match (tparams_expect_il.first(), tparams_expect_il.last()) {
         (Some(tparam_first), Some(tparam_last)) => {
@@ -2981,10 +2984,10 @@ fn elab_extern_syntax_def(
         return Err(error::typ::type_extern_identifier_invalid(&def.id));
     }
     // An extern type also names a meta-variable
-    ctx.add_typdef(def.id.clone(), TypeDef::Extern)?;
-    let typ_kind_il = il::TypKind::Var(def.id.clone(), vec![]);
+    ctx.add_typdef(&def.id, TypeDef::Extern)?;
+    let typ_kind_il = il::TypKind::Var(Name::Global(ctx.qualify(&def.id)), vec![]);
     let typ_il = phrase!(node: typ_kind_il, span: def.id.span);
-    ctx.add_metavar(ctx.qualify(&def.id), typ_il)?;
+    ctx.add_metavar(Name::Global(ctx.qualify(&def.id)), typ_il)?;
     let extern_typ_il = il::ExternTyp { id: def.id, hints: def.hints };
     Ok(il::DefKind::Typ(il::TypDef::Extern(extern_typ_il)))
 }
@@ -2999,11 +3002,11 @@ fn elab_syntax_def(ctx: &mut Context, def: &el::SyntaxDef) -> Result<(), ElabErr
             return Err(error::typ::type_syntax_identifier_invalid(&entry.id));
         }
         // A type without parameters also names a meta-variable
-        ctx.add_typdef(entry.id.clone(), TypeDef::Defining(entry.tparams.clone()))?;
+        ctx.add_typdef(&entry.id, TypeDef::Defining(entry.tparams.clone()))?;
         if entry.tparams.is_empty() {
-            let typ_kind_il = il::TypKind::Var(entry.id.clone(), vec![]);
+            let typ_kind_il = il::TypKind::Var(Name::Global(ctx.qualify(&entry.id)), vec![]);
             let typ_il = phrase!(node: typ_kind_il, span: entry.id.span);
-            ctx.add_metavar(ctx.qualify(&entry.id), typ_il)?;
+            ctx.add_metavar(Name::Global(ctx.qualify(&entry.id)), typ_il)?;
         }
     }
     Ok(())
@@ -3013,13 +3016,14 @@ fn elab_syntax_def(ctx: &mut Context, def: &el::SyntaxDef) -> Result<(), ElabErr
 
 /// Elaborates a type body, completing a forward declaration or a new type.
 fn elab_typ_def(ctx: &mut Context, def: el::TypDef) -> Result<il::DefKind, ElabError> {
+    // The visible type of this name; only one of this module can be repeated
+    let name_typ_def = Name::Global(ctx.qualify(&def.id));
     let typdef_previous = ctx
-        .tdenv
-        .get_key_value(&def.id)
-        .map(|(id, typdef)| (id.clone(), typdef.clone()));
+        .find_shadowed(&ctx.tdenv, Namespace::Typ, &def.id)
+        .map(|key| (key.clone(), ctx.tdenv.get(key).cloned().expect("shadowed type key")));
     let is_new = match typdef_previous {
         // A forward-declared type is completed in its own module with its parameters
-        Some((id_previous, TypeDef::Defining(tparams))) => {
+        Some((key_previous, TypeDef::Defining(tparams))) => {
             let matches = tparams.len() == def.tparams.len()
                 && tparams
                     .iter()
@@ -3036,7 +3040,7 @@ fn elab_typ_def(ctx: &mut Context, def: el::TypDef) -> Result<il::DefKind, ElabE
                     (Some(tparam_first), Some(tparam_last)) => {
                         Span::new(tparam_first.span.left, tparam_last.span.right)
                     }
-                    _ => id_previous.span,
+                    _ => key_previous.id().span,
                 };
                 return Err(error::typ::type_parameter_mismatch(
                     &def.id,
@@ -3048,15 +3052,18 @@ fn elab_typ_def(ctx: &mut Context, def: el::TypDef) -> Result<il::DefKind, ElabE
             }
             false
         }
-        Some((id_previous, TypeDef::Defined(_, _))) => {
-            return Err(error::decl::type_definition_repeated(&def.id, &id_previous.span));
+        Some((key_previous, TypeDef::Defined(_, _))) if key_previous.syntax_eq(&name_typ_def) => {
+            return Err(error::decl::type_definition_repeated(&def.id, &key_previous.id().span));
         }
-        Some((id_previous, TypeDef::Extern)) => {
-            return Err(error::typ::type_definition_extern_unsupported(&def.id, &id_previous.span));
+        Some((key_previous, TypeDef::Extern)) if key_previous.syntax_eq(&name_typ_def) => {
+            return Err(error::typ::type_definition_extern_unsupported(
+                &def.id,
+                &key_previous.id().span,
+            ));
         }
         Some((_, TypeDef::Parameter)) => unreachable!("top-level type parameter"),
-        // A new type is declared on the spot
-        None => {
+        // A new type is declared on the spot, shadowing another module's type
+        Some((_, TypeDef::Defined(_, _) | TypeDef::Extern)) | None => {
             if !valid_tid(&def.id) {
                 return Err(error::typ::type_identifier_invalid(&def.id));
             }
@@ -3071,11 +3078,11 @@ fn elab_typ_def(ctx: &mut Context, def: el::TypDef) -> Result<il::DefKind, ElabE
         return Err(error::typ::type_parameter_repeated(tparam, span_previous));
     }
     if is_new {
-        ctx.add_typdef(def.id.clone(), TypeDef::Defining(def.tparams.clone()))?;
+        ctx.add_typdef(&def.id, TypeDef::Defining(def.tparams.clone()))?;
         if def.tparams.is_empty() {
-            let typ_kind_il = il::TypKind::Var(def.id.clone(), vec![]);
+            let typ_kind_il = il::TypKind::Var(Name::Global(ctx.qualify(&def.id)), vec![]);
             let typ_il = phrase!(node: typ_kind_il, span: def.id.span);
-            ctx.add_metavar(ctx.qualify(&def.id), typ_il)?;
+            ctx.add_metavar(Name::Global(ctx.qualify(&def.id)), typ_il)?;
         }
     }
     // Elaborate the body with the type parameters in scope
@@ -3084,7 +3091,7 @@ fn elab_typ_def(ctx: &mut Context, def: el::TypDef) -> Result<il::DefKind, ElabE
         ctx_local.add_tparams(&def.tparams)?;
         elab_def_typ(&ctx_local, &def.id, &def.tparams, &def.def_typ)?
     };
-    ctx.update_typdef(&def.id, typdef);
+    ctx.update_typdef(&name_typ_def, typdef);
     let defined_typ_il =
         il::DefinedTyp { id: def.id, tparams: def.tparams, def_typ: def_typ_il, hints: def.hints };
     Ok(il::DefKind::Typ(il::TypDef::Defined(Box::new(defined_typ_il))))
@@ -3098,11 +3105,11 @@ fn elab_var_def(ctx: &mut Context, def: el::VarDef) -> Result<il::DefKind, ElabE
         return Err(error::decl::meta_variable_identifier_invalid(&def.id));
     }
     // A meta-variable name must not clash with a type
-    if let Some((id_previous, _)) = ctx.tdenv.get_key_value(&def.id) {
-        return Err(error::decl::meta_variable_type_repeated(&def.id, &id_previous.span));
+    if let Some(key_previous) = ctx.find_shadowed(&ctx.tdenv, Namespace::Typ, &def.id) {
+        return Err(error::decl::meta_variable_type_repeated(&def.id, &key_previous.id().span));
     }
     let typ_il = elab_plain_typ(ctx, &def.plain_typ)?;
-    ctx.add_metavar(ctx.qualify(&def.id), typ_il.clone())?;
+    ctx.add_metavar(Name::Global(ctx.qualify(&def.id)), typ_il.clone())?;
     let var_def_il = il::VarDef { id: def.id, typ: typ_il, hints: def.hints };
     Ok(il::DefKind::Var(var_def_il))
 }
@@ -3228,7 +3235,7 @@ fn elab_rule_group_def(
 ) -> Result<(), ElabError> {
     let (rule_group_il, else_group_il) = elab_rule_group(ctx, def)?;
     let def = def.node;
-    let name_rel = ctx.qualify(&def.relid);
+    let name_rel = Name::Global(ctx.qualify(&def.relid));
     if let Some(rule_group_il) = rule_group_il {
         ctx.add_defined_rule_group(&name_rel, rule_group_il)?;
     }
@@ -3364,7 +3371,7 @@ fn elab_func_dec_def(ctx: &mut Context, def: el::FuncDecDef) -> Result<il::DefKi
         else_clause: None,
         hints: def.hints,
     };
-    ctx.add_defined_func(ctx.qualify(&defined_func_il.id), defined_func_il.clone())?;
+    ctx.add_defined_func(Name::Global(ctx.qualify(&defined_func_il.id)), defined_func_il.clone())?;
     Ok(il::DefKind::MetaFunc(il::MetaFuncDef::Defined(Box::new(defined_func_il))))
 }
 
@@ -3372,7 +3379,7 @@ fn elab_func_dec_def(ctx: &mut Context, def: el::FuncDecDef) -> Result<il::DefKi
 
 /// Elaborates table rows against the declared parameters and result type.
 fn elab_table_def(ctx: &mut Context, def: &el::TableDef) -> Result<(), ElabError> {
-    let name_table = ctx.qualify(&def.id);
+    let name_table = Name::Global(ctx.qualify(&def.id));
     let table_func_il = ctx.find_table_func(&name_table)?;
     let span_declaration = table_func_il.id.span;
     let params_il = table_func_il.params.clone();
@@ -3426,7 +3433,7 @@ fn elab_table_def(ctx: &mut Context, def: &el::TableDef) -> Result<(), ElabError
 fn elab_func_def(ctx: &mut Context, def: &Phrase<&el::FuncDef>) -> Result<(), ElabError> {
     let (clause_il, is_else) = elab_clause(ctx, def)?;
     let def = def.node;
-    let name_func = ctx.qualify(&def.id);
+    let name_func = Name::Global(ctx.qualify(&def.id));
     if is_else {
         ctx.add_defined_func_else_clause(&name_func, clause_il)?;
     } else {
@@ -3524,9 +3531,9 @@ fn populate_def(ctx: &mut Context, module_id: ModId, def_il: il::Def) -> il::Def
 fn warn_undef_defs(ctx: &Context, warnings: &mut Vec<Report>, spec_il: &il::Spec) {
     let defs_il = || spec_il.iter().flat_map(|module_il| &module_il.defs);
     // Report incomplete types in identifier order
-    for (id, typdef) in ctx.tdenv.iter() {
+    for (name_typ, typdef) in ctx.tdenv.iter() {
         if let TypeDef::Defining(tparams) = typdef {
-            warnings.push(error::typ::type_definition_missing(id, tparams));
+            warnings.push(error::typ::type_definition_missing(name_typ.id(), tparams));
         }
     }
     // Report missing relation bodies before missing function bodies

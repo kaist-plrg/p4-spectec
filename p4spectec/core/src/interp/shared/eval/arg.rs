@@ -72,7 +72,7 @@ fn eval_def_arg(
         ast::Name::Global(qid) => qid,
     };
     // A global function becomes a value naming it, typed by its signature
-    let typ_func = unwrap_from_result!(ctx.find_func_typ(&qid.id), span);
+    let typ_func = unwrap_from_result!(ctx.find_func_typ(qid), span);
     let value = unwrap_from_result!(
         value::make::func(
             arena,
