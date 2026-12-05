@@ -403,8 +403,6 @@ direction
 
 
 
-syntax expression
-
 baseType
     : BOOL | ERROR | MATCH_KIND | STRING | INT | INT < int >
     | INT < ( expression ) > | BIT | BIT < int > | BIT < ( expression ) >
@@ -414,8 +412,6 @@ baseType
 
 
 
-
-syntax typeArgumentList
 
 specializedType
     : prefixedTypeName < typeArgumentList >
@@ -429,8 +425,6 @@ namedType
 
 
 
-syntax type
-
 arrayType
     : type [ expression ]
     ;
@@ -438,8 +432,6 @@ arrayType
 
 
 
-
-syntax typeArgument
 
 listType
     : LIST < typeArgument >
@@ -496,8 +488,6 @@ def $flatten_typeParameterListOpt(`< typeParameterList `>)
 
 
 
-
-syntax annotationList, initializerOpt
 
 parameter
     : annotationList direction type name initializerOpt
@@ -587,8 +577,6 @@ defaultExpression
 
 
 
-syntax expressionNonBrace
-
 unop
     : ! | ~ | - | +
     ;
@@ -630,8 +618,6 @@ castExpression
 
 
 
-syntax sequenceOrRecordElementExpression
-
 invalidHeaderExpression
     : {#}
     ;
@@ -647,8 +633,6 @@ dataExpression
 
 
 
-
-syntax memberAccessBase, memberAccessBaseNonBrace
 
 errorAccessExpression
     : ERROR . member
@@ -695,18 +679,6 @@ accessExpressionNonBrace
 
 
 
-
-syntax callTarget
-
-syntax callableTarget
-
-syntax realTypeArgumentList
-
-syntax argumentList
-
-syntax callTargetNonBrace
-
-syntax callableTargetNonBrace
 
 callExpression
     : callTarget ( argumentList )
@@ -1150,8 +1122,6 @@ exitStatement
 
 
 
-syntax blockElementStatementList
-
 blockStatement
     : annotationList { blockElementStatementList }
     ;
@@ -1160,8 +1130,6 @@ blockStatement
 
 
 
-syntax statement
-
 conditionalStatement
     : IF ( expression ) statement | IF ( expression ) statement ELSE statement
     ;
@@ -1169,8 +1137,6 @@ conditionalStatement
 
 
 
-
-syntax annotationListNonEmpty
 
 forUpdateStatement
     : lvalue ( argumentList ) | lvalue < typeArgumentList > ( argumentList )
@@ -1344,8 +1310,6 @@ actionDeclaration
 
 
 
-
-syntax objectDeclarationList
 
 objectInitializer
     : = { objectDeclarationList }
@@ -1561,8 +1525,6 @@ parserTypeDeclaration
 
 
 
-
-syntax parserBlockElementStatement, parserStatement
 
 parserBlockElementStatementList
     : /* empty */ | parserBlockElementStatementList parserBlockElementStatement
@@ -1998,8 +1960,6 @@ baseValue
 
 
 
-syntax value
-
 listValue
     : LIST [ value* ]
     ;
@@ -2344,10 +2304,6 @@ def $write_bits_from_value(HEADER_UNION _ `{ (value id ';')* `})
 def $write_bits_from_value(typeId '.' id '.' value)
   = $write_bits_from_value(value)
 
-syntax typeIR
-
-syntax typeArgumentIR
-
 
 
 
@@ -2481,12 +2437,6 @@ dataTypeIR
 
 
 
-
-syntax parameterIR
-
-syntax externMethodTypeDefIR
-
-syntax tableMetadataStructTypeIR
 
 externMethodTypeDefEnv = map<callableId, externMethodTypeDefIR>
 
@@ -2980,8 +2930,6 @@ def $is_polymorphic_typeDefIR(typeDefIR) = ~$is_monomorphic_typeDefIR(typeDefIR)
 
 
 
-
-syntax typedExpressionIR
 
 initializerIR
     : = typedExpressionIR
@@ -5860,8 +5808,6 @@ castExpressionIR
 
 
 
-syntax typedExpressionListIR
-
 invalidHeaderExpressionIR = invalidHeaderExpression
 
 sequenceExpressionIR
@@ -5879,8 +5825,6 @@ dataExpressionIR
 
 
 
-
-syntax memberAccessBaseIR
 
 errorAccessExpressionIR
     : ERROR . nameIR
@@ -5906,12 +5850,6 @@ accessExpressionIR
 
 
 
-
-syntax typedLvalueIR
-
-syntax typeArgumentListIR
-
-syntax argumentListIR
 
 callableTargetIR
     : referenceExpressionIR | typedExpressionIR . nameIR
@@ -6156,8 +6094,6 @@ exitStatementIR = exitStatement
 
 
 
-syntax blockElementStatementListIR
-
 blockStatementIR
     : annotationList { blockElementStatementListIR }
     ;
@@ -6165,8 +6101,6 @@ blockStatementIR
 
 
 
-
-syntax statementIR
 
 conditionalStatementIR
     : IF ( typedExpressionIR ) statementIR
@@ -6176,8 +6110,6 @@ conditionalStatementIR
 
 
 
-
-syntax initializerOptIR
 
 forUpdateStatementIR
     : callableTargetIR < typeArgumentListIR > ( argumentListIR )
@@ -6295,8 +6227,6 @@ actionDeclarationIR
 
 
 
-
-syntax objectDeclarationListIR
 
 objectInitializerIR
     : = { objectDeclarationListIR }
@@ -6466,8 +6396,6 @@ parserTypeDeclarationIR
 
 
 
-syntax parserBlockElementStatementIR, parserStatementIR
-
 parserBlockElementStatementListIR = parserBlockElementStatementIR*
 
 parserBlockStatementIR
@@ -6567,12 +6495,6 @@ def $tableEntryPriorityOptIR_of_tableEntryIR(tableEntryIR)
   -- if _ tableEntryPriorityOptIR _ ':' _ _ ';' = tableEntryIR
 
 tableEntryListIR = tableEntryIR*
-
-
-
-
-
-syntax tableCustomPropertyIR
 
 
 
@@ -20319,8 +20241,6 @@ storageReference
     : referenceExpressionIR | storageReference . nameIR
     | storageReference [ value ] | storageReference [ value sliceop value ]
     ;
-
-syntax stateEnv, actionDefEnv, frame, tableObjectProperty
 
 
 

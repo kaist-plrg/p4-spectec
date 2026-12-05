@@ -23,7 +23,7 @@ fn init_from_el(spec_el: &el::Spec) -> BTreeMap<String, &el::Def> {
         .iter()
         .filter_map(|def_el| match &def_el.node {
             el::DefKind::ExternSyntax(def) => Some((def.id.node.to_string(), def_el)),
-            el::DefKind::Typ(def) => Some((def.id.node.to_string(), def_el)),
+            el::DefKind::Syntax(def) => Some((def.id.node.to_string(), def_el)),
             _ => None,
         })
         .collect()

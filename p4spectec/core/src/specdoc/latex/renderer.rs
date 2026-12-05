@@ -1370,28 +1370,6 @@ impl Doc {
 
     // - Syntax definition
     //
-    //   syntax t, u   -> \mathsf{t}, \mathsf{u} \quad \text{syntax}
-
-    /// Lists declared type names, or the empty set for an empty declaration.
-    fn of_syntax_def(entries: &[SyntaxDefEntry]) -> Doc {
-        let tex_entries = if entries.is_empty() {
-            Doc::Fixed(Symbol::EmptySet)
-        } else {
-            let texs = entries
-                .iter()
-                .map(|entry| Doc::of_typ_head(&entry.id, &entry.tparams))
-                .collect();
-            Doc::concat_comma_separated(texs)
-        };
-        Doc::of_annotated(tex_entries, "syntax")
-    }
-}
-
-// == Type definitions
-
-impl Doc {
-    // - Type definition
-    //
     //   syntax t = nat   -> \mathsf{t} \mathrel{::=} \mathbb{N}
     //
     //   syntax t = | A | B nat
@@ -1401,7 +1379,7 @@ impl Doc {
     //      \end{aligned}
 
     /// Aligns variant alternatives beneath their production operator.
-    fn of_typ_def(id: &Id, tparams: &[TParam], def_typ: &DefTyp) -> Doc {
+    fn of_syntax_def(id: &Id, tparams: &[TParam], def_typ: &DefTyp) -> Doc {
         let tex_l = Doc::of_typ_head(id, tparams);
         let tex_production = Doc::mathrel(Doc::Fixed(Symbol::Production));
 
@@ -1796,9 +1774,8 @@ impl Doc {
     pub(super) fn of_def(anchor_ctx: &AnchorContext<'_>, def: &Def) -> Result<Doc> {
         match &def.node {
             DefKind::ExternSyntax(ExternSyntaxDef { id, .. }) => Ok(Doc::of_extern_syntax_def(id)),
-            DefKind::Syntax(SyntaxDef { entries }) => Ok(Doc::of_syntax_def(entries)),
-            DefKind::Typ(TypDef { id, tparams, def_typ, .. }) => {
-                Ok(Doc::of_typ_def(id, tparams, def_typ))
+            DefKind::Syntax(SyntaxDef { id, tparams, def_typ, .. }) => {
+                Ok(Doc::of_syntax_def(id, tparams, def_typ))
             }
             DefKind::Var(VarDef { id, plain_typ, .. }) => Ok(Doc::of_var_def(id, plain_typ)),
             DefKind::ExternRel(ExternRelDef { id, not_typ, .. }) => {

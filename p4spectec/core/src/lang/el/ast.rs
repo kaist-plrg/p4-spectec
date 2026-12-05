@@ -399,22 +399,9 @@ pub struct ExternSyntaxDef {
     pub hints: Vec<Hint>,
 }
 
-/// `syntax id1, id2, ...`, forward declarations of types.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SyntaxDef {
-    pub entries: Vec<SyntaxDefEntry>,
-}
-
-/// One declared type name with its type parameters.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SyntaxDefEntry {
-    pub id: Id,
-    pub tparams: Vec<TParam>,
-}
-
 /// `syntax id<tparams> = deftyp`, a type definition.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct TypDef {
+pub struct SyntaxDef {
     pub id: Id,
     pub tparams: Vec<TParam>,
     pub def_typ: DefTyp,
@@ -514,7 +501,6 @@ pub struct FuncDef {
 pub enum DefKind {
     ExternSyntax(ExternSyntaxDef),
     Syntax(SyntaxDef),
-    Typ(TypDef),
     Var(VarDef),
     ExternRel(ExternRelDef),
     Rel(RelDef),

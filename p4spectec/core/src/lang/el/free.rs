@@ -276,20 +276,6 @@ impl FreeIds for SyntaxDef {
     }
 }
 
-impl FreeIds for SyntaxDefEntry {
-    fn free_ids(&self) -> IdSet {
-        IdSet::new()
-    }
-}
-
-// == Type definitions
-
-impl FreeIds for TypDef {
-    fn free_ids(&self) -> IdSet {
-        IdSet::new()
-    }
-}
-
 // == Meta-variable definitions
 
 impl FreeIds for VarDef {
@@ -365,7 +351,6 @@ impl FreeIds for DefKind {
         match self {
             Self::ExternSyntax(def) => def.free_ids_into(free),
             Self::Syntax(def) => def.free_ids_into(free),
-            Self::Typ(def) => def.free_ids_into(free),
             Self::Var(def) => def.free_ids_into(free),
             Self::ExternRel(def) => def.free_ids_into(free),
             Self::Rel(def) => def.free_ids_into(free),
