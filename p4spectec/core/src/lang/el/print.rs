@@ -560,22 +560,7 @@ impl Print for Def {
                 printer.write_str("extern syntax ")?;
                 id.print(printer)
             }
-            DefKind::Syntax(SyntaxDef { entries }) => {
-                printer.write_str("syntax ")?;
-                for (index, SyntaxDefEntry { id, tparams }) in entries.iter().enumerate() {
-                    if index != 0 {
-                        printer.write_str(", ")?;
-                    }
-                    id.print(printer)?;
-                    if !tparams.is_empty() {
-                        printer.write_char('<')?;
-                        printer.separated(tparams, ", ")?;
-                        printer.write_char('>')?;
-                    }
-                }
-                Ok(())
-            }
-            DefKind::Typ(TypDef { id, tparams, def_typ, .. }) => {
+            DefKind::Syntax(SyntaxDef { id, tparams, def_typ, .. }) => {
                 printer.write_str("syntax ")?;
                 id.print(printer)?;
                 if !tparams.is_empty() {

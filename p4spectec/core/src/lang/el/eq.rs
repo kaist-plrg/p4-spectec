@@ -382,20 +382,6 @@ impl SyntaxEq for ExternSyntaxDef {
 
 impl SyntaxEq for SyntaxDef {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.entries.syntax_eq(&other.entries)
-    }
-}
-
-impl SyntaxEq for SyntaxDefEntry {
-    fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id) && self.tparams.syntax_eq(&other.tparams)
-    }
-}
-
-// == Type definitions
-
-impl SyntaxEq for TypDef {
-    fn syntax_eq(&self, other: &Self) -> bool {
         self.id.syntax_eq(&other.id)
             && self.tparams.syntax_eq(&other.tparams)
             && self.def_typ.syntax_eq(&other.def_typ)
@@ -503,7 +489,6 @@ impl SyntaxEq for DefKind {
         match (self, other) {
             (DefKind::ExternSyntax(def_l), DefKind::ExternSyntax(def_r)) => def_l.syntax_eq(def_r),
             (DefKind::Syntax(def_l), DefKind::Syntax(def_r)) => def_l.syntax_eq(def_r),
-            (DefKind::Typ(def_l), DefKind::Typ(def_r)) => def_l.syntax_eq(def_r),
             (DefKind::Var(def_l), DefKind::Var(def_r)) => def_l.syntax_eq(def_r),
             (DefKind::ExternRel(def_l), DefKind::ExternRel(def_r)) => def_l.syntax_eq(def_r),
             (DefKind::Rel(def_l), DefKind::Rel(def_r)) => def_l.syntax_eq(def_r),

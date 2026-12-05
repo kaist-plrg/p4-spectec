@@ -2,8 +2,6 @@ mod IR
 use Stdlib
 use Surface
 
-syntax typedExpressionIR
-
 ;;
 ;; Names
 ;;
@@ -118,8 +116,6 @@ syntax castExpressionIR = `( typeIR `) typedExpressionIR
 ;;;; Data (aggregate) expressions
 ;;
 
-syntax typedExpressionListIR
-
 syntax invalidHeaderExpressionIR = invalidHeaderExpression
 
 syntax sequenceExpressionIR =
@@ -138,8 +134,6 @@ syntax dataExpressionIR =
 ;;
 ;;;; Member and index access expressions
 ;;
-
-syntax memberAccessBaseIR
 
 syntax errorAccessExpressionIR =
   ERROR '.' nameIR
@@ -162,10 +156,6 @@ syntax accessExpressionIR =
 ;;
 ;;;; Call expressions
 ;;
-
-syntax typedLvalueIR
-syntax typeArgumentListIR
-syntax argumentListIR
 
 syntax callableTargetIR =
   | referenceExpressionIR
@@ -322,16 +312,12 @@ syntax exitStatementIR = exitStatement
 ;;;; Block statements
 ;;
 
-syntax blockElementStatementListIR
-
 syntax blockStatementIR =
   annotationList `{ blockElementStatementListIR `}
 
 ;;
 ;;;; Conditional statements
 ;;
-
-syntax statementIR
 
 syntax conditionalStatementIR =
   | IF `( typedExpressionIR `) statementIR
@@ -340,8 +326,6 @@ syntax conditionalStatementIR =
 ;;
 ;;;; For statements
 ;;
-
-syntax initializerOptIR
 
 syntax forUpdateStatementIR = 
   | callableTargetIR `< typeArgumentListIR `> `( argumentListIR `)
@@ -457,8 +441,6 @@ syntax actionDeclarationIR =
 ;;
 ;;;; Instantiations
 ;;
-
-syntax objectDeclarationListIR
 
 syntax objectInitializerIR = '=' `{ objectDeclarationListIR `}
 
@@ -610,8 +592,6 @@ syntax parserTypeDeclarationIR =
 ;;;;;; Parser declarations
 ;;
 
-syntax parserBlockElementStatementIR, parserStatementIR
-
 syntax parserBlockElementStatementListIR = parserBlockElementStatementIR*
 
 syntax parserBlockStatementIR =
@@ -707,8 +687,6 @@ syntax tableEntryListIR = tableEntryIR*
 ;;
 ;;;;;;;; Table custom property
 ;;
-
-syntax tableCustomPropertyIR
 
 ;;
 ;;;;;;;; Table properties

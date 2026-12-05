@@ -116,15 +116,3 @@ pub(crate) fn syntax_body_missing(span: Span) -> FrontendError {
     );
     Box::new(diagnostic_error.into())
 }
-
-const SYNTAX_IDENTIFIER_MISSING: &str = "parse/syntax-identifier-missing";
-
-/// Reports a syntax declaration without identifiers.
-pub(crate) fn syntax_identifier_missing(span: Span) -> FrontendError {
-    let diagnostic_error = diagnostic(
-        SYNTAX_IDENTIFIER_MISSING,
-        "empty syntax declaration".to_owned(),
-        vec![Label::primary(&span, "expected at least one identifier")],
-    );
-    Box::new(diagnostic_error.into())
-}

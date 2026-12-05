@@ -559,12 +559,6 @@ impl Doc {
         Doc::concat_intersperse(Doc::Space, docs)
     }
 
-    /// Separates nonempty documents by commas and spaces.
-    pub(crate) fn concat_comma_separated(docs: Vec<Doc>) -> Doc {
-        let separator = Doc::concat(vec![Doc::Fixed(Symbol::Comma), Doc::Space]);
-        Doc::concat_intersperse(separator, docs)
-    }
-
     /// Separates nonempty documents by thin spaces.
     pub(crate) fn concat_juxtaposed(docs: Vec<Doc>) -> Doc {
         Doc::concat_intersperse(Doc::ThinSpace, docs)

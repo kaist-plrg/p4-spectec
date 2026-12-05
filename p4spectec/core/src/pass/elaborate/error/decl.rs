@@ -22,16 +22,6 @@ pub(crate) fn type_undefined(id: &Id) -> ElabError {
     cause(TYPE_UNDEFINED, message, vec![Label::primary(&id.span, "")], Vec::new())
 }
 
-const TYPE_DEFINITION_REPEATED: &str = "elab/type-definition-repeated";
-
-/// Reports a repeated type with the first declaration's location.
-pub(crate) fn type_definition_repeated(id: &Id, span_previous: &Span) -> ElabError {
-    let labels =
-        vec![Label::primary(&id.span, ""), Label::secondary(span_previous, "first declaration")];
-    let message = format!("type `{}` was already defined", id.node);
-    cause(TYPE_DEFINITION_REPEATED, message, labels, Vec::new())
-}
-
 // == Meta-variable
 
 const META_VARIABLE_REPEATED: &str = "elab/meta-variable-repeated";
