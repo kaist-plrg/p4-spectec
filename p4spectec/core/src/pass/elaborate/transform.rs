@@ -2928,15 +2928,9 @@ fn fetch_input_hint(
 // - Pass A: elaborate type specifications
 
 /// Declares every type name, then elaborates every type body.
-fn elab_typ_spec(
-    ctx: &mut Context,
-    warnings: &mut Vec<Report>,
-    defs_el: &[el::Def],
-) -> Result<Vec<il::Def>, ElabError> {
+fn elab_typ_spec(ctx: &mut Context, defs_el: &[el::Def]) -> Result<Vec<il::Def>, ElabError> {
     elab_typ_decs(ctx, defs_el)?;
-    let defs_il = elab_typ_defs(ctx, defs_el)?;
-    warn_undef_typ_spec(ctx, warnings);
-    Ok(defs_il)
+    elab_typ_defs(ctx, defs_el)
 }
 
 // - Pass A.1: elaborate type declarations
@@ -3042,18 +3036,6 @@ fn elab_syntax_def(ctx: &mut Context, def: &el::SyntaxDef) -> Result<il::DefKind
         hints: def.hints.clone(),
     };
     Ok(il::DefKind::Typ(il::TypDef::Defined(Box::new(defined_typ_il))))
-}
-
-// - Missing definition warnings
-
-/// Collects missing definitions in type.
-fn warn_undef_typ_spec(ctx: &Context, warnings: &mut Vec<Report>) {
-    // Report incomplete types in identifier order
-    for (id, typdef) in ctx.tdenv.iter() {
-        if let TypeDef::Defining(tparams) = typdef {
-            warnings.push(error::typ::type_definition_missing(id, tparams));
-        }
-    }
 }
 
 // - Pass B: elaborate meta-variable declarations
@@ -3516,7 +3498,7 @@ pub(super) fn elab_spec(
 ) -> Result<il::Spec, ElabError> {
     let mut ctx = Context::new();
     // Pass A: elaborate type declarations and definitions
-    let mut defs_il = elab_typ_spec(&mut ctx, warnings, &spec_el)?;
+    let mut defs_il = elab_typ_spec(&mut ctx, &spec_el)?;
     // Pass B: elaborate meta-variable declarations
     defs_il.extend(elab_var_spec(&mut ctx, &spec_el)?);
     // Pass C: elaborate relation and meta-function declarations and definitions

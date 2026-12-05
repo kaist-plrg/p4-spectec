@@ -8,11 +8,11 @@ use crate::lang::{
     traits::print::Print,
 };
 
-use crate::diagnostic::{Label, Report};
+use crate::diagnostic::Label;
 
 use crate::runtime::ops::typ::TypeError;
 
-use super::{ElabError, cause, warning};
+use super::{ElabError, cause};
 
 const ELABORATION_ALTERNATIVE_MISSING: &str = "elab/elaboration-alternative-missing";
 
@@ -274,29 +274,5 @@ pub(in crate::pass::elaborate) fn variant_case_shape_repeated(
             )
             .to_owned(),
         ],
-    )
-}
-
-const TYPE_DEFINITION_MISSING: &str = "elab/type-definition-missing";
-
-/// Warns that a forward-declared type has no definition.
-pub(in crate::pass::elaborate) fn type_definition_missing(id: &Id, tparams: &[Id]) -> Report {
-    let text_suffix = if tparams.is_empty() {
-        String::new()
-    } else {
-        format!(
-            "<{}>",
-            tparams
-                .iter()
-                .map(|id| id.node.as_ref())
-                .collect::<Vec<_>>()
-                .join(", ")
-        )
-    };
-    warning(
-        TYPE_DEFINITION_MISSING,
-        format!("type `{}{text_suffix}` was declared but not defined", id.node),
-        vec![Label::primary(&id.span, "")],
-        Vec::new(),
     )
 }
