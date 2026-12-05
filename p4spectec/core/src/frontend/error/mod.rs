@@ -57,6 +57,6 @@ pub(crate) use lex::{
 };
 pub(crate) use syntax::{
     plain_type_hint_unsupported, relation_signature_invalid, struct_field_missing,
-    syntax_body_missing, syntax_identifier_missing, variant_case_missing,
+    syntax_body_missing, variant_case_missing,
 };
 pub(crate) use token::{describe_token, input_incomplete, token_invalid};

@@ -2928,9 +2928,15 @@ fn fetch_input_hint(
 // - Pass A: elaborate type specifications
 
 /// Declares every type name, then elaborates every type body.
-fn elab_typ_spec(ctx: &mut Context, defs_el: &[el::Def]) -> Result<Vec<il::Def>, ElabError> {
+fn elab_typ_spec(
+    ctx: &mut Context,
+    warnings: &mut Vec<Report>,
+    defs_el: &[el::Def],
+) -> Result<Vec<il::Def>, ElabError> {
     elab_typ_decs(ctx, defs_el)?;
-    elab_typ_defs(ctx, defs_el)
+    let defs_il = elab_typ_defs(ctx, defs_el)?;
+    warn_undef_typ_spec(ctx, warnings);
+    Ok(defs_il)
 }
 
 // - Pass A.1: elaborate type declarations
@@ -2942,8 +2948,7 @@ fn elab_typ_decs(ctx: &mut Context, defs_el: &[el::Def]) -> Result<(), ElabError
             el::DefKind::ExternSyntax(extern_syntax_def) => {
                 elab_extern_syntax_dec(ctx, extern_syntax_def)?
             }
-            el::DefKind::Syntax(syntax_def) => elab_syntax_forward_dec(ctx, syntax_def)?,
-            el::DefKind::Typ(typ_def) => elab_syntax_dec(ctx, typ_def)?,
+            el::DefKind::Syntax(syntax_def) => elab_syntax_dec(ctx, syntax_def)?,
             _ => {}
         }
     }
@@ -2965,95 +2970,25 @@ fn elab_extern_syntax_dec(ctx: &mut Context, def: &el::ExternSyntaxDef) -> Resul
     Ok(())
 }
 
-// - Syntax declarations (forward)
-
-/// Forward-declares the types of a syntax block ahead of their bodies.
-fn elab_syntax_forward_dec(ctx: &mut Context, def: &el::SyntaxDef) -> Result<(), ElabError> {
-    for entry in &def.entries {
-        if let Some((tparam, span_previous)) = find_repeated_tparam(&entry.tparams) {
-            return Err(error::typ::type_parameter_repeated(tparam, span_previous));
-        }
-        if !valid_tid(&entry.id) {
-            return Err(error::typ::type_syntax_identifier_invalid(&entry.id));
-        }
-        // A type without parameters also names a meta-variable
-        ctx.add_typdef(entry.id.clone(), TypeDef::Defining(entry.tparams.clone()))?;
-        if entry.tparams.is_empty() {
-            let typ_kind_il = il::TypKind::Var(entry.id.clone(), vec![]);
-            let typ_il = phrase!(node: typ_kind_il, span: entry.id.span);
-            ctx.add_metavar(entry.id.clone(), typ_il)?;
-        }
-    }
-    Ok(())
-}
-
 // - Syntax declarations
 
-/// Declares the name of a type body, or checks it against its forward declaration.
-fn elab_syntax_dec(ctx: &mut Context, def: &el::TypDef) -> Result<(), ElabError> {
-    let typdef_previous = ctx
-        .tdenv
-        .get_key_value(&def.id)
-        .map(|(id, typdef)| (id.clone(), typdef.clone()));
-    let is_new = match typdef_previous {
-        // A forward-declared type must repeat its parameters
-        Some((id_previous, TypeDef::Defining(tparams))) => {
-            let matches = tparams.len() == def.tparams.len()
-                && tparams
-                    .iter()
-                    .zip(&def.tparams)
-                    .all(|(id_l, id_r)| id_l.node == id_r.node);
-            if !matches {
-                let span_tparams = match (def.tparams.first(), def.tparams.last()) {
-                    (Some(tparam_first), Some(tparam_last)) => {
-                        Span::new(tparam_first.span.left, tparam_last.span.right)
-                    }
-                    _ => def.id.span,
-                };
-                let span_tparams_previous = match (tparams.first(), tparams.last()) {
-                    (Some(tparam_first), Some(tparam_last)) => {
-                        Span::new(tparam_first.span.left, tparam_last.span.right)
-                    }
-                    _ => id_previous.span,
-                };
-                return Err(error::typ::type_parameter_mismatch(
-                    &def.id,
-                    &tparams,
-                    &def.tparams,
-                    &span_tparams,
-                    &span_tparams_previous,
-                ));
-            }
-            false
-        }
-        Some((id_previous, TypeDef::Extern)) => {
-            return Err(error::typ::type_definition_extern_unsupported(&def.id, &id_previous.span));
-        }
-        // Bodies are elaborated only in pass A.2
-        Some((_, TypeDef::Defined(_, _))) => unreachable!("type defined during pass A.1"),
-        Some((_, TypeDef::Parameter)) => unreachable!("top-level type parameter"),
-        // A new type is declared on the spot
-        None => {
-            if !valid_tid(&def.id) {
-                return Err(error::typ::type_identifier_invalid(&def.id));
-            }
-            true
-        }
-    };
-    // Parameter validation follows declaration admission and mismatch checks
+/// Declares the name of a type body.
+fn elab_syntax_dec(ctx: &mut Context, def: &el::SyntaxDef) -> Result<(), ElabError> {
+    if !valid_tid(&def.id) {
+        return Err(error::typ::type_identifier_invalid(&def.id));
+    }
+    // Type parameters must be valid and distinct
     if let Some(tparam) = def.tparams.iter().find(|tparam| !valid_tid(tparam)) {
         return Err(error::typ::type_parameter_identifier_invalid(tparam));
     }
     if let Some((tparam, span_previous)) = find_repeated_tparam(&def.tparams) {
         return Err(error::typ::type_parameter_repeated(tparam, span_previous));
     }
-    if is_new {
-        ctx.add_typdef(def.id.clone(), TypeDef::Defining(def.tparams.clone()))?;
-        if def.tparams.is_empty() {
-            let typ_kind_il = il::TypKind::Var(def.id.clone(), vec![]);
-            let typ_il = phrase!(node: typ_kind_il, span: def.id.span);
-            ctx.add_metavar(def.id.clone(), typ_il)?;
-        }
+    ctx.add_typdef(def.id.clone(), TypeDef::Defining(def.tparams.clone()))?;
+    if def.tparams.is_empty() {
+        let typ_kind_il = il::TypKind::Var(def.id.clone(), vec![]);
+        let typ_il = phrase!(node: typ_kind_il, span: def.id.span);
+        ctx.add_metavar(def.id.clone(), typ_il)?;
     }
     Ok(())
 }
@@ -3064,14 +2999,15 @@ fn elab_syntax_dec(ctx: &mut Context, def: &el::TypDef) -> Result<(), ElabError>
 fn elab_typ_defs(ctx: &mut Context, defs_el: &[el::Def]) -> Result<Vec<il::Def>, ElabError> {
     let mut defs_il = Vec::new();
     for def_el in defs_el {
+        let span = def_el.span;
         let def_il = match &def_el.node {
             el::DefKind::ExternSyntax(extern_syntax_def) => {
                 let def_kind_il = elab_extern_syntax_def(extern_syntax_def);
-                phrase!(node: def_kind_il, span: def_el.span)
+                phrase!(node: def_kind_il, span: span)
             }
-            el::DefKind::Typ(typ_def) => {
-                let def_kind_il = elab_syntax_def(ctx, typ_def)?;
-                phrase!(node: def_kind_il, span: typ_def.def_typ.span)
+            el::DefKind::Syntax(syntax_def) => {
+                let def_kind_il = elab_syntax_def(ctx, syntax_def)?;
+                phrase!(node: def_kind_il, span: span)
             }
             _ => continue,
         };
@@ -3091,11 +3027,7 @@ fn elab_extern_syntax_def(def: &el::ExternSyntaxDef) -> il::DefKind {
 // - Syntax definitions
 
 /// Elaborates a type body declared in pass A.1.
-fn elab_syntax_def(ctx: &mut Context, def: &el::TypDef) -> Result<il::DefKind, ElabError> {
-    // A second body for the same type is rejected here, after the first one
-    if let Some((id_previous, TypeDef::Defined(_, _))) = ctx.tdenv.get_key_value(&def.id) {
-        return Err(error::decl::type_definition_repeated(&def.id, &id_previous.span));
-    }
+fn elab_syntax_def(ctx: &mut Context, def: &el::SyntaxDef) -> Result<il::DefKind, ElabError> {
     // Elaborate the body with the type parameters in scope
     let (typdef, def_typ_il) = {
         let mut ctx_local = ctx.clone();
@@ -3110,6 +3042,18 @@ fn elab_syntax_def(ctx: &mut Context, def: &el::TypDef) -> Result<il::DefKind, E
         hints: def.hints.clone(),
     };
     Ok(il::DefKind::Typ(il::TypDef::Defined(Box::new(defined_typ_il))))
+}
+
+// - Missing definition warnings
+
+/// Collects missing definitions in type.
+fn warn_undef_typ_spec(ctx: &Context, warnings: &mut Vec<Report>) {
+    // Report incomplete types in identifier order
+    for (id, typdef) in ctx.tdenv.iter() {
+        if let TypeDef::Defining(tparams) = typdef {
+            warnings.push(error::typ::type_definition_missing(id, tparams));
+        }
+    }
 }
 
 // - Pass B: elaborate meta-variable declarations
@@ -3156,7 +3100,7 @@ fn elab_callable_spec(
     // Attach the collected bodies to their declarations
     let defs_il = populate_defs(ctx, defs_il);
     // Retain missing-body warnings even if dimension analysis fails
-    warn_undef_defs(ctx, warnings, &defs_il);
+    warn_undef_callable_spec(warnings, &defs_il);
     Ok(defs_il)
 }
 
@@ -3533,14 +3477,8 @@ fn populate_meta_func(ctx: &mut Context, meta_func_def_il: il::MetaFuncDef) -> i
 
 // - Missing definition warnings
 
-/// Collects missing definitions in type, relation, then function order.
-fn warn_undef_defs(ctx: &Context, warnings: &mut Vec<Report>, defs_il: &[il::Def]) {
-    // Report incomplete types in identifier order
-    for (id, typdef) in ctx.tdenv.iter() {
-        if let TypeDef::Defining(tparams) = typdef {
-            warnings.push(error::typ::type_definition_missing(id, tparams));
-        }
-    }
+/// Collects missing definitions in relation, then function order.
+fn warn_undef_callable_spec(warnings: &mut Vec<Report>, defs_il: &[il::Def]) {
     // Report missing relation bodies before missing function bodies
     for def_il in defs_il {
         if let il::DefKind::Rel(il::RelDef::Defined(rel_il)) = &def_il.node
@@ -3578,7 +3516,7 @@ pub(super) fn elab_spec(
 ) -> Result<il::Spec, ElabError> {
     let mut ctx = Context::new();
     // Pass A: elaborate type declarations and definitions
-    let mut defs_il = elab_typ_spec(&mut ctx, &spec_el)?;
+    let mut defs_il = elab_typ_spec(&mut ctx, warnings, &spec_el)?;
     // Pass B: elaborate meta-variable declarations
     defs_il.extend(elab_var_spec(&mut ctx, &spec_el)?);
     // Pass C: elaborate relation and meta-function declarations and definitions

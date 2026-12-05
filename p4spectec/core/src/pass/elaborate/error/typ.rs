@@ -116,7 +116,6 @@ pub(in crate::pass::elaborate) fn type_declaration_repeated(
 }
 
 const TYPE_EXTERN_IDENTIFIER_INVALID: &str = "elab/type-extern-identifier-invalid";
-const TYPE_SYNTAX_IDENTIFIER_INVALID: &str = "elab/type-syntax-identifier-invalid";
 const TYPE_IDENTIFIER_INVALID: &str = "elab/type-identifier-invalid";
 const TYPE_PARAMETER_IDENTIFIER_INVALID: &str = "elab/type-parameter-identifier-invalid";
 
@@ -132,11 +131,6 @@ fn invalid_identifier(code: &str, description_kind: &str, id: &Id) -> ElabError 
 /// Reports an invalid extern type identifier.
 pub(in crate::pass::elaborate) fn type_extern_identifier_invalid(id: &Id) -> ElabError {
     invalid_identifier(TYPE_EXTERN_IDENTIFIER_INVALID, "type", id)
-}
-
-/// Reports an invalid syntax declaration identifier.
-pub(in crate::pass::elaborate) fn type_syntax_identifier_invalid(id: &Id) -> ElabError {
-    invalid_identifier(TYPE_SYNTAX_IDENTIFIER_INVALID, "type", id)
 }
 
 /// Reports an invalid type definition identifier.
@@ -280,72 +274,6 @@ pub(in crate::pass::elaborate) fn variant_case_shape_repeated(
             )
             .to_owned(),
         ],
-    )
-}
-
-const TYPE_PARAMETER_MISMATCH: &str = "elab/type-parameter-mismatch";
-
-/// Reports a definition whose type parameters differ from its declaration.
-pub(in crate::pass::elaborate) fn type_parameter_mismatch(
-    id: &Id,
-    tparams_expect: &[Id],
-    tparams_actual: &[Id],
-    span: &Span,
-    span_declaration: &Span,
-) -> ElabError {
-    fn describe(tparams: &[Id]) -> String {
-        if tparams.is_empty() {
-            "no type parameters".to_owned()
-        } else {
-            format!(
-                "type parameters `<{}>`",
-                tparams
-                    .iter()
-                    .map(|id| id.node.as_ref())
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            )
-        }
-    }
-    let labels = vec![
-        Label::primary(span, ""),
-        Label::secondary(span_declaration, "forward declaration here"),
-    ];
-    cause(
-        TYPE_PARAMETER_MISMATCH,
-        format!(
-            "type `{}` was forward-declared with {}, but its definition has {}",
-            id.node,
-            describe(tparams_expect),
-            describe(tparams_actual)
-        ),
-        labels,
-        vec![
-            concat!(
-                "A type definition must repeat the declared type parameters ",
-                "with the same names and order.",
-            )
-            .to_owned(),
-        ],
-    )
-}
-
-const TYPE_DEFINITION_EXTERN_UNSUPPORTED: &str = "elab/type-definition-extern-unsupported";
-
-/// Reports an attempted body for an extern type.
-pub(in crate::pass::elaborate) fn type_definition_extern_unsupported(
-    id: &Id,
-    span_declaration: &Span,
-) -> ElabError {
-    let labels = vec![
-        Label::primary(&id.span, ""),
-        Label::secondary(span_declaration, "extern type declared here"),
-    ];
-    cause(
-        TYPE_DEFINITION_EXTERN_UNSUPPORTED,
-        format!("extern type `{}` does not allow a definition", id.node),
-        labels,
-        Vec::new(),
     )
 }
 
