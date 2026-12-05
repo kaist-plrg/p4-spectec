@@ -107,8 +107,6 @@ syntax direction = _EMPTY | IN | OUT | INOUT
 ;;;; Base types
 ;;
 
-syntax expression
-
 syntax baseType =
   | BOOL
   | ERROR
@@ -127,8 +125,6 @@ syntax baseType =
 ;;;; Named types
 ;;
 
-syntax typeArgumentList
-
 syntax specializedType = prefixedTypeName `< typeArgumentList `>
 
 syntax namedType =
@@ -139,15 +135,11 @@ syntax namedType =
 ;;;; Array types
 ;;
 
-syntax type
-
 syntax arrayType = type `[ expression `]
 
 ;;
 ;;;; List types
 ;;
-
-syntax typeArgument
 
 syntax listType = LIST `< typeArgument `>
 
@@ -190,8 +182,6 @@ syntax typeParameterListOpt =
 ;;
 ;; Parameters
 ;;
-
-syntax annotationList, initializerOpt
 
 syntax parameter =
   annotationList direction type name initializerOpt
@@ -257,8 +247,6 @@ syntax defaultExpression = '...'
 ;;;; Unary, binary, and ternary expressions
 ;;
 
-syntax expressionNonBrace
-
 syntax unop = '!' | '~' | '-' | '+'
 
 syntax unaryExpression = unop expression
@@ -289,8 +277,6 @@ syntax castExpression = `( type `) expression
 ;;;; Data (aggregate) expressions
 ;;
 
-syntax sequenceOrRecordElementExpression
-
 syntax invalidHeaderExpression = '{#}'
 
 syntax sequenceOrRecordExpression =
@@ -303,8 +289,6 @@ syntax dataExpression =
 ;;
 ;;;; Member and index access expressions
 ;;
-
-syntax memberAccessBase, memberAccessBaseNonBrace
 
 syntax errorAccessExpression =
   ERROR '.' member
@@ -344,13 +328,6 @@ syntax accessExpressionNonBrace =
 ;;
 ;;;; Call expressions
 ;;
-
-syntax callTarget
-syntax callableTarget
-syntax realTypeArgumentList
-syntax argumentList
-syntax callTargetNonBrace
-syntax callableTargetNonBrace
 
 syntax callExpression =
   | callTarget `( argumentList `)
@@ -567,15 +544,11 @@ syntax exitStatement = EXIT ';'
 ;;;; Block statements
 ;;
 
-syntax blockElementStatementList
-
 syntax blockStatement = annotationList `{ blockElementStatementList `}
 
 ;;
 ;;;; Conditional statements
 ;;
-
-syntax statement
 
 syntax conditionalStatement =
   | IF `( expression `) statement
@@ -584,8 +557,6 @@ syntax conditionalStatement =
 ;;
 ;;;; For statements
 ;;
-
-syntax annotationListNonEmpty
 
 syntax forUpdateStatement =
   | lvalue `( argumentList `)
@@ -717,8 +688,6 @@ syntax actionDeclaration =
 ;;
 ;;;; Instantiations
 ;;
-
-syntax objectDeclarationList
 
 syntax objectInitializer = '=' `{ objectDeclarationList `}
 
@@ -877,8 +846,6 @@ syntax parserTypeDeclaration =
 ;;
 ;;;;;; Parser declarations
 ;;
-
-syntax parserBlockElementStatement, parserStatement
 
 syntax parserBlockElementStatementList =
   | _EMPTY

@@ -1,264 +1,13 @@
 ---
 source: test-driver/tests/speclang.rs
 ---
-var b : bool
-
-var i : int
-
-var n : nat
-
-var w : nat
-
-var t : text
-
-def $ite<X>(bool, X, X) : X =
-
-  clause 0 : (true, X_t, X_f) = X_t
-
-  clause 1 : (false, X_t, X_f) = X_f
-
-builtin def $sum_nat(nat*) : nat
-
-builtin def $max_nat(nat*) : nat
-
-builtin def $min_nat(nat*) : nat
-
-builtin def $sum_int(int*) : int
-
-builtin def $max_int(int*) : int
-
-builtin def $min_int(int*) : int
-
-builtin def $text_to_int(text) : int
-
-builtin def $int_to_text(int) : text
-
-builtin def $split_text(text, text) : text*
-
-def $concat_text(text*) : text =
-
-  clause 0 : ([]) = ""
-
-  clause 1 : (t_h :: t_t*{t_t <- t_t*}) = t_h ++ $concat_text(t_t*{t_t <- t_t*})
-
-def $join_text(text*, text) : text =
-
-  clause 0 : ([], t_sep) = ""
-
-  clause 1 : ([t_h], t_sep) = t_h
-
-  clause 2 : (t_h1 :: t_h2 :: t_t*{t_t <- t_t*}, t_sep) = t_h1 ++ t_sep ++ $join_text(t_h2 :: t_t*{t_t <- t_t*}, t_sep)
-
-def $replace_text(text, text, text) : text =
-
-  clause 0 : (t, t_old, t_new) = $replace_text'(0, |t|, t, t_old, t_new)
-
-def $replace_text'(nat, nat, text, text, text) : text =
-
-  clause 0 : (n_len, n_len, t, t_old, t_new) = t
-
-  clause 1 : (n, n_len, t, t_old, t_new) = $replace_text'((n + 1), n_len, t_replaced, t_old, t_new)
-  -- if (n < n_len)
-  -- if (t_replaced = $ite<text>((t[n] = t_old), t[[n] = t_new], t))
-
-def $replace_text_except(text, text, text) : text =
-
-  clause 0 : (t, t_old, t_new) = $replace_text_except'(0, |t|, t, t_old, t_new)
-
-def $replace_text_except'(nat, nat, text, text, text) : text =
-
-  clause 0 : (n_len, n_len, t, t_old, t_new) = t
-
-  clause 1 : (n, n_len, t, t_old, t_new) = $replace_text_except'((n + 1), n_len, t_replaced, t_old, t_new)
-  -- if (n < n_len)
-  -- if (t_replaced = $ite<text>((t[n] = t_old), t, t[[n] = t_new]))
-
-builtin def $strip_prefix(text, text) : text
-
-builtin def $strip_suffix(text, text) : text
-
-builtin def $strip_all_whitespace(text) : text
-
-def $starts_with(text, text) : bool =
-
-  clause 0 : (t, t_prefix) = true
-  -- if (t[0 : |t_prefix|] = t_prefix)
-
-  clause -1 : (t, t_prefix) = false
-
-def $ends_with(text, text) : bool =
-
-  clause 0 : (t, t_suffix) = true
-  -- if (|t_suffix| <= |t|)
-  -- if (n_start as int = (|t| - |t_suffix|))
-  -- if (t[n_start : |t_suffix|] = t_suffix)
-
-  clause -1 : (t, t_suffix) = false
-
-def $strip_prefix_rec(text, text) : text =
-
-  clause 0 : (t, t_prefix) = $strip_prefix_rec(t_stripped, t_prefix)
-  -- if $starts_with(t, t_prefix)
-  -- if (t_stripped = $strip_prefix(t, t_prefix))
-
-  clause 1 : (t, t_prefix) = t
-  -- if ~$starts_with(t, t_prefix)
-
-def $strip_suffix_rec(text, text) : text =
-
-  clause 0 : (t, t_suffix) = $strip_suffix_rec(t_stripped, t_suffix)
-  -- if $ends_with(t, t_suffix)
-  -- if (t_stripped = $strip_suffix(t, t_suffix))
-
-  clause 1 : (t, t_suffix) = t
-  -- if ~$ends_with(t, t_suffix)
-
-def $contains(text, text) : bool =
-
-  clause 0 : (t, t_c) = $contains'(0, |t|, t, t_c)
-
-def $contains'(nat, nat, text, text) : bool =
-
-  clause 0 : (n_len, n_len, t, t_c) = false
-
-  clause 1 : (n, n_len, t, t_c) = true
-  -- if (n < n_len)
-  -- if (t[n] = t_c)
-
-  clause 2 : (n, n_len, t, t_c) = $contains'((n + 1), n_len, t, t_c)
-  -- if (n < n_len)
-  -- if (t[n] =/= t_c)
-
-def $is_some_<X>(X?) : bool =
-
-  clause 0 : (?()) = false
-
-  clause 1 : (?(X)) = true
-
-def $opt_as_seq_<X>(X?) : X* =
-
-  clause 0 : (?()) = []
-
-  clause 1 : (?(X)) = [X]
-
-def $exists_(bool*) : bool =
-
-  clause 0 : ([]) = false
-
-  clause 1 : (b_h :: b_t*{b_t <- b_t*}) = (b_h \/ $exists_(b_t*{b_t <- b_t*}))
-
-def $forall_(bool*) : bool =
-
-  clause 0 : ([]) = true
-
-  clause 1 : (b_h :: b_t*{b_t <- b_t*}) = (b_h /\ $forall_(b_t*{b_t <- b_t*}))
-
-def $init_(nat) : nat* =
-
-  clause 0 : (0) = []
-
-  clause 1 : (n) = n' :: $init_(n')
-  -- if (n =/= 0)
-  -- if (n' as int = (n - 1))
-
-def $repeat_<X>(X, nat) : X* =
-
-  clause 0 : (X, 0) = []
-
-  clause 1 : (X, n) = [X] ++ $repeat_<X>(X, n')
-  -- if (n =/= 0)
-  -- if (n' as int = (n - 1))
-
-builtin def $rev_<X>(X*) : X*
-
-builtin def $concat_<X>(X**) : X*
-
-builtin def $partition_<X>(X*, nat) : (X*, X*)
-
-def $filter_<X>(X*, bool*) : X* =
-
-  clause 0 : ([], []) = []
-
-  clause 1 : (X_h :: X_t*{X_t <- X_t*}, b_h :: b_t*{b_t <- b_t*}) = X_h :: $filter_<X>(X_t*{X_t <- X_t*}, b_t*{b_t <- b_t*})
-  -- if b_h
-
-  clause 2 : (X_h :: X_t*{X_t <- X_t*}, b_h :: b_t*{b_t <- b_t*}) = $filter_<X>(X_t*{X_t <- X_t*}, b_t*{b_t <- b_t*})
-  -- if ~b_h
-
-builtin def $assoc_<X, Y>(X, (X, Y)*) : Y?
-
-builtin def $sort_<X>((nat, X)*) : (nat, X)*
-
-builtin def $distinct_<K>(K*) : bool
-
 syntax set<K> =
    | `{ K* `} (from set<K>)
-
-def $empty_set<K> : set<K> =
-
-  clause 0 :  = `{ [] `}
-
-def $in_set<K>(K, set<K>) : bool =
-
-  clause 0 : (K, `{ K_e*{K_e <- K_e*} `}) = K <- K_e*{K_e <- K_e*}
-
-builtin def $intersect_set<K>(set<K>, set<K>) : set<K>
-
-builtin def $union_set<K>(set<K>, set<K>) : set<K>
-
-builtin def $unions_set<K>(set<K>*) : set<K>
-
-builtin def $diff_set<K>(set<K>, set<K>) : set<K>
-
-builtin def $sub_set<K>(set<K>, set<K>) : bool
-
-builtin def $eq_set<K>(set<K>, set<K>) : bool
 
 syntax pair<K, V> =
    | K ':' V (from pair<K, V>)
 
 syntax map<K, V> = set<pair<K, V>>
-
-def $empty_map<K, V> : map<K, V> =
-
-  clause 0 :  = `{ [] `}
-
-def $dom_map<K, V>(map<K, V>) : set<K> =
-
-  clause 0 : (`{ K ':' V*{K <- K*, V <- V*} `}) = `{ K*{K <- K*} `}
-
-def $codom_map<K, V>(map<K, V>) : set<V> =
-
-  clause 0 : (`{ K ':' V*{K <- K*, V <- V*} `}) = `{ V*{V <- V*} `}
-
-builtin def $find_map<K, V>(map<K, V>, K) : V?
-
-builtin def $find_maps<K, V>(map<K, V>*, K) : V?
-
-builtin def $add_map<K, V>(map<K, V>, K, V) : map<K, V>
-
-builtin def $adds_map<K, V>(map<K, V>, K*, V*) : map<K, V>
-
-builtin def $update_map<K, V>(map<K, V>, K, V) : map<K, V>
-
-def $extend_map<K, V>(map<K, V>, map<K, V>) : map<K, V> =
-
-  clause 0 : (`{ K_a ':' V_a*{K_a <- K_a*, V_a <- V_a*} `}, `{ K_b ':' V_b*{K_b <- K_b*, V_b <- V_b*} `}) = `{ K_c ':' V_c*{K_c <- K_c*, V_c <- V_c*} `}
-  -- if (`{ K_c ':' V_c*{K_c <- K_c*, V_c <- V_c*} `} = $adds_map<K, V>(`{ K_a ':' V_a*{K_a <- K_a*, V_a <- V_a*} `}, K_b*{K_b <- K_b*}, V_b*{V_b <- V_b*}))
-
-builtin def $print_<X>(X) : text
-
-def $modulo(nat, nat) : nat? =
-
-  clause 0 : (n_a, n_b) = ?((n_a \ n_b))
-
-  clause 1 : (n_a, n_b) = ?()
-  -- if (n_b = 0)
-
-def $modulo_42(nat) : nat =
-
-  clause 0 : (n) = n_result
-  -- if (?(n_result) = $modulo(n, 42))
 
 syntax trailingCommaOpt =
    | _EMPTY (from trailingCommaOpt)
@@ -1902,382 +1651,11 @@ syntax p4program =
    | p4program declaration (from p4program)
    | p4program ';' (from p4program)
 
-def $flatten_nameList(nameList) : name* =
-
-  clause 0 : (name as nameList) = [name]
-
-  clause 1 : (nameList ',' name) = $flatten_nameList(nameList) ++ [name]
-
-def $flatten_typeParameterList(typeParameterList) : typeParameter* =
-
-  clause 0 : (typeParameter as typeParameterList) = [typeParameter]
-
-  clause 1 : (typeParameterList ',' typeParameter) = $flatten_typeParameterList(typeParameterList) ++ [typeParameter]
-
-def $flatten_typeParameterListOpt(typeParameterListOpt) : typeParameter* =
-
-  clause 0 : (_EMPTY) = []
-
-  clause 1 : (`< typeParameterList `>) = $flatten_typeParameterList(typeParameterList)
-
-def $flatten_parameterList(parameterList) : parameter* =
-
-  clause 0 : (_EMPTY) = []
-
-  clause 1 : (parameter as parameterList) = [parameter]
-
-  clause 2 : (nonEmptyParameterList ',' parameter as parameterList) = $flatten_parameterList(nonEmptyParameterList as parameterList) ++ [parameter]
-
-def $flatten_constructorParameterListOpt(constructorParameterListOpt) : constructorParameter* =
-
-  clause 0 : (_EMPTY) = []
-
-  clause 1 : (`( parameterList `)) = $flatten_parameterList(parameterList)
-
-def $flatten_namedExpressionList(namedExpressionList) : namedExpression* =
-
-  clause 0 : (namedExpression as namedExpressionList) = [namedExpression]
-
-  clause 1 : (namedExpressionList ',' namedExpression) = $flatten_namedExpressionList(namedExpressionList) ++ [namedExpression]
-
-def $flatten_expressionList(expressionList) : expression* =
-
-  clause 0 : (_EMPTY) = []
-
-  clause 1 : (expression as expressionList) = [expression]
-
-  clause 2 : (expressionList ',' expression) = $flatten_expressionList(expressionList) ++ [expression]
-
-def $flatten_simpleKeysetExpressionList(simpleKeysetExpressionList) : simpleKeysetExpression* =
-
-  clause 0 : (simpleKeysetExpression as simpleKeysetExpressionList) = [simpleKeysetExpression]
-
-  clause 1 : (simpleKeysetExpressionList ',' simpleKeysetExpression) = $flatten_simpleKeysetExpressionList(simpleKeysetExpressionList) ++ [simpleKeysetExpression]
-
-def $flatten_realTypeArgumentList(realTypeArgumentList) : realTypeArgument* =
-
-  clause 0 : (realTypeArgument as realTypeArgumentList) = [realTypeArgument]
-
-  clause 1 : (realTypeArgumentList ',' realTypeArgument) = $flatten_realTypeArgumentList(realTypeArgumentList) ++ [realTypeArgument]
-
-def $flatten_typeArgumentList(typeArgumentList) : typeArgument* =
-
-  clause 0 : (_EMPTY) = []
-
-  clause 1 : (typeArgument as typeArgumentList) = [typeArgument]
-
-  clause 2 : (typeArgumentList ',' typeArgument) = $flatten_typeArgumentList(typeArgumentList) ++ [typeArgument]
-
-def $flatten_argumentList(argumentList) : argument* =
-
-  clause 0 : (_EMPTY) = []
-
-  clause 1 : (argument as argumentList) = [argument]
-
-  clause 2 : (argumentListNonEmpty ',' argument as argumentList) = $flatten_argumentList(argumentListNonEmpty as argumentList) ++ [argument]
-
-def $flatten_forUpdateStatementList(forUpdateStatementList) : forUpdateStatement* =
-
-  clause 0 : (_EMPTY) = []
-
-  clause 1 : (forUpdateStatement as forUpdateStatementList) = [forUpdateStatement]
-
-  clause 2 : (forUpdateStatementListNonEmpty ',' forUpdateStatement as forUpdateStatementList) = $flatten_forUpdateStatementList(forUpdateStatementListNonEmpty as forUpdateStatementList) ++ [forUpdateStatement]
-
-def $flatten_forInitStatementList(forInitStatementList) : forInitStatement* =
-
-  clause 0 : (_EMPTY) = []
-
-  clause 1 : (forInitStatement as forInitStatementList) = [forInitStatement]
-
-  clause 2 : (forInitStatementListNonEmpty ',' forInitStatement as forInitStatementList) = $flatten_forInitStatementList(forInitStatementListNonEmpty as forInitStatementList) ++ [forInitStatement]
-
-def $flatten_switchCaseList(switchCaseList) : switchCase* =
-
-  clause 0 : (_EMPTY) = []
-
-  clause 1 : (switchCaseList switchCase) = $flatten_switchCaseList(switchCaseList) ++ [switchCase]
-
-def $flatten_blockElementStatementList(blockElementStatementList) : blockElementStatement* =
-
-  clause 0 : (_EMPTY) = []
-
-  clause 1 : (blockElementStatementList blockElementStatement) = $flatten_blockElementStatementList(blockElementStatementList) ++ [blockElementStatement]
-
-def $flatten_objectDeclarationList(objectDeclarationList) : objectDeclaration* =
-
-  clause 0 : (_EMPTY) = []
-
-  clause 1 : (objectDeclarationList objectDeclaration) = $flatten_objectDeclarationList(objectDeclarationList) ++ [objectDeclaration]
-
-def $flatten_typeFieldList(typeFieldList) : typeField* =
-
-  clause 0 : (_EMPTY) = []
-
-  clause 1 : (typeFieldList typeField) = $flatten_typeFieldList(typeFieldList) ++ [typeField]
-
-def $flatten_externConstructorOrMethodPrototypeList(externConstructorOrMethodPrototypeList) : externConstructorOrMethodPrototype* =
-
-  clause 0 : (_EMPTY) = []
-
-  clause 1 : (externConstructorOrMethodPrototypeList externConstructorOrMethodPrototype) = $flatten_externConstructorOrMethodPrototypeList(externConstructorOrMethodPrototypeList) ++ [externConstructorOrMethodPrototype]
-
-def $flatten_selectCaseList(selectCaseList) : selectCase* =
-
-  clause 0 : (_EMPTY) = []
-
-  clause 1 : (selectCaseList selectCase) = $flatten_selectCaseList(selectCaseList) ++ [selectCase]
-
-def $flatten_parserBlockElementStatementList(parserBlockElementStatementList) : parserBlockElementStatement* =
-
-  clause 0 : (_EMPTY) = []
-
-  clause 1 : (parserBlockElementStatementList parserBlockElementStatement) = $flatten_parserBlockElementStatementList(parserBlockElementStatementList) ++ [parserBlockElementStatement]
-
-def $flatten_parserStateList(parserStateList) : parserState* =
-
-  clause 0 : (parserState as parserStateList) = [parserState]
-
-  clause 1 : (parserStateList parserState) = $flatten_parserStateList(parserStateList) ++ [parserState]
-
-def $flatten_parserLocalDeclarationList(parserLocalDeclarationList) : parserLocalDeclaration* =
-
-  clause 0 : (_EMPTY) = []
-
-  clause 1 : (parserLocalDeclarationList parserLocalDeclaration) = $flatten_parserLocalDeclarationList(parserLocalDeclarationList) ++ [parserLocalDeclaration]
-
-def $flatten_constOpt(constOpt) : const? =
-
-  clause 0 : (_EMPTY) = ?()
-
-  clause 1 : (const as constOpt) = ?(const)
-
-def $flatten_tableKeyList(tableKeyList) : tableKey* =
-
-  clause 0 : (_EMPTY) = []
-
-  clause 1 : (tableKeyList tableKey) = $flatten_tableKeyList(tableKeyList) ++ [tableKey]
-
-def $flatten_tableActionList(tableActionList) : tableAction* =
-
-  clause 0 : (_EMPTY) = []
-
-  clause 1 : (tableActionList tableAction) = $flatten_tableActionList(tableActionList) ++ [tableAction]
-
-def $flatten_tableEntryList(tableEntryList) : tableEntry* =
-
-  clause 0 : (_EMPTY) = []
-
-  clause 1 : (tableEntryList tableEntry) = $flatten_tableEntryList(tableEntryList) ++ [tableEntry]
-
-def $flatten_tablePropertyList(tablePropertyList) : tableProperty* =
-
-  clause 0 : (_EMPTY) = []
-
-  clause 1 : (tablePropertyList tableProperty) = $flatten_tablePropertyList(tablePropertyList) ++ [tableProperty]
-
-def $flatten_controlLocalDeclarationList(controlLocalDeclarationList) : controlLocalDeclaration* =
-
-  clause 0 : (_EMPTY) = []
-
-  clause 1 : (controlLocalDeclarationList controlLocalDeclaration) = $flatten_controlLocalDeclarationList(controlLocalDeclarationList) ++ [controlLocalDeclaration]
-
-def $flatten_annotationList(annotationList) : annotation* =
-
-  clause 0 : (_EMPTY) = []
-
-  clause 1 : (annotation as annotationList) = [annotation]
-
-  clause 2 : (annotationListNonEmpty annotation as annotationList) = $flatten_annotationList(annotationListNonEmpty as annotationList) ++ [annotation]
-
-def $flatten_p4program(p4program) : declaration* =
-
-  clause 0 : (_EMPTY) = []
-
-  clause 1 : (p4program declaration) = $flatten_p4program(p4program) ++ [declaration]
-
-  clause 2 : (p4program ';') = $flatten_p4program(p4program)
-
-def $expressionNonBrace_as_expression(expressionNonBrace) : expression =
-
-  clause 0 : (literalExpression as expressionNonBrace) = literalExpression as expression
-
-  clause 1 : (referenceExpression as expressionNonBrace) = referenceExpression as expression
-
-  clause 2 : (unaryExpression as expressionNonBrace) = unaryExpression as expression
-
-  clause 3 : (expressionNonBrace_l binop expression_r as expressionNonBrace) = expression_l binop expression_r as expression
-  -- if (expression_l = $expressionNonBrace_as_expression(expressionNonBrace_l))
-
-  clause 4 : (expressionNonBrace_cond '?' expression_true ':' expression_false as expressionNonBrace) = expression_cond '?' expression_true ':' expression_false as expression
-  -- if (expression_cond = $expressionNonBrace_as_expression(expressionNonBrace_cond))
-
-  clause 5 : (castExpression as expressionNonBrace) = castExpression as expression
-
-  clause 6 : (errorAccessExpression as expressionNonBrace) = errorAccessExpression as expression
-
-  clause 7 : (prefixedTypeName as memberAccessBaseNonBrace '.' member as expressionNonBrace) = prefixedTypeName as memberAccessBase '.' member as expression
-
-  clause 8 : (expressionNonBrace_base as memberAccessBaseNonBrace '.' member as expressionNonBrace) = expression_base as memberAccessBase '.' member as expression
-  -- if (expression_base = $expressionNonBrace_as_expression(expressionNonBrace_base))
-
-  clause 9 : (expressionNonBrace_base `[ expression_index `] as expressionNonBrace) = expression_base `[ expression_index `] as expression
-  -- if (expression_base = $expressionNonBrace_as_expression(expressionNonBrace_base))
-
-  clause 10 : (expressionNonBrace_base `[ expression_hi ':' expression_lo `] as expressionNonBrace) = expression_base `[ expression_hi ':' expression_lo `] as expression
-  -- if (expression_base = $expressionNonBrace_as_expression(expressionNonBrace_base))
-
-  clause 11 : (expressionNonBrace_base `[ expression_l '+:' expression_w `] as expressionNonBrace) = expression_base `[ expression_l '+:' expression_w `] as expression
-  -- if (expression_base = $expressionNonBrace_as_expression(expressionNonBrace_base))
-
-  clause 12 : (expressionNonBrace as callTargetNonBrace `( argumentList `) as expressionNonBrace) = expression as callTarget `( argumentList `) as expression
-  -- if (expression = $expressionNonBrace_as_expression(expressionNonBrace))
-
-  clause 13 : (constructorTarget as callTargetNonBrace `( argumentList `) as expressionNonBrace) = constructorTarget as callTarget `( argumentList `) as expression
-
-  clause 14 : (expressionNonBrace `< realTypeArgumentList `> `( argumentList `) as expressionNonBrace) = expression `< realTypeArgumentList `> `( argumentList `) as expression
-  -- if (expression = $expressionNonBrace_as_expression(expressionNonBrace))
-
-  clause 15 : (parenthesizedExpression as expressionNonBrace) = parenthesizedExpression as expression
-
-def $expression_as_expressionNonBrace(expression) : expressionNonBrace =
-
-  clause 0 : (literalExpression as expression) = literalExpression as expressionNonBrace
-
-  clause 1 : (referenceExpression as expression) = referenceExpression as expressionNonBrace
-
-  clause 2 : (unaryExpression as expression) = unaryExpression as expressionNonBrace
-
-  clause 3 : (expression_l binop expression_r as expression) = expressionNonBrace_l binop expression_r as expressionNonBrace
-  -- if (expressionNonBrace_l = $expression_as_expressionNonBrace(expression_l))
-
-  clause 4 : (expression_cond '?' expression_true ':' expression_false as expression) = expressionNonBrace_cond '?' expression_true ':' expression_false as expressionNonBrace
-  -- if (expressionNonBrace_cond = $expression_as_expressionNonBrace(expression_cond))
-
-  clause 5 : (castExpression as expression) = castExpression as expressionNonBrace
-
-  clause 6 : (errorAccessExpression as expression) = errorAccessExpression as expressionNonBrace
-
-  clause 7 : (prefixedTypeName as memberAccessBase '.' member as expression) = prefixedTypeName as memberAccessBaseNonBrace '.' member as expressionNonBrace
-
-  clause 8 : (expression_base as memberAccessBase '.' member as expression) = expressionNonBrace_base as memberAccessBaseNonBrace '.' member as expressionNonBrace
-  -- if (expressionNonBrace_base = $expression_as_expressionNonBrace(expression_base))
-
-  clause 9 : (expression_base `[ expression_index `] as expression) = expressionNonBrace_base `[ expression_index `] as expressionNonBrace
-  -- if (expressionNonBrace_base = $expression_as_expressionNonBrace(expression_base))
-
-  clause 10 : (expression_base `[ expression_hi sliceop expression_lo `] as expression) = expressionNonBrace_base `[ expression_hi sliceop expression_lo `] as expressionNonBrace
-  -- if (expressionNonBrace_base = $expression_as_expressionNonBrace(expression_base))
-
-  clause 11 : (expression as callTarget `( argumentList `) as expression) = expressionNonBrace as callTargetNonBrace `( argumentList `) as expressionNonBrace
-  -- if (expressionNonBrace = $expression_as_expressionNonBrace(expression))
-
-  clause 12 : (constructorTarget as callTarget `( argumentList `) as expression) = constructorTarget as callTargetNonBrace `( argumentList `) as expressionNonBrace
-
-  clause 13 : (expression `< realTypeArgumentList `> `( argumentList `) as expression) = expressionNonBrace `< realTypeArgumentList `> `( argumentList `) as expressionNonBrace
-  -- if (expressionNonBrace = $expression_as_expressionNonBrace(expression))
-
-  clause 14 : (parenthesizedExpression as expression) = parenthesizedExpression as expressionNonBrace
-
-def $lvalue_as_expression(lvalue) : expression =
-
-  clause 0 : (referenceExpression as lvalue) = referenceExpression as expression
-
-  clause 1 : (lvalue_base '.' member) = expression_base as memberAccessBase '.' member as expression
-  -- if (expression_base = $lvalue_as_expression(lvalue_base))
-
-  clause 2 : (lvalue_base `[ expression_index `]) = expression_base `[ expression_index `] as expression
-  -- if (expression_base = $lvalue_as_expression(lvalue_base))
-
-  clause 3 : (lvalue_base `[ expression_hi ':' expression_lo `]) = expression_base `[ expression_hi ':' expression_lo `] as expression
-  -- if (expression_base = $lvalue_as_expression(lvalue_base))
-
-  clause 4 : (lvalue_base `[ expression_hi '+:' expression_lo `]) = expression_base `[ expression_hi '+:' expression_lo `] as expression
-  -- if (expression_base = $lvalue_as_expression(lvalue_base))
-
-  clause 5 : (`( lvalue `)) = `( expression `) as expression
-  -- if (expression = $lvalue_as_expression(lvalue))
-
-def $expression_as_lvalue(expression) : lvalue? =
-
-  clause 0 : (referenceExpression as expression) = ?(referenceExpression as lvalue)
-
-  clause 1 : (expression as memberAccessBase '.' member as expression) = ?(lvalue '.' member)
-  -- if (?(lvalue) = $expression_as_lvalue(expression))
-
-  clause 2 : (expression_base `[ expression_index `] as expression) = ?(lvalue_base `[ expression_index `])
-  -- if (?(lvalue_base) = $expression_as_lvalue(expression_base))
-
-  clause 3 : (expression_base `[ expression_hi ':' expression_lo `] as expression) = ?(lvalue_base `[ expression_hi ':' expression_lo `])
-  -- if (?(lvalue_base) = $expression_as_lvalue(expression_base))
-
-  clause 4 : (expression_base `[ expression_hi '+:' expression_lo `] as expression) = ?(lvalue_base `[ expression_hi '+:' expression_lo `])
-  -- if (?(lvalue_base) = $expression_as_lvalue(expression_base))
-
-  clause 5 : (`( expression `) as expression) = ?(`( lvalue `))
-  -- if (?(lvalue) = $expression_as_lvalue(expression))
-
-def $assignop_as_binop(assignop) : binop? =
-
-  clause 0 : ('+=') = ?('+')
-
-  clause 1 : ('-=') = ?('-')
-
-  clause 2 : ('|+|=') = ?('|+|')
-
-  clause 3 : ('|-|=') = ?('|-|')
-
-  clause 4 : ('*=') = ?('*')
-
-  clause 5 : ('/=') = ?('/')
-
-  clause 6 : ('%=') = ?('%')
-
-  clause 7 : ('<<=') = ?('<<')
-
-  clause 8 : ('>>=') = ?('>>')
-
-  clause 9 : ('&=') = ?('&')
-
-  clause 10 : ('^=') = ?('^')
-
-  clause 11 : ('|=') = ?('|')
-
-  clause -1 : (assignop) = ?()
-
-def $is_externConstructorPrototype(externConstructorOrMethodPrototype) : bool =
-
-  clause 0 : (externConstructorPrototype as externConstructorOrMethodPrototype) = true
-
-  clause -1 : (externConstructorOrMethodPrototype) = false
-
-def $is_externMethodPrototype(externConstructorOrMethodPrototype) : bool =
-
-  clause 0 : (externConstructorOrMethodPrototype) = ~$is_externConstructorPrototype(externConstructorOrMethodPrototype)
-
 syntax nameIR = text
-
-def $name(name) : nameIR =
-
-  clause 0 : (name) = $print_<name>(name)
-
-def $tableCustomName(tableCustomName) : nameIR =
-
-  clause 0 : (tableCustomName) = $print_<tableCustomName>(tableCustomName)
 
 syntax id = nameIR
 
 syntax typeId = nameIR
-
-builtin def $fresh_typeId : typeId
-
-def $fresh_typeIds(nat) : typeId* =
-
-  clause 0 : (0) = []
-
-  clause 1 : (n) = $fresh_typeId :: $fresh_typeIds(n')
-  -- if (n =/= 0)
-  -- if (n' as int = (n - 1))
 
 syntax callTargetId =
    | nameIR `( id* `) (from callTargetId)
@@ -2286,32 +1664,7 @@ syntax callableId = callTargetId
 
 syntax constructorId = callTargetId
 
-def $callableId(name, parameterList) : callableId =
-
-  clause 0 : (name, parameterList) = $name(name) `( $callableId'(parameterList) `)
-
-def $callableId'(parameterList) : id* =
-
-  clause 0 : (_EMPTY) = []
-
-  clause 1 : (_annotationList _direction _type name _initializerOpt as parameterList) = [$name(name)]
-
-  clause 2 : (nonEmptyParameterList ',' _annotationList _direction _type name _initializerOpt as parameterList) = $callableId'(nonEmptyParameterList as parameterList) ++ [$name(name)]
-
-def $constructorId(name, constructorParameterListOpt) : constructorId =
-
-  clause 0 : (name, _EMPTY) = $name(name) `( [] `)
-
-  clause 1 : (name, `( parameterList `)) = $callableId(name, parameterList)
-
 syntax objectId = nameIR*
-
-def $objectId_ends_with(objectId, nameIR) : bool =
-
-  clause 0 : (objectId, nameIR) = true
-  -- if (nameIR :: _nameIR*{_nameIR <- _nameIR*} = $rev_<id>(objectId))
-
-  clause -1 : (objectId, nameIR) = false
 
 syntax boolValue =
    | _B bool (from boolValue)
@@ -2671,30 +2024,6 @@ syntax ctk =
    | LCTK (from ctk)
    | CTK (from ctk)
    | DYN (from ctk)
-
-def $join_ctk(ctk, ctk) : ctk =
-
-  clause 0 : (LCTK, LCTK) = LCTK
-
-  clause 1 : (LCTK, CTK) = CTK
-
-  clause 2 : (CTK, LCTK) = CTK
-
-  clause 3 : (CTK, CTK) = CTK
-
-  clause -1 : (ctk_a, ctk_b) = DYN
-
-def $joins_ctk(ctk*) : ctk =
-
-  clause 0 : ([]) = LCTK
-
-  clause 1 : ([ctk]) = ctk
-
-  clause 2 : (ctk_a :: [ctk_b]) = $join_ctk(ctk_a, ctk_b)
-
-  clause 3 : (ctk_a :: ctk_b :: ctk_c*{ctk_c <- ctk_c*}) = $joins_ctk(ctk_d :: ctk_c*{ctk_c <- ctk_c*})
-  -- if (ctk_c*{ctk_c <- ctk_c*} =/= [])
-  -- if (ctk_d = $join_ctk(ctk_a, ctk_b))
 
 syntax prefixedNameIR =
    | _BARE nameIR (from prefixedNameIR)  hint(print %0)
@@ -3305,97 +2634,6 @@ syntax declarationIR =
 syntax p4programIR =
    | declarationIR* ';' (from p4programIR)
 
-def $flatten_prefixedNameIR(prefixedNameIR) : nameIR =
-
-  clause 0 : (_BARE nameIR) = nameIR
-
-  clause 1 : ('.' nameIR) = "." ++ nameIR
-
-def $flatten_keysetExpressionIR(keysetExpressionIR) : simpleKeysetExpressionListIR =
-
-  clause 0 : (simpleKeysetExpressionIR as keysetExpressionIR) = [simpleKeysetExpressionIR]
-
-  clause 1 : (`( simpleKeysetExpressionListIR `) as keysetExpressionIR) = simpleKeysetExpressionListIR
-
-def $flatten_objectInitializerOptIR(objectInitializerOptIR) : objectDeclarationListIR =
-
-  clause 0 : (?()) = []
-
-  clause 1 : (?('=' `{ objectDeclarationListIR `})) = objectDeclarationListIR
-
-def $prefixedNonTypeName(prefixedNonTypeName) : prefixedNameIR =
-
-  clause 0 : (nonTypeName as prefixedNonTypeName) = _BARE $name(nonTypeName as name)
-
-  clause 1 : (_ID '.' nonTypeName) = '.' $name(nonTypeName as name)
-
-def $prefixedTypeName(prefixedTypeName) : prefixedNameIR =
-
-  clause 0 : (typeName as prefixedTypeName) = _BARE $name(typeName as name)
-
-  clause 1 : (_TID '.' typeName) = '.' $name(typeName as name)
-
-def $typedLvalueIR_as_typedExpressionIR(typedLvalueIR) : typedExpressionIR? =
-
-  clause 0 : (referenceExpressionIR as lvalueIR '#' `( typeIR `)) = ?(referenceExpressionIR as expressionIR '#' `( typeIR DYN `))
-
-  clause 1 : (typedLvalueIR '.' nameIR '#' `( typeIR `)) = ?(typedExpressionIR as memberAccessBaseIR '.' nameIR as expressionIR '#' `( typeIR DYN `))
-  -- if (?(typedExpressionIR) = $typedLvalueIR_as_typedExpressionIR(typedLvalueIR))
-
-  clause 2 : (typedLvalueIR_base `[ typedExpressionIR_index `] '#' `( typeIR `)) = ?(typedExpressionIR_base `[ typedExpressionIR_index `] as expressionIR '#' `( typeIR DYN `))
-  -- if (?(typedExpressionIR_base) = $typedLvalueIR_as_typedExpressionIR(typedLvalueIR_base))
-
-  clause 3 : (typedLvalueIR_base `[ typedExpressionIR_hi ':' typedExpressionIR_lo `] '#' `( typeIR `)) = ?(typedExpressionIR_base `[ typedExpressionIR_hi ':' typedExpressionIR_lo `] as expressionIR '#' `( typeIR DYN `))
-  -- if (?(typedExpressionIR_base) = $typedLvalueIR_as_typedExpressionIR(typedLvalueIR_base))
-
-  clause 4 : (typedLvalueIR_base `[ typedExpressionIR_l '+:' typedExpressionIR_w `] '#' `( typeIR `)) = ?(typedExpressionIR_base `[ typedExpressionIR_l '+:' typedExpressionIR_w `] as expressionIR '#' `( typeIR DYN `))
-  -- if (?(typedExpressionIR_base) = $typedLvalueIR_as_typedExpressionIR(typedLvalueIR_base))
-
-def $typedExpressionIR_as_typedLvalueIR(typedExpressionIR) : typedLvalueIR? =
-
-  clause 0 : (referenceExpressionIR as expressionIR '#' `( typeIR _ctk `)) = ?(referenceExpressionIR as lvalueIR '#' `( typeIR `))
-
-  clause 1 : (typedExpressionIR as memberAccessBaseIR '.' nameIR as expressionIR '#' `( typeIR _ctk `)) = ?(typedLvalueIR '.' nameIR '#' `( typeIR `))
-  -- if (?(typedLvalueIR) = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR))
-
-  clause 2 : (typedExpressionIR_base `[ typedExpressionIR_index `] as expressionIR '#' `( typeIR _ctk `)) = ?(typedLvalueIR_base `[ typedExpressionIR_index `] '#' `( typeIR `))
-  -- if (?(typedLvalueIR_base) = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR_base))
-
-  clause 3 : (typedExpressionIR_base `[ typedExpressionIR_hi ':' typedExpressionIR_lo `] as expressionIR '#' `( typeIR _ctk `)) = ?(typedLvalueIR_base `[ typedExpressionIR_hi ':' typedExpressionIR_lo `] '#' `( typeIR `))
-  -- if (?(typedLvalueIR_base) = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR_base))
-
-  clause 4 : (typedExpressionIR_base `[ typedExpressionIR_l '+:' typedExpressionIR_w `] as expressionIR '#' `( typeIR _ctk `)) = ?(typedLvalueIR_base `[ typedExpressionIR_l '+:' typedExpressionIR_w `] '#' `( typeIR `))
-  -- if (?(typedLvalueIR_base) = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR_base))
-
-  clause 5 : (`( typedExpressionIR `) as expressionIR '#' `( typeIR _ctk `)) = ?(`( typedLvalueIR `) '#' `( typeIR `))
-  -- if (?(typedLvalueIR) = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR))
-
-def $type_of_typedExpressionIR(typedExpressionIR) : typeIR =
-
-  clause 0 : (typedExpressionIR) = typeIR
-  -- if (_expressionIR '#' `( typeIR _ctk `) = typedExpressionIR)
-
-def $ctk_of_typedExpressionIR(typedExpressionIR) : ctk =
-
-  clause 0 : (typedExpressionIR) = ctk
-  -- if (_expressionIR '#' `( _typeIR ctk `) = typedExpressionIR)
-
-def $type_of_typedLvalueIR(typedLvalueIR) : typeIR =
-
-  clause 0 : (typedLvalueIR) = typeIR
-  -- if (_lvalueIR '#' `( typeIR `) = typedLvalueIR)
-
-def $switchLabelIR_of_switchCaseIR(switchCaseIR) : switchLabelIR =
-
-  clause 0 : (switchLabelIR ':' _blockStatementIR) = switchLabelIR
-
-  clause 1 : (switchLabelIR ':') = switchLabelIR
-
-def $tableEntryPriorityOptIR_of_tableEntryIR(tableEntryIR) : tableEntryPriorityOptIR =
-
-  clause 0 : (tableEntryIR) = tableEntryPriorityOptIR
-  -- if (_constOptIR tableEntryPriorityOptIR _keysetExpressionIR ':' _tableActionReferenceIR _annotationList ';' = tableEntryIR)
-
 syntax nameTypeDefIR = nameTypeIR
 
 syntax aliasTypeDefIR = aliasTypeIR
@@ -3493,20 +2731,6 @@ syntax builtinMethodTypeIR =
    | BUILTIN_POP_FRONT (from builtinPopFrontMethodTypeIR)
    | BUILTIN_SIZE_OF (from builtinSizeMethodTypeIR)
 
-def $signature_of_builtinMethodTypeIR(builtinMethodTypeIR) : (parameterIR*, typeIR) =
-
-  clause 0 : (BUILTIN_IS_VALID as builtinMethodTypeIR) = ([], BOOL as typeIR)
-
-  clause 1 : (BUILTIN_SET_VALID as builtinMethodTypeIR) = ([], VOID as typeIR)
-
-  clause 2 : (BUILTIN_SET_INVALID as builtinMethodTypeIR) = ([], VOID as typeIR)
-
-  clause 3 : (BUILTIN_PUSH_FRONT as builtinMethodTypeIR) = ([_EMPTY _EMPTY INT as typeIR "count" ?()], VOID as typeIR)
-
-  clause 4 : (BUILTIN_POP_FRONT as builtinMethodTypeIR) = ([_EMPTY _EMPTY INT as typeIR "count" ?()], VOID as typeIR)
-
-  clause 5 : (BUILTIN_SIZE_OF as builtinMethodTypeIR) = ([], INT as typeIR)
-
 syntax externMethodTypeIR =
    | EXTERN_METHOD nameIR `( parameterIR* `) ':' typeIR (from externMethodTypeIR)
    | EXTERN_METHOD ABSTRACT nameIR `( parameterIR* `) ':' typeIR (from externMethodTypeIR)
@@ -3591,6 +2815,1335 @@ syntax constructorTypeIR =
 
 syntax constructorTypeDefIR =
    | CONSTRUCTOR `< typeParameterIR* ',' typeParameterIR* `> `( constructorParameterIR* `) ':' typeIR (from constructorTypeDefIR)
+
+syntax bound = set<typeId>
+
+syntax theta = map<typeId, typeIR>
+
+syntax bit = bool
+
+syntax bits = bit*
+
+syntax callAlign =
+   | GIVEN parameterIR* DEFAULT parameterIR* OPTIONAL parameterIR* (from callAlign)
+
+syntax callTargetKey =
+   | nameIR `( id?* `) (from callTargetKey)
+
+syntax namedCallTargetKey =
+   | nameIR `( id* `) (from namedCallTargetKey)
+
+syntax unnamedCallTargetKey =
+   | nameIR `( nat `) (from unnamedCallTargetKey)
+
+syntax callTargetParameter =
+   | nameIR '#' bool '#' bool (from callTargetParameter)
+
+syntax callTargetValue = callTargetParameter*
+
+syntax callTargetMatch =
+   | MATCH id* id* (from callTargetMatch)  hint(prose MATCH "with defaults" %0 and "optionals" %1)
+   | NOMATCH (from callTargetMatch)
+
+syntax callResolution<V> =
+   | callableId ':' V '#' nameIR* '#' nameIR* (from callResolution<V>)  hint(prose_fields "call target id" "call target" "defaults" "optionals")
+
+syntax cursor =
+   | GLOBAL (from cursor)
+   | BLOCK (from cursor)
+   | LOCAL (from cursor)
+
+syntax flow =
+   | CONT (from flow)
+   | RET (from flow)
+
+syntax loop =
+   | IN (from loop)
+   | OUT (from loop)
+
+syntax varTypeIR =
+   | direction typeIR ctk value? (from varTypeIR)  hint(prose_fields "direction" "type" "compile-time known-ness" "default value")
+
+syntax typeFrame = map<id, varTypeIR>
+
+syntax typeDefEnv = map<typeId, typeDefIR>
+
+syntax callableTypeDefEnv = map<callableId, callableTypeDefIR>
+
+syntax constructorTypeDefEnv = map<constructorId, constructorTypeDefIR>
+
+syntax globalTypingLayer = {CONSTRUCTOR constructorTypeDefEnv, TYPE typeDefEnv, CALLABLE callableTypeDefEnv, FRAME typeFrame}
+
+syntax blockKind =
+   | _EMPTY (from blockKind)
+   | EXTERN (from blockKind)
+   | PARSER (from blockKind)
+   | CONTROL (from blockKind)
+   | PACKAGE (from blockKind)
+
+syntax blockTypingLayer = {KIND blockKind, TYPE typeDefEnv, CALLABLE callableTypeDefEnv, FRAME typeFrame}
+
+syntax actionLocalKind =
+   | ACTION (from actionLocalKind)
+
+syntax definedFunctionLocalKind =
+   | FUNCTION ':' typeIR (from definedFunctionLocalKind)
+
+syntax externFunctionLocalKind =
+   | EXTERN_FUNCTION ':' typeIR (from externFunctionLocalKind)
+
+syntax functionLocalKind =
+   | FUNCTION ':' typeIR (from definedFunctionLocalKind)
+   | EXTERN_FUNCTION ':' typeIR (from externFunctionLocalKind)
+
+syntax externMethodLocalKind =
+   | EXTERN_METHOD ':' typeIR (from externMethodLocalKind)
+   | EXTERN_METHOD ABSTRACT ':' typeIR (from externMethodLocalKind)
+
+syntax methodLocalKind =
+   | EXTERN_METHOD ':' typeIR (from externMethodLocalKind)
+   | EXTERN_METHOD ABSTRACT ':' typeIR (from externMethodLocalKind)
+   | PARSER_STATE (from methodLocalKind)
+   | CONTROL_APPLY_METHOD (from methodLocalKind)
+   | TABLE_APPLY_METHOD (from methodLocalKind)
+
+syntax localKind =
+   | _EMPTY (from localKind)
+   | ACTION (from actionLocalKind)
+   | FUNCTION ':' typeIR (from definedFunctionLocalKind)
+   | EXTERN_FUNCTION ':' typeIR (from externFunctionLocalKind)
+   | EXTERN_METHOD ':' typeIR (from externMethodLocalKind)
+   | EXTERN_METHOD ABSTRACT ':' typeIR (from externMethodLocalKind)
+   | PARSER_STATE (from methodLocalKind)
+   | CONTROL_APPLY_METHOD (from methodLocalKind)
+   | TABLE_APPLY_METHOD (from methodLocalKind)
+
+syntax localTypingLayer = {KIND localKind, TYPE typeDefEnv, FRAMES typeFrame*}
+
+syntax typingContext = {CONTROL flow, LOOP loop, GLOBAL globalTypingLayer, BLOCK blockTypingLayer, LOCAL localTypingLayer}
+
+syntax matchKey =
+   | typeIR ':' nameIR (from matchKey)
+
+syntax matchAction =
+   | prefixedNameIR `( parameterIR* '@' argumentListIR `) (from matchAction)
+
+syntax matchPriority = {DELTA nat, LARGEST_WINS bool}
+
+syntax matchEntries = {SIZE nat, CONST bool}
+
+syntax matchMode =
+   | NONE (from matchMode)
+   | LPM nat (from matchMode)
+   | PRI (from matchMode)
+
+syntax tableContext = {KEYS matchKey*, ACTIONS matchAction*, PRIORITIES matchPriority, ENTRIES matchEntries, MODE matchMode}
+
+syntax tableEntryState =
+   | LPM nat (from tableEntryState)
+   | NON_LPM (from tableEntryState)
+
+syntax castResult =
+   | OK typeIR* (from castResult)
+   | FAIL (from castResult)
+
+syntax strict =
+   | STRICT (from strict)
+   | LAX (from strict)
+
+syntax strictness = map<typeId, strict>
+
+syntax infer =
+   | KNOWN AS typeIR (from infer)
+   | UNKNOWN (from infer)
+
+syntax constraint = map<typeId, infer>
+
+syntax inference = map<typeId, typeIR>
+
+syntax actctxt =
+   | ACTION (from actctxt)
+   | NOACTION (from actctxt)
+
+syntax instctxt =
+   | NAMED (from instctxt)
+   | ANON (from instctxt)
+
+syntax storageReference =
+   | _BARE nameIR (from prefixedNameIR)  hint(print %0)
+   | '.' nameIR (from prefixedNameIR)
+   | storageReference '.' nameIR (from storageReference)
+   | storageReference `[ value `] (from storageReference)
+   | storageReference `[ value sliceop value `] (from storageReference)
+
+syntax frame = map<id, value>
+
+syntax stateEnv = map<id, parserStateIR>
+
+syntax actionDef =
+   | annotationList ACTION nameIR nameIR `( parameterListIR `) blockStatementIR (from actionDef)
+
+syntax definedFunctionDef =
+   | FUNCTION nameIR `< typeParameterListIR `> `( parameterListIR `) blockStatementIR (from definedFunctionDef)
+
+syntax externFunctionDef =
+   | EXTERN_FUNCTION nameIR `< typeParameterListIR `> `( parameterListIR `) (from externFunctionDef)
+
+syntax functionDef =
+   | FUNCTION nameIR `< typeParameterListIR `> `( parameterListIR `) blockStatementIR (from definedFunctionDef)
+   | EXTERN_FUNCTION nameIR `< typeParameterListIR `> `( parameterListIR `) (from externFunctionDef)
+
+syntax externMethodDef =
+   | EXTERN_METHOD nameIR `< typeParameterListIR `> `( parameterListIR `) blockStatementIR? (from externMethodDef)
+   | EXTERN_METHOD ABSTRACT nameIR `< typeParameterListIR `> `( parameterListIR `) (from externMethodDef)
+
+syntax parserApplyMethodDef =
+   | PARSER_APPLY `( parameterListIR `) `{ parserLocalDeclarationListIR ';' stateEnv `} (from parserApplyMethodDef)
+
+syntax controlApplyMethodDef =
+   | CONTROL_APPLY `( parameterListIR `) `{ controlLocalDeclarationListIR ';' actionDefEnv ';' controlBodyIR `} (from controlApplyMethodDef)
+
+syntax tableApplyMethodDef =
+   | TABLE_APPLY `{ tablePropertyListIR `} (from tableApplyMethodDef)
+
+syntax methodDef =
+   | EXTERN_METHOD nameIR `< typeParameterListIR `> `( parameterListIR `) blockStatementIR? (from externMethodDef)
+   | EXTERN_METHOD ABSTRACT nameIR `< typeParameterListIR `> `( parameterListIR `) (from externMethodDef)
+   | PARSER_APPLY `( parameterListIR `) `{ parserLocalDeclarationListIR ';' stateEnv `} (from parserApplyMethodDef)
+   | CONTROL_APPLY `( parameterListIR `) `{ controlLocalDeclarationListIR ';' actionDefEnv ';' controlBodyIR `} (from controlApplyMethodDef)
+   | TABLE_APPLY `{ tablePropertyListIR `} (from tableApplyMethodDef)
+
+syntax callableDef =
+   | annotationList ACTION nameIR nameIR `( parameterListIR `) blockStatementIR (from actionDef)
+   | FUNCTION nameIR `< typeParameterListIR `> `( parameterListIR `) blockStatementIR (from definedFunctionDef)
+   | EXTERN_FUNCTION nameIR `< typeParameterListIR `> `( parameterListIR `) (from externFunctionDef)
+   | EXTERN_METHOD nameIR `< typeParameterListIR `> `( parameterListIR `) blockStatementIR? (from externMethodDef)
+   | EXTERN_METHOD ABSTRACT nameIR `< typeParameterListIR `> `( parameterListIR `) (from externMethodDef)
+   | PARSER_APPLY `( parameterListIR `) `{ parserLocalDeclarationListIR ';' stateEnv `} (from parserApplyMethodDef)
+   | CONTROL_APPLY `( parameterListIR `) `{ controlLocalDeclarationListIR ';' actionDefEnv ';' controlBodyIR `} (from controlApplyMethodDef)
+   | TABLE_APPLY `{ tablePropertyListIR `} (from tableApplyMethodDef)
+
+syntax actionCallee =
+   | ACTION cursor '.' nameIR `( parameterListIR '#' id* `) blockStatementIR (from actionCallee)
+
+syntax definedFunctionCallee =
+   | FUNCTION nameIR `< typeParameterListIR `> `( parameterListIR '#' id* `) blockStatementIR (from definedFunctionCallee)
+
+syntax externFunctionCallee =
+   | EXTERN_FUNCTION nameIR `< typeParameterListIR `> `( parameterListIR '#' id* '#' id* `) (from externFunctionCallee)
+
+syntax functionCallee =
+   | FUNCTION nameIR `< typeParameterListIR `> `( parameterListIR '#' id* `) blockStatementIR (from definedFunctionCallee)
+   | EXTERN_FUNCTION nameIR `< typeParameterListIR `> `( parameterListIR '#' id* '#' id* `) (from externFunctionCallee)
+
+syntax builtinIsValidMethodCallee =
+   | BUILTIN_IS_VALID storageReference (from builtinIsValidMethodCallee)
+
+syntax builtinSetValidMethodCallee =
+   | BUILTIN_SET_VALID storageReference (from builtinSetValidMethodCallee)
+
+syntax builtinSetInvalidMethodCallee =
+   | BUILTIN_SET_INVALID storageReference (from builtinSetInvalidMethodCallee)
+
+syntax builtinPushFrontMethodCallee =
+   | BUILTIN_PUSH_FRONT storageReference (from builtinPushFrontMethodCallee)
+
+syntax builtinPopFrontMethodCallee =
+   | BUILTIN_POP_FRONT storageReference (from builtinPopFrontMethodCallee)
+
+syntax builtinSizeMethodCallee =
+   | BUILTIN_SIZE_OF nameIR typeIR (from builtinSizeMethodCallee)
+
+syntax builtinMethodCallee =
+   | BUILTIN_IS_VALID storageReference (from builtinIsValidMethodCallee)
+   | BUILTIN_SET_VALID storageReference (from builtinSetValidMethodCallee)
+   | BUILTIN_SET_INVALID storageReference (from builtinSetInvalidMethodCallee)
+   | BUILTIN_PUSH_FRONT storageReference (from builtinPushFrontMethodCallee)
+   | BUILTIN_POP_FRONT storageReference (from builtinPopFrontMethodCallee)
+   | BUILTIN_SIZE_OF nameIR typeIR (from builtinSizeMethodCallee)
+
+syntax externMethodCallee =
+   | EXTERN_METHOD objectId '.' nameIR `< typeParameterListIR `> `( parameterListIR '#' id* '#' id* `) `{ theta ';' frame ';' blockStatementIR? `} (from externMethodCallee)
+
+syntax parserApplyMethodCallee =
+   | PARSER objectId '.' APPLY `( parameterListIR '#' id* `) `{ theta ';' frame ';' parserLocalDeclarationListIR ';' stateEnv `} (from parserApplyMethodCallee)
+
+syntax controlApplyMethodCallee =
+   | CONTROL objectId '.' APPLY `( parameterListIR '#' id* `) `{ theta ';' frame ';' controlLocalDeclarationListIR ';' actionDefEnv ';' controlBodyIR `} (from controlApplyMethodCallee)
+
+syntax tableApplyMethodCallee =
+   | TABLE objectId '.' APPLY `{ frame ';' tableObjectProperty `} (from tableApplyMethodCallee)
+
+syntax methodCallee =
+   | BUILTIN_IS_VALID storageReference (from builtinIsValidMethodCallee)
+   | BUILTIN_SET_VALID storageReference (from builtinSetValidMethodCallee)
+   | BUILTIN_SET_INVALID storageReference (from builtinSetInvalidMethodCallee)
+   | BUILTIN_PUSH_FRONT storageReference (from builtinPushFrontMethodCallee)
+   | BUILTIN_POP_FRONT storageReference (from builtinPopFrontMethodCallee)
+   | BUILTIN_SIZE_OF nameIR typeIR (from builtinSizeMethodCallee)
+   | EXTERN_METHOD objectId '.' nameIR `< typeParameterListIR `> `( parameterListIR '#' id* '#' id* `) `{ theta ';' frame ';' blockStatementIR? `} (from externMethodCallee)
+   | PARSER objectId '.' APPLY `( parameterListIR '#' id* `) `{ theta ';' frame ';' parserLocalDeclarationListIR ';' stateEnv `} (from parserApplyMethodCallee)
+   | CONTROL objectId '.' APPLY `( parameterListIR '#' id* `) `{ theta ';' frame ';' controlLocalDeclarationListIR ';' actionDefEnv ';' controlBodyIR `} (from controlApplyMethodCallee)
+   | TABLE objectId '.' APPLY `{ frame ';' tableObjectProperty `} (from tableApplyMethodCallee)
+
+syntax callee =
+   | ACTION cursor '.' nameIR `( parameterListIR '#' id* `) blockStatementIR (from actionCallee)
+   | FUNCTION nameIR `< typeParameterListIR `> `( parameterListIR '#' id* `) blockStatementIR (from definedFunctionCallee)
+   | EXTERN_FUNCTION nameIR `< typeParameterListIR `> `( parameterListIR '#' id* '#' id* `) (from externFunctionCallee)
+   | BUILTIN_IS_VALID storageReference (from builtinIsValidMethodCallee)
+   | BUILTIN_SET_VALID storageReference (from builtinSetValidMethodCallee)
+   | BUILTIN_SET_INVALID storageReference (from builtinSetInvalidMethodCallee)
+   | BUILTIN_PUSH_FRONT storageReference (from builtinPushFrontMethodCallee)
+   | BUILTIN_POP_FRONT storageReference (from builtinPopFrontMethodCallee)
+   | BUILTIN_SIZE_OF nameIR typeIR (from builtinSizeMethodCallee)
+   | EXTERN_METHOD objectId '.' nameIR `< typeParameterListIR `> `( parameterListIR '#' id* '#' id* `) `{ theta ';' frame ';' blockStatementIR? `} (from externMethodCallee)
+   | PARSER objectId '.' APPLY `( parameterListIR '#' id* `) `{ theta ';' frame ';' parserLocalDeclarationListIR ';' stateEnv `} (from parserApplyMethodCallee)
+   | CONTROL objectId '.' APPLY `( parameterListIR '#' id* `) `{ theta ';' frame ';' controlLocalDeclarationListIR ';' actionDefEnv ';' controlBodyIR `} (from controlApplyMethodCallee)
+   | TABLE objectId '.' APPLY `{ frame ';' tableObjectProperty `} (from tableApplyMethodCallee)
+
+syntax externObjectConstructorDef =
+   | EXTERN nameIR `< typeParameterListIR `> `( constructorParameterListIR `) `{ externMethodPrototypeListIR `} (from externObjectConstructorDef)
+
+syntax parserObjectConstructorDef =
+   | PARSER `< typeParameterListIR `> `( parameterListIR `) `( constructorParameterListIR `) `{ parserLocalDeclarationListIR parserStateListIR `} (from parserObjectConstructorDef)
+
+syntax controlObjectConstructorDef =
+   | CONTROL `< typeParameterListIR `> `( parameterListIR `) `( constructorParameterListIR `) `{ controlLocalDeclarationListIR APPLY controlBodyIR `} (from controlObjectConstructorDef)
+
+syntax packageObjectConstructorDef =
+   | PACKAGE `< typeParameterListIR `> `( constructorParameterListIR `) (from packageObjectConstructorDef)
+
+syntax constructorDef =
+   | EXTERN nameIR `< typeParameterListIR `> `( constructorParameterListIR `) `{ externMethodPrototypeListIR `} (from externObjectConstructorDef)
+   | PARSER `< typeParameterListIR `> `( parameterListIR `) `( constructorParameterListIR `) `{ parserLocalDeclarationListIR parserStateListIR `} (from parserObjectConstructorDef)
+   | CONTROL `< typeParameterListIR `> `( parameterListIR `) `( constructorParameterListIR `) `{ controlLocalDeclarationListIR APPLY controlBodyIR `} (from controlObjectConstructorDef)
+   | PACKAGE `< typeParameterListIR `> `( constructorParameterListIR `) (from packageObjectConstructorDef)
+
+extern syntax objectState
+
+syntax externMethodDefEnv = map<callableId, externMethodDef>
+
+syntax externObject =
+   | EXTERN typeId `< theta `> `{ objectState frame externMethodDefEnv `} (from externObject)
+
+syntax parserObject =
+   | PARSER `< theta `> `( parameterListIR `) `{ frame parserLocalDeclarationListIR stateEnv `} (from parserObject)
+
+syntax actionDefEnv = map<callableId, actionDef>
+
+syntax controlObject =
+   | CONTROL `< theta `> `( parameterListIR `) `{ frame controlLocalDeclarationListIR actionDefEnv controlBodyIR `} (from controlObject)
+
+syntax packageObject =
+   | PACKAGE `< theta `> `{ frame `} (from packageObject)
+
+syntax tableObjectProperty = {KEYS tableKeysPropertyIR, ACTIONS tableActionsPropertyIR, DEFAULT_ACTION tableDefaultActionPropertyIR, ENTRIES tableEntriesPropertyIR, CUSTOMS tableCustomPropertyIR*}
+
+syntax tableObject =
+   | TABLE typeId `{ frame tableObjectProperty `} (from tableObject)
+
+syntax valueSetObject =
+   | VALUE_SET `{ value* `( nat `) `} (from valueSetObject)
+
+syntax object =
+   | EXTERN typeId `< theta `> `{ objectState frame externMethodDefEnv `} (from externObject)
+   | PARSER `< theta `> `( parameterListIR `) `{ frame parserLocalDeclarationListIR stateEnv `} (from parserObject)
+   | CONTROL `< theta `> `( parameterListIR `) `{ frame controlLocalDeclarationListIR actionDefEnv controlBodyIR `} (from controlObject)
+   | PACKAGE `< theta `> `{ frame `} (from packageObject)
+   | TABLE typeId `{ frame tableObjectProperty `} (from tableObject)
+   | VALUE_SET `{ value* `( nat `) `} (from valueSetObject)
+
+syntax callableDefEnv = map<callableId, callableDef>
+
+syntax constructorDefEnv = map<callableId, constructorDef>
+
+syntax store = map<objectId, object>
+
+syntax globalInstLayer = {CONSTRUCTOR constructorDefEnv, TYPE typeDefEnv, CALLABLE callableDefEnv, FRAME frame}
+
+syntax blockInstLayer = {TYPE theta, CALLABLE callableDefEnv, STATE stateEnv, FRAME frame}
+
+syntax localInstLayer = {TYPE theta, FRAMES frame*}
+
+syntax instContext = {PATH objectId, GLOBAL globalInstLayer, BLOCK blockInstLayer, LOCAL localInstLayer}
+
+syntax globalEvalLayer = globalInstLayer
+
+syntax blockEvalLayer = blockInstLayer
+
+syntax localEvalLayer = localInstLayer
+
+syntax evalContext = {GLOBAL globalEvalLayer, BLOCK blockEvalLayer, LOCAL localEvalLayer}
+
+extern syntax archState
+
+syntax arch = {STATE archState, STORE store}
+
+syntax continueEmptyResult =
+   | _EMPTY (from continueEmptyResult)
+
+syntax continueResult<X> =
+   | _CONT X (from continueResult<X>)
+
+syntax exitResult =
+   | EXIT (from exitResult)
+
+syntax returnResult =
+   | RETURN value? (from returnResult)
+
+syntax acceptTransitionResult =
+   | ACCEPT (from acceptTransitionResult)
+
+syntax rejectTransitionResult =
+   | REJECT errorValue (from rejectTransitionResult)
+
+syntax stateTransitionResult =
+   | STATE id (from stateTransitionResult)
+
+syntax abortResult =
+   | EXIT (from exitResult)
+   | REJECT errorValue (from rejectTransitionResult)
+
+syntax expressionResult =
+   | _CONT value (from continueResult<value>)
+   | EXIT (from exitResult)
+   | REJECT errorValue (from rejectTransitionResult)
+
+syntax expressionListResult =
+   | _CONT value* (from continueResult<value*>)
+   | EXIT (from exitResult)
+   | REJECT errorValue (from rejectTransitionResult)
+
+syntax keysetExpressionResult =
+   | _CONT setValue* (from continueResult<setValue*>)
+   | EXIT (from exitResult)
+   | REJECT errorValue (from rejectTransitionResult)
+
+syntax storageReferenceResult =
+   | _CONT storageReference? (from continueResult<storageReference?>)
+   | EXIT (from exitResult)
+   | REJECT errorValue (from rejectTransitionResult)
+
+syntax callResult =
+   | EXIT (from exitResult)
+   | REJECT errorValue (from rejectTransitionResult)
+   | RETURN value? (from returnResult)
+
+syntax forBreakResult =
+   | BREAK (from forBreakResult)
+
+syntax forContinueResult =
+   | CONTINUE (from forContinueResult)
+
+syntax forResult =
+   | BREAK (from forBreakResult)
+   | CONTINUE (from forContinueResult)
+
+syntax statementResult =
+   | _EMPTY (from continueEmptyResult)
+   | EXIT (from exitResult)
+   | REJECT errorValue (from rejectTransitionResult)
+   | RETURN value? (from returnResult)
+   | BREAK (from forBreakResult)
+   | CONTINUE (from forContinueResult)
+
+syntax parserStatementResult =
+   | _EMPTY (from continueEmptyResult)
+   | REJECT errorValue (from rejectTransitionResult)
+
+syntax transitionResult =
+   | ACCEPT (from acceptTransitionResult)
+   | REJECT errorValue (from rejectTransitionResult)
+   | STATE id (from stateTransitionResult)
+
+syntax parserDeclarationResult = parserStatementResult
+
+syntax tableResult =
+   | EXIT (from exitResult)
+   | RETURN value? (from returnResult)
+
+syntax controlBodyResult =
+   | EXIT (from exitResult)
+   | RETURN value? (from returnResult)
+
+syntax controlLocalDeclarationResult =
+   | _EMPTY (from continueEmptyResult)
+   | EXIT (from exitResult)
+
+syntax declarationResult =
+   | _EMPTY (from continueEmptyResult)
+   | EXIT (from exitResult)
+   | REJECT errorValue (from rejectTransitionResult)
+
+syntax calleeResult =
+   | _CONT callee (from continueResult<callee>)
+   | EXIT (from exitResult)
+   | REJECT errorValue (from rejectTransitionResult)
+
+syntax copyInArgumentResult =
+   | _CONT storageReference? (from continueResult<storageReference?>)
+   | EXIT (from exitResult)
+   | REJECT errorValue (from rejectTransitionResult)
+
+syntax copyInResult =
+   | _CONT storageReference?* (from continueResult<storageReference?*>)
+   | EXIT (from exitResult)
+   | REJECT errorValue (from rejectTransitionResult)
+
+syntax simpleKeysetExpressionResult =
+   | _CONT setValue (from continueResult<setValue>)
+   | EXIT (from exitResult)
+   | REJECT errorValue (from rejectTransitionResult)
+
+syntax selectCaseMatchResult =
+   | _CONT nameIR? (from continueResult<nameIR?>)
+   | REJECT errorValue (from rejectTransitionResult)
+
+syntax tableKeyValue =
+   | value ':' nameIR (from tableKeyValue)
+
+syntax tableKeyResult =
+   | _CONT tableKeyValue (from continueResult<tableKeyValue>)
+   | EXIT (from exitResult)
+
+syntax tableKeysResult =
+   | _CONT tableKeyValue* (from continueResult<tableKeyValue*>)
+   | EXIT (from exitResult)
+
+syntax tableMatch =
+   | nat? ':' tableActionReferenceIR (from tableMatch)
+
+syntax tableMatchResult =
+   | _CONT tableMatch? (from continueResult<tableMatch?>)
+   | EXIT (from exitResult)
+
+syntax tableMatchesResult =
+   | _CONT tableMatch* (from continueResult<tableMatch*>)
+   | EXIT (from exitResult)
+
+syntax actionResult =
+   | EXIT (from exitResult)
+   | RETURN value? (from returnResult)
+
+syntax definedFunctionResult =
+   | EXIT (from exitResult)
+   | RETURN value? (from returnResult)
+
+syntax tableEntryPriorityInterface = int?
+
+syntax tableKeyValueInterface =
+   | _BIN text (from tableKeyValueInterface)
+   | _HEX text (from tableKeyValueInterface)
+   | _DEC text (from tableKeyValueInterface)
+   | text _SLASH nat (from tableKeyValueInterface)
+
+syntax tableKeyInterface = (nameIR, tableKeyValueInterface)
+
+syntax tableKeysetInterface = tableKeyInterface*
+
+syntax tableActionArgumentInterface = (nameIR, int)
+
+syntax tableActionInterface = (nameIR, tableActionArgumentInterface*)
+
+var b : bool
+
+var i : int
+
+var n : nat
+
+var w : nat
+
+var t : text
+
+var B : bound
+
+var p : cursor
+
+var f : flow
+
+var l : loop
+
+var TC : typingContext
+
+var TBLC : tableContext
+
+var TBLS : tableEntryState
+
+var TBL : tableObjectProperty
+
+var STO : store
+
+var IC : instContext
+
+var EC : evalContext
+
+var ARCH : arch
+
+def $ite<X>(bool, X, X) : X =
+
+  clause 0 : (true, X_t, X_f) = X_t
+
+  clause 1 : (false, X_t, X_f) = X_f
+
+builtin def $sum_nat(nat*) : nat
+
+builtin def $max_nat(nat*) : nat
+
+builtin def $min_nat(nat*) : nat
+
+builtin def $sum_int(int*) : int
+
+builtin def $max_int(int*) : int
+
+builtin def $min_int(int*) : int
+
+builtin def $text_to_int(text) : int
+
+builtin def $int_to_text(int) : text
+
+builtin def $split_text(text, text) : text*
+
+def $concat_text(text*) : text =
+
+  clause 0 : ([]) = ""
+
+  clause 1 : (t_h :: t_t*{t_t <- t_t*}) = t_h ++ $concat_text(t_t*{t_t <- t_t*})
+
+def $join_text(text*, text) : text =
+
+  clause 0 : ([], t_sep) = ""
+
+  clause 1 : ([t_h], t_sep) = t_h
+
+  clause 2 : (t_h1 :: t_h2 :: t_t*{t_t <- t_t*}, t_sep) = t_h1 ++ t_sep ++ $join_text(t_h2 :: t_t*{t_t <- t_t*}, t_sep)
+
+def $replace_text(text, text, text) : text =
+
+  clause 0 : (t, t_old, t_new) = $replace_text'(0, |t|, t, t_old, t_new)
+
+def $replace_text'(nat, nat, text, text, text) : text =
+
+  clause 0 : (n_len, n_len, t, t_old, t_new) = t
+
+  clause 1 : (n, n_len, t, t_old, t_new) = $replace_text'((n + 1), n_len, t_replaced, t_old, t_new)
+  -- if (n < n_len)
+  -- if (t_replaced = $ite<text>((t[n] = t_old), t[[n] = t_new], t))
+
+def $replace_text_except(text, text, text) : text =
+
+  clause 0 : (t, t_old, t_new) = $replace_text_except'(0, |t|, t, t_old, t_new)
+
+def $replace_text_except'(nat, nat, text, text, text) : text =
+
+  clause 0 : (n_len, n_len, t, t_old, t_new) = t
+
+  clause 1 : (n, n_len, t, t_old, t_new) = $replace_text_except'((n + 1), n_len, t_replaced, t_old, t_new)
+  -- if (n < n_len)
+  -- if (t_replaced = $ite<text>((t[n] = t_old), t, t[[n] = t_new]))
+
+builtin def $strip_prefix(text, text) : text
+
+builtin def $strip_suffix(text, text) : text
+
+builtin def $strip_all_whitespace(text) : text
+
+def $starts_with(text, text) : bool =
+
+  clause 0 : (t, t_prefix) = true
+  -- if (t[0 : |t_prefix|] = t_prefix)
+
+  clause -1 : (t, t_prefix) = false
+
+def $ends_with(text, text) : bool =
+
+  clause 0 : (t, t_suffix) = true
+  -- if (|t_suffix| <= |t|)
+  -- if (n_start as int = (|t| - |t_suffix|))
+  -- if (t[n_start : |t_suffix|] = t_suffix)
+
+  clause -1 : (t, t_suffix) = false
+
+def $strip_prefix_rec(text, text) : text =
+
+  clause 0 : (t, t_prefix) = $strip_prefix_rec(t_stripped, t_prefix)
+  -- if $starts_with(t, t_prefix)
+  -- if (t_stripped = $strip_prefix(t, t_prefix))
+
+  clause 1 : (t, t_prefix) = t
+  -- if ~$starts_with(t, t_prefix)
+
+def $strip_suffix_rec(text, text) : text =
+
+  clause 0 : (t, t_suffix) = $strip_suffix_rec(t_stripped, t_suffix)
+  -- if $ends_with(t, t_suffix)
+  -- if (t_stripped = $strip_suffix(t, t_suffix))
+
+  clause 1 : (t, t_suffix) = t
+  -- if ~$ends_with(t, t_suffix)
+
+def $contains(text, text) : bool =
+
+  clause 0 : (t, t_c) = $contains'(0, |t|, t, t_c)
+
+def $contains'(nat, nat, text, text) : bool =
+
+  clause 0 : (n_len, n_len, t, t_c) = false
+
+  clause 1 : (n, n_len, t, t_c) = true
+  -- if (n < n_len)
+  -- if (t[n] = t_c)
+
+  clause 2 : (n, n_len, t, t_c) = $contains'((n + 1), n_len, t, t_c)
+  -- if (n < n_len)
+  -- if (t[n] =/= t_c)
+
+def $is_some_<X>(X?) : bool =
+
+  clause 0 : (?()) = false
+
+  clause 1 : (?(X)) = true
+
+def $opt_as_seq_<X>(X?) : X* =
+
+  clause 0 : (?()) = []
+
+  clause 1 : (?(X)) = [X]
+
+def $exists_(bool*) : bool =
+
+  clause 0 : ([]) = false
+
+  clause 1 : (b_h :: b_t*{b_t <- b_t*}) = (b_h \/ $exists_(b_t*{b_t <- b_t*}))
+
+def $forall_(bool*) : bool =
+
+  clause 0 : ([]) = true
+
+  clause 1 : (b_h :: b_t*{b_t <- b_t*}) = (b_h /\ $forall_(b_t*{b_t <- b_t*}))
+
+def $init_(nat) : nat* =
+
+  clause 0 : (0) = []
+
+  clause 1 : (n) = n' :: $init_(n')
+  -- if (n =/= 0)
+  -- if (n' as int = (n - 1))
+
+def $repeat_<X>(X, nat) : X* =
+
+  clause 0 : (X, 0) = []
+
+  clause 1 : (X, n) = [X] ++ $repeat_<X>(X, n')
+  -- if (n =/= 0)
+  -- if (n' as int = (n - 1))
+
+builtin def $rev_<X>(X*) : X*
+
+builtin def $concat_<X>(X**) : X*
+
+builtin def $partition_<X>(X*, nat) : (X*, X*)
+
+def $filter_<X>(X*, bool*) : X* =
+
+  clause 0 : ([], []) = []
+
+  clause 1 : (X_h :: X_t*{X_t <- X_t*}, b_h :: b_t*{b_t <- b_t*}) = X_h :: $filter_<X>(X_t*{X_t <- X_t*}, b_t*{b_t <- b_t*})
+  -- if b_h
+
+  clause 2 : (X_h :: X_t*{X_t <- X_t*}, b_h :: b_t*{b_t <- b_t*}) = $filter_<X>(X_t*{X_t <- X_t*}, b_t*{b_t <- b_t*})
+  -- if ~b_h
+
+builtin def $assoc_<X, Y>(X, (X, Y)*) : Y?
+
+builtin def $sort_<X>((nat, X)*) : (nat, X)*
+
+builtin def $distinct_<K>(K*) : bool
+
+def $empty_set<K> : set<K> =
+
+  clause 0 :  = `{ [] `}
+
+def $in_set<K>(K, set<K>) : bool =
+
+  clause 0 : (K, `{ K_e*{K_e <- K_e*} `}) = K <- K_e*{K_e <- K_e*}
+
+builtin def $intersect_set<K>(set<K>, set<K>) : set<K>
+
+builtin def $union_set<K>(set<K>, set<K>) : set<K>
+
+builtin def $unions_set<K>(set<K>*) : set<K>
+
+builtin def $diff_set<K>(set<K>, set<K>) : set<K>
+
+builtin def $sub_set<K>(set<K>, set<K>) : bool
+
+builtin def $eq_set<K>(set<K>, set<K>) : bool
+
+def $empty_map<K, V> : map<K, V> =
+
+  clause 0 :  = `{ [] `}
+
+def $dom_map<K, V>(map<K, V>) : set<K> =
+
+  clause 0 : (`{ K ':' V*{K <- K*, V <- V*} `}) = `{ K*{K <- K*} `}
+
+def $codom_map<K, V>(map<K, V>) : set<V> =
+
+  clause 0 : (`{ K ':' V*{K <- K*, V <- V*} `}) = `{ V*{V <- V*} `}
+
+builtin def $find_map<K, V>(map<K, V>, K) : V?
+
+builtin def $find_maps<K, V>(map<K, V>*, K) : V?
+
+builtin def $add_map<K, V>(map<K, V>, K, V) : map<K, V>
+
+builtin def $adds_map<K, V>(map<K, V>, K*, V*) : map<K, V>
+
+builtin def $update_map<K, V>(map<K, V>, K, V) : map<K, V>
+
+def $extend_map<K, V>(map<K, V>, map<K, V>) : map<K, V> =
+
+  clause 0 : (`{ K_a ':' V_a*{K_a <- K_a*, V_a <- V_a*} `}, `{ K_b ':' V_b*{K_b <- K_b*, V_b <- V_b*} `}) = `{ K_c ':' V_c*{K_c <- K_c*, V_c <- V_c*} `}
+  -- if (`{ K_c ':' V_c*{K_c <- K_c*, V_c <- V_c*} `} = $adds_map<K, V>(`{ K_a ':' V_a*{K_a <- K_a*, V_a <- V_a*} `}, K_b*{K_b <- K_b*}, V_b*{V_b <- V_b*}))
+
+builtin def $print_<X>(X) : text
+
+def $modulo(nat, nat) : nat? =
+
+  clause 0 : (n_a, n_b) = ?((n_a \ n_b))
+
+  clause 1 : (n_a, n_b) = ?()
+  -- if (n_b = 0)
+
+def $modulo_42(nat) : nat =
+
+  clause 0 : (n) = n_result
+  -- if (?(n_result) = $modulo(n, 42))
+
+def $flatten_nameList(nameList) : name* =
+
+  clause 0 : (name as nameList) = [name]
+
+  clause 1 : (nameList ',' name) = $flatten_nameList(nameList) ++ [name]
+
+def $flatten_typeParameterList(typeParameterList) : typeParameter* =
+
+  clause 0 : (typeParameter as typeParameterList) = [typeParameter]
+
+  clause 1 : (typeParameterList ',' typeParameter) = $flatten_typeParameterList(typeParameterList) ++ [typeParameter]
+
+def $flatten_typeParameterListOpt(typeParameterListOpt) : typeParameter* =
+
+  clause 0 : (_EMPTY) = []
+
+  clause 1 : (`< typeParameterList `>) = $flatten_typeParameterList(typeParameterList)
+
+def $flatten_parameterList(parameterList) : parameter* =
+
+  clause 0 : (_EMPTY) = []
+
+  clause 1 : (parameter as parameterList) = [parameter]
+
+  clause 2 : (nonEmptyParameterList ',' parameter as parameterList) = $flatten_parameterList(nonEmptyParameterList as parameterList) ++ [parameter]
+
+def $flatten_constructorParameterListOpt(constructorParameterListOpt) : constructorParameter* =
+
+  clause 0 : (_EMPTY) = []
+
+  clause 1 : (`( parameterList `)) = $flatten_parameterList(parameterList)
+
+def $flatten_namedExpressionList(namedExpressionList) : namedExpression* =
+
+  clause 0 : (namedExpression as namedExpressionList) = [namedExpression]
+
+  clause 1 : (namedExpressionList ',' namedExpression) = $flatten_namedExpressionList(namedExpressionList) ++ [namedExpression]
+
+def $flatten_expressionList(expressionList) : expression* =
+
+  clause 0 : (_EMPTY) = []
+
+  clause 1 : (expression as expressionList) = [expression]
+
+  clause 2 : (expressionList ',' expression) = $flatten_expressionList(expressionList) ++ [expression]
+
+def $flatten_simpleKeysetExpressionList(simpleKeysetExpressionList) : simpleKeysetExpression* =
+
+  clause 0 : (simpleKeysetExpression as simpleKeysetExpressionList) = [simpleKeysetExpression]
+
+  clause 1 : (simpleKeysetExpressionList ',' simpleKeysetExpression) = $flatten_simpleKeysetExpressionList(simpleKeysetExpressionList) ++ [simpleKeysetExpression]
+
+def $flatten_realTypeArgumentList(realTypeArgumentList) : realTypeArgument* =
+
+  clause 0 : (realTypeArgument as realTypeArgumentList) = [realTypeArgument]
+
+  clause 1 : (realTypeArgumentList ',' realTypeArgument) = $flatten_realTypeArgumentList(realTypeArgumentList) ++ [realTypeArgument]
+
+def $flatten_typeArgumentList(typeArgumentList) : typeArgument* =
+
+  clause 0 : (_EMPTY) = []
+
+  clause 1 : (typeArgument as typeArgumentList) = [typeArgument]
+
+  clause 2 : (typeArgumentList ',' typeArgument) = $flatten_typeArgumentList(typeArgumentList) ++ [typeArgument]
+
+def $flatten_argumentList(argumentList) : argument* =
+
+  clause 0 : (_EMPTY) = []
+
+  clause 1 : (argument as argumentList) = [argument]
+
+  clause 2 : (argumentListNonEmpty ',' argument as argumentList) = $flatten_argumentList(argumentListNonEmpty as argumentList) ++ [argument]
+
+def $flatten_forUpdateStatementList(forUpdateStatementList) : forUpdateStatement* =
+
+  clause 0 : (_EMPTY) = []
+
+  clause 1 : (forUpdateStatement as forUpdateStatementList) = [forUpdateStatement]
+
+  clause 2 : (forUpdateStatementListNonEmpty ',' forUpdateStatement as forUpdateStatementList) = $flatten_forUpdateStatementList(forUpdateStatementListNonEmpty as forUpdateStatementList) ++ [forUpdateStatement]
+
+def $flatten_forInitStatementList(forInitStatementList) : forInitStatement* =
+
+  clause 0 : (_EMPTY) = []
+
+  clause 1 : (forInitStatement as forInitStatementList) = [forInitStatement]
+
+  clause 2 : (forInitStatementListNonEmpty ',' forInitStatement as forInitStatementList) = $flatten_forInitStatementList(forInitStatementListNonEmpty as forInitStatementList) ++ [forInitStatement]
+
+def $flatten_switchCaseList(switchCaseList) : switchCase* =
+
+  clause 0 : (_EMPTY) = []
+
+  clause 1 : (switchCaseList switchCase) = $flatten_switchCaseList(switchCaseList) ++ [switchCase]
+
+def $flatten_blockElementStatementList(blockElementStatementList) : blockElementStatement* =
+
+  clause 0 : (_EMPTY) = []
+
+  clause 1 : (blockElementStatementList blockElementStatement) = $flatten_blockElementStatementList(blockElementStatementList) ++ [blockElementStatement]
+
+def $flatten_objectDeclarationList(objectDeclarationList) : objectDeclaration* =
+
+  clause 0 : (_EMPTY) = []
+
+  clause 1 : (objectDeclarationList objectDeclaration) = $flatten_objectDeclarationList(objectDeclarationList) ++ [objectDeclaration]
+
+def $flatten_typeFieldList(typeFieldList) : typeField* =
+
+  clause 0 : (_EMPTY) = []
+
+  clause 1 : (typeFieldList typeField) = $flatten_typeFieldList(typeFieldList) ++ [typeField]
+
+def $flatten_externConstructorOrMethodPrototypeList(externConstructorOrMethodPrototypeList) : externConstructorOrMethodPrototype* =
+
+  clause 0 : (_EMPTY) = []
+
+  clause 1 : (externConstructorOrMethodPrototypeList externConstructorOrMethodPrototype) = $flatten_externConstructorOrMethodPrototypeList(externConstructorOrMethodPrototypeList) ++ [externConstructorOrMethodPrototype]
+
+def $flatten_selectCaseList(selectCaseList) : selectCase* =
+
+  clause 0 : (_EMPTY) = []
+
+  clause 1 : (selectCaseList selectCase) = $flatten_selectCaseList(selectCaseList) ++ [selectCase]
+
+def $flatten_parserBlockElementStatementList(parserBlockElementStatementList) : parserBlockElementStatement* =
+
+  clause 0 : (_EMPTY) = []
+
+  clause 1 : (parserBlockElementStatementList parserBlockElementStatement) = $flatten_parserBlockElementStatementList(parserBlockElementStatementList) ++ [parserBlockElementStatement]
+
+def $flatten_parserStateList(parserStateList) : parserState* =
+
+  clause 0 : (parserState as parserStateList) = [parserState]
+
+  clause 1 : (parserStateList parserState) = $flatten_parserStateList(parserStateList) ++ [parserState]
+
+def $flatten_parserLocalDeclarationList(parserLocalDeclarationList) : parserLocalDeclaration* =
+
+  clause 0 : (_EMPTY) = []
+
+  clause 1 : (parserLocalDeclarationList parserLocalDeclaration) = $flatten_parserLocalDeclarationList(parserLocalDeclarationList) ++ [parserLocalDeclaration]
+
+def $flatten_constOpt(constOpt) : const? =
+
+  clause 0 : (_EMPTY) = ?()
+
+  clause 1 : (const as constOpt) = ?(const)
+
+def $flatten_tableKeyList(tableKeyList) : tableKey* =
+
+  clause 0 : (_EMPTY) = []
+
+  clause 1 : (tableKeyList tableKey) = $flatten_tableKeyList(tableKeyList) ++ [tableKey]
+
+def $flatten_tableActionList(tableActionList) : tableAction* =
+
+  clause 0 : (_EMPTY) = []
+
+  clause 1 : (tableActionList tableAction) = $flatten_tableActionList(tableActionList) ++ [tableAction]
+
+def $flatten_tableEntryList(tableEntryList) : tableEntry* =
+
+  clause 0 : (_EMPTY) = []
+
+  clause 1 : (tableEntryList tableEntry) = $flatten_tableEntryList(tableEntryList) ++ [tableEntry]
+
+def $flatten_tablePropertyList(tablePropertyList) : tableProperty* =
+
+  clause 0 : (_EMPTY) = []
+
+  clause 1 : (tablePropertyList tableProperty) = $flatten_tablePropertyList(tablePropertyList) ++ [tableProperty]
+
+def $flatten_controlLocalDeclarationList(controlLocalDeclarationList) : controlLocalDeclaration* =
+
+  clause 0 : (_EMPTY) = []
+
+  clause 1 : (controlLocalDeclarationList controlLocalDeclaration) = $flatten_controlLocalDeclarationList(controlLocalDeclarationList) ++ [controlLocalDeclaration]
+
+def $flatten_annotationList(annotationList) : annotation* =
+
+  clause 0 : (_EMPTY) = []
+
+  clause 1 : (annotation as annotationList) = [annotation]
+
+  clause 2 : (annotationListNonEmpty annotation as annotationList) = $flatten_annotationList(annotationListNonEmpty as annotationList) ++ [annotation]
+
+def $flatten_p4program(p4program) : declaration* =
+
+  clause 0 : (_EMPTY) = []
+
+  clause 1 : (p4program declaration) = $flatten_p4program(p4program) ++ [declaration]
+
+  clause 2 : (p4program ';') = $flatten_p4program(p4program)
+
+def $expressionNonBrace_as_expression(expressionNonBrace) : expression =
+
+  clause 0 : (literalExpression as expressionNonBrace) = literalExpression as expression
+
+  clause 1 : (referenceExpression as expressionNonBrace) = referenceExpression as expression
+
+  clause 2 : (unaryExpression as expressionNonBrace) = unaryExpression as expression
+
+  clause 3 : (expressionNonBrace_l binop expression_r as expressionNonBrace) = expression_l binop expression_r as expression
+  -- if (expression_l = $expressionNonBrace_as_expression(expressionNonBrace_l))
+
+  clause 4 : (expressionNonBrace_cond '?' expression_true ':' expression_false as expressionNonBrace) = expression_cond '?' expression_true ':' expression_false as expression
+  -- if (expression_cond = $expressionNonBrace_as_expression(expressionNonBrace_cond))
+
+  clause 5 : (castExpression as expressionNonBrace) = castExpression as expression
+
+  clause 6 : (errorAccessExpression as expressionNonBrace) = errorAccessExpression as expression
+
+  clause 7 : (prefixedTypeName as memberAccessBaseNonBrace '.' member as expressionNonBrace) = prefixedTypeName as memberAccessBase '.' member as expression
+
+  clause 8 : (expressionNonBrace_base as memberAccessBaseNonBrace '.' member as expressionNonBrace) = expression_base as memberAccessBase '.' member as expression
+  -- if (expression_base = $expressionNonBrace_as_expression(expressionNonBrace_base))
+
+  clause 9 : (expressionNonBrace_base `[ expression_index `] as expressionNonBrace) = expression_base `[ expression_index `] as expression
+  -- if (expression_base = $expressionNonBrace_as_expression(expressionNonBrace_base))
+
+  clause 10 : (expressionNonBrace_base `[ expression_hi ':' expression_lo `] as expressionNonBrace) = expression_base `[ expression_hi ':' expression_lo `] as expression
+  -- if (expression_base = $expressionNonBrace_as_expression(expressionNonBrace_base))
+
+  clause 11 : (expressionNonBrace_base `[ expression_l '+:' expression_w `] as expressionNonBrace) = expression_base `[ expression_l '+:' expression_w `] as expression
+  -- if (expression_base = $expressionNonBrace_as_expression(expressionNonBrace_base))
+
+  clause 12 : (expressionNonBrace as callTargetNonBrace `( argumentList `) as expressionNonBrace) = expression as callTarget `( argumentList `) as expression
+  -- if (expression = $expressionNonBrace_as_expression(expressionNonBrace))
+
+  clause 13 : (constructorTarget as callTargetNonBrace `( argumentList `) as expressionNonBrace) = constructorTarget as callTarget `( argumentList `) as expression
+
+  clause 14 : (expressionNonBrace `< realTypeArgumentList `> `( argumentList `) as expressionNonBrace) = expression `< realTypeArgumentList `> `( argumentList `) as expression
+  -- if (expression = $expressionNonBrace_as_expression(expressionNonBrace))
+
+  clause 15 : (parenthesizedExpression as expressionNonBrace) = parenthesizedExpression as expression
+
+def $expression_as_expressionNonBrace(expression) : expressionNonBrace =
+
+  clause 0 : (literalExpression as expression) = literalExpression as expressionNonBrace
+
+  clause 1 : (referenceExpression as expression) = referenceExpression as expressionNonBrace
+
+  clause 2 : (unaryExpression as expression) = unaryExpression as expressionNonBrace
+
+  clause 3 : (expression_l binop expression_r as expression) = expressionNonBrace_l binop expression_r as expressionNonBrace
+  -- if (expressionNonBrace_l = $expression_as_expressionNonBrace(expression_l))
+
+  clause 4 : (expression_cond '?' expression_true ':' expression_false as expression) = expressionNonBrace_cond '?' expression_true ':' expression_false as expressionNonBrace
+  -- if (expressionNonBrace_cond = $expression_as_expressionNonBrace(expression_cond))
+
+  clause 5 : (castExpression as expression) = castExpression as expressionNonBrace
+
+  clause 6 : (errorAccessExpression as expression) = errorAccessExpression as expressionNonBrace
+
+  clause 7 : (prefixedTypeName as memberAccessBase '.' member as expression) = prefixedTypeName as memberAccessBaseNonBrace '.' member as expressionNonBrace
+
+  clause 8 : (expression_base as memberAccessBase '.' member as expression) = expressionNonBrace_base as memberAccessBaseNonBrace '.' member as expressionNonBrace
+  -- if (expressionNonBrace_base = $expression_as_expressionNonBrace(expression_base))
+
+  clause 9 : (expression_base `[ expression_index `] as expression) = expressionNonBrace_base `[ expression_index `] as expressionNonBrace
+  -- if (expressionNonBrace_base = $expression_as_expressionNonBrace(expression_base))
+
+  clause 10 : (expression_base `[ expression_hi sliceop expression_lo `] as expression) = expressionNonBrace_base `[ expression_hi sliceop expression_lo `] as expressionNonBrace
+  -- if (expressionNonBrace_base = $expression_as_expressionNonBrace(expression_base))
+
+  clause 11 : (expression as callTarget `( argumentList `) as expression) = expressionNonBrace as callTargetNonBrace `( argumentList `) as expressionNonBrace
+  -- if (expressionNonBrace = $expression_as_expressionNonBrace(expression))
+
+  clause 12 : (constructorTarget as callTarget `( argumentList `) as expression) = constructorTarget as callTargetNonBrace `( argumentList `) as expressionNonBrace
+
+  clause 13 : (expression `< realTypeArgumentList `> `( argumentList `) as expression) = expressionNonBrace `< realTypeArgumentList `> `( argumentList `) as expressionNonBrace
+  -- if (expressionNonBrace = $expression_as_expressionNonBrace(expression))
+
+  clause 14 : (parenthesizedExpression as expression) = parenthesizedExpression as expressionNonBrace
+
+def $lvalue_as_expression(lvalue) : expression =
+
+  clause 0 : (referenceExpression as lvalue) = referenceExpression as expression
+
+  clause 1 : (lvalue_base '.' member) = expression_base as memberAccessBase '.' member as expression
+  -- if (expression_base = $lvalue_as_expression(lvalue_base))
+
+  clause 2 : (lvalue_base `[ expression_index `]) = expression_base `[ expression_index `] as expression
+  -- if (expression_base = $lvalue_as_expression(lvalue_base))
+
+  clause 3 : (lvalue_base `[ expression_hi ':' expression_lo `]) = expression_base `[ expression_hi ':' expression_lo `] as expression
+  -- if (expression_base = $lvalue_as_expression(lvalue_base))
+
+  clause 4 : (lvalue_base `[ expression_hi '+:' expression_lo `]) = expression_base `[ expression_hi '+:' expression_lo `] as expression
+  -- if (expression_base = $lvalue_as_expression(lvalue_base))
+
+  clause 5 : (`( lvalue `)) = `( expression `) as expression
+  -- if (expression = $lvalue_as_expression(lvalue))
+
+def $expression_as_lvalue(expression) : lvalue? =
+
+  clause 0 : (referenceExpression as expression) = ?(referenceExpression as lvalue)
+
+  clause 1 : (expression as memberAccessBase '.' member as expression) = ?(lvalue '.' member)
+  -- if (?(lvalue) = $expression_as_lvalue(expression))
+
+  clause 2 : (expression_base `[ expression_index `] as expression) = ?(lvalue_base `[ expression_index `])
+  -- if (?(lvalue_base) = $expression_as_lvalue(expression_base))
+
+  clause 3 : (expression_base `[ expression_hi ':' expression_lo `] as expression) = ?(lvalue_base `[ expression_hi ':' expression_lo `])
+  -- if (?(lvalue_base) = $expression_as_lvalue(expression_base))
+
+  clause 4 : (expression_base `[ expression_hi '+:' expression_lo `] as expression) = ?(lvalue_base `[ expression_hi '+:' expression_lo `])
+  -- if (?(lvalue_base) = $expression_as_lvalue(expression_base))
+
+  clause 5 : (`( expression `) as expression) = ?(`( lvalue `))
+  -- if (?(lvalue) = $expression_as_lvalue(expression))
+
+def $assignop_as_binop(assignop) : binop? =
+
+  clause 0 : ('+=') = ?('+')
+
+  clause 1 : ('-=') = ?('-')
+
+  clause 2 : ('|+|=') = ?('|+|')
+
+  clause 3 : ('|-|=') = ?('|-|')
+
+  clause 4 : ('*=') = ?('*')
+
+  clause 5 : ('/=') = ?('/')
+
+  clause 6 : ('%=') = ?('%')
+
+  clause 7 : ('<<=') = ?('<<')
+
+  clause 8 : ('>>=') = ?('>>')
+
+  clause 9 : ('&=') = ?('&')
+
+  clause 10 : ('^=') = ?('^')
+
+  clause 11 : ('|=') = ?('|')
+
+  clause -1 : (assignop) = ?()
+
+def $is_externConstructorPrototype(externConstructorOrMethodPrototype) : bool =
+
+  clause 0 : (externConstructorPrototype as externConstructorOrMethodPrototype) = true
+
+  clause -1 : (externConstructorOrMethodPrototype) = false
+
+def $is_externMethodPrototype(externConstructorOrMethodPrototype) : bool =
+
+  clause 0 : (externConstructorOrMethodPrototype) = ~$is_externConstructorPrototype(externConstructorOrMethodPrototype)
+
+def $name(name) : nameIR =
+
+  clause 0 : (name) = $print_<name>(name)
+
+def $tableCustomName(tableCustomName) : nameIR =
+
+  clause 0 : (tableCustomName) = $print_<tableCustomName>(tableCustomName)
+
+builtin def $fresh_typeId : typeId
+
+def $fresh_typeIds(nat) : typeId* =
+
+  clause 0 : (0) = []
+
+  clause 1 : (n) = $fresh_typeId :: $fresh_typeIds(n')
+  -- if (n =/= 0)
+  -- if (n' as int = (n - 1))
+
+def $callableId(name, parameterList) : callableId =
+
+  clause 0 : (name, parameterList) = $name(name) `( $callableId'(parameterList) `)
+
+def $callableId'(parameterList) : id* =
+
+  clause 0 : (_EMPTY) = []
+
+  clause 1 : (_annotationList _direction _type name _initializerOpt as parameterList) = [$name(name)]
+
+  clause 2 : (nonEmptyParameterList ',' _annotationList _direction _type name _initializerOpt as parameterList) = $callableId'(nonEmptyParameterList as parameterList) ++ [$name(name)]
+
+def $constructorId(name, constructorParameterListOpt) : constructorId =
+
+  clause 0 : (name, _EMPTY) = $name(name) `( [] `)
+
+  clause 1 : (name, `( parameterList `)) = $callableId(name, parameterList)
+
+def $objectId_ends_with(objectId, nameIR) : bool =
+
+  clause 0 : (objectId, nameIR) = true
+  -- if (nameIR :: _nameIR*{_nameIR <- _nameIR*} = $rev_<id>(objectId))
+
+  clause -1 : (objectId, nameIR) = false
+
+def $join_ctk(ctk, ctk) : ctk =
+
+  clause 0 : (LCTK, LCTK) = LCTK
+
+  clause 1 : (LCTK, CTK) = CTK
+
+  clause 2 : (CTK, LCTK) = CTK
+
+  clause 3 : (CTK, CTK) = CTK
+
+  clause -1 : (ctk_a, ctk_b) = DYN
+
+def $joins_ctk(ctk*) : ctk =
+
+  clause 0 : ([]) = LCTK
+
+  clause 1 : ([ctk]) = ctk
+
+  clause 2 : (ctk_a :: [ctk_b]) = $join_ctk(ctk_a, ctk_b)
+
+  clause 3 : (ctk_a :: ctk_b :: ctk_c*{ctk_c <- ctk_c*}) = $joins_ctk(ctk_d :: ctk_c*{ctk_c <- ctk_c*})
+  -- if (ctk_c*{ctk_c <- ctk_c*} =/= [])
+  -- if (ctk_d = $join_ctk(ctk_a, ctk_b))
+
+def $flatten_prefixedNameIR(prefixedNameIR) : nameIR =
+
+  clause 0 : (_BARE nameIR) = nameIR
+
+  clause 1 : ('.' nameIR) = "." ++ nameIR
+
+def $flatten_keysetExpressionIR(keysetExpressionIR) : simpleKeysetExpressionListIR =
+
+  clause 0 : (simpleKeysetExpressionIR as keysetExpressionIR) = [simpleKeysetExpressionIR]
+
+  clause 1 : (`( simpleKeysetExpressionListIR `) as keysetExpressionIR) = simpleKeysetExpressionListIR
+
+def $flatten_objectInitializerOptIR(objectInitializerOptIR) : objectDeclarationListIR =
+
+  clause 0 : (?()) = []
+
+  clause 1 : (?('=' `{ objectDeclarationListIR `})) = objectDeclarationListIR
+
+def $prefixedNonTypeName(prefixedNonTypeName) : prefixedNameIR =
+
+  clause 0 : (nonTypeName as prefixedNonTypeName) = _BARE $name(nonTypeName as name)
+
+  clause 1 : (_ID '.' nonTypeName) = '.' $name(nonTypeName as name)
+
+def $prefixedTypeName(prefixedTypeName) : prefixedNameIR =
+
+  clause 0 : (typeName as prefixedTypeName) = _BARE $name(typeName as name)
+
+  clause 1 : (_TID '.' typeName) = '.' $name(typeName as name)
+
+def $typedLvalueIR_as_typedExpressionIR(typedLvalueIR) : typedExpressionIR? =
+
+  clause 0 : (referenceExpressionIR as lvalueIR '#' `( typeIR `)) = ?(referenceExpressionIR as expressionIR '#' `( typeIR DYN `))
+
+  clause 1 : (typedLvalueIR '.' nameIR '#' `( typeIR `)) = ?(typedExpressionIR as memberAccessBaseIR '.' nameIR as expressionIR '#' `( typeIR DYN `))
+  -- if (?(typedExpressionIR) = $typedLvalueIR_as_typedExpressionIR(typedLvalueIR))
+
+  clause 2 : (typedLvalueIR_base `[ typedExpressionIR_index `] '#' `( typeIR `)) = ?(typedExpressionIR_base `[ typedExpressionIR_index `] as expressionIR '#' `( typeIR DYN `))
+  -- if (?(typedExpressionIR_base) = $typedLvalueIR_as_typedExpressionIR(typedLvalueIR_base))
+
+  clause 3 : (typedLvalueIR_base `[ typedExpressionIR_hi ':' typedExpressionIR_lo `] '#' `( typeIR `)) = ?(typedExpressionIR_base `[ typedExpressionIR_hi ':' typedExpressionIR_lo `] as expressionIR '#' `( typeIR DYN `))
+  -- if (?(typedExpressionIR_base) = $typedLvalueIR_as_typedExpressionIR(typedLvalueIR_base))
+
+  clause 4 : (typedLvalueIR_base `[ typedExpressionIR_l '+:' typedExpressionIR_w `] '#' `( typeIR `)) = ?(typedExpressionIR_base `[ typedExpressionIR_l '+:' typedExpressionIR_w `] as expressionIR '#' `( typeIR DYN `))
+  -- if (?(typedExpressionIR_base) = $typedLvalueIR_as_typedExpressionIR(typedLvalueIR_base))
+
+def $typedExpressionIR_as_typedLvalueIR(typedExpressionIR) : typedLvalueIR? =
+
+  clause 0 : (referenceExpressionIR as expressionIR '#' `( typeIR _ctk `)) = ?(referenceExpressionIR as lvalueIR '#' `( typeIR `))
+
+  clause 1 : (typedExpressionIR as memberAccessBaseIR '.' nameIR as expressionIR '#' `( typeIR _ctk `)) = ?(typedLvalueIR '.' nameIR '#' `( typeIR `))
+  -- if (?(typedLvalueIR) = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR))
+
+  clause 2 : (typedExpressionIR_base `[ typedExpressionIR_index `] as expressionIR '#' `( typeIR _ctk `)) = ?(typedLvalueIR_base `[ typedExpressionIR_index `] '#' `( typeIR `))
+  -- if (?(typedLvalueIR_base) = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR_base))
+
+  clause 3 : (typedExpressionIR_base `[ typedExpressionIR_hi ':' typedExpressionIR_lo `] as expressionIR '#' `( typeIR _ctk `)) = ?(typedLvalueIR_base `[ typedExpressionIR_hi ':' typedExpressionIR_lo `] '#' `( typeIR `))
+  -- if (?(typedLvalueIR_base) = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR_base))
+
+  clause 4 : (typedExpressionIR_base `[ typedExpressionIR_l '+:' typedExpressionIR_w `] as expressionIR '#' `( typeIR _ctk `)) = ?(typedLvalueIR_base `[ typedExpressionIR_l '+:' typedExpressionIR_w `] '#' `( typeIR `))
+  -- if (?(typedLvalueIR_base) = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR_base))
+
+  clause 5 : (`( typedExpressionIR `) as expressionIR '#' `( typeIR _ctk `)) = ?(`( typedLvalueIR `) '#' `( typeIR `))
+  -- if (?(typedLvalueIR) = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR))
+
+def $type_of_typedExpressionIR(typedExpressionIR) : typeIR =
+
+  clause 0 : (typedExpressionIR) = typeIR
+  -- if (_expressionIR '#' `( typeIR _ctk `) = typedExpressionIR)
+
+def $ctk_of_typedExpressionIR(typedExpressionIR) : ctk =
+
+  clause 0 : (typedExpressionIR) = ctk
+  -- if (_expressionIR '#' `( _typeIR ctk `) = typedExpressionIR)
+
+def $type_of_typedLvalueIR(typedLvalueIR) : typeIR =
+
+  clause 0 : (typedLvalueIR) = typeIR
+  -- if (_lvalueIR '#' `( typeIR `) = typedLvalueIR)
+
+def $switchLabelIR_of_switchCaseIR(switchCaseIR) : switchLabelIR =
+
+  clause 0 : (switchLabelIR ':' _blockStatementIR) = switchLabelIR
+
+  clause 1 : (switchLabelIR ':') = switchLabelIR
+
+def $tableEntryPriorityOptIR_of_tableEntryIR(tableEntryIR) : tableEntryPriorityOptIR =
+
+  clause 0 : (tableEntryIR) = tableEntryPriorityOptIR
+  -- if (_constOptIR tableEntryPriorityOptIR _keysetExpressionIR ':' _tableActionReferenceIR _annotationList ';' = tableEntryIR)
+
+def $signature_of_builtinMethodTypeIR(builtinMethodTypeIR) : (parameterIR*, typeIR) =
+
+  clause 0 : (BUILTIN_IS_VALID as builtinMethodTypeIR) = ([], BOOL as typeIR)
+
+  clause 1 : (BUILTIN_SET_VALID as builtinMethodTypeIR) = ([], VOID as typeIR)
+
+  clause 2 : (BUILTIN_SET_INVALID as builtinMethodTypeIR) = ([], VOID as typeIR)
+
+  clause 3 : (BUILTIN_PUSH_FRONT as builtinMethodTypeIR) = ([_EMPTY _EMPTY INT as typeIR "count" ?()], VOID as typeIR)
+
+  clause 4 : (BUILTIN_POP_FRONT as builtinMethodTypeIR) = ([_EMPTY _EMPTY INT as typeIR "count" ?()], VOID as typeIR)
+
+  clause 5 : (BUILTIN_SIZE_OF as builtinMethodTypeIR) = ([], INT as typeIR)
 
 def $unroll_typeIR(typeIR) : typeIR =
 
@@ -3978,10 +4531,6 @@ def $parameterListIR_of_constructorTypeDefIR(constructorTypeDefIR) : parameterIR
 
   clause 0 : (CONSTRUCTOR `< _typeParameterIR*{_typeParameterIR <- _typeParameterIR*} ',' _typeParameterIR'*{_typeParameterIR' <- _typeParameterIR'*} `> `( constructorParameterIR*{constructorParameterIR <- constructorParameterIR*} `) ':' _typeIR) = constructorParameterIR*{constructorParameterIR <- constructorParameterIR*}
 
-syntax bound = set<typeId>
-
-var B : bound
-
 def $free_typeIR(typeIR) : bound =
 
   clause 0 : (baseTypeIR as typeIR) = `{ [] `}
@@ -4090,8 +4639,6 @@ def $free_callableTypeDefIR(callableTypeDefIR) : bound =
   -- if (B_tparams = `{ typeId_tparam_expl*{typeId_tparam_expl <- typeId_tparam_expl*} ++ typeId_tparam_impl*{typeId_tparam_impl <- typeId_tparam_impl*} `})
   -- if (callableTypeIR = $callableTypeIR_of_callableTypeDefIR(callableTypeDefIR))
   -- if (B_base = $free_callableTypeIR(callableTypeIR))
-
-syntax theta = map<typeId, typeIR>
 
 def $empty_theta : theta =
 
@@ -4543,10 +5090,6 @@ relation ExternMethodTypeDef_alpha: externMethodTypeDefIR ~~ externMethodTypeDef
 builtin def $bitstr_to_int(int, int) : int
 
 builtin def $int_to_bitstr(int, int) : int
-
-syntax bit = bool
-
-syntax bits = bit*
 
 builtin def $bits_to_int_unsigned(bits) : int
 
@@ -5679,9 +6222,6 @@ def $partition_parameterListIR(parameterIR*, nameIR*, nameIR*) : (parameterIR*, 
   -- if ~nameIR_h <- nameIR_default*{nameIR_default <- nameIR_default*}
   -- if ~nameIR_h <- nameIR_optional*{nameIR_optional <- nameIR_optional*}
 
-syntax callAlign =
-   | GIVEN parameterIR* DEFAULT parameterIR* OPTIONAL parameterIR* (from callAlign)
-
 def $align_parameterListIR(parameterIR*, argumentIR*, nameIR*, nameIR*) : callAlign =
 
   clause 0 : (parameterIR*{parameterIR <- parameterIR*}, argumentIR*{argumentIR <- argumentIR*}, nameIR_default*{nameIR_default <- nameIR_default*}, nameIR_optional*{nameIR_optional <- nameIR_optional*}) = GIVEN parameterIR_given_aligned*{parameterIR_given_aligned <- parameterIR_given_aligned*} DEFAULT parameterIR_default*{parameterIR_default <- parameterIR_default*} OPTIONAL parameterIR_optional*{parameterIR_optional <- parameterIR_optional*}
@@ -5710,27 +6250,6 @@ def $align_parameterListIR_given(map<id, parameterIR>, parameterIR*, argumentIR*
   -- if (argumentIR_h = nameIR '=' '_')
   -- if (?(parameterIR_match) = $find_map<id, parameterIR>(`{ id ':' parameterIR*{id <- id*, parameterIR <- parameterIR*} `}, nameIR))
   -- if (parameterIR_aligned*{parameterIR_aligned <- parameterIR_aligned*} = $align_parameterListIR_given(`{ id ':' parameterIR*{id <- id*, parameterIR <- parameterIR*} `}, parameterIR_t*{parameterIR_t <- parameterIR_t*}, argumentIR_t*{argumentIR_t <- argumentIR_t*}))
-
-syntax callTargetKey =
-   | nameIR `( id?* `) (from callTargetKey)
-
-syntax namedCallTargetKey =
-   | nameIR `( id* `) (from namedCallTargetKey)
-
-syntax unnamedCallTargetKey =
-   | nameIR `( nat `) (from unnamedCallTargetKey)
-
-syntax callTargetParameter =
-   | nameIR '#' bool '#' bool (from callTargetParameter)
-
-syntax callTargetValue = callTargetParameter*
-
-syntax callTargetMatch =
-   | MATCH id* id* (from callTargetMatch)  hint(prose MATCH "with defaults" %0 and "optionals" %1)
-   | NOMATCH (from callTargetMatch)
-
-syntax callResolution<V> =
-   | callableId ':' V '#' nameIR* '#' nameIR* (from callResolution<V>)  hint(prose_fields "call target id" "call target" "defaults" "optionals")
 
 def $callTargetKey(nameIR, argumentListIR) : callTargetKey =
 
@@ -7592,109 +8111,27 @@ def $unflatten_p4program'(p4program, declaration*) : p4program =
 
   clause 1 : (p4program, declaration_h :: declaration_t*{declaration_t <- declaration_t*}) = $unflatten_p4program'(p4program declaration_h, declaration_t*{declaration_t <- declaration_t*})
 
-syntax cursor =
-   | GLOBAL (from cursor)
-   | BLOCK (from cursor)
-   | LOCAL (from cursor)
-
-var p : cursor
-
-syntax flow =
-   | CONT (from flow)
-   | RET (from flow)
-
-var f : flow
-
 def $join_flow(flow, flow) : flow =
 
   clause 0 : (RET, RET) = RET
 
   clause -1 : (f_a, f_b) = CONT
 
-syntax loop =
-   | IN (from loop)
-   | OUT (from loop)
-
-var l : loop
-
-syntax varTypeIR =
-   | direction typeIR ctk value? (from varTypeIR)  hint(prose_fields "direction" "type" "compile-time known-ness" "default value")
-
-syntax typeFrame = map<id, varTypeIR>
-
 def $empty_typeFrame : typeFrame =
 
   clause 0 :  = $empty_map<id, varTypeIR>
-
-syntax typeDefEnv = map<typeId, typeDefIR>
 
 def $empty_typeDefEnv : typeDefEnv =
 
   clause 0 :  = $empty_map<typeId, typeDefIR>
 
-syntax callableTypeDefEnv = map<callableId, callableTypeDefIR>
-
 def $empty_callableTypeDefEnv : callableTypeDefEnv =
 
   clause 0 :  = $empty_map<callableId, callableTypeDefIR>
 
-syntax constructorTypeDefEnv = map<constructorId, constructorTypeDefIR>
-
 def $empty_constructorTypeDefEnv : constructorTypeDefEnv =
 
   clause 0 :  = $empty_map<constructorId, constructorTypeDefIR>
-
-syntax globalTypingLayer = {CONSTRUCTOR constructorTypeDefEnv, TYPE typeDefEnv, CALLABLE callableTypeDefEnv, FRAME typeFrame}
-
-syntax blockKind =
-   | _EMPTY (from blockKind)
-   | EXTERN (from blockKind)
-   | PARSER (from blockKind)
-   | CONTROL (from blockKind)
-   | PACKAGE (from blockKind)
-
-syntax blockTypingLayer = {KIND blockKind, TYPE typeDefEnv, CALLABLE callableTypeDefEnv, FRAME typeFrame}
-
-syntax actionLocalKind =
-   | ACTION (from actionLocalKind)
-
-syntax definedFunctionLocalKind =
-   | FUNCTION ':' typeIR (from definedFunctionLocalKind)
-
-syntax externFunctionLocalKind =
-   | EXTERN_FUNCTION ':' typeIR (from externFunctionLocalKind)
-
-syntax functionLocalKind =
-   | FUNCTION ':' typeIR (from definedFunctionLocalKind)
-   | EXTERN_FUNCTION ':' typeIR (from externFunctionLocalKind)
-
-syntax externMethodLocalKind =
-   | EXTERN_METHOD ':' typeIR (from externMethodLocalKind)
-   | EXTERN_METHOD ABSTRACT ':' typeIR (from externMethodLocalKind)
-
-syntax methodLocalKind =
-   | EXTERN_METHOD ':' typeIR (from externMethodLocalKind)
-   | EXTERN_METHOD ABSTRACT ':' typeIR (from externMethodLocalKind)
-   | PARSER_STATE (from methodLocalKind)
-   | CONTROL_APPLY_METHOD (from methodLocalKind)
-   | TABLE_APPLY_METHOD (from methodLocalKind)
-
-syntax localKind =
-   | _EMPTY (from localKind)
-   | ACTION (from actionLocalKind)
-   | FUNCTION ':' typeIR (from definedFunctionLocalKind)
-   | EXTERN_FUNCTION ':' typeIR (from externFunctionLocalKind)
-   | EXTERN_METHOD ':' typeIR (from externMethodLocalKind)
-   | EXTERN_METHOD ABSTRACT ':' typeIR (from externMethodLocalKind)
-   | PARSER_STATE (from methodLocalKind)
-   | CONTROL_APPLY_METHOD (from methodLocalKind)
-   | TABLE_APPLY_METHOD (from methodLocalKind)
-
-syntax localTypingLayer = {KIND localKind, TYPE typeDefEnv, FRAMES typeFrame*}
-
-syntax typingContext = {CONTROL flow, LOOP loop, GLOBAL globalTypingLayer, BLOCK blockTypingLayer, LOCAL localTypingLayer}
-
-var TC : typingContext
 
 def $empty_typingContext : typingContext =
 
@@ -8018,31 +8455,6 @@ def $find_local_return_type_t(typingContext) : typeIR? =
   -- if (CONTROL_APPLY_METHOD as localKind = TC.LOCAL.KIND)
 
   clause -1 : (TC) = ?()
-
-syntax matchKey =
-   | typeIR ':' nameIR (from matchKey)
-
-syntax matchAction =
-   | prefixedNameIR `( parameterIR* '@' argumentListIR `) (from matchAction)
-
-syntax matchPriority = {DELTA nat, LARGEST_WINS bool}
-
-syntax matchEntries = {SIZE nat, CONST bool}
-
-syntax matchMode =
-   | NONE (from matchMode)
-   | LPM nat (from matchMode)
-   | PRI (from matchMode)
-
-syntax tableContext = {KEYS matchKey*, ACTIONS matchAction*, PRIORITIES matchPriority, ENTRIES matchEntries, MODE matchMode}
-
-var TBLC : tableContext
-
-syntax tableEntryState =
-   | LPM nat (from tableEntryState)
-   | NON_LPM (from tableEntryState)
-
-var TBLS : tableEntryState
 
 def $empty_tableContext : tableContext =
 
@@ -9037,10 +9449,6 @@ tbl def $definable_constructor(typeIR) : bool =
   row 5 :
     (_typeIR) -> false
 
-syntax castResult =
-   | OK typeIR* (from castResult)
-   | FAIL (from castResult)
-
 relation Cast_expl: typeIR -> typeIR : castResult
 
   rulegroup
@@ -9575,27 +9983,13 @@ def $cast_binary(typedExpressionIR, typedExpressionIR) : (typedExpressionIR, typ
 
   clause -1 : (typedExpressionIR_l, typedExpressionIR_r) = ?()
 
-syntax strict =
-   | STRICT (from strict)
-   | LAX (from strict)
-
-syntax strictness = map<typeId, strict>
-
 def $empty_strictness(typeId*) : strictness =
 
   clause 0 : (typeId*{typeId <- typeId*}) = `{ typeId ':' STRICT*{typeId <- typeId*} `}
 
-syntax infer =
-   | KNOWN AS typeIR (from infer)
-   | UNKNOWN (from infer)
-
-syntax constraint = map<typeId, infer>
-
 def $empty_constraint(typeId*) : constraint =
 
   clause 0 : (typeId*{typeId <- typeId*}) = `{ typeId ':' UNKNOWN*{typeId <- typeId*} `}
-
-syntax inference = map<typeId, typeIR>
 
 def $infer(typeId*, parameterIR*, parameterIR*, argumentIR*) : inference =
 
@@ -12235,10 +12629,6 @@ relation Program_ok: |- p4program : p4programIR
     -- if (TC_0 = $empty_typingContext)
     -- Decls_ok: TC_0 |- declaration*{declaration <- declaration*} : TC_1 declarationIR*{declarationIR <- declarationIR*}
 
-syntax actctxt =
-   | ACTION (from actctxt)
-   | NOACTION (from actctxt)
-
 relation Call_convention_expr_ok: cursor typingContext actctxt |- parameterIR '@' typedExpressionIR : typedExpressionIR
 
   rulegroup in
@@ -12564,10 +12954,6 @@ relation ConstructorType_ok: cursor typingContext |- constructorTargetIR `( argu
     -- if ((nameIR, typeArgumentIR*{typeArgumentIR <- typeArgumentIR*}) = $resolve_type_alias(typeIR_alias))
     -- if (?(callableId ':' constructorTypeDefIR '#' id_default*{id_default <- id_default*} '#' id_optional*{id_optional <- id_optional*}) = $find_constructorDef_overloaded_t(TC, _BARE nameIR, argumentIR*{argumentIR <- argumentIR*}))
     -- if ((constructorTypeIR, typeId_impl*{typeId_impl <- typeId_impl*}) = $specialize_constructorTypeDefIR(constructorTypeDefIR, typeArgumentIR*{typeArgumentIR <- typeArgumentIR*}))
-
-syntax instctxt =
-   | NAMED (from instctxt)
-   | ANON (from instctxt)
 
 relation Inst_ok: cursor typingContext instctxt |- constructorTypeIR `< typeArgumentListIR '#' typeId* `> `( argumentListIR '#' id* '#' id* `) : typeIR `< typeArgumentListIR `> `( argumentListIR `)
 
@@ -13838,67 +14224,13 @@ def $callableId_IR(nameIR, parameterListIR) : callableId =
   clause 0 : (nameIR, parameterIR*{parameterIR <- parameterIR*}) = nameIR `( id*{id <- id*} `)
   -- (if (_annotationList _direction _typeIR id _parameterInitializerOptIR = parameterIR))*{_annotationList <- _annotationList*, _direction <- _direction*, _parameterInitializerOptIR <- _parameterInitializerOptIR*, _typeIR <- _typeIR*, id <- id*, parameterIR <- parameterIR*}
 
-syntax storageReference =
-   | _BARE nameIR (from prefixedNameIR)  hint(print %0)
-   | '.' nameIR (from prefixedNameIR)
-   | storageReference '.' nameIR (from storageReference)
-   | storageReference `[ value `] (from storageReference)
-   | storageReference `[ value sliceop value `] (from storageReference)
-
-syntax frame = map<id, value>
-
 def $empty_frame : frame =
 
   clause 0 :  = $empty_map<id, value>
 
-syntax stateEnv = map<id, parserStateIR>
-
 def $empty_stateEnv : stateEnv =
 
   clause 0 :  = $empty_map<id, parserStateIR>
-
-syntax actionDef =
-   | annotationList ACTION nameIR nameIR `( parameterListIR `) blockStatementIR (from actionDef)
-
-syntax definedFunctionDef =
-   | FUNCTION nameIR `< typeParameterListIR `> `( parameterListIR `) blockStatementIR (from definedFunctionDef)
-
-syntax externFunctionDef =
-   | EXTERN_FUNCTION nameIR `< typeParameterListIR `> `( parameterListIR `) (from externFunctionDef)
-
-syntax functionDef =
-   | FUNCTION nameIR `< typeParameterListIR `> `( parameterListIR `) blockStatementIR (from definedFunctionDef)
-   | EXTERN_FUNCTION nameIR `< typeParameterListIR `> `( parameterListIR `) (from externFunctionDef)
-
-syntax externMethodDef =
-   | EXTERN_METHOD nameIR `< typeParameterListIR `> `( parameterListIR `) blockStatementIR? (from externMethodDef)
-   | EXTERN_METHOD ABSTRACT nameIR `< typeParameterListIR `> `( parameterListIR `) (from externMethodDef)
-
-syntax parserApplyMethodDef =
-   | PARSER_APPLY `( parameterListIR `) `{ parserLocalDeclarationListIR ';' stateEnv `} (from parserApplyMethodDef)
-
-syntax controlApplyMethodDef =
-   | CONTROL_APPLY `( parameterListIR `) `{ controlLocalDeclarationListIR ';' actionDefEnv ';' controlBodyIR `} (from controlApplyMethodDef)
-
-syntax tableApplyMethodDef =
-   | TABLE_APPLY `{ tablePropertyListIR `} (from tableApplyMethodDef)
-
-syntax methodDef =
-   | EXTERN_METHOD nameIR `< typeParameterListIR `> `( parameterListIR `) blockStatementIR? (from externMethodDef)
-   | EXTERN_METHOD ABSTRACT nameIR `< typeParameterListIR `> `( parameterListIR `) (from externMethodDef)
-   | PARSER_APPLY `( parameterListIR `) `{ parserLocalDeclarationListIR ';' stateEnv `} (from parserApplyMethodDef)
-   | CONTROL_APPLY `( parameterListIR `) `{ controlLocalDeclarationListIR ';' actionDefEnv ';' controlBodyIR `} (from controlApplyMethodDef)
-   | TABLE_APPLY `{ tablePropertyListIR `} (from tableApplyMethodDef)
-
-syntax callableDef =
-   | annotationList ACTION nameIR nameIR `( parameterListIR `) blockStatementIR (from actionDef)
-   | FUNCTION nameIR `< typeParameterListIR `> `( parameterListIR `) blockStatementIR (from definedFunctionDef)
-   | EXTERN_FUNCTION nameIR `< typeParameterListIR `> `( parameterListIR `) (from externFunctionDef)
-   | EXTERN_METHOD nameIR `< typeParameterListIR `> `( parameterListIR `) blockStatementIR? (from externMethodDef)
-   | EXTERN_METHOD ABSTRACT nameIR `< typeParameterListIR `> `( parameterListIR `) (from externMethodDef)
-   | PARSER_APPLY `( parameterListIR `) `{ parserLocalDeclarationListIR ';' stateEnv `} (from parserApplyMethodDef)
-   | CONTROL_APPLY `( parameterListIR `) `{ controlLocalDeclarationListIR ';' actionDefEnv ';' controlBodyIR `} (from controlApplyMethodDef)
-   | TABLE_APPLY `{ tablePropertyListIR `} (from tableApplyMethodDef)
 
 def $parameterListIR_of_callableDef(callableDef) : parameterIR* =
 
@@ -13952,102 +14284,6 @@ def $parameterListIR_of_tableApplyMethodDef(tableApplyMethodDef) : parameterIR* 
 
   clause 0 : (TABLE_APPLY `{ _tablePropertyListIR `}) = []
 
-syntax actionCallee =
-   | ACTION cursor '.' nameIR `( parameterListIR '#' id* `) blockStatementIR (from actionCallee)
-
-syntax definedFunctionCallee =
-   | FUNCTION nameIR `< typeParameterListIR `> `( parameterListIR '#' id* `) blockStatementIR (from definedFunctionCallee)
-
-syntax externFunctionCallee =
-   | EXTERN_FUNCTION nameIR `< typeParameterListIR `> `( parameterListIR '#' id* '#' id* `) (from externFunctionCallee)
-
-syntax functionCallee =
-   | FUNCTION nameIR `< typeParameterListIR `> `( parameterListIR '#' id* `) blockStatementIR (from definedFunctionCallee)
-   | EXTERN_FUNCTION nameIR `< typeParameterListIR `> `( parameterListIR '#' id* '#' id* `) (from externFunctionCallee)
-
-syntax builtinIsValidMethodCallee =
-   | BUILTIN_IS_VALID storageReference (from builtinIsValidMethodCallee)
-
-syntax builtinSetValidMethodCallee =
-   | BUILTIN_SET_VALID storageReference (from builtinSetValidMethodCallee)
-
-syntax builtinSetInvalidMethodCallee =
-   | BUILTIN_SET_INVALID storageReference (from builtinSetInvalidMethodCallee)
-
-syntax builtinPushFrontMethodCallee =
-   | BUILTIN_PUSH_FRONT storageReference (from builtinPushFrontMethodCallee)
-
-syntax builtinPopFrontMethodCallee =
-   | BUILTIN_POP_FRONT storageReference (from builtinPopFrontMethodCallee)
-
-syntax builtinSizeMethodCallee =
-   | BUILTIN_SIZE_OF nameIR typeIR (from builtinSizeMethodCallee)
-
-syntax builtinMethodCallee =
-   | BUILTIN_IS_VALID storageReference (from builtinIsValidMethodCallee)
-   | BUILTIN_SET_VALID storageReference (from builtinSetValidMethodCallee)
-   | BUILTIN_SET_INVALID storageReference (from builtinSetInvalidMethodCallee)
-   | BUILTIN_PUSH_FRONT storageReference (from builtinPushFrontMethodCallee)
-   | BUILTIN_POP_FRONT storageReference (from builtinPopFrontMethodCallee)
-   | BUILTIN_SIZE_OF nameIR typeIR (from builtinSizeMethodCallee)
-
-syntax externMethodCallee =
-   | EXTERN_METHOD objectId '.' nameIR `< typeParameterListIR `> `( parameterListIR '#' id* '#' id* `) `{ theta ';' frame ';' blockStatementIR? `} (from externMethodCallee)
-
-syntax parserApplyMethodCallee =
-   | PARSER objectId '.' APPLY `( parameterListIR '#' id* `) `{ theta ';' frame ';' parserLocalDeclarationListIR ';' stateEnv `} (from parserApplyMethodCallee)
-
-syntax controlApplyMethodCallee =
-   | CONTROL objectId '.' APPLY `( parameterListIR '#' id* `) `{ theta ';' frame ';' controlLocalDeclarationListIR ';' actionDefEnv ';' controlBodyIR `} (from controlApplyMethodCallee)
-
-syntax tableApplyMethodCallee =
-   | TABLE objectId '.' APPLY `{ frame ';' tableObjectProperty `} (from tableApplyMethodCallee)
-
-syntax methodCallee =
-   | BUILTIN_IS_VALID storageReference (from builtinIsValidMethodCallee)
-   | BUILTIN_SET_VALID storageReference (from builtinSetValidMethodCallee)
-   | BUILTIN_SET_INVALID storageReference (from builtinSetInvalidMethodCallee)
-   | BUILTIN_PUSH_FRONT storageReference (from builtinPushFrontMethodCallee)
-   | BUILTIN_POP_FRONT storageReference (from builtinPopFrontMethodCallee)
-   | BUILTIN_SIZE_OF nameIR typeIR (from builtinSizeMethodCallee)
-   | EXTERN_METHOD objectId '.' nameIR `< typeParameterListIR `> `( parameterListIR '#' id* '#' id* `) `{ theta ';' frame ';' blockStatementIR? `} (from externMethodCallee)
-   | PARSER objectId '.' APPLY `( parameterListIR '#' id* `) `{ theta ';' frame ';' parserLocalDeclarationListIR ';' stateEnv `} (from parserApplyMethodCallee)
-   | CONTROL objectId '.' APPLY `( parameterListIR '#' id* `) `{ theta ';' frame ';' controlLocalDeclarationListIR ';' actionDefEnv ';' controlBodyIR `} (from controlApplyMethodCallee)
-   | TABLE objectId '.' APPLY `{ frame ';' tableObjectProperty `} (from tableApplyMethodCallee)
-
-syntax callee =
-   | ACTION cursor '.' nameIR `( parameterListIR '#' id* `) blockStatementIR (from actionCallee)
-   | FUNCTION nameIR `< typeParameterListIR `> `( parameterListIR '#' id* `) blockStatementIR (from definedFunctionCallee)
-   | EXTERN_FUNCTION nameIR `< typeParameterListIR `> `( parameterListIR '#' id* '#' id* `) (from externFunctionCallee)
-   | BUILTIN_IS_VALID storageReference (from builtinIsValidMethodCallee)
-   | BUILTIN_SET_VALID storageReference (from builtinSetValidMethodCallee)
-   | BUILTIN_SET_INVALID storageReference (from builtinSetInvalidMethodCallee)
-   | BUILTIN_PUSH_FRONT storageReference (from builtinPushFrontMethodCallee)
-   | BUILTIN_POP_FRONT storageReference (from builtinPopFrontMethodCallee)
-   | BUILTIN_SIZE_OF nameIR typeIR (from builtinSizeMethodCallee)
-   | EXTERN_METHOD objectId '.' nameIR `< typeParameterListIR `> `( parameterListIR '#' id* '#' id* `) `{ theta ';' frame ';' blockStatementIR? `} (from externMethodCallee)
-   | PARSER objectId '.' APPLY `( parameterListIR '#' id* `) `{ theta ';' frame ';' parserLocalDeclarationListIR ';' stateEnv `} (from parserApplyMethodCallee)
-   | CONTROL objectId '.' APPLY `( parameterListIR '#' id* `) `{ theta ';' frame ';' controlLocalDeclarationListIR ';' actionDefEnv ';' controlBodyIR `} (from controlApplyMethodCallee)
-   | TABLE objectId '.' APPLY `{ frame ';' tableObjectProperty `} (from tableApplyMethodCallee)
-
-syntax externObjectConstructorDef =
-   | EXTERN nameIR `< typeParameterListIR `> `( constructorParameterListIR `) `{ externMethodPrototypeListIR `} (from externObjectConstructorDef)
-
-syntax parserObjectConstructorDef =
-   | PARSER `< typeParameterListIR `> `( parameterListIR `) `( constructorParameterListIR `) `{ parserLocalDeclarationListIR parserStateListIR `} (from parserObjectConstructorDef)
-
-syntax controlObjectConstructorDef =
-   | CONTROL `< typeParameterListIR `> `( parameterListIR `) `( constructorParameterListIR `) `{ controlLocalDeclarationListIR APPLY controlBodyIR `} (from controlObjectConstructorDef)
-
-syntax packageObjectConstructorDef =
-   | PACKAGE `< typeParameterListIR `> `( constructorParameterListIR `) (from packageObjectConstructorDef)
-
-syntax constructorDef =
-   | EXTERN nameIR `< typeParameterListIR `> `( constructorParameterListIR `) `{ externMethodPrototypeListIR `} (from externObjectConstructorDef)
-   | PARSER `< typeParameterListIR `> `( parameterListIR `) `( constructorParameterListIR `) `{ parserLocalDeclarationListIR parserStateListIR `} (from parserObjectConstructorDef)
-   | CONTROL `< typeParameterListIR `> `( parameterListIR `) `( constructorParameterListIR `) `{ controlLocalDeclarationListIR APPLY controlBodyIR `} (from controlObjectConstructorDef)
-   | PACKAGE `< typeParameterListIR `> `( constructorParameterListIR `) (from packageObjectConstructorDef)
-
 def $parameterListIR_of_constructorDef(constructorDef) : parameterIR* =
 
   clause 0 : (EXTERN _nameIR `< _typeParameterListIR `> `( constructorParameterListIR `) `{ _externMethodPrototypeListIR `} as constructorDef) = constructorParameterListIR
@@ -14058,59 +14294,15 @@ def $parameterListIR_of_constructorDef(constructorDef) : parameterIR* =
 
   clause 3 : (PACKAGE `< _typeParameterListIR `> `( constructorParameterListIR `) as constructorDef) = constructorParameterListIR
 
-extern syntax objectState
-
-syntax externMethodDefEnv = map<callableId, externMethodDef>
-
 extern def $init_objectState(nameIR, typeIR*, id*, value*) : objectState
-
-syntax externObject =
-   | EXTERN typeId `< theta `> `{ objectState frame externMethodDefEnv `} (from externObject)
-
-syntax parserObject =
-   | PARSER `< theta `> `( parameterListIR `) `{ frame parserLocalDeclarationListIR stateEnv `} (from parserObject)
-
-syntax actionDefEnv = map<callableId, actionDef>
-
-syntax controlObject =
-   | CONTROL `< theta `> `( parameterListIR `) `{ frame controlLocalDeclarationListIR actionDefEnv controlBodyIR `} (from controlObject)
-
-syntax packageObject =
-   | PACKAGE `< theta `> `{ frame `} (from packageObject)
-
-syntax tableObjectProperty = {KEYS tableKeysPropertyIR, ACTIONS tableActionsPropertyIR, DEFAULT_ACTION tableDefaultActionPropertyIR, ENTRIES tableEntriesPropertyIR, CUSTOMS tableCustomPropertyIR*}
-
-var TBL : tableObjectProperty
-
-syntax tableObject =
-   | TABLE typeId `{ frame tableObjectProperty `} (from tableObject)
-
-syntax valueSetObject =
-   | VALUE_SET `{ value* `( nat `) `} (from valueSetObject)
-
-syntax object =
-   | EXTERN typeId `< theta `> `{ objectState frame externMethodDefEnv `} (from externObject)
-   | PARSER `< theta `> `( parameterListIR `) `{ frame parserLocalDeclarationListIR stateEnv `} (from parserObject)
-   | CONTROL `< theta `> `( parameterListIR `) `{ frame controlLocalDeclarationListIR actionDefEnv controlBodyIR `} (from controlObject)
-   | PACKAGE `< theta `> `{ frame `} (from packageObject)
-   | TABLE typeId `{ frame tableObjectProperty `} (from tableObject)
-   | VALUE_SET `{ value* `( nat `) `} (from valueSetObject)
-
-syntax callableDefEnv = map<callableId, callableDef>
 
 def $empty_callableDefEnv : callableDefEnv =
 
   clause 0 :  = $empty_map<callableId, callableDef>
 
-syntax constructorDefEnv = map<callableId, constructorDef>
-
 def $empty_constructorDefEnv : constructorDefEnv =
 
   clause 0 :  = $empty_map<callableId, constructorDef>
-
-syntax store = map<objectId, object>
-
-var STO : store
 
 def $empty_store : store =
 
@@ -14127,16 +14319,6 @@ def $find_store(store, objectId) : object =
 
   clause 0 : (store, objectId) = object
   -- if (?(object) = $find_map<objectId, object>(store, objectId))
-
-syntax globalInstLayer = {CONSTRUCTOR constructorDefEnv, TYPE typeDefEnv, CALLABLE callableDefEnv, FRAME frame}
-
-syntax blockInstLayer = {TYPE theta, CALLABLE callableDefEnv, STATE stateEnv, FRAME frame}
-
-syntax localInstLayer = {TYPE theta, FRAMES frame*}
-
-syntax instContext = {PATH objectId, GLOBAL globalInstLayer, BLOCK blockInstLayer, LOCAL localInstLayer}
-
-var IC : instContext
 
 def $empty_instContext : instContext =
 
@@ -15417,16 +15599,6 @@ def $init_tableEntries(tablePropertyListIR) : tableEntriesPropertyIR =
   clause 1 : (tablePropertyIR*{tablePropertyIR <- tablePropertyIR*}) = _EMPTY ?() ENTRIES '=' `{ [] `}
   -- if ([] = $filter_<tablePropertyIR>(tablePropertyIR*{tablePropertyIR <- tablePropertyIR*}, tablePropertyIR <: tableEntriesPropertyIR*{tablePropertyIR <- tablePropertyIR*}))
 
-syntax globalEvalLayer = globalInstLayer
-
-syntax blockEvalLayer = blockInstLayer
-
-syntax localEvalLayer = localInstLayer
-
-syntax evalContext = {GLOBAL globalEvalLayer, BLOCK blockEvalLayer, LOCAL localEvalLayer}
-
-var EC : evalContext
-
 def $enter_e(evalContext) : evalContext =
 
   clause 0 : (EC) = EC[LOCAL.FRAMES = $empty_frame :: EC.LOCAL.FRAMES]
@@ -15605,13 +15777,7 @@ def $subst_type_e(cursor, evalContext, typeIR) : typeIR =
   -- if (theta = $extend_map<typeId, typeIR>(theta_block, theta_local))
   -- if (typeIR_subst = $subst_typeIR(theta, typeIR))
 
-extern syntax archState
-
 extern def $init_archState : archState
-
-syntax arch = {STATE archState, STORE store}
-
-var ARCH : arch
 
 def $add_object_e(arch, objectId, object) : arch =
 
@@ -15706,36 +15872,6 @@ def $break_tie(bool, tableActionReferenceIR*) : tableActionReferenceIR =
   -- if (tableActionReferenceIR_last :: _tableActionReferenceIR*{_tableActionReferenceIR <- _tableActionReferenceIR*} = $rev_<tableActionReferenceIR>(tableActionReferenceIR*{tableActionReferenceIR <- tableActionReferenceIR*}))
 
   clause 1 : (false, tableActionReferenceIR_h :: _tableActionReferenceIR*{_tableActionReferenceIR <- _tableActionReferenceIR*}) = tableActionReferenceIR_h
-
-syntax continueEmptyResult =
-   | _EMPTY (from continueEmptyResult)
-
-syntax continueResult<X> =
-   | _CONT X (from continueResult<X>)
-
-syntax exitResult =
-   | EXIT (from exitResult)
-
-syntax returnResult =
-   | RETURN value? (from returnResult)
-
-syntax acceptTransitionResult =
-   | ACCEPT (from acceptTransitionResult)
-
-syntax rejectTransitionResult =
-   | REJECT errorValue (from rejectTransitionResult)
-
-syntax stateTransitionResult =
-   | STATE id (from stateTransitionResult)
-
-syntax abortResult =
-   | EXIT (from exitResult)
-   | REJECT errorValue (from rejectTransitionResult)
-
-syntax expressionResult =
-   | _CONT value (from continueResult<value>)
-   | EXIT (from exitResult)
-   | REJECT errorValue (from rejectTransitionResult)
 
 relation Expr_eval: cursor evalContext arch |- typedExpressionIR : evalContext arch expressionResult
 
@@ -16021,11 +16157,6 @@ relation Expr_eval: cursor evalContext arch |- typedExpressionIR : evalContext a
     rule parenthesizedExpressionIR: p EC_0 ARCH_0 |- `( typedExpressionIR `) as expressionIR '#' _expressionNoteIR : EC_1 ARCH_1 expressionResult
     -- Expr_eval: p EC_0 ARCH_0 |- typedExpressionIR : EC_1 ARCH_1 expressionResult
 
-syntax expressionListResult =
-   | _CONT value* (from continueResult<value*>)
-   | EXIT (from exitResult)
-   | REJECT errorValue (from rejectTransitionResult)
-
 relation Exprs_eval: cursor evalContext arch |- typedExpressionIR* : evalContext arch expressionListResult
 
   rulegroup
@@ -16042,11 +16173,6 @@ relation Exprs_eval: cursor evalContext arch |- typedExpressionIR* : evalContext
     rule cons-head-cont-tail-cont: p EC_0 ARCH_0 |- typedExpressionIR_h :: typedExpressionIR_t*{typedExpressionIR_t <- typedExpressionIR_t*} : EC_2 ARCH_2 _CONT value_h :: value_t*{value_t <- value_t*} as expressionListResult
     -- Expr_eval: p EC_0 ARCH_0 |- typedExpressionIR_h : EC_1 ARCH_1 _CONT value_h as expressionResult
     -- Exprs_eval: p EC_1 ARCH_1 |- typedExpressionIR_t*{typedExpressionIR_t <- typedExpressionIR_t*} : EC_2 ARCH_2 _CONT value_t*{value_t <- value_t*} as expressionListResult
-
-syntax keysetExpressionResult =
-   | _CONT setValue* (from continueResult<setValue*>)
-   | EXIT (from exitResult)
-   | REJECT errorValue (from rejectTransitionResult)
 
 relation Eval_keyset: evalContext arch |- keysetExpressionIR : evalContext arch keysetExpressionResult
 
@@ -16065,11 +16191,6 @@ relation Argument_eval: cursor evalContext arch |- argumentIR : evalContext arch
 
     rule nameIR-typedExpressionIR: p EC_0 ARCH_0 |- nameIR '=' typedExpressionIR : EC_1 ARCH_1 expressionResult
     -- Expr_eval: p EC_0 ARCH_0 |- typedExpressionIR : EC_1 ARCH_1 expressionResult
-
-syntax storageReferenceResult =
-   | _CONT storageReference? (from continueResult<storageReference?>)
-   | EXIT (from exitResult)
-   | REJECT errorValue (from rejectTransitionResult)
 
 relation Argument_eval_lvalue: cursor evalContext arch |- argumentIR : evalContext arch storageReferenceResult
 
@@ -16391,29 +16512,6 @@ relation Lvalue_write: cursor evalContext arch |- storageReference := value : ev
     -- if (value_base_update = $bitacc_offset_replace_op(value_base, value_l, value_w, value))
     -- Lvalue_write: p EC_0 ARCH |- storageReference := value_base_update : EC_1
 
-syntax callResult =
-   | EXIT (from exitResult)
-   | REJECT errorValue (from rejectTransitionResult)
-   | RETURN value? (from returnResult)
-
-syntax forBreakResult =
-   | BREAK (from forBreakResult)
-
-syntax forContinueResult =
-   | CONTINUE (from forContinueResult)
-
-syntax forResult =
-   | BREAK (from forBreakResult)
-   | CONTINUE (from forContinueResult)
-
-syntax statementResult =
-   | _EMPTY (from continueEmptyResult)
-   | EXIT (from exitResult)
-   | REJECT errorValue (from rejectTransitionResult)
-   | RETURN value? (from returnResult)
-   | BREAK (from forBreakResult)
-   | CONTINUE (from forContinueResult)
-
 relation Stmt_eval: cursor evalContext arch |- statementIR : evalContext arch statementResult
 
   rulegroup emptyStatementIR
@@ -16596,10 +16694,6 @@ relation Block_eval: evalContext arch |- blockStatementIR : evalContext arch sta
     rule : EC_0 ARCH_0 |- annotationList `{ blockElementStatementListIR `} : EC_1 ARCH_1 statementResult
     -- BlockElementStmtList_eval: EC_0 ARCH_0 |- blockElementStatementListIR : EC_1 ARCH_1 statementResult
 
-syntax parserStatementResult =
-   | _EMPTY (from continueEmptyResult)
-   | REJECT errorValue (from rejectTransitionResult)
-
 relation ParserStmt_eval: evalContext arch |- parserStatementIR : evalContext arch parserStatementResult
 
   rulegroup emptyStatementIR
@@ -16690,11 +16784,6 @@ relation ParserBlock_eval: evalContext arch |- parserBlockStatementIR : evalCont
     rule : EC_0 ARCH_0 |- annotationList `{ parserBlockElementStatementListIR `} : EC_1 ARCH_1 parserStatementResult
     -- ParserBlockElementStmtList_eval: EC_0 ARCH_0 |- parserBlockElementStatementListIR : EC_1 ARCH_1 parserStatementResult
 
-syntax transitionResult =
-   | ACCEPT (from acceptTransitionResult)
-   | REJECT errorValue (from rejectTransitionResult)
-   | STATE id (from stateTransitionResult)
-
 relation ParserSelect_eval: evalContext arch |- selectExpressionIR : evalContext arch transitionResult
 
   rulegroup
@@ -16772,8 +16861,6 @@ relation ParserState_trans: evalContext arch |- TRANSITION nameIR : evalContext 
     -- ParserState_eval: EC_0 ARCH_0 |- parserStateIR : EC_1 ARCH_1 STATE nameIR_next as transitionResult
     -- ParserState_trans: EC_1 ARCH_1 |- TRANSITION nameIR_next : EC_2 ARCH_2 transitionResult
 
-syntax parserDeclarationResult = parserStatementResult
-
 relation ParserLocalDecl_eval: evalContext arch |- parserLocalDeclarationIR : evalContext arch parserDeclarationResult
 
   rulegroup constantDeclarationIR
@@ -16801,10 +16888,6 @@ relation ParserLocalDecls_eval: evalContext arch |- parserLocalDeclarationIR* : 
     rule cons-cont: EC_0 ARCH_0 |- parserLocalDeclarationIR_h :: parserLocalDeclarationListIR_t : EC_2 ARCH_2 parserStatementResult
     -- ParserLocalDecl_eval: EC_0 ARCH_0 |- parserLocalDeclarationIR_h : EC_1 ARCH_1 continueEmptyResult as parserDeclarationResult
     -- ParserLocalDecls_eval: EC_1 ARCH_1 |- parserLocalDeclarationListIR_t : EC_2 ARCH_2 parserStatementResult
-
-syntax tableResult =
-   | EXIT (from exitResult)
-   | RETURN value? (from returnResult)
 
 relation Table_eval: evalContext arch |- typeId tableObjectProperty : evalContext arch tableResult
 
@@ -16840,10 +16923,6 @@ relation Table_eval: evalContext arch |- typeId tableObjectProperty : evalContex
     -- if (tableMetadataEnumValue = TABLE_ENUM "action_list(" ++ typeId ++ ")" '.' $flatten_prefixedNameIR(prefixedNameIR))
     -- if (tableMetadataStructValue = TABLE_STRUCT "apply_result(" ++ typeId ++ ")" `{ HIT _B b_hit ';' MISS _B b_miss ';' ACTION_RUN tableMetadataEnumValue ';' `})
 
-syntax controlBodyResult =
-   | EXIT (from exitResult)
-   | RETURN value? (from returnResult)
-
 relation ControlBody_eval: evalContext arch |- controlBodyIR : evalContext arch controlBodyResult
 
   rulegroup
@@ -16856,10 +16935,6 @@ relation ControlBody_eval: evalContext arch |- controlBodyIR : evalContext arch 
 
     rule return: EC_0 ARCH_0 |- controlBodyIR : EC_1 ARCH_1 RETURN ?() as controlBodyResult
     -- Block_eval: EC_0 ARCH_0 |- controlBodyIR : EC_1 ARCH_1 RETURN ?() as statementResult
-
-syntax controlLocalDeclarationResult =
-   | _EMPTY (from continueEmptyResult)
-   | EXIT (from exitResult)
 
 relation ControlLocalDecl_eval: evalContext arch |- controlLocalDeclarationIR : evalContext arch controlLocalDeclarationResult
 
@@ -16889,11 +16964,6 @@ relation ControlLocalDecls_eval: evalContext arch |- controlLocalDeclarationIR* 
     -- ControlLocalDecl_eval: EC_0 ARCH_0 |- controlLocalDeclarationIR_h : EC_1 ARCH_1 _EMPTY as controlLocalDeclarationResult
     -- ControlLocalDecls_eval: EC_1 ARCH_1 |- controlLocalDeclarationListIR_t : EC_2 ARCH_2 controlLocalDeclarationResult
 
-syntax declarationResult =
-   | _EMPTY (from continueEmptyResult)
-   | EXIT (from exitResult)
-   | REJECT errorValue (from rejectTransitionResult)
-
 relation VarDecl_eval: cursor evalContext arch |- variableDeclarationIR : evalContext arch declarationResult
 
   rulegroup
@@ -16916,11 +16986,6 @@ relation ConstDecl_eval: cursor evalContext |- constantDeclarationIR : evalConte
 
     rule : p EC_0 |- annotationList CONST typeIR nameIR '=' _VALUE value ';' : EC_1
     -- if (EC_1 = $add_var_e(p, EC_0, _BARE nameIR, value))
-
-syntax calleeResult =
-   | _CONT callee (from continueResult<callee>)
-   | EXIT (from exitResult)
-   | REJECT errorValue (from rejectTransitionResult)
 
 relation Callee_eval: cursor evalContext arch |- callableTargetIR `< '_' `> `( argumentListIR `) : evalContext arch calleeResult
 
@@ -17075,11 +17140,6 @@ relation Callee_eval: cursor evalContext arch |- callableTargetIR `< '_' `> `( a
     rule parenthesized: p EC_0 ARCH_0 |- `( callableTargetIR `) `< '_' `> `( argumentListIR `) : EC_1 ARCH_1 calleeResult
     -- Callee_eval: p EC_0 ARCH_0 |- callableTargetIR `< '_' `> `( argumentListIR `) : EC_1 ARCH_1 calleeResult
 
-syntax copyInArgumentResult =
-   | _CONT storageReference? (from continueResult<storageReference?>)
-   | EXIT (from exitResult)
-   | REJECT errorValue (from rejectTransitionResult)
-
 relation Copy_in_arg: arch |- cursor evalContext parameterIR '@' cursor evalContext argumentIR ~> arch evalContext evalContext '#' copyInArgumentResult
 
   rulegroup directionless-in
@@ -17113,11 +17173,6 @@ relation Copy_in_arg: arch |- cursor evalContext parameterIR '@' cursor evalCont
     -- if (typeIR_subst = $subst_type_e(p_callee, EC_callee_0, typeIR))
     -- if (value_init = $uninit(typeIR_subst))
     -- if (EC_callee_1 = $add_var_e(p_callee, EC_callee_0, _BARE nameIR, value_init))
-
-syntax copyInResult =
-   | _CONT storageReference?* (from continueResult<storageReference?*>)
-   | EXIT (from exitResult)
-   | REJECT errorValue (from rejectTransitionResult)
 
 relation Copy_in: cursor arch |- cursor evalContext parameterListIR '@' cursor evalContext argumentListIR ~> arch evalContext evalContext '#' copyInResult
 
@@ -17619,11 +17674,6 @@ def $match_keyset(setValue, value) : bool =
 
   clause 4 : (SET `{ value_base '..' value_limit `}, value_key) = ($bin_le(value_base, value_key) /\ $bin_le(value_key, value_limit))
 
-syntax simpleKeysetExpressionResult =
-   | _CONT setValue (from continueResult<setValue>)
-   | EXIT (from exitResult)
-   | REJECT errorValue (from rejectTransitionResult)
-
 relation Eval_keyset_simple: evalContext arch |- simpleKeysetExpressionIR : evalContext arch simpleKeysetExpressionResult
 
   rulegroup typedExpressionIR
@@ -17936,10 +17986,6 @@ relation SwitchCases_general_eval: cursor evalContext arch value |- switchCaseLi
     -- if ~$match_switchLabelIR_general(value, value_label)
     -- SwitchCases_general_eval: LOCAL EC_1 ARCH_1 value |- switchCaseIR_t*{switchCaseIR_t <- switchCaseIR_t*} : EC_2 ARCH_2 blockStatementIR?{blockStatementIR <- blockStatementIR?}
 
-syntax selectCaseMatchResult =
-   | _CONT nameIR? (from continueResult<nameIR?>)
-   | REJECT errorValue (from rejectTransitionResult)
-
 relation SelectCase_match: evalContext arch value* |- selectCaseIR : evalContext arch selectCaseMatchResult
 
   rulegroup
@@ -17971,13 +18017,6 @@ relation SelectCases_match: evalContext arch value* |- selectCaseListIR : evalCo
     -- SelectCase_match: EC_0 ARCH_0 value_key*{value_key <- value_key*} |- selectCaseIR_h : EC_1 ARCH_1 _CONT ?() as selectCaseMatchResult
     -- SelectCases_match: EC_1 ARCH_1 value_key*{value_key <- value_key*} |- selectCaseIR_t*{selectCaseIR_t <- selectCaseIR_t*} : EC_2 ARCH_2 selectCaseMatchResult
 
-syntax tableKeyValue =
-   | value ':' nameIR (from tableKeyValue)
-
-syntax tableKeyResult =
-   | _CONT tableKeyValue (from continueResult<tableKeyValue>)
-   | EXIT (from exitResult)
-
 relation TableKey_eval: evalContext arch |- tableKeyIR : evalContext arch tableKeyResult
 
   rulegroup
@@ -17988,10 +18027,6 @@ relation TableKey_eval: evalContext arch |- tableKeyIR : evalContext arch tableK
     rule cont: EC_0 ARCH_0 |- typedExpressionIR '#' _nameIR ':' nameIR _annotationList ';' : EC_1 ARCH_1 _CONT tableKeyValue as tableKeyResult
     -- Expr_eval: LOCAL EC_0 ARCH_0 |- typedExpressionIR : EC_1 ARCH_1 _CONT value as expressionResult
     -- if (tableKeyValue = value ':' nameIR)
-
-syntax tableKeysResult =
-   | _CONT tableKeyValue* (from continueResult<tableKeyValue*>)
-   | EXIT (from exitResult)
 
 relation TableKeys_eval: evalContext arch |- tableKeyListIR : evalContext arch tableKeysResult
 
@@ -18018,13 +18053,6 @@ def $get_tableEntryPriority(tableEntryPriorityIR?) : nat? =
   clause 1 : (?(PRIORITY '=' integerLiteral ':')) = ?(n)
   -- if (?(n) = $nat_of_integerValue(integerLiteral as integerValue))
 
-syntax tableMatch =
-   | nat? ':' tableActionReferenceIR (from tableMatch)
-
-syntax tableMatchResult =
-   | _CONT tableMatch? (from continueResult<tableMatch?>)
-   | EXIT (from exitResult)
-
 relation TableMatch_eval: evalContext arch |- tableKeyValue* '@' tableEntryIR : evalContext arch tableMatchResult
 
   rulegroup
@@ -18048,10 +18076,6 @@ relation TableMatch_eval: evalContext arch |- tableKeyValue* '@' tableEntryIR : 
     -- (if (value_key ':' _nameIR = tableKeyValue))*{_nameIR <- _nameIR*, tableKeyValue <- tableKeyValue*, value_key <- value_key*}
     -- if $match_keysets(setValue*{setValue <- setValue*}, value_key*{value_key <- value_key*})
     -- if (tableMatch = n_priority?{n_priority <- n_priority?} ':' tableActionReferenceIR)
-
-syntax tableMatchesResult =
-   | _CONT tableMatch* (from continueResult<tableMatch*>)
-   | EXIT (from exitResult)
 
 relation TableMatches_eval: evalContext arch |- tableKeyValue* '@' tableEntryListIR : evalContext arch tableMatchesResult
 
@@ -18112,10 +18136,6 @@ relation Copy_out_inner: arch |- cursor evalContext parameterListIR '@' cursor e
     -- Copy_out_argument: ARCH |- p_caller EC_caller_0 parameterIR_h '@' p_callee EC_callee storageReference_h?{storageReference_h <- storageReference_h?} ~> EC_caller_1
     -- Copy_out_inner: ARCH |- p_caller EC_caller_1 parameterIR_t*{parameterIR_t <- parameterIR_t*} '@' p_callee EC_callee storageReference_t?{storageReference_t <- storageReference_t?}*{storageReference_t? <- storageReference_t?*} ~> EC_caller_2
 
-syntax actionResult =
-   | EXIT (from exitResult)
-   | RETURN value? (from returnResult)
-
 relation ActionBody_eval: evalContext arch |- blockStatementIR : evalContext arch actionResult
 
   rulegroup
@@ -18128,10 +18148,6 @@ relation ActionBody_eval: evalContext arch |- blockStatementIR : evalContext arc
 
     rule return-void: EC_0 ARCH_0 |- blockStatementIR : EC_1 ARCH_1 RETURN ?() as actionResult
     -- Block_eval: EC_0 ARCH_0 |- blockStatementIR : EC_1 ARCH_1 RETURN ?() as statementResult
-
-syntax definedFunctionResult =
-   | EXIT (from exitResult)
-   | RETURN value? (from returnResult)
 
 relation DefinedFunctionBody_eval: evalContext arch |- blockStatementIR : evalContext arch definedFunctionResult
 
@@ -18240,22 +18256,6 @@ def $reverse_bytes_of_hex'(text) : text =
   -- if (n_len_bytes as int = (n_len - 2))
   -- if (t_bytes = t[2 : n_len_bytes])
   -- if (t_bytes_rev = $reverse_bytes_of_hex'(t_bytes))
-
-syntax tableEntryPriorityInterface = int?
-
-syntax tableKeyValueInterface =
-   | _BIN text (from tableKeyValueInterface)
-   | _HEX text (from tableKeyValueInterface)
-   | _DEC text (from tableKeyValueInterface)
-   | text _SLASH nat (from tableKeyValueInterface)
-
-syntax tableKeyInterface = (nameIR, tableKeyValueInterface)
-
-syntax tableKeysetInterface = tableKeyInterface*
-
-syntax tableActionArgumentInterface = (nameIR, int)
-
-syntax tableActionInterface = (nameIR, tableActionArgumentInterface*)
 
 def $text_of_number_tableKeyValueInterface(tableKeyValueInterface) : text? =
 

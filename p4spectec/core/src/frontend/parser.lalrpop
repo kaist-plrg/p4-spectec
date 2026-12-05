@@ -190,20 +190,6 @@ DefKindRule: ast::Def = {
         }
     },
 
-    // DefKindRule ::= SYNTAX CommaList<SynId>
-    <l:@L> "SYNTAX" <syntax_r:@R> <entries:CommaList<SynId>> <r:@R> =>? {
-        if entries.is_empty() {
-            Err(lalrpop_util::ParseError::User {
-                error: error::syntax_identifier_missing(ctx.span(l, syntax_r)),
-            })
-        } else {
-            Ok(crate::phrase! {
-                node: DefKind::Syntax(SyntaxDef { entries }),
-                span: ctx.span(l, r),
-            })
-        }
-    },
-
     // DefKindRule ::= SYNTAX VarIdBind Hints DefTypEquals DefTyp
     <l:@L> "SYNTAX" <id:VarIdBind> <hints:Hints> <equal_r:DefTypEquals>
         <def_typ:DefTyp?> =>? {
@@ -213,7 +199,7 @@ DefKindRule: ast::Def = {
         let r = def_typ.span.right;
         let hints = hints.into_iter().map(|hint| hint.node).collect();
         Ok(crate::phrase! {
-            node: DefKind::Typ(TypDef {
+            node: DefKind::Syntax(SyntaxDef {
                 id,
                 tparams: vec![],
                 def_typ,
@@ -235,7 +221,7 @@ DefKindRule: ast::Def = {
             let r = def_typ.span.right;
             let hints = hints.into_iter().map(|hint| hint.node).collect();
             Ok(crate::phrase! {
-                node: DefKind::Typ(TypDef {
+                node: DefKind::Syntax(SyntaxDef {
                     id,
                     tparams,
                     def_typ,
@@ -694,16 +680,6 @@ HintId: String = {
 
     // HintId ::= LOID
     <id:"LOID"> => id,
-};
-
-SynId: SyntaxDefEntry = {
-    // SynId ::= VarId
-    //   ExitScope
-    <id:VarId> => SyntaxDefEntry { id, tparams: vec![] },
-
-    // SynId ::= VarIdLAngleBind EnterScope CommaList<TParam> RANGLE
-    <id:VarIdLAngleBind> <_enter:EnterScope> <tparams:CommaList<TParam>> "RANGLE"
-        <_exit:ExitScope> => SyntaxDefEntry { id, tparams },
 };
 
 RuleId: String = {

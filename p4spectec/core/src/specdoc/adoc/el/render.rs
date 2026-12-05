@@ -1230,31 +1230,13 @@ impl Doc {
 
     // - Syntax definition
     //
-    //   syntax t, u<A>   -> syntax t, u<A>
+    //   syntax t<A> = list<A>   -> t<A> = list<A>
+    //   syntax t = nat | text   -> t
+    //                                  : nat | text
+    //                                  ;
 
     fn of_syntax_def(def: &SyntaxDef) -> Doc {
-        let SyntaxDef { entries } = def;
-        let separator = Doc::concat([Doc::text(","), Doc::break_(" ")]);
-        let docs_entry = entries.iter().map(|entry| {
-            let doc_id = Doc::of_typid(&entry.id);
-            let doc_tparams = Doc::of_tparams(&entry.tparams);
-            Doc::concat([doc_id, doc_tparams])
-        });
-        let doc_entries = Doc::group(Doc::join(separator, docs_entry));
-        Doc::concat([Doc::text("syntax "), doc_entries])
-    }
-}
-
-// == Type definitions
-//
-//   syntax t<A> = list<A>   -> t<A> = list<A>
-//   syntax t = nat | text   -> t
-//                                  : nat | text
-//                                  ;
-
-impl Doc {
-    fn of_typ_def(def: &TypDef) -> Doc {
-        let TypDef { id, tparams, def_typ, .. } = def;
+        let SyntaxDef { id, tparams, def_typ, .. } = def;
         let doc_id = Doc::of_typid(id);
         let doc_tparams = Doc::of_tparams(tparams);
         let doc_body = Doc::of_deftyp(AtomMode::Display, def_typ);
@@ -1480,7 +1462,6 @@ impl Doc {
         match &def.node {
             DefKind::ExternSyntax(def) => Doc::of_extern_syntax_def(def),
             DefKind::Syntax(def) => Doc::of_syntax_def(def),
-            DefKind::Typ(def) => Doc::of_typ_def(def),
             DefKind::Var(def) => Doc::of_var_def(def),
             DefKind::ExternRel(def) => Doc::of_extern_rel_def(def),
             DefKind::Rel(def) => Doc::of_rel_def(def),

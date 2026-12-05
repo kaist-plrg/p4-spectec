@@ -409,8 +409,6 @@ direction
 
 
 
-syntax expression
-
 baseType
     : BOOL | ERROR | MATCH_KIND | STRING | INT | INT < int >
     | INT < ( expression ) > | BIT | BIT < int > | BIT < ( expression ) >
@@ -420,8 +418,6 @@ baseType
 
 
 
-
-syntax typeArgumentList
 
 specializedType
     : prefixedTypeName < typeArgumentList >
@@ -435,8 +431,6 @@ namedType
 
 
 
-syntax type
-
 arrayType
     : type [ expression ]
     ;
@@ -444,8 +438,6 @@ arrayType
 
 
 
-
-syntax typeArgument
 
 listType
     : LIST < typeArgument >
@@ -488,8 +480,6 @@ typeParameterListOpt
 
 
 
-
-syntax annotationList, initializerOpt
 
 parameter
     : annotationList direction type name initializerOpt
@@ -555,8 +545,6 @@ defaultExpression
 
 
 
-syntax expressionNonBrace
-
 unop
     : ! | ~ | - | +
     ;
@@ -598,8 +586,6 @@ castExpression
 
 
 
-syntax sequenceOrRecordElementExpression
-
 invalidHeaderExpression
     : {#}
     ;
@@ -615,8 +601,6 @@ dataExpression
 
 
 
-
-syntax memberAccessBase, memberAccessBaseNonBrace
 
 errorAccessExpression
     : ERROR . member
@@ -663,18 +647,6 @@ accessExpressionNonBrace
 
 
 
-
-syntax callTarget
-
-syntax callableTarget
-
-syntax realTypeArgumentList
-
-syntax argumentList
-
-syntax callTargetNonBrace
-
-syntax callableTargetNonBrace
 
 callExpression
     : callTarget ( argumentList )
@@ -878,8 +850,6 @@ exitStatement
 
 
 
-syntax blockElementStatementList
-
 blockStatement
     : annotationList { blockElementStatementList }
     ;
@@ -888,8 +858,6 @@ blockStatement
 
 
 
-syntax statement
-
 conditionalStatement
     : IF ( expression ) statement | IF ( expression ) statement ELSE statement
     ;
@@ -897,8 +865,6 @@ conditionalStatement
 
 
 
-
-syntax annotationListNonEmpty
 
 forUpdateStatement
     : lvalue ( argumentList ) | lvalue < typeArgumentList > ( argumentList )
@@ -1032,8 +998,6 @@ actionDeclaration
 
 
 
-
-syntax objectDeclarationList
 
 objectInitializer
     : = { objectDeclarationList }
@@ -1204,8 +1168,6 @@ parserTypeDeclaration
 
 
 
-
-syntax parserBlockElementStatement, parserStatement
 
 parserBlockElementStatementList
     : /* empty */ | parserBlockElementStatementList parserBlockElementStatement
@@ -2096,8 +2058,6 @@ baseValue
 
 
 
-syntax value
-
 listValue
     : LIST [ value* ]
     ;
@@ -2197,14 +2157,6 @@ synthesizedValue
 value
     : baseValue | dataValue | objectReferenceValue | synthesizedValue
     ;
-
-
-
-
-
-syntax typeIR
-
-syntax typeArgumentIR
 
 
 
@@ -2340,12 +2292,6 @@ dataTypeIR
 
 
 
-syntax parameterIR
-
-syntax externMethodTypeDefIR
-
-syntax tableMetadataStructTypeIR
-
 externMethodTypeDefEnv = map<callableId, externMethodTypeDefIR>
 
 externObjectTypeIR
@@ -2461,8 +2407,6 @@ def $joins_ctk(ctk_a :: ctk_b) = $join_ctk(ctk_a, ctk_b)
 def $joins_ctk(ctk_a :: ctk_b :: ctk_c*) = $joins_ctk(ctk_d :: ctk_c*)
   -- if ctk_c* =/= eps
   -- if ctk_d = $join_ctk(ctk_a, ctk_b)
-
-syntax typedExpressionIR
 
 
 
@@ -2589,8 +2533,6 @@ castExpressionIR
 
 
 
-syntax typedExpressionListIR
-
 invalidHeaderExpressionIR = invalidHeaderExpression
 
 sequenceExpressionIR
@@ -2608,8 +2550,6 @@ dataExpressionIR
 
 
 
-
-syntax memberAccessBaseIR
 
 errorAccessExpressionIR
     : ERROR . nameIR
@@ -2635,12 +2575,6 @@ accessExpressionIR
 
 
 
-
-syntax typedLvalueIR
-
-syntax typeArgumentListIR
-
-syntax argumentListIR
 
 callableTargetIR
     : referenceExpressionIR | typedExpressionIR . nameIR
@@ -2791,8 +2725,6 @@ exitStatementIR = exitStatement
 
 
 
-syntax blockElementStatementListIR
-
 blockStatementIR
     : annotationList { blockElementStatementListIR }
     ;
@@ -2800,8 +2732,6 @@ blockStatementIR
 
 
 
-
-syntax statementIR
 
 conditionalStatementIR
     : IF ( typedExpressionIR ) statementIR
@@ -2811,8 +2741,6 @@ conditionalStatementIR
 
 
 
-
-syntax initializerOptIR
 
 forUpdateStatementIR
     : callableTargetIR < typeArgumentListIR > ( argumentListIR )
@@ -2924,8 +2852,6 @@ actionDeclarationIR
 
 
 
-
-syntax objectDeclarationListIR
 
 objectInitializerIR
     : = { objectDeclarationListIR }
@@ -3087,8 +3013,6 @@ parserTypeDeclarationIR
 
 
 
-syntax parserBlockElementStatementIR, parserStatementIR
-
 parserBlockElementStatementListIR = parserBlockElementStatementIR*
 
 parserBlockStatementIR
@@ -3181,12 +3105,6 @@ tableEntryIR
     ;
 
 tableEntryListIR = tableEntryIR*
-
-
-
-
-
-syntax tableCustomPropertyIR
 
 
 
@@ -20611,8 +20529,6 @@ storageReference
 
 
 
-
-syntax actionDefEnv, tableObjectProperty
 
 frame = map<id, value>
 
