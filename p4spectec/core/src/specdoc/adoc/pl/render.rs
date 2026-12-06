@@ -368,7 +368,7 @@ fn string_of_iter(iter: Iter) -> &'static str {
 
 impl Code {
     fn of_var(var: &pl::Var) -> Code {
-        let code_id = Code::of_id(&var.id);
+        let code_id = Code::of_id(var.id.id());
         let codes_iter = var.iters.iter().map(|iter| Code::of_iter(*iter));
         Code::seq(std::iter::once(code_id).chain(codes_iter))
     }
@@ -392,7 +392,7 @@ impl Prose {
     fn of_out_itervars(iter: Iter, vars: &[&pl::Var]) -> Prose {
         let proses = vars
             .iter()
-            .filter(|var| !var.id.node.starts_with('_'))
+            .filter(|var| !var.id.id().node.starts_with('_'))
             .map(|var| {
                 let code_iterated = Code::seq([Code::of_var(var), Code::of_iter(iter)]);
                 Prose::code(code_iterated)
@@ -471,7 +471,7 @@ impl Code {
             ExpKind::Bool(value) => Code::of_bool_exp(*value),
             ExpKind::Num(num) => Code::of_num_exp(num),
             ExpKind::Text(text_value) => Code::of_text_exp(text_value),
-            ExpKind::Id(id) => Code::of_var_exp(id),
+            ExpKind::Id(id) => Code::of_var_exp(id.id()),
             ExpKind::Un(op, _, exp_inner) => Code::of_un_exp(op, exp_inner),
             ExpKind::Bin(op, _, exp_l, exp_r) => Code::of_bin_exp(op, exp_l, exp_r),
             ExpKind::Cmp(op, _, exp_l, exp_r) => Code::of_cmp_exp(op, exp_l, exp_r),
@@ -847,7 +847,7 @@ impl Prose {
             ExpKind::Bool(value) => Prose::of_bool_exp(*value),
             ExpKind::Num(num) => Prose::of_num_exp(num),
             ExpKind::Text(text_value) => Prose::of_text_exp(text_value),
-            ExpKind::Id(id) => Prose::of_var_exp(id),
+            ExpKind::Id(id) => Prose::of_var_exp(id.id()),
             ExpKind::Un(op, _, exp_inner) => Prose::of_un_exp(op, exp_inner),
             ExpKind::Bin(op, _, exp_l, exp_r) => Prose::of_bin_exp(op, exp_l, exp_r),
             ExpKind::Cmp(op, _, exp_l, exp_r) => Prose::of_cmp_exp(op, exp_l, exp_r),
@@ -1872,7 +1872,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         let vars_output: Vec<&pl::Var> = iter_instr
             .vars_bind
             .iter()
-            .filter(|var| !var.id.node.starts_with('_'))
+            .filter(|var| !var.id.id().node.starts_with('_'))
             .collect();
         // Render inner iteration levels before their enclosing open block
         let block_inner = Self::render_iterinstr_levels(
@@ -2208,7 +2208,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             .iter_instrs
             .iter()
             .flat_map(|iter_instr| &iter_instr.vars_bind)
-            .any(|var| !var.id.node.starts_with('_'));
+            .any(|var| !var.id.id().node.starts_with('_'));
         // Keep output-free bindings inline with their iterator suffix
         if !has_output {
             let code_l = Code::of_exp(&let_instr.exp_l);
@@ -2261,7 +2261,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             .iter_instrs
             .iter()
             .flat_map(|iter_instr| &iter_instr.vars_bind)
-            .any(|var| !var.id.node.starts_with('_'));
+            .any(|var| !var.id.id().node.starts_with('_'));
         // Apply paired relation hints when both sides are available
         let span = match (&instr.hints.node.prose_in, &instr.hints.node.prose_out) {
             (Some(hint_input), Some(_)) => &hint_input.span,

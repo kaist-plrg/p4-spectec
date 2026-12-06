@@ -28,8 +28,8 @@ use std::{rc::Rc, slice};
 
 use crate::lang::{
     common::{
-        Id,
-        ds::map::IdMap,
+        VarRef,
+        ds::map::VarMap,
         source::{Phrase, Span},
     },
     data::notation::tree::Mixop,
@@ -53,14 +53,14 @@ type DimPhrase = Phrase<Dim>;
 
 /// Every dimension at which each identifier occurs in one rule or clause.
 #[derive(Clone, Debug, Default)]
-struct DimContext(IdMap<Vec<DimPhrase>>);
+struct DimContext(VarMap<Vec<DimPhrase>>);
 
 impl DimContext {
     // - Occurrence collection
 
     /// Records one occurrence of `id` at dimension `dim`.
-    fn add(&mut self, id: &Id, dim: Dim) {
-        let occurrence = phrase!(node: dim, span: id.span);
+    fn add(&mut self, id: &VarRef, dim: Dim) {
+        let occurrence = phrase!(node: dim, span: id.id().span);
         if let Some(occurrences) = self.0.get_mut(id) {
             occurrences.push(occurrence);
         } else {
@@ -305,7 +305,7 @@ impl Occurrences {
     }
 
     /// A single identifier occurrence at dimension zero.
-    fn singleton(id: &Id, typ: ast::Typ) -> Self {
+    fn singleton(id: &VarRef, typ: ast::Typ) -> Self {
         let mut occurs = VEnv::new();
         occurs.insert(id.clone(), Dim::new(typ, vec![]));
         Self(occurs)
@@ -345,7 +345,7 @@ impl Occurrences {
         self
     }
 
-    fn iter(&self) -> impl Iterator<Item = (&Id, &Dim)> {
+    fn iter(&self) -> impl Iterator<Item = (&VarRef, &Dim)> {
         self.0.iter()
     }
 }
@@ -445,7 +445,7 @@ fn annotate_text_exp() -> Occurrences {
 
 // - Identifier expressions
 
-fn annotate_id_exp(span: &Span, typ_kind: &ast::TypKind, id: &Id) -> Occurrences {
+fn annotate_id_exp(span: &Span, typ_kind: &ast::TypKind, id: &VarRef) -> Occurrences {
     let typ = phrase!(node: typ_kind.clone(), span: *span);
     Occurrences::singleton(id, typ)
 }

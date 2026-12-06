@@ -17,7 +17,7 @@
 
 use crate::lang::{common::source::Span, traits::eq::SyntaxEq};
 
-use crate::lang::il::ast::{ExpKind, Id, Iter};
+use crate::lang::il::ast::{ExpKind, Iter, VarRef};
 
 use crate::pass::structure::{
     ol::ast::*,
@@ -106,7 +106,7 @@ fn remove_group_instr(instr_ol: GroupInstr, span: Span) -> Block {
 // - Let instruction
 
 /// Recognizes one iteration around a variable, such as `x*` or `x?`.
-fn iterated_id_exp(exp: &Exp) -> Option<(&Id, &Iter)> {
+fn iterated_id_exp(exp: &Exp) -> Option<(&VarRef, &Iter)> {
     let ExpKind::Iter(exp, ExpIter { iter, .. }) = &exp.node else {
         return None;
     };

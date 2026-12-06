@@ -6,7 +6,7 @@
 //! The name is then primed until it clashes with nothing in scope.
 
 use crate::lang::{
-    common::{ds::set::IdSet, source::Span},
+    common::{ds::set::VarSet, source::Span},
     traits::{
         eq::SyntaxEq,
         print::{Names, Print},
@@ -22,7 +22,7 @@ use super::{ast::*, var};
 // == Expressions
 
 /// Constructs a fresh variable expression for `typ`.
-pub fn exp_from_typ(menv: &MEnv, is_dim: bool, ids: &IdSet, typ: &Typ) -> (IdSet, Exp) {
+pub fn exp_from_typ(menv: &MEnv, is_dim: bool, ids: &VarSet, typ: &Typ) -> (VarSet, Exp) {
     // Name from an alias or the type, then make it unique
     let mut var = var_from_typ(menv, &typ.span, typ);
     var.id = il::fresh::id(ids, &var.id);
@@ -44,7 +44,8 @@ fn var_from_typ(menv: &MEnv, span: &Span, typ: &Typ) -> Var {
     });
     // Exactly one alias names the whole type
     if let (Some((id_alias, typ_alias)), None) = (vars_alias.next(), vars_alias.next()) {
-        let id = crate::phrase! { node: id_alias.id().node.clone(), span: *span };
+        let mut id = id_alias.clone();
+        id.id_mut().span = *span;
         return Var { id, typ: typ_alias.clone(), iters: vec![] };
     }
 
@@ -55,12 +56,18 @@ fn var_from_typ(menv: &MEnv, span: &Span, typ: &Typ) -> Var {
             var.iters.push(*iter);
             var
         }
-        // Otherwise the printed type is the name
+        // A named type is its own meta-variable
+        TypKind::Var(id_head, targs) if targs.is_empty() => {
+            let mut id = id_head.clone();
+            id.id_mut().span = *span;
+            Var { id, typ: typ.clone(), iters: vec![] }
+        }
+        // Otherwise the printed type is a local name
         _ => Var {
-            id: crate::phrase! {
+            id: VarRef::Local(crate::phrase! {
                 node: typ.to_string_as(Names::Bare).into(),
                 span: *span,
-            },
+            }),
             typ: typ.clone(),
             iters: vec![],
         },

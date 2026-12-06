@@ -14,7 +14,7 @@
 //! Rule instructions also stay even when their outputs are unused.
 
 use crate::lang::{
-    common::{ds::set::IdSet, source::Span},
+    common::{ds::set::VarSet, source::Span},
     hints::input,
     traits::{free::FreeIds, has_call::HasCall},
 };
@@ -26,11 +26,11 @@ use crate::pass::structure::ol::ast::*;
 /// Reports which of `ids_defined` an instruction uses.
 ///
 /// For `ids_defined = {x}`, `return (x, y)` contributes `{x}`.
-fn downstream_instr(ids_defined: &IdSet, instr_ol: &Instr) -> IdSet {
+fn downstream_instr(ids_defined: &VarSet, instr_ol: &Instr) -> VarSet {
     downstream_instr_kind(ids_defined, &instr_ol.node)
 }
 
-fn downstream_instr_kind(ids_defined: &IdSet, instr_kind_ol: &InstrKind) -> IdSet {
+fn downstream_instr_kind(ids_defined: &VarSet, instr_kind_ol: &InstrKind) -> VarSet {
     match instr_kind_ol {
         InstrKind::If(instr_ol) => downstream_if_instr(ids_defined, instr_ol),
         InstrKind::Hold(instr_ol) => downstream_hold_instr(ids_defined, instr_ol),
@@ -49,9 +49,9 @@ fn downstream_instr_kind(ids_defined: &IdSet, instr_kind_ol: &InstrKind) -> IdSe
 /// With `ids_defined = {x}`, `[let x = 2 {}; return x]` yields `{}`,
 /// but `[let x = 2 { return x }]` yields `{x}`: the body is inspected first.
 /// Let bindings and rule outputs are excluded only from later instructions.
-fn downstream_block(ids_defined: &IdSet, block: &Block) -> IdSet {
+fn downstream_block(ids_defined: &VarSet, block: &Block) -> VarSet {
     let mut ids_defined = ids_defined.clone();
-    let mut ids_used = IdSet::new();
+    let mut ids_used = VarSet::new();
     for instr_ol in block {
         let ids_used_instr = downstream_instr(&ids_defined, instr_ol);
         ids_used.append(ids_used_instr);
@@ -66,7 +66,7 @@ fn downstream_block(ids_defined: &IdSet, block: &Block) -> IdSet {
                 // Elaboration validates hints; OL rewrites preserve notation arity
                 let (_, exps_output) = input::split(&instr_rule.input_hint, exps)
                     .expect("validated relation hints and argument counts");
-                let mut ids_output = IdSet::new();
+                let mut ids_output = VarSet::new();
                 for exp in exps_output {
                     exp.free_ids_into(&mut ids_output);
                 }
@@ -80,7 +80,7 @@ fn downstream_block(ids_defined: &IdSet, block: &Block) -> IdSet {
 
 // - If instruction
 
-fn downstream_if_instr(ids_defined: &IdSet, instr_ol: &IfInstr) -> IdSet {
+fn downstream_if_instr(ids_defined: &VarSet, instr_ol: &IfInstr) -> VarSet {
     let IfInstr { exp, block, .. } = instr_ol;
     let ids_used = exp.free_ids().intersection(ids_defined);
     let ids_used_then = downstream_block(ids_defined, block);
@@ -89,7 +89,7 @@ fn downstream_if_instr(ids_defined: &IdSet, instr_ol: &IfInstr) -> IdSet {
 
 // - Hold instruction
 
-fn downstream_hold_instr(ids_defined: &IdSet, instr_ol: &HoldInstr) -> IdSet {
+fn downstream_hold_instr(ids_defined: &VarSet, instr_ol: &HoldInstr) -> VarSet {
     let HoldInstr { not_exp, block_hold, block_not_hold, .. } = instr_ol;
     let ids_used = not_exp.free_ids().intersection(ids_defined);
     let ids_used_hold = downstream_block(ids_defined, block_hold);
@@ -99,7 +99,7 @@ fn downstream_hold_instr(ids_defined: &IdSet, instr_ol: &HoldInstr) -> IdSet {
 
 // - Case instruction
 
-fn downstream_case_instr(ids_defined: &IdSet, instr_ol: &CaseInstr) -> IdSet {
+fn downstream_case_instr(ids_defined: &VarSet, instr_ol: &CaseInstr) -> VarSet {
     let CaseInstr { exp, cases, .. } = instr_ol;
     let mut ids_used = exp.free_ids().intersection(ids_defined);
     for case in cases {
@@ -114,7 +114,7 @@ fn downstream_case_instr(ids_defined: &IdSet, instr_ol: &CaseInstr) -> IdSet {
 
 // - Group instruction
 
-fn downstream_group_instr(ids_defined: &IdSet, instr_ol: &GroupInstr) -> IdSet {
+fn downstream_group_instr(ids_defined: &VarSet, instr_ol: &GroupInstr) -> VarSet {
     let GroupInstr { exps, block, .. } = instr_ol;
     let ids_used = exps.free_ids().intersection(ids_defined);
     let ids_used_block = downstream_block(ids_defined, block);
@@ -123,7 +123,7 @@ fn downstream_group_instr(ids_defined: &IdSet, instr_ol: &GroupInstr) -> IdSet {
 
 // - Let instruction
 
-fn downstream_let_instr(ids_defined: &IdSet, instr_ol: &LetInstr) -> IdSet {
+fn downstream_let_instr(ids_defined: &VarSet, instr_ol: &LetInstr) -> VarSet {
     let LetInstr { exp_r, block, .. } = instr_ol;
     let ids_used = exp_r.free_ids().intersection(ids_defined);
     let ids_used_block = downstream_block(ids_defined, block);
@@ -132,13 +132,13 @@ fn downstream_let_instr(ids_defined: &IdSet, instr_ol: &LetInstr) -> IdSet {
 
 // - Rule instruction
 
-fn downstream_rule_instr(ids_defined: &IdSet, instr_ol: &RuleInstr) -> IdSet {
+fn downstream_rule_instr(ids_defined: &VarSet, instr_ol: &RuleInstr) -> VarSet {
     let RuleInstr { not_exp, input_hint, block, .. } = instr_ol;
     let exps = not_exp.args().iter().collect();
     // Elaboration validates hints; OL rewrites preserve notation arity
     let (exps_input, _) =
         input::split(input_hint, exps).expect("validated relation hints and argument counts");
-    let mut ids_input = IdSet::new();
+    let mut ids_input = VarSet::new();
     for exp in exps_input {
         exp.free_ids_into(&mut ids_input);
     }
@@ -149,7 +149,7 @@ fn downstream_rule_instr(ids_defined: &IdSet, instr_ol: &RuleInstr) -> IdSet {
 
 // - Debug instruction
 
-fn downstream_debug_instr(ids_defined: &IdSet, instr_ol: &DebugInstr) -> IdSet {
+fn downstream_debug_instr(ids_defined: &VarSet, instr_ol: &DebugInstr) -> VarSet {
     let DebugInstr { exp, instr } = instr_ol;
     let ids_used = exp.free_ids().intersection(ids_defined);
     let ids_used_instr = downstream_instr(ids_defined, instr);

@@ -50,7 +50,7 @@ use super::{
         Backtrack, choose_sequential, fatal, finish, mismatch, success, unavailable, unwrap,
         unwrap_from_result,
     },
-    context::{Context, qid, qref},
+    context::{Context, qid},
     dimension,
     error::{self, ElabError},
     expect::{ExpExpect, NotExpect, StructExpect},
@@ -238,7 +238,7 @@ fn elab_plain_typ(ctx: &Context, plain_typ: &el::PlainTyp) -> Result<il::Typ, El
         el::PlainTypKind::Text => il::TypKind::Text,
         // Named types must be defined and fully applied
         el::PlainTypKind::Var(ref_typ, targs) => {
-            let typ_ref = qref(ref_typ);
+            let typ_ref = ref_typ.qref();
             let id = ref_typ.id();
             let (key_declaration, typdef) = ctx
                 .tdenv
@@ -506,7 +506,7 @@ fn infer_exp(ctx: &mut Context, exp: &el::Exp) -> Backtrack<il::Exp> {
         el::ExpKind::Bool(value) => infer_bool_exp(ctx, &exp.span, *value),
         el::ExpKind::Num(_, value) => infer_num_exp(ctx, &exp.span, value),
         el::ExpKind::Text(value) => infer_text_exp(ctx, &exp.span, value),
-        el::ExpKind::Id(id) => return infer_id_exp(ctx, &exp.span, id),
+        el::ExpKind::Id(ref_var) => return infer_id_exp(ctx, &exp.span, ref_var),
         el::ExpKind::Un(op, exp_inner) => infer_un_exp(ctx, &exp.span, *op, exp_inner),
         el::ExpKind::Bin(exp_l, op, exp_r) => infer_bin_exp(ctx, &exp.span, exp_l, *op, exp_r),
         el::ExpKind::Cmp(exp_l, op, exp_r) => infer_cmp_exp(ctx, &exp.span, exp_l, *op, exp_r),
@@ -597,17 +597,24 @@ fn infer_text_exp(_ctx: &mut Context, span: &Span, value: &el::Text) -> Backtrac
 // - Identifier expression inference
 
 /// Looks up the type of a variable through its meta-variable.
-fn infer_id_exp(ctx: &mut Context, span: &Span, id: &Id) -> Backtrack<il::Exp> {
+fn infer_id_exp(ctx: &mut Context, span: &Span, ref_var: &el::Ref) -> Backtrack<il::Exp> {
+    let var = match ref_var {
+        // A bare variable is local or resolves like its meta-variable
+        el::Ref::Bare(id) => match ctx.resolve_metavar(&id.strip_suffix()) {
+            Ok(mut var) => {
+                *var.id_mut() = id.clone();
+                var
+            }
+            Err(error) => return fatal!(error: error),
+        },
+        el::Ref::Qualified(..) => ref_var.qref(),
+    };
     // The suffix is dropped to find the governing meta-variable
-    let tid = id.strip_suffix();
-    let qref_tid = match ctx.resolve_metavar(&tid) {
-        Ok(qref_tid) => qref_tid,
-        Err(error) => return fatal!(error: error),
+    let Some(typ_il) = ctx.find_metavar_opt(&var.strip_suffix()) else {
+        return mismatch!(error: error::exp::expression_inference_invalid(&var.id().span, "variable"));
     };
-    let Some(typ_il) = ctx.find_metavar_opt(&qref_tid) else {
-        return mismatch!(error: error::exp::expression_inference_invalid(&id.span, "variable"));
-    };
-    let exp_il = crate::note_phrase!(node: crate::lang::il::ast::ExpKind::Id(id.clone()), note: typ_il.node.clone(), span: *span);
+    let exp_il =
+        crate::note_phrase!(node: il::ExpKind::Id(var), note: typ_il.node.clone(), span: *span);
     success!(exp_il)
 }
 
@@ -1182,7 +1189,7 @@ fn infer_call_exp(
     args: &[el::Arg],
 ) -> Backtrack<il::Exp> {
     let id = ref_def.id();
-    let qref_def = qref(ref_def);
+    let qref_def = ref_def.qref();
     let (span_declaration, tparams_il, params_il, typ_ret_il) =
         match ctx.find_func_signature(&qref_def) {
             Ok((id_declaration, tparams, params, typ_ret)) => {
@@ -1463,7 +1470,7 @@ fn elab_singleton_iter_exp(
     exp: &el::Exp,
 ) -> Backtrack<il::Exp> {
     // Wildcards and empty sequences are never singletons
-    if matches!(&exp.node, el::ExpKind::Id(id) if id.node.as_ref() == "_")
+    if matches!(&exp.node, el::ExpKind::Id(el::Ref::Bare(id)) if id.node.as_ref() == "_")
         || matches!(&exp.node, el::ExpKind::Eps)
         || matches!(&exp.node, el::ExpKind::List(exps) if exps.is_empty())
     {
@@ -1524,7 +1531,7 @@ fn elab_exp_normal_fallback(
 ) -> Backtrack<il::Exp> {
     let typ_expect_il = expect.typ_il;
     // A wildcard `_` becomes a fresh variable of the expected type
-    if matches!(&exp.node, el::ExpKind::Id(id) if id.node.as_ref() == "_") {
+    if matches!(&exp.node, el::ExpKind::Id(el::Ref::Bare(id)) if id.node.as_ref() == "_") {
         return elab_wildcard_exp(ctx, typ_expect_il, exp);
     }
     // Unfold a named expected type into its definition
@@ -2393,7 +2400,7 @@ fn elab_arg(
             il::ParamKind::Def(id_param, tparams_il, params_il, typ_ret_il),
             el::ArgKind::Def(ref_arg),
         ) => {
-            let qref_arg = qref(ref_arg);
+            let qref_arg = ref_arg.qref();
             let id_arg = ref_arg.id();
             let (id_arg_declaration, tparams_arg_il, params_arg_il, typ_ret_arg_il) =
                 match ctx.find_func_signature(&qref_arg) {

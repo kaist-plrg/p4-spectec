@@ -212,6 +212,9 @@ impl<V> PhraseMap<QRef, V> {
 /// Map keyed by qualified references to globals and locals.
 pub type QRefMap<V> = PhraseMap<QRef, V>;
 
+/// Map keyed by variables.
+pub type VarMap<V> = PhraseMap<crate::lang::common::VarRef, V>;
+
 /// A hash map that compares keys through `SyntaxCmp`, written until frozen and read after.
 #[derive(Clone, Debug)]
 pub struct FrozenPhraseMap<K: SyntaxCmp, V> {

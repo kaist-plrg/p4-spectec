@@ -15,7 +15,7 @@ use crate::lang::{
 
 /// Compares only plain variable references, retaining their type distinction.
 fn is_same_var_exp(exp_l: &pl::Exp, exp_r: &pl::Exp) -> bool {
-    matches!((&exp_l.node.node, &exp_r.node.node), (ExpKind::Id(id_l), ExpKind::Id(id_r)) if id_l.node == id_r.node)
+    matches!((&exp_l.node.node, &exp_r.node.node), (ExpKind::Id(id_l), ExpKind::Id(id_r)) if id_l.syntax_eq(id_r))
         && exp_l.node.note.syntax_eq(&exp_r.node.note)
         && exp_l.hints.node == Default::default()
         && exp_r.hints.node == Default::default()
@@ -161,7 +161,7 @@ fn shorten_case_instr<Tier>(
 /// Whether a bound expression is shown; `_`-prefixed names are hidden.
 fn visible(exp: &pl::Exp) -> bool {
     match &exp.node.node {
-        pl::ExpKind::Id(id) => !id.node.starts_with('_'),
+        pl::ExpKind::Id(id) => !id.id().node.starts_with('_'),
         pl::ExpKind::Iter(exp_inner, _) => visible(exp_inner),
         _ => true,
     }

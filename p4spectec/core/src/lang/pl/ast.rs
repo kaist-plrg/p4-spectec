@@ -37,6 +37,7 @@ pub type Text = sl::ast::Text;
 pub type Id = sl::ast::Id;
 pub type QId = sl::ast::QId;
 pub type FuncRef = sl::ast::FuncRef;
+pub type VarRef = sl::ast::VarRef;
 
 // Atoms
 
@@ -88,7 +89,7 @@ pub enum ExpKind {
     Bool(bool),
     Num(Num),
     Text(Text),
-    Id(Id),
+    Id(VarRef),
     Un(UnOp, OpTyp, Box<Exp>),
     Bin(BinOp, OpTyp, Box<Exp>, Box<Exp>),
     Cmp(CmpOp, OpTyp, Box<Exp>, Box<Exp>),

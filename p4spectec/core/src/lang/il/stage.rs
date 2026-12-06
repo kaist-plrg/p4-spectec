@@ -12,7 +12,7 @@
 use std::{fmt, rc::Rc};
 
 use crate::lang::{
-    common::Id,
+    common::VarRef,
     data::{
         callable::Callable,
         notation::{flat, tree},
@@ -46,7 +46,7 @@ pub trait Stage: Clone + fmt::Debug + PartialEq + 'static {
 pub struct Source;
 
 impl Stage for Source {
-    type Id = Id;
+    type Id = VarRef;
     type Var = Var;
     type Mixop = Rc<tree::Mixop>;
     type SubTarget = Typ;

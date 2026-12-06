@@ -21,8 +21,8 @@ use std::rc::Rc;
 
 use crate::lang::{
     common::{
-        Id, ModId, QId, QRef, TypRef,
-        ds::{map::QRefMap, set::IdSet},
+        Id, ModId, QId, QRef, TypRef, VarRef,
+        ds::{map::QRefMap, set::VarSet},
         source::Span,
     },
     data::typ,
@@ -48,7 +48,7 @@ use super::error::{self, ElabError};
 #[derive(Clone, Debug)]
 pub(super) struct Context {
     /// Free identifiers of the rule or clause under elaboration.
-    pub(super) frees: IdSet,
+    pub(super) frees: VarSet,
     /// Type definitions.
     pub(super) tdenv: TDEnv,
     /// Meta-variable types.
@@ -59,17 +59,6 @@ pub(super) struct Context {
     pub(super) fenv: FEnv,
     /// The module, uses, and visible declarations of the file under elaboration.
     pub(super) scope: Rc<FileScope>,
-}
-
-/// Reads the environment key of a resolved reference.
-///
-/// After `resolve`, a bare reference is a local binder
-/// and a qualified one names its module's declaration.
-pub(super) fn qref(reference: &el::Ref) -> QRef {
-    match reference {
-        el::Ref::Bare(id) => QRef::Local(id.clone()),
-        el::Ref::Qualified(..) => QRef::Global(qid(reference)),
-    }
 }
 
 /// Reads the declaration a resolved reference names, for a namespace without locals.
@@ -100,7 +89,7 @@ impl Context {
             menv.insert(QRef::Local(id), typ);
         }
         Self {
-            frees: IdSet::new(),
+            frees: VarSet::new(),
             tdenv: TDEnv::new(),
             menv,
             renv: REnv::new(),
@@ -287,18 +276,18 @@ impl Context {
 
     // - Free variables
 
-    pub(super) fn add_free(&mut self, id: Id) {
+    pub(super) fn add_free(&mut self, id: VarRef) {
         self.frees.insert(id);
     }
 
-    pub(super) fn add_frees(&mut self, ids: &IdSet) {
+    pub(super) fn add_frees(&mut self, ids: &VarSet) {
         for id in ids.iter().cloned() {
             self.add_free(id);
         }
     }
 
     pub(super) fn reset_frees(&mut self) {
-        self.frees = IdSet::new();
+        self.frees = VarSet::new();
     }
 
     // - Meta-variables

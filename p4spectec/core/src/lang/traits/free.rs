@@ -5,7 +5,7 @@
 use std::rc::Rc;
 
 use crate::lang::{
-    common::{ds::set::IdSet, source::NotePhrase},
+    common::{ds::set::VarSet, source::NotePhrase},
     traits::eq::SyntaxEq,
 };
 
@@ -16,14 +16,14 @@ use crate::lang::il::ast::Var;
 /// Collects free term identifiers from syntax.
 pub trait FreeIds {
     /// Returns the free term identifiers contained in `self`.
-    fn free_ids(&self) -> IdSet {
-        let mut ids_free = IdSet::new();
+    fn free_ids(&self) -> VarSet {
+        let mut ids_free = VarSet::new();
         self.free_ids_into(&mut ids_free);
         ids_free
     }
 
     /// Adds the free term identifiers contained in `self` to `ids_free`.
-    fn free_ids_into(&self, ids_free: &mut IdSet) {
+    fn free_ids_into(&self, ids_free: &mut VarSet) {
         ids_free.append(self.free_ids());
     }
 }
@@ -31,21 +31,21 @@ pub trait FreeIds {
 // - Text
 
 impl FreeIds for String {
-    fn free_ids(&self) -> IdSet {
-        IdSet::new()
+    fn free_ids(&self) -> VarSet {
+        VarSet::new()
     }
 }
 
 impl FreeIds for str {
-    fn free_ids(&self) -> IdSet {
-        IdSet::new()
+    fn free_ids(&self) -> VarSet {
+        VarSet::new()
     }
 }
 
 // - Source annotations
 
 impl<T: FreeIds, N, S> FreeIds for NotePhrase<T, N, S> {
-    fn free_ids_into(&self, ids_free: &mut IdSet) {
+    fn free_ids_into(&self, ids_free: &mut VarSet) {
         self.node.free_ids_into(ids_free);
     }
 }
@@ -53,19 +53,19 @@ impl<T: FreeIds, N, S> FreeIds for NotePhrase<T, N, S> {
 // - Containers
 
 impl<T: FreeIds + ?Sized> FreeIds for Box<T> {
-    fn free_ids_into(&self, ids_free: &mut IdSet) {
+    fn free_ids_into(&self, ids_free: &mut VarSet) {
         self.as_ref().free_ids_into(ids_free);
     }
 }
 
 impl<T: FreeIds + ?Sized> FreeIds for Rc<T> {
-    fn free_ids_into(&self, ids_free: &mut IdSet) {
+    fn free_ids_into(&self, ids_free: &mut VarSet) {
         self.as_ref().free_ids_into(ids_free);
     }
 }
 
 impl<T: FreeIds> FreeIds for Option<T> {
-    fn free_ids_into(&self, ids_free: &mut IdSet) {
+    fn free_ids_into(&self, ids_free: &mut VarSet) {
         if let Some(value) = self {
             value.free_ids_into(ids_free);
         }
@@ -73,7 +73,7 @@ impl<T: FreeIds> FreeIds for Option<T> {
 }
 
 impl<T: FreeIds> FreeIds for [T] {
-    fn free_ids_into(&self, ids_free: &mut IdSet) {
+    fn free_ids_into(&self, ids_free: &mut VarSet) {
         for item in self {
             item.free_ids_into(ids_free);
         }

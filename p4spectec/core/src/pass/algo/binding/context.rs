@@ -7,7 +7,7 @@
 //! so `venv` grows as a premise list is analyzed.
 
 use crate::lang::{
-    common::{Id, ModId, QId, QRef, ds::set::IdSet, source::Span},
+    common::{ModId, QId, QRef, VarRef, ds::set::VarSet, source::Span},
     data::typ,
 };
 
@@ -24,7 +24,7 @@ use crate::phrase;
 #[derive(Clone, Debug)]
 pub struct Context {
     /// Free identifiers of the construct under analysis.
-    pub(crate) frees: IdSet,
+    pub(crate) frees: VarSet,
     /// Variables bound so far, with their dimensions.
     pub(crate) venv: VEnv,
     /// Type definitions.
@@ -48,16 +48,16 @@ impl Context {
             let id = phrase!(node: name.into(), span: Span::default());
             menv.insert(QRef::Local(id), typ);
         }
-        Self { frees: IdSet::new(), venv: VEnv::new(), tdenv: TDEnv::new(), menv }
+        Self { frees: VarSet::new(), venv: VEnv::new(), tdenv: TDEnv::new(), menv }
     }
 
     // - Adders
 
-    pub fn add_free(&mut self, id: Id) {
+    pub fn add_free(&mut self, id: VarRef) {
         self.frees.insert(id);
     }
 
-    pub fn add_frees(&mut self, ids: &IdSet) {
+    pub fn add_frees(&mut self, ids: &VarSet) {
         for id in ids.iter() {
             self.add_free(id.clone());
         }

@@ -44,6 +44,9 @@ pub type QId = common::QId;
 /// A function reference: a global function or a function parameter.
 pub type FuncRef = common::FuncRef;
 
+/// A variable: a meta-variable's instance, global or local.
+pub type VarRef = common::VarRef;
+
 /// A type reference: a global type or a type parameter.
 pub type TypRef = common::TypRef;
 

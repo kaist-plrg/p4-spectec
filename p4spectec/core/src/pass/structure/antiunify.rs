@@ -8,7 +8,7 @@
 use std::rc::Rc;
 
 use crate::lang::{
-    common::ds::{map::IdMap, set::IdSet},
+    common::ds::{map::VarMap, set::VarSet},
     data::notation::tree as notation,
     traits::{
         at::At,
@@ -26,22 +26,22 @@ use crate::lang::al::ast::*;
 /// Maps original identifiers to sets of fresh unified identifiers.
 #[derive(Default)]
 struct UEnv {
-    ids: IdMap<IdSet>,
+    ids: VarMap<VarSet>,
 }
 
 impl UEnv {
     /// Checks whether `id` is a unified identifier from anti-unification.
-    fn unified(&self, id: &Id) -> bool {
+    fn unified(&self, id: &VarRef) -> bool {
         self.ids
             .iter()
             .any(|(_, ids_unified)| ids_unified.contains(id))
     }
 
-    fn insert(&mut self, id: Id, id_unified: Id) {
+    fn insert(&mut self, id: VarRef, id_unified: VarRef) {
         if let Some(ids_unified) = self.ids.get_mut(&id) {
             ids_unified.insert(id_unified);
         } else {
-            self.ids.insert(id, IdSet::from([id_unified]));
+            self.ids.insert(id, VarSet::from([id_unified]));
         }
     }
 
@@ -160,7 +160,7 @@ fn populate_iter_exp_template(
 // - Expression
 
 /// Overlaps an input with the template, freshening identifiers on mismatch.
-fn antiunify_exp(frees: &mut IdSet, uenv: &mut UEnv, exp_template: &Exp, exp: &Exp) -> Exp {
+fn antiunify_exp(frees: &mut VarSet, uenv: &mut UEnv, exp_template: &Exp, exp: &Exp) -> Exp {
     // Identical inputs need no generalization
     if exp_template.syntax_eq(exp) {
         return exp_template.clone();
@@ -206,7 +206,7 @@ fn antiunify_exp(frees: &mut IdSet, uenv: &mut UEnv, exp_template: &Exp, exp: &E
 }
 
 fn antiunify_exps(
-    frees: &mut IdSet,
+    frees: &mut VarSet,
     uenv: &mut UEnv,
     exps_template: &[Exp],
     exps: &[Exp],
@@ -222,7 +222,7 @@ fn antiunify_exps(
 // - Identifier expression
 
 /// Keeps an already unified template identifier, otherwise freshens it.
-fn antiunify_id_exp(frees: &mut IdSet, uenv: &mut UEnv, id_template: &Id) -> ExpKind {
+fn antiunify_id_exp(frees: &mut VarSet, uenv: &mut UEnv, id_template: &VarRef) -> ExpKind {
     if uenv.unified(id_template) {
         ExpKind::Id(id_template.clone())
     } else {
@@ -233,7 +233,7 @@ fn antiunify_id_exp(frees: &mut IdSet, uenv: &mut UEnv, id_template: &Id) -> Exp
 // - Fresh identifier expression
 
 /// Introduces a fresh identifier and registers it under the original name.
-fn antiunify_fresh_id_exp(frees: &mut IdSet, uenv: &mut UEnv, id: &Id) -> ExpKind {
+fn antiunify_fresh_id_exp(frees: &mut VarSet, uenv: &mut UEnv, id: &VarRef) -> ExpKind {
     let id_fresh = il::fresh::id(frees, id);
     frees.insert(id_fresh.clone());
     uenv.insert(id.clone(), id_fresh.clone());
@@ -244,7 +244,7 @@ fn antiunify_fresh_id_exp(frees: &mut IdSet, uenv: &mut UEnv, id: &Id) -> ExpKin
 
 /// Overlaps the arguments of two case expressions with the same mixfix.
 fn antiunify_case_exp(
-    frees: &mut IdSet,
+    frees: &mut VarSet,
     uenv: &mut UEnv,
     not_exp_template: &NotExp,
     not_exp: &NotExp,
@@ -264,7 +264,7 @@ fn antiunify_case_exp(
 
 /// Overlaps the fields of two struct expressions with the same atoms.
 fn antiunify_str_exp(
-    frees: &mut IdSet,
+    frees: &mut VarSet,
     uenv: &mut UEnv,
     exp_fields_template: &[ExpField],
     exp_fields: &[ExpField],
@@ -293,7 +293,7 @@ fn antiunify_str_exp(
 
 /// Overlaps iterated expressions and maps their variables to unified names.
 fn antiunify_iter_exp(
-    frees: &mut IdSet,
+    frees: &mut VarSet,
     uenv: &mut UEnv,
     exp_template: &Exp,
     exp_iter_template: &ExpIter,
@@ -334,7 +334,7 @@ fn antiunify_iter_exp(
 // - Expressions across matches
 
 /// Builds one template per input position across all rule matches.
-fn antiunify_exps_across_matches(mut frees: IdSet, exps_by_match: &[&[Exp]]) -> (UEnv, Vec<Exp>) {
+fn antiunify_exps_across_matches(mut frees: VarSet, exps_by_match: &[&[Exp]]) -> (UEnv, Vec<Exp>) {
     let Some((exps_head, exps_tail)) = exps_by_match.split_first() else {
         return (UEnv::default(), vec![]);
     };
@@ -389,7 +389,7 @@ fn populate_args_templates(uenv: &UEnv, args_template: &[Arg], args: &[Arg]) -> 
 // - Argument
 
 /// Overlaps an argument with its template; function arguments must agree.
-fn antiunify_arg(frees: &mut IdSet, uenv: &mut UEnv, arg_template: &Arg, arg: &Arg) -> Arg {
+fn antiunify_arg(frees: &mut VarSet, uenv: &mut UEnv, arg_template: &Arg, arg: &Arg) -> Arg {
     match (&arg_template.node, &arg.node) {
         (ArgKind::Exp(exp_template), ArgKind::Exp(exp)) => {
             let exp_template = antiunify_exp(frees, uenv, exp_template, exp);
@@ -411,7 +411,7 @@ fn antiunify_arg(frees: &mut IdSet, uenv: &mut UEnv, arg_template: &Arg, arg: &A
 // - Arguments across clauses
 
 /// Builds one argument template per position across all clauses.
-fn antiunify_args_across_clauses(mut frees: IdSet, clauses: &[&Clause]) -> (UEnv, Vec<Arg>) {
+fn antiunify_args_across_clauses(mut frees: VarSet, clauses: &[&Clause]) -> (UEnv, Vec<Arg>) {
     let Some((clause_head, clauses_tail)) = clauses.split_first() else {
         return (UEnv::default(), vec![]);
     };
@@ -439,7 +439,7 @@ fn antiunify_args_across_clauses(mut frees: IdSet, clauses: &[&Clause]) -> (UEnv
 
 /// Anti-unifies rule inputs into a template with per-group bindings.
 pub(super) fn antiunify_rule_matches(
-    frees: IdSet,
+    frees: VarSet,
     exps_by_rule_group: &[Vec<Exp>],
     exps_else: Option<&[Exp]>,
 ) -> (Vec<Exp>, Vec<Vec<Prem>>, Option<Vec<Prem>>) {
@@ -481,7 +481,7 @@ pub(super) fn antiunify_clauses(
     clause_else: Option<Clause>,
 ) -> (Vec<Arg>, Vec<(Vec<Prem>, Exp)>, Option<(Vec<Prem>, Exp)>) {
     let clauses_all = clauses.iter().chain(clause_else.iter()).collect::<Vec<_>>();
-    let mut frees = IdSet::new();
+    let mut frees = VarSet::new();
     for clause in &clauses_all {
         clause.free_ids_into(&mut frees);
     }

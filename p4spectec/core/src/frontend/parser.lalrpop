@@ -2349,9 +2349,15 @@ ExpId: ast::Exp = {
     <id:VarId> => {
         let span = id.span;
         crate::phrase! {
-            node: ExpKind::Id(id),
+            node: ExpKind::Id(ast::Ref::Bare(id)),
             span: span,
         }
+    },
+
+    // ExpId ::= QualRef
+    <l:@L> <ref_var:QualRef> <r:@R> => crate::phrase! {
+        node: ExpKind::Id(ref_var),
+        span: ctx.span(l, r),
     },
 
     // ExpId ::= BOOL
@@ -2362,7 +2368,7 @@ ExpId: ast::Exp = {
             span: span,
         };
         crate::phrase! {
-            node: ExpKind::Id(id),
+            node: ExpKind::Id(ast::Ref::Bare(id)),
             span: span,
         }
     },
@@ -2375,7 +2381,7 @@ ExpId: ast::Exp = {
             span: span,
         };
         crate::phrase! {
-            node: ExpKind::Id(id),
+            node: ExpKind::Id(ast::Ref::Bare(id)),
             span: span,
         }
     },
@@ -2388,7 +2394,7 @@ ExpId: ast::Exp = {
             span: span,
         };
         crate::phrase! {
-            node: ExpKind::Id(id),
+            node: ExpKind::Id(ast::Ref::Bare(id)),
             span: span,
         }
     },
@@ -2401,13 +2407,13 @@ ExpId: ast::Exp = {
             span: span,
         };
         crate::phrase! {
-            node: ExpKind::Id(id),
+            node: ExpKind::Id(ast::Ref::Bare(id)),
             span: span,
         }
     },
 };
 
-// A call takes no field access: `$A.f` is the function `f` of module `A`
+// A call takes no field access
 ExpCall: ast::Exp = {
     // ExpCall ::= DOLLAR DefRef
     <l:@L> "DOLLAR" <ref_func:DefRef> <r:@R> => {

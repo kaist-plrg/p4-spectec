@@ -8,7 +8,7 @@
 use std::{error::Error, fmt};
 
 use crate::lang::{
-    common::{ds::set::IdSet, source::Phrase},
+    common::{ds::set::VarSet, source::Phrase},
     traits::{
         eq::SyntaxEq,
         free::FreeIds,
@@ -160,8 +160,8 @@ impl SyntaxEq for Atom {
 }
 
 impl FreeIds for Atom {
-    fn free_ids(&self) -> IdSet {
-        IdSet::new()
+    fn free_ids(&self) -> VarSet {
+        VarSet::new()
     }
 }
 

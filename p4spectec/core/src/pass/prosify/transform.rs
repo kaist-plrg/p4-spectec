@@ -14,7 +14,7 @@
 //! block, so the prose reads as consecutive numbered steps.
 
 use crate::lang::{
-    common::{QRef, ds::set::IdSet, source::Span},
+    common::{QRef, ds::set::VarSet, source::Span},
     hints::{alter, fields, input},
     traits::at::At,
 };
@@ -1528,7 +1528,7 @@ fn build_rel_hints(
         let (typs_input, typs_output) = input::split(&rel_signature.input_hint, typs)
             .expect("elaboration validates relation inputs; structure preserves signature arity");
         let fresh_exps_from_typs = |typs: Vec<sl::Typ>| {
-            let mut ids_used = IdSet::new();
+            let mut ids_used = VarSet::new();
             typs.into_iter()
                 .map(|typ| {
                     let (ids_fresh, exp_sl) =

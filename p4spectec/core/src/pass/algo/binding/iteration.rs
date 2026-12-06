@@ -8,7 +8,7 @@
 
 use std::ops::{Deref, DerefMut};
 
-use crate::lang::common::{Id, source::Span};
+use crate::lang::common::{VarRef, source::Span};
 
 use crate::lang::il::ast;
 
@@ -124,7 +124,7 @@ impl ICtx {
         }
     }
 
-    pub fn add_var_bound(&mut self, id: Id, typ: ast::Typ, iters: Vec<ast::Iter>) {
+    pub fn add_var_bound(&mut self, id: VarRef, typ: ast::Typ, iters: Vec<ast::Iter>) {
         let mut venv = VEnv::new();
         venv.insert(id, Dim::new(typ, iters));
         self.add_vars_bound(venv);

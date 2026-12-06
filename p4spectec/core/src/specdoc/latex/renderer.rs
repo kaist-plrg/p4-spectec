@@ -96,7 +96,9 @@ impl Doc {
 /// Reads the anchor key of a reference, which a local binder lacks.
 fn qualify(reference: &Ref) -> Option<String> {
     match reference {
-        Ref::Qualified(module_ref, id) => Some(format!("{}#{}", ModId::from_name(module_ref), id.node)),
+        Ref::Qualified(module_ref, id) => {
+            Some(format!("{}#{}", ModId::from_name(module_ref), id.node))
+        }
         // A local binder has no anchor
         Ref::Bare(_) => None,
     }
@@ -668,7 +670,7 @@ impl ExpTerm {
             ExpKind::Bool(value) => Ok(ExpTerm::of_bool_exp(*value)),
             ExpKind::Num(op, num) => Ok(ExpTerm::of_num_exp(*op, num)),
             ExpKind::Text(text) => Ok(ExpTerm::of_text_exp(text)),
-            ExpKind::Id(id) => Ok(ExpTerm::of_var_exp(id)),
+            ExpKind::Id(ref_var) => Ok(ExpTerm::of_var_exp(ref_var)),
             ExpKind::Un(op, exp) => ExpTerm::of_un_exp(anchor_ctx, *op, exp),
             ExpKind::Bin(exp_l, op, exp_r) => ExpTerm::of_bin_exp(anchor_ctx, exp_l, *op, exp_r),
             ExpKind::Cmp(exp_l, op, exp_r) => ExpTerm::of_cmp_exp(anchor_ctx, exp_l, *op, exp_r),
@@ -774,10 +776,12 @@ impl ExpTerm {
 
     // - Variable expressions
     //
-    //   t_sep   -> {\mathsf{t}}_{\mathsf{sep}}
+    //   t_sep     -> {\mathsf{t}}_{\mathsf{sep}}
+    //   M#t_sep   -> {\mathsf{M\#t}}_{\mathsf{sep}}
 
-    fn of_var_exp(id: &Id) -> ExpTerm {
-        let tex = Doc::of_varid(id);
+    fn of_var_exp(ref_var: &Ref) -> ExpTerm {
+        let id = crate::phrase!(node: ref_var.to_string().into(), span: ref_var.id().span);
+        let tex = Doc::of_varid(&id);
         ExpTerm::atomic(tex)
     }
 

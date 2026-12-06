@@ -6,9 +6,10 @@
 use std::{fmt, rc::Rc};
 
 use crate::lang::{
-    common::Id,
+    common::VarRef,
     data::typ::{self, TypKind},
     traits::{
+        cmp::SyntaxCmp,
         eq::SyntaxEq,
         print::{Print, Printer},
     },
@@ -23,15 +24,15 @@ pub struct SlotIdx(pub(crate) usize);
 /// Prepared identifier occurrence, always addressing the empty iterator path.
 #[derive(Clone, Debug)]
 pub struct IdSlot {
-    /// The name as written.
-    pub id: Id,
+    /// The variable as written.
+    pub id: VarRef,
     /// Its frame slot.
     pub slot: SlotIdx,
 }
 
 impl PartialEq for IdSlot {
     fn eq(&self, other: &Self) -> bool {
-        self.id == other.id
+        self.id.syntax_eq(&other.id)
     }
 }
 
@@ -82,7 +83,7 @@ impl VarSlot {
 
 impl PartialEq for VarSlot {
     fn eq(&self, slot_other: &Self) -> bool {
-        self.var.id.node == slot_other.var.id.node && self.var.iters == slot_other.var.iters
+        self.var.id.syntax_eq(&slot_other.var.id) && self.var.iters == slot_other.var.iters
     }
 }
 
@@ -99,8 +100,7 @@ impl SyntaxEq for VarSlot {
             var_l
                 .var
                 .id
-                .node
-                .cmp(&var_r.var.id.node)
+                .syntax_cmp(&var_r.var.id)
                 .then_with(|| var_l.var.iters.cmp(&var_r.var.iters))
         };
         vars_l.sort_by(cmp_var);

@@ -6,7 +6,7 @@
 use std::{cmp::Ordering, fmt};
 
 use crate::lang::{
-    common::ds::set::IdSet,
+    common::ds::set::VarSet,
     traits::{
         cmp::SyntaxCmp,
         eq::SyntaxEq,
@@ -46,7 +46,7 @@ impl SyntaxCmp for Iter {
 }
 
 impl FreeIds for Iter {
-    fn free_ids(&self) -> IdSet {
-        IdSet::new()
+    fn free_ids(&self) -> VarSet {
+        VarSet::new()
     }
 }

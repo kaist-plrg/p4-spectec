@@ -175,6 +175,9 @@ pub type FuncRef = QRef;
 /// A type reference: a global type or a type parameter.
 pub type TypRef = QRef;
 
+/// A variable: `x_1` of a module's meta-variable `x`, or of a local one.
+pub type VarRef = QRef;
+
 impl QRef {
     /// Returns the bare id, without the module.
     pub fn id(&self) -> &Id {
@@ -182,6 +185,21 @@ impl QRef {
             QRef::Global(qid) => &qid.id,
             QRef::Local(id) => id,
         }
+    }
+
+    /// Returns the bare id for renaming, keeping the module.
+    pub fn id_mut(&mut self) -> &mut Id {
+        match self {
+            QRef::Global(qid) => &mut qid.id,
+            QRef::Local(id) => id,
+        }
+    }
+
+    /// Drops the id's suffix: `A#x_1` -> `A#x`.
+    pub fn strip_suffix(&self) -> Self {
+        let mut stripped = self.clone();
+        *stripped.id_mut() = self.id().strip_suffix();
+        stripped
     }
 }
 
@@ -211,13 +229,16 @@ impl SyntaxEq for QRef {
 }
 
 impl SyntaxCmp for QRef {
+    /// Sorts by id first, so `B#x` and `y` keep name order.
     fn syntax_cmp(&self, other: &Self) -> Ordering {
-        match (self, other) {
-            (QRef::Global(qid_l), QRef::Global(qid_r)) => qid_l.syntax_cmp(qid_r),
-            (QRef::Local(id_l), QRef::Local(id_r)) => id_l.syntax_cmp(id_r),
-            // Globals sort before locals
-            (QRef::Global(_), QRef::Local(_)) => Ordering::Less,
-            (QRef::Local(_), QRef::Global(_)) => Ordering::Greater,
-        }
+        self.id()
+            .syntax_cmp(other.id())
+            .then_with(|| match (self, other) {
+                (QRef::Global(qid_l), QRef::Global(qid_r)) => qid_l.module.cmp(&qid_r.module),
+                (QRef::Local(_), QRef::Local(_)) => Ordering::Equal,
+                // Globals sort before locals
+                (QRef::Global(_), QRef::Local(_)) => Ordering::Less,
+                (QRef::Local(_), QRef::Global(_)) => Ordering::Greater,
+            })
     }
 }

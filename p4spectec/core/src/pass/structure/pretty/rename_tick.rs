@@ -18,7 +18,10 @@
 use std::rc::Rc;
 
 use crate::lang::{
-    common::ds::set::IdSet, data::notation::tree as notation, hints::input, traits::free::FreeIds,
+    common::{VarRef, ds::set::VarSet},
+    data::notation::tree as notation,
+    hints::input,
+    traits::free::FreeIds,
 };
 
 use crate::lang::il::ast::{Arg, Exp};
@@ -31,27 +34,28 @@ use crate::pass::structure::{ol::ast::*, re::renamer::Renamer};
 ///
 /// With `{x, x'', x'''}`, `x'''` becomes `x'`;
 /// its own spelling reserves no slot.
-fn find_rename_ticks(frees: &IdSet, id: &Id) -> Option<Id> {
+fn find_rename_ticks(frees: &VarSet, id: &VarRef) -> Option<VarRef> {
     let mut id_rename = id.clone();
-    id_rename.node = id.node.trim_end_matches('\'').into();
-    while id_rename.node != id.node && frees.contains(&id_rename) {
-        id_rename.node = format!("{}'", id_rename.node).into();
+    id_rename.id_mut().node = id.id().node.trim_end_matches('\'').into();
+    while id_rename.id().node != id.id().node && frees.contains(&id_rename) {
+        let id_tick = id_rename.id_mut();
+        id_tick.node = format!("{}'", id_tick.node).into();
     }
-    (id.node != id_rename.node).then_some(id_rename)
+    (id.id().node != id_rename.id().node).then_some(id_rename)
 }
 
 /// Builds the renaming for the ticked names among `ids`, reserving each choice.
 ///
 /// `(x'', x''')` can become `(x, x')`.
-fn binding_renamer(frees: impl FnOnce() -> IdSet, ids: &IdSet) -> Renamer {
+fn binding_renamer(frees: impl FnOnce() -> VarSet, ids: &VarSet) -> Renamer {
     // Nothing to do without ticked names
     let mut renamer = Renamer::empty();
-    if !ids.iter().any(|id| id.node.ends_with('\'')) {
+    if !ids.iter().any(|id| id.id().node.ends_with('\'')) {
         return renamer;
     }
     // Reserve each choice so the next binding cannot take it
     let mut frees = frees();
-    for id in ids.iter().filter(|id| id.node.ends_with('\'')) {
+    for id in ids.iter().filter(|id| id.id().node.ends_with('\'')) {
         if let Some(id_rename) = find_rename_ticks(&frees, id) {
             frees.take(id);
             frees.insert(id_rename.clone());
@@ -66,12 +70,12 @@ fn binding_renamer(frees: impl FnOnce() -> IdSet, ids: &IdSet) -> Renamer {
 /// Rewrites an instruction; `frees` are enclosing names new names must avoid.
 ///
 /// Under `if x { ... }`, a binding `x'` can stay `x'` but cannot become `x`.
-fn upstream_instr(changed: &mut bool, frees: &IdSet, instr_ol: Instr) -> Instr {
+fn upstream_instr(changed: &mut bool, frees: &VarSet, instr_ol: Instr) -> Instr {
     let instr_kind_ol = upstream_instr_kind(changed, frees, instr_ol.node);
     crate::phrase!(node: instr_kind_ol, span: instr_ol.span)
 }
 
-fn upstream_instr_kind(changed: &mut bool, frees: &IdSet, instr_kind_ol: InstrKind) -> InstrKind {
+fn upstream_instr_kind(changed: &mut bool, frees: &VarSet, instr_kind_ol: InstrKind) -> InstrKind {
     match instr_kind_ol {
         InstrKind::If(instr_ol) => upstream_if_instr(changed, frees, instr_ol),
         InstrKind::Hold(instr_ol) => upstream_hold_instr(changed, frees, instr_ol),
@@ -83,7 +87,7 @@ fn upstream_instr_kind(changed: &mut bool, frees: &IdSet, instr_kind_ol: InstrKi
     }
 }
 
-fn upstream_block(changed: &mut bool, frees: &IdSet, block: Block) -> Block {
+fn upstream_block(changed: &mut bool, frees: &VarSet, block: Block) -> Block {
     block
         .into_iter()
         .map(|instr_ol| upstream_instr(changed, frees, instr_ol))
@@ -92,7 +96,7 @@ fn upstream_block(changed: &mut bool, frees: &IdSet, block: Block) -> Block {
 
 // - If instruction
 
-fn upstream_if_instr(changed: &mut bool, frees: &IdSet, instr_ol: IfInstr) -> InstrKind {
+fn upstream_if_instr(changed: &mut bool, frees: &VarSet, instr_ol: IfInstr) -> InstrKind {
     let IfInstr { exp, iter_exps, block } = instr_ol;
     let frees = exp.free_ids().union(frees.clone());
     let block = upstream_block(changed, &frees, block);
@@ -102,7 +106,7 @@ fn upstream_if_instr(changed: &mut bool, frees: &IdSet, instr_ol: IfInstr) -> In
 
 // - Hold instruction
 
-fn upstream_hold_instr(changed: &mut bool, frees: &IdSet, instr_ol: HoldInstr) -> InstrKind {
+fn upstream_hold_instr(changed: &mut bool, frees: &VarSet, instr_ol: HoldInstr) -> InstrKind {
     let HoldInstr { id, not_exp, iter_exps, block_hold, block_not_hold } = instr_ol;
     let frees = not_exp.free_ids().union(frees.clone());
     let block_hold = upstream_block(changed, &frees, block_hold);
@@ -113,7 +117,7 @@ fn upstream_hold_instr(changed: &mut bool, frees: &IdSet, instr_ol: HoldInstr) -
 
 // - Case instruction
 
-fn upstream_case_instr(changed: &mut bool, frees: &IdSet, instr_ol: CaseInstr) -> InstrKind {
+fn upstream_case_instr(changed: &mut bool, frees: &VarSet, instr_ol: CaseInstr) -> InstrKind {
     let CaseInstr { exp, cases, totality } = instr_ol;
     let frees = exp.free_ids().union(frees.clone());
     let cases = cases
@@ -131,7 +135,7 @@ fn upstream_case_instr(changed: &mut bool, frees: &IdSet, instr_ol: CaseInstr) -
 
 // - Group instruction
 
-fn upstream_group_instr(changed: &mut bool, frees: &IdSet, instr_ol: GroupInstr) -> InstrKind {
+fn upstream_group_instr(changed: &mut bool, frees: &VarSet, instr_ol: GroupInstr) -> InstrKind {
     let GroupInstr { id, rel_signature, exps, block } = instr_ol;
     let frees = exps.as_slice().free_ids().union(frees.clone());
     let block = upstream_block(changed, &frees, block);
@@ -142,7 +146,11 @@ fn upstream_group_instr(changed: &mut bool, frees: &IdSet, instr_ol: GroupInstr)
 // - Let instruction
 
 /// Shortens ticks on the let's binders, then rewrites its body.
-fn upstream_let_instr(changed: &mut bool, frees_upstream: &IdSet, instr_ol: LetInstr) -> InstrKind {
+fn upstream_let_instr(
+    changed: &mut bool,
+    frees_upstream: &VarSet,
+    instr_ol: LetInstr,
+) -> InstrKind {
     let LetInstr { exp_l, exp_r, iter_instrs, block } = instr_ol;
     // Avoid the pattern, the source, the body, and enclosing names
     let frees_l = exp_l.free_ids();
@@ -175,7 +183,7 @@ fn upstream_let_instr(changed: &mut bool, frees_upstream: &IdSet, instr_ol: LetI
 /// Shortens ticks on the rule call's outputs, then rewrites its body.
 fn upstream_rule_instr(
     changed: &mut bool,
-    frees_upstream: &IdSet,
+    frees_upstream: &VarSet,
     instr_ol: RuleInstr,
 ) -> InstrKind {
     let RuleInstr { id, not_exp, input_hint, iter_instrs, block } = instr_ol;
@@ -224,7 +232,7 @@ fn upstream_exps(
     // Nothing to do without ticked inputs
     // Names in use across the inputs and both blocks
     let ids = exps_match.as_slice().free_ids();
-    if !ids.iter().any(|id| id.node.ends_with('\'')) {
+    if !ids.iter().any(|id| id.id().node.ends_with('\'')) {
         return (exps_match, block, block_else);
     }
     let frees_else = block_else
@@ -232,7 +240,7 @@ fn upstream_exps(
         .map(FreeIds::free_ids)
         .unwrap_or_default();
     let mut frees = ids.clone().union(block.free_ids()).union(frees_else);
-    for id in ids.iter().filter(|id| id.node.ends_with('\'')) {
+    for id in ids.iter().filter(|id| id.id().node.ends_with('\'')) {
         if let Some(id_rename) = find_rename_ticks(&frees, id) {
             frees.take(id);
             frees.insert(id_rename.clone());
@@ -254,7 +262,7 @@ fn upstream_args(
     // Nothing to do without ticked inputs
     // Names in use across the inputs and both blocks
     let ids = args_input.as_slice().free_ids();
-    if !ids.iter().any(|id| id.node.ends_with('\'')) {
+    if !ids.iter().any(|id| id.id().node.ends_with('\'')) {
         return (args_input, block, block_else);
     }
     let frees_else = block_else
@@ -262,7 +270,7 @@ fn upstream_args(
         .map(FreeIds::free_ids)
         .unwrap_or_default();
     let mut frees = ids.clone().union(block.free_ids()).union(frees_else);
-    for id in ids.iter().filter(|id| id.node.ends_with('\'')) {
+    for id in ids.iter().filter(|id| id.id().node.ends_with('\'')) {
         if let Some(id_rename) = find_rename_ticks(&frees, id) {
             frees.take(id);
             frees.insert(id_rename.clone());

@@ -4,7 +4,7 @@
 //! plus relations, their input hints, and functions.
 
 use crate::lang::{
-    common::ds::map::{IdMap, QRefMap},
+    common::ds::map::{IdMap, QRefMap, VarMap},
     hints::input::InputHint,
 };
 
@@ -15,7 +15,7 @@ use crate::runtime::{dim::Dim, typdef::TypeDef};
 /// Type names to their definitions.
 pub type TDEnv<P = Source> = QRefMap<TypeDef<P>>;
 /// Variables to their bound dimension.
-pub type VEnv = IdMap<Dim>;
+pub type VEnv = VarMap<Dim>;
 /// Meta-variables, global or local, to their types.
 pub type MEnv = QRefMap<ast::Typ>;
 /// Relations, always global, to their definitions.

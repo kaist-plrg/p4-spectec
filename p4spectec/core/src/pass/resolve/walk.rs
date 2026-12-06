@@ -213,11 +213,15 @@ impl Walk<'_> {
             ExpKind::Bool(_)
             | ExpKind::Num(..)
             | ExpKind::Text(_)
-            | ExpKind::Id(_)
+            | ExpKind::Id(Ref::Bare(_))
             | ExpKind::Eps
             | ExpKind::Atom(_)
             | ExpKind::Hole(_)
             | ExpKind::Latex(_) => Ok(()),
+            // A bare variable may be a local binder, which elaboration resolves
+            ExpKind::Id(Ref::Qualified(name, id)) => {
+                self.check_qualified(Namespace::Metavar, name, &id.strip_suffix())
+            }
             ExpKind::Un(_, exp)
             | ExpKind::Arith(exp)
             | ExpKind::Len(exp)

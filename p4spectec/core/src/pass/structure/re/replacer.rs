@@ -9,7 +9,7 @@ use std::rc::Rc;
 
 use crate::lang::{
     common::{
-        ds::{map::IdMap, set::IdSet},
+        ds::{map::VarMap, set::VarSet},
         source::Span,
     },
     data::notation::tree as notation,
@@ -30,7 +30,7 @@ use super::renamer::Renamer;
 /// Expression substitution `id -> exp`, applied to OL without capture.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Replacer {
-    exps: IdMap<Exp>,
+    exps: VarMap<Exp>,
 }
 
 impl Replacer {
@@ -38,22 +38,22 @@ impl Replacer {
         Self::default()
     }
 
-    pub(crate) fn dom(&self) -> IdSet {
+    pub(crate) fn dom(&self) -> VarSet {
         self.exps.domain()
     }
 
-    pub(crate) fn singleton(id: Id, exp: Exp) -> Self {
+    pub(crate) fn singleton(id: VarRef, exp: Exp) -> Self {
         let mut replacer = Self::empty();
         replacer.add(id, exp);
         replacer
     }
 
-    pub(crate) fn add(&mut self, id: Id, exp: Exp) {
+    pub(crate) fn add(&mut self, id: VarRef, exp: Exp) {
         self.exps.insert(id, exp);
     }
 
     /// Keeps only the substitutions the predicate accepts.
-    pub(crate) fn filter(&self, mut predicate: impl FnMut(&Id, &Exp) -> bool) -> Self {
+    pub(crate) fn filter(&self, mut predicate: impl FnMut(&VarRef, &Exp) -> bool) -> Self {
         Self {
             exps: self
                 .exps
@@ -79,14 +79,14 @@ impl Replacer {
     /// so the inserted `y` stays free.
     /// Fresh names avoid the binders, the block's free names,
     /// replacement keys and free names, and names already chosen in this call.
-    pub(crate) fn freshen_binders(&self, frees: &IdSet, block: &ol::Block) -> Renamer {
+    pub(crate) fn freshen_binders(&self, frees: &VarSet, block: &ol::Block) -> Renamer {
         // Free names of the replacements
         let ids_codom = self
             .exps
             .iter()
             // Binders those names would capture
-            .fold(IdSet::new(), |ids, (_, exp)| ids.union(exp.free_ids()));
-        let ids_collide: IdSet = frees
+            .fold(VarSet::new(), |ids, (_, exp)| ids.union(exp.free_ids()));
+        let ids_collide: VarSet = frees
             .iter()
             .filter(|id| ids_codom.contains(id))
             .cloned()
@@ -198,7 +198,7 @@ impl Replacer {
     // - Identifier expression
 
     /// Substitutes an identifier in the domain, otherwise keeps it.
-    fn replace_id_exp(&self, id: Id, note: std::rc::Rc<TypKind>, span: Span) -> Exp {
+    fn replace_id_exp(&self, id: VarRef, note: std::rc::Rc<TypKind>, span: Span) -> Exp {
         self.exps.get(&id).cloned().unwrap_or(note_phrase!(
             node: ExpKind::Id(id),
             note: note,

@@ -12,7 +12,7 @@ pub mod source;
 
 pub use ids::{
     id::Id,
-    qid::{FuncRef, ModId, QId, QRef, TypRef},
+    qid::{FuncRef, ModId, QId, QRef, TypRef, VarRef},
     tid::TId,
 };
 pub use iter::Iter;

@@ -10,7 +10,7 @@
 //! against source type definitions.
 
 use crate::lang::{
-    common::Id,
+    common::VarRef,
     data::{
         frame::FrameLayout,
         notation::{self, MixopArena, flat, tree},
@@ -62,7 +62,7 @@ impl PrepareContext<'_> {
 
 // - Names
 
-impl Prepare<PrepareContext<'_>> for Id {
+impl Prepare<PrepareContext<'_>> for VarRef {
     type Output = IdSlot;
 
     fn prepare(self, ctx: &mut PrepareContext<'_>) -> Self::Output {

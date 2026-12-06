@@ -129,6 +129,11 @@ impl PhraseSet<QRef> {
     pub fn contains(&self, key: &QRef) -> bool {
         self.entries.contains(&ByKey(key.clone()))
     }
+
+    /// Removes and returns the stored key equivalent to `key`
+    pub fn take(&mut self, key: &QRef) -> Option<QRef> {
+        self.entries.remove(&ByKey(key.clone())).map(|key| key.0)
+    }
 }
 
 impl<K: SyntaxCmp> Default for PhraseSet<K> {
@@ -172,3 +177,6 @@ pub type IdSet = PhraseSet<Id>;
 
 /// Set of source-annotated type identifiers.
 pub type TIdSet = IdSet;
+
+/// Set of variables.
+pub type VarSet = PhraseSet<crate::lang::common::VarRef>;

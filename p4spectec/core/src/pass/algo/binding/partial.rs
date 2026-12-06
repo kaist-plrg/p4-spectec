@@ -27,7 +27,7 @@
 use std::rc::Rc;
 
 use crate::lang::{
-    common::{ds::set::IdSet, prim, source::Span},
+    common::{ds::set::VarSet, prim, source::Span},
     data::notation::tree as notation,
     traits::free::{FreeIds, FreeVars},
 };
@@ -430,7 +430,7 @@ pub fn rename_exp(
     ctx: &mut Context,
     renv: &mut RenameEnv,
     iter_ctx: &mut ICtx,
-    binds: &IdSet,
+    binds: &VarSet,
     exp: ast::Exp,
 ) -> Result<ast::Exp, AlgoError> {
     let frees = exp.free_ids();
@@ -473,7 +473,7 @@ fn rename_exp_bind(
     ctx: &mut Context,
     renv: &mut RenameEnv,
     iter_ctx: &mut ICtx,
-    binds: &IdSet,
+    binds: &VarSet,
     exp: ast::Exp,
 ) -> Result<ast::Exp, AlgoError> {
     let span = exp.span;
@@ -605,7 +605,7 @@ pub fn rename_exps(
     ctx: &mut Context,
     renv: &mut RenameEnv,
     iter_ctx: &mut ICtx,
-    binds: &IdSet,
+    binds: &VarSet,
     exps: Vec<ast::Exp>,
 ) -> Result<Vec<ast::Exp>, AlgoError> {
     let mut exps_renamed = Vec::with_capacity(exps.len());
@@ -625,7 +625,7 @@ fn rename_arg(
     ctx: &mut Context,
     renv: &mut RenameEnv,
     iter_ctx: &mut ICtx,
-    binds: &IdSet,
+    binds: &VarSet,
     arg: ast::Arg,
 ) -> Result<ast::Arg, AlgoError> {
     let ast::ArgKind::Exp(exp) = arg.node else {
@@ -642,7 +642,7 @@ pub fn rename_args(
     ctx: &mut Context,
     renv: &mut RenameEnv,
     iter_ctx: &mut ICtx,
-    binds: &IdSet,
+    binds: &VarSet,
     args: Vec<ast::Arg>,
 ) -> Result<Vec<ast::Arg>, AlgoError> {
     let mut args_renamed = Vec::with_capacity(args.len());

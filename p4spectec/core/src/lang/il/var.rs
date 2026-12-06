@@ -14,7 +14,7 @@ use super::ast::*;
 /// otherwise its binder list is empty.
 pub fn as_exp(is_dim: bool, var: &Var) -> Exp {
     // Start from the bare variable at its base type
-    let mut exp: Exp = crate::note_phrase!(node: ExpKind::Id(var.id.clone()), note: var.typ.node.clone(), span: var.id.span);
+    let mut exp: Exp = crate::note_phrase!(node: ExpKind::Id(var.id.clone()), note: var.typ.node.clone(), span: var.id.id().span);
     let mut iters_prior = Vec::new();
     // Wrap one iteration at a time, lifting the type each time
     for iter in &var.iters {

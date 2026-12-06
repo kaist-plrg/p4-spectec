@@ -4,7 +4,7 @@
 //! bodies, preserving both occurrence spans for conflicts found during merging.
 
 use crate::lang::{
-    common::{Id, source::Span},
+    common::{VarRef, source::Span},
     traits::print::Print,
 };
 
@@ -18,7 +18,7 @@ const ITERATION_DIMENSION_MISMATCH: &str = "elab/iteration-dimension-mismatch";
 
 /// Reports two occurrences of an identifier with incompatible dimensions.
 pub(in crate::pass::elaborate) fn iteration_dimension_mismatch(
-    id: &Id,
+    id: &VarRef,
     dim: &Dim,
     span: &Span,
     dim_previous: &Dim,
@@ -38,7 +38,7 @@ pub(in crate::pass::elaborate) fn iteration_dimension_mismatch(
         format!(
             "identifier `{}` has incompatible iteration dimensions: \
             `{text_dim_expect}` and `{text_dim_actual}`",
-            id.node
+            id.id().node
         ),
         labels,
         Vec::new(),
@@ -49,7 +49,7 @@ const ITERATION_IDENTIFIER_TYPE_MISMATCH: &str = "elab/iteration-identifier-type
 
 /// Reports incompatible types attached to two occurrences of one identifier.
 pub(in crate::pass::elaborate) fn iteration_identifier_type_mismatch(
-    id: &Id,
+    id: &VarRef,
     typ: &impl Print,
     typ_other: &impl Print,
 ) -> ElabError {
@@ -58,11 +58,11 @@ pub(in crate::pass::elaborate) fn iteration_identifier_type_mismatch(
         format!(
             "identifier `{}` has incompatible types `{}` and `{}` during \
             dimension analysis",
-            id.node,
+            id.id().node,
             Print::to_string(typ),
             Print::to_string(typ_other)
         ),
-        vec![Label::primary(&id.span, "")],
+        vec![Label::primary(&id.id().span, "")],
         Vec::new(),
     )
 }

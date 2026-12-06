@@ -304,7 +304,7 @@ fn analyze_args_as_bind_shallow(
             error::table::table_binding_shape_invalid(arg)
         }
         shallow::ShallowFailure::BindingRepeated { id, id_previous } => {
-            error::table::table_binding_repeated(id, &id_previous.at())
+            error::table::table_binding_repeated(id, &id_previous.id().at())
         }
         shallow::ShallowFailure::TypeInvalid(error) => error::typ::type_operation_invalid(error),
     })?;

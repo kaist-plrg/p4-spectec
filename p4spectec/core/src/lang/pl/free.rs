@@ -4,7 +4,7 @@
 //! instructions of both tiers collect from their expressions and blocks,
 //! definitions from their parameters, inputs, and blocks.
 
-use crate::lang::{common::ds::set::IdSet, traits::free::FreeIds};
+use crate::lang::{common::ds::set::VarSet, traits::free::FreeIds};
 
 use super::ast::*;
 
@@ -13,10 +13,10 @@ use super::ast::*;
 // - Expressions
 
 impl FreeIds for ExpKind {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         match self {
-            Self::Bool(_) | Self::Num(_) | Self::Text(_) => IdSet::new(),
-            Self::Id(id) => IdSet::from([id.clone()]),
+            Self::Bool(_) | Self::Num(_) | Self::Text(_) => VarSet::new(),
+            Self::Id(id) => VarSet::from([id.clone()]),
             Self::Un(_, _, exp)
             | Self::UpCast(_, exp)
             | Self::DownCast(_, exp)
@@ -35,7 +35,7 @@ impl FreeIds for ExpKind {
             Self::Case(not_exp) => not_exp.free_ids(),
             Self::Str(fields) => fields
                 .iter()
-                .fold(IdSet::new(), |free, (_, exp)| free.union(exp.free_ids())),
+                .fold(VarSet::new(), |free, (_, exp)| free.union(exp.free_ids())),
             Self::Opt(exp) => exp.free_ids(),
             Self::Slice(exp_base, exp_idx, exp_len) => exp_base
                 .free_ids()
@@ -53,9 +53,9 @@ impl FreeIds for ExpKind {
 // - Paths
 
 impl FreeIds for PathKind {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         match self {
-            Self::Root => IdSet::new(),
+            Self::Root => VarSet::new(),
             Self::Idx(path, exp_idx) => path.free_ids().union(exp_idx.free_ids()),
             Self::Slice(path, exp_idx, exp_len) => path
                 .free_ids()
@@ -69,10 +69,10 @@ impl FreeIds for PathKind {
 // - Parameters
 
 impl FreeIds for ParamKind {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         match self {
             Self::Exp(_, exp) => exp.free_ids(),
-            Self::Def(..) => IdSet::new(),
+            Self::Def(..) => VarSet::new(),
         }
     }
 }
@@ -80,10 +80,10 @@ impl FreeIds for ParamKind {
 // - Arguments
 
 impl FreeIds for ArgKind {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         match self {
             Self::Exp(exp) => exp.free_ids(),
-            Self::Def(_) => IdSet::new(),
+            Self::Def(_) => VarSet::new(),
         }
     }
 }
@@ -91,7 +91,7 @@ impl FreeIds for ArgKind {
 // - Instructions
 
 impl<Tier: FreeIds> FreeIds for InstrKind<Tier> {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         match self {
             Self::If(instr) => instr.free_ids(),
             Self::IfLetSub(instr) => instr.free_ids(),
@@ -108,13 +108,13 @@ impl<Tier: FreeIds> FreeIds for InstrKind<Tier> {
 }
 
 impl<Tier: FreeIds> FreeIds for IfInstr<Tier> {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         self.exp.free_ids().union(self.block.free_ids())
     }
 }
 
 impl<Tier: FreeIds> FreeIds for IfLetSubInstr<Tier> {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         self.exp_l
             .free_ids()
             .union(self.exp_r.free_ids())
@@ -123,7 +123,7 @@ impl<Tier: FreeIds> FreeIds for IfLetSubInstr<Tier> {
 }
 
 impl<Tier: FreeIds> FreeIds for IfLetMatchInstr<Tier> {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         self.exp_l
             .free_ids()
             .union(self.exp_r.free_ids())
@@ -132,46 +132,46 @@ impl<Tier: FreeIds> FreeIds for IfLetMatchInstr<Tier> {
 }
 
 impl<Tier: FreeIds> FreeIds for CheckInstr<Tier> {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         self.exp.free_ids().union(self.block.free_ids())
     }
 }
 
 impl<Tier: FreeIds> FreeIds for HoldInstr<Tier> {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         self.not_exp.free_ids()
     }
 }
 
 impl<Tier: FreeIds> FreeIds for CaseInstr<Tier> {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         self.exp.free_ids().union(self.cases.as_slice().free_ids())
     }
 }
 
 impl FreeIds for LetInstr {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         self.exp_l.free_ids().union(self.exp_r.free_ids())
     }
 }
 
 impl FreeIds for DebugInstr {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         self.exp.free_ids()
     }
 }
 
 impl FreeIds for DestructInstr {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         self.bindings
             .iter()
-            .fold(IdSet::new(), |free, (_, exp)| free.union(exp.free_ids()))
+            .fold(VarSet::new(), |free, (_, exp)| free.union(exp.free_ids()))
             .union(self.exp.free_ids())
     }
 }
 
 impl<Tier: FreeIds> FreeIds for TierInstr<Tier> {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         self.tier.free_ids()
     }
 }
@@ -179,7 +179,7 @@ impl<Tier: FreeIds> FreeIds for TierInstr<Tier> {
 // - Group-body tier
 
 impl FreeIds for GroupInstr {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         match self {
             Self::Result(instr) => instr.free_ids(),
             Self::Return(instr) => instr.free_ids(),
@@ -190,25 +190,25 @@ impl FreeIds for GroupInstr {
 }
 
 impl FreeIds for ResultInstr {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         self.exps_output.as_slice().free_ids()
     }
 }
 
 impl FreeIds for ReturnInstr {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         self.exp.free_ids()
     }
 }
 
 impl FreeIds for RuleInstr {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         self.not_exp.free_ids()
     }
 }
 
 impl FreeIds for BacktrackInstr {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         self.blocks.as_slice().free_ids()
     }
 }
@@ -216,7 +216,7 @@ impl FreeIds for BacktrackInstr {
 // - Dispatch tier
 
 impl FreeIds for DispatchInstr {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         match self {
             Self::Group(instr) => instr.free_ids(),
             Self::Route(instr) => instr.free_ids(),
@@ -225,7 +225,7 @@ impl FreeIds for DispatchInstr {
 }
 
 impl FreeIds for RuleGroupInstr {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         self.exps_input
             .as_slice()
             .free_ids()
@@ -234,7 +234,7 @@ impl FreeIds for RuleGroupInstr {
 }
 
 impl FreeIds for RouteInstr {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         self.blocks.as_slice().free_ids()
     }
 }
@@ -242,7 +242,7 @@ impl FreeIds for RouteInstr {
 // - Holding conditions
 
 impl<Tier: FreeIds> FreeIds for HoldCase<Tier> {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         match self {
             Self::Both(block_l, block_r) => block_l.free_ids().union(block_r.free_ids()),
             Self::Hold(block, _) | Self::NotHold(block, _) => block.free_ids(),
@@ -253,19 +253,19 @@ impl<Tier: FreeIds> FreeIds for HoldCase<Tier> {
 // - Case analysis
 
 impl FreeIds for Guard {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         match self {
             Self::Cmp(_, _, exp)
             | Self::LetSub(_, exp)
             | Self::LetMatch(_, exp)
             | Self::Mem(exp) => exp.free_ids(),
-            Self::Bool(_) | Self::Sub(..) | Self::Match(_) => IdSet::new(),
+            Self::Bool(_) | Self::Sub(..) | Self::Match(_) => VarSet::new(),
         }
     }
 }
 
 impl<Tier: FreeIds> FreeIds for Case<Tier> {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         self.guard.free_ids().union(self.block.free_ids())
     }
 }
@@ -273,7 +273,7 @@ impl<Tier: FreeIds> FreeIds for Case<Tier> {
 // - Blocks
 
 impl<Tier: FreeIds> FreeIds for Block<Tier> {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         self.instrs.as_slice().free_ids()
     }
 }
@@ -281,7 +281,7 @@ impl<Tier: FreeIds> FreeIds for Block<Tier> {
 // - Table rows
 
 impl FreeIds for TableRow {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         self.exps_input
             .as_slice()
             .free_ids()
@@ -293,7 +293,7 @@ impl FreeIds for TableRow {
 // == Type definitions
 
 impl FreeIds for TypDef {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         match self {
             Self::Extern(extern_typ) => extern_typ.free_ids(),
             Self::Defined(defined_typ) => defined_typ.free_ids(),
@@ -302,29 +302,29 @@ impl FreeIds for TypDef {
 }
 
 impl FreeIds for ExternTyp {
-    fn free_ids(&self) -> IdSet {
-        IdSet::new()
+    fn free_ids(&self) -> VarSet {
+        VarSet::new()
     }
 }
 
 impl FreeIds for DefinedTyp {
-    fn free_ids(&self) -> IdSet {
-        IdSet::new()
+    fn free_ids(&self) -> VarSet {
+        VarSet::new()
     }
 }
 
 // == Meta-variable definitions
 
 impl FreeIds for VarDef {
-    fn free_ids(&self) -> IdSet {
-        IdSet::new()
+    fn free_ids(&self) -> VarSet {
+        VarSet::new()
     }
 }
 
 // == Relation definitions
 
 impl FreeIds for RelDef {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         match self {
             Self::Extern(extern_rel) => extern_rel.free_ids(),
             Self::Defined(defined_rel) => defined_rel.free_ids(),
@@ -333,13 +333,13 @@ impl FreeIds for RelDef {
 }
 
 impl FreeIds for ExternRel {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         self.exps_input.as_slice().free_ids()
     }
 }
 
 impl FreeIds for DefinedRel {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         self.exps_input
             .as_slice()
             .free_ids()
@@ -351,7 +351,7 @@ impl FreeIds for DefinedRel {
 // == Meta-function definitions
 
 impl FreeIds for MetaFuncDef {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         match self {
             Self::Extern(extern_func) => extern_func.free_ids(),
             Self::Builtin(builtin_func) => builtin_func.free_ids(),
@@ -362,19 +362,19 @@ impl FreeIds for MetaFuncDef {
 }
 
 impl FreeIds for ExternFunc {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         self.params.as_slice().free_ids()
     }
 }
 
 impl FreeIds for BuiltinFunc {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         self.params.as_slice().free_ids()
     }
 }
 
 impl FreeIds for TableFunc {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         self.params
             .as_slice()
             .free_ids()
@@ -383,7 +383,7 @@ impl FreeIds for TableFunc {
 }
 
 impl FreeIds for DefinedFunc {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         self.params
             .as_slice()
             .free_ids()
@@ -395,7 +395,7 @@ impl FreeIds for DefinedFunc {
 // == Definitions
 
 impl FreeIds for DefKind {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         match self {
             Self::Typ(typ_def) => typ_def.free_ids(),
             Self::Var(var_def) => var_def.free_ids(),
@@ -408,7 +408,7 @@ impl FreeIds for DefKind {
 // == Modules
 
 impl FreeIds for Module {
-    fn free_ids_into(&self, ids_free: &mut IdSet) {
+    fn free_ids_into(&self, ids_free: &mut VarSet) {
         self.defs.as_slice().free_ids_into(ids_free);
     }
 }
@@ -416,7 +416,7 @@ impl FreeIds for Module {
 // == Specifications
 
 impl FreeIds for Spec {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         self.as_slice().free_ids()
     }
 }

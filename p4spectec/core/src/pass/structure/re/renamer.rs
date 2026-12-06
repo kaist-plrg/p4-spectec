@@ -7,10 +7,10 @@
 use std::rc::Rc;
 
 use crate::lang::{
-    common::ds::{map::IdMap, set::IdSet},
+    common::ds::{map::VarMap, set::VarSet},
     data::notation::tree as notation,
     hints::input,
-    traits::free::FreeIds,
+    traits::{eq::SyntaxEq, free::FreeIds},
 };
 
 use crate::lang::il::{ast::*, fresh};
@@ -24,7 +24,7 @@ use super::super::ol::ast as ol;
 /// Identifier renaming `id -> id_renamed`, applied to OL without capture.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Renamer {
-    ids: IdMap<Id>,
+    ids: VarMap<VarRef>,
 }
 
 impl Renamer {
@@ -32,26 +32,26 @@ impl Renamer {
         Self::default()
     }
 
-    pub(crate) fn dom(&self) -> IdSet {
+    pub(crate) fn dom(&self) -> VarSet {
         self.ids.domain()
     }
 
-    pub(crate) fn values(&self) -> Vec<Id> {
+    pub(crate) fn values(&self) -> Vec<VarRef> {
         self.ids.iter().map(|(_, id)| id.clone()).collect()
     }
 
-    pub(crate) fn singleton(id: Id, id_renamed: Id) -> Self {
+    pub(crate) fn singleton(id: VarRef, id_renamed: VarRef) -> Self {
         let mut renamer = Self::empty();
         renamer.add(id, id_renamed);
         renamer
     }
 
-    pub(crate) fn add(&mut self, id: Id, id_renamed: Id) {
+    pub(crate) fn add(&mut self, id: VarRef, id_renamed: VarRef) {
         self.ids.insert(id, id_renamed);
     }
 
     /// Keeps only the renames the predicate accepts.
-    pub(crate) fn filter(&self, mut predicate: impl FnMut(&Id, &Id) -> bool) -> Self {
+    pub(crate) fn filter(&self, mut predicate: impl FnMut(&VarRef, &VarRef) -> bool) -> Self {
         Self {
             ids: self
                 .ids
@@ -77,9 +77,9 @@ impl Renamer {
     /// along with the original renaming.
     /// Fresh names avoid the binders, the block's free names,
     /// both sides of this renamer, and names already chosen in this call.
-    pub(crate) fn freshen_binders(&self, frees: &IdSet, block: &ol::Block) -> Self {
+    pub(crate) fn freshen_binders(&self, frees: &VarSet, block: &ol::Block) -> Self {
         // Binders that a rename target would capture
-        let ids_collide: IdSet = self
+        let ids_collide: VarSet = self
             .values()
             .into_iter()
             .filter(|id| frees.contains(id))
@@ -105,11 +105,11 @@ impl Renamer {
     // == Variables
 
     /// Renames one identifier, flagging `changed` when the spelling differs.
-    fn rename_id(&self, changed: &mut bool, id: Id) -> Id {
+    fn rename_id(&self, changed: &mut bool, id: VarRef) -> VarRef {
         let Some(id_renamed) = self.ids.get(&id) else {
             return id;
         };
-        if id.node != id_renamed.node {
+        if !id.syntax_eq(id_renamed) {
             *changed = true;
         }
         id_renamed.clone()

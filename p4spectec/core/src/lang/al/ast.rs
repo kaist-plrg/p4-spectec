@@ -27,6 +27,7 @@ pub type Text = il::ast::Text;
 pub type Id = il::ast::Id;
 pub type QId = il::ast::QId;
 pub type FuncRef = il::ast::FuncRef;
+pub type VarRef = il::ast::VarRef;
 pub type TypRef = il::ast::TypRef;
 
 // Atoms

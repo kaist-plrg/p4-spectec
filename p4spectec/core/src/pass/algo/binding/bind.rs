@@ -7,7 +7,10 @@
 //! In `let (x, x) = e`, `x` is `Multiple`
 //! and later gets renamed with an equality side condition.
 
-use crate::lang::common::{Id, ds::map::IdMap};
+use crate::lang::{
+    common::{VarRef, ds::map::VarMap},
+    traits::eq::SyntaxEq,
+};
 
 use crate::lang::il::ast;
 
@@ -41,15 +44,15 @@ impl Binding {
 
 /// Binding environment keyed by source-insensitive identifier identity.
 #[derive(Clone, Debug)]
-pub struct BEnv(IdMap<Binding>);
+pub struct BEnv(VarMap<Binding>);
 
 impl BEnv {
     pub fn new() -> Self {
-        Self(IdMap::new())
+        Self(VarMap::new())
     }
 
     /// A single binding of `id` at dimension zero.
-    pub fn singleton(id: Id, typ: ast::Typ) -> Self {
+    pub fn singleton(id: VarRef, typ: ast::Typ) -> Self {
         let mut benv = Self::new();
         benv.insert(id, Binding::Single(Dim::new(typ, vec![])));
         benv
@@ -59,11 +62,11 @@ impl BEnv {
         self.0.is_empty()
     }
 
-    fn insert(&mut self, id: Id, binding: Binding) {
+    fn insert(&mut self, id: VarRef, binding: Binding) {
         self.0.insert(id, binding);
     }
 
-    pub fn iter(&self) -> impl Iterator<Item = (&Id, &Binding)> {
+    pub fn iter(&self) -> impl Iterator<Item = (&VarRef, &Binding)> {
         self.0.iter()
     }
 
@@ -88,7 +91,7 @@ impl BEnv {
         for (id, binding_r) in other.iter() {
             let binding_l = self
                 .iter()
-                .find(|(stored, _)| stored.node == id.node)
+                .find(|(stored, _)| stored.syntax_eq(id))
                 .map(|(_, binding)| binding.clone());
             let Some(binding_l) = binding_l else {
                 self.insert(id.clone(), binding_r.clone());

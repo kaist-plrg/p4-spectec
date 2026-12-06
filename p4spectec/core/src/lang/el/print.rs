@@ -201,7 +201,7 @@ impl Print for Exp {
             }
             ExpKind::Num(_, num) => num.print(printer),
             ExpKind::Text(text) => write!(printer, "\"{}\"", escape_text(text)),
-            ExpKind::Id(id) => printer.write_str(&id.node),
+            ExpKind::Id(ref_var) => ref_var.print(printer),
             ExpKind::Un(op, exp) => {
                 op.print(printer)?;
                 exp.print(printer)

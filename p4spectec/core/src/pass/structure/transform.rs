@@ -7,7 +7,7 @@
 //! AL -> OL -> optimize -> totalize -> prettify -> SL with fallthrough flags
 
 use crate::lang::{
-    common::ds::set::IdSet,
+    common::ds::set::VarSet,
     hints::input,
     traits::{at::At, eq::SyntaxEq, free::FreeIds},
 };
@@ -25,14 +25,14 @@ use super::{
 // - Parameter
 
 /// Structures a parameter; expression parameters get a fresh input variable.
-fn struct_param(ctx: &Context, frees: &mut IdSet, param_al: al::Param) -> sl::Param {
+fn struct_param(ctx: &Context, frees: &mut VarSet, param_al: al::Param) -> sl::Param {
     let param_kind_sl = struct_param_kind(ctx, frees, param_al.node);
     crate::phrase! {node: param_kind_sl, span: param_al.span}
 }
 
 fn struct_param_kind(
     ctx: &Context,
-    frees: &mut IdSet,
+    frees: &mut VarSet,
     param_kind_al: al::ParamKind,
 ) -> sl::ParamKind {
     match param_kind_al {
@@ -45,7 +45,7 @@ fn struct_param_kind(
 
 /// Structures parameters, keeping the fresh input names distinct across them.
 fn struct_params(ctx: &Context, params_al: Vec<al::Param>) -> Vec<sl::Param> {
-    let mut frees = IdSet::new();
+    let mut frees = VarSet::new();
     params_al
         .into_iter()
         .map(|param_al| struct_param(ctx, &mut frees, param_al))
@@ -55,7 +55,7 @@ fn struct_params(ctx: &Context, params_al: Vec<al::Param>) -> Vec<sl::Param> {
 // - Expression parameter
 
 /// Pairs an expression parameter's type with a fresh input variable.
-fn struct_exp_param(ctx: &Context, frees: &mut IdSet, typ: al::Typ) -> sl::ParamKind {
+fn struct_exp_param(ctx: &Context, frees: &mut VarSet, typ: al::Typ) -> sl::ParamKind {
     let (frees_next, exp_input) = fresh::exp_from_typ(&ctx.menv, true, frees, &typ);
     *frees = frees_next;
     let exp_input = Box::new(exp_input);
@@ -445,7 +445,7 @@ fn struct_rel_exps_input(
 ) -> Vec<al::Exp> {
     let typs = not_typ.node.args();
     // One fresh variable per input position
-    let mut frees = IdSet::new();
+    let mut frees = VarSet::new();
     let mut exps_input = vec![];
     for idx in input_hint.indices() {
         let typ = &typs[idx.node];

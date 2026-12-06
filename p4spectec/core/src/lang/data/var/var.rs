@@ -7,8 +7,9 @@
 use std::fmt;
 
 use crate::lang::{
-    common::{Id, Iter, ds::set::IdSet},
+    common::{Iter, VarRef, ds::set::VarSet},
     traits::{
+        cmp::SyntaxCmp,
         eq::SyntaxEq,
         free::FreeIds,
         print::{Print, Printer},
@@ -20,8 +21,8 @@ use super::super::typ::Typ;
 /// A variable reference.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Var {
-    /// The bound name.
-    pub id: Id,
+    /// The bound variable.
+    pub id: VarRef,
     /// The element type, below the iterations.
     pub typ: Typ,
     /// Iterations from innermost to outermost.
@@ -50,8 +51,7 @@ impl SyntaxEq for Var {
         let cmp_var = |var_l: &&Self, var_r: &&Self| {
             var_l
                 .id
-                .node
-                .cmp(&var_r.id.node)
+                .syntax_cmp(&var_r.id)
                 .then_with(|| var_l.iters.cmp(&var_r.iters))
         };
         vars_l.sort_by(cmp_var);
@@ -65,7 +65,7 @@ impl SyntaxEq for Var {
 }
 
 impl FreeIds for Var {
-    fn free_ids(&self) -> IdSet {
-        IdSet::new()
+    fn free_ids(&self) -> VarSet {
+        VarSet::new()
     }
 }

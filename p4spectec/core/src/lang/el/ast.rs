@@ -38,6 +38,19 @@ impl Ref {
             Ref::Bare(id) | Ref::Qualified(_, id) => id,
         }
     }
+
+    /// Reads the environment key of a resolved reference.
+    ///
+    /// After `resolve`, a bare reference is a local binder
+    /// and a qualified one names its module's declaration.
+    pub fn qref(&self) -> common::QRef {
+        match self {
+            Ref::Bare(id) => common::QRef::Local(id.clone()),
+            Ref::Qualified(module, id) => {
+                common::QRef::Global(common::QId::new(common::ModId::from_name(module), id.clone()))
+            }
+        }
+    }
 }
 
 // Atoms
@@ -130,8 +143,8 @@ pub enum ExpKind {
     Num(NumOp, Num),
     /// `text`
     Text(Text),
-    /// `id`
-    Id(Id),
+    /// `id` or `M#id`
+    Id(Ref),
     /// `unop exp`
     Un(UnOp, Box<Exp>),
     /// `exp binop exp`

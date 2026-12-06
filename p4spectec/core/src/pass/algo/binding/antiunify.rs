@@ -12,7 +12,7 @@
 use std::rc::Rc;
 
 use crate::lang::{
-    common::{ds::set::IdSet, prim, source::Span},
+    common::{ds::set::VarSet, prim, source::Span},
     data::notation::tree as notation,
     traits::{at::At, eq::SyntaxEq},
 };
@@ -44,8 +44,8 @@ enum OverlapFailure {
 fn overlap_exp(
     tdenv: &TDEnv,
     menv: &MEnv,
-    ids_free: &mut IdSet,
-    ids_unifier: &mut IdSet,
+    ids_free: &mut VarSet,
+    ids_unifier: &mut VarSet,
     exp_template: &ast::Exp,
     exp: &ast::Exp,
 ) -> Result<ast::Exp, OverlapFailure> {
@@ -100,8 +100,8 @@ fn overlap_exp(
 fn overlap_exp_kind(
     tdenv: &TDEnv,
     menv: &MEnv,
-    ids_free: &mut IdSet,
-    ids_unifier: &mut IdSet,
+    ids_free: &mut VarSet,
+    ids_unifier: &mut VarSet,
     exp_template: &ast::Exp,
     exp: &ast::Exp,
 ) -> Result<ast::ExpKind, OverlapFailure> {
@@ -158,8 +158,8 @@ fn overlap_exp_kind(
 fn overlap_exps<'a>(
     tdenv: &TDEnv,
     menv: &MEnv,
-    ids_free: &mut IdSet,
-    ids_unifier: &mut IdSet,
+    ids_free: &mut VarSet,
+    ids_unifier: &mut VarSet,
     exps_template: impl ExactSizeIterator<Item = &'a ast::Exp>,
     exps: impl ExactSizeIterator<Item = &'a ast::Exp>,
 ) -> Result<Vec<ast::Exp>, OverlapFailure> {
@@ -180,8 +180,8 @@ fn overlap_exps<'a>(
 fn overlap_case_exp(
     tdenv: &TDEnv,
     menv: &MEnv,
-    ids_free: &mut IdSet,
-    ids_unifier: &mut IdSet,
+    ids_free: &mut VarSet,
+    ids_unifier: &mut VarSet,
     not_exp_template: &ast::NotExp,
     not_exp: &ast::NotExp,
 ) -> Result<ast::ExpKind, OverlapFailure> {
@@ -206,8 +206,8 @@ fn overlap_case_exp(
 fn overlap_str_exp(
     tdenv: &TDEnv,
     menv: &MEnv,
-    ids_free: &mut IdSet,
-    ids_unifier: &mut IdSet,
+    ids_free: &mut VarSet,
+    ids_unifier: &mut VarSet,
     exp_fields_template: &[ast::ExpField],
     exp_fields: &[ast::ExpField],
 ) -> Result<ast::ExpKind, OverlapFailure> {
@@ -231,11 +231,11 @@ fn overlap_str_exp(
 fn overlap_exp_across_rules<'a>(
     tdenv: &TDEnv,
     menv: &MEnv,
-    ids_free: &mut IdSet,
+    ids_free: &mut VarSet,
     exp_template: &ast::Exp,
     exps: impl Iterator<Item = &'a ast::Exp>,
-) -> Result<(IdSet, ast::Exp), AlgoError> {
-    let mut ids_unifier = IdSet::new();
+) -> Result<(VarSet, ast::Exp), AlgoError> {
+    let mut ids_unifier = VarSet::new();
     let mut exp_template = exp_template.clone();
     for exp in exps {
         exp_template = overlap_exp(tdenv, menv, ids_free, &mut ids_unifier, &exp_template, exp)
@@ -251,11 +251,11 @@ fn overlap_exp_across_rules<'a>(
 fn overlap_exps_across_rules(
     tdenv: &TDEnv,
     menv: &MEnv,
-    ids_free: &mut IdSet,
+    ids_free: &mut VarSet,
     exps_by_rule: &[Vec<ast::Exp>],
-) -> Result<(IdSet, Vec<ast::Exp>), AlgoError> {
+) -> Result<(VarSet, Vec<ast::Exp>), AlgoError> {
     let Some((exps_head, exps_tail)) = exps_by_rule.split_first() else {
-        return Ok((IdSet::new(), vec![]));
+        return Ok((VarSet::new(), vec![]));
     };
     // All rules must supply the same number of inputs
     for exps in exps_tail {
@@ -266,10 +266,10 @@ fn overlap_exps_across_rules(
     }
     // A single rule is its own template
     if exps_tail.is_empty() {
-        return Ok((IdSet::new(), exps_head.clone()));
+        return Ok((VarSet::new(), exps_head.clone()));
     }
 
-    let mut ids_unifier = IdSet::new();
+    let mut ids_unifier = VarSet::new();
     let mut exps_template = Vec::with_capacity(exps_head.len());
     for (idx, exp_head) in exps_head.iter().enumerate() {
         let exps_at_idx = exps_tail.iter().map(|exps| &exps[idx]);
@@ -286,7 +286,7 @@ fn overlap_exps_across_rules(
 // - Expressions
 
 /// Emits the equality premises a rule needs to match the template.
-fn populate_exp(ids_unifier: &IdSet, exp_template: &ast::Exp, exp: &ast::Exp) -> Vec<ast::Prem> {
+fn populate_exp(ids_unifier: &VarSet, exp_template: &ast::Exp, exp: &ast::Exp) -> Vec<ast::Prem> {
     if exp_template.syntax_eq(exp) {
         return vec![];
     }
@@ -326,7 +326,7 @@ fn populate_exp(ids_unifier: &IdSet, exp_template: &ast::Exp, exp: &ast::Exp) ->
 }
 
 fn populate_exps<'a>(
-    ids_unifier: &IdSet,
+    ids_unifier: &VarSet,
     exps_template: impl Iterator<Item = &'a ast::Exp>,
     exps: impl Iterator<Item = &'a ast::Exp>,
 ) -> Vec<ast::Prem> {
@@ -359,7 +359,7 @@ fn populate_equality_prem(exp_template: &ast::Exp, exp: &ast::Exp) -> ast::Prem 
 
 /// Emits the equality premises of every rule.
 fn populate_exps_by_rule(
-    ids_unifier: &IdSet,
+    ids_unifier: &VarSet,
     exps_template: &[ast::Exp],
     exps_by_rule: &[Vec<ast::Exp>],
 ) -> Vec<Vec<ast::Prem>> {

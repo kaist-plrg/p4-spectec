@@ -6,7 +6,7 @@
 //! `check_args` rejects invalid shapes and repeated new binders.
 //! Failures retain the responsible syntax for caller-specific diagnostics.
 
-use crate::lang::common::ds::map::IdMap;
+use crate::lang::common::ds::map::VarMap;
 
 use crate::lang::il::ast;
 
@@ -22,7 +22,7 @@ pub enum ShallowFailure<'a> {
     /// An argument outside the shallow pattern language.
     ShapeInvalid(&'a ast::Arg),
     /// A new binder repeated after its previous occurrence.
-    BindingRepeated { id: &'a ast::Id, id_previous: &'a ast::Id },
+    BindingRepeated { id: &'a ast::VarRef, id_previous: &'a ast::VarRef },
     /// A type operation required by payload validation failed.
     TypeInvalid(TypeError),
 }
@@ -113,7 +113,7 @@ pub fn check_args<'a>(
         }
     }
     // Reject repeated new binders in occurrence order, before renaming
-    let mut ids_seen = IdMap::new();
+    let mut ids_seen = VarMap::new();
     for arg in args {
         let ast::ArgKind::Exp(exp) = &arg.node else {
             unreachable!("shallow validation rejects function arguments");
@@ -127,7 +127,7 @@ pub fn check_args<'a>(
 /// Rejects the first repeated new binder in a validated shallow pattern.
 fn check_repeated_binding<'a>(
     venv: &VEnv,
-    ids_seen: &mut IdMap<&'a ast::Id>,
+    ids_seen: &mut VarMap<&'a ast::VarRef>,
     exp: &'a ast::Exp,
 ) -> Result<(), ShallowFailure<'a>> {
     match &exp.node {

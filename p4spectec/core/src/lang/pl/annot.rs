@@ -8,7 +8,7 @@
 use std::rc::Rc;
 
 use crate::lang::{
-    common::{ds::set::IdSet, source::Phrase},
+    common::{ds::set::VarSet, source::Phrase},
     hints::{alter, fields},
     traits::{eq::SyntaxEq, free::FreeIds},
 };
@@ -85,7 +85,7 @@ impl<N: SyntaxEq> SyntaxEq for Annotated<N> {
 }
 
 impl<N: FreeIds> FreeIds for Annotated<N> {
-    fn free_ids(&self) -> IdSet {
+    fn free_ids(&self) -> VarSet {
         self.node.free_ids()
     }
 }
