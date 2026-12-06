@@ -1,7 +1,7 @@
 //! Qualified identifiers
 //!
 //! A `QId` names a global definition by its module and bare id:
-//! `Typing.Cast` and `cast` print as `Typing.Cast.cast`.
+//! `Cast` and `cast` print as `Cast.cast`.
 //! Module names are interned once per process, so `ModId` is `Copy`.
 //! A reference that may also name a local binder holds a `QRef`.
 
@@ -121,7 +121,7 @@ impl QId {
 
     /// Splits a dotted name at its last `.`; a name without one has no module.
     ///
-    /// `Typing.Cast.cast` names `cast` in `Typing.Cast`.
+    /// `Cast.cast` names `cast` in `Cast`.
     pub fn parse(text: &str) -> Option<Self> {
         let (text_module, text_id) = text.rsplit_once('.')?;
         let id = crate::phrase!(node: text_id.into(), span: Span::default());

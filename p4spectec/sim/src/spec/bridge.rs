@@ -132,7 +132,7 @@ impl ToSpec for [bool] {
             .map(|bit| bit.to_spec(arena))
             .collect::<Result<Vec<_>, _>>()?;
         let typ_bit = typ::make::var(
-            TypRef::Global(QId::parse("Ops.Value.bit").expect("a qualified type name")),
+            TypRef::Global(QId::parse("ValOps.bit").expect("a qualified type name")),
             Vec::new(),
         );
         let typ_list = typ::make::list(typ_bit).node;

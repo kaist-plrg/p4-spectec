@@ -86,7 +86,7 @@ macro_rules! impl_extern {
                     let checkpoint = ctx.effect_checkpoint();
                     let result = match name {
                         "Dynamic.init_objectState" => eval_init_object(ctx, values),
-                        "Eval.Context.init_archState" => {
+                        "EvalCtx.init_archState" => {
                             arch_state_to_spec(ctx, &<Self as Architecture>::State::default()).map(|value| value.0)
                         }
                         _ => Err(error::extern_function_unsupported(format!(
@@ -153,7 +153,7 @@ impl Extern for Dummy {
                 let typdef = ctx.external().typdef_object;
                 host_value_to_spec(ctx, typdef, ()).map(|value| value.0)
             }
-            "Eval.Context.init_archState" => {
+            "EvalCtx.init_archState" => {
                 let typdef = ctx.external().typdef_state;
                 host_value_to_spec(ctx, typdef, ()).map(|value| value.0)
             }

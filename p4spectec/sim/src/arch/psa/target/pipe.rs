@@ -147,22 +147,22 @@ pub fn init_pipe(
     host: &mut dyn ArchHost<Psa>,
     program: SpecValue,
 ) -> Result<SimState, ExternError> {
-    p4::init_program(host, "Arch.Psa.PSA_init", program)
+    p4::init_program(host, "Psa.PSA_init", program)
 }
 
 /// Installs the received packet and metadata for both pipelines.
 fn setup_rx(sim: &mut Sim<Psa>, rx: &Rx) -> Result<(), ExternError> {
     // Set up packet_in objects
     let packet_in = ObjectState::PacketIn(PacketIn::new(&rx.packet)?);
-    sim.run_init_object("Arch.Psa.PSA_ingress_init_packet_in", packet_in.clone())?;
-    sim.run_init_object("Arch.Psa.PSA_egress_init_packet_in", packet_in)?;
+    sim.run_init_object("Psa.PSA_ingress_init_packet_in", packet_in.clone())?;
+    sim.run_init_object("Psa.PSA_egress_init_packet_in", packet_in)?;
     // Set up packet_out objects
     let packet_out = ObjectState::PacketOut(PacketOut::default());
-    sim.run_init_object("Arch.Psa.PSA_ingress_init_packet_out", packet_out.clone())?;
-    sim.run_init_object("Arch.Psa.PSA_egress_init_packet_out", packet_out)?;
+    sim.run_init_object("Psa.PSA_ingress_init_packet_out", packet_out.clone())?;
+    sim.run_init_object("Psa.PSA_egress_init_packet_out", packet_out)?;
     // Set up global variables
-    sim.run_init("Arch.Psa.PSA_ingress_init_globals", vec![RelArg::Int(rx.port)])?;
-    sim.run_init("Arch.Psa.PSA_egress_init_globals", vec![RelArg::Int(rx.port)])
+    sim.run_init("Psa.PSA_ingress_init_globals", vec![RelArg::Int(rx.port)])?;
+    sim.run_init("Psa.PSA_egress_init_globals", vec![RelArg::Int(rx.port)])
 }
 
 // == Contexts
@@ -174,7 +174,7 @@ fn init_ingress_metadata(
     path: PacketPath,
 ) -> Result<(), ExternError> {
     let args = vec![RelArg::Int(port), RelArg::Text(path.name().to_owned())];
-    sim.run_init("Arch.Psa.PSA_ingress_init_metadata", args)
+    sim.run_init("Psa.PSA_ingress_init_metadata", args)
 }
 
 /// Initializes the egress metadata for output `port` on packet `path`,
@@ -192,7 +192,7 @@ fn init_egress_metadata(
         RelArg::Int(cos),
         RelArg::Int(instance),
     ];
-    sim.run_init("Arch.Psa.PSA_egress_init_metadata", args)
+    sim.run_init("Psa.PSA_egress_init_metadata", args)
 }
 
 /// Sets up egress metadata for a normal unicast to the chosen port.
@@ -394,13 +394,13 @@ fn transmit_packet(sim: &mut Sim<Psa>) -> Result<(), ExternError> {
 /// a parser rejection is recorded in `parser_error`.
 fn ingress_pipeline(sim: &mut Sim<Psa>) -> Result<(), ExternError> {
     // A parser rejection is visible to the control
-    if let BlockResult::Reject(error) = sim.run_block("Arch.Psa.PSA_ingress_parser")? {
+    if let BlockResult::Reject(error) = sim.run_block("Psa.PSA_ingress_parser")? {
         sim.set_global("$ingress_input_metadata.parser_error", P4Value::Error(error))?;
     }
-    sim.run_block("Arch.Psa.PSA_ingress")?;
+    sim.run_block("Psa.PSA_ingress")?;
     // The deparser writes into an empty `ingress_packet_out`
     clear_packet_out(sim, Entrypoint::Ingress)?;
-    sim.run_block("Arch.Psa.PSA_ingress_deparser")?;
+    sim.run_block("Psa.PSA_ingress_deparser")?;
     Ok(())
 }
 
@@ -408,13 +408,13 @@ fn ingress_pipeline(sim: &mut Sim<Psa>) -> Result<(), ExternError> {
 /// a parser rejection is recorded in `parser_error`.
 fn egress_pipeline(sim: &mut Sim<Psa>) -> Result<(), ExternError> {
     // A parser rejection is visible to the control
-    if let BlockResult::Reject(error) = sim.run_block("Arch.Psa.PSA_egress_parser")? {
+    if let BlockResult::Reject(error) = sim.run_block("Psa.PSA_egress_parser")? {
         sim.set_global("$egress_input_metadata.parser_error", P4Value::Error(error))?;
     }
-    sim.run_block("Arch.Psa.PSA_egress")?;
+    sim.run_block("Psa.PSA_egress")?;
     // The deparser writes into an empty `egress_packet_out`
     clear_packet_out(sim, Entrypoint::Egress)?;
-    sim.run_block("Arch.Psa.PSA_egress_deparser")?;
+    sim.run_block("Psa.PSA_egress_deparser")?;
     Ok(())
 }
 

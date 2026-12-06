@@ -62,7 +62,7 @@ fn parse_id(source: &mut Source<'_>) -> Result<Phrase<String>, Error> {
 
 // == Entry points
 
-/// Splits a qualified name at its last dot, as in `Typing.Cast.Cast_impl`.
+/// Splits a qualified name at its last dot, as in `Cast.Cast_impl`.
 fn parse_qname(source: &mut Source<'_>) -> Result<Phrase<QName>, Error> {
     let id = parse_id(source)?;
     let Some((module, name)) = id.node.rsplit_once('.') else {

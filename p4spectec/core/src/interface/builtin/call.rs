@@ -116,41 +116,41 @@ impl Builtins {
             // Fresh type id
             ("IR.fresh_typeId".to_owned(), BuiltinEntry::Impure(ImpureBuiltin::new(fresh::make))),
             // Numerics
-            ("Ops.Value.shl".to_owned(), BuiltinEntry::Pure(Box::new(numerics::shl))),
-            ("Ops.Value.shr".to_owned(), BuiltinEntry::Pure(Box::new(numerics::shr))),
-            ("Ops.Value.shr_arith".to_owned(), BuiltinEntry::Pure(Box::new(numerics::shr_arith))),
-            ("Ops.Value.pow2".to_owned(), BuiltinEntry::Pure(Box::new(numerics::pow2))),
+            ("ValOps.shl".to_owned(), BuiltinEntry::Pure(Box::new(numerics::shl))),
+            ("ValOps.shr".to_owned(), BuiltinEntry::Pure(Box::new(numerics::shr))),
+            ("ValOps.shr_arith".to_owned(), BuiltinEntry::Pure(Box::new(numerics::shr_arith))),
+            ("ValOps.pow2".to_owned(), BuiltinEntry::Pure(Box::new(numerics::pow2))),
             (
-                "Ops.Value.bitstr_to_int".to_owned(),
+                "ValOps.bitstr_to_int".to_owned(),
                 BuiltinEntry::Pure(Box::new(numerics::bitstr_to_int)),
             ),
             (
-                "Ops.Value.int_to_bitstr".to_owned(),
+                "ValOps.int_to_bitstr".to_owned(),
                 BuiltinEntry::Pure(Box::new(numerics::int_to_bitstr)),
             ),
             (
-                "Ops.Value.bits_to_int_unsigned".to_owned(),
+                "ValOps.bits_to_int_unsigned".to_owned(),
                 BuiltinEntry::Pure(Box::new(numerics::bits_to_int_unsigned)),
             ),
             (
-                "Ops.Value.bits_to_int_signed".to_owned(),
+                "ValOps.bits_to_int_signed".to_owned(),
                 BuiltinEntry::Pure(Box::new(numerics::bits_to_int_signed)),
             ),
             (
-                "Ops.Value.int_to_bits_unsigned".to_owned(),
+                "ValOps.int_to_bits_unsigned".to_owned(),
                 BuiltinEntry::Pure(Box::new(numerics::int_to_bits_unsigned)),
             ),
             (
-                "Ops.Value.int_to_bits_signed".to_owned(),
+                "ValOps.int_to_bits_signed".to_owned(),
                 BuiltinEntry::Pure(Box::new(numerics::int_to_bits_signed)),
             ),
-            ("Ops.Value.bneg".to_owned(), BuiltinEntry::Pure(Box::new(numerics::bneg))),
-            ("Ops.Value.band".to_owned(), BuiltinEntry::Pure(Box::new(numerics::band))),
-            ("Ops.Value.bxor".to_owned(), BuiltinEntry::Pure(Box::new(numerics::bxor))),
-            ("Ops.Value.bor".to_owned(), BuiltinEntry::Pure(Box::new(numerics::bor))),
-            ("Ops.Value.bitacc".to_owned(), BuiltinEntry::Pure(Box::new(numerics::bitacc))),
+            ("ValOps.bneg".to_owned(), BuiltinEntry::Pure(Box::new(numerics::bneg))),
+            ("ValOps.band".to_owned(), BuiltinEntry::Pure(Box::new(numerics::band))),
+            ("ValOps.bxor".to_owned(), BuiltinEntry::Pure(Box::new(numerics::bxor))),
+            ("ValOps.bor".to_owned(), BuiltinEntry::Pure(Box::new(numerics::bor))),
+            ("ValOps.bitacc".to_owned(), BuiltinEntry::Pure(Box::new(numerics::bitacc))),
             (
-                "Ops.Value.bitacc_replace".to_owned(),
+                "ValOps.bitacc_replace".to_owned(),
                 BuiltinEntry::Pure(Box::new(numerics::bitacc_replace)),
             ),
         ]
