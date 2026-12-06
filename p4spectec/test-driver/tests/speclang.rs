@@ -105,7 +105,7 @@ impl Output {
                     .spec
                     .iter()
                     .flat_map(|file_el| {
-                        let module = ModId::from_path(&file_el.path);
+                        let module = ModId::from_name(&file_el.module);
                         file_el
                             .defs
                             .iter()
@@ -121,7 +121,7 @@ impl Output {
                 let mut anchor_ctx = latex::AnchorContext::default();
                 let mut texts = Vec::new();
                 for file_el in &resolution.spec {
-                    let module = ModId::from_path(&file_el.path);
+                    let module = ModId::from_name(&file_el.module);
                     for def in &file_el.defs {
                         let text = latex::render_def(&mut anchor_ctx, module, def)
                             .unwrap_or_else(|report| panic!("{report}"));

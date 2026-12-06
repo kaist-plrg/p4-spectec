@@ -45,7 +45,7 @@ use crate::lang::pl::{
 
 use crate::diagnostic::Report;
 
-use crate::specdoc::anchor::{AnchorContext, DefKind};
+use crate::specdoc::anchor::{AnchorContext, DefKind, anchor_name};
 
 use super::{
     doc::{
@@ -3066,7 +3066,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             ),
             // Preserve plain signature text without pre-serializing its code
             None => {
-                let text_id = format!("${module}.{}", id_func.node);
+                let text_id = format!("${module}#{}", id_func.node);
                 let text_tparams = if tparams.is_empty() {
                     String::new()
                 } else {
@@ -3277,7 +3277,7 @@ pub fn render_def(
 
 /// Renders a complete prose specification and collects markup warnings.
 pub fn render_spec(warnings: &mut Vec<Report>, spec: &pl::Spec) -> String {
-    let resolve = |_, id: &str| Some(id.to_owned());
+    let resolve = |_, id: &str| Some(anchor_name(id));
     let mut anchor_ctx = AnchorContext::new(&resolve, &resolve);
     spec.iter()
         .flat_map(|module| module.defs.iter().map(move |def| (module.id, def)))

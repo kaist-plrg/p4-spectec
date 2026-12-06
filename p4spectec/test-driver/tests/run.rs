@@ -195,7 +195,7 @@ impl Fixtures {
 
 const P4C_POS: Suite = Suite {
     name: "p4c-pos",
-    relation: "Inst.Program_inst",
+    relation: "Inst#Program_inst",
     outcome: Outcome::Pass,
     dir: "tests/p4/p4c/testdata/p4_16_samples",
     dirs_exclude: &[HEADERS, STATIC],
@@ -218,7 +218,7 @@ fn p4c_pos_pl() {
 
 const P4C_NEG: Suite = Suite {
     name: "p4c-neg",
-    relation: "Typing.Program_ok",
+    relation: "Typing#Program_ok",
     outcome: Outcome::Fail,
     dir: "tests/p4/p4c/testdata/p4_16_errors",
     dirs_exclude: &[STATIC],
@@ -241,7 +241,7 @@ fn p4c_neg_pl() {
 
 const REGRESSION_POS: Suite = Suite {
     name: "regression-pos",
-    relation: "Inst.Program_inst",
+    relation: "Inst#Program_inst",
     outcome: Outcome::Pass,
     dir: "tests/p4/regression/pos",
     dirs_exclude: &[STATIC],
@@ -264,7 +264,7 @@ fn regression_pos_pl() {
 
 const REGRESSION_NEG: Suite = Suite {
     name: "regression-neg",
-    relation: "Inst.Program_inst",
+    relation: "Inst#Program_inst",
     outcome: Outcome::Fail,
     dir: "tests/p4/regression/neg",
     dirs_exclude: &[STATIC],
@@ -288,7 +288,7 @@ fn regression_neg_pl() {
 const FIXTURE_NEG: Fixtures = Fixtures {
     dir: "run/neg",
     case: Case::File,
-    relation: "Test.R",
+    relation: "Test#R",
     nats: &[1],
     outcome: Outcome::Fail,
 };
@@ -311,7 +311,7 @@ fn fixture_neg_pl() {
 const FIXTURE_NEG_DIR: Fixtures = Fixtures {
     dir: "run/neg-dir",
     case: Case::Dir,
-    relation: "Test.R",
+    relation: "Test#R",
     nats: &[1],
     outcome: Outcome::Fail,
 };
@@ -334,7 +334,7 @@ fn fixture_neg_dir_pl() {
 const FIXTURE_POS: Fixtures = Fixtures {
     dir: "run/pos",
     case: Case::File,
-    relation: "Test.Main",
+    relation: "Test#Main",
     nats: &[],
     outcome: Outcome::Pass,
 };
@@ -357,7 +357,7 @@ fn fixture_pos_pl() {
 const FIXTURE_POS_DIR: Fixtures = Fixtures {
     dir: "run/pos-dir",
     case: Case::Dir,
-    relation: "Test.Main",
+    relation: "Test#Main",
     nats: &[],
     outcome: Outcome::Pass,
 };

@@ -28,18 +28,6 @@ pub(crate) fn module_header_missing(span: Span) -> FrontendError {
     Box::new(diagnostic_error.into())
 }
 
-const MODULE_SEGMENT_INVALID: &str = "parse/module-segment-invalid";
-
-/// Reports a module path segment that does not begin with an uppercase letter.
-pub(crate) fn module_segment_invalid(span: Span) -> FrontendError {
-    let diagnostic_error = diagnostic(
-        MODULE_SEGMENT_INVALID,
-        "module path segment must begin with an uppercase letter".to_owned(),
-        vec![Label::primary(&span, "expected an uppercase segment")],
-    );
-    Box::new(diagnostic_error.into())
-}
-
 // = Relation signatures
 
 const RELATION_SIGNATURE_INVALID: &str = "parse/relation-signature-invalid";

@@ -77,7 +77,7 @@ pub(super) fn qref(reference: &el::Ref) -> QRef {
 /// Relations have no local binders, so `resolve` qualifies every reference to one.
 pub(super) fn qid(reference: &el::Ref) -> QId {
     match reference {
-        el::Ref::Qualified(path, id) => QId::new(ModId::from_path(path), id.clone()),
+        el::Ref::Qualified(module, id) => QId::new(ModId::from_name(module), id.clone()),
         el::Ref::Bare(_) => unreachable!("resolve qualifies every relation reference"),
     }
 }

@@ -96,6 +96,7 @@ fn ends_sequence(token: &Token) -> bool {
             | Token::UpperId(_)
             | Token::LowerId(_)
             | Token::DotId(_)
+            | Token::HashId(_)
             | Token::Hole
             | Token::NumberedHole(_)
             | Token::MultipleHole

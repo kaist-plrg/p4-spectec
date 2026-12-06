@@ -11,7 +11,7 @@ use crate::lang::common::{
 use crate::lang::el::ast::{self, *};
 
 use crate::frontend::{
-    ctx::{Context, Location as Loc, mod_path},
+    ctx::{Context, Location as Loc},
     error::{self, FrontendError},
     lexer::Token,
 };
@@ -60,7 +60,7 @@ extern {
         "COLON2" => Token::DoubleColon,
         "COLON_SLASH" => Token::ColonSlash,
         "COLON_EQ" => Token::ColonEquals,
-        "HASH" => Token::Hash,
+        "AT" => Token::At,
         "DOLLAR" => Token::Dollar,
         "QUEST" => Token::Question,
         "TILDE" => Token::Tilde,
@@ -122,8 +122,9 @@ extern {
         "UPID" => Token::UpperId(<String>),
         "LOID" => Token::LowerId(<String>),
         "DOTID" => Token::DotId(<String>),
-        "DOTID_LPAREN" => Token::DotIdLeftParen(<String>),
-        "DOTID_LANGLE" => Token::DotIdLeftAngle(<String>),
+        "HASHID" => Token::HashId(<String>),
+        "HASHID_LPAREN" => Token::HashIdLeftParen(<String>),
+        "HASHID_LANGLE" => Token::HashIdLeftAngle(<String>),
         "UPID_LPAREN" => Token::UpperIdLeftParen(<String>),
         "LOID_LPAREN" => Token::LowerIdLeftParen(<String>),
         "UPID_LANGLE" => Token::UpperIdLeftAngle(<String>),
@@ -135,18 +136,18 @@ extern {
 pub File: ast::File = {
     // File ::= NL2* (Header NL2*)? Def* EOF
     "NL2"* <l:@L> <header:(<Header> "NL2"*)?> <defs:Def*> "EOF" =>? {
-        let (path, uses) = header.ok_or_else(|| lalrpop_util::ParseError::User {
+        let (module, uses) = header.ok_or_else(|| lalrpop_util::ParseError::User {
             error: error::module_header_missing(ctx.span(l, l)),
         })?;
-        Ok(ast::File { path, uses, defs })
+        Ok(ast::File { module, uses, defs })
     },
 };
 
-Header: (ModPath, Vec<ast::Use>) = {
-    // Header ::= MOD ModPath (USE ModPath)*
-    "MOD" <path:ModPath> <paths_use:("USE" <ModPath>)*> => {
-        let uses = paths_use.into_iter().map(|path| ast::Use { path }).collect();
-        (path, uses)
+Header: (ast::Id, Vec<ast::Use>) = {
+    // Header ::= MOD ModName (USE ModName)*
+    "MOD" <module:ModName> <modules_use:("USE" <ModName>)*> => {
+        let uses = modules_use.into_iter().map(|module| ast::Use { module }).collect();
+        (module, uses)
     },
 };
 
@@ -565,64 +566,44 @@ DotId: ast::Atom = {
     },
 };
 
-ModSegment: ast::Id = {
-    // ModSegment ::= UPID
+ModName: ast::Id = {
+    // ModName ::= UPID
     <l:@L> <id:"UPID"> <r:@R> => crate::phrase! {
         node: id.into(),
         span: ctx.span(l, r),
     },
 };
 
-DotIdName: ast::Id = {
-    // DotIdName ::= DOTID
-    <l:@L> <id:"DOTID"> <r:@R> => crate::phrase! {
-        node: id.into(),
-        span: ctx.span_after_dot(l, r),
-    },
-};
-
-ModPath: ModPath = {
-    // ModPath ::= ModSegment DotIdName*
-    <head:ModSegment> <tail:DotIdName*> =>? {
-        mod_path(head, tail).map_err(|error| lalrpop_util::ParseError::User { error })
-    },
-};
-
-// The last segment of a qualified reference is its name; the others its module
 QualRef: ast::Ref = {
-    // QualRef ::= ModSegment DotIdName+
-    <head:ModSegment> <tail:DotIdName+> =>? {
-        let mut tail = tail;
-        let id = tail.pop().expect("one segment after the module");
-        let path = mod_path(head, tail)
-            .map_err(|error| lalrpop_util::ParseError::User { error })?;
-        Ok(ast::Ref::Qualified(path, id))
+    // QualRef ::= ModName HASHID
+    <module:ModName> <l:@L> <id:"HASHID"> <r:@R> => {
+        let id = crate::phrase! {
+            node: id.into(),
+            span: ctx.span_after_hash(l, r),
+        };
+        ast::Ref::Qualified(module, id)
     },
 };
 
 QualRefLParen: ast::Ref = {
-    // QualRefLParen ::= ModSegment DotIdName* DOTID_LPAREN
-    <head:ModSegment> <tail:DotIdName*> <l:@L> <id:"DOTID_LPAREN"> <r:@R> =>? {
-        let path = mod_path(head, tail)
-            .map_err(|error| lalrpop_util::ParseError::User { error })?;
+    // QualRefLParen ::= ModName HASHID_LPAREN
+    <module:ModName> <l:@L> <id:"HASHID_LPAREN"> <r:@R> => {
         let id = crate::phrase! {
             node: id.into(),
-            span: ctx.span_after_dot(l, r),
+            span: ctx.span_after_hash(l, r),
         };
-        Ok(ast::Ref::Qualified(path, id))
+        ast::Ref::Qualified(module, id)
     },
 };
 
 QualRefLAngle: ast::Ref = {
-    // QualRefLAngle ::= ModSegment DotIdName* DOTID_LANGLE
-    <head:ModSegment> <tail:DotIdName*> <l:@L> <id:"DOTID_LANGLE"> <r:@R> =>? {
-        let path = mod_path(head, tail)
-            .map_err(|error| lalrpop_util::ParseError::User { error })?;
+    // QualRefLAngle ::= ModName HASHID_LANGLE
+    <module:ModName> <l:@L> <id:"HASHID_LANGLE"> <r:@R> => {
         let id = crate::phrase! {
             node: id.into(),
-            span: ctx.span_after_dot(l, r),
+            span: ctx.span_after_hash(l, r),
         };
-        Ok(ast::Ref::Qualified(path, id))
+        ast::Ref::Qualified(module, id)
     },
 };
 
@@ -1490,8 +1471,8 @@ Exp: ast::Exp = {
         }
     },
 
-    // Exp ::= Exp HASH Exp
-    <exp_l:Exp> <l:@L> "HASH" <r:@R> <exp_r:Exp> => {
+    // Exp ::= Exp AT Exp
+    <exp_l:Exp> <l:@L> "AT" <r:@R> <exp_r:Exp> => {
         let span = Span::new(exp_l.span.left, exp_r.span.right);
         let op = crate::phrase! {
             node: FuseOpKind::Fuse,
@@ -1815,8 +1796,8 @@ ExpBin: ast::Exp = {
         }
     },
 
-    // ExpBin ::= ExpBin HASH ExpBin
-    <exp_l:ExpBin> <l:@L> "HASH" <r:@R> <exp_r:ExpBin> => {
+    // ExpBin ::= ExpBin AT ExpBin
+    <exp_l:ExpBin> <l:@L> "AT" <r:@R> <exp_r:ExpBin> => {
         let span = Span::new(exp_l.span.left, exp_r.span.right);
         let op = crate::phrase! {
             node: FuseOpKind::Fuse,
@@ -3119,8 +3100,8 @@ ExpSeqTail: (Option<ast::FuseOp>, ast::Exp) = {
     // ExpSeqTail ::= SEQ ExpPost
     "SEQ" <exp:ExpPost> => (None, exp),
 
-    // ExpSeqTail ::= HASH ExpPost
-    <l:@L> "HASH" <r:@R> <exp:ExpPost> => {
+    // ExpSeqTail ::= AT ExpPost
+    <l:@L> "AT" <r:@R> <exp:ExpPost> => {
         let op = crate::phrase! {
             node: FuseOpKind::Fuse,
             span: ctx.span(l, r),

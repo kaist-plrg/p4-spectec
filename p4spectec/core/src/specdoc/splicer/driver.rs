@@ -49,10 +49,10 @@ fn init<'spec>(spec_el: &'spec el::Spec, spec_pl: &'spec pl::Spec) -> Vec<Box<dy
 // == Splicing
 //
 // A skeleton keeps literal slices and references to parsed marker requests:
-//   "before ${func-prose: M.f} after"
+//   "before ${func-prose: M#f} after"
 //   -> [Text("before "), Marker { idx_splicer: 14, idx_request: 0 }, Text(" after")]
 // `idx_splicer` selects the func-prose entry in the registry above.
-// `idx_request` selects its stored keys (`M.f` here), including source positions.
+// `idx_request` selects its stored keys (`M#f` here), including source positions.
 // Parsing stores those keys once; rendering replaces only Marker segments.
 
 struct Marker {

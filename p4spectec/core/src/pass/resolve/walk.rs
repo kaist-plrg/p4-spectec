@@ -73,35 +73,34 @@ impl<'a> Walk<'a> {
             // Otherwise the current module, then the uses
             Ref::Bare(id) => {
                 let qid = self.scope.resolve_bare(namespace, id)?;
-                let path = ModPath::from_module(qid.module, qid.id.span);
-                *reference = Ref::Qualified(path, qid.id);
+                let name = crate::phrase!(node: qid.module.name().into(), span: qid.id.span);
+                *reference = Ref::Qualified(name, qid.id);
                 Ok(())
             }
-            Ref::Qualified(path, id) => self.check_qualified(namespace, path, id),
+            Ref::Qualified(name, id) => self.check_qualified(namespace, name, id),
         }
     }
 
-    /// Checks that a path names a known module declaring the name.
+    /// Checks that a module name names a known module declaring the id.
     ///
     /// That module then becomes a dependency of the current module.
     fn check_qualified(
         &mut self,
         namespace: Namespace,
-        path: &ModPath,
+        name: &Id,
         id: &Id,
     ) -> Result<(), ResolveError> {
-        let module = ModId::from_path(path);
+        let module = ModId::from_name(name);
         if !self.graph.edges.contains_key(&module) {
-            return Err(error::module_undefined(path));
+            return Err(error::module_undefined(name));
         }
         let owners = self.scope.decls.owners(namespace, id);
         if !owners.iter().any(|owner| owner.module == module) {
-            return Err(error::qualified_name_undefined(path, id));
+            return Err(error::qualified_name_undefined(name, id));
         }
-        // A path to another module is a dependency like a use
+        // A reference into another module is a dependency like a use
         if module != self.scope.module {
-            self.graph
-                .add_edge(self.scope.module, module, path.span())?;
+            self.graph.add_edge(self.scope.module, module, name.span)?;
         }
         Ok(())
     }

@@ -35,8 +35,8 @@ pub struct Psa {
 impl Default for Psa {
     fn default() -> Self {
         Self {
-            typdef_state: HostTypDef::new("EvalCtx.archState"),
-            typdef_object: HostTypDef::new("Dynamic.objectState"),
+            typdef_state: HostTypDef::new("EvalCtx#archState"),
+            typdef_object: HostTypDef::new("Dynamic#objectState"),
         }
     }
 }

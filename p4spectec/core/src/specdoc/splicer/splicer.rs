@@ -43,7 +43,7 @@ pub(super) trait Key: Ord {
         Self: Sized;
 }
 
-/// A declaration named by its module and identifier, `Cast.Cast_impl`.
+/// A declaration named by its module and identifier, `Cast#Cast_impl`.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) struct QName {
     pub(super) module: ModId,
@@ -58,7 +58,7 @@ impl QName {
 
 impl Key for QName {
     fn to_string(&self) -> String {
-        format!("{}.{}", self.module, self.id)
+        format!("{}#{}", self.module, self.id)
     }
 
     fn module(&self) -> ModId {

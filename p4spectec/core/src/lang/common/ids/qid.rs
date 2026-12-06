@@ -1,7 +1,7 @@
 //! Qualified identifiers
 //!
 //! A `QId` names a global definition by its module and bare id:
-//! `Cast` and `cast` print as `Cast.cast`.
+//! `Cast` and `cast` print as `Cast#cast`.
 //! Module names are interned once per process, so `ModId` is `Copy`.
 //! A reference that may also name a local binder holds a `QRef`.
 
@@ -18,7 +18,7 @@ use crate::lang::traits::{
     print::{Names, Print, Printer},
 };
 
-use super::{id::Id, modpath::ModPath};
+use super::id::Id;
 
 use crate::lang::common::source::Span;
 
@@ -64,9 +64,9 @@ impl ModId {
         module
     }
 
-    /// Interns the module a path names.
-    pub fn from_path(path: &ModPath) -> Self {
-        Self::intern(&path.to_string())
+    /// Interns the module a written name names.
+    pub fn from_name(name: &Id) -> Self {
+        Self::intern(&name.node)
     }
 
     /// Returns the interned name.
@@ -119,11 +119,11 @@ impl QId {
         Self { module, id }
     }
 
-    /// Splits a dotted name at its last `.`; a name without one has no module.
+    /// Splits a qualified name at its `#`; a name without one has no module.
     ///
-    /// `Cast.cast` names `cast` in `Cast`.
+    /// `Cast#cast` names `cast` in `Cast`.
     pub fn parse(text: &str) -> Option<Self> {
-        let (text_module, text_id) = text.rsplit_once('.')?;
+        let (text_module, text_id) = text.split_once('#')?;
         let id = crate::phrase!(node: text_id.into(), span: Span::default());
         Some(Self::new(ModId::intern(text_module), id))
     }
@@ -133,9 +133,9 @@ impl Print for QId {
     fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
         match printer.names() {
             Names::Relative(module) if module != self.module => {
-                write!(printer, "{}.{}", self.module, self.id.node)
+                write!(printer, "{}#{}", self.module, self.id.node)
             }
-            Names::Qualified => write!(printer, "{}.{}", self.module, self.id.node),
+            Names::Qualified => write!(printer, "{}#{}", self.module, self.id.node),
             Names::Bare | Names::Relative(_) => self.id.print(printer),
         }
     }

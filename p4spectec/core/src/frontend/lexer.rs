@@ -34,8 +34,8 @@
 //! source: F(x)
 //! lexer:  UpperIdLeftParen("F"), LowerId("x"), RightParen
 //!
-//! source: $A.B.f(x)
-//! lexer:  Dollar, UpperId("A"), DotId("B"), DotIdLeftParen("f"), LowerId("x"), RightParen
+//! source: $A#f(x)
+//! lexer:  Dollar, UpperId("A"), HashIdLeftParen("f"), LowerId("x"), RightParen
 //!
 //! source: A B
 //! lexer:  UpperId("A"), UpperId("B")
@@ -98,7 +98,7 @@ pub enum Token {
     DoubleColon,
     ColonSlash,
     ColonEquals,
-    Hash,
+    At,
     Dollar,
     Question,
     Tilde,
@@ -161,8 +161,9 @@ pub enum Token {
     UpperId(String),
     LowerId(String),
     DotId(String),
-    DotIdLeftParen(String),
-    DotIdLeftAngle(String),
+    HashId(String),
+    HashIdLeftParen(String),
+    HashIdLeftAngle(String),
     UpperIdLeftParen(String),
     LowerIdLeftParen(String),
     UpperIdLeftAngle(String),
@@ -436,6 +437,12 @@ where
                         return Ok(lexeme);
                     }
                 }
+                // `#name` names a declaration of a module
+                b'#' => {
+                    if let Some(lexeme) = self.scan_hash_identifier(start) {
+                        return Ok(lexeme);
+                    }
+                }
                 // `%N` is a numbered hole
                 b'%' => {
                     if let Some(lexeme) = self.scan_numbered_hole(start)? {
@@ -639,7 +646,7 @@ where
         Some(self.lexeme(Token::TagUpperId(id), start))
     }
 
-    /// `.name`, but not the `...` ellipsis; fused with a following `(` or `<`.
+    /// `.name`, but not the `...` ellipsis.
     fn scan_dot_identifier(&mut self, start: Cursor) -> Option<Phrase<Token>> {
         // A dot followed by an identifier start
         if self.cursor_current() != Some(b'.')
@@ -656,19 +663,33 @@ where
         }
 
         let id = self.source[id_start..end].to_owned();
-        // `.name(` and `.name<` end a qualified call or type application
+        self.advance_to(end);
+        Some(self.lexeme(Token::DotId(id), start))
+    }
+
+    /// `#name`, fused with a following `(` or `<`.
+    fn scan_hash_identifier(&mut self, start: Cursor) -> Option<Phrase<Token>> {
+        // A hash followed by an identifier start
+        if !Self::is_identifier_start(self.cursor_offset(self.cursor.offset + 1)?) {
+            return None;
+        }
+
+        let id_start = self.cursor.offset + 1;
+        let end = self.find_identifier_end(id_start);
+        let id = self.source[id_start..end].to_owned();
+        // `#name(` and `#name<` end a qualified call or type application
         let token = match self.cursor_offset(end) {
             Some(b'(') => {
                 self.advance_to(end + 1);
-                Token::DotIdLeftParen(id)
+                Token::HashIdLeftParen(id)
             }
             Some(b'<') => {
                 self.advance_to(end + 1);
-                Token::DotIdLeftAngle(id)
+                Token::HashIdLeftAngle(id)
             }
             _ => {
                 self.advance_to(end);
-                Token::DotId(id)
+                Token::HashId(id)
             }
         };
         Some(self.lexeme(token, start))
@@ -901,7 +922,7 @@ where
                 b',' => Token::Comma,
                 b';' => Token::Semicolon,
                 b':' => Token::Colon,
-                b'#' => Token::Hash,
+                b'@' => Token::At,
                 b'$' => Token::Dollar,
                 b'?' => Token::Question,
                 b'~' => Token::Tilde,

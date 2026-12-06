@@ -47,7 +47,7 @@ fn roundtrip(
         Err(error) => return Err(failure(path, error)),
     };
     // The parser's root nonterminal is the program's declared type
-    let qid_program = QId::parse("Surface.p4program").expect("a qualified type name");
+    let qid_program = QId::parse("Surface#p4program").expect("a qualified type name");
     let typ_program = typ::make::var(TypRef::Global(qid_program), Vec::new());
     let text = unparser
         .render(&arena, &typ_program, &program)

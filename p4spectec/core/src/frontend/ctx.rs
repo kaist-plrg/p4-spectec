@@ -8,7 +8,6 @@
 //! the token adapter reads `in_arith` while classifying `*`.
 //! `location` turns a [`Position`] into a compact [`Location`]
 //! that LALRPOP can copy and later resolve through `position` or `span`.
-//! `mod_path` builds the module path of a header or a qualified reference.
 //!
 //! # Example
 //!
@@ -21,12 +20,9 @@
 use std::{cell::RefCell, collections::BTreeSet, rc::Rc};
 
 use crate::lang::common::{
-    Id, ModPath,
     ids::id::strip_suffix,
     source::{Position, Span},
 };
-
-use super::error::{self, FrontendError};
 
 /// A compact source location for LALRPOP.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
@@ -93,8 +89,8 @@ impl Context {
         Span::new(self.position(loc_l), self.position(loc_r))
     }
 
-    /// The span of a dot-prefixed token without its dot, as in `.name`.
-    pub(crate) fn span_after_dot(&self, loc_l: Location, loc_r: Location) -> Span {
+    /// The span of a hash-prefixed token without its hash, as in `#name`.
+    pub(crate) fn span_after_hash(&self, loc_l: Location, loc_r: Location) -> Span {
         let mut pos_l = self.position(loc_l);
         pos_l.column += 1;
         Span::new(pos_l, self.position(loc_r))
@@ -160,21 +156,6 @@ impl Context {
     pub(crate) fn in_arith(&self) -> bool {
         matches!(self.modes.borrow().last(), Some(Mode::Arith))
     }
-}
-
-/// Builds a module path, checking that every segment after the first is uppercase.
-///
-/// The first segment is an uppercase identifier token already.
-pub(crate) fn mod_path(head: Id, tail: Vec<Id>) -> Result<ModPath, FrontendError> {
-    if let Some(segment) = tail
-        .iter()
-        .find(|segment| !segment.node.starts_with(|c: char| c.is_ascii_uppercase()))
-    {
-        return Err(error::module_segment_invalid(segment.span));
-    }
-    let mut segments = vec![head];
-    segments.extend(tail);
-    Ok(ModPath { segments })
 }
 
 impl Default for Context {

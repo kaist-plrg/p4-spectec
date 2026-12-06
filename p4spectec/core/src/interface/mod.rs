@@ -33,7 +33,7 @@ pub fn p4(spec: &Spec) -> P4Interface {
 /// Installs `print_` over the standard builtins.
 fn p4_with_unparser(unparser: P4Unparser) -> P4Interface {
     let builtins = Builtins::with_extensions([(
-        "Stdlib.print_",
+        "Stdlib#print_",
         // `print_<T>(T) : text`: one type argument, one value
         Box::new(move |arena, targs, values| {
             let typ = extract::one(targs)?;

@@ -34,7 +34,7 @@ fn init_from_el(spec_el: &el::Spec) -> BTreeMap<QName, Vec<&el::Def>> {
             let el::DefKind::FuncDef(def) = &def_el.node else {
                 continue;
             };
-            defs.entry(QName::new(ModId::from_path(&file_el.path), &def.id))
+            defs.entry(QName::new(ModId::from_name(&file_el.module), &def.id))
                 .or_default()
                 .push(def_el);
         }

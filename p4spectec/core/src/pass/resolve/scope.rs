@@ -60,7 +60,7 @@ impl Decls {
     pub(super) fn collect(spec_el: &el::Spec) -> Self {
         let mut decls = Self::default();
         for file_el in spec_el {
-            let module = ModId::from_path(&file_el.path);
+            let module = ModId::from_name(&file_el.module);
             for def_el in &file_el.defs {
                 decls.collect_def(module, &def_el.node);
             }

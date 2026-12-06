@@ -30,7 +30,7 @@ fn init_from_el(spec_el: &el::Spec) -> BTreeMap<QName, &el::Def> {
         .flat_map(|file_el| file_el.defs.iter().map(move |def_el| (file_el, def_el)))
         .filter_map(|(file_el, def_el)| match &def_el.node {
             el::DefKind::TableDef(def) => {
-                Some((QName::new(ModId::from_path(&file_el.path), &def.id), def_el))
+                Some((QName::new(ModId::from_name(&file_el.module), &def.id), def_el))
             }
             _ => None,
         })

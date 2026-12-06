@@ -96,7 +96,7 @@ impl Doc {
 /// Reads the anchor key of a reference, which a local binder lacks.
 fn qualify(reference: &Ref) -> Option<String> {
     match reference {
-        Ref::Qualified(path, id) => Some(format!("{}.{}", ModId::from_path(path), id.node)),
+        Ref::Qualified(module_ref, id) => Some(format!("{}#{}", ModId::from_name(module_ref), id.node)),
         // A local binder has no anchor
         Ref::Bare(_) => None,
     }
@@ -160,19 +160,19 @@ impl Doc {
 
     /// Writes a declared type name with its module.
     fn of_decl_typid(module: ModId, id: &Id) -> Doc {
-        Doc::Styled(Style::Mathsf, format!("{module}.{}", id.node))
+        Doc::Styled(Style::Mathsf, format!("{module}#{}", id.node))
     }
 
     /// Writes a declared function or relation name with its module.
     fn of_decl_defid(module: ModId, id: &Id) -> Doc {
-        Doc::Styled(Style::Mathrm, format!("{module}.{}", id.node))
+        Doc::Styled(Style::Mathrm, format!("{module}#{}", id.node))
     }
 
     /// Writes a type reference, dropping its path inside `module`.
     fn of_typ_ref(module: ModId, ref_typ: &Ref) -> Doc {
         match ref_typ {
             // A name of the module being rendered drops its path
-            Ref::Qualified(path, id) if ModId::from_path(path) == module => {
+            Ref::Qualified(module_ref, id) if ModId::from_name(module_ref) == module => {
                 Doc::Styled(Style::Mathsf, id.node.to_string())
             }
             // A name of another module keeps its path
@@ -186,7 +186,7 @@ impl Doc {
     fn of_def_ref(module: ModId, ref_def: &Ref) -> Doc {
         match ref_def {
             // A name of the module being rendered drops its path
-            Ref::Qualified(path, id) if ModId::from_path(path) == module => {
+            Ref::Qualified(module_ref, id) if ModId::from_name(module_ref) == module => {
                 Doc::Styled(Style::Mathrm, id.node.to_string())
             }
             // A name of another module keeps its path

@@ -60,7 +60,7 @@ pub(super) fn key_unqualified(span: &Span) -> Error {
     cause(
         KEY_UNQUALIFIED,
         "splice key has no module",
-        vec![Label::primary(span, "expected a qualified name such as `Module.name`")],
+        vec![Label::primary(span, "expected a qualified name such as `Module#name`")],
     )
 }
 

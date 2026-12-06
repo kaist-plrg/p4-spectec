@@ -119,7 +119,7 @@ impl<Arch: Architecture> Sim<'_, Arch> {
             .map(|id| id.to_spec(arena))
             .collect::<Result<Vec<_>, _>>()?;
         let typ_id = typ::make::list(typ::make::var(
-            TypRef::Global(QId::parse("IR.id").expect("a qualified type name")),
+            TypRef::Global(QId::parse("IR#id").expect("a qualified type name")),
             Vec::new(),
         ));
         let value = value::make::list(arena, typ_id.node.into(), values_name, Span::default())?;

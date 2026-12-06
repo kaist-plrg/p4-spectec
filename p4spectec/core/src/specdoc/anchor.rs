@@ -12,6 +12,13 @@ use crate::lang::common::ModId;
 
 // == Definitions
 
+/// Writes a qualified name as an anchor, which cannot hold `#`.
+///
+///   Cast#cast_type   -> Cast.cast_type
+pub fn anchor_name(name: &str) -> String {
+    name.replace('#', ".")
+}
+
 /// Identifies a function or relation destination.
 #[derive(Clone, Copy, Debug)]
 pub enum DefKind {

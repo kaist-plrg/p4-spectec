@@ -17,13 +17,13 @@ P4 supports the following built-in base types:
 * Bit-strings of dynamically-computed width with a fixed maximum width `varbit<>`
 
 // 190 - Modified
-${syntax: Surface.baseType}
+${syntax: Surface#baseType}
 
 // Added
 In addition, P4 supports void types:
 
 // Added
-${syntax: Surface.typeOrVoid}
+${syntax: Surface#typeOrVoid}
 
 // 189 - Modified
 * The `void` type, which has no values and can be used only in a few
@@ -32,7 +32,7 @@ ${syntax: Surface.typeOrVoid}
 // Added
 In P4~IR~, base types and values are represented as:
 
-${syntax: IR.baseTypeIR IR.baseValue}
+${syntax: IR#baseTypeIR IR#baseValue}
 
 ==== Well-formedness
 
@@ -40,14 +40,14 @@ ${syntax: IR.baseTypeIR IR.baseValue}
 The well-formedness rules for base types are as follows:
 
 // Added
-${rulegroup-source: Wf.Type_wf/baseTypeIR}
-${rulegroup-latex: Wf.Type_wf/baseTypeIR}
-${rulegroup-prose: Wf.Type_wf/baseTypeIR}
+${rulegroup-source: Wf#Type_wf/baseTypeIR}
+${rulegroup-latex: Wf#Type_wf/baseTypeIR}
+${rulegroup-prose: Wf#Type_wf/baseTypeIR}
 
 ==== The void type
 
 // Added
-${syntax: IR.voidTypeIR}
+${syntax: IR#voidTypeIR}
 
 // 191
 The void type is written `void`. It contains no values. It is not included in
@@ -60,14 +60,14 @@ There is no value of type `void`.
 ===== Type checking
 
 // Added
-${rulegroup-source: Typing.Type_ok/void}
-${rulegroup-latex: Typing.Type_ok/void}
-${rulegroup-prose: Typing.Type_ok/void}
+${rulegroup-source: Typing#Type_ok/void}
+${rulegroup-latex: Typing#Type_ok/void}
+${rulegroup-prose: Typing#Type_ok/void}
 
 ==== Booleans
 
 // Added
-${syntax: IR.boolTypeIR IR.boolValue}
+${syntax: IR#boolTypeIR IR#boolValue}
 
 // 204 - Modified
 The Boolean type `bool` contains just two values, `false` and `true`. Boolean
@@ -119,15 +119,15 @@ evaluated.
 ===== Type checking
 
 // Added
-${rulegroup-source: Typing.Type_ok/boolean}
-${rulegroup-latex: Typing.Type_ok/boolean}
-${rulegroup-prose: Typing.Type_ok/boolean}
+${rulegroup-source: Typing#Type_ok/boolean}
+${rulegroup-latex: Typing#Type_ok/boolean}
+${rulegroup-prose: Typing#Type_ok/boolean}
 
 [#sec-error]
 ==== Errors
 
 // Added
-${syntax: IR.errorTypeIR IR.errorValue}
+${syntax: IR#errorTypeIR IR#errorValue}
 
 // 192
 The error type contains opaque distinct values that can be used to signal
@@ -135,7 +135,7 @@ errors. It is written as `error`. New elements of the error type
 are defined with the following syntax:
 
 // 193 - Modified
-${syntax: Surface.errorDeclaration}
+${syntax: Surface#errorDeclaration}
 
 // 194 - Modified
 All elements of the `error` type are inserted into the `error` namespace,
@@ -186,15 +186,15 @@ if (errorFromParser != error.NoError) { /* code omitted */ }
 ===== Type checking
 
 // Added
-${rulegroup-source: Typing.Type_ok/error}
-${rulegroup-latex: Typing.Type_ok/error}
-${rulegroup-prose: Typing.Type_ok/error}
+${rulegroup-source: Typing#Type_ok/error}
+${rulegroup-latex: Typing#Type_ok/error}
+${rulegroup-prose: Typing#Type_ok/error}
 
 [#sec-match-kind]
 ==== Match kinds
 
 // Added
-${syntax: IR.matchKindTypeIR IR.matchKindValue}
+${syntax: IR#matchKindTypeIR IR#matchKindValue}
 
 // 198
 The `match_kind` type is very similar to the `error` type and is used to
@@ -204,7 +204,7 @@ top-level namespace. It is an error to declare the same `match_kind` identifier
 multiple times.
 
 // 199 - Modified
-${syntax: Surface.matchKindDeclaration}
+${syntax: Surface#matchKindDeclaration}
 
 // 200
 The P4 core library contains the following `match_kind` declaration:
@@ -244,14 +244,14 @@ const bool same = exact == fuzzy;  // always 'false'
 ===== Type checking
 
 // Added
-${rulegroup-source: Typing.Type_ok/matchKind}
-${rulegroup-latex: Typing.Type_ok/matchKind}
-${rulegroup-prose: Typing.Type_ok/matchKind}
+${rulegroup-source: Typing#Type_ok/matchKind}
+${rulegroup-latex: Typing#Type_ok/matchKind}
+${rulegroup-prose: Typing#Type_ok/matchKind}
 
 ==== Strings
 
 // Added
-${syntax: IR.stringTypeIR IR.stringValue}
+${syntax: IR#stringTypeIR IR#stringValue}
 
 // 205 - Modified
 The type `string` represents strings. The values of type `string` are either
@@ -306,14 +306,14 @@ void foo(int<8> v) {
 ===== Type checking
 
 // Added
-${rulegroup-source: Typing.Type_ok/string}
-${rulegroup-latex: Typing.Type_ok/string}
-${rulegroup-prose: Typing.Type_ok/string}
+${rulegroup-source: Typing#Type_ok/string}
+${rulegroup-latex: Typing#Type_ok/string}
+${rulegroup-prose: Typing#Type_ok/string}
 
 ==== Integers (signed and unsigned)
 
 // Added
-${syntax: IR.integerTypeIR Surface.integerLiteral IR.integerValue}
+${syntax: IR#integerTypeIR Surface#integerLiteral IR#integerValue}
 
 // 210
 P4 supports arbitrary-size integer values. The typing rules for the integer
@@ -347,9 +347,9 @@ The width of an integer type is given by the following; the arbitrary-precision
 integer type has no width:
 
 // Added
-${func-source: TypOps.width_of_integerTypeIR}
-${func-latex: TypOps.width_of_integerTypeIR}
-${func-prose: TypOps.width_of_integerTypeIR}
+${func-source: TypOps#width_of_integerTypeIR}
+${func-latex: TypOps#width_of_integerTypeIR}
+${func-prose: TypOps#width_of_integerTypeIR}
 
 ===== Portability
 
@@ -583,9 +583,9 @@ integers.
 ====== Type checking
 
 // Added
-${rulegroup-source: Typing.Type_ok/arbitraryInt}
-${rulegroup-latex: Typing.Type_ok/arbitraryInt}
-${rulegroup-prose: Typing.Type_ok/arbitraryInt}
+${rulegroup-source: Typing#Type_ok/arbitraryInt}
+${rulegroup-latex: Typing#Type_ok/arbitraryInt}
+${rulegroup-prose: Typing#Type_ok/arbitraryInt}
 
 ===== Fixed-width unsigned integers (bit-strings)
 
@@ -748,9 +748,9 @@ Additionally, the size of a bit-string can be determined at compile-time
 ====== Type checking
 
 // Added
-${rulegroup-source: Typing.Type_ok/fixedBit}
-${rulegroup-latex: Typing.Type_ok/fixedBit}
-${rulegroup-prose: Typing.Type_ok/fixedBit}
+${rulegroup-source: Typing#Type_ok/fixedBit}
+${rulegroup-latex: Typing#Type_ok/fixedBit}
+${rulegroup-prose: Typing#Type_ok/fixedBit}
 
 ===== Fixed-width signed integers
 
@@ -881,9 +881,9 @@ compile-time (<<sec-minsizeinbits>>).
 ====== Type checking
 
 // Added
-${rulegroup-source: Typing.Type_ok/fixedInt}
-${rulegroup-latex: Typing.Type_ok/fixedInt}
-${rulegroup-prose: Typing.Type_ok/fixedInt}
+${rulegroup-source: Typing#Type_ok/fixedInt}
+${rulegroup-latex: Typing#Type_ok/fixedInt}
+${rulegroup-prose: Typing#Type_ok/fixedInt}
 
 ===== Dynamically-sized bit-strings
 
@@ -953,6 +953,6 @@ determined at compile-time (<<sec-minsizeinbits>>).
 ====== Type checking
 
 // Added
-${rulegroup-source: Typing.Type_ok/variableBit}
-${rulegroup-latex: Typing.Type_ok/variableBit}
-${rulegroup-prose: Typing.Type_ok/variableBit}
+${rulegroup-source: Typing#Type_ok/variableBit}
+${rulegroup-latex: Typing#Type_ok/variableBit}
+${rulegroup-prose: Typing#Type_ok/variableBit}

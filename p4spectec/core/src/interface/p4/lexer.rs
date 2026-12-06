@@ -744,7 +744,7 @@ impl<'source, 'arena> Lexer<'source, 'arena> {
                     notation::flat::Mixfix::new(arena_mixop, mixop, vec![value_width, value_int])
                         .expect("the literal shape has two positions");
                 let typ_ref = TypRef::Global(
-                    QId::parse("Surface.integerLiteral").expect("a qualified type name"),
+                    QId::parse("Surface#integerLiteral").expect("a qualified type name"),
                 );
                 let value = Value::new(
                     &mut arena,

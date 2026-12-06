@@ -22,16 +22,13 @@ pub type Text = String;
 /// An identifier with its span.
 pub type Id = common::Id;
 
-/// A module path with the span of each segment.
-pub type ModPath = common::ModPath;
-
 /// A reference to a declaration.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Ref {
     /// `id`, resolved through the current module and its uses.
     Bare(Id),
-    /// `A.B.id`, written with its module path.
-    Qualified(ModPath, Id),
+    /// `M#id`, written with its module.
+    Qualified(Id, Id),
 }
 
 impl Ref {
@@ -115,7 +112,7 @@ pub type FuseOp = Phrase<FuseOpKind>;
 /// The form of a fuse operator.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum FuseOpKind {
-    /// `#`
+    /// `@`
     Fuse,
 }
 
@@ -551,18 +548,18 @@ pub enum DefKind {
 
 // Files
 
-/// `use A.B`, opens a module for the bare names of one file.
+/// `use M`, opens a module for the bare names of one file.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Use {
-    pub path: ModPath,
+    pub module: Id,
 }
 
-/// One source file: `mod A.B`, its `use` lines, and its definitions.
+/// One source file: `mod M`, its `use` lines, and its definitions.
 ///
 /// Several files may declare the same module.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct File {
-    pub path: ModPath,
+    pub module: Id,
     pub uses: Vec<Use>,
     pub defs: Vec<Def>,
 }

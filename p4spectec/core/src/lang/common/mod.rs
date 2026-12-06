@@ -12,7 +12,6 @@ pub mod source;
 
 pub use ids::{
     id::Id,
-    modpath::ModPath,
     qid::{FuncRef, ModId, QId, QRef, TypRef},
     tid::TId,
 };

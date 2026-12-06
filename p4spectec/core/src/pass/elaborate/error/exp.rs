@@ -311,9 +311,9 @@ pub(in crate::pass::elaborate) fn hole_outside_hint_unsupported(span: &Span) -> 
 pub(in crate::pass::elaborate) fn fuse_outside_hint_unsupported(span: &Span) -> ElabError {
     cause(
         FUSE_OUTSIDE_HINT_UNSUPPORTED,
-        "token concatenation `#` is not allowed outside a hint",
+        "token concatenation `@` is not allowed outside a hint",
         vec![Label::primary(span, "")],
-        vec!["The `#` operator joins rendered hint fragments without a space.".to_owned()],
+        vec!["The `@` operator joins rendered hint fragments without a space.".to_owned()],
     )
 }
 

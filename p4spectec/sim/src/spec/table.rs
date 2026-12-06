@@ -56,7 +56,7 @@ fn table_name(arena: &mut Arena, value_name: Value) -> Result<(Value, Option<Val
             .into_iter()
             .map(|name| name.to_spec(arena))
             .collect::<Result<Vec<_>, _>>()?;
-        let typ_id = typ::make::list(typ_var("IR.nameIR"));
+        let typ_id = typ::make::list(typ_var("IR#nameIR"));
         Some(value::make::list(arena, typ_id.node.into(), values_name, Span::default())?)
     };
     Ok((value_unqualified, value_qualified))
@@ -197,7 +197,7 @@ impl ToSpec for MatchKeyParam {
                     arena: arena,
                     shape: shape,
                     args: vec![value_digits],
-                    typ: "Arch.tableKeyValueInterface",
+                    typ: "Arch#tableKeyValueInterface",
                     span: Span::default(),
                 }?)
             }
@@ -209,7 +209,7 @@ impl ToSpec for MatchKeyParam {
                     arena: arena,
                     shape: "text _SLASH nat",
                     args: vec![value_prefix, value_len],
-                    typ: "Arch.tableKeyValueInterface",
+                    typ: "Arch#tableKeyValueInterface",
                     span: Span::default(),
                 }?)
             }
@@ -224,7 +224,7 @@ impl ToSpec for MatchKey {
         let value_param = self.param.to_spec(arena)?;
         Ok(value::make::tuple(
             arena,
-            typ_var("Arch.tableKeyInterface").node.into(),
+            typ_var("Arch#tableKeyInterface").node.into(),
             vec![value_name, value_param],
             Span::default(),
         )?)
@@ -238,7 +238,7 @@ impl ToSpec for Vec<MatchKey> {
             .iter()
             .map(|key| key.to_spec(arena))
             .collect::<Result<Vec<_>, _>>()?;
-        let typ_keys = typ::make::list(typ_var("Arch.tableKeyInterface"));
+        let typ_keys = typ::make::list(typ_var("Arch#tableKeyInterface"));
         Ok(value::make::list(arena, typ_keys.node.into(), values_key, Span::default())?)
     }
 }
@@ -247,7 +247,7 @@ impl ToSpec for Vec<MatchKey> {
 impl ToSpec for ActionCall {
     fn to_spec(&self, arena: &mut Arena) -> Result<Value, ExternError> {
         let value_name = self.name.to_spec(arena)?;
-        let typ_arg = typ_var("Arch.tableActionArgumentInterface");
+        let typ_arg = typ_var("Arch#tableActionArgumentInterface");
         let values_arg = self
             .args
             .iter()
@@ -270,7 +270,7 @@ impl ToSpec for ActionCall {
         )?;
         Ok(value::make::tuple(
             arena,
-            typ_var("Arch.tableActionInterface").node.into(),
+            typ_var("Arch#tableActionInterface").node.into(),
             vec![value_name, value_args],
             Span::default(),
         )?)

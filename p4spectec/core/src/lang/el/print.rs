@@ -23,9 +23,9 @@ impl Print for Ref {
     fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
         match self {
             Ref::Bare(id) => id.print(printer),
-            Ref::Qualified(path, id) => {
-                path.print(printer)?;
-                printer.write_char('.')?;
+            Ref::Qualified(module, id) => {
+                module.print(printer)?;
+                printer.write_char('#')?;
                 id.print(printer)
             }
         }
@@ -341,7 +341,7 @@ impl Print for Exp {
             ExpKind::Hole(Hole::None) => printer.write_str("!%"),
             ExpKind::Fuse(exp_l, _, exp_r) => {
                 exp_l.print(printer)?;
-                printer.write_char('#')?;
+                printer.write_char('@')?;
                 exp_r.print(printer)
             }
             ExpKind::Latex(text) => write!(printer, "latex({})", escape_text(text)),
@@ -712,11 +712,11 @@ impl Print for File {
     fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
         // The header: `mod`, then one line per `use`
         printer.write_str("mod ")?;
-        self.path.print(printer)?;
+        self.module.print(printer)?;
         printer.write_char('\n')?;
-        for Use { path } in &self.uses {
+        for Use { module } in &self.uses {
             printer.write_str("use ")?;
-            path.print(printer)?;
+            module.print(printer)?;
             printer.write_char('\n')?;
         }
         printer.write_char('\n')?;

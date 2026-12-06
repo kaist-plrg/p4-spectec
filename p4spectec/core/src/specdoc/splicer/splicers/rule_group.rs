@@ -38,7 +38,7 @@ fn init_from_el(spec_el: &el::Spec) -> BTreeMap<(QName, String), &el::Def> {
         .filter_map(|(file_el, def_el)| match &def_el.node {
             el::DefKind::RuleGroup(def) => Some((
                 (
-                    QName::new(ModId::from_path(&file_el.path), &def.relid),
+                    QName::new(ModId::from_name(&file_el.module), &def.relid),
                     def.groupid.node.to_string(),
                 ),
                 def_el,

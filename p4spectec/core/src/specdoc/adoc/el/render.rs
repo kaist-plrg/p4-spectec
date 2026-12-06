@@ -80,19 +80,19 @@ impl Doc {
 
     /// Writes a declared type or relation name with its module.
     fn of_declid(module: ModId, id: &Id) -> Doc {
-        Doc::text(format!("{module}.{}", id.node))
+        Doc::text(format!("{module}#{}", id.node))
     }
 
     /// Writes a declared function name with its module.
     fn of_decl_defid(module: ModId, id_def: &Id) -> Doc {
-        Doc::text(format!("${module}.{}", id_def.node))
+        Doc::text(format!("${module}#{}", id_def.node))
     }
 
     /// Writes a type reference, dropping its path inside `module`.
     fn of_typ_ref(module: ModId, ref_typ: &Ref) -> Doc {
         match ref_typ {
             // A name of the module being rendered drops its path
-            Ref::Qualified(path, id) if ModId::from_path(path) == module => {
+            Ref::Qualified(module_ref, id) if ModId::from_name(module_ref) == module => {
                 Doc::text(id.node.to_string())
             }
             // A name of another module keeps its path
@@ -106,7 +106,7 @@ impl Doc {
     fn of_rel_ref(module: ModId, ref_rel: &Ref) -> Doc {
         match ref_rel {
             // A name of the module being rendered drops its path
-            Ref::Qualified(path, id) if ModId::from_path(path) == module => {
+            Ref::Qualified(module_ref, id) if ModId::from_name(module_ref) == module => {
                 Doc::text(id.node.to_string())
             }
             // A name of another module keeps its path
@@ -120,7 +120,7 @@ impl Doc {
     fn of_def_ref(module: ModId, ref_def: &Ref) -> Doc {
         match ref_def {
             // A name of the module being rendered drops its path
-            Ref::Qualified(path, id) if ModId::from_path(path) == module => {
+            Ref::Qualified(module_ref, id) if ModId::from_name(module_ref) == module => {
                 Doc::text(format!("${}", id.node))
             }
             // A name of another module keeps its path
@@ -1001,12 +1001,12 @@ impl Doc {
 
     // - Fused expressions
     //
-    //   x#y   -> x#y
+    //   x@y   -> x@y
 
     fn of_fuse_exp(module: ModId, atom_mode: AtomMode, exp_l: &Exp, exp_r: &Exp) -> Doc {
         let doc_l = Doc::of_exp(module, atom_mode, exp_l);
         let doc_r = Doc::of_exp(module, atom_mode, exp_r);
-        Doc::concat([doc_l, Doc::text("#"), doc_r])
+        Doc::concat([doc_l, Doc::text("@"), doc_r])
     }
 
     // - LaTeX expressions

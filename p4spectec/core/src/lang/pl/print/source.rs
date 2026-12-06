@@ -799,7 +799,7 @@ impl Print for [TableRow] {
 /// Writes a declared name, which the documents always show with its module.
 fn write_decl_id(printer: &mut Printer<'_>, id: &Id) -> fmt::Result {
     if let Names::Relative(module) = printer.names() {
-        write!(printer, "{module}.")?;
+        write!(printer, "{module}#")?;
     }
     id.print(printer)
 }

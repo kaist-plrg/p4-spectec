@@ -11,7 +11,7 @@ use crate::lang::el::ast as el;
 
 use crate::diagnostic::Report;
 
-use super::super::anchor::Presentation;
+use super::super::anchor::{Presentation, anchor_name};
 
 use super::{
     error,
@@ -49,7 +49,7 @@ impl Decls {
         let mut decls = Self::default();
         // Collect title-bearing declarations in source order
         for file_el in spec_el {
-            let module = ModId::from_path(&file_el.path);
+            let module = ModId::from_name(&file_el.module);
             for def in &file_el.defs {
                 match &def.node {
                     // Relation declarations supply relation title targets
@@ -143,7 +143,7 @@ impl Targets {
         self.decls(presentation)
             .funcs
             .contains(name)
-            .then(|| format!("function_{}_{name}", presentation.name()))
+            .then(|| format!("function_{}_{}", presentation.name(), anchor_name(name)))
     }
 
     /// Resolves a declared relation title in one presentation.
@@ -151,6 +151,6 @@ impl Targets {
         self.decls(presentation)
             .rels
             .contains(name)
-            .then(|| format!("relation_{}_{name}", presentation.name()))
+            .then(|| format!("relation_{}_{}", presentation.name(), anchor_name(name)))
     }
 }

@@ -49,7 +49,7 @@ fn parse_id(source: &mut Source<'_>) -> Result<Phrase<String>, Error> {
     let pos_start = source.position();
     // Accept letters, digits, and identifier punctuation
     let text = source.remaining();
-    let len = text.bytes().take_while(|ch| matches!(ch, b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'_' | b'\'' | b'`' | b'-' | b'*' | b'.')).count();
+    let len = text.bytes().take_while(|ch| matches!(ch, b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'_' | b'\'' | b'`' | b'-' | b'*' | b'.' | b'#')).count();
     // Empty identifiers fail at the first unexpected byte
     if len == 0 {
         return Err(error::identifier(&source.span()));
@@ -62,10 +62,10 @@ fn parse_id(source: &mut Source<'_>) -> Result<Phrase<String>, Error> {
 
 // == Entry points
 
-/// Splits a qualified name at its last dot, as in `Cast.Cast_impl`.
+/// Splits a qualified name at its `#`, as in `Cast#Cast_impl`.
 fn parse_qname(source: &mut Source<'_>) -> Result<Phrase<QName>, Error> {
     let id = parse_id(source)?;
-    let Some((module, name)) = id.node.rsplit_once('.') else {
+    let Some((module, name)) = id.node.split_once('#') else {
         return Err(error::key_unqualified(&id.span));
     };
     let qname = QName { module: ModId::intern(module), id: name.to_owned() };

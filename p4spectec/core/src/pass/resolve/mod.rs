@@ -21,7 +21,7 @@ use std::{
 };
 
 use crate::lang::{
-    common::{ModId, ModPath, source::Span},
+    common::{Id, ModId, source::Span},
     el::ast as el,
 };
 
@@ -55,11 +55,11 @@ pub fn resolve(mut spec_el: el::Spec) -> Result<Resolution, ResolveError> {
     let mut scopes = Vec::new();
     for file_el in &mut spec_el {
         // Open the module, then check its uses in order
-        let module = graph.enter(&file_el.path);
+        let module = graph.enter(&file_el.module);
         let mut uses = Vec::new();
         for use_el in &file_el.uses {
-            let used = graph.add_use(module, &uses, &use_el.path)?;
-            uses.push((used, use_el.path.span()));
+            let used = graph.add_use(module, &uses, &use_el.module)?;
+            uses.push((used, use_el.module.span));
         }
         // Resolve every reference of the file in its scope
         let scope = Rc::new(FileScope { module, uses, decls: Rc::clone(&decls) });
@@ -79,9 +79,9 @@ struct ModuleGraph {
 }
 
 impl ModuleGraph {
-    /// Opens a file declaring `path`, which becomes a known module.
-    fn enter(&mut self, path: &ModPath) -> ModId {
-        let module = ModId::from_path(path);
+    /// Opens a file declaring `name`, which becomes a known module.
+    fn enter(&mut self, name: &Id) -> ModId {
+        let module = ModId::from_name(name);
         self.edges.entry(module).or_default();
         module
     }
@@ -93,23 +93,23 @@ impl ModuleGraph {
         &mut self,
         module: ModId,
         uses: &[(ModId, Span)],
-        path: &ModPath,
+        name: &Id,
     ) -> Result<ModId, ResolveError> {
-        let used = ModId::from_path(path);
+        let used = ModId::from_name(name);
         // A file cannot use its own module
         if used == module {
-            return Err(error::use_self(path));
+            return Err(error::use_self(name));
         }
         // A file uses each module at most once
         if let Some((_, span_previous)) = uses.iter().find(|(module_used, _)| *module_used == used)
         {
-            return Err(error::use_repeated(path, span_previous));
+            return Err(error::use_repeated(name, span_previous));
         }
         // Only modules declared by earlier files can be used
         if !self.edges.contains_key(&used) {
-            return Err(error::module_undefined(path));
+            return Err(error::module_undefined(name));
         }
-        self.add_edge(module, used, path.span())?;
+        self.add_edge(module, used, name.span)?;
         Ok(used)
     }
 
