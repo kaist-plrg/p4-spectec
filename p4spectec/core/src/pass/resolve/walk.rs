@@ -225,8 +225,7 @@ impl Walk<'_> {
             | ExpKind::Dot(exp, _)
             | ExpKind::Paren(exp)
             | ExpKind::Iter(exp, _)
-            | ExpKind::Brack(_, exp, _)
-            | ExpKind::Unparen(exp) => self.exp(exp),
+            | ExpKind::Brack(_, exp, _) => self.exp(exp),
             ExpKind::Bin(exp_l, _, exp_r)
             | ExpKind::Cmp(exp_l, _, exp_r)
             | ExpKind::Cons(exp_l, exp_r)

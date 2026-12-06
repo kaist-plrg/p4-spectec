@@ -99,7 +99,6 @@ pub enum Token {
     ColonSlash,
     ColonEquals,
     Hash,
-    DoubleHash,
     Dollar,
     Question,
     Tilde,
@@ -875,8 +874,6 @@ where
             (2, Token::ColonSlash)
         } else if self.cursor_starts_with(":=") {
             (2, Token::ColonEquals)
-        } else if self.cursor_starts_with("##") {
-            (2, Token::DoubleHash)
         } else if self.cursor_starts_with("<:") {
             (2, Token::Subtype)
         } else if self.cursor_starts_with("~~") {

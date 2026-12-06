@@ -80,7 +80,6 @@ fn terminal_presentation(terminal: &str) -> (&str, &str) {
         "COLON_SLASH" => ("an operator or separator", "`:/`"),
         "COLON_EQ" => ("an operator or separator", "`:=`"),
         "HASH" => ("an operator or separator", "`#`"),
-        "HASH2" => ("an operator or separator", "`##`"),
         "DOLLAR" => ("an operator or separator", "`$`"),
         "QUEST" => ("an operator or separator", "`?`"),
         "TILDE" => ("an operator or separator", "`~`"),

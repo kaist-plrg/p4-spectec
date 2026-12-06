@@ -189,8 +189,6 @@ pub enum ExpKind {
     Hole(Hole),
     /// `exp # exp`
     Fuse(Box<Exp>, FuseOp, Box<Exp>),
-    /// `## exp`
-    Unparen(Box<Exp>),
     /// `latex (` `"..."`* `)`
     Latex(String),
 }

@@ -103,8 +103,7 @@ impl FreeIds for ExpKind {
             | Self::Paren(exp)
             | Self::Iter(exp, _)
             | Self::Sub(exp, _)
-            | Self::Brack(_, exp, _)
-            | Self::Unparen(exp) => exp.free_ids_into(free),
+            | Self::Brack(_, exp, _) => exp.free_ids_into(free),
             Self::Bin(exp_l, _, exp_r)
             | Self::Cmp(exp_l, _, exp_r)
             | Self::Cons(exp_l, exp_r)

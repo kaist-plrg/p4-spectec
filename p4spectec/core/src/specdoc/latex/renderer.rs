@@ -705,7 +705,6 @@ impl ExpTerm {
             }
             ExpKind::Hole(_) => Err(error::hole(&exp.span)),
             ExpKind::Fuse(..) => Err(error::fuse(&exp.span)),
-            ExpKind::Unparen(_) => Err(error::unparen(&exp.span)),
             ExpKind::Latex(_) => Err(error::raw_latex(&exp.span)),
         }
     }

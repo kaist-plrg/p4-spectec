@@ -61,7 +61,6 @@ extern {
         "COLON_SLASH" => Token::ColonSlash,
         "COLON_EQ" => Token::ColonEquals,
         "HASH" => Token::Hash,
-        "HASH2" => Token::DoubleHash,
         "DOLLAR" => Token::Dollar,
         "QUEST" => Token::Question,
         "TILDE" => Token::Tilde,
@@ -2325,14 +2324,6 @@ ExpPrimary: ast::Exp = {
     <l:@L> "DOLLAR" "LPAREN" <arith:Arith> "RPAREN" <r:@R> => {
         crate::phrase! {
             node: ExpKind::Arith(Box::new(arith)),
-            span: ctx.span(l, r),
-        }
-    },
-
-    // ExpPrimary ::= HASH2 ExpPrimary
-    <l:@L> "HASH2" <exp:ExpPrimary> <r:@R> => {
-        crate::phrase! {
-            node: ExpKind::Unparen(Box::new(exp)),
             span: ctx.span(l, r),
         }
     },

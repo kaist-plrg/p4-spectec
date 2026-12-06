@@ -169,7 +169,6 @@ impl SyntaxEq for ExpKind {
             }
             (ExpKind::Arith(exp_l), ExpKind::Arith(exp_r))
             | (ExpKind::Paren(exp_l), ExpKind::Paren(exp_r))
-            | (ExpKind::Unparen(exp_l), ExpKind::Unparen(exp_r))
             | (ExpKind::Len(exp_l), ExpKind::Len(exp_r)) => exp_l.syntax_eq(exp_r),
             (ExpKind::Eps, ExpKind::Eps) => true,
             (ExpKind::List(exps_l), ExpKind::List(exps_r))
