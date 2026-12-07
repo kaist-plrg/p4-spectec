@@ -7,7 +7,7 @@
 
 use crate::lang::{
     common::{Id, QId, QRef},
-    pl::ast::{FuncRef, Typ, VarRef},
+    pl::ast::{FuncRef, Typ, TypRef, VarRef},
     traits::print::{Names, Print},
 };
 
@@ -31,9 +31,8 @@ pub enum Prose {
     PlainCode(Code),
     /// Links the body, suppressing resolved links nested inside it.
     Link(Link, Box<Prose>),
-    /// Shows the prose of a function or relation, then its linked name;
-    /// a definition's own title qualifies the name.
-    Hint { link: Link, prose: Box<Prose>, title: bool },
+    /// Shows the prose of a function or relation, then its linked name.
+    Hint(Link, Box<Prose>),
     /// Links to an arm or group using its anchor and displayed label.
     Fallthrough(String, FallthroughLabel),
     /// Concatenates prose without inserting separators.
@@ -139,7 +138,7 @@ pub enum Subject {
     /// Identifies a relation by its name.
     Relation(QId),
     /// Identifies a type whose variant hint supplies linked prose.
-    Type(Id),
+    Type(TypRef),
 }
 
 // - Fallthrough labels
@@ -247,7 +246,7 @@ impl Prose {
     //
     //   Prose::text("x")                           -> Text("x")
     //   Prose::link(link, prose)                   -> Link(link, prose)
-    //   Prose::hint(link, prose)                   -> Hint { link, prose, false }
+    //   Prose::hint(link, prose)                   -> Hint(link, prose)
     //   Prose::fallthrough(a, l)                   -> Fallthrough(a, l)
     //   Prose::join(", ", [x, y])                  -> Seq([x, Text(", "), y])
     //   Prose::join_with(|idx| s_idx, [x, y, z])   -> Seq([x, s_1, y, s_2, z])
@@ -265,11 +264,7 @@ impl Prose {
     }
 
     pub fn hint(link: Link, prose: Prose) -> Prose {
-        Prose::Hint { link, prose: Box::new(prose), title: false }
-    }
-
-    pub fn hint_title(link: Link, prose: Prose) -> Prose {
-        Prose::Hint { link, prose: Box::new(prose), title: true }
+        Prose::Hint(link, Box::new(prose))
     }
 
     pub fn fallthrough(anchor: String, label: FallthroughLabel) -> Prose {

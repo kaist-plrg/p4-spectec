@@ -37,6 +37,7 @@ pub type Text = sl::ast::Text;
 pub type Id = sl::ast::Id;
 pub type QId = sl::ast::QId;
 pub type FuncRef = sl::ast::FuncRef;
+pub type TypRef = sl::ast::TypRef;
 pub type VarRef = sl::ast::VarRef;
 
 // Atoms

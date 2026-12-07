@@ -31,6 +31,8 @@ pub(super) struct Decls {
 #[derive(Default)]
 struct TargetIds {
     funcs: BTreeSet<String>,
+    // Function bodies, linked where no title is spliced
+    func_bodies: BTreeSet<String>,
     rels: BTreeSet<String>,
 }
 
@@ -126,6 +128,18 @@ impl Targets {
         Self::add_ids(&mut self.decls_mut(presentation).funcs, warnings, name, &decls.funcs, keys);
     }
 
+    /// Registers declared function bodies and reports repeated destinations.
+    pub(super) fn add_func_bodies(
+        &mut self,
+        warnings: &mut Vec<Report>,
+        name: &str,
+        decls: &Decls,
+        keys: &[Phrase<QName>],
+    ) {
+        let ids = &mut self.prose.func_bodies;
+        Self::add_ids(ids, warnings, name, &decls.funcs, keys);
+    }
+
     /// Registers declared relation titles and reports repeated destinations.
     pub(super) fn add_rels(
         &mut self,
@@ -140,9 +154,8 @@ impl Targets {
 
     /// Resolves a declared function title in one presentation.
     pub(super) fn func(&self, presentation: Presentation, name: &str) -> Option<String> {
-        self.decls(presentation)
-            .funcs
-            .contains(name)
+        let ids = self.decls(presentation);
+        (ids.funcs.contains(name) || ids.func_bodies.contains(name))
             .then(|| format!("function_{}_{}", presentation.name(), anchor_name(name)))
     }
 

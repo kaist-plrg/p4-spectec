@@ -16,7 +16,7 @@ use crate::lang::pl::ast as pl;
 
 use crate::diagnostic::Report;
 
-use super::super::anchor::AnchorContext;
+use super::super::anchor::{AnchorContext, anchor_name};
 
 use super::{
     anchor::{Decls, Targets},
@@ -229,6 +229,8 @@ impl<'spec, SpliceKind: Kind<'spec>> Splice for Splicer<'spec, SpliceKind> {
                 if headers.is_empty() {
                     headers.push_str("ifdef::backend-html5[]\n++++\n");
                 }
+                // An id holds no `#`: `Surface#t` -> `Surface.t`
+                let anchor = anchor_name(&anchor);
                 headers.push_str(&format!("<span id=\"{anchor}\"></span>\n"));
             }
         }

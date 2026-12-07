@@ -22,7 +22,7 @@ use crate::diagnostic::{Diagnostic, Report};
 
 use crate::specdoc::{
     adoc::error,
-    anchor::{AnchorContext, Presentation},
+    anchor::{AnchorContext, Presentation, anchor_name},
 };
 
 use super::doc::{Block, Code, FallthroughLabel, Item, ItemKind, Link, Prose, Subject, Table};
@@ -193,9 +193,8 @@ impl Block {
 /// Resolves a subject to its unqualified definition name.
 pub fn subject_name(subject: &Subject) -> Option<String> {
     let id = match subject {
-        Subject::Function(id) => id.id(),
+        Subject::Function(id) | Subject::Type(id) => id.id(),
         Subject::Relation(id) => &id.id,
-        Subject::Type(id) => id,
     };
     Some(id.node.to_string())
 }
@@ -205,7 +204,7 @@ impl Link {
     fn target(&self, anchor_ctx: &AnchorContext<'_>) -> Option<String> {
         match self {
             Link::Direct(id) => Some(id.node.to_string()),
-            Link::Subject(Subject::Type(id)) => Some(id.node.to_string()),
+            Link::Subject(Subject::Type(id)) => Some(anchor_name(&Print::to_string(id))),
             Link::Subject(Subject::Function(id)) => {
                 anchor_ctx.func(Presentation::Prose, &Print::to_string(id))
             }
@@ -255,15 +254,16 @@ impl<'ctx, 'a> Serializer<'ctx, 'a> {
 
     // - Cross-references
     //
-    //   adoc_link(link, "t", "x")      -> xref:t[x]
-    //   adoc_link(link, "t", "a[b]")   -> <<t,a[b]>>
-    //   adoc_link(link, "t", "a<b>")   -> xref:t[a<b>]
+    //   adoc_link(link, "M.t", "x")      -> xref:#M.t[x]
+    //   adoc_link(link, "M.t", "a[b]")   -> <<M.t,a[b]>>
+    //   adoc_link(link, "M.t", "a<b>")   -> xref:#M.t[a<b>]
 
     /// Chooses cross-reference delimiters that do not collide with the label.
     fn adoc_link(&mut self, link: &Link, target: &str, text: &str) -> String {
         // Brackets require the alternate cross-reference syntax
         if !text.contains(['[', ']']) {
-            format!("xref:{target}[{text}]")
+            // Without `#`, a dotted target reads as another document
+            format!("xref:#{target}[{text}]")
         } else if !text.contains(['<', '>']) {
             format!("<<{target},{text}>>")
         } else {
@@ -428,13 +428,8 @@ impl<'ctx, 'a> Serializer<'ctx, 'a> {
             Prose::Link(link, prose_inner) => {
                 self.ser_link_prose(link_ctx, lint, link, prose_inner)
             }
-            Prose::Hint { link, prose, title } => {
-                // A definition's own title shows its name with the module
-                let names = if *title {
-                    Names::Qualified
-                } else {
-                    Names::Relative(self.anchor_ctx.module())
-                };
+            Prose::Hint(link, prose) => {
+                let names = Names::Relative(self.anchor_ctx.module());
                 match link.name(names) {
                     Some(name) => self.ser_hint_prose(link_ctx, lint, link, prose, &name),
                     None => self.ser_link_prose(link_ctx, lint, link, prose),
@@ -489,7 +484,7 @@ impl<'ctx, 'a> Serializer<'ctx, 'a> {
     // - Hinted prose
     //
     //   Hint(Subject(Function(B.f)), Text("x")), in module A
-    //   -> x [xref:B.f[``$B#f``]]
+    //   -> x+++<sup class="hint-name"><a href="#B.f">$B#f</a></sup>+++
 
     /// Shows the hinted prose of a function or relation, then its linked name.
     fn ser_hint_prose(
@@ -504,22 +499,21 @@ impl<'ctx, 'a> Serializer<'ctx, 'a> {
         if lint && text.is_empty() {
             self.warn(error::link_body_empty(link));
         }
-        let text_name = CodeStyle::Mono.render(name);
         // The name keeps its text where no link can be made
-        let text_name = match link.target(self.anchor_ctx) {
+        let html_name = match link.target(self.anchor_ctx) {
             Some(target) => {
                 self.warn_empty_target(lint, link, &target);
                 match link_ctx {
                     Some(link_outer) => {
                         self.warn_nested(lint, link_outer, link);
-                        text_name
+                        name.to_owned()
                     }
-                    None => self.adoc_link(link, &target, &text_name),
+                    None => format!("<a href=\"#{target}\">{name}</a>"),
                 }
             }
-            None => text_name,
+            None => name.to_owned(),
         };
-        format!("{text} [{text_name}]")
+        format!("{text}+++<sup class=\"hint-name\">{html_name}</sup>+++")
     }
 
     // - Fallthrough prose

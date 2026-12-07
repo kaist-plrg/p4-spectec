@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::lang::common::ModId;
+use crate::lang::common::{ModId, source::Phrase};
 
 use crate::lang::el::ast as el;
 
@@ -13,12 +13,17 @@ use crate::lang::pl::ast as pl;
 
 use crate::diagnostic::Report;
 
-use super::super::super::{adoc, anchor::AnchorContext, latex};
+use super::super::super::{
+    adoc,
+    anchor::{AnchorContext, Presentation},
+    latex,
+};
 
 use super::super::{
     config::{
         PREFIX_LATEX, PREFIX_PROSE, PREFIX_SOURCE, SUFFIX_LATEX, SUFFIX_PROSE, SUFFIX_SOURCE,
     },
+    anchor::{Decls, Targets},
     error::Error,
     splicer::{Kind, QName},
 };
@@ -157,5 +162,18 @@ impl<'spec> Kind<'spec> for Prose {
             })
             .collect::<Vec<_>>()
             .join("\n\n"))
+    }
+
+    fn anchor(anchor_ctx: &AnchorContext<'_>, name: &str) -> Option<String> {
+        anchor_ctx.func(Presentation::Prose, name)
+    }
+
+    fn collect_link_targets(
+        targets: &mut Targets,
+        warnings: &mut Vec<Report>,
+        decls: &Decls,
+        keys: &[Phrase<Self::Key>],
+    ) {
+        targets.add_func_bodies(warnings, Self::NAME, decls, keys);
     }
 }

@@ -125,7 +125,7 @@ impl<'a> AnchorContext<'a> {
 
     /// Returns a rule-group anchor of a qualified relation, sanitizing path separators.
     pub fn group(&self, id_rel: &str, id_group: &str) -> String {
-        let id_rel_sanitized = id_rel.replace('/', "-");
+        let id_rel_sanitized = anchor_name(id_rel).replace('/', "-");
         let id_group_sanitized = id_group.replace('/', "-");
         format!("{id_rel_sanitized}-{id_group_sanitized}")
     }

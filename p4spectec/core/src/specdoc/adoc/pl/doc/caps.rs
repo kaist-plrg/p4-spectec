@@ -40,7 +40,7 @@ impl Prose {
             Prose::Code(_) | Prose::PlainCode(_) | Prose::Link(..) | Prose::Fallthrough(..) => {
                 CapStep::Stop
             }
-            Prose::Hint { prose, .. } => prose.capitalize_step(),
+            Prose::Hint(_, prose) => prose.capitalize_step(),
             Prose::Seq(proses) => {
                 // Empty or punctuation-only pieces leave the next piece eligible
                 for prose in proses {

@@ -1115,9 +1115,9 @@ impl Prose {
                 &exps,
                 false,
             );
-            let link = Link::Subject(Subject::Type(
-                crate::phrase! { node: id_typ.id().node.clone(), span: hint.span },
-            ));
+            let mut id_typ = id_typ.clone();
+            id_typ.id_mut().span = hint.span;
+            let link = Link::Subject(Subject::Type(id_typ));
             return Prose::link(link, prose_case);
         }
 
@@ -2932,7 +2932,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             crate::phrase! { node: id_rel.node.clone(), span: *span },
         );
         let link = Link::Subject(Subject::Relation(id_rel_linked));
-        let prose_title = Prose::hint_title(link, prose_body);
+        let prose_title = Prose::link(link, prose_body);
         // Render local arms while keeping relation fragment targets fixed
         let ctx = Context::new(DefKind::Rel, &id_rel.node);
         let block_body = self.render_instrs(&ctx, 0, None, Self::render_instr_group, block);
@@ -3083,11 +3083,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         let span = hint_opt.map_or(&hints.span, |hint| &hint.span);
         let id_func = QId::new(module, crate::phrase! { node: id_func.node.clone(), span: *span });
         let link = Link::Subject(Subject::Function(QRef::Global(id_func)));
-        // A hinted title shows no name, so the name follows it
-        match hint_opt {
-            Some(_) => Block::inline(Prose::hint_title(link, prose_body)),
-            None => Block::inline(Prose::link(link, prose_body)),
-        }
+        Block::inline(Prose::link(link, prose_body))
     }
 
     // - External function definition

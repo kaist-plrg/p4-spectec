@@ -22,10 +22,10 @@ impl Prose {
             Prose::Text(text) => text.len(),
             Prose::Code(code) | Prose::PlainCode(code) => code.width(anchor_ctx),
             Prose::Link(_, prose) => prose.width(anchor_ctx),
-            // The name adds a space and two brackets
-            Prose::Hint { link, prose, .. } => {
+            // The name follows as a superscript
+            Prose::Hint(link, prose) => {
                 let names = Names::Relative(anchor_ctx.module());
-                let width_name = link.name(names).map_or(0, |name| name.len() + 3);
+                let width_name = link.name(names).map_or(0, |name| name.len());
                 prose.width(anchor_ctx) + width_name
             }
             Prose::Fallthrough(_, FallthroughLabel::Derived) | Prose::Empty => 0,
