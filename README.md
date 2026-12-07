@@ -93,6 +93,8 @@ EL (external language), IL (internal language), AL (algorithmic language),
 SL (structured language), and PL (prose language).
 
 ```shell
+# Parse the specification and check its module references
+./bin/p4spectec resolve spec
 # Parse and elaborate the specification to IL
 ./bin/p4spectec elab spec
 # Translate to AL
@@ -188,7 +190,7 @@ make test         # every test (needs `cargo install --locked cargo-nextest`)
 | Test file (`p4spectec/test-driver/tests/`) | Checks |
 | --- | --- |
 | `speclang.rs` | the specification printed at each stage, and its AsciiDoc and LaTeX |
-| `parse.rs`, `elab.rs`, `algo.rs`, `structure.rs`, `prose.rs` | errors and warnings of each conversion stage |
+| `parse.rs`, `resolve.rs`, `elab.rs`, `algo.rs`, `structure.rs`, `prose.rs` | errors and warnings of each conversion stage |
 | `specdoc.rs`, `splice.rs` | AsciiDoc rendering and splicing warnings and errors |
 | `run.rs` | P4 execution corpora and relation errors in AL, SL, PL |
 | `sim.rs` | packet simulation corpora and failures in AL, SL, PL |

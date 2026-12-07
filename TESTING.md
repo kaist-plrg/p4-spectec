@@ -28,6 +28,7 @@ One test file:
 |---|---|
 | `make test-speclang` | the spec printed at each stage |
 | `make test-parse` | spec parse errors |
+| `make test-resolve` | module dependency errors |
 | `make test-elab` | elaboration errors and warnings |
 | `make test-algo` | AL conversion errors |
 | `make test-structure` | SL conversion errors |
@@ -82,6 +83,7 @@ Every test file already picks up every file in its directories, so a new input n
 | To check | Add | Run |
 |---|---|---|
 | a spec parse error | `tests/p4spectec/parse/neg/<name>.spectec` | `make test-parse` |
+| a module dependency error | `tests/p4spectec/resolve/neg/<name>.spectec` | `make test-resolve` |
 | an elaboration error | `tests/p4spectec/elab/neg/<name>.spectec` | `make test-elab` |
 | an elaboration warning | `tests/p4spectec/elab/pos/<name>.spectec` | `make test-elab` |
 | an AL / SL / PL conversion error | `tests/p4spectec/{algo,structure,prose}/neg/<name>.spectec` | `make test-algo`, ... |
