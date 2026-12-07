@@ -2324,9 +2324,15 @@ ExpId: ast::Exp = {
     <id:VarId> => {
         let span = id.span;
         crate::phrase! {
-            node: ExpKind::Id(id),
+            node: ExpKind::Id(ast::Name::Bare(id)),
             span: span,
         }
+    },
+
+    // ExpId ::= QualName
+    <l:@L> <name_var:QualName> <r:@R> => crate::phrase! {
+        node: ExpKind::Id(name_var),
+        span: ctx.span(l, r),
     },
 
     // ExpId ::= BOOL
@@ -2337,7 +2343,7 @@ ExpId: ast::Exp = {
             span: span,
         };
         crate::phrase! {
-            node: ExpKind::Id(id),
+            node: ExpKind::Id(ast::Name::Bare(id)),
             span: span,
         }
     },
@@ -2350,7 +2356,7 @@ ExpId: ast::Exp = {
             span: span,
         };
         crate::phrase! {
-            node: ExpKind::Id(id),
+            node: ExpKind::Id(ast::Name::Bare(id)),
             span: span,
         }
     },
@@ -2363,7 +2369,7 @@ ExpId: ast::Exp = {
             span: span,
         };
         crate::phrase! {
-            node: ExpKind::Id(id),
+            node: ExpKind::Id(ast::Name::Bare(id)),
             span: span,
         }
     },
@@ -2376,7 +2382,7 @@ ExpId: ast::Exp = {
             span: span,
         };
         crate::phrase! {
-            node: ExpKind::Id(id),
+            node: ExpKind::Id(ast::Name::Bare(id)),
             span: span,
         }
     },

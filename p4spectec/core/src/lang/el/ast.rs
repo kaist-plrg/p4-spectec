@@ -28,7 +28,7 @@ pub type Id = common::Id;
 /// A global definition's name, qualified by its module.
 pub type QId = common::QId;
 
-/// A name of a declaration.
+/// A name of a declaration or a variable.
 ///
 /// `Bare(id)` is written without a module, `Qualified(qid)` with one:
 /// `$A#f` is `Qualified` of `f` in `A`, its id spanning the whole name.
@@ -124,8 +124,8 @@ pub enum ExpKind {
     Num(NumOp, Num),
     /// `text`
     Text(Text),
-    /// `id`
-    Id(Id),
+    /// `id` or `M#id`
+    Id(Name),
     /// `unop exp`
     Un(UnOp, Box<Exp>),
     /// `exp binop exp`

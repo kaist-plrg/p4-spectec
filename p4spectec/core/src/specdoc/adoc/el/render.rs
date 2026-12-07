@@ -538,7 +538,7 @@ impl Doc {
             ExpKind::Bool(value) => Doc::of_bool_exp(*value),
             ExpKind::Num(op, num) => Doc::of_num_exp(*op, num),
             ExpKind::Text(text_value) => Doc::of_text_exp(text_value),
-            ExpKind::Id(id_var) => Doc::of_varid(id_var),
+            ExpKind::Id(name_var) => Doc::of_varid(name_var.id()),
             ExpKind::Un(op, exp_inner) => Doc::of_un_exp(atom_mode, op, exp_inner),
             ExpKind::Bin(exp_l, op, exp_r) => Doc::of_bin_exp(atom_mode, exp_l, op, exp_r),
             ExpKind::Cmp(exp_l, op, exp_r) => Doc::of_cmp_exp(atom_mode, exp_l, op, exp_r),

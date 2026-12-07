@@ -93,8 +93,8 @@ impl FreeIds for ExpKind {
             | Self::Atom(_)
             | Self::Hole(_)
             | Self::Latex(_) => {}
-            Self::Id(id) => {
-                free.insert(id.clone());
+            Self::Id(name) => {
+                free.insert(name.id().clone());
             }
             Self::Un(_, exp)
             | Self::Arith(exp)

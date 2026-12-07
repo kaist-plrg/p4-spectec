@@ -504,7 +504,9 @@ fn infer_exp(ctx: &mut Context, exp: &el::Exp) -> Backtrack<il::Exp> {
         el::ExpKind::Bool(value) => infer_bool_exp(ctx, &exp.span, *value),
         el::ExpKind::Num(_, value) => infer_num_exp(ctx, &exp.span, value),
         el::ExpKind::Text(value) => infer_text_exp(ctx, &exp.span, value),
-        el::ExpKind::Id(id) => return infer_id_exp(ctx, &exp.span, id),
+        el::ExpKind::Id(el::Name::Qualified(el::QId { id, .. }) | el::Name::Bare(id)) => {
+            return infer_id_exp(ctx, &exp.span, id);
+        }
         el::ExpKind::Un(op, exp_inner) => infer_un_exp(ctx, &exp.span, *op, exp_inner),
         el::ExpKind::Bin(exp_l, op, exp_r) => infer_bin_exp(ctx, &exp.span, exp_l, *op, exp_r),
         el::ExpKind::Cmp(exp_l, op, exp_r) => infer_cmp_exp(ctx, &exp.span, exp_l, *op, exp_r),
@@ -1456,7 +1458,7 @@ fn elab_singleton_iter_exp(
     exp: &el::Exp,
 ) -> Backtrack<il::Exp> {
     // Wildcards and empty sequences are never singletons
-    if matches!(&exp.node, el::ExpKind::Id(id) if id.node.as_ref() == "_")
+    if matches!(&exp.node, el::ExpKind::Id(el::Name::Bare(id)) if id.node.as_ref() == "_")
         || matches!(&exp.node, el::ExpKind::Eps)
         || matches!(&exp.node, el::ExpKind::List(exps) if exps.is_empty())
     {
@@ -1517,7 +1519,7 @@ fn elab_exp_normal_fallback(
 ) -> Backtrack<il::Exp> {
     let typ_expect_il = expect.typ_il;
     // A wildcard `_` becomes a fresh variable of the expected type
-    if matches!(&exp.node, el::ExpKind::Id(id) if id.node.as_ref() == "_") {
+    if matches!(&exp.node, el::ExpKind::Id(el::Name::Bare(id)) if id.node.as_ref() == "_") {
         return elab_wildcard_exp(ctx, typ_expect_il, exp);
     }
     // Unfold a named expected type into its definition
