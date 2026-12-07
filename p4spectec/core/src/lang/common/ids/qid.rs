@@ -1,7 +1,7 @@
 //! Qualified identifiers
 //!
 //! A `QId` names a global definition by its module and bare id:
-//! `Typing.Cast` and `cast` print as `Typing.Cast.cast`.
+//! `Cast` and `cast` print as `Cast#cast`.
 
 use std::{cmp::Ordering, fmt};
 
@@ -35,7 +35,7 @@ impl QId {
 impl Print for QId {
     fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
         self.module.print(printer)?;
-        printer.write(".")?;
+        printer.write("#")?;
         self.id.print(printer)
     }
 }

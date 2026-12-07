@@ -3,7 +3,7 @@
 //! Every node is a `Phrase` carrying its source span.
 //! Variant docs give the concrete syntax each form is parsed from.
 //! A specification is a list of source files,
-//! each opening with its module header `mod A.B` and its `use` lines.
+//! each opening with its module header `mod A` and its `use` lines.
 
 use crate::lang::common::{self, notation::atom, prim::num, source::Phrase};
 
@@ -28,10 +28,10 @@ pub type Id = common::Id;
 /// A global definition's name, qualified by its module.
 pub type QId = common::QId;
 
-/// A name of a declaration.
+/// A name of a declaration or a variable.
 ///
-/// `Local(id)` is written without a module, `Global(qid)` with one:
-/// `$A.B.f` is `Global` of `f` in `A.B`, its id spanning the whole name.
+/// `Bare(id)` is written without a module, `Qualified(qid)` with one:
+/// `$A#f` is `Qualified` of `f` in `A`, its id spanning the whole name.
 pub type Name = common::Name;
 
 // Atoms
@@ -106,7 +106,7 @@ pub type FuseOp = Phrase<FuseOpKind>;
 /// The form of a fuse operator.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum FuseOpKind {
-    /// `#`
+    /// `@`
     Fuse,
 }
 
@@ -124,8 +124,8 @@ pub enum ExpKind {
     Num(NumOp, Num),
     /// `text`
     Text(Text),
-    /// `id`
-    Id(Id),
+    /// `id` or `M#id`
+    Id(Name),
     /// `unop exp`
     Un(UnOp, Box<Exp>),
     /// `exp binop exp`
@@ -178,10 +178,8 @@ pub enum ExpKind {
     // Hint expressions
     /// `%N` or `%` or `%%` or `!%`
     Hole(Hole),
-    /// `exp # exp`
+    /// `exp @ exp`
     Fuse(Box<Exp>, FuseOp, Box<Exp>),
-    /// `## exp`
-    Unparen(Box<Exp>),
     /// `latex (` `"..."`* `)`
     Latex(String),
 }
@@ -530,13 +528,13 @@ pub enum DefKind {
 
 // Files
 
-/// `use A.B`, opens a module for the bare names of one file.
+/// `use A`, opens a module for the bare names of one file.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Use {
     pub module: Phrase<ModId>,
 }
 
-/// One source file: `mod A.B`, its `use` lines, and its definitions.
+/// One source file: `mod A`, its `use` lines, and its definitions.
 ///
 /// Several files may declare the same module.
 #[derive(Clone, Debug, PartialEq, Eq)]

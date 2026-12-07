@@ -1,12 +1,12 @@
 mod Eval
 use Stdlib
-use Surface
+use P4
 use IR
-use Ops.Value
+use ValOps
 use Common
 use Dynamic
-use Eval.Context
-use Choice.Init
+use EvalCtx
+use ChoiceInit
 
 ;;
 ;; Statement evaluation
@@ -261,10 +261,10 @@ relation ForUpdateStmt_eval:
   evalContext arch |- forUpdateStatementIR
                     : evalContext arch statementResult
   hint(input %0 %1 %2)
-  hint(prose_in "runtime evaluation of" %2#
+  hint(prose_in "runtime evaluation of" %2@
                 ", under evaluation context" %0 "and state" %1)
-  hint(prose_out "context" %3#
-                 ", state" %4#", and" %5)
+  hint(prose_out "context" %3@
+                 ", state" %4@", and" %5)
 
 ;;;;;; callableTargetIR `< typeArgumentListIR > `( argumentListIR )
 ;;;;;; typedLvalueIR assignop typedExpressionIR
@@ -292,10 +292,10 @@ relation ForUpdateStmts_eval:
   evalContext arch |- forUpdateStatementListIR
                     : evalContext arch statementResult
   hint(input %0 %1 %2)
-  hint(prose_in "runtime evaluation of" %2#
+  hint(prose_in "runtime evaluation of" %2@
                 ", under evaluation context" %0 "and state" %1)
-  hint(prose_out "context" %3#
-                 ", state" %4#", and" %5)
+  hint(prose_out "context" %3@
+                 ", state" %4@", and" %5)
 
 rulegroup ForUpdateStmts_eval {
 
@@ -324,10 +324,10 @@ relation ForInitStmt_eval:
   evalContext arch |- forInitStatementIR
                     : evalContext arch statementResult
   hint(input %0 %1 %2)
-  hint(prose_in "runtime evaluation of" %2#
+  hint(prose_in "runtime evaluation of" %2@
                 ", under evaluation context" %0 "and state" %1)
-  hint(prose_out "context" %3#
-                 ", state" %4#", and" %5)
+  hint(prose_out "context" %3@
+                 ", state" %4@", and" %5)
 
 ;;;;;; annotationList typeIR nameIR initializerOptIR
 
@@ -377,10 +377,10 @@ relation ForInitStmts_eval:
   evalContext arch |- forInitStatementListIR
                      : evalContext arch statementResult
   hint(input %0 %1 %2)
-  hint(prose_in "runtime evaluation of" %2#
+  hint(prose_in "runtime evaluation of" %2@
                 ", under evaluation context" %0 "and state" %1)
-  hint(prose_out "context" %3#
-                 ", state" %4#", and" %5)
+  hint(prose_out "context" %3@
+                 ", state" %4@", and" %5)
 
 rulegroup ForInitStmts_eval {
 
@@ -411,10 +411,10 @@ relation ForThreeClauseStmt_eval:
   evalContext arch |- typedExpressionIR statementIR forUpdateStatementListIR
                      : evalContext arch statementResult
   hint(input %0 %1 %2 %3 %4)
-  hint(prose_in "looping" %3 "with condition" %2 "and updates" %4#
+  hint(prose_in "looping" %3 "with condition" %2 "and updates" %4@
                 ", under evaluation context" %0 "and state" %1)
-  hint(prose_out "context" %5#
-                 ", state" %6#", and" %7)
+  hint(prose_out "context" %5@
+                 ", state" %6@", and" %7)
 
 rulegroup ForThreeClauseStmt_eval {
 
@@ -541,10 +541,10 @@ relation ForCollectionExpr_eval:
   evalContext arch |- forCollectionExpressionIR
                     : evalContext arch expressionListResult
   hint(input %0 %1 %2)
-  hint(prose_in "runtime evaluation of" %2#
+  hint(prose_in "runtime evaluation of" %2@
                 ", under evaluation context" %0 "and state" %1)
-  hint(prose_out "context" %3#
-                 ", state" %4#", and" %5)
+  hint(prose_out "context" %3@
+                 ", state" %4@", and" %5)
 
 ;;;;;; typedExpressionIR
 
@@ -638,9 +638,9 @@ relation ForInStmt_eval:
                     : evalContext arch statementResult
   hint(input %0 %1 %2 %3 %4)
   hint(prose_in "looping over" %3 "with loop variable" %2
-                "and body" %4#", under evaluation context" %0 "and state" %1)
-  hint(prose_out "context" %5#
-                 ", state" %6#", and" %7)
+                "and body" %4@", under evaluation context" %0 "and state" %1)
+  hint(prose_out "context" %5@
+                 ", state" %6@", and" %7)
 
 rulegroup ForInStmt_eval {
 
@@ -753,9 +753,9 @@ relation Switch_table_eval:
   evalContext arch |- SWITCH `( id `) `{ switchCaseIR* `}
                     : evalContext arch statementResult
   hint(input %0 %1 %2 %3)
-  hint(prose_in "runtime evaluation of" %3 "on the action run" %2#
+  hint(prose_in "runtime evaluation of" %3 "on the action run" %2@
                 ", under context" %0 "and state" %1)
-  hint(prose_out "context" %4#", state" %5#", and" %6)
+  hint(prose_out "context" %4@", state" %5@", and" %6)
 
 ;;;;; syntax switchLabelIR
 ;;;;;; DEFAULT
@@ -836,9 +836,9 @@ relation Switch_general_eval:
   evalContext arch |- SWITCH `( value `) `{ switchCaseIR* `}
                     : evalContext arch statementResult
   hint(input %0 %1 %2 %3)
-  hint(prose_in "runtime evaluation of" %3 "on the switch value" %2#
+  hint(prose_in "runtime evaluation of" %3 "on the switch value" %2@
                 ", under context" %0 "and state" %1)
-  hint(prose_out "context" %4#", state" %5#", and" %6)
+  hint(prose_out "context" %4@", state" %5@", and" %6)
 
 ;;;;; syntax switchLabelIR
 ;;;;;; DEFAULT
@@ -848,9 +848,9 @@ relation SwitchLabel_general_eval:
   cursor evalContext arch |- switchLabelIR
                            : evalContext arch expressionResult
   hint(input %0 %1 %2 %3)
-  hint(prose_in "runtime evaluation of" %3#
+  hint(prose_in "runtime evaluation of" %3@
                 ", under context" %1 "and state" %2 "at" %0)
-  hint(prose_out "context" %4#", state" %5#", and" %6)
+  hint(prose_out "context" %4@", state" %5@", and" %6)
 
 rulegroup SwitchLabel_general_eval {
 
@@ -878,9 +878,9 @@ relation SwitchCases_general_eval:
   cursor evalContext arch value |- switchCaseListIR
                                  : evalContext arch blockStatementIR?
   hint(input %0 %1 %2 %3 %4)
-  hint(prose_in "runtime evaluation of" %4 "with switch key" %3#
+  hint(prose_in "runtime evaluation of" %4 "with switch key" %3@
                 ", under context" %1 "and state" %2 "at" %0)
-  hint(prose_out "context" %5#", state" %6#", and" %7)
+  hint(prose_out "context" %5@", state" %6@", and" %7)
 
 rulegroup SwitchCases_general_eval {
 

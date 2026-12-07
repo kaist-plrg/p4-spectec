@@ -56,7 +56,7 @@ impl Doc {
 //
 //   Doc::of_varid(x)            -> x
 //   Doc::of_defid(f)            -> $f
-//   Doc::of_defname(A.f)        -> $A.f
+//   Doc::of_defname(A#f)        -> $A#f
 //   Doc::of_rule_suffix(step)   -> /step
 //   Doc::of_rule_suffix("")     -> (empty)
 
@@ -538,7 +538,7 @@ impl Doc {
             ExpKind::Bool(value) => Doc::of_bool_exp(*value),
             ExpKind::Num(op, num) => Doc::of_num_exp(*op, num),
             ExpKind::Text(text_value) => Doc::of_text_exp(text_value),
-            ExpKind::Id(id_var) => Doc::of_varid(id_var),
+            ExpKind::Id(name_var) => Doc::of_varid(name_var.id()),
             ExpKind::Un(op, exp_inner) => Doc::of_un_exp(atom_mode, op, exp_inner),
             ExpKind::Bin(exp_l, op, exp_r) => Doc::of_bin_exp(atom_mode, exp_l, op, exp_r),
             ExpKind::Cmp(exp_l, op, exp_r) => Doc::of_cmp_exp(atom_mode, exp_l, op, exp_r),
@@ -573,7 +573,6 @@ impl Doc {
             }
             ExpKind::Hole(hole) => Doc::of_hole_exp(hole),
             ExpKind::Fuse(exp_l, _, exp_r) => Doc::of_fuse_exp(atom_mode, exp_l, exp_r),
-            ExpKind::Unparen(exp_inner) => Doc::of_unparen_exp(atom_mode, exp_inner),
             ExpKind::Latex(text_value) => Doc::of_latex_exp(text_value),
         }
     }
@@ -900,21 +899,12 @@ impl Doc {
 
     // - Fused expressions
     //
-    //   x#y   -> x#y
+    //   x@y   -> x@y
 
     fn of_fuse_exp(atom_mode: AtomMode, exp_l: &Exp, exp_r: &Exp) -> Doc {
         let doc_l = Doc::of_exp(atom_mode, exp_l);
         let doc_r = Doc::of_exp(atom_mode, exp_r);
-        Doc::concat([doc_l, Doc::text("#"), doc_r])
-    }
-
-    // - Unparenthesized expressions
-    //
-    //   ##x   -> ##x
-
-    fn of_unparen_exp(atom_mode: AtomMode, exp_inner: &Exp) -> Doc {
-        let doc_inner = Doc::of_exp(atom_mode, exp_inner);
-        Doc::concat([Doc::text("##"), doc_inner])
+        Doc::concat([doc_l, Doc::text("@"), doc_r])
     }
 
     // - LaTeX expressions
