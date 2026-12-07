@@ -19,7 +19,7 @@ pub type Text = String;
 
 // Identifiers
 
-/// A module name, interned once per process.
+/// A module name with its span.
 pub type ModId = common::ModId;
 
 /// An identifier with its span.
@@ -531,7 +531,7 @@ pub enum DefKind {
 /// `use A`, opens a module for the bare names of one file.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Use {
-    pub module: Phrase<ModId>,
+    pub module: ModId,
 }
 
 /// One source file: `mod A`, its `use` lines, and its definitions.
@@ -539,7 +539,7 @@ pub struct Use {
 /// Several files may declare the same module.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct File {
-    pub module: Phrase<ModId>,
+    pub module: ModId,
     pub uses: Vec<Use>,
     pub defs: Vec<Def>,
 }

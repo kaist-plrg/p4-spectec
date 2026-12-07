@@ -508,13 +508,13 @@ impl SyntaxEq for DefKind {
 
 impl SyntaxEq for Use {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.module.node == other.module.node
+        self.module.syntax_eq(&other.module)
     }
 }
 
 impl SyntaxEq for File {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.module.node == other.module.node
+        self.module.syntax_eq(&other.module)
             && self.uses.syntax_eq(&other.uses)
             && self.defs.syntax_eq(&other.defs)
     }

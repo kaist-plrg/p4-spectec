@@ -143,7 +143,7 @@ pub File: ast::File = {
     },
 };
 
-Header: (Phrase<ModId>, Vec<ast::Use>) = {
+Header: (ModId, Vec<ast::Use>) = {
     // Header ::= MOD Module (USE Module)*
     "MOD" <module:Module> <modules_use:("USE" <Module>)*> => {
         let uses = modules_use.into_iter().map(|module| ast::Use { module }).collect();
@@ -552,10 +552,10 @@ DotId: ast::Atom = {
     },
 };
 
-Module: Phrase<ModId> = {
+Module: ModId = {
     // Module ::= UPID
     <l:@L> <id:"UPID"> <r:@R> => crate::phrase! {
-        node: ModId::intern(&id),
+        node: id.into(),
         span: ctx.span(l, r),
     },
 };
@@ -567,7 +567,7 @@ QualName: ast::Name = {
             node: id.into(),
             span: Span::over(&[module.span, ctx.span(l, r)]),
         };
-        ast::Name::Qualified(QId::new(module.node, id))
+        ast::Name::Qualified(QId::new(module, id))
     },
 };
 
@@ -578,7 +578,7 @@ QualNameLParen: ast::Name = {
             node: id.into(),
             span: Span::over(&[module.span, ctx.span(l, r)]),
         };
-        ast::Name::Qualified(QId::new(module.node, id))
+        ast::Name::Qualified(QId::new(module, id))
     },
 };
 
@@ -589,7 +589,7 @@ QualNameLAngle: ast::Name = {
             node: id.into(),
             span: Span::over(&[module.span, ctx.span(l, r)]),
         };
-        ast::Name::Qualified(QId::new(module.node, id))
+        ast::Name::Qualified(QId::new(module, id))
     },
 };
 

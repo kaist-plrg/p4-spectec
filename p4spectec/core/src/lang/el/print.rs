@@ -682,11 +682,11 @@ impl Print for File {
     fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
         // The header: `mod`, then one line per `use`
         printer.write_str("mod ")?;
-        self.module.node.print(printer)?;
+        self.module.print(printer)?;
         printer.write_char('\n')?;
         for Use { module } in &self.uses {
             printer.write_str("use ")?;
-            module.node.print(printer)?;
+            module.print(printer)?;
             printer.write_char('\n')?;
         }
         printer.write_char('\n')?;
