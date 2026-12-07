@@ -31,7 +31,7 @@ pub type QId = common::QId;
 /// A name of a declaration.
 ///
 /// `Bare(id)` is written without a module, `Qualified(qid)` with one:
-/// `$A.f` is `Qualified` of `f` in `A`, its id spanning the whole name.
+/// `$A#f` is `Qualified` of `f` in `A`, its id spanning the whole name.
 pub type Name = common::Name;
 
 // Atoms
@@ -106,7 +106,7 @@ pub type FuseOp = Phrase<FuseOpKind>;
 /// The form of a fuse operator.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum FuseOpKind {
-    /// `#`
+    /// `@`
     Fuse,
 }
 
@@ -178,7 +178,7 @@ pub enum ExpKind {
     // Hint expressions
     /// `%N` or `%` or `%%` or `!%`
     Hole(Hole),
-    /// `exp # exp`
+    /// `exp @ exp`
     Fuse(Box<Exp>, FuseOp, Box<Exp>),
     /// `latex (` `"..."`* `)`
     Latex(String),

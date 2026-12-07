@@ -56,7 +56,7 @@ impl Doc {
 //
 //   Doc::of_varid(x)            -> x
 //   Doc::of_defid(f)            -> $f
-//   Doc::of_defname(A.f)        -> $A.f
+//   Doc::of_defname(A#f)        -> $A#f
 //   Doc::of_rule_suffix(step)   -> /step
 //   Doc::of_rule_suffix("")     -> (empty)
 
@@ -899,12 +899,12 @@ impl Doc {
 
     // - Fused expressions
     //
-    //   x#y   -> x#y
+    //   x@y   -> x@y
 
     fn of_fuse_exp(atom_mode: AtomMode, exp_l: &Exp, exp_r: &Exp) -> Doc {
         let doc_l = Doc::of_exp(atom_mode, exp_l);
         let doc_r = Doc::of_exp(atom_mode, exp_r);
-        Doc::concat([doc_l, Doc::text("#"), doc_r])
+        Doc::concat([doc_l, Doc::text("@"), doc_r])
     }
 
     // - LaTeX expressions

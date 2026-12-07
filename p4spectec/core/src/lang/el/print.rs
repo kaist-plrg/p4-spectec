@@ -326,7 +326,7 @@ impl Print for Exp {
             ExpKind::Hole(Hole::None) => printer.write_str("!%"),
             ExpKind::Fuse(exp_l, _, exp_r) => {
                 exp_l.print(printer)?;
-                printer.write_char('#')?;
+                printer.write_char('@')?;
                 exp_r.print(printer)
             }
             ExpKind::Latex(text) => write!(printer, "latex({})", escape_text(text)),
