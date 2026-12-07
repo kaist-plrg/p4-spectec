@@ -14,8 +14,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::lang::{
-    common::{ModId, QRef, source::Span},
-    traits::print::Print,
+    common::source::Span,
+    traits::print::{Names, Print},
 };
 
 use crate::diagnostic::{Diagnostic, Report};
@@ -214,18 +214,6 @@ impl Link {
             }
         }
     }
-
-    /// Returns the module of a function or relation declared in another module.
-    fn module_foreign(&self, module: ModId) -> Option<ModId> {
-        match self {
-            Link::Subject(Subject::Function(QRef::Global(id)) | Subject::Relation(id))
-                if id.module != module =>
-            {
-                Some(id.module)
-            }
-            _ => None,
-        }
-    }
 }
 
 // == Serialization
@@ -332,7 +320,7 @@ impl<'ctx, 'a> Serializer<'ctx, 'a> {
     ) {
         match code {
             Code::Token(text_token) => text_pending.push_str(text_token),
-            Code::Name(name) => text_pending.push_str(&name.text(self.anchor_ctx.module())),
+            Code::Name(name) => text_pending.push_str(&name.text(self.anchor_ctx)),
             Code::Link(link, code_inner) => {
                 // Unresolved and suppressed links leave the token run intact
                 let Some(text_link) = self.ser_link_code(link_ctx, lint, style, link, code_inner)
@@ -361,7 +349,7 @@ impl<'ctx, 'a> Serializer<'ctx, 'a> {
     fn collect_code_text(&mut self, link_outer: &Link, lint: bool, code: &Code, text: &mut String) {
         match code {
             Code::Token(text_token) => text.push_str(text_token),
-            Code::Name(name) => text.push_str(&name.text(self.anchor_ctx.module())),
+            Code::Name(name) => text.push_str(&name.text(self.anchor_ctx)),
             Code::Link(link, code_inner) => {
                 // Only resolved references conflict with the enclosing link
                 if let Some(target) = link.target(self.anchor_ctx) {
@@ -438,9 +426,19 @@ impl<'ctx, 'a> Serializer<'ctx, 'a> {
             Prose::Code(code) => self.ser_code(link_ctx, lint, CodeStyle::Mono, code),
             Prose::PlainCode(code) => self.ser_code(link_ctx, lint, CodeStyle::Plain, code),
             Prose::Link(link, prose_inner) => {
-                let text_link = self.ser_link_prose(link_ctx, lint, link, prose_inner);
-                let text_mark = self.ser_mod_mark(link_ctx, link);
-                format!("{text_link}{text_mark}")
+                self.ser_link_prose(link_ctx, lint, link, prose_inner)
+            }
+            Prose::Hint { link, prose, title } => {
+                // A definition's own title shows its name with the module
+                let names = if *title {
+                    Names::Qualified
+                } else {
+                    Names::Relative(self.anchor_ctx.module())
+                };
+                match link.name(names) {
+                    Some(name) => self.ser_hint_prose(link_ctx, lint, link, prose, &name),
+                    None => self.ser_link_prose(link_ctx, lint, link, prose),
+                }
             }
             Prose::Fallthrough(target, label) => self.ser_fallthrough_prose(target, label),
             Prose::Seq(proses) => self.ser_seq_prose(link_ctx, lint, proses),
@@ -488,21 +486,40 @@ impl<'ctx, 'a> Serializer<'ctx, 'a> {
         self.adoc_link(link, &target, &text)
     }
 
-    // - Module marks
+    // - Hinted prose
     //
-    //   Link(Subject(Relation(B.R)), Text("x")), in module A
-    //   -> xref:B.R[x]+++<sup class="mod-mark">B</sup>+++
+    //   Hint(Subject(Function(B.f)), Text("x")), in module A
+    //   -> x [xref:B.f[``$B#f``]]
 
-    /// Marks linked prose, which shows no name, with the module it refers to.
-    fn ser_mod_mark(&self, link_ctx: Option<&Link>, link: &Link) -> String {
-        // Prose inside another link shares the outer link's mark
-        if link_ctx.is_some() {
-            return String::new();
+    /// Shows the hinted prose of a function or relation, then its linked name.
+    fn ser_hint_prose(
+        &mut self,
+        link_ctx: Option<&Link>,
+        lint: bool,
+        link: &Link,
+        prose_inner: &Prose,
+        name: &str,
+    ) -> String {
+        let text = self.ser_prose(link_ctx, lint, prose_inner);
+        if lint && text.is_empty() {
+            self.warn(error::link_body_empty(link));
         }
-        match link.module_foreign(self.anchor_ctx.module()) {
-            Some(module) => format!("+++<sup class=\"mod-mark\">{module}</sup>+++"),
-            None => String::new(),
-        }
+        let text_name = CodeStyle::Mono.render(name);
+        // The name keeps its text where no link can be made
+        let text_name = match link.target(self.anchor_ctx) {
+            Some(target) => {
+                self.warn_empty_target(lint, link, &target);
+                match link_ctx {
+                    Some(link_outer) => {
+                        self.warn_nested(lint, link_outer, link);
+                        text_name
+                    }
+                    None => self.adoc_link(link, &target, &text_name),
+                }
+            }
+            None => text_name,
+        };
+        format!("{text} [{text_name}]")
     }
 
     // - Fallthrough prose

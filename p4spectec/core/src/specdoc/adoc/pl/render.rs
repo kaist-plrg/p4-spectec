@@ -19,6 +19,7 @@ use crate::util::text::escape_text;
 use crate::lang::{
     common::{
         Iter, ModId, QId, QRef,
+        ds::set::VarSet,
         notation::atom::Atom,
         prim::{
             bool::{BinOp as BoolBinOp, CmpOp as BoolCmpOp, UnOp as BoolUnOp},
@@ -28,7 +29,7 @@ use crate::lang::{
     },
     data::notation::tree::{self as notation, MixfixRef, MixfixView},
     hints::{alter, input},
-    traits::print::Print,
+    traits::{free::FreeIds, print::Print},
 };
 
 use crate::lang::el;
@@ -292,24 +293,21 @@ fn global_at(id: &QId, span: Span) -> QId {
     QId::new(id.module, crate::phrase! { node: id.id.node.clone(), span: span })
 }
 
-impl Code {
-    /// Renders an identifier with its suffix as a subscript.
-    fn of_id(id: &pl::Id) -> Code {
-        // Preserve the anonymous identifier literally
-        if id.node.starts_with('_') {
-            return Code::token("++_++");
-        }
+/// Renders an identifier with its suffix as a subscript.
+pub(super) fn text_of_id(id: &pl::Id) -> String {
+    // Preserve the anonymous identifier literally
+    if id.node.starts_with('_') {
+        return String::from("++_++");
+    }
 
-        // Render the base before any underscore suffix
-        let mut parts = id.node.split('_');
-        let base = parts.next().unwrap_or_default();
-        let subscript = parts.collect::<Vec<_>>().join("_");
-        if subscript.is_empty() {
-            Code::token(base)
-        } else {
-            let text_subscript = adoc_subscript(&subscript);
-            Code::token(format!("{base}{text_subscript}"))
-        }
+    // Render the base before any underscore suffix
+    let mut parts = id.node.split('_');
+    let base = parts.next().unwrap_or_default();
+    let subscript = parts.collect::<Vec<_>>().join("_");
+    if subscript.is_empty() {
+        String::from(base)
+    } else {
+        format!("{base}{}", adoc_subscript(&subscript))
     }
 }
 
@@ -368,7 +366,7 @@ fn string_of_iter(iter: Iter) -> &'static str {
 
 impl Code {
     fn of_var(var: &pl::Var) -> Code {
-        let code_id = Code::of_id(var.id.id());
+        let code_id = Code::of_var_exp(&var.id);
         let codes_iter = var.iters.iter().map(|iter| Code::of_iter(*iter));
         Code::seq(std::iter::once(code_id).chain(codes_iter))
     }
@@ -471,7 +469,7 @@ impl Code {
             ExpKind::Bool(value) => Code::of_bool_exp(*value),
             ExpKind::Num(num) => Code::of_num_exp(num),
             ExpKind::Text(text_value) => Code::of_text_exp(text_value),
-            ExpKind::Id(id) => Code::of_var_exp(id.id()),
+            ExpKind::Id(id) => Code::of_var_exp(id),
             ExpKind::Un(op, _, exp_inner) => Code::of_un_exp(op, exp_inner),
             ExpKind::Bin(op, _, exp_l, exp_r) => Code::of_bin_exp(op, exp_l, exp_r),
             ExpKind::Cmp(op, _, exp_l, exp_r) => Code::of_cmp_exp(op, exp_l, exp_r),
@@ -536,8 +534,8 @@ impl Code {
     //
     //   n_max   -> ``n~max~``
 
-    fn of_var_exp(id: &pl::Id) -> Code {
-        Code::of_id(id)
+    fn of_var_exp(var: &pl::VarRef) -> Code {
+        Code::Name(Name::Var(var.clone()))
     }
 
     // - Unary expressions
@@ -847,7 +845,7 @@ impl Prose {
             ExpKind::Bool(value) => Prose::of_bool_exp(*value),
             ExpKind::Num(num) => Prose::of_num_exp(num),
             ExpKind::Text(text_value) => Prose::of_text_exp(text_value),
-            ExpKind::Id(id) => Prose::of_var_exp(id.id()),
+            ExpKind::Id(id) => Prose::of_var_exp(id),
             ExpKind::Un(op, _, exp_inner) => Prose::of_un_exp(op, exp_inner),
             ExpKind::Bin(op, _, exp_l, exp_r) => Prose::of_bin_exp(op, exp_l, exp_r),
             ExpKind::Cmp(op, _, exp_l, exp_r) => Prose::of_cmp_exp(op, exp_l, exp_r),
@@ -908,8 +906,8 @@ impl Prose {
     //
     //   n_max   -> ``n~max~``
 
-    fn of_var_exp(id: &pl::Id) -> Prose {
-        Prose::code(Code::of_var_exp(id))
+    fn of_var_exp(var: &pl::VarRef) -> Prose {
+        Prose::code(Code::of_var_exp(var))
     }
 
     // - Negated checks
@@ -964,7 +962,7 @@ impl Prose {
                     false,
                 );
                 let link = Link::Subject(Subject::Function(func_at(id, hint.span)));
-                Prose::link(link, prose_call)
+                Prose::hint(link, prose_call)
             }
             // Any other check, parenthesized when it reads as a clause
             _ => {
@@ -1257,7 +1255,7 @@ impl Prose {
         let prose_call =
             alternate(hint, &|text_body| reindent_lines(0, text_body), &Prose::of_arg, args, false);
         let link = Link::Subject(Subject::Function(func_at(id, hint.span)));
-        Prose::link(link, prose_call)
+        Prose::hint(link, prose_call)
     }
 
     // - Iterated expressions
@@ -1586,13 +1584,15 @@ type RenderTier<'ctx, 'a, Tier> =
 impl<'ctx, 'a> Renderer<'ctx, 'a> {
     /// Starts a renderer sharing the document's link resolution and warnings.
     ///
-    /// It renders definitions of `module`, entered into the anchor context.
+    /// It renders definitions of `module` using `vars`, entered into the anchor.
     pub fn new(
         anchor_ctx: &'ctx mut AnchorContext<'a>,
         warnings: &'ctx mut Vec<Report>,
         module: ModId,
+        vars: &VarSet,
     ) -> Self {
         anchor_ctx.enter(module);
+        anchor_ctx.enter_vars(vars);
         Self { anchor_ctx, warnings }
     }
 
@@ -2018,12 +2018,12 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
                     &exps,
                     false,
                 );
-                Prose::link(link, prose_hint)
+                Prose::hint(link, prose_hint)
             }
             // Unhinted relations show their notation followed by the verdict
             None => {
                 let code_not = Code::of_mixfix(hold_instr.not_exp.as_ref(), &Code::of_exp);
-                let prose_rel = Prose::link(link, Prose::code(code_not));
+                let prose_rel = Prose::hint(link, Prose::code(code_not));
                 let text_verdict = if hold { " holds" } else { " does not hold" };
                 Prose::seq([prose_rel, Prose::text(text_verdict)])
             }
@@ -2290,11 +2290,11 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
                 Prose::text("Let "),
                 Prose::text(text_output),
                 Prose::text(" be the result of "),
-                Prose::link(link, prose_input),
+                Prose::hint(link, prose_input),
             ])
         } else {
             let code_not = Code::of_mixfix(rule_instr.not_exp.as_ref(), &Code::of_exp);
-            Prose::seq([Prose::text("Let "), Prose::link(link, Prose::code(code_not))])
+            Prose::seq([Prose::text("Let "), Prose::hint(link, Prose::code(code_not))])
         };
         // Wrap bindings that produce iterated outputs in open blocks
         if !has_output {
@@ -2363,7 +2363,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         let prose_result =
             Prose::of_result(&instr.hints, &result_instr.rel_signature, &result_instr.exps_output);
         // A short lone result folds onto its heading
-        if singleton && prose_result.width(self.anchor_ctx.module()) <= ADOC_WIDTH_SHORT {
+        if singleton && prose_result.width(self.anchor_ctx) <= ADOC_WIDTH_SHORT {
             let prose_tail = Prose::seq([Prose::text(" "), prose_result, prose_fallthrough]);
             return Rendered::Inline(prose_tail);
         }
@@ -2388,7 +2388,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     ) -> Rendered {
         let prose_exp = Prose::of_exp(&return_instr.exp);
         // A short lone return folds onto its heading
-        if singleton && prose_exp.width(self.anchor_ctx.module()) <= ADOC_WIDTH_SHORT {
+        if singleton && prose_exp.width(self.anchor_ctx) <= ADOC_WIDTH_SHORT {
             let prose_tail = Prose::seq([
                 Prose::text(" return "),
                 prose_exp,
@@ -2932,7 +2932,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             crate::phrase! { node: id_rel.node.clone(), span: *span },
         );
         let link = Link::Subject(Subject::Relation(id_rel_linked));
-        let prose_title = Prose::link(link, prose_body);
+        let prose_title = Prose::hint_title(link, prose_body);
         // Render local arms while keeping relation fragment targets fixed
         let ctx = Context::new(DefKind::Rel, &id_rel.node);
         let block_body = self.render_instrs(&ctx, 0, None, Self::render_instr_group, block);
@@ -3083,7 +3083,11 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         let span = hint_opt.map_or(&hints.span, |hint| &hint.span);
         let id_func = QId::new(module, crate::phrase! { node: id_func.node.clone(), span: *span });
         let link = Link::Subject(Subject::Function(QRef::Global(id_func)));
-        Block::inline(Prose::link(link, prose_body))
+        // A hinted title shows no name, so the name follows it
+        match hint_opt {
+            Some(_) => Block::inline(Prose::hint_title(link, prose_body)),
+            None => Block::inline(Prose::link(link, prose_body)),
+        }
     }
 
     // - External function definition
@@ -3272,7 +3276,7 @@ pub fn render_def(
     module: ModId,
     def: &pl::Def,
 ) -> Option<String> {
-    Renderer::new(anchor_ctx, warnings, module).render_def(def)
+    Renderer::new(anchor_ctx, warnings, module, &def.node.node.free_ids()).render_def(def)
 }
 
 /// Renders a complete prose specification and collects markup warnings.

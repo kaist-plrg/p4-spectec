@@ -6,10 +6,12 @@
 //! ```
 
 use crate::lang::{
-    common::{Id, ModId, QId},
-    pl::ast::{FuncRef, Typ},
+    common::{Id, QId, QRef},
+    pl::ast::{FuncRef, Typ, VarRef},
     traits::print::{Names, Print},
 };
+
+use crate::specdoc::{adoc::pl::render::text_of_id, anchor::AnchorContext};
 
 // == Documents
 
@@ -29,6 +31,9 @@ pub enum Prose {
     PlainCode(Code),
     /// Links the body, suppressing resolved links nested inside it.
     Link(Link, Box<Prose>),
+    /// Shows the prose of a function or relation, then its linked name;
+    /// a definition's own title qualifies the name.
+    Hint { link: Link, prose: Box<Prose>, title: bool },
     /// Links to an arm or group using its anchor and displayed label.
     Fallthrough(String, FallthroughLabel),
     /// Concatenates prose without inserting separators.
@@ -61,6 +66,7 @@ pub enum Code {
 //
 //   Func(A.f), serialized in module A   -> $f
 //   Typ(list<B.t>), in module A         -> list<B.t>
+//   Var(B#x_1), with base x qualified   -> B#x~1~
 
 /// Code that names global definitions, as documents show them.
 #[derive(Clone, Debug, PartialEq)]
@@ -69,15 +75,27 @@ pub enum Name {
     Func(FuncRef),
     /// A type.
     Typ(Typ),
+    /// A variable, with its module only where its base is qualified.
+    Var(VarRef),
 }
 
 impl Name {
-    /// Prints the name relative to the module being serialized.
-    pub fn text(&self, module: ModId) -> String {
-        let names = Names::Relative(module);
+    /// Prints the name relative to the definition being serialized.
+    pub fn text(&self, anchor_ctx: &AnchorContext<'_>) -> String {
+        let names = Names::Relative(anchor_ctx.module());
         match self {
             Name::Func(id) => format!("${}", id.to_string_as(names)),
             Name::Typ(typ) => typ.to_string_as(names),
+            Name::Var(var) => match var {
+                QRef::Global(qid)
+                    if anchor_ctx
+                        .bases_qualified()
+                        .contains(&qid.id.strip_suffix()) =>
+                {
+                    format!("{}#{}", qid.module, text_of_id(&qid.id))
+                }
+                _ => text_of_id(var.id()),
+            },
         }
     }
 }
@@ -89,12 +107,25 @@ impl Name {
 //   ... with an unresolving anchor               -> x
 
 /// A concrete target or a reference resolved by the enclosing document.
+///
+/// A function or relation subject has a name: `$B#f`, `R`.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Link {
     /// Uses the located target verbatim, bypassing the subject resolver.
     Direct(Id),
     /// Resolves the subject, preserving only the body if unresolved.
     Subject(Subject),
+}
+
+impl Link {
+    /// Returns the name of a function or relation subject, written as `names`.
+    pub fn name(&self, names: Names) -> Option<String> {
+        match self {
+            Link::Subject(Subject::Function(id)) => Some(format!("${}", id.to_string_as(names))),
+            Link::Subject(Subject::Relation(id)) => Some(id.to_string_as(names)),
+            Link::Direct(_) | Link::Subject(Subject::Type(_)) => None,
+        }
+    }
 }
 
 /// A definition referenced by prose.
@@ -216,6 +247,7 @@ impl Prose {
     //
     //   Prose::text("x")                           -> Text("x")
     //   Prose::link(link, prose)                   -> Link(link, prose)
+    //   Prose::hint(link, prose)                   -> Hint { link, prose, false }
     //   Prose::fallthrough(a, l)                   -> Fallthrough(a, l)
     //   Prose::join(", ", [x, y])                  -> Seq([x, Text(", "), y])
     //   Prose::join_with(|idx| s_idx, [x, y, z])   -> Seq([x, s_1, y, s_2, z])
@@ -230,6 +262,14 @@ impl Prose {
 
     pub fn link(link: Link, prose: Prose) -> Prose {
         Prose::Link(link, Box::new(prose))
+    }
+
+    pub fn hint(link: Link, prose: Prose) -> Prose {
+        Prose::Hint { link, prose: Box::new(prose), title: false }
+    }
+
+    pub fn hint_title(link: Link, prose: Prose) -> Prose {
+        Prose::Hint { link, prose: Box::new(prose), title: true }
     }
 
     pub fn fallthrough(anchor: String, label: FallthroughLabel) -> Prose {

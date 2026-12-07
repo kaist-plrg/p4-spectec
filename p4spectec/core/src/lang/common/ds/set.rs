@@ -4,10 +4,15 @@
 //! inserting an equivalent key keeps the first one stored.
 //! `IdSet` is the set of identifiers the `FreeIds` traversals collect.
 
+use std::{
+    collections::{BTreeMap, btree_map::Entry},
+    rc::Rc,
+};
+
 use imbl::{GenericOrdSet, shared_ptr::RcK};
 
 use crate::lang::{
-    common::{Id, QRef},
+    common::{Id, ModId, QRef},
     traits::cmp::SyntaxCmp,
 };
 
@@ -133,6 +138,35 @@ impl PhraseSet<QRef> {
     /// Removes and returns the stored key equivalent to `key`
     pub fn take(&mut self, key: &QRef) -> Option<QRef> {
         self.entries.remove(&ByKey(key.clone())).map(|key| key.0)
+    }
+
+    /// Returns the bases that variables of different modules share.
+    ///
+    /// `A#x_1`, `B#x`, `y` -> `x`; a local counts as a module of its own,
+    /// and an anonymous `_` never collides.
+    pub fn bases_colliding(&self) -> IdSet {
+        let mut owners: BTreeMap<Rc<str>, Option<ModId>> = BTreeMap::new();
+        let mut bases = IdSet::new();
+        for var in self.iter() {
+            let base = var.id().strip_suffix();
+            if var.id().node.starts_with('_') {
+                continue;
+            }
+            let owner = match var {
+                QRef::Global(qid) => Some(qid.module),
+                QRef::Local(_) => None,
+            };
+            match owners.entry(Rc::clone(&base.node)) {
+                Entry::Vacant(entry) => {
+                    entry.insert(owner);
+                }
+                Entry::Occupied(entry) if *entry.get() != owner => {
+                    bases.insert(base);
+                }
+                Entry::Occupied(_) => {}
+            }
+        }
+        bases
     }
 }
 

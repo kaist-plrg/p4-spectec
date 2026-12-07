@@ -6,7 +6,7 @@
 
 use std::fmt;
 
-use crate::lang::common::ModId;
+use crate::lang::common::{ModId, QRef, VarRef, ds::set::IdSet};
 
 // == Printing
 
@@ -67,12 +67,14 @@ pub struct Printer<'a> {
     level: usize,
     /// How qualified names are written.
     names: Names,
+    /// Variable bases that keep their module under `Names::Relative`.
+    bases_qualified: IdSet,
 }
 
 impl<'a> Printer<'a> {
     /// Creates a printer at the outermost indentation level.
     pub fn new(output: &'a mut dyn fmt::Write) -> Self {
-        Self { output, level: 0, names: Names::Qualified }
+        Self { output, level: 0, names: Names::Qualified, bases_qualified: IdSet::new() }
     }
 
     /// Returns how qualified names are written.
@@ -114,6 +116,31 @@ impl<'a> Printer<'a> {
         let result = print(self);
         self.names = names_outer;
         result
+    }
+
+    /// Renders a nested value qualifying the variables of `bases`.
+    pub fn with_bases_qualified(
+        &mut self,
+        bases: IdSet,
+        print: impl FnOnce(&mut Self) -> fmt::Result,
+    ) -> fmt::Result {
+        let bases_outer = std::mem::replace(&mut self.bases_qualified, bases);
+        let result = print(self);
+        self.bases_qualified = bases_outer;
+        result
+    }
+
+    /// Writes a variable; documents add its module only to a qualified base.
+    pub fn var(&mut self, var: &VarRef) -> fmt::Result {
+        match (self.names, var) {
+            (Names::Relative(_), QRef::Global(qid)) => {
+                if self.bases_qualified.contains(&qid.id.strip_suffix()) {
+                    write!(self, "{}#", qid.module)?;
+                }
+                qid.id.print(self)
+            }
+            _ => var.print(self),
+        }
     }
 
     /// Renders items separated by `sep`

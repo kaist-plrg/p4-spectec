@@ -8,12 +8,19 @@
 //! mod Typing, use Stdlib:   $find_map(m, k)   -> $Stdlib.find_map(m, k)
 //! def $f(def $g) = $g(1):   $g(1)             -> $g(1), a local stays bare
 //! ```
+//!
+//! A bare variable is qualified only where documents must tell it apart:
+//! in a rule, clause, or row that also uses its base from another module.
 
 use std::{collections::BTreeSet, rc::Rc};
 
 use crate::lang::{
-    common::{Id, ModId},
+    common::{
+        Id, ModId, QId, QRef,
+        ds::set::{IdSet, VarSet},
+    },
     el::ast::*,
+    traits::free::FreeIds,
 };
 
 use super::{
@@ -29,13 +36,15 @@ pub(super) struct Walk<'a> {
     graph: &'a mut ModuleGraph,
     /// The local binders of the definition under resolution.
     locals: BTreeSet<(Namespace, Rc<str>)>,
+    /// The variable bases the current rule, clause, or row qualifies.
+    bases_qualified: IdSet,
 }
 
 // == References
 
 impl<'a> Walk<'a> {
     pub(super) fn new(scope: &'a FileScope, graph: &'a mut ModuleGraph) -> Self {
-        Self { scope, graph, locals: BTreeSet::new() }
+        Self { scope, graph, locals: BTreeSet::new(), bases_qualified: IdSet::new() }
     }
 
     /// Binds type parameters and function parameters as locals.
@@ -78,6 +87,47 @@ impl<'a> Walk<'a> {
                 Ok(())
             }
             Ref::Qualified(name, id) => self.check_qualified(namespace, name, id),
+        }
+    }
+
+    /// Finds the meta-variable a bare variable stands for, if global.
+    fn resolve_var(&self, id: &Id) -> Option<QId> {
+        let base = id.strip_suffix();
+        if self
+            .locals
+            .contains(&(Namespace::Typ, Rc::clone(&base.node)))
+        {
+            return None;
+        }
+        let qid = self.scope.resolve_bare(Namespace::Metavar, &base).ok()?;
+        Some(QId::new(qid.module, id.clone()))
+    }
+
+    /// Enters a rule, clause, or row using the variables `vars`.
+    fn enter_vars(&mut self, vars: VarSet) {
+        let vars: VarSet = vars
+            .iter()
+            .map(|var| match var {
+                QRef::Local(id) => self
+                    .resolve_var(id)
+                    .map_or_else(|| var.clone(), QRef::Global),
+                QRef::Global(_) => var.clone(),
+            })
+            .collect();
+        self.bases_qualified = vars.bases_colliding();
+    }
+
+    /// Qualifies a bare variable whose base the current scope qualifies.
+    fn var(&self, reference: &mut Ref) {
+        let Ref::Bare(id) = reference else {
+            return;
+        };
+        if !self.bases_qualified.contains(&id.strip_suffix()) {
+            return;
+        }
+        if let Some(qid) = self.resolve_var(id) {
+            let name = crate::phrase!(node: qid.module.name().into(), span: qid.id.span);
+            *reference = Ref::Qualified(name, qid.id);
         }
     }
 
@@ -148,6 +198,7 @@ impl Walk<'_> {
     pub(super) fn file(&mut self, file_el: &mut File) -> Result<(), ResolveError> {
         for def in &mut file_el.defs {
             self.locals.clear();
+            self.bases_qualified = IdSet::new();
             self.def(def)?;
         }
         Ok(())
@@ -213,12 +264,15 @@ impl Walk<'_> {
             ExpKind::Bool(_)
             | ExpKind::Num(..)
             | ExpKind::Text(_)
-            | ExpKind::Id(Ref::Bare(_))
             | ExpKind::Eps
             | ExpKind::Atom(_)
             | ExpKind::Hole(_)
             | ExpKind::Latex(_) => Ok(()),
             // A bare variable may be a local binder, which elaboration resolves
+            ExpKind::Id(reference @ Ref::Bare(_)) => {
+                self.var(reference);
+                Ok(())
+            }
             ExpKind::Id(Ref::Qualified(name, id)) => {
                 self.check_qualified(Namespace::Metavar, name, &id.strip_suffix())
             }
@@ -355,6 +409,7 @@ impl Walk<'_> {
             DefKind::RuleGroup(def) => {
                 self.check_owner(Namespace::Rel, &def.relid)?;
                 def.rules.iter_mut().try_for_each(|rule| {
+                    self.enter_vars(rule.node.free_ids());
                     self.exp(&mut rule.node.exp)?;
                     self.prems(&mut rule.node.prems)
                 })
@@ -372,6 +427,7 @@ impl Walk<'_> {
             DefKind::TableDef(def) => {
                 self.check_owner(Namespace::Func, &def.id)?;
                 def.rows.iter_mut().try_for_each(|row| {
+                    self.enter_vars(row.node.free_ids());
                     self.exp(&mut row.node.exp_pattern)?;
                     self.exp(&mut row.node.exp_body)
                 })
@@ -380,6 +436,7 @@ impl Walk<'_> {
                 self.check_owner(Namespace::Func, &def.id)?;
                 self.bind_tparams(&def.tparams);
                 self.bind_args(&def.args);
+                self.enter_vars(def.free_ids());
                 def.args.iter_mut().try_for_each(|arg| self.arg(arg))?;
                 self.exp(&mut def.exp)?;
                 self.prems(&mut def.prems)

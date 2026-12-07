@@ -16,7 +16,10 @@ use crate::util::text::escape_text;
 
 use crate::lang::{
     data::notation::{items, tree as notation},
-    traits::print::{Names, Print, Printer},
+    traits::{
+        free::FreeIds,
+        print::{Names, Print, Printer},
+    },
 };
 
 use super::super::ast::*;
@@ -31,7 +34,7 @@ impl Print for Exp {
             ExpKind::Bool(value) => write!(printer, "{value}"),
             ExpKind::Num(value) => value.print(printer),
             ExpKind::Text(text) => write!(printer, "\"{}\"", escape_text(text)),
-            ExpKind::Id(id) => id.print(printer),
+            ExpKind::Id(id) => printer.var(id),
             ExpKind::Un(op, _, exp) => {
                 op.print(printer)?;
                 exp.print(printer)
@@ -1002,7 +1005,7 @@ impl Print for Def {
             DefKind::Typ(typ_def) => typ_def.print(printer),
             DefKind::Var(var_def) => {
                 printer.write_str("var ")?;
-                var_def.id.print(printer)?;
+                write_decl_id(printer, &var_def.id)?;
                 printer.write_str(" : ")?;
                 var_def.typ.print(printer)
             }
@@ -1036,7 +1039,11 @@ impl Print for Spec {
             if index != 0 {
                 printer.write_str("\n\n")?;
             }
-            printer.with_names(Names::Relative(module), |printer| def.print(printer))?;
+            // Variables of one base from two modules keep their modules
+            let bases = def.node.free_ids().bases_colliding();
+            printer.with_names(Names::Relative(module), |printer| {
+                printer.with_bases_qualified(bases, |printer| def.print(printer))
+            })?;
         }
         Ok(())
     }

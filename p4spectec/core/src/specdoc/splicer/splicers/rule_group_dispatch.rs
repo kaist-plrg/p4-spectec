@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::lang::common::ModId;
+use crate::lang::{common::ModId, traits::free::FreeIds};
 
 use crate::lang::el::ast as el;
 
@@ -67,7 +67,7 @@ impl<'spec> Kind<'spec> for Prose {
         Ok(values
             .iter()
             .map(|(module, value)| {
-                let mut renderer = Renderer::new(anchor_ctx, warnings, *module);
+                let mut renderer = Renderer::new(anchor_ctx, warnings, *module, &value.free_ids());
                 renderer.render_defined_rel_def_dispatch(value)
             })
             .collect::<Vec<_>>()

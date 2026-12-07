@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::lang::common::ModId;
+use crate::lang::{common::ModId, traits::free::FreeIds};
 
 use crate::lang::el::ast as el;
 
@@ -72,7 +72,8 @@ impl<'spec> Kind<'spec> for Prose {
             .iter()
             .map(|(module, value)| {
                 let (id_rel, block_else) = value;
-                let mut renderer = Renderer::new(anchor_ctx, warnings, *module);
+                let mut renderer =
+                    Renderer::new(anchor_ctx, warnings, *module, &block_else.free_ids());
                 renderer.render_rulegroup_else(id_rel, block_else)
             })
             .collect::<Vec<_>>()

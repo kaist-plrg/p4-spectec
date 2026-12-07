@@ -31,7 +31,7 @@ pub struct Var {
 
 impl Print for Var {
     fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
-        self.id.print(printer)?;
+        printer.var(&self.id)?;
         for iter in &self.iters {
             iter.print(printer)?;
         }

@@ -4,11 +4,14 @@
 //! Group and otherwise destinations are derived from qualified definition names
 //! One context tracks emitted destinations across all fragments in the batch,
 //! numbers alternative blocks so their arm anchors stay distinct,
-//! and holds the module of the definition being rendered
+//! and holds the module and qualified variable bases of the definition rendered
 
 use std::collections::BTreeSet;
 
-use crate::lang::common::ModId;
+use crate::lang::common::{
+    ModId,
+    ds::set::{IdSet, VarSet},
+};
 
 // == Definitions
 
@@ -58,6 +61,7 @@ pub struct AnchorContext<'a> {
     counter_blocks: usize,
     emitted: BTreeSet<String>,
     module: ModId,
+    bases_qualified: IdSet,
 }
 
 impl Default for AnchorContext<'_> {
@@ -73,12 +77,30 @@ impl<'a> AnchorContext<'a> {
         func: &'a dyn Fn(Presentation, &str) -> Option<String>,
         rel: &'a dyn Fn(Presentation, &str) -> Option<String>,
     ) -> Self {
-        Self { func, rel, counter_blocks: 0, emitted: BTreeSet::new(), module: ModId::default() }
+        Self {
+            func,
+            rel,
+            counter_blocks: 0,
+            emitted: BTreeSet::new(),
+            module: ModId::default(),
+            bases_qualified: IdSet::new(),
+        }
     }
 
     /// Enters the module of the definition rendered next.
     pub fn enter(&mut self, module: ModId) {
         self.module = module;
+        self.bases_qualified = IdSet::new();
+    }
+
+    /// Qualifies the bases that variables of different modules share in `vars`.
+    pub fn enter_vars(&mut self, vars: &VarSet) {
+        self.bases_qualified = vars.bases_colliding();
+    }
+
+    /// Returns the variable bases written with their module.
+    pub fn bases_qualified(&self) -> &IdSet {
+        &self.bases_qualified
     }
 
     /// Returns the module of the definition being rendered.
