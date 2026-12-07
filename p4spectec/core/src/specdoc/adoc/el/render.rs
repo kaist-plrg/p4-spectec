@@ -573,7 +573,6 @@ impl Doc {
             }
             ExpKind::Hole(hole) => Doc::of_hole_exp(hole),
             ExpKind::Fuse(exp_l, _, exp_r) => Doc::of_fuse_exp(atom_mode, exp_l, exp_r),
-            ExpKind::Unparen(exp_inner) => Doc::of_unparen_exp(atom_mode, exp_inner),
             ExpKind::Latex(text_value) => Doc::of_latex_exp(text_value),
         }
     }
@@ -906,15 +905,6 @@ impl Doc {
         let doc_l = Doc::of_exp(atom_mode, exp_l);
         let doc_r = Doc::of_exp(atom_mode, exp_r);
         Doc::concat([doc_l, Doc::text("#"), doc_r])
-    }
-
-    // - Unparenthesized expressions
-    //
-    //   ##x   -> ##x
-
-    fn of_unparen_exp(atom_mode: AtomMode, exp_inner: &Exp) -> Doc {
-        let doc_inner = Doc::of_exp(atom_mode, exp_inner);
-        Doc::concat([Doc::text("##"), doc_inner])
     }
 
     // - LaTeX expressions

@@ -48,17 +48,6 @@ pub(super) fn fuse(span: &Span) -> Error {
     )
 }
 
-const UNPAREN_UNSUPPORTED: &str = "latex/unparen-unsupported";
-
-/// Rejects an unparen at its original expression location.
-pub(super) fn unparen(span: &Span) -> Error {
-    cause(
-        UNPAREN_UNSUPPORTED,
-        "LaTeX rendering is undefined for an unparen expression",
-        vec![Label::primary(span, "cannot render this expression")],
-    )
-}
-
 const RAW_LATEX_UNSUPPORTED: &str = "latex/raw-latex-unsupported";
 
 /// Rejects raw LaTeX at its original expression location.

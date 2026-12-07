@@ -289,7 +289,6 @@ pub(in crate::pass::elaborate) fn variant_expression_match_repeated(span: &Span)
 
 const HOLE_OUTSIDE_HINT_UNSUPPORTED: &str = "elab/hole-outside-hint-unsupported";
 const FUSE_OUTSIDE_HINT_UNSUPPORTED: &str = "elab/fuse-outside-hint-unsupported";
-const UNPAREN_OUTSIDE_HINT_UNSUPPORTED: &str = "elab/unparen-outside-hint-unsupported";
 const LATEX_OUTSIDE_HINT_UNSUPPORTED: &str = "elab/latex-outside-hint-unsupported";
 
 /// Reports a hole expression outside a hint.
@@ -315,16 +314,6 @@ pub(in crate::pass::elaborate) fn fuse_outside_hint_unsupported(span: &Span) -> 
         "token concatenation `#` is not allowed outside a hint",
         vec![Label::primary(span, "")],
         vec!["The `#` operator joins rendered hint fragments without a space.".to_owned()],
-    )
-}
-
-/// Reports unparenthesizing outside a hint.
-pub(in crate::pass::elaborate) fn unparen_outside_hint_unsupported(span: &Span) -> ElabError {
-    cause(
-        UNPAREN_OUTSIDE_HINT_UNSUPPORTED,
-        "unparenthesizing operator `##` is not allowed outside a hint",
-        vec![Label::primary(span, "")],
-        vec!["The `##` operator strips parentheses only while rendering a hint.".to_owned()],
     )
 }
 

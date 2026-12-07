@@ -329,10 +329,6 @@ impl Print for Exp {
                 printer.write_char('#')?;
                 exp_r.print(printer)
             }
-            ExpKind::Unparen(exp) => {
-                printer.write_str("##")?;
-                exp.print(printer)
-            }
             ExpKind::Latex(text) => write!(printer, "latex({})", escape_text(text)),
         }
     }

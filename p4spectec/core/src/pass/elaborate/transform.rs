@@ -544,9 +544,6 @@ fn infer_exp(ctx: &mut Context, exp: &el::Exp) -> Backtrack<il::Exp> {
         el::ExpKind::Fuse(_, op, _) => {
             fatal!(error: error::exp::fuse_outside_hint_unsupported(&op.span))
         }
-        el::ExpKind::Unparen(_) => {
-            fatal!(error: error::exp::unparen_outside_hint_unsupported(&exp.span))
-        }
         el::ExpKind::Latex(_) => {
             fatal!(error: error::exp::latex_outside_hint_unsupported(&exp.span))
         }
