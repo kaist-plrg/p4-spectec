@@ -552,14 +552,6 @@ DotId: ast::Atom = {
     },
 };
 
-ModSegment: ast::Id = {
-    // ModSegment ::= UPID
-    <l:@L> <id:"UPID"> <r:@R> => crate::phrase! {
-        node: id.into(),
-        span: ctx.span(l, r),
-    },
-};
-
 DotIdName: ast::Id = {
     // DotIdName ::= DOTID
     <l:@L> <id:"DOTID"> <r:@R> => crate::phrase! {
@@ -569,32 +561,19 @@ DotIdName: ast::Id = {
 };
 
 Module: Phrase<ModId> = {
-    // Module ::= ModSegment DotIdName*
-    <head:ModSegment> <tail:DotIdName*> =>? {
-        // Segments after the first lex as any `.id`, so check their case here
-        if let Some(segment) = tail.iter().find(|segment| !segment.node.starts_with(|c: char| c.is_ascii_uppercase())) {
-            return Err(lalrpop_util::ParseError::User { error: error::module_segment_invalid(segment.span) });
-        }
-        let segments = std::iter::once(head).chain(tail).collect::<Vec<_>>();
-        Ok(ModId::intern_segments(&segments))
+    // Module ::= UPID
+    <l:@L> <id:"UPID"> <r:@R> => crate::phrase! {
+        node: ModId::intern(&id),
+        span: ctx.span(l, r),
     },
 };
 
-// The last segment of a qualified name is its id; the others its module
 QualName: ast::Name = {
-    // QualName ::= ModSegment DotIdName+
-    <head:ModSegment> <tail:DotIdName+> =>? {
-        let mut tail = tail;
-        let id = tail.pop().expect("one segment after the module");
-        // Segments after the first lex as any `.id`, so check their case here
-        if let Some(segment) = tail.iter().find(|segment| !segment.node.starts_with(|c: char| c.is_ascii_uppercase())) {
-            return Err(lalrpop_util::ParseError::User { error: error::module_segment_invalid(segment.span) });
-        }
-        let span = Span::over(&[head.span, id.span]);
-        let segments = std::iter::once(head).chain(tail).collect::<Vec<_>>();
-        let module = ModId::intern_segments(&segments);
+    // QualName ::= Module DotIdName
+    <module:Module> <id:DotIdName> => {
+        let span = Span::over(&[module.span, id.span]);
         let id = crate::phrase!(node: id.node, span: span);
-        Ok(ast::Name::Qualified(QId::new(module.node, id)))
+        ast::Name::Qualified(QId::new(module.node, id))
     },
 };
 

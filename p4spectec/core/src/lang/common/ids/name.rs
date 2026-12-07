@@ -16,7 +16,7 @@ use super::{id::Id, qid::QId};
 /// A reference to a definition or a binder, as written.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Name {
-    /// Written with its module, `A.B.x`.
+    /// Written with its module, `A.x`.
     Qualified(QId),
     /// Written without a module, `x`.
     Bare(Id),

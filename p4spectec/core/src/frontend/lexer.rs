@@ -34,8 +34,8 @@
 //! source: F(x)
 //! lexer:  UpperIdLeftParen("F"), LowerId("x"), RightParen
 //!
-//! source: $A.B.f(x)
-//! lexer:  Dollar, UpperId("A"), DotId("B"), DotIdLeftParen("f"), LowerId("x"), RightParen
+//! source: $A.f(x)
+//! lexer:  Dollar, UpperId("A"), DotIdLeftParen("f"), LowerId("x"), RightParen
 //!
 //! source: A B
 //! lexer:  UpperId("A"), UpperId("B")

@@ -3,7 +3,7 @@
 //! Every node is a `Phrase` carrying its source span.
 //! Variant docs give the concrete syntax each form is parsed from.
 //! A specification is a list of source files,
-//! each opening with its module header `mod A.B` and its `use` lines.
+//! each opening with its module header `mod A` and its `use` lines.
 
 use crate::lang::common::{self, notation::atom, prim::num, source::Phrase};
 
@@ -31,7 +31,7 @@ pub type QId = common::QId;
 /// A name of a declaration.
 ///
 /// `Bare(id)` is written without a module, `Qualified(qid)` with one:
-/// `$A.B.f` is `Qualified` of `f` in `A.B`, its id spanning the whole name.
+/// `$A.f` is `Qualified` of `f` in `A`, its id spanning the whole name.
 pub type Name = common::Name;
 
 // Atoms
@@ -530,13 +530,13 @@ pub enum DefKind {
 
 // Files
 
-/// `use A.B`, opens a module for the bare names of one file.
+/// `use A`, opens a module for the bare names of one file.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Use {
     pub module: Phrase<ModId>,
 }
 
-/// One source file: `mod A.B`, its `use` lines, and its definitions.
+/// One source file: `mod A`, its `use` lines, and its definitions.
 ///
 /// Several files may declare the same module.
 #[derive(Clone, Debug, PartialEq, Eq)]
