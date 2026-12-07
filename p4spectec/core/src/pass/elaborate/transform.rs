@@ -236,7 +236,7 @@ fn elab_plain_typ(ctx: &Context, plain_typ: &el::PlainTyp) -> Result<il::Typ, El
         el::PlainTypKind::Text => il::TypKind::Text,
         // Named types must be defined and fully applied
         el::PlainTypKind::Var(
-            el::Name::Local(id) | el::Name::Global(el::QId { id, .. }),
+            el::Name::Qualified(el::QId { id, .. }) | el::Name::Bare(id),
             targs,
         ) => {
             let (id_declaration, typdef) = ctx
@@ -525,7 +525,7 @@ fn infer_exp(ctx: &mut Context, exp: &el::Exp) -> Backtrack<il::Exp> {
         }
         el::ExpKind::Paren(exp_inner) => return infer_paren_exp(ctx, &exp.span, exp_inner),
         el::ExpKind::Call(
-            el::Name::Local(id) | el::Name::Global(el::QId { id, .. }),
+            el::Name::Qualified(el::QId { id, .. }) | el::Name::Bare(id),
             targs,
             args,
         ) => infer_call_exp(ctx, &exp.span, id, targs, args),
@@ -2362,7 +2362,7 @@ fn elab_arg(
         (
             il::ParamKind::Def(id_param, tparams_il, params_il, typ_ret_il),
             el::ArgKind::Def(
-                el::Name::Local(id_arg) | el::Name::Global(el::QId { id: id_arg, .. }),
+                el::Name::Qualified(el::QId { id: id_arg, .. }) | el::Name::Bare(id_arg),
             ),
         ) if mode == ArgMode::Def => {
             if id_param.node != id_arg.node {
@@ -2388,7 +2388,7 @@ fn elab_arg(
         (
             il::ParamKind::Def(id_param, tparams_il, params_il, typ_ret_il),
             el::ArgKind::Def(
-                el::Name::Local(id_arg) | el::Name::Global(el::QId { id: id_arg, .. }),
+                el::Name::Qualified(el::QId { id: id_arg, .. }) | el::Name::Bare(id_arg),
             ),
         ) => {
             let (id_arg_declaration, tparams_arg_il, params_arg_il, typ_ret_arg_il) =

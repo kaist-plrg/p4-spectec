@@ -594,7 +594,7 @@ QualName: ast::Name = {
         let segments = std::iter::once(head).chain(tail).collect::<Vec<_>>();
         let module = ModId::intern_segments(&segments);
         let id = crate::phrase!(node: id.node, span: span);
-        Ok(ast::Name::Global(QId::new(module.node, id)))
+        Ok(ast::Name::Qualified(QId::new(module.node, id)))
     },
 };
 
@@ -605,7 +605,7 @@ QualNameLParen: ast::Name = {
             node: id.into(),
             span: Span::over(&[module.span, ctx.span(l, r)]),
         };
-        ast::Name::Global(QId::new(module.node, id))
+        ast::Name::Qualified(QId::new(module.node, id))
     },
 };
 
@@ -616,7 +616,7 @@ QualNameLAngle: ast::Name = {
             node: id.into(),
             span: Span::over(&[module.span, ctx.span(l, r)]),
         };
-        ast::Name::Global(QId::new(module.node, id))
+        ast::Name::Qualified(QId::new(module.node, id))
     },
 };
 
@@ -635,7 +635,7 @@ RelId: ast::Id = Id;
 
 RelName: ast::Name = {
     // RelName ::= RelId
-    <id:RelId> => ast::Name::Local(id),
+    <id:RelId> => ast::Name::Bare(id),
 
     // RelName ::= QualName
     QualName,
@@ -643,7 +643,7 @@ RelName: ast::Name = {
 
 DefName: ast::Name = {
     // DefName ::= DefId
-    <id:DefId> => ast::Name::Local(id),
+    <id:DefId> => ast::Name::Bare(id),
 
     // DefName ::= QualName
     QualName,
@@ -651,7 +651,7 @@ DefName: ast::Name = {
 
 DefNameLParen: ast::Name = {
     // DefNameLParen ::= DefIdLParen
-    <id:DefIdLParen> => ast::Name::Local(id),
+    <id:DefIdLParen> => ast::Name::Bare(id),
 
     // DefNameLParen ::= QualNameLParen
     QualNameLParen,
@@ -659,7 +659,7 @@ DefNameLParen: ast::Name = {
 
 DefNameLAngle: ast::Name = {
     // DefNameLAngle ::= DefIdLAngle
-    <id:DefIdLAngle> => ast::Name::Local(id),
+    <id:DefIdLAngle> => ast::Name::Bare(id),
 
     // DefNameLAngle ::= QualNameLAngle
     QualNameLAngle,
@@ -782,11 +782,11 @@ PlainTypBase: PlainTypKind = {
 
 PlainTypPrimaryKind: PlainTypKind = {
     // PlainTypPrimaryKind ::= VarId
-    <id:VarId> => PlainTypKind::Var(ast::Name::Local(id), vec![]),
+    <id:VarId> => PlainTypKind::Var(ast::Name::Bare(id), vec![]),
 
     // PlainTypPrimaryKind ::= VarIdLAngle CommaList<Targ> RANGLE
     <id:VarIdLAngle> <targs:CommaList<Targ>> "RANGLE" => {
-        PlainTypKind::Var(ast::Name::Local(id), targs)
+        PlainTypKind::Var(ast::Name::Bare(id), targs)
     },
 
     // PlainTypPrimaryKind ::= QualName
