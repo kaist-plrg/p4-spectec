@@ -14,11 +14,6 @@ use super::{ResolveError, context::ModEnv, error};
 /// Meta-variables predeclared in every scope.
 const PRIMITIVES: [&str; 4] = ["bool", "nat", "int", "text"];
 
-/// Returns whether `id` names a primitive meta-variable.
-fn is_primitive(id: &Id) -> bool {
-    PRIMITIVES.contains(&id.node.as_ref())
-}
-
 /// The top-level names of one module.
 #[derive(Clone, Debug, Default)]
 pub(super) struct Namespace {
@@ -57,9 +52,6 @@ impl Namespace {
             return Err(error::type_repeated(&id, id_previous));
         }
         if tparams.is_empty() {
-            if is_primitive(&id) {
-                return Err(error::var_primitive(&id));
-            }
             if let Some(id_previous) = self.vars.get(&id) {
                 return Err(error::var_repeated(&id, id_previous));
             }
@@ -71,9 +63,6 @@ impl Namespace {
 
     /// Adds a `var` name.
     pub(super) fn add_var(&mut self, id: Id) -> Result<(), ResolveError> {
-        if is_primitive(&id) {
-            return Err(error::var_primitive(&id));
-        }
         if let Some(id_previous) = self.vars.get(&id).or_else(|| self.types.get(&id)) {
             return Err(error::var_repeated(&id, id_previous));
         }

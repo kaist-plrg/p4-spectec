@@ -124,14 +124,6 @@ fn repeated(code: &str, kind: &str, id: &Id, id_previous: &Id) -> ResolveError {
     cause(code, message, labels, Vec::new())
 }
 
-const VAR_PRIMITIVE: &str = "resolve/var-primitive";
-
-/// Reports a declaration of a primitive meta-variable, e.g. `var nat`.
-pub(super) fn var_primitive(id: &Id) -> ResolveError {
-    let message = format!("meta-variable `{}` is predeclared", id.node);
-    cause(VAR_PRIMITIVE, message, vec![Label::primary(&id.span, "")], Vec::new())
-}
-
 const TYPE_REPEATED: &str = "resolve/type-repeated";
 
 /// Reports a type declared twice in one module.
