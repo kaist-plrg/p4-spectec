@@ -17,7 +17,7 @@ use crate::lang::el::ast as el;
 
 use super::{ResolveError, error};
 
-// - Module dependency graph
+// == Module dependency graph
 
 /// Declared modules and the modules each one refers to.
 #[derive(Default, Debug, Clone)]
@@ -96,7 +96,7 @@ impl ModuleGraph {
     }
 }
 
-// - Qualified name collection
+// == Qualified name collection
 
 /// Collects the module of a qualified name.
 fn collect_uses_name(uses: &mut IdSet, name: &el::Name) {
@@ -336,7 +336,7 @@ fn collect_uses_def(uses: &mut IdSet, def: &el::Def) {
     }
 }
 
-// - Dependency checks
+// == Dependency checks
 
 /// Rejects a repeated `use`, then adds the file's edges.
 fn check_deps_file(mod_graph: &mut ModuleGraph, file: &el::File) -> Result<(), ResolveError> {
@@ -365,7 +365,7 @@ fn check_deps_spec(mod_graph: &mut ModuleGraph, spec_el: &el::Spec) -> Result<()
     Ok(())
 }
 
-// - Entry point
+// == Entry point
 
 /// Checks the module dependencies of a specification.
 pub(super) fn check_dep(spec_el: &el::Spec) -> Result<Vec<ModId>, ResolveError> {

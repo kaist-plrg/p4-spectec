@@ -37,7 +37,9 @@ pub type Error = Box<Report>;
 
 /// Parses specification paths and checks their module references.
 pub fn resolve(paths: &[PathBuf]) -> Result<el::ast::Spec, Error> {
-    resolve::convert(parse_files(paths)?)
+    let mut spec_el = parse_files(paths)?;
+    resolve::convert(&mut spec_el)?;
+    Ok(spec_el)
 }
 
 /// Parses and elaborates specification paths into typed IL.

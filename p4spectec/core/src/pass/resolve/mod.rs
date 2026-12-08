@@ -6,9 +6,11 @@
 //!
 //! For example, `mod A` with `use B` fails when `B` uses `A`.
 
+mod context;
 mod dep;
 mod error;
-mod transform;
+mod namespace;
+mod resolve;
 
 use crate::lang::el;
 
@@ -17,6 +19,6 @@ pub use error::ResolveError;
 // == Entry point
 
 /// Checks module references of an EL specification.
-pub fn convert(spec_el: el::ast::Spec) -> Result<el::ast::Spec, ResolveError> {
-    transform::resolve_spec(spec_el)
+pub fn convert(spec_el: &mut el::ast::Spec) -> Result<(), ResolveError> {
+    resolve::resolve_spec(spec_el)
 }

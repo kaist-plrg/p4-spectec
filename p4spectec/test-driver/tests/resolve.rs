@@ -26,9 +26,9 @@ impl Fixtures {
     /// and compares any error with the fixture's snapshot.
     fn check(&self) {
         for path in fixtures(self.dir, &[".spectec"]) {
-            let spec_el = must_pass(&path, "parsing", parse_files([&path]));
+            let mut spec_el = must_pass(&path, "parsing", parse_files([&path]));
             let mut reports = Vec::new();
-            match (self.outcome, pass::resolve::convert(spec_el)) {
+            match (self.outcome, pass::resolve::convert(&mut spec_el)) {
                 (Outcome::Pass, Ok(_)) => {}
                 (Outcome::Fail, Err(report)) => reports.push(*report),
                 (Outcome::Fail, Ok(_)) => {
