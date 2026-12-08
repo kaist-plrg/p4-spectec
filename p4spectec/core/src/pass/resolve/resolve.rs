@@ -1,6 +1,7 @@
 //! Name resolution over EL
 //!
-//! `resolve_spec` checks module dependencies and returns the specification.
+//! `resolve_spec` checks module dependencies,
+//! then qualifies every bare name a module declares with that module.
 
 use crate::lang::common::{Name, QId};
 
@@ -14,6 +15,7 @@ use super::{ResolveError, dep, error};
 
 // - Type names
 
+/// Resolves a type name, qualifying a bare one found in a module.
 fn resolve_typ_name(ctx: &Context, name: &mut Name) -> Result<(), ResolveError> {
     match name {
         Name::Qualified(qid) => ctx.check_type(qid),
@@ -30,6 +32,7 @@ fn resolve_typ_name(ctx: &Context, name: &mut Name) -> Result<(), ResolveError> 
 
 // - Meta-variable names
 
+/// Resolves a meta-variable name; the wildcard `_` is left as is.
 fn resolve_var_name(ctx: &Context, name: &mut Name) -> Result<(), ResolveError> {
     match name {
         Name::Qualified(qid) => ctx.check_var(qid),
@@ -47,6 +50,7 @@ fn resolve_var_name(ctx: &Context, name: &mut Name) -> Result<(), ResolveError> 
 
 // - Relation names
 
+/// Resolves a relation name, qualifying a bare one found in a module.
 fn resolve_rel_name(ctx: &Context, name: &mut Name) -> Result<(), ResolveError> {
     match name {
         Name::Qualified(qid) => ctx.check_rel(qid),
@@ -63,6 +67,7 @@ fn resolve_rel_name(ctx: &Context, name: &mut Name) -> Result<(), ResolveError> 
 
 // - Function names
 
+/// Resolves a function name, qualifying a bare one found in a module.
 fn resolve_func_name(ctx: &Context, name: &mut Name) -> Result<(), ResolveError> {
     match name {
         Name::Qualified(qid) => ctx.check_func(qid),
@@ -81,6 +86,7 @@ fn resolve_func_name(ctx: &Context, name: &mut Name) -> Result<(), ResolveError>
 
 // - Plain types
 
+/// Resolves the type names in a plain type.
 fn resolve_plain_typ(ctx: &Context, plain_typ: &mut el::PlainTyp) -> Result<(), ResolveError> {
     match &mut plain_typ.node {
         el::PlainTypKind::Bool | el::PlainTypKind::Num(_) | el::PlainTypKind::Text => Ok(()),
@@ -94,6 +100,7 @@ fn resolve_plain_typ(ctx: &Context, plain_typ: &mut el::PlainTyp) -> Result<(), 
     }
 }
 
+/// Resolves plain types in order.
 fn resolve_plain_typs(
     ctx: &Context,
     plain_typs: &mut Vec<el::PlainTyp>,
@@ -106,6 +113,7 @@ fn resolve_plain_typs(
 
 // - Type arguments
 
+/// Resolves type arguments in order.
 fn resolve_targs(ctx: &Context, targs: &mut Vec<el::PlainTyp>) -> Result<(), ResolveError> {
     for targ in targs.iter_mut() {
         resolve_plain_typ(ctx, targ)?;
@@ -115,6 +123,7 @@ fn resolve_targs(ctx: &Context, targs: &mut Vec<el::PlainTyp>) -> Result<(), Res
 
 // - Notation types
 
+/// Resolves a plain or notation type.
 fn resolve_typ(ctx: &Context, typ: &mut el::Typ) -> Result<(), ResolveError> {
     match typ {
         el::Typ::Plain(plain_typ) => resolve_plain_typ(ctx, plain_typ),
@@ -122,6 +131,7 @@ fn resolve_typ(ctx: &Context, typ: &mut el::Typ) -> Result<(), ResolveError> {
     }
 }
 
+/// Resolves the types inside a notation type.
 fn resolve_not_typ(ctx: &Context, not_typ: &mut el::NotTyp) -> Result<(), ResolveError> {
     match &mut not_typ.node {
         el::NotTypKind::Atom(_) => Ok(()),
@@ -141,6 +151,7 @@ fn resolve_not_typ(ctx: &Context, not_typ: &mut el::NotTyp) -> Result<(), Resolv
 
 // - Definition types
 
+/// Resolves the body of a type definition.
 fn resolve_def_typ(ctx: &Context, def_typ: &mut el::DefTyp) -> Result<(), ResolveError> {
     match &mut def_typ.node {
         el::DefTypKind::Plain(plain_typ) => resolve_plain_typ(ctx, plain_typ),
@@ -149,6 +160,7 @@ fn resolve_def_typ(ctx: &Context, def_typ: &mut el::DefTyp) -> Result<(), Resolv
     }
 }
 
+/// Resolves the field types of a struct type.
 fn resolve_struct_typ(ctx: &Context, typfields: &mut [el::TypField]) -> Result<(), ResolveError> {
     for typfield in typfields.iter_mut() {
         resolve_plain_typ(ctx, &mut typfield.typ)?;
@@ -156,6 +168,7 @@ fn resolve_struct_typ(ctx: &Context, typfields: &mut [el::TypField]) -> Result<(
     Ok(())
 }
 
+/// Resolves the case types of a variant type.
 fn resolve_variant_typ(ctx: &Context, typcases: &mut [el::TypCase]) -> Result<(), ResolveError> {
     for typcase in typcases.iter_mut() {
         resolve_typ(ctx, &mut typcase.typ)?;
@@ -167,6 +180,7 @@ fn resolve_variant_typ(ctx: &Context, typcases: &mut [el::TypCase]) -> Result<()
 
 // - Expression resolution
 
+/// Resolves the names in an expression.
 fn resolve_exp(ctx: &Context, exp: &mut el::Exp) -> Result<(), ResolveError> {
     match &mut exp.node {
         el::ExpKind::Bool(_) | el::ExpKind::Num(..) | el::ExpKind::Text(_) => Ok(()),
@@ -200,6 +214,7 @@ fn resolve_exp(ctx: &Context, exp: &mut el::Exp) -> Result<(), ResolveError> {
     }
 }
 
+/// Resolves expressions in order.
 fn resolve_exps(ctx: &Context, exps: &mut [el::Exp]) -> Result<(), ResolveError> {
     for exp in exps.iter_mut() {
         resolve_exp(ctx, exp)?;
@@ -209,18 +224,21 @@ fn resolve_exps(ctx: &Context, exps: &mut [el::Exp]) -> Result<(), ResolveError>
 
 // - Identifier expression resolution
 
+/// Resolves an identifier as a meta-variable.
 fn resolve_id_exp(ctx: &Context, name: &mut Name) -> Result<(), ResolveError> {
     resolve_var_name(ctx, name)
 }
 
 // - Unary expression resolution
 
+/// Resolves the operand of a unary expression.
 fn resolve_un_exp(ctx: &Context, exp: &mut el::Exp) -> Result<(), ResolveError> {
     resolve_exp(ctx, exp)
 }
 
 // - Binary expression resolution
 
+/// Resolves both operands of a binary expression.
 fn resolve_bin_exp(
     ctx: &Context,
     exp_l: &mut el::Exp,
@@ -232,6 +250,7 @@ fn resolve_bin_exp(
 
 // - Comparison expression resolution
 
+/// Resolves both sides of a comparison.
 fn resolve_cmp_exp(
     ctx: &Context,
     exp_l: &mut el::Exp,
@@ -243,18 +262,21 @@ fn resolve_cmp_exp(
 
 // - Arithmetic expression resolution
 
+/// Resolves the expression inside arithmetic brackets.
 fn resolve_arith_exp(ctx: &Context, exp: &mut el::Exp) -> Result<(), ResolveError> {
     resolve_exp(ctx, exp)
 }
 
 // - List expression resolution
 
+/// Resolves the elements of a list.
 fn resolve_list_exp(ctx: &Context, exps: &mut [el::Exp]) -> Result<(), ResolveError> {
     resolve_exps(ctx, exps)
 }
 
 // - Cons expression resolution
 
+/// Resolves the head and tail of a cons.
 fn resolve_cons_exp(
     ctx: &Context,
     exp_h: &mut el::Exp,
@@ -266,6 +288,7 @@ fn resolve_cons_exp(
 
 // - Concatenation expression resolution
 
+/// Resolves both sides of a concatenation.
 fn resolve_cat_exp(
     ctx: &Context,
     exp_l: &mut el::Exp,
@@ -277,18 +300,21 @@ fn resolve_cat_exp(
 
 // - Tuple expression resolution
 
+/// Resolves the components of a tuple.
 fn resolve_tuple_exp(ctx: &Context, exps: &mut [el::Exp]) -> Result<(), ResolveError> {
     resolve_exps(ctx, exps)
 }
 
 // - Length expression resolution
 
+/// Resolves the operand of a length.
 fn resolve_len_exp(ctx: &Context, exp: &mut el::Exp) -> Result<(), ResolveError> {
     resolve_exp(ctx, exp)
 }
 
 // - Membership expression resolution
 
+/// Resolves the element and the list of a membership test.
 fn resolve_mem_exp(
     ctx: &Context,
     exp_e: &mut el::Exp,
@@ -300,6 +326,7 @@ fn resolve_mem_exp(
 
 // - Index expression resolution
 
+/// Resolves the base and index of an index expression.
 fn resolve_idx_exp(
     ctx: &Context,
     exp_b: &mut el::Exp,
@@ -311,6 +338,7 @@ fn resolve_idx_exp(
 
 // - Slice expression resolution
 
+/// Resolves the base and bounds of a slice.
 fn resolve_slice_exp(
     ctx: &Context,
     exp_b: &mut el::Exp,
@@ -324,12 +352,14 @@ fn resolve_slice_exp(
 
 // - Dot expression resolution
 
+/// Resolves the base of a field access; field names are not resolved.
 fn resolve_dot_exp(ctx: &Context, exp_b: &mut el::Exp) -> Result<(), ResolveError> {
     resolve_exp(ctx, exp_b)
 }
 
 // - Update expression resolution
 
+/// Resolves the base, path, and new value of a field update.
 fn resolve_upd_exp(
     ctx: &Context,
     exp_b: &mut el::Exp,
@@ -343,12 +373,14 @@ fn resolve_upd_exp(
 
 // - Parenthesized expression resolution
 
+/// Resolves the expression inside parentheses.
 fn resolve_paren_exp(ctx: &Context, exp: &mut el::Exp) -> Result<(), ResolveError> {
     resolve_exp(ctx, exp)
 }
 
 // - Call expression resolution
 
+/// Resolves the function, type arguments, and arguments of a call.
 fn resolve_call_exp(
     ctx: &Context,
     name: &mut Name,
@@ -362,12 +394,14 @@ fn resolve_call_exp(
 
 // - Iterated expression resolution
 
+/// Resolves the body of an iterated expression.
 fn resolve_iter_exp(ctx: &Context, exp: &mut el::Exp) -> Result<(), ResolveError> {
     resolve_exp(ctx, exp)
 }
 
 // - Subtype expression resolution
 
+/// Resolves the expression and type of a subtype test.
 fn resolve_sub_exp(
     ctx: &Context,
     exp: &mut el::Exp,
@@ -379,6 +413,7 @@ fn resolve_sub_exp(
 
 // - Struct expression resolution
 
+/// Resolves the field values of a struct literal.
 fn resolve_str_exp(ctx: &Context, fields: &mut [(el::Atom, el::Exp)]) -> Result<(), ResolveError> {
     for (_, exp) in fields.iter_mut() {
         resolve_exp(ctx, exp)?;
@@ -388,10 +423,12 @@ fn resolve_str_exp(ctx: &Context, fields: &mut [(el::Atom, el::Exp)]) -> Result<
 
 // - Notation expression resolution
 
+/// Resolves the elements of a notation sequence.
 fn resolve_seq_exp(ctx: &Context, exps: &mut [el::Exp]) -> Result<(), ResolveError> {
     resolve_exps(ctx, exps)
 }
 
+/// Resolves both sides of an infix notation.
 fn resolve_infix_exp(
     ctx: &Context,
     exp_l: &mut el::Exp,
@@ -401,6 +438,7 @@ fn resolve_infix_exp(
     resolve_exp(ctx, exp_r)
 }
 
+/// Resolves the expression inside notation brackets.
 fn resolve_brack_exp(ctx: &Context, exp: &mut el::Exp) -> Result<(), ResolveError> {
     resolve_exp(ctx, exp)
 }
@@ -409,6 +447,7 @@ fn resolve_brack_exp(ctx: &Context, exp: &mut el::Exp) -> Result<(), ResolveErro
 
 // - Path resolution
 
+/// Resolves the index and slice expressions along a path.
 fn resolve_path(ctx: &Context, path: &mut el::Path) -> Result<(), ResolveError> {
     match &mut path.node {
         el::PathKind::Root => Ok(()),
@@ -429,6 +468,7 @@ fn resolve_path(ctx: &Context, path: &mut el::Path) -> Result<(), ResolveError> 
 
 // - Parameter resolution
 
+/// Resolves a parameter type; a function parameter scopes its type parameters.
 fn resolve_param(ctx: &Context, param: &mut el::Param) -> Result<(), ResolveError> {
     match &mut param.node {
         el::ParamKind::Exp(plain_typ) => resolve_plain_typ(ctx, plain_typ),
@@ -441,6 +481,7 @@ fn resolve_param(ctx: &Context, param: &mut el::Param) -> Result<(), ResolveErro
     }
 }
 
+/// Resolves parameters in order.
 fn resolve_params(ctx: &Context, params: &mut [el::Param]) -> Result<(), ResolveError> {
     for param in params.iter_mut() {
         resolve_param(ctx, param)?;
@@ -450,6 +491,7 @@ fn resolve_params(ctx: &Context, params: &mut [el::Param]) -> Result<(), Resolve
 
 // - Argument resolution
 
+/// Resolves a call argument; `def $g` must name a function in scope.
 fn resolve_arg(ctx: &Context, arg: &mut el::Arg) -> Result<(), ResolveError> {
     match &mut arg.node {
         el::ArgKind::Exp(exp) => resolve_exp(ctx, exp),
@@ -457,6 +499,7 @@ fn resolve_arg(ctx: &Context, arg: &mut el::Arg) -> Result<(), ResolveError> {
     }
 }
 
+/// Resolves call arguments in order.
 fn resolve_args(ctx: &Context, args: &mut [el::Arg]) -> Result<(), ResolveError> {
     for arg in args.iter_mut() {
         resolve_arg(ctx, arg)?;
@@ -477,6 +520,7 @@ fn resolve_arg_as_param(ctx: &mut Context, arg: &mut el::Arg) -> Result<(), Reso
     }
 }
 
+/// Resolves clause head arguments in order, binding each `def $g`.
 fn resolve_args_as_params(ctx: &mut Context, args: &mut [el::Arg]) -> Result<(), ResolveError> {
     for arg in args.iter_mut() {
         resolve_arg_as_param(ctx, arg)?;
@@ -512,6 +556,7 @@ fn resolve_prems(ctx: &Context, prems: &mut [el::Prem]) -> Result<(), ResolveErr
 
 // - Variable premise resolution
 
+/// Resolves the type of a variable premise, then binds its name in `ctx`.
 fn resolve_var_prem(ctx: &mut Context, var_prem: &mut el::VarPrem) -> Result<(), ResolveError> {
     resolve_plain_typ(ctx, &mut var_prem.plain_typ)?;
     *ctx = ctx.add_var_prem(var_prem.id.clone())?;
@@ -520,6 +565,7 @@ fn resolve_var_prem(ctx: &mut Context, var_prem: &mut el::VarPrem) -> Result<(),
 
 // - Rule premise resolution
 
+/// Resolves the relation and expression of a rule premise.
 fn resolve_rule_prem(ctx: &Context, rule_prem: &mut el::RulePrem) -> Result<(), ResolveError> {
     resolve_rel_name(ctx, &mut rule_prem.name)?;
     resolve_exp(ctx, &mut rule_prem.exp)
@@ -527,6 +573,7 @@ fn resolve_rule_prem(ctx: &Context, rule_prem: &mut el::RulePrem) -> Result<(), 
 
 // - Negated rule premise resolution
 
+/// Resolves the relation and expression of a negated rule premise.
 fn resolve_rule_not_prem(
     ctx: &Context,
     rule_not_prem: &mut el::RuleNotPrem,
@@ -537,6 +584,7 @@ fn resolve_rule_not_prem(
 
 // - Conditional premise resolution
 
+/// Resolves the condition of an if premise.
 fn resolve_if_prem(ctx: &Context, if_prem: &mut el::IfPrem) -> Result<(), ResolveError> {
     resolve_exp(ctx, &mut if_prem.exp)
 }
@@ -550,6 +598,7 @@ fn resolve_iter_prem(ctx: &mut Context, iter_prem: &mut el::IterPrem) -> Result<
 
 // - Debug premise resolution
 
+/// Resolves the expression of a debug premise.
 fn resolve_debug_prem(ctx: &Context, debug_prem: &mut el::DebugPrem) -> Result<(), ResolveError> {
     resolve_exp(ctx, &mut debug_prem.exp)
 }
@@ -558,6 +607,7 @@ fn resolve_debug_prem(ctx: &Context, debug_prem: &mut el::DebugPrem) -> Result<(
 
 // - Definition resolution
 
+/// Resolves the names a definition refers to.
 fn resolve_def(ctx: &Context, def: &mut el::Def) -> Result<(), ResolveError> {
     match &mut def.node {
         el::DefKind::ExternSyntax(_) => Ok(()),
@@ -578,6 +628,7 @@ fn resolve_def(ctx: &Context, def: &mut el::Def) -> Result<(), ResolveError> {
 
 // - Syntax declarations
 
+/// Resolves a type definition under its type parameters.
 fn resolve_syntax_def(ctx: &Context, syntax_def: &mut el::SyntaxDef) -> Result<(), ResolveError> {
     let ctx = &ctx.add_tparams(&syntax_def.tparams)?;
     resolve_def_typ(ctx, &mut syntax_def.def_typ)
@@ -585,12 +636,14 @@ fn resolve_syntax_def(ctx: &Context, syntax_def: &mut el::SyntaxDef) -> Result<(
 
 // - Variable declarations
 
+/// Resolves the type of a meta-variable declaration.
 fn resolve_var_def(ctx: &Context, var_def: &mut el::VarDef) -> Result<(), ResolveError> {
     resolve_plain_typ(ctx, &mut var_def.plain_typ)
 }
 
 // - Relation definitions
 
+/// Resolves the notation type of an extern relation.
 fn resolve_extern_rel_def(
     ctx: &Context,
     extern_rel_def: &mut el::ExternRelDef,
@@ -598,12 +651,14 @@ fn resolve_extern_rel_def(
     resolve_not_typ(ctx, &mut extern_rel_def.not_typ)
 }
 
+/// Resolves the notation type of a relation.
 fn resolve_rel_def(ctx: &Context, rel_def: &mut el::RelDef) -> Result<(), ResolveError> {
     resolve_not_typ(ctx, &mut rel_def.not_typ)
 }
 
 // - Function declarations
 
+/// Resolves the signature of an extern function.
 fn resolve_extern_dec_def(
     ctx: &Context,
     extern_dec_def: &mut el::ExternDecDef,
@@ -613,6 +668,7 @@ fn resolve_extern_dec_def(
     resolve_plain_typ(ctx, &mut extern_dec_def.plain_typ)
 }
 
+/// Resolves the signature of a builtin function.
 fn resolve_builtin_dec_def(
     ctx: &Context,
     builtin_dec_def: &mut el::BuiltinDecDef,
@@ -622,6 +678,7 @@ fn resolve_builtin_dec_def(
     resolve_plain_typ(ctx, &mut builtin_dec_def.plain_typ)
 }
 
+/// Resolves the signature of a table function.
 fn resolve_table_dec_def(
     ctx: &Context,
     table_dec_def: &mut el::TableDecDef,
@@ -630,6 +687,7 @@ fn resolve_table_dec_def(
     resolve_plain_typ(ctx, &mut table_dec_def.plain_typ)
 }
 
+/// Resolves the signature of a function.
 fn resolve_func_dec_def(
     ctx: &Context,
     func_dec_def: &mut el::FuncDecDef,
@@ -641,12 +699,14 @@ fn resolve_func_dec_def(
 
 // - Rule group definitions
 
+/// Resolves a rule of a relation declared in the current module.
 fn resolve_rule(ctx: &Context, rule: &mut el::Rule) -> Result<(), ResolveError> {
     ctx.check_extension_rel(&rule.node.id_rel)?;
     resolve_exp(ctx, &mut rule.node.exp)?;
     resolve_prems(ctx, &mut rule.node.prems)
 }
 
+/// Resolves rules in order.
 fn resolve_rules(ctx: &Context, rules: &mut [el::Rule]) -> Result<(), ResolveError> {
     for rule in rules.iter_mut() {
         resolve_rule(ctx, rule)?;
@@ -654,6 +714,7 @@ fn resolve_rules(ctx: &Context, rules: &mut [el::Rule]) -> Result<(), ResolveErr
     Ok(())
 }
 
+/// Resolves a rule group of a relation declared in the current module.
 fn resolve_rule_group_def(
     ctx: &Context,
     rule_group_def: &mut el::RuleGroupDef,
@@ -665,11 +726,13 @@ fn resolve_rule_group_def(
 
 // - Table function definitions
 
+/// Resolves the pattern and body of a table row.
 fn resolve_table_row(ctx: &Context, table_row: &mut el::TableRow) -> Result<(), ResolveError> {
     resolve_exp(ctx, &mut table_row.node.exp_pattern)?;
     resolve_exp(ctx, &mut table_row.node.exp_body)
 }
 
+/// Resolves table rows in order.
 fn resolve_table_rows(ctx: &Context, table_rows: &mut [el::TableRow]) -> Result<(), ResolveError> {
     for table_row in table_rows.iter_mut() {
         resolve_table_row(ctx, table_row)?;
@@ -677,6 +740,7 @@ fn resolve_table_rows(ctx: &Context, table_rows: &mut [el::TableRow]) -> Result<
     Ok(())
 }
 
+/// Resolves the rows of a table declared in the current module.
 fn resolve_table_def(ctx: &Context, table_def: &mut el::TableDef) -> Result<(), ResolveError> {
     ctx.check_extension_func(&table_def.id)?;
     resolve_table_rows(ctx, &mut table_def.rows)
@@ -684,6 +748,8 @@ fn resolve_table_def(ctx: &Context, table_def: &mut el::TableDef) -> Result<(), 
 
 // - Function definitions
 
+/// Resolves a clause of a function declared in the current module;
+/// its head binds the meta-variables and functions the body sees.
 fn resolve_func_def(ctx: &Context, func_def: &mut el::FuncDef) -> Result<(), ResolveError> {
     ctx.check_extension_func(&func_def.id)?;
     let mut ctx = ctx.add_tparams(&func_def.tparams)?;
@@ -698,14 +764,16 @@ fn resolve_func_def(ctx: &Context, func_def: &mut el::FuncDef) -> Result<(), Res
 
 // - Files
 
+/// Resolves a file against its own module and `use` lines.
 fn resolve_file(modenv: &ModEnv, file: &mut el::File) -> Result<(), ResolveError> {
-    let ctx = super::context::Context::new(modenv.clone(), file);
+    let ctx = Context::new(modenv.clone(), file);
     for def in file.defs.iter_mut() {
         resolve_def(&ctx, def)?;
     }
     Ok(())
 }
 
+/// Resolves every file in order.
 fn resolve_files(modenv: &ModEnv, spec: &mut el::Spec) -> Result<(), ResolveError> {
     for file in spec.iter_mut() {
         resolve_file(modenv, file)?;
@@ -715,13 +783,12 @@ fn resolve_files(modenv: &ModEnv, spec: &mut el::Spec) -> Result<(), ResolveErro
 
 // - Entry point
 
-/// Checks module dependencies, returning the specification unchanged.
+/// Checks module dependencies, then resolves the names of every file.
 pub(super) fn resolve_spec(spec: &mut el::Spec) -> Result<(), ResolveError> {
-    // Check module dependencies before resolving names.
+    // Check module dependencies before resolving names
     dep::check_dep(spec)?;
-    // Load the namespace of every module.
+    // Load the namespace of every module
     let modenv = load_spec(spec)?;
-    // Resolve every file in the specification.
     resolve_files(&modenv, spec)?;
     Ok(())
 }

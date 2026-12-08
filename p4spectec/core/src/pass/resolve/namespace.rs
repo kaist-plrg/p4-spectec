@@ -17,9 +17,13 @@ const PRIMITIVES: [&str; 4] = ["bool", "nat", "int", "text"];
 /// The top-level names of one module.
 #[derive(Clone, Debug, Default)]
 pub(super) struct Namespace {
+    /// Types, from `syntax` and `extern syntax`.
     pub(super) types: IdSet,
+    /// Meta-variables, from `var` and non-parametric types.
     pub(super) vars: IdSet,
+    /// Relations, from `relation` and `extern relation`.
     pub(super) rels: IdSet,
+    /// Functions, from every kind of `dec`.
     pub(super) funcs: IdSet,
 }
 
@@ -91,6 +95,7 @@ impl Namespace {
 
 // == Loading namespaces
 
+/// Adds the name a declaration introduces, if any.
 fn load_def(namespace: &mut Namespace, def: &el::Def) -> Result<(), ResolveError> {
     match &def.node {
         el::DefKind::ExternSyntax(el::ExternSyntaxDef { id, .. }) => {
@@ -125,6 +130,7 @@ fn load_def(namespace: &mut Namespace, def: &el::Def) -> Result<(), ResolveError
     Ok(())
 }
 
+/// Adds the names a file declares to its module namespace.
 fn load_file(namespace: &mut Namespace, file: &el::File) -> Result<(), ResolveError> {
     for def in &file.defs {
         load_def(namespace, def)?;

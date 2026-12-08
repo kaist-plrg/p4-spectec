@@ -12,13 +12,17 @@ use crate::lang::el::ast as el;
 
 use super::{ResolveError, error, namespace::Namespace};
 
+/// Namespaces of all modules, keyed by module name.
 pub(super) type ModEnv = IdMap<Namespace>;
 
+/// Where a bare name was found.
 pub(super) enum Scope {
     /// Owned by no module: a primitive or a local binder,
     /// e.g. `nat` or a type parameter.
     Local,
+    /// Declared by the module of the file.
     Itself(ModId),
+    /// Declared by a module the file uses.
     Use(ModId),
 }
 

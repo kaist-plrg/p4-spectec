@@ -118,6 +118,7 @@ fn collect_uses_name(uses: &mut IdSet, name: &el::Name) {
     }
 }
 
+/// Collects the modules qualifying names in a plain type.
 fn collect_uses_plain_typ(uses: &mut IdSet, plain_typ: &el::PlainTyp) {
     match &plain_typ.node {
         el::PlainTypKind::Bool | el::PlainTypKind::Num(_) | el::PlainTypKind::Text => (),
@@ -138,6 +139,7 @@ fn collect_uses_plain_typ(uses: &mut IdSet, plain_typ: &el::PlainTyp) {
     }
 }
 
+/// Collects the modules qualifying names in an expression.
 fn collect_uses_exp(uses: &mut IdSet, exp: &el::Exp) {
     match &exp.node {
         el::ExpKind::Bool(_)
@@ -202,6 +204,7 @@ fn collect_uses_exp(uses: &mut IdSet, exp: &el::Exp) {
     }
 }
 
+/// Collects the modules qualifying names along a path.
 fn collect_uses_path(uses: &mut IdSet, path: &el::Path) {
     match &path.node {
         el::PathKind::Root => (),
@@ -218,6 +221,7 @@ fn collect_uses_path(uses: &mut IdSet, path: &el::Path) {
     }
 }
 
+/// Collects the modules qualifying names in an argument.
 fn collect_uses_arg(uses: &mut IdSet, arg: &el::Arg) {
     match &arg.node {
         el::ArgKind::Exp(exp) => collect_uses_exp(uses, exp),
@@ -225,6 +229,7 @@ fn collect_uses_arg(uses: &mut IdSet, arg: &el::Arg) {
     }
 }
 
+/// Collects the modules qualifying names in a plain or notation type.
 fn collect_uses_typ(uses: &mut IdSet, typ: &el::Typ) {
     match typ {
         el::Typ::Plain(plain_typ) => collect_uses_plain_typ(uses, plain_typ),
@@ -232,6 +237,7 @@ fn collect_uses_typ(uses: &mut IdSet, typ: &el::Typ) {
     }
 }
 
+/// Collects the modules qualifying names in a notation type.
 fn collect_uses_not_typ(uses: &mut IdSet, not_typ: &el::NotTyp) {
     match &not_typ.node {
         el::NotTypKind::Atom(_) => (),
@@ -248,6 +254,7 @@ fn collect_uses_not_typ(uses: &mut IdSet, not_typ: &el::NotTyp) {
     }
 }
 
+/// Collects the modules qualifying names in a type definition body.
 fn collect_uses_def_typ(uses: &mut IdSet, def_typ: &el::DefTyp) {
     match &def_typ.node {
         el::DefTypKind::Plain(plain_typ) => collect_uses_plain_typ(uses, plain_typ),
@@ -264,6 +271,7 @@ fn collect_uses_def_typ(uses: &mut IdSet, def_typ: &el::DefTyp) {
     }
 }
 
+/// Collects the modules qualifying names in a parameter.
 fn collect_uses_param(uses: &mut IdSet, param: &el::Param) {
     match &param.node {
         el::ParamKind::Exp(plain_typ) => collect_uses_plain_typ(uses, plain_typ),
@@ -276,6 +284,7 @@ fn collect_uses_param(uses: &mut IdSet, param: &el::Param) {
     }
 }
 
+/// Collects the modules qualifying names in a premise.
 fn collect_uses_prem(uses: &mut IdSet, prem: &el::Prem) {
     match &prem.node {
         el::PremKind::Var(var_prem) => collect_uses_plain_typ(uses, &var_prem.plain_typ),
@@ -292,12 +301,14 @@ fn collect_uses_prem(uses: &mut IdSet, prem: &el::Prem) {
     }
 }
 
+/// Collects the modules qualifying names in premises.
 fn collect_uses_prems(uses: &mut IdSet, prems: &[el::Prem]) {
     for prem in prems {
         collect_uses_prem(uses, prem);
     }
 }
 
+/// Collects the modules qualifying names in a function signature.
 fn collect_uses_signature(uses: &mut IdSet, params: &[el::Param], plain_typ: &el::PlainTyp) {
     for param in params {
         collect_uses_param(uses, param);
