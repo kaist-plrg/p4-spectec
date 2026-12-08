@@ -418,8 +418,8 @@ impl SyntaxEq for RelDef {
 
 impl SyntaxEq for RuleGroupDef {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.relid.syntax_eq(&other.relid)
-            && self.groupid.syntax_eq(&other.groupid)
+        self.id_rel.syntax_eq(&other.id_rel)
+            && self.id_group.syntax_eq(&other.id_group)
             && self.rules.syntax_eq(&other.rules)
     }
 }

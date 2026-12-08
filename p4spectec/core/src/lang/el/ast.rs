@@ -447,8 +447,8 @@ pub struct RelDef {
 /// `rule rel/group ...`, the rules of one group of a relation.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RuleGroupDef {
-    pub relid: Id,
-    pub groupid: Id,
+    pub id_rel: Id,
+    pub id_group: Id,
     pub rules: Vec<Rule>,
 }
 

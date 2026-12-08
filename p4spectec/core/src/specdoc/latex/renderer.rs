@@ -1794,8 +1794,8 @@ impl Doc {
                 Ok(Doc::of_extern_rel_def(id, not_typ))
             }
             DefKind::Rel(RelDef { id, not_typ, .. }) => Ok(Doc::of_rel_def(id, not_typ)),
-            DefKind::RuleGroup(RuleGroupDef { relid, groupid, rules }) => {
-                Doc::of_rulegroup(anchor_ctx, relid, groupid, rules)
+            DefKind::RuleGroup(RuleGroupDef { id_rel, id_group, rules }) => {
+                Doc::of_rulegroup(anchor_ctx, id_rel, id_group, rules)
             }
             DefKind::ExternDec(ExternDecDef { id, tparams, params, plain_typ, .. }) => {
                 Ok(Doc::of_extern_dec_def(id, tparams, params, plain_typ))

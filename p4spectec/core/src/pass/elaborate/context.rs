@@ -134,14 +134,14 @@ impl Context {
     }
 
     /// Finds the original identifier of a regular or otherwise rule group.
-    fn find_rule_group_id(&self, relid: &Id, groupid: &Id) -> Option<&Id> {
-        let rel_il = self.find_defined_rel_opt(relid)?;
+    fn find_rule_group_id(&self, id_rel: &Id, id_group: &Id) -> Option<&Id> {
+        let rel_il = self.find_defined_rel_opt(id_rel)?;
         rel_il
             .rule_groups
             .iter()
             .map(|group| &group.node.id)
             .chain(rel_il.else_group.iter().map(|group| &group.node.id))
-            .find(|id| id.node == groupid.node)
+            .find(|id| id.node == id_group.node)
     }
 
     // - Functions
@@ -301,17 +301,17 @@ impl Context {
     /// Attaches an elaborated rule group to its defined relation.
     pub(super) fn add_defined_rule_group(
         &mut self,
-        relid: &Id,
+        id_rel: &Id,
         rule_group: ast::RuleGroup,
     ) -> Result<(), ElabError> {
         // [elab_rule_group] has already admitted a defined relation
-        assert!(self.find_defined_rel_opt(relid).is_some());
-        let groupid = &rule_group.node.id;
-        if let Some(id_previous) = self.find_rule_group_id(relid, groupid) {
-            return Err(error::decl::relation_rule_group_repeated(groupid, &id_previous.span));
+        assert!(self.find_defined_rel_opt(id_rel).is_some());
+        let id_group = &rule_group.node.id;
+        if let Some(id_previous) = self.find_rule_group_id(id_rel, id_group) {
+            return Err(error::decl::relation_rule_group_repeated(id_group, &id_previous.span));
         }
         let ast::RelDef::Defined(defined_rel_il) =
-            self.renv.get_mut(relid).expect("defined relation")
+            self.renv.get_mut(id_rel).expect("defined relation")
         else {
             unreachable!("checked defined relation")
         };
@@ -322,24 +322,24 @@ impl Context {
     /// Attaches the single otherwise group to its defined relation.
     pub(super) fn add_defined_else_group(
         &mut self,
-        relid: &Id,
+        id_rel: &Id,
         else_group: ast::ElseGroup,
     ) -> Result<(), ElabError> {
         // [elab_rule_group] has already admitted a defined relation
-        assert!(self.find_defined_rel_opt(relid).is_some());
-        let groupid = &else_group.node.id;
-        if let Some(id_previous) = self.find_rule_group_id(relid, groupid) {
-            return Err(error::decl::relation_rule_group_repeated(groupid, &id_previous.span));
+        assert!(self.find_defined_rel_opt(id_rel).is_some());
+        let id_group = &else_group.node.id;
+        if let Some(id_previous) = self.find_rule_group_id(id_rel, id_group) {
+            return Err(error::decl::relation_rule_group_repeated(id_group, &id_previous.span));
         }
         let ast::RelDef::Defined(defined_rel_il) =
-            self.renv.get_mut(relid).expect("defined relation")
+            self.renv.get_mut(id_rel).expect("defined relation")
         else {
             unreachable!("checked defined relation")
         };
         // A relation has at most one otherwise group
         if let Some(group_previous) = &defined_rel_il.else_group {
             return Err(error::decl::relation_otherwise_repeated(
-                relid,
+                id_rel,
                 &else_group.span,
                 &group_previous.span,
             ));

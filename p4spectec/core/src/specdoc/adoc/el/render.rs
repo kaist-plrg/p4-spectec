@@ -1312,14 +1312,14 @@ impl Doc {
     //                                                    x
 
     fn of_rule_group_def(def: &RuleGroupDef) -> Doc {
-        let RuleGroupDef { relid, groupid, rules } = def;
+        let RuleGroupDef { id_rel, id_group, rules } = def;
         // A singleton group uses the rule heading directly
         if let [rule] = rules.as_slice() {
             return Doc::of_rule(AtomMode::Source, rule);
         }
 
-        let doc_id = Doc::of_relid(relid);
-        let doc_suffix = Doc::of_rule_suffix(groupid);
+        let doc_id = Doc::of_relid(id_rel);
+        let doc_suffix = Doc::of_rule_suffix(id_group);
         let mut docs = vec![Doc::text("rulegroup "), doc_id, doc_suffix, Doc::text(" {")];
         for rule in rules {
             let doc_rule = Doc::of_rule(AtomMode::Source, rule);

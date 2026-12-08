@@ -585,12 +585,12 @@ impl Print for Def {
                 printer.write_str(": ")?;
                 not_typ.print(printer)
             }
-            DefKind::RuleGroup(RuleGroupDef { relid, groupid, rules }) => {
+            DefKind::RuleGroup(RuleGroupDef { id_rel, id_group, rules }) => {
                 printer.write_str("rulegroup ")?;
-                relid.print(printer)?;
-                if !groupid.node.is_empty() {
+                id_rel.print(printer)?;
+                if !id_group.node.is_empty() {
                     printer.write_char('/')?;
-                    groupid.print(printer)?;
+                    id_group.print(printer)?;
                 }
                 printer.write_str(":\n  ")?;
                 for (index, rule) in rules.iter().enumerate() {

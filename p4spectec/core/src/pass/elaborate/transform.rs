@@ -2726,13 +2726,13 @@ fn elab_rule_group(
 ) -> Result<(Option<il::RuleGroup>, Option<il::ElseGroup>), ElabError> {
     let span = &def.span;
     let def = def.node;
-    let defined_rel_il = ctx.find_defined_rel(&def.relid)?;
+    let defined_rel_il = ctx.find_defined_rel(&def.id_rel)?;
     let not_typ_il = defined_rel_il.not_typ.clone();
     let mut rules_il = Vec::with_capacity(def.rules.len());
     let mut rules_else_il = Vec::new();
     // Sort the rules into ordinary and otherwise rules
     for rule in &def.rules {
-        let (rule_il, otherwise_opt) = elab_rule(ctx, rule, &def.relid, &not_typ_il)?;
+        let (rule_il, otherwise_opt) = elab_rule(ctx, rule, &def.id_rel, &not_typ_il)?;
         if let Some(otherwise) = otherwise_opt {
             rules_else_il.push((rule_il, otherwise));
         } else {
@@ -2742,14 +2742,15 @@ fn elab_rule_group(
     // An otherwise rule must be alone in its group
     match rules_else_il.len() {
         0 => {
-            let rule_group_kind_il = il::RuleGroupKind { id: def.groupid.clone(), rules: rules_il };
+            let rule_group_kind_il =
+                il::RuleGroupKind { id: def.id_group.clone(), rules: rules_il };
             let rule_group_il = phrase!(node: rule_group_kind_il, span: *span);
             Ok((Some(rule_group_il), None))
         }
         1 if def.rules.len() == 1 => {
             let (rule_il, otherwise) = rules_else_il.remove(0);
             let else_group_kind_il =
-                il::ElseGroupKind { id: def.groupid.clone(), rule: rule_il, otherwise };
+                il::ElseGroupKind { id: def.id_group.clone(), rule: rule_il, otherwise };
             let else_group_il = phrase!(node: else_group_kind_il, span: *span);
             Ok((None, Some(else_group_il)))
         }
@@ -3332,10 +3333,10 @@ fn elab_rule_group_def(
     let (rule_group_il, else_group_il) = elab_rule_group(ctx, def)?;
     let def = def.node;
     if let Some(rule_group_il) = rule_group_il {
-        ctx.add_defined_rule_group(&def.relid, rule_group_il)?;
+        ctx.add_defined_rule_group(&def.id_rel, rule_group_il)?;
     }
     if let Some(else_group_il) = else_group_il {
-        ctx.add_defined_else_group(&def.relid, else_group_il)?;
+        ctx.add_defined_else_group(&def.id_rel, else_group_il)?;
     }
     Ok(())
 }

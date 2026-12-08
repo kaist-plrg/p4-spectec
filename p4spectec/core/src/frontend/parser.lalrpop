@@ -162,8 +162,8 @@ DefCore: ast::Def = {
         let r = rule.span.right;
         let ast::RuleKind { id_rel, id_rule, .. } = rule.node.clone();
         let kind = DefKind::RuleGroup(RuleGroupDef {
-            relid: id_rel,
-            groupid: id_rule,
+            id_rel,
+            id_group: id_rule,
             rules: vec![rule],
         });
         crate::phrase! {
@@ -272,18 +272,18 @@ DefKindRule: ast::Def = {
     },
 
     // DefKindRule ::= RULEGROUP RelId RuleIds SEQ? LBRACE Rules RBRACE
-    <l:@L> "RULEGROUP" <relid:RelId> <ruleids:RuleIds> "SEQ"? "LBRACE"
+    <l:@L> "RULEGROUP" <id_rel:RelId> <ruleids:RuleIds> "SEQ"? "LBRACE"
         <rules:Rules> "RBRACE" <r:@R> => {
-        let groupid = if ruleids.node.is_empty() {
+        let id_group = if ruleids.node.is_empty() {
             String::new()
         } else {
             ruleids.node[1..].to_owned()
         };
         crate::phrase! {
             node: DefKind::RuleGroup(RuleGroupDef {
-                relid,
-                groupid: crate::phrase! {
-                    node: groupid.into(),
+                id_rel,
+                id_group: crate::phrase! {
+                    node: id_group.into(),
                     span: ruleids.span,
                 },
                 rules,
