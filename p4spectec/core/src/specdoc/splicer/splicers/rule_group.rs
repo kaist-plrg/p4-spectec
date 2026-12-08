@@ -35,7 +35,7 @@ fn init_from_el(spec_el: &el::Spec) -> BTreeMap<(String, String), &el::Def> {
         .flat_map(|file_el| &file_el.defs)
         .filter_map(|def_el| match &def_el.node {
             el::DefKind::RuleGroup(def) => {
-                Some(((def.relid.node.to_string(), def.groupid.node.to_string()), def_el))
+                Some(((def.id_rel.node.to_string(), def.id_group.node.to_string()), def_el))
             }
             _ => None,
         })

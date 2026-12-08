@@ -585,12 +585,12 @@ impl Print for Def {
                 printer.write_str(": ")?;
                 not_typ.print(printer)
             }
-            DefKind::RuleGroup(RuleGroupDef { relid, groupid, rules }) => {
+            DefKind::RuleGroup(RuleGroupDef { id_rel, id_group, rules }) => {
                 printer.write_str("rulegroup ")?;
-                relid.print(printer)?;
-                if !groupid.node.is_empty() {
+                id_rel.print(printer)?;
+                if !id_group.node.is_empty() {
                     printer.write_char('/')?;
-                    groupid.print(printer)?;
+                    id_group.print(printer)?;
                 }
                 printer.write_str(":\n  ")?;
                 for (index, rule) in rules.iter().enumerate() {
@@ -682,11 +682,11 @@ impl Print for File {
     fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
         // The header: `mod`, then one line per `use`
         printer.write_str("mod ")?;
-        self.module.node.print(printer)?;
+        self.module.print(printer)?;
         printer.write_char('\n')?;
         for Use { module } in &self.uses {
             printer.write_str("use ")?;
-            module.node.print(printer)?;
+            module.print(printer)?;
             printer.write_char('\n')?;
         }
         printer.write_char('\n')?;

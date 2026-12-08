@@ -43,6 +43,7 @@ test:
 # test-<alias> runs the tests of the filterset FILTER_<alias>, e.g. `make test-sim-p4c-v1model-sl`
 FILTER_speclang := binary(speclang)
 FILTER_parse := binary(parse)
+FILTER_resolve := binary(resolve)
 FILTER_elab := binary(elab)
 FILTER_algo := binary(algo)
 FILTER_structure := binary(structure)

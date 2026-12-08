@@ -53,6 +53,25 @@ fn report_warnings<Value, Error>(
     result
 }
 
+// = Resolve command
+
+#[derive(Args)]
+/// Arguments of the `resolve` command.
+struct ResolveArgs {
+    /// Specification files in processing order.
+    #[arg(required = true, value_name = "PATH")]
+    paths: Vec<PathBuf>,
+}
+
+/// Resolves the specifications and prints the external language.
+fn resolve_command(args: ResolveArgs) -> Result<(), ()> {
+    let mut renderer = Renderer::new(RenderConfig::default());
+    let spec_el =
+        p4spectec::resolve(&args.paths).map_err(|report| render_report(&mut renderer, &report))?;
+    println!("{}", Print::to_string(&spec_el));
+    Ok(())
+}
+
 // = Elab command
 
 #[derive(Args)]
@@ -558,6 +577,8 @@ struct Cli {
 #[derive(Subcommand)]
 /// The available subcommands.
 enum Command {
+    /// Resolve module references and print the external language.
+    Resolve(ResolveArgs),
     /// Elaborate specifications and print the internal language.
     Elab(ElabArgs),
     /// Convert specifications and print the algorithmic representation.
@@ -581,6 +602,7 @@ enum Command {
 /// Dispatches the parsed command.
 fn run(cli: Cli) -> Result<(), ()> {
     match cli.command {
+        Command::Resolve(args) => resolve_command(args),
         Command::Elab(args) => elab_command(args),
         Command::Algo(args) => algo_command(args),
         Command::Struct(args) => struct_command(args),

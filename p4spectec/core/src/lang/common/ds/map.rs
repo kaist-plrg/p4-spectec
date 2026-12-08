@@ -10,7 +10,7 @@ use std::{mem, rc::Rc};
 
 use foldhash::fast::RandomState;
 use hashbrown::HashMap;
-use imbl::{GenericOrdMap, shared_ptr::RcK};
+use imbl::{GenericOrdMap, ordmap::Entry, shared_ptr::RcK};
 use thiserror::Error;
 
 use crate::lang::{
@@ -82,6 +82,15 @@ impl<K: SyntaxCmp, V> PhraseMap<K, V> {
         V: Clone,
     {
         self.entries.insert(ByKey(key), value)
+    }
+
+    /// Returns the entry for a key, for in-place update.
+    pub(crate) fn entry(&mut self, key: K) -> Entry<'_, ByKey<K>, V, RcK>
+    where
+        K: Clone,
+        V: Clone,
+    {
+        self.entries.entry(ByKey(key))
     }
 
     /// Iterates over bindings in collection order.
