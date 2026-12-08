@@ -4,8 +4,10 @@ source: test-driver/src/harness/fixture.rs
 error[resolve/use-cycle]: module `B` cannot use module `A` because it would create a cycle
   ┌─ resolve/neg/qualified-cycle/1-b.spectec:4:12
   │
-1 │ mod B
-  │     -
-  ·
 4 │ syntax v = A#t
-  │            ^
+  │            ^ `B` uses `A`
+  │
+  ┌─ resolve/neg/qualified-cycle/0-a.spectec:3:12
+  │
+3 │ syntax t = B#u
+  │            - `A` uses `B`

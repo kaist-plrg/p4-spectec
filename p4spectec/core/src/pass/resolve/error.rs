@@ -42,18 +42,23 @@ pub(super) fn use_self(modid: &ModId) -> ResolveError {
 
 const USE_CYCLE: &str = "resolve/use-cycle";
 
-/// Reports a reference that closes a cycle of module dependencies.
-pub(super) fn use_cycle(modid_from: &ModId, modid_to: &ModId) -> ResolveError {
+/// Reports a reference that closes a cycle of module dependencies,
+/// labeling each edge of the existing `path` back to `modid_from`.
+pub(super) fn use_cycle(modid_from: &ModId, modid_to: &ModId, path: &[ModId]) -> ResolveError {
     let message = format!(
         "module `{}` cannot use module `{}` because it would create a cycle",
         modid_from.node, modid_to.node
     );
-    cause(
-        USE_CYCLE,
-        message,
-        vec![Label::primary(&modid_to.span, ""), Label::secondary(&modid_from.span, "")],
-        Vec::new(),
-    )
+    let uses = |modid_from: &ModId, modid_to: &ModId| {
+        format!("`{}` uses `{}`", modid_from.node, modid_to.node)
+    };
+    let mut labels = vec![Label::primary(&modid_to.span, uses(modid_from, modid_to))];
+    let mut modid_prev = modid_to;
+    for modid_next in path {
+        labels.push(Label::secondary(&modid_next.span, uses(modid_prev, modid_next)));
+        modid_prev = modid_next;
+    }
+    cause(USE_CYCLE, message, labels, Vec::new())
 }
 
 const USE_DUPLICATE: &str = "resolve/use-duplicate";

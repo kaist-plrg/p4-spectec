@@ -42,31 +42,44 @@ impl ModuleGraph {
         if modid_from.syntax_eq(&modid_to) {
             return Err(error::use_self(&modid_to));
         }
-        if self.reachable_from(&modid_to).contains(&modid_from) {
-            return Err(error::use_cycle(&modid_from, &modid_to));
+        if let Some(path) = self.find_path(&modid_to, &modid_from) {
+            return Err(error::use_cycle(&modid_from, &modid_to, &path));
         }
         self.deps.entry(modid_from).or_default().insert(modid_to);
         Ok(())
     }
 
-    /// Returns the modules reachable from `modid`, itself included.
-    fn reachable_from(&self, modid: &ModId) -> IdSet {
-        let mut reachable = IdSet::new();
-        let mut stack = vec![modid.clone()];
-        while let Some(current) = stack.pop() {
-            if reachable.contains(&current) {
-                continue;
+    /// Returns the edges from `modid` to `modid_target`, if connected;
+    /// each edge is the referenced module, spanned at its reference.
+    fn find_path(&self, modid: &ModId, modid_target: &ModId) -> Option<Vec<ModId>> {
+        // Prepends the edge into `modid` to a path found beyond it
+        fn visit(
+            graph: &ModuleGraph,
+            modid: &ModId,
+            modid_target: &ModId,
+            visited: &mut IdSet,
+        ) -> Option<Vec<ModId>> {
+            if modid.syntax_eq(modid_target) {
+                return Some(Vec::new());
             }
-            stack.extend(
-                self.deps
-                    .get(&current)
-                    .into_iter()
-                    .flat_map(|deps| deps.iter())
-                    .cloned(),
-            );
-            reachable.insert(current);
+            if !visited.insert(modid.clone()) {
+                return None;
+            }
+            for dep in graph
+                .deps
+                .get(modid)
+                .into_iter()
+                .flat_map(|deps| deps.iter())
+            {
+                if let Some(mut path) = visit(graph, dep, modid_target, visited) {
+                    path.insert(0, dep.clone());
+                    return Some(path);
+                }
+            }
+            None
         }
-        reachable
+
+        visit(self, modid, modid_target, &mut IdSet::new())
     }
 
     /// Orders modules so each comes after every module it refers to.
