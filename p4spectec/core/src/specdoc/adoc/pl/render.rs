@@ -273,10 +273,13 @@ impl Code {
 //   n       -> ``n``
 //   n_max   -> ``n~max~``
 //   _       -> ``++_++``
+//   A#n     -> ``A#n``
 //   $f      -> $f
+//   $A#f    -> $A#f
 
-fn string_of_defid(id: &pl::Id) -> String {
-    format!("${}", id.node)
+/// Renders a function name, bare or qualified, after its `$`.
+fn string_of_defname(name: &impl Print) -> String {
+    format!("${}", name.to_string())
 }
 
 impl Code {
@@ -296,6 +299,17 @@ impl Code {
         } else {
             let text_subscript = adoc_subscript(&subscript);
             Code::token(format!("{base}{text_subscript}"))
+        }
+    }
+
+    /// Renders a name, its module before the identifier.
+    fn of_name(name: &pl::Name) -> Code {
+        match name {
+            pl::Name::Bare(id) => Code::of_id(id),
+            pl::Name::Qualified(qid) => {
+                let code_module = Code::token(format!("{}#", qid.module.node));
+                Code::seq([code_module, Code::of_id(&qid.id)])
+            }
         }
     }
 }
@@ -355,9 +369,9 @@ fn string_of_iter(iter: Iter) -> &'static str {
 
 impl Code {
     fn of_var(var: &pl::Var) -> Code {
-        let code_id = Code::of_id(var.name.id());
+        let code_name = Code::of_name(&var.name);
         let codes_iter = var.iters.iter().map(|iter| Code::of_iter(*iter));
-        Code::seq(std::iter::once(code_id).chain(codes_iter))
+        Code::seq(std::iter::once(code_name).chain(codes_iter))
     }
 }
 
@@ -483,7 +497,7 @@ impl Code {
             }
             ExpKind::Upd(exp_base, path, exp_field) => Code::of_upd_exp(exp_base, path, exp_field),
             ExpKind::Call(name, targs, args) => {
-                Code::of_call_exp(&exp.hints.span, name.id(), targs, args)
+                Code::of_call_exp(&exp.hints.span, name, targs, args)
             }
             ExpKind::Iter(exp_inner, iter_exp) => Code::of_iter_exp(exp_inner, iter_exp),
         }
@@ -527,7 +541,7 @@ impl Code {
     //   n_max   -> ``n~max~``
 
     fn of_name_exp(name: &pl::Name) -> Code {
-        Code::of_id(name.id())
+        Code::of_name(name)
     }
 
     // - Unary expressions
@@ -785,13 +799,19 @@ impl Code {
     //
     //   $e_num(n)   -> xref:e_num[``$e_num(n)``]
 
-    fn of_call_exp(span_hint: &Span, id: &pl::Id, targs: &[pl::Targ], args: &[pl::Arg]) -> Code {
-        let text_id = string_of_defid(id);
+    fn of_call_exp(
+        span_hint: &Span,
+        name: &pl::Name,
+        targs: &[pl::Targ],
+        args: &[pl::Arg],
+    ) -> Code {
+        let text_name = string_of_defname(name);
         let text_targs = string_of_targs(targs);
         let code_args = Code::of_args(args);
-        let code_call = Code::seq([Code::token(text_id), Code::token(text_targs), code_args]);
+        let code_call = Code::seq([Code::token(text_name), Code::token(text_targs), code_args]);
+        // Anchors are keyed by the bare identifier
         let link = Link::Subject(Subject::Function(
-            crate::phrase! { node: id.node.clone(), span: *span_hint },
+            crate::phrase! { node: name.id().node.clone(), span: *span_hint },
         ));
         Code::link(link, code_call)
     }
@@ -857,7 +877,7 @@ impl Prose {
                 Prose::of_slice_exp(exp_base, exp_idx, exp_len)
             }
             ExpKind::Upd(exp_base, path, exp_field) => Prose::of_upd_exp(exp_base, path, exp_field),
-            ExpKind::Call(name, targs, args) => Prose::of_call_exp(exp, name.id(), targs, args),
+            ExpKind::Call(name, targs, args) => Prose::of_call_exp(exp, name, targs, args),
             ExpKind::Iter(exp_inner, iter_exp) => Prose::of_iter_exp(exp_inner, iter_exp),
         }
     }
@@ -1232,7 +1252,7 @@ impl Prose {
     //   $modulo(n, 42), hinted %0 "mod" %1   -> xref:modulo[``n`` mod ``42``]
     //   $e_num(n), unhinted                  -> xref:e_num[``$e_num(n)``]
 
-    fn of_call_exp(exp: &pl::Exp, id: &pl::Id, targs: &[pl::Targ], args: &[pl::Arg]) -> Prose {
+    fn of_call_exp(exp: &pl::Exp, name: &pl::Name, targs: &[pl::Targ], args: &[pl::Arg]) -> Prose {
         // Unhinted calls keep their code form
         let Some(hint) = exp
             .hints
@@ -1241,12 +1261,12 @@ impl Prose {
             .as_ref()
             .or(exp.hints.node.prose_true.as_ref())
         else {
-            return Prose::code(Code::of_call_exp(&exp.hints.span, id, targs, args));
+            return Prose::code(Code::of_call_exp(&exp.hints.span, name, targs, args));
         };
         let prose_call =
             alternate(hint, &|text_body| reindent_lines(0, text_body), &Prose::of_arg, args, false);
         let link = Link::Subject(Subject::Function(
-            crate::phrase! { node: id.node.clone(), span: hint.span },
+            crate::phrase! { node: name.id().node.clone(), span: hint.span },
         ));
         Prose::link(link, prose_call)
     }
@@ -1373,7 +1393,7 @@ impl Code {
     fn of_param(param: &pl::Param) -> Code {
         match &param.node {
             pl::ParamKind::Exp(_, exp) => Code::of_exp(exp),
-            pl::ParamKind::Def(id, _, _, _) => Code::token(string_of_defid(id)),
+            pl::ParamKind::Def(id, _, _, _) => Code::token(string_of_defname(id)),
         }
     }
 
@@ -1391,7 +1411,7 @@ impl Prose {
     fn of_param(param: &pl::Param) -> Prose {
         match &param.node {
             pl::ParamKind::Exp(_, exp) => Prose::of_exp(exp),
-            pl::ParamKind::Def(id, _, _, _) => Prose::code(Code::token(string_of_defid(id))),
+            pl::ParamKind::Def(id, _, _, _) => Prose::code(Code::token(string_of_defname(id))),
         }
     }
 
@@ -1431,7 +1451,7 @@ impl Code {
     fn of_arg(arg: &pl::Arg) -> Code {
         match &arg.node {
             pl::ArgKind::Exp(exp) => Code::of_exp(exp),
-            pl::ArgKind::Def(name) => Code::token(string_of_defid(name.id())),
+            pl::ArgKind::Def(name) => Code::token(string_of_defname(name)),
         }
     }
 
@@ -1450,7 +1470,7 @@ impl Prose {
     fn of_arg(arg: &pl::Arg) -> Prose {
         match &arg.node {
             pl::ArgKind::Exp(exp) => Prose::of_exp(exp),
-            pl::ArgKind::Def(name) => Prose::code(Code::token(string_of_defid(name.id()))),
+            pl::ArgKind::Def(name) => Prose::code(Code::token(string_of_defname(name))),
         }
     }
 }
@@ -2653,7 +2673,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     /// Builds a relation title from input, output, truth, or notation prose.
     fn render_rel_title(
         hints: &Hints,
-        id_rel: &pl::Id,
+        qid_rel: &pl::QId,
         signature: &pl::RelSignature,
         exps: &[pl::Exp],
     ) -> Block {
@@ -2665,10 +2685,11 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         });
         let exps_input = exps_synthesized.as_deref().unwrap_or(exps);
         // Build the shared linked heading before selecting the title form
+        // Anchors are keyed by the bare identifier
         let link = Link::Subject(Subject::Relation(
-            crate::phrase! { node: id_rel.node.clone(), span: hints.span },
+            crate::phrase! { node: qid_rel.id.node.clone(), span: hints.span },
         ));
-        let prose_name = Prose::link(link.clone(), Prose::text(id_rel.node.to_string()));
+        let prose_name = Prose::link(link.clone(), Prose::text(qid_rel.to_string()));
         let prose_header = Prose::seq([prose_name, Prose::text(":")]);
         let block_header = Block::concat([Block::inline(prose_header), Block::raw("\n\n")]);
         // Select paired, input-only, truth, or notation prose
@@ -2739,7 +2760,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             _ => {
                 let prose_math = Prose::of_rel_title_math(signature, exps);
                 let prose_title =
-                    Prose::seq([Prose::text(format!("{}: ", id_rel.node)), prose_math]);
+                    Prose::seq([Prose::text(format!("{}: ", qid_rel.to_string())), prose_math]);
                 Block::inline(Prose::link(link, prose_title))
             }
         }
@@ -2754,7 +2775,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     //   extern relation Oracle: nat ~> nat   -> xref:Oracle[Oracle: ``nat`` ``+~>+`` ``%``]
 
     fn render_extern_rel_def(hints: &Hints, rel: &pl::ExternRel) -> Block {
-        Self::render_rel_title(hints, &rel.qid.id, &rel.rel_signature, &rel.exps_input)
+        Self::render_rel_title(hints, &rel.qid, &rel.rel_signature, &rel.exps_input)
     }
 }
 
@@ -3073,7 +3094,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         let block_dispatch =
             self.render_instrs(&ctx, 0, None, Self::render_instr_dispatch, &rel.block);
         let text_dispatch = serialize::ser_block(self.anchor_ctx, self.warnings, &block_dispatch);
-        format!("{} dispatch:\n{text_dispatch}", rel.qid.id.node)
+        format!("{} dispatch:\n{text_dispatch}", rel.qid.to_string())
     }
 
     // - Defined relation definition
@@ -3121,7 +3142,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         let text_groups = texts_group.join("\n\n");
         // Assemble fragments in their displayed order
         let block_title =
-            Self::render_rel_title(hints, &rel.qid.id, &rel.rel_signature, &rel.exps_input);
+            Self::render_rel_title(hints, &rel.qid, &rel.rel_signature, &rel.exps_input);
         Block::concat([
             block_title,
             Block::raw("\n\n"),
@@ -3143,7 +3164,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     /// Builds the linked inline header used before a body or table.
     fn render_func_title(
         hints: &Hints,
-        id_func: &pl::Id,
+        qid_func: &pl::QId,
         tparams: &[pl::TParam],
         params: &[pl::Param],
     ) -> Block {
@@ -3163,7 +3184,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             ),
             // Preserve plain signature text without pre-serializing its code
             None => {
-                let text_id = string_of_defid(id_func);
+                let text_name = string_of_defname(qid_func);
                 let text_tparams = if tparams.is_empty() {
                     String::new()
                 } else {
@@ -3173,13 +3194,14 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
                 };
                 let code_params = Code::of_params(params);
                 let code_signature =
-                    Code::seq([Code::token(text_id), Code::token(text_tparams), code_params]);
+                    Code::seq([Code::token(text_name), Code::token(text_tparams), code_params]);
                 Prose::PlainCode(code_signature)
             }
         };
         let span = hint_opt.map_or(&hints.span, |hint| &hint.span);
+        // Anchors are keyed by the bare identifier
         let link = Link::Subject(Subject::Function(
-            crate::phrase! { node: id_func.node.clone(), span: *span },
+            crate::phrase! { node: qid_func.id.node.clone(), span: *span },
         ));
         Block::inline(Prose::link(link, prose_body))
     }
@@ -3189,7 +3211,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     //   extern $check(x), hinted "checking" %0   -> xref:check[Checking value ``x``]
 
     fn render_extern_func_def(hints: &Hints, func: &pl::ExternFunc) -> Block {
-        Self::render_func_title(hints, &func.qid.id, &func.tparams, &func.params)
+        Self::render_func_title(hints, &func.qid, &func.tparams, &func.params)
     }
 
     // - Builtin function definition
@@ -3197,7 +3219,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     //   builtin dec $sum_nat(nat*) : nat   -> xref:sum_nat[Sum``+`(+`` ``nat^{asterisk}^`` ``+`)+``]
 
     fn render_builtin_func_def(hints: &Hints, func: &pl::BuiltinFunc) -> Block {
-        Self::render_func_title(hints, &func.qid.id, &func.tparams, &func.params)
+        Self::render_func_title(hints, &func.qid, &func.tparams, &func.params)
     }
 
     // - Table function definition
@@ -3223,7 +3245,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             .map(|row| vec![Code::of_exps(&row.exps_input, ", "), Code::of_exp(&row.exp)])
             .collect();
         // Assemble the linked header and table with one result column
-        let block_header = Self::render_func_title(hints, &func.qid.id, &[], &func.params);
+        let block_header = Self::render_func_title(hints, &func.qid, &[], &func.params);
         let prose_params = Prose::of_params(&func.params);
         let block_table = Block::Table(Table {
             header: vec![prose_params, Prose::text("Result")],
@@ -3278,8 +3300,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             }
         };
         // Append the otherwise clause after the selected body form
-        let block_header =
-            Self::render_func_title(hints, &func.qid.id, &func.tparams, &func.params);
+        let block_header = Self::render_func_title(hints, &func.qid, &func.tparams, &func.params);
         let text_else = self.render_elseblock(
             DefKind::Func,
             &func.qid.id.node,
@@ -3340,7 +3361,7 @@ pub fn render_def_title(
             Renderer::render_extern_rel_def(&def.hints, rel)
         }
         pl::DefKind::Rel(pl::RelDef::Defined(rel)) => {
-            Renderer::render_rel_title(&def.hints, &rel.qid.id, &rel.rel_signature, &rel.exps_input)
+            Renderer::render_rel_title(&def.hints, &rel.qid, &rel.rel_signature, &rel.exps_input)
         }
         pl::DefKind::MetaFunc(pl::MetaFuncDef::Extern(func)) => {
             Renderer::render_extern_func_def(&def.hints, func)
@@ -3349,7 +3370,7 @@ pub fn render_def_title(
             Renderer::render_builtin_func_def(&def.hints, func)
         }
         pl::DefKind::MetaFunc(pl::MetaFuncDef::Defined(func)) => {
-            Renderer::render_func_title(&def.hints, &func.qid.id, &func.tparams, &func.params)
+            Renderer::render_func_title(&def.hints, &func.qid, &func.tparams, &func.params)
         }
         _ => return None,
     };

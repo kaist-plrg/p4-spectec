@@ -55,6 +55,7 @@ impl Doc {
 // == Identifiers
 //
 //   Doc::of_varid(x)            -> x
+//   Doc::of_varname(A#x)        -> A#x
 //   Doc::of_defid(f)            -> $f
 //   Doc::of_defname(A#f)        -> $A#f
 //   Doc::of_rule_suffix(step)   -> /step
@@ -67,6 +68,10 @@ impl Doc {
 
     fn of_typid(id_typ: &Id) -> Doc {
         Doc::text(id_typ.node.to_string())
+    }
+
+    fn of_varname(name_var: &Name) -> Doc {
+        Doc::text(name_var.to_string())
     }
 
     fn of_relid(id_rel: &Id) -> Doc {
@@ -538,7 +543,7 @@ impl Doc {
             ExpKind::Bool(value) => Doc::of_bool_exp(*value),
             ExpKind::Num(op, num) => Doc::of_num_exp(*op, num),
             ExpKind::Text(text_value) => Doc::of_text_exp(text_value),
-            ExpKind::Name(name_var) => Doc::of_varid(name_var.id()),
+            ExpKind::Name(name_var) => Doc::of_varname(name_var),
             ExpKind::Un(op, exp_inner) => Doc::of_un_exp(atom_mode, op, exp_inner),
             ExpKind::Bin(exp_l, op, exp_r) => Doc::of_bin_exp(atom_mode, exp_l, op, exp_r),
             ExpKind::Cmp(exp_l, op, exp_r) => Doc::of_cmp_exp(atom_mode, exp_l, op, exp_r),
