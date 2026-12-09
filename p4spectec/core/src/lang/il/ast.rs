@@ -163,7 +163,7 @@ pub enum ExpKind<P: Stage = Source> {
     /// `text`
     Text(Text),
     /// `varid`
-    Id(P::Id),
+    Name(P::Name),
     /// `unop exp`
     Un(UnOp, OpTyp, Box<Exp<P>>),
     /// `exp binop exp`
@@ -506,7 +506,7 @@ pub struct DefinedTyp {
 /// A meta-variable naming a type.
 #[derive(Clone, Debug, PartialEq)]
 pub struct VarDef {
-    pub id: Id,
+    pub qid: QId,
     pub typ: Typ,
     pub hints: Vec<Hint>,
 }

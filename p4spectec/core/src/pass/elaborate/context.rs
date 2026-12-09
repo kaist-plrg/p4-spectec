@@ -2,7 +2,7 @@
 //!
 //! `Context` holds the type, meta-variable, relation, and function environments
 //! built while walking definitions,
-//! plus the free identifiers of the rule or clause under elaboration.
+//! plus the free names of the rule or clause under elaboration.
 //! Definitions are keyed by qualified name, `A#t`;
 //! type and function parameters, and premise variables, by bare name.
 //!
@@ -16,7 +16,7 @@
 //! and `bound_*` a boolean.
 
 use crate::lang::{
-    common::{Id, ModId, Name, QId, ds::set::IdSet, source::Span},
+    common::{Id, ModId, Name, QId, ds::set::NameSet, source::Span},
     data::typ,
     hints::input::InputHint,
 };
@@ -38,8 +38,8 @@ use super::error::{self, ElabError};
 pub(super) struct Context {
     /// Module of the definition under elaboration, set per file.
     pub(super) modid_current: Option<ModId>,
-    /// Free identifiers of the rule or clause under elaboration.
-    pub(super) frees: IdSet,
+    /// Free names of the rule or clause under elaboration.
+    pub(super) frees: NameSet,
     /// Type definitions.
     pub(super) tdenv: TDEnv,
     /// Meta-variable types.
@@ -69,7 +69,7 @@ impl Context {
         }
         Self {
             modid_current: None,
-            frees: IdSet::new(),
+            frees: NameSet::new(),
             tdenv: TDEnv::new(),
             menv,
             renv: REnv::new(),
@@ -184,7 +184,9 @@ impl Context {
     /// Finds a function only when it is defined by clauses.
     pub(super) fn find_defined_func_opt(&self, name: &Name) -> Option<&ast::DefinedFunc> {
         match self.fenv.get(name)? {
-            FuncTypeDef::Declared(ast::MetaFuncDef::Defined(defined_func_il)) => Some(defined_func_il),
+            FuncTypeDef::Declared(ast::MetaFuncDef::Defined(defined_func_il)) => {
+                Some(defined_func_il)
+            }
             _ => None,
         }
     }
@@ -235,18 +237,18 @@ impl Context {
 
     // - Free variables
 
-    pub(super) fn add_free(&mut self, id: Id) {
-        self.frees.insert(id);
+    pub(super) fn add_free(&mut self, name: Name) {
+        self.frees.insert(name);
     }
 
-    pub(super) fn add_frees(&mut self, ids: &IdSet) {
-        for id in ids.iter().cloned() {
-            self.add_free(id);
+    pub(super) fn add_frees(&mut self, names: &NameSet) {
+        for name in names.iter().cloned() {
+            self.add_free(name);
         }
     }
 
     pub(super) fn reset_frees(&mut self) {
-        self.frees = IdSet::new();
+        self.frees = NameSet::new();
     }
 
     // - Meta-variables
@@ -433,8 +435,10 @@ impl Context {
             let span_previous = name_previous.id().span;
             return Err(error::decl::function_repeated(&name, &span_previous));
         }
-        self.fenv
-            .insert(name, FuncTypeDef::Declared(ast::MetaFuncDef::Defined(Box::new(defined_func_il))));
+        self.fenv.insert(
+            name,
+            FuncTypeDef::Declared(ast::MetaFuncDef::Defined(Box::new(defined_func_il))),
+        );
         Ok(())
     }
 
@@ -535,7 +539,8 @@ impl Context {
     /// Removes a table function and returns it with its collected rows.
     pub(super) fn take_table_func(&mut self, name: &Name) -> ast::TableFunc {
         // [elab_def] registers declarations before [populate_defs] consumes them
-        let Some(FuncTypeDef::Declared(ast::MetaFuncDef::Table(table_func_il))) = self.fenv.remove(name)
+        let Some(FuncTypeDef::Declared(ast::MetaFuncDef::Table(table_func_il))) =
+            self.fenv.remove(name)
         else {
             unreachable!("registered declaration")
         };

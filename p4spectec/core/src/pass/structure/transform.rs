@@ -7,9 +7,9 @@
 //! AL -> OL -> optimize -> totalize -> prettify -> SL with fallthrough flags
 
 use crate::lang::{
-    common::ds::set::IdSet,
+    common::ds::set::NameSet,
     hints::input,
-    traits::{at::At, eq::SyntaxEq, free::FreeIds},
+    traits::{at::At, eq::SyntaxEq, free::FreeNames},
 };
 
 use crate::lang::al::{ast as al, fresh};
@@ -25,14 +25,14 @@ use super::{
 // - Parameter
 
 /// Structures a parameter; expression parameters get a fresh input variable.
-fn struct_param(ctx: &Context, frees: &mut IdSet, param_al: al::Param) -> sl::Param {
+fn struct_param(ctx: &Context, frees: &mut NameSet, param_al: al::Param) -> sl::Param {
     let param_kind_sl = struct_param_kind(ctx, frees, param_al.node);
     crate::phrase! {node: param_kind_sl, span: param_al.span}
 }
 
 fn struct_param_kind(
     ctx: &Context,
-    frees: &mut IdSet,
+    frees: &mut NameSet,
     param_kind_al: al::ParamKind,
 ) -> sl::ParamKind {
     match param_kind_al {
@@ -45,7 +45,7 @@ fn struct_param_kind(
 
 /// Structures parameters, keeping the fresh input names distinct across them.
 fn struct_params(ctx: &Context, params_al: Vec<al::Param>) -> Vec<sl::Param> {
-    let mut frees = IdSet::new();
+    let mut frees = NameSet::new();
     params_al
         .into_iter()
         .map(|param_al| struct_param(ctx, &mut frees, param_al))
@@ -55,7 +55,7 @@ fn struct_params(ctx: &Context, params_al: Vec<al::Param>) -> Vec<sl::Param> {
 // - Expression parameter
 
 /// Pairs an expression parameter's type with a fresh input variable.
-fn struct_exp_param(ctx: &Context, frees: &mut IdSet, typ: al::Typ) -> sl::ParamKind {
+fn struct_exp_param(ctx: &Context, frees: &mut NameSet, typ: al::Typ) -> sl::ParamKind {
     let (frees_next, exp_input) = fresh::exp_from_typ(&ctx.menv, true, frees, &typ);
     *frees = frees_next;
     let exp_input = Box::new(exp_input);
@@ -129,7 +129,9 @@ fn struct_def_param_from_arg(
 ) -> sl::ParamKind {
     // Elaboration requires defining function arguments to name their parameters
     assert!(
-        name_arg.as_bare().is_some_and(|id_arg| id.syntax_eq(id_arg)),
+        name_arg
+            .as_bare()
+            .is_some_and(|id_arg| id.syntax_eq(id_arg)),
         "validated function parameter identity"
     );
     struct_def_param(ctx, id, tparams, params_al, typ)
@@ -448,7 +450,7 @@ fn struct_rel_exps_input(
 ) -> Vec<al::Exp> {
     let typs = not_typ.node.args();
     // One fresh variable per input position
-    let mut frees = IdSet::new();
+    let mut frees = NameSet::new();
     let mut exps_input = vec![];
     for idx in input_hint.indices() {
         let typ = &typs[idx.node];
@@ -477,7 +479,7 @@ fn struct_defined_rel_def(
     def_rel_al: al::DefinedRel,
     without_rule_groups: bool,
 ) -> Result<sl::DefinedRel, StructureError> {
-    let frees = def_rel_al.free_ids();
+    let frees = def_rel_al.free_names();
     let al::DefinedRel { qid, not_typ, input_hint, rule_groups, else_group, hints } = def_rel_al;
     // Anti-unify the rule matches into one input template
     let exps_match_by_rule_group = rule_groups

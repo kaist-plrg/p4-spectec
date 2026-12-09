@@ -12,12 +12,12 @@
 use std::{fmt, rc::Rc};
 
 use crate::lang::{
-    common::Id,
+    common::Name,
     data::{
         callable::Callable,
         notation::{flat, tree},
         typ::Typ,
-        var::{IdSlot, Var, VarSlot},
+        var::{NameSlot, Var, VarSlot},
     },
 };
 
@@ -25,8 +25,8 @@ use super::prepared::{SubBind, Subcheck};
 
 /// The parts of syntax that differ between source and prepared forms.
 pub trait Stage: Clone + fmt::Debug + PartialEq + 'static {
-    /// Identifier occurrences.
-    type Id: Clone + fmt::Debug + PartialEq;
+    /// Name occurrences.
+    type Name: Clone + fmt::Debug + PartialEq;
     /// Variable occurrences.
     type Var: Clone + fmt::Debug + PartialEq;
     /// How a notation's mixop is held.
@@ -46,7 +46,7 @@ pub trait Stage: Clone + fmt::Debug + PartialEq + 'static {
 pub struct Source;
 
 impl Stage for Source {
-    type Id = Id;
+    type Name = Name;
     type Var = Var;
     type Mixop = Rc<tree::Mixop>;
     type SubTarget = Typ;
@@ -60,7 +60,7 @@ impl Stage for Source {
 pub struct Prepared;
 
 impl Stage for Prepared {
-    type Id = IdSlot;
+    type Name = NameSlot;
     type Var = VarSlot;
     type Mixop = flat::Mixop;
     type SubTarget = Subcheck;

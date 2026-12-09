@@ -184,7 +184,7 @@ fn resolve_variant_typ(ctx: &Context, typcases: &mut [el::TypCase]) -> Result<()
 fn resolve_exp(ctx: &Context, exp: &mut el::Exp) -> Result<(), ResolveError> {
     match &mut exp.node {
         el::ExpKind::Bool(_) | el::ExpKind::Num(..) | el::ExpKind::Text(_) => Ok(()),
-        el::ExpKind::Id(name) => resolve_id_exp(ctx, name),
+        el::ExpKind::Name(name) => resolve_id_exp(ctx, name),
         el::ExpKind::Un(_, exp) => resolve_un_exp(ctx, exp),
         el::ExpKind::Bin(exp_l, _, exp_r) => resolve_bin_exp(ctx, exp_l, exp_r),
         el::ExpKind::Cmp(exp_l, _, exp_r) => resolve_cmp_exp(ctx, exp_l, exp_r),

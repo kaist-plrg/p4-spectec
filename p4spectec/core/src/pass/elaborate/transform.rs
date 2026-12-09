@@ -24,7 +24,7 @@ use crate::lang::{
     },
     data::notation::tree::{self as notation, MixfixRef, MixfixView},
     hints::input,
-    traits::{at::At, free::FreeIds, print::Print},
+    traits::{at::At, free::FreeNames, print::Print},
 };
 
 use crate::lang::el::ast as el;
@@ -435,7 +435,7 @@ fn elab_def_typ(
                 })
                 .collect();
             let name = Name::Qualified(qid.clone());
-            let typ_origin_kind_il = il::TypOriginKind { name: name, targs: targs_il };
+            let typ_origin_kind_il = il::TypOriginKind { name, targs: targs_il };
             let typ_origin_il = phrase!(node: typ_origin_kind_il, span: qid.id.span);
             let mut typ_cases_il = vec![];
             // Plain cases inherit another variant, notation cases are new
@@ -504,7 +504,7 @@ fn infer_exp(ctx: &mut Context, exp: &el::Exp) -> Backtrack<il::Exp> {
         el::ExpKind::Bool(value) => infer_bool_exp(ctx, &exp.span, *value),
         el::ExpKind::Num(_, value) => infer_num_exp(ctx, &exp.span, value),
         el::ExpKind::Text(value) => infer_text_exp(ctx, &exp.span, value),
-        el::ExpKind::Id(name) => return infer_id_exp(ctx, &exp.span, name),
+        el::ExpKind::Name(name) => return infer_name_exp(ctx, &exp.span, name),
         el::ExpKind::Un(op, exp_inner) => infer_un_exp(ctx, &exp.span, *op, exp_inner),
         el::ExpKind::Bin(exp_l, op, exp_r) => infer_bin_exp(ctx, &exp.span, exp_l, *op, exp_r),
         el::ExpKind::Cmp(exp_l, op, exp_r) => infer_cmp_exp(ctx, &exp.span, exp_l, *op, exp_r),
@@ -593,13 +593,12 @@ fn infer_text_exp(_ctx: &mut Context, span: &Span, value: &el::Text) -> Backtrac
 // - Identifier expression inference
 
 /// Looks up the type of a variable through its meta-variable.
-fn infer_id_exp(ctx: &mut Context, span: &Span, name: &Name) -> Backtrack<il::Exp> {
-    let id = name.id();
+fn infer_name_exp(ctx: &mut Context, span: &Span, name: &Name) -> Backtrack<il::Exp> {
     // The suffix is dropped to find the governing meta-variable
     let Some(typ_il) = ctx.find_metavar_opt(&name.strip_suffix()) else {
-        return mismatch!(error: error::exp::expression_inference_invalid(&id.span, "variable"));
+        return mismatch!(error: error::exp::expression_inference_invalid(&name.id().span, "variable"));
     };
-    let exp_il = crate::note_phrase!(node: crate::lang::il::ast::ExpKind::Id(id.clone()), note: typ_il.node.clone(), span: *span);
+    let exp_il = crate::note_phrase!(node: crate::lang::il::ast::ExpKind::Name(name.clone()), note: typ_il.node.clone(), span: *span);
     success!(exp_il)
 }
 
@@ -1454,7 +1453,7 @@ fn elab_singleton_iter_exp(
     exp: &el::Exp,
 ) -> Backtrack<il::Exp> {
     // Wildcards and empty sequences are never singletons
-    if matches!(&exp.node, el::ExpKind::Id(el::Name::Bare(id)) if id.node.as_ref() == "_")
+    if matches!(&exp.node, el::ExpKind::Name(el::Name::Bare(id)) if id.node.as_ref() == "_")
         || matches!(&exp.node, el::ExpKind::Eps)
         || matches!(&exp.node, el::ExpKind::List(exps) if exps.is_empty())
     {
@@ -1515,7 +1514,7 @@ fn elab_exp_normal_fallback(
 ) -> Backtrack<il::Exp> {
     let typ_expect_il = expect.typ_il;
     // A wildcard `_` becomes a fresh variable of the expected type
-    if matches!(&exp.node, el::ExpKind::Id(el::Name::Bare(id)) if id.node.as_ref() == "_") {
+    if matches!(&exp.node, el::ExpKind::Name(el::Name::Bare(id)) if id.node.as_ref() == "_") {
         return elab_wildcard_exp(ctx, typ_expect_il, exp);
     }
     // Unfold a named expected type into its definition
@@ -1619,7 +1618,7 @@ fn elab_wildcard_exp(
 ) -> Backtrack<il::Exp> {
     let var_il = fresh::var_from_typ_wildcard(&ctx.menv, &ctx.frees, exp.span, typ_expect_il);
     let exp_il = var::as_exp(false, &var_il);
-    ctx.add_free(var_il.id);
+    ctx.add_free(var_il.name);
     success!(exp_il)
 }
 
@@ -2601,10 +2600,7 @@ fn elab_rule_prem(ctx: &mut Context, prem: &el::RulePrem) -> Backtrack<il::PremK
     // A premise without outputs only checks that the relation holds
     let qid = prem.name.as_qualified().expect("qualified relation");
     if conditional {
-        success!(il::PremKind::IfHold(il::IfHoldPrem {
-            qid: qid.clone(),
-            not_exp: not_exp_il
-        }))
+        success!(il::PremKind::IfHold(il::IfHoldPrem { qid: qid.clone(), not_exp: not_exp_il }))
     } else {
         success!(il::PremKind::Rule(il::RulePrem {
             qid: qid.clone(),
@@ -2642,10 +2638,7 @@ fn elab_rule_not_prem(ctx: &mut Context, prem: &el::RuleNotPrem) -> Backtrack<il
         ));
     }
     let qid = prem.name.as_qualified().expect("qualified relation");
-    success!(il::PremKind::IfNotHold(il::IfNotHoldPrem {
-        qid: qid.clone(),
-        not_exp: not_exp_il
-    }))
+    success!(il::PremKind::IfNotHold(il::IfNotHoldPrem { qid: qid.clone(), not_exp: not_exp_il }))
 }
 
 // - Conditional premise elaboration
@@ -2701,10 +2694,10 @@ fn elab_rule(
     if id_rel_rule.node != id_rel.node {
         return Err(error::prem::relation_rule_group_name_mismatch(id_rel_rule, id_rel));
     }
-    // Elaborate under a local context seeded with the rule's free identifiers
+    // Elaborate under a local context seeded with the rule's free names
     let mut ctx_local = ctx.clone();
     ctx_local.reset_frees();
-    let frees = rule.free_ids();
+    let frees = rule.free_names();
     ctx_local.add_frees(&frees);
     let name_rel = Name::Qualified(ctx.qualify(id_rel));
     let not_exp_il =
@@ -2835,10 +2828,10 @@ fn elab_clause(
             &span_declaration,
         ));
     }
-    // Local context with the clause's free identifiers and type parameters
+    // Local context with the clause's free names and type parameters
     let mut ctx_local = ctx.clone();
     ctx_local.reset_frees();
-    let frees = def.free_ids();
+    let frees = def.free_names();
     ctx_local.add_frees(&frees);
     ctx_local.add_tparams(&def.tparams)?;
     let args_il = finish(elab_args(
@@ -3091,7 +3084,8 @@ fn elab_var_dec(ctx: &mut Context, def: &el::VarDef) -> Result<il::DefKind, Elab
     }
     let typ_il = elab_plain_typ(ctx, &def.plain_typ)?;
     ctx.add_metavar(name, typ_il.clone())?;
-    let var_def_il = il::VarDef { id: def.id.clone(), typ: typ_il, hints: def.hints.clone() };
+    let qid = ctx.qualify(&def.id);
+    let var_def_il = il::VarDef { qid, typ: typ_il, hints: def.hints.clone() };
     Ok(il::DefKind::Var(var_def_il))
 }
 
@@ -3165,8 +3159,7 @@ fn elab_extern_rel_def(
     let input_hint = fetch_input_hint(span, warnings, &def.id, &not_typ_il, &def.hints)?;
     let qid = ctx.qualify(&def.id);
     let name = Name::Qualified(qid.clone());
-    let extern_rel_il =
-        il::ExternRel { qid, not_typ: not_typ_il, input_hint, hints: def.hints };
+    let extern_rel_il = il::ExternRel { qid, not_typ: not_typ_il, input_hint, hints: def.hints };
     ctx.add_extern_rel(name, extern_rel_il.clone())?;
     Ok(il::DefKind::Rel(il::RelDef::Extern(Box::new(extern_rel_il))))
 }
@@ -3287,15 +3280,10 @@ fn elab_table_dec_def(ctx: &mut Context, def: el::TableDecDef) -> Result<il::Def
             &Print::to_string(&typ_il),
         ));
     }
-    let qid = ctx.qualify(&def.id); 
+    let qid = ctx.qualify(&def.id);
     let name = Name::Qualified(qid.clone());
-    let table_func_il = il::TableFunc {
-        qid,
-        params: params_il,
-        typ: typ_il,
-        rows: vec![],
-        hints: def.hints,
-    };
+    let table_func_il =
+        il::TableFunc { qid, params: params_il, typ: typ_il, rows: vec![], hints: def.hints };
     ctx.add_table_func(name, table_func_il.clone())?;
     Ok(il::DefKind::MetaFunc(il::MetaFuncDef::Table(table_func_il)))
 }
@@ -3403,11 +3391,11 @@ fn elab_table_def(ctx: &mut Context, def: &el::TableDef) -> Result<(), ElabError
                 phrase!(node: arg, span: span)
             })
             .collect::<Vec<_>>();
-        // Each row elaborates under its own free identifiers
+        // Each row elaborates under its own free names
         let (args_il, exp_body_il) = {
             let mut ctx_local = ctx.clone();
             ctx_local.reset_frees();
-            let frees = row.free_ids();
+            let frees = row.free_names();
             ctx_local.add_frees(&frees);
             let args_il = finish(elab_args(
                 &mut ctx_local,

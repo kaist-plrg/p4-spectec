@@ -613,7 +613,7 @@ fn collect_exp(ctx: &Context, exp_al: &ast::Exp) -> Vec<ast::Prem> {
         ast::ExpKind::Bool(_)
         | ast::ExpKind::Num(_)
         | ast::ExpKind::Text(_)
-        | ast::ExpKind::Id(_) => vec![],
+        | ast::ExpKind::Name(_) => vec![],
         // Unary forms collect the guards of the operand
         ast::ExpKind::Un(_, _, exp_inner_al)
         | ast::ExpKind::UpCast(_, exp_inner_al)

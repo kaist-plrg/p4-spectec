@@ -5,14 +5,14 @@
 //! and the relation or function being converted.
 
 use crate::lang::{
-    common::source::Span,
+    common::{Name, source::Span},
     data::{notation::tree::Mixop, typ},
     hints::{alter, fields},
 };
 
 use crate::lang::il;
 
-use crate::lang::sl::ast::{self as sl, Id, QId};
+use crate::lang::sl::ast::{self as sl, QId};
 
 use crate::lang::pl::annot::{Hints, HintsKind};
 
@@ -46,7 +46,8 @@ impl Context {
             ("text", typ::make::text()),
         ] {
             let id = crate::phrase! { node: text_name.into(), span: Span::default() };
-            menv.insert(id, typ);
+            let name = Name::Bare(id);
+            menv.insert(name, typ);
         }
         Self { qid_def: None, henv: HEnv::default(), menv }
     }
@@ -92,13 +93,13 @@ impl Context {
     // - Adders
 
     /// Records a meta-variable from validated SL.
-    fn add_metavar(&mut self, id_metavar: Id, typ: il::ast::Typ) {
+    fn add_metavar(&mut self, name_metavar: Name, typ: il::ast::Typ) {
         // Elaboration rejects duplicates; algo and structure preserve declarations
         assert!(
-            !self.menv.contains_key(&id_metavar),
+            !self.menv.contains_key(&name_metavar),
             "elaboration rejects duplicate meta-variables"
         );
-        self.menv.insert(id_metavar, typ);
+        self.menv.insert(name_metavar, typ);
     }
 
     // - Hint loading
@@ -173,22 +174,24 @@ impl Context {
 
     /// An extern type names itself as a meta-variable.
     fn load_extern_typ_def(&mut self, def_typ_sl: &sl::ExternTyp) {
+        let name = Name::Qualified(def_typ_sl.qid.clone());
         let typ = crate::phrase! {
-            node: il::ast::TypKind::Var(il::ast::Name::Qualified(def_typ_sl.qid.clone()), Vec::new()),
+            node: il::ast::TypKind::Var(name.clone(), Vec::new()),
             span: def_typ_sl.qid.id.span,
         };
-        self.add_metavar(def_typ_sl.qid.id.clone(), typ);
+        self.add_metavar(name, typ);
     }
 
     /// A monomorphic type names itself; each variant case adds its hints.
     fn load_defined_typ_def(&mut self, def_typ_sl: &sl::DefinedTyp) -> Result<(), ProseError> {
         // Only monomorphic types can be meta-variables
         if def_typ_sl.tparams.is_empty() {
+            let name = Name::Qualified(def_typ_sl.qid.clone());
             let typ = crate::phrase! {
-                node: il::ast::TypKind::Var(il::ast::Name::Qualified(def_typ_sl.qid.clone()), Vec::new()),
+                node: il::ast::TypKind::Var(name.clone(), Vec::new()),
                 span: def_typ_sl.qid.id.span,
             };
-            self.add_metavar(def_typ_sl.qid.id.clone(), typ);
+            self.add_metavar(name, typ);
         }
         // Only variant cases carry prose hints
         let il::ast::DefTypKind::Variant(cases) = &def_typ_sl.def_typ.node else {
@@ -209,7 +212,8 @@ impl Context {
 
     /// A meta-variable declaration.
     fn load_var_def(&mut self, def_var_sl: &sl::VarDef) {
-        self.add_metavar(def_var_sl.id.clone(), def_var_sl.typ.clone());
+        let name = Name::Qualified(def_var_sl.qid.clone());
+        self.add_metavar(name, def_var_sl.typ.clone());
     }
 
     /// A relation's hints, extern or defined.

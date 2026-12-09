@@ -14,146 +14,146 @@
 //! Rule instructions also stay even when their outputs are unused.
 
 use crate::lang::{
-    common::{ds::set::IdSet, source::Span},
+    common::{ds::set::NameSet, source::Span},
     hints::input,
-    traits::{free::FreeIds, has_call::HasCall},
+    traits::{free::FreeNames, has_call::HasCall},
 };
 
 use crate::pass::structure::ol::ast::*;
 
 // == Downstream uses
 
-/// Reports which of `ids_defined` an instruction uses.
+/// Reports which of `names_defined` an instruction uses.
 ///
-/// For `ids_defined = {x}`, `return (x, y)` contributes `{x}`.
-fn downstream_instr(ids_defined: &IdSet, instr_ol: &Instr) -> IdSet {
-    downstream_instr_kind(ids_defined, &instr_ol.node)
+/// For `names_defined = {x}`, `return (x, y)` contributes `{x}`.
+fn downstream_instr(names_defined: &NameSet, instr_ol: &Instr) -> NameSet {
+    downstream_instr_kind(names_defined, &instr_ol.node)
 }
 
-fn downstream_instr_kind(ids_defined: &IdSet, instr_kind_ol: &InstrKind) -> IdSet {
+fn downstream_instr_kind(names_defined: &NameSet, instr_kind_ol: &InstrKind) -> NameSet {
     match instr_kind_ol {
-        InstrKind::If(instr_ol) => downstream_if_instr(ids_defined, instr_ol),
-        InstrKind::Hold(instr_ol) => downstream_hold_instr(ids_defined, instr_ol),
-        InstrKind::Case(instr_ol) => downstream_case_instr(ids_defined, instr_ol),
-        InstrKind::Group(instr_ol) => downstream_group_instr(ids_defined, instr_ol),
-        InstrKind::Let(instr_ol) => downstream_let_instr(ids_defined, instr_ol),
-        InstrKind::Rule(instr_ol) => downstream_rule_instr(ids_defined, instr_ol),
-        InstrKind::Result(instr_ol) => instr_ol.exps.free_ids().intersection(ids_defined),
-        InstrKind::Return(instr_ol) => instr_ol.exp.free_ids().intersection(ids_defined),
-        InstrKind::Debug(instr_ol) => downstream_debug_instr(ids_defined, instr_ol),
+        InstrKind::If(instr_ol) => downstream_if_instr(names_defined, instr_ol),
+        InstrKind::Hold(instr_ol) => downstream_hold_instr(names_defined, instr_ol),
+        InstrKind::Case(instr_ol) => downstream_case_instr(names_defined, instr_ol),
+        InstrKind::Group(instr_ol) => downstream_group_instr(names_defined, instr_ol),
+        InstrKind::Let(instr_ol) => downstream_let_instr(names_defined, instr_ol),
+        InstrKind::Rule(instr_ol) => downstream_rule_instr(names_defined, instr_ol),
+        InstrKind::Result(instr_ol) => instr_ol.exps.free_names().intersection(names_defined),
+        InstrKind::Return(instr_ol) => instr_ol.exp.free_names().intersection(names_defined),
+        InstrKind::Debug(instr_ol) => downstream_debug_instr(names_defined, instr_ol),
     }
 }
 
-/// Reports which of `ids_defined` a block uses before rebinding them.
+/// Reports which of `names_defined` a block uses before rebinding them.
 ///
-/// With `ids_defined = {x}`, `[let x = 2 {}; return x]` yields `{}`,
+/// With `names_defined = {x}`, `[let x = 2 {}; return x]` yields `{}`,
 /// but `[let x = 2 { return x }]` yields `{x}`: the body is inspected first.
 /// Let bindings and rule outputs are excluded only from later instructions.
-fn downstream_block(ids_defined: &IdSet, block: &Block) -> IdSet {
-    let mut ids_defined = ids_defined.clone();
-    let mut ids_used = IdSet::new();
+fn downstream_block(names_defined: &NameSet, block: &Block) -> NameSet {
+    let mut names_defined = names_defined.clone();
+    let mut names_used = NameSet::new();
     for instr_ol in block {
-        let ids_used_instr = downstream_instr(&ids_defined, instr_ol);
-        ids_used.append(ids_used_instr);
+        let names_used_instr = downstream_instr(&names_defined, instr_ol);
+        names_used.append(names_used_instr);
         // Count this instruction's uses before excluding its new definitions
-        ids_defined = match &instr_ol.node {
+        names_defined = match &instr_ol.node {
             InstrKind::Let(instr_ol) => {
-                let ids_bound = instr_ol.exp_l.free_ids();
-                ids_defined.difference(&ids_bound)
+                let names_bound = instr_ol.exp_l.free_names();
+                names_defined.difference(&names_bound)
             }
             InstrKind::Rule(instr_rule) => {
                 let exps = instr_rule.not_exp.args().iter().collect();
                 // Elaboration validates hints; OL rewrites preserve notation arity
                 let (_, exps_output) = input::split(&instr_rule.input_hint, exps)
                     .expect("validated relation hints and argument counts");
-                let mut ids_output = IdSet::new();
+                let mut names_output = NameSet::new();
                 for exp in exps_output {
-                    exp.free_ids_into(&mut ids_output);
+                    exp.free_names_into(&mut names_output);
                 }
-                ids_defined.difference(&ids_output)
+                names_defined.difference(&names_output)
             }
-            _ => ids_defined,
+            _ => names_defined,
         };
     }
-    ids_used
+    names_used
 }
 
 // - If instruction
 
-fn downstream_if_instr(ids_defined: &IdSet, instr_ol: &IfInstr) -> IdSet {
+fn downstream_if_instr(names_defined: &NameSet, instr_ol: &IfInstr) -> NameSet {
     let IfInstr { exp, block, .. } = instr_ol;
-    let ids_used = exp.free_ids().intersection(ids_defined);
-    let ids_used_then = downstream_block(ids_defined, block);
-    ids_used.union(ids_used_then)
+    let names_used = exp.free_names().intersection(names_defined);
+    let names_used_then = downstream_block(names_defined, block);
+    names_used.union(names_used_then)
 }
 
 // - Hold instruction
 
-fn downstream_hold_instr(ids_defined: &IdSet, instr_ol: &HoldInstr) -> IdSet {
+fn downstream_hold_instr(names_defined: &NameSet, instr_ol: &HoldInstr) -> NameSet {
     let HoldInstr { not_exp, block_hold, block_not_hold, .. } = instr_ol;
-    let ids_used = not_exp.free_ids().intersection(ids_defined);
-    let ids_used_hold = downstream_block(ids_defined, block_hold);
-    let ids_used_not_hold = downstream_block(ids_defined, block_not_hold);
-    ids_used.union(ids_used_hold).union(ids_used_not_hold)
+    let names_used = not_exp.free_names().intersection(names_defined);
+    let names_used_hold = downstream_block(names_defined, block_hold);
+    let names_used_not_hold = downstream_block(names_defined, block_not_hold);
+    names_used.union(names_used_hold).union(names_used_not_hold)
 }
 
 // - Case instruction
 
-fn downstream_case_instr(ids_defined: &IdSet, instr_ol: &CaseInstr) -> IdSet {
+fn downstream_case_instr(names_defined: &NameSet, instr_ol: &CaseInstr) -> NameSet {
     let CaseInstr { exp, cases, .. } = instr_ol;
-    let mut ids_used = exp.free_ids().intersection(ids_defined);
+    let mut names_used = exp.free_names().intersection(names_defined);
     for case in cases {
         let Case { guard, block } = case;
-        let ids_used_guard = guard.free_ids().intersection(ids_defined);
-        ids_used.append(ids_used_guard);
-        let ids_used_block = downstream_block(ids_defined, block);
-        ids_used.append(ids_used_block);
+        let names_used_guard = guard.free_names().intersection(names_defined);
+        names_used.append(names_used_guard);
+        let names_used_block = downstream_block(names_defined, block);
+        names_used.append(names_used_block);
     }
-    ids_used
+    names_used
 }
 
 // - Group instruction
 
-fn downstream_group_instr(ids_defined: &IdSet, instr_ol: &GroupInstr) -> IdSet {
+fn downstream_group_instr(names_defined: &NameSet, instr_ol: &GroupInstr) -> NameSet {
     let GroupInstr { exps, block, .. } = instr_ol;
-    let ids_used = exps.free_ids().intersection(ids_defined);
-    let ids_used_block = downstream_block(ids_defined, block);
-    ids_used.union(ids_used_block)
+    let names_used = exps.free_names().intersection(names_defined);
+    let names_used_block = downstream_block(names_defined, block);
+    names_used.union(names_used_block)
 }
 
 // - Let instruction
 
-fn downstream_let_instr(ids_defined: &IdSet, instr_ol: &LetInstr) -> IdSet {
+fn downstream_let_instr(names_defined: &NameSet, instr_ol: &LetInstr) -> NameSet {
     let LetInstr { exp_r, block, .. } = instr_ol;
-    let ids_used = exp_r.free_ids().intersection(ids_defined);
-    let ids_used_block = downstream_block(ids_defined, block);
-    ids_used.union(ids_used_block)
+    let names_used = exp_r.free_names().intersection(names_defined);
+    let names_used_block = downstream_block(names_defined, block);
+    names_used.union(names_used_block)
 }
 
 // - Rule instruction
 
-fn downstream_rule_instr(ids_defined: &IdSet, instr_ol: &RuleInstr) -> IdSet {
+fn downstream_rule_instr(names_defined: &NameSet, instr_ol: &RuleInstr) -> NameSet {
     let RuleInstr { not_exp, input_hint, block, .. } = instr_ol;
     let exps = not_exp.args().iter().collect();
     // Elaboration validates hints; OL rewrites preserve notation arity
     let (exps_input, _) =
         input::split(input_hint, exps).expect("validated relation hints and argument counts");
-    let mut ids_input = IdSet::new();
+    let mut names_input = NameSet::new();
     for exp in exps_input {
-        exp.free_ids_into(&mut ids_input);
+        exp.free_names_into(&mut names_input);
     }
-    let ids_used = ids_input.intersection(ids_defined);
-    let ids_used_block = downstream_block(ids_defined, block);
-    ids_used.union(ids_used_block)
+    let names_used = names_input.intersection(names_defined);
+    let names_used_block = downstream_block(names_defined, block);
+    names_used.union(names_used_block)
 }
 
 // - Debug instruction
 
-fn downstream_debug_instr(ids_defined: &IdSet, instr_ol: &DebugInstr) -> IdSet {
+fn downstream_debug_instr(names_defined: &NameSet, instr_ol: &DebugInstr) -> NameSet {
     let DebugInstr { exp, instr } = instr_ol;
-    let ids_used = exp.free_ids().intersection(ids_defined);
-    let ids_used_instr = downstream_instr(ids_defined, instr);
-    ids_used.union(ids_used_instr)
+    let names_used = exp.free_names().intersection(names_defined);
+    let names_used_instr = downstream_instr(names_defined, instr);
+    names_used.union(names_used_instr)
 }
 
 // == Upstream binding removal
@@ -243,9 +243,9 @@ fn upstream_let_instr(instr_ol: LetInstr, span: Span) -> Block {
     // Inspect uses before deleting inner Lets: `let x = 1 { let y = (x,) {} }`
     // becomes `let x = 1 {}`; the outer Let is not revisited in this pass
     if !exp_r.has_call() {
-        let ids_defined = exp_l.free_ids();
-        let ids_used = downstream_block(&ids_defined, &block);
-        if ids_used.is_empty() {
+        let names_defined = exp_l.free_names();
+        let names_used = downstream_block(&names_defined, &block);
+        if names_used.is_empty() {
             return upstream_block(block);
         }
     }

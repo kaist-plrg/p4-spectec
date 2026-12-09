@@ -6,7 +6,7 @@
 //! The name is then primed until it clashes with nothing in scope.
 
 use crate::lang::{
-    common::{ds::set::IdSet, source::Span},
+    common::{ds::set::NameSet, source::Span},
     traits::eq::SyntaxEq,
 };
 
@@ -19,15 +19,15 @@ use super::{ast::*, var};
 // == Expressions
 
 /// Constructs a fresh variable expression for `typ`.
-pub fn exp_from_typ(menv: &MEnv, is_dim: bool, ids: &IdSet, typ: &Typ) -> (IdSet, Exp) {
+pub fn exp_from_typ(menv: &MEnv, is_dim: bool, names: &NameSet, typ: &Typ) -> (NameSet, Exp) {
     // Name from an alias or the type, then make it unique
     let mut var = var_from_typ(menv, &typ.span, typ);
-    var.id = il::fresh::id(ids, &var.id);
+    var.name = il::fresh::name(names, &var.name);
     // The caller continues with the new name taken
-    let mut ids_fresh = ids.clone();
-    ids_fresh.insert(var.id.clone());
+    let mut names_fresh = names.clone();
+    names_fresh.insert(var.name.clone());
     let exp = var::as_exp(is_dim, &var);
-    (ids_fresh, exp)
+    (names_fresh, exp)
 }
 
 // == Variables
@@ -36,13 +36,14 @@ pub fn exp_from_typ(menv: &MEnv, is_dim: bool, ids: &IdSet, typ: &Typ) -> (IdSet
 fn var_from_typ(menv: &MEnv, span: &Span, typ: &Typ) -> Var {
     let typ_name = crate::lang::data::typ::to_string_bare(typ);
     // An alias must have the type and not just be named after it
-    let mut vars_alias = menv.iter().filter(|(id_alias, typ_alias)| {
-        typ.syntax_eq(typ_alias) && typ_name.as_str() != id_alias.node.as_ref()
+    let mut vars_alias = menv.iter().filter(|(name_alias, typ_alias)| {
+        typ.syntax_eq(typ_alias) && typ_name.as_str() != name_alias.id().node.as_ref()
     });
     // Exactly one alias names the whole type
-    if let (Some((id_alias, typ_alias)), None) = (vars_alias.next(), vars_alias.next()) {
-        let id = crate::phrase! { node: id_alias.node.clone(), span: *span };
-        return Var { id, typ: typ_alias.clone(), iters: vec![] };
+    if let (Some((name_alias, typ_alias)), None) = (vars_alias.next(), vars_alias.next()) {
+        let mut name = name_alias.clone();
+        name.id_mut().span = *span;
+        return Var { name, typ: typ_alias.clone(), iters: vec![] };
     }
 
     match &typ.node {
@@ -52,12 +53,18 @@ fn var_from_typ(menv: &MEnv, span: &Span, typ: &Typ) -> Var {
             var.iters.push(*iter);
             var
         }
+        // A plain named type names itself, keeping its module: `A#expr`
+        TypKind::Var(name_typ, targs) if targs.is_empty() => {
+            let mut name = name_typ.clone();
+            name.id_mut().span = *span;
+            Var { name, typ: typ.clone(), iters: vec![] }
+        }
         // Otherwise the printed type, with bare names, is the name
         _ => Var {
-            id: crate::phrase! {
+            name: Name::Bare(crate::phrase! {
                 node: typ_name.into(),
                 span: *span,
-            },
+            }),
             typ: typ.clone(),
             iters: vec![],
         },

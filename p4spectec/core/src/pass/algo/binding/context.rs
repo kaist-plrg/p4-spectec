@@ -1,13 +1,13 @@
 //! State accumulated while analyzing bindings
 //!
-//! `Context` carries the free identifiers of the construct under analysis,
+//! `Context` carries the free names of the construct under analysis,
 //! the variables already bound (`venv`) with their dimensions,
 //! and the type and meta-variable environments loaded from the specification.
 //! Premises bind variables in order,
 //! so `venv` grows as a premise list is analyzed.
 
 use crate::lang::{
-    common::{Id, Name, ds::set::IdSet, source::Span},
+    common::{Name, ds::set::NameSet, source::Span},
     data::typ,
 };
 
@@ -23,8 +23,8 @@ use crate::phrase;
 /// Bindings and environments threaded through one binding analysis.
 #[derive(Clone, Debug)]
 pub struct Context {
-    /// Free identifiers of the construct under analysis.
-    pub(crate) frees: IdSet,
+    /// Free names of the construct under analysis.
+    pub(crate) frees: NameSet,
     /// Variables bound so far, with their dimensions.
     pub(crate) venv: VEnv,
     /// Type definitions.
@@ -46,20 +46,21 @@ impl Context {
             ("text", typ::make::text()),
         ] {
             let id = phrase!(node: name.into(), span: Span::default());
-            menv.insert(id, typ);
+            let name = Name::Bare(id);
+            menv.insert(name, typ);
         }
-        Self { frees: IdSet::new(), venv: VEnv::new(), tdenv: TDEnv::new(), menv }
+        Self { frees: NameSet::new(), venv: VEnv::new(), tdenv: TDEnv::new(), menv }
     }
 
     // - Adders
 
-    pub fn add_free(&mut self, id: Id) {
-        self.frees.insert(id);
+    pub fn add_free(&mut self, name: Name) {
+        self.frees.insert(name);
     }
 
-    pub fn add_frees(&mut self, ids: &IdSet) {
-        for id in ids.iter() {
-            self.add_free(id.clone());
+    pub fn add_frees(&mut self, names: &NameSet) {
+        for name in names.iter() {
+            self.add_free(name.clone());
         }
     }
 
@@ -79,7 +80,8 @@ impl Context {
         match &def_al.node {
             ast::DefKind::Typ(typ_def_al) => self.load_typ_def(typ_def_al),
             ast::DefKind::Var(var_def) => {
-                self.menv.insert(var_def.id.clone(), var_def.typ.clone());
+                let name = Name::Qualified(var_def.qid.clone());
+                self.menv.insert(name, var_def.typ.clone());
             }
             _ => {}
         }

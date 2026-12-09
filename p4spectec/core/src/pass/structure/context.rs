@@ -7,7 +7,7 @@
 //! or to pick fresh input names from meta-variable types.
 
 use crate::lang::{
-    common::{Id, Name, QId, source::Span},
+    common::{Name, QId, source::Span},
     data::typ,
 };
 
@@ -42,7 +42,7 @@ impl Context {
             ("text", typ::make::text()),
         ] {
             let id = phrase!(node: text_name.into(), span: Span::default());
-            menv.insert(id, typ);
+            menv.insert(Name::Bare(id), typ);
         }
         Self { tdenv: TDEnv::new(), menv }
     }
@@ -56,10 +56,10 @@ impl Context {
         self.tdenv.insert(name, typdef);
     }
 
-    fn add_metavar(&mut self, id: Id, typ: ast::Typ) {
+    fn add_metavar(&mut self, name: Name, typ: ast::Typ) {
         // Elaboration reserves the same primitive and type metavariable names
-        assert!(!self.menv.contains_key(&id), "metavariable already defined");
-        self.menv.insert(id, typ);
+        assert!(!self.menv.contains_key(&name), "metavariable already defined");
+        self.menv.insert(name, typ);
     }
 
     // - Definition loading
@@ -85,7 +85,7 @@ impl Context {
     fn load_extern_typ(&mut self, extern_typ_al: &ast::ExternTyp) {
         let qid = extern_typ_al.qid.clone();
         let typ = typ::make::var(Name::Qualified(qid.clone()), vec![]);
-        self.add_metavar(qid.id.clone(), typ);
+        self.add_metavar(Name::Qualified(qid.clone()), typ);
         self.add_typdef(qid, TypeDef::Extern)
     }
 
@@ -94,7 +94,7 @@ impl Context {
         let qid = defined_typ_al.qid.clone();
         if defined_typ_al.tparams.is_empty() {
             let typ = typ::make::var(Name::Qualified(qid.clone()), vec![]);
-            self.add_metavar(qid.id.clone(), typ);
+            self.add_metavar(Name::Qualified(qid.clone()), typ);
         }
         let typdef = TypeDef::Defined(
             defined_typ_al.tparams.clone(),
@@ -104,7 +104,7 @@ impl Context {
     }
 
     fn load_var_def(&mut self, def_var_al: &ast::VarDef) {
-        self.add_metavar(def_var_al.id.clone(), def_var_al.typ.clone())
+        self.add_metavar(Name::Qualified(def_var_al.qid.clone()), def_var_al.typ.clone())
     }
 
     /// Builds the context from every definition of the specification.

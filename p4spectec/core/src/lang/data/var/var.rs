@@ -7,10 +7,11 @@
 use std::fmt;
 
 use crate::lang::{
-    common::{Id, Iter, ds::set::IdSet},
+    common::{Iter, Name, ds::set::NameSet},
     traits::{
+        cmp::SyntaxCmp,
         eq::SyntaxEq,
-        free::FreeIds,
+        free::FreeNames,
         print::{Print, Printer},
     },
 };
@@ -21,7 +22,7 @@ use super::super::typ::Typ;
 #[derive(Clone, Debug, PartialEq)]
 pub struct Var {
     /// The bound name.
-    pub id: Id,
+    pub name: Name,
     /// The element type, below the iterations.
     pub typ: Typ,
     /// Iterations from innermost to outermost.
@@ -30,7 +31,7 @@ pub struct Var {
 
 impl Print for Var {
     fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
-        self.id.print(printer)?;
+        self.name.print(printer)?;
         for iter in &self.iters {
             iter.print(printer)?;
         }
@@ -40,7 +41,7 @@ impl Print for Var {
 
 impl SyntaxEq for Var {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id) && self.iters == other.iters
+        self.name.syntax_eq(&other.name) && self.iters == other.iters
     }
 
     fn slice_syntax_eq(vars_l: &[Self], vars_r: &[Self]) -> bool {
@@ -49,9 +50,8 @@ impl SyntaxEq for Var {
         let mut vars_r = vars_r.iter().collect::<Vec<_>>();
         let cmp_var = |var_l: &&Self, var_r: &&Self| {
             var_l
-                .id
-                .node
-                .cmp(&var_r.id.node)
+                .name
+                .syntax_cmp(&var_r.name)
                 .then_with(|| var_l.iters.cmp(&var_r.iters))
         };
         vars_l.sort_by(cmp_var);
@@ -64,8 +64,8 @@ impl SyntaxEq for Var {
     }
 }
 
-impl FreeIds for Var {
-    fn free_ids(&self) -> IdSet {
-        IdSet::new()
+impl FreeNames for Var {
+    fn free_names(&self) -> NameSet {
+        NameSet::new()
     }
 }

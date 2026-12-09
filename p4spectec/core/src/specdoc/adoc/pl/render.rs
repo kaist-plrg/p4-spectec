@@ -355,7 +355,7 @@ fn string_of_iter(iter: Iter) -> &'static str {
 
 impl Code {
     fn of_var(var: &pl::Var) -> Code {
-        let code_id = Code::of_id(&var.id);
+        let code_id = Code::of_id(var.name.id());
         let codes_iter = var.iters.iter().map(|iter| Code::of_iter(*iter));
         Code::seq(std::iter::once(code_id).chain(codes_iter))
     }
@@ -379,7 +379,7 @@ impl Prose {
     fn of_out_itervars(iter: Iter, vars: &[&pl::Var]) -> Prose {
         let proses = vars
             .iter()
-            .filter(|var| !var.id.node.starts_with('_'))
+            .filter(|var| !var.name.id().node.starts_with('_'))
             .map(|var| {
                 let code_iterated = Code::seq([Code::of_var(var), Code::of_iter(iter)]);
                 Prose::code(code_iterated)
@@ -459,7 +459,7 @@ impl Code {
             ExpKind::Bool(value) => Code::of_bool_exp(*value),
             ExpKind::Num(num) => Code::of_num_exp(num),
             ExpKind::Text(text_value) => Code::of_text_exp(text_value),
-            ExpKind::Id(id) => Code::of_var_exp(id),
+            ExpKind::Name(name) => Code::of_name_exp(name),
             ExpKind::Un(op, _, exp_inner) => Code::of_un_exp(op, exp_inner),
             ExpKind::Bin(op, _, exp_l, exp_r) => Code::of_bin_exp(op, exp_l, exp_r),
             ExpKind::Cmp(op, _, exp_l, exp_r) => Code::of_cmp_exp(op, exp_l, exp_r),
@@ -522,12 +522,12 @@ impl Code {
         Code::token(format!("{{quot}}{text_escaped}{{quot}}"))
     }
 
-    // - Variable expressions
+    // - Name expressions
     //
     //   n_max   -> ``n~max~``
 
-    fn of_var_exp(id: &pl::Id) -> Code {
-        Code::of_id(id)
+    fn of_name_exp(name: &pl::Name) -> Code {
+        Code::of_id(name.id())
     }
 
     // - Unary expressions
@@ -809,7 +809,7 @@ impl Code {
         let code_inner = Code::of_exp(exp_inner);
         let code_iter = Code::of_iter(iter_exp.iter);
         // Parenthesize compound bodies whose code contains spaces
-        let needs_parens = !matches!(exp_inner.node.node, ExpKind::Id(_) | ExpKind::Tuple(_))
+        let needs_parens = !matches!(exp_inner.node.node, ExpKind::Name(_) | ExpKind::Tuple(_))
             && serialize::ser_code(&AnchorContext::default(), &mut Vec::new(), &code_inner)
                 .contains(' ');
         if needs_parens {
@@ -834,7 +834,7 @@ impl Prose {
             ExpKind::Bool(value) => Prose::of_bool_exp(*value),
             ExpKind::Num(num) => Prose::of_num_exp(num),
             ExpKind::Text(text_value) => Prose::of_text_exp(text_value),
-            ExpKind::Id(id) => Prose::of_var_exp(id),
+            ExpKind::Name(name) => Prose::of_name_exp(name),
             ExpKind::Un(op, _, exp_inner) => Prose::of_un_exp(op, exp_inner),
             ExpKind::Bin(op, _, exp_l, exp_r) => Prose::of_bin_exp(op, exp_l, exp_r),
             ExpKind::Cmp(op, _, exp_l, exp_r) => Prose::of_cmp_exp(op, exp_l, exp_r),
@@ -891,12 +891,12 @@ impl Prose {
         Prose::code(Code::of_text_exp(text_value))
     }
 
-    // - Variable expressions
+    // - Name expressions
     //
     //   n_max   -> ``n~max~``
 
-    fn of_var_exp(id: &pl::Id) -> Prose {
-        Prose::code(Code::of_var_exp(id))
+    fn of_name_exp(name: &pl::Name) -> Prose {
+        Prose::code(Code::of_name_exp(name))
     }
 
     // - Negated checks
@@ -1876,7 +1876,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         let vars_output: Vec<&pl::Var> = iter_instr
             .vars_bind
             .iter()
-            .filter(|var| !var.id.node.starts_with('_'))
+            .filter(|var| !var.name.id().node.starts_with('_'))
             .collect();
         // Render inner iteration levels before their enclosing open block
         let block_inner = Self::render_iterinstr_levels(
@@ -2248,7 +2248,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             .iter_instrs
             .iter()
             .flat_map(|iter_instr| &iter_instr.vars_bind)
-            .any(|var| !var.id.node.starts_with('_'));
+            .any(|var| !var.name.id().node.starts_with('_'));
         // Keep output-free bindings inline with their iterator suffix
         if !has_output {
             let code_l = Code::of_exp(&let_instr.exp_l);
@@ -2325,7 +2325,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             .iter_instrs
             .iter()
             .flat_map(|iter_instr| &iter_instr.vars_bind)
-            .any(|var| !var.id.node.starts_with('_'));
+            .any(|var| !var.name.id().node.starts_with('_'));
         // Apply paired relation hints when both sides are available
         let span = match (&instr.hints.node.prose_in, &instr.hints.node.prose_out) {
             (Some(hint_input), Some(_)) => &hint_input.span,
@@ -2605,7 +2605,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     /// Lifts a synthesized SL output expression into an unhinted PL expression.
     fn lift_synthesized_exp(exp_sl: &sl::ast::Exp) -> pl::Exp {
         let exp_kind = match &exp_sl.node {
-            sl::ast::ExpKind::Id(id) => ExpKind::Id(id.clone()),
+            sl::ast::ExpKind::Name(name) => ExpKind::Name(name.clone()),
             sl::ast::ExpKind::Iter(exp_inner_sl, iter_exp) => {
                 let exp_inner = Self::lift_synthesized_exp(exp_inner_sl);
                 ExpKind::Iter(Box::new(exp_inner), iter_exp.clone())

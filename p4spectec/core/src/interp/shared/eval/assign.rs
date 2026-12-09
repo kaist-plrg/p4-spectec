@@ -17,7 +17,7 @@ use crate::lang::{
     data::{
         arena::Arena,
         value::flat::{self as value, Value, ValueKind, zipper::Decomp},
-        var::IdSlot,
+        var::NameSlot,
     },
     traits::at::At,
 };
@@ -71,7 +71,7 @@ pub fn assign_exp<Ctx: WriteContext>(
 ) -> Backtrack<()> {
     match (&exp.node, arena.value.kind(value.node)) {
         // A variable binds directly
-        (ast::ExpKind::Id(id), _) => assign_id_exp(arena, ctx, id, value),
+        (ast::ExpKind::Name(name), _) => assign_name_exp(arena, ctx, name, value),
         // Tuple: componentwise
         (ast::ExpKind::Tuple(exps), ValueKind::Tuple(values)) => {
             let values = Values::from_slice(values);
@@ -132,13 +132,13 @@ pub fn assign_exps<Ctx: WriteContext, T: Borrow<ast::Exp> + At>(
 
 // - Identifier expression
 
-fn assign_id_exp<Ctx: WriteContext>(
+fn assign_name_exp<Ctx: WriteContext>(
     _arena: &mut Arena,
     ctx: &mut Ctx,
-    id: &IdSlot,
+    name: &NameSlot,
     value: Value,
 ) -> Backtrack<()> {
-    ctx.add_value_at_slot(id.slot, value);
+    ctx.add_value_at_slot(name.slot, value);
     ok!(())
 }
 

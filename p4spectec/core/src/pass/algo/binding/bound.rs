@@ -26,6 +26,6 @@ pub fn check_read(iter_ctx: &ICtx, var: &ast::Var, dim_bound: &Dim) -> Result<()
     if dim_bound.sub(&dim_read) {
         Ok(())
     } else {
-        Err(error::binding::bound_dimension_mismatch(&var.id, dim_bound, &dim_read))
+        Err(error::binding::bound_dimension_mismatch(&var.name, dim_bound, &dim_read))
     }
 }

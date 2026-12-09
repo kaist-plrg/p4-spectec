@@ -88,7 +88,7 @@ pub enum ExpKind {
     Bool(bool),
     Num(Num),
     Text(Text),
-    Id(Id),
+    Name(Name),
     Un(UnOp, OpTyp, Box<Exp>),
     Bin(BinOp, OpTyp, Box<Exp>, Box<Exp>),
     Cmp(CmpOp, OpTyp, Box<Exp>, Box<Exp>),
@@ -481,7 +481,7 @@ pub struct DefinedTyp {
 #[derive(Clone, Debug, PartialEq)]
 /// A meta-variable naming a type.
 pub struct VarDef {
-    pub id: Id,
+    pub qid: QId,
     pub typ: Typ,
 }
 

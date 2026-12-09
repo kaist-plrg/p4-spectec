@@ -617,7 +617,7 @@ impl ExpTerm {
             ExpKind::Bool(value) => Ok(ExpTerm::of_bool_exp(*value)),
             ExpKind::Num(op, num) => Ok(ExpTerm::of_num_exp(*op, num)),
             ExpKind::Text(text) => Ok(ExpTerm::of_text_exp(text)),
-            ExpKind::Id(name_var) => Ok(ExpTerm::of_var_exp(name_var.id())),
+            ExpKind::Name(name_var) => Ok(ExpTerm::of_var_exp(name_var.id())),
             ExpKind::Un(op, exp) => ExpTerm::of_un_exp(anchor_ctx, *op, exp),
             ExpKind::Bin(exp_l, op, exp_r) => ExpTerm::of_bin_exp(anchor_ctx, exp_l, *op, exp_r),
             ExpKind::Cmp(exp_l, op, exp_r) => ExpTerm::of_cmp_exp(anchor_ctx, exp_l, *op, exp_r),

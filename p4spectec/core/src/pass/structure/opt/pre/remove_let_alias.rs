@@ -15,9 +15,12 @@
 //! so that uses of `y` still refer to the outer `x`;
 //! iterated aliases need matching iterators.
 
-use crate::lang::{common::source::Span, traits::eq::SyntaxEq};
+use crate::lang::{
+    common::{Name, source::Span},
+    traits::eq::SyntaxEq,
+};
 
-use crate::lang::il::ast::{ExpKind, Id, Iter};
+use crate::lang::il::ast::{ExpKind, Iter};
 
 use crate::pass::structure::{
     ol::ast::*,
@@ -106,39 +109,39 @@ fn remove_group_instr(instr_ol: GroupInstr, span: Span) -> Block {
 // - Let instruction
 
 /// Recognizes one iteration around a variable, such as `x*` or `x?`.
-fn iterated_id_exp(exp: &Exp) -> Option<(&Id, &Iter)> {
+fn iterated_name_exp(exp: &Exp) -> Option<(&Name, &Iter)> {
     let ExpKind::Iter(exp, ExpIter { iter, .. }) = &exp.node else {
         return None;
     };
-    let ExpKind::Id(id) = &exp.node else {
+    let ExpKind::Name(name) = &exp.node else {
         return None;
     };
-    Some((id, iter))
+    Some((name, iter))
 }
 
 /// Substitutes an alias such as `let y = x` into its body and drops the let.
 fn remove_let_instr(instr_ol: LetInstr, span: Span) -> Block {
     let LetInstr { exp_l, exp_r, iter_instrs, block } = instr_ol;
     // let y = x { return y } -> return x
-    if let (ExpKind::Id(id_l), ExpKind::Id(id_r)) = (&exp_l.node, &exp_r.node) {
-        let renamer = Renamer::singleton(id_l.clone(), id_r.clone());
+    if let (ExpKind::Name(name_l), ExpKind::Name(name_r)) = (&exp_l.node, &exp_r.node) {
+        let renamer = Renamer::singleton(name_l.clone(), name_r.clone());
         let block = renamer.rename_instrs(&mut false, block);
         return remove_block(block);
     }
     // let y* = x* { return y* } -> return x*; iterators must match
-    if let (Some((id_l, iter_l)), Some((id_r, iter_r))) =
-        (iterated_id_exp(&exp_l), iterated_id_exp(&exp_r))
+    if let (Some((name_l, iter_l)), Some((name_r, iter_r))) =
+        (iterated_name_exp(&exp_l), iterated_name_exp(&exp_r))
         && iter_l.syntax_eq(iter_r)
     {
-        let renamer = Renamer::singleton(id_l.clone(), id_r.clone());
+        let renamer = Renamer::singleton(name_l.clone(), name_r.clone());
         let block = renamer.rename_instrs(&mut false, block);
         return remove_block(block);
     }
     // let y = x* { return y } -> return x*
-    if let ExpKind::Id(id_l) = &exp_l.node
-        && iterated_id_exp(&exp_r).is_some()
+    if let ExpKind::Name(name_l) = &exp_l.node
+        && iterated_name_exp(&exp_r).is_some()
     {
-        let replacer = Replacer::singleton(id_l.clone(), exp_r);
+        let replacer = Replacer::singleton(name_l.clone(), exp_r);
         let block = replacer.replace_instrs(block);
         return remove_block(block);
     }

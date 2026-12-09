@@ -5,7 +5,7 @@
 
 use crate::lang::{
     common::{
-        Id, QId,
+        Name, QId,
         source::{Phrase, Span},
     },
     traits::print::Print,
@@ -24,25 +24,25 @@ use super::{AlgoError, cause};
 /// Describes the variables introduced by a binder pattern.
 fn describe_bindings(benv: &BEnv) -> String {
     // Describe each name once in binding-environment order
-    let ids: Vec<_> = benv
+    let names: Vec<_> = benv
         .iter()
-        .map(|(id, _)| format!("`{}`", id.node))
+        .map(|(name, _)| format!("`{}`", name.to_string()))
         .collect();
-    match ids.as_slice() {
+    match names.as_slice() {
         [] => "no variables".into(),
-        [id] => format!("variable {id}"),
-        _ => format!("variables {}", ids.join(", ")),
+        [name] => format!("variable {name}"),
+        _ => format!("variables {}", names.join(", ")),
     }
 }
 
 const EXPRESSION_VARIABLE_UNBOUND: &str = "algo/expression-variable-unbound";
 
 /// Reports variables read before they are bound.
-pub(crate) fn expression_variable_unbound(id: &Id) -> AlgoError {
+pub(crate) fn expression_variable_unbound(name: &Name) -> AlgoError {
     cause(
         EXPRESSION_VARIABLE_UNBOUND,
-        format!("`{}` is not bound when this expression is evaluated", id.node),
-        vec![Label::primary(&id.span, format!("`{}` is read here", id.node))],
+        format!("`{}` is not bound when this expression is evaluated", name.to_string()),
+        vec![Label::primary(&name.id().span, format!("`{}` is read here", name.to_string()))],
         vec![
             "Bind the variable in an earlier input pattern or premise before reading it here."
                 .into(),
@@ -54,22 +54,22 @@ const RELATION_INPUT_VARIABLE_UNBOUND: &str = "algo/relation-input-variable-unbo
 
 /// Reports an unbound variable read in a relation input.
 pub(crate) fn relation_input_variable_unbound(
-    id: &Id,
+    name: &Name,
     qid_relation: &QId,
     idx_input: &Phrase<usize>,
 ) -> AlgoError {
     cause(
         RELATION_INPUT_VARIABLE_UNBOUND,
-        format!("`{}` is not bound when this expression is evaluated", id.node),
+        format!("`{}` is not bound when this expression is evaluated", name.to_string()),
         vec![
-            Label::primary(&id.span, format!("`{}` is read here", id.node)),
+            Label::primary(&name.id().span, format!("`{}` is read here", name.to_string())),
             Label::secondary(
                 &idx_input.span,
                 format!(
                     "argument %{} of relation `{}` is evaluated as input; it cannot bind `{}`",
                     idx_input.node,
                     Print::to_string(qid_relation),
-                    id.node
+                    name.to_string()
                 ),
             ),
         ],
@@ -93,9 +93,9 @@ pub(crate) fn binding_non_invertible(span: &Span, construct: &str, benv: &BEnv) 
 const BINDING_DIMENSION_MISMATCH: &str = "algo/binding-dimension-mismatch";
 
 /// Relates incompatible parallel bindings of the same variable.
-pub(crate) fn binding_dimension_mismatch(id: &Id, dim_l: &Dim, dim_r: &Dim) -> AlgoError {
+pub(crate) fn binding_dimension_mismatch(name: &Name, dim_l: &Dim, dim_r: &Dim) -> AlgoError {
     cause(BINDING_DIMENSION_MISMATCH,
-        format!("parallel bindings for `{}` have incompatible dimensions: `{}` and `{}`", id.node, dim_l.to_string(), dim_r.to_string()),
+        format!("parallel bindings for `{}` have incompatible dimensions: `{}` and `{}`", name.to_string(), dim_l.to_string(), dim_r.to_string()),
         vec![Label::primary(&dim_r.typ.span, ""), Label::secondary(&dim_l.typ.span, "first bound here")],
         vec!["A variable can have only one type and iteration dimension within a binder pattern. These two positions give the variable different dimensions.".into()])
 }
@@ -103,22 +103,22 @@ pub(crate) fn binding_dimension_mismatch(id: &Id, dim_l: &Dim, dim_r: &Dim) -> A
 const BOUND_DIMENSION_MISMATCH: &str = "algo/bound-dimension-mismatch";
 
 /// Relates a read of a variable to a binding at a larger dimension.
-pub(crate) fn bound_dimension_mismatch(id: &Id, dim_bound: &Dim, dim_read: &Dim) -> AlgoError {
+pub(crate) fn bound_dimension_mismatch(name: &Name, dim_bound: &Dim, dim_read: &Dim) -> AlgoError {
     cause(
         BOUND_DIMENSION_MISMATCH,
         format!(
             "`{}` is read at dimension `{}` but bound at dimension `{}`",
-            id.node,
+            name.to_string(),
             dim_read.to_string(),
             dim_bound.to_string()
         ),
         vec![
-            Label::primary(&id.span, format!("`{}` is read here", id.node)),
+            Label::primary(&name.id().span, format!("`{}` is read here", name.to_string())),
             Label::secondary(&dim_bound.typ.span, "bound here"),
         ],
         vec![format!(
             "A variable bound inside an iteration holds one value per iteration. Read it inside the same iterations, or as a whole through an iteration such as `{}*`.",
-            id.node
+            name.to_string()
         )],
     )
 }

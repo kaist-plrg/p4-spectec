@@ -35,7 +35,7 @@ impl Name {
     pub fn as_qualified(&self) -> Option<&QId> {
         match self {
             Name::Qualified(qid) => Some(qid),
-            Name::Bare(_) => None
+            Name::Bare(_) => None,
         }
     }
 
@@ -53,6 +53,14 @@ impl Name {
     pub fn id(&self) -> &Id {
         match self {
             Name::Qualified(qid) => &qid.id,
+            Name::Bare(id) => id,
+        }
+    }
+
+    /// Returns the bare id mutably, keeping the module.
+    pub fn id_mut(&mut self) -> &mut Id {
+        match self {
+            Name::Qualified(qid) => &mut qid.id,
             Name::Bare(id) => id,
         }
     }

@@ -24,7 +24,7 @@ use std::collections::VecDeque;
 
 use crate::lang::{
     hints::input,
-    traits::{eq::SyntaxEq, free::FreeIds},
+    traits::{eq::SyntaxEq, free::FreeNames},
 };
 
 use crate::lang::il::ast::{ExpField, ExpKind};
@@ -44,13 +44,13 @@ struct ExpUnit<'a> {
 impl<'a> ExpUnit<'a> {
     fn new(exp: &'a Exp, iter_exps: &[ExpIter]) -> Self {
         // Keep only the iterator variables the expression mentions
-        let ids = exp.free_ids();
+        let names = exp.free_names();
         let iter_exps = iter_exps
             .iter()
             .map(|ExpIter { iter, vars }| {
                 let vars = vars
                     .iter()
-                    .filter(|var| ids.contains(&var.id))
+                    .filter(|var| names.contains(&var.name))
                     .cloned()
                     .collect();
                 ExpIter { iter: *iter, vars }
@@ -200,10 +200,10 @@ fn collapse_expunits(
 /// `(x, y)` against `(a, a)` leaves `a -> y`.
 fn collapse_exp(mut renamer: Renamer, exp: &Exp, exp_target: &Exp) -> Option<Renamer> {
     match (&exp.node, &exp_target.node) {
-        (ExpKind::Id(id), ExpKind::Id(id_target)) => {
+        (ExpKind::Name(name), ExpKind::Name(name_target)) => {
             // Matching x against y records y -> x for the later body
-            if !id.syntax_eq(id_target) {
-                renamer.add(id_target.clone(), id.clone());
+            if !name.syntax_eq(name_target) {
+                renamer.add(name_target.clone(), name.clone());
             }
             Some(renamer)
         }

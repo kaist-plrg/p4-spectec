@@ -7,10 +7,13 @@
 use std::rc::Rc;
 
 use crate::lang::{
-    common::ds::{map::IdMap, set::IdSet},
+    common::{
+        Name,
+        ds::{map::NameMap, set::NameSet},
+    },
     data::notation::tree as notation,
     hints::input,
-    traits::free::FreeIds,
+    traits::{eq::SyntaxEq, free::FreeNames},
 };
 
 use crate::lang::il::{ast::*, fresh};
@@ -21,10 +24,10 @@ use super::super::ol::ast as ol;
 
 // == Environment
 
-/// Identifier renaming `id -> id_renamed`, applied to OL without capture.
+/// Name renaming `name -> name_renamed`, applied to OL without capture.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Renamer {
-    ids: IdMap<Id>,
+    names: NameMap<Name>,
 }
 
 impl Renamer {
@@ -32,32 +35,32 @@ impl Renamer {
         Self::default()
     }
 
-    pub(crate) fn dom(&self) -> IdSet {
-        self.ids.domain()
+    pub(crate) fn dom(&self) -> NameSet {
+        self.names.domain()
     }
 
-    pub(crate) fn values(&self) -> Vec<Id> {
-        self.ids.iter().map(|(_, id)| id.clone()).collect()
+    pub(crate) fn values(&self) -> Vec<Name> {
+        self.names.iter().map(|(_, name)| name.clone()).collect()
     }
 
-    pub(crate) fn singleton(id: Id, id_renamed: Id) -> Self {
+    pub(crate) fn singleton(name: Name, name_renamed: Name) -> Self {
         let mut renamer = Self::empty();
-        renamer.add(id, id_renamed);
+        renamer.add(name, name_renamed);
         renamer
     }
 
-    pub(crate) fn add(&mut self, id: Id, id_renamed: Id) {
-        self.ids.insert(id, id_renamed);
+    pub(crate) fn add(&mut self, name: Name, name_renamed: Name) {
+        self.names.insert(name, name_renamed);
     }
 
     /// Keeps only the renames the predicate accepts.
-    pub(crate) fn filter(&self, mut predicate: impl FnMut(&Id, &Id) -> bool) -> Self {
+    pub(crate) fn filter(&self, mut predicate: impl FnMut(&Name, &Name) -> bool) -> Self {
         Self {
-            ids: self
-                .ids
+            names: self
+                .names
                 .iter()
-                .filter(|(id, id_renamed)| predicate(id, id_renamed))
-                .map(|(id, id_renamed)| (id.clone(), id_renamed.clone()))
+                .filter(|(name, name_renamed)| predicate(name, name_renamed))
+                .map(|(name, name_renamed)| (name.clone(), name_renamed.clone()))
                 .collect(),
         }
     }
@@ -77,48 +80,48 @@ impl Renamer {
     /// along with the original renaming.
     /// Fresh names avoid the binders, the block's free names,
     /// both sides of this renamer, and names already chosen in this call.
-    pub(crate) fn freshen_binders(&self, frees: &IdSet, block: &ol::Block) -> Self {
+    pub(crate) fn freshen_binders(&self, frees: &NameSet, block: &ol::Block) -> Self {
         // Binders that a rename target would capture
-        let ids_collide: IdSet = self
+        let names_collide: NameSet = self
             .values()
             .into_iter()
-            .filter(|id| frees.contains(id))
+            .filter(|name| frees.contains(name))
             .collect();
-        if ids_collide.is_empty() {
+        if names_collide.is_empty() {
             return Self::empty();
         }
         // Avoid every name in play, then pick fresh ones
-        let mut ids_avoid = frees
+        let mut names_avoid = frees
             .clone()
-            .union(block.free_ids())
+            .union(block.free_names())
             .union(self.dom())
             .union(self.values().into_iter().collect());
         let mut renamer_fresh = Self::empty();
-        for id in ids_collide.iter() {
-            let id_fresh = fresh::id(&ids_avoid, id);
-            renamer_fresh.add(id.clone(), id_fresh.clone());
-            ids_avoid.insert(id_fresh);
+        for name in names_collide.iter() {
+            let name_fresh = fresh::name(&names_avoid, name);
+            renamer_fresh.add(name.clone(), name_fresh.clone());
+            names_avoid.insert(name_fresh);
         }
         renamer_fresh
     }
 
     // == Variables
 
-    /// Renames one identifier, flagging `changed` when the spelling differs.
-    fn rename_id(&self, changed: &mut bool, id: Id) -> Id {
-        let Some(id_renamed) = self.ids.get(&id) else {
-            return id;
+    /// Renames one name, flagging `changed` when the spelling differs.
+    fn rename_name(&self, changed: &mut bool, name: Name) -> Name {
+        let Some(name_renamed) = self.names.get(&name) else {
+            return name;
         };
-        if id.node != id_renamed.node {
+        if !name.syntax_eq(name_renamed) {
             *changed = true;
         }
-        id_renamed.clone()
+        name_renamed.clone()
     }
 
     fn rename_vars(&self, changed: &mut bool, vars: Vec<Var>) -> Vec<Var> {
         vars.into_iter()
             .map(|mut var| {
-                var.id = self.rename_id(changed, var.id);
+                var.name = self.rename_name(changed, var.name);
                 var
             })
             .collect()
@@ -129,13 +132,13 @@ impl Renamer {
     /// Renames identifiers throughout an expression.
     pub(crate) fn rename_exp(&self, changed: &mut bool, exp: Exp) -> Exp {
         // Nothing to rename
-        if self.ids.is_empty() {
+        if self.names.is_empty() {
             return exp;
         }
         let exp_kind = match exp.node {
             ExpKind::Bool(_) | ExpKind::Num(_) | ExpKind::Text(_) => exp.node,
             // Renaming applies at identifiers; other nodes recurse
-            ExpKind::Id(id) => ExpKind::Id(self.rename_id(changed, id)),
+            ExpKind::Name(name) => ExpKind::Name(self.rename_name(changed, name)),
             ExpKind::Un(op, op_typ, exp) => {
                 ExpKind::Un(op, op_typ, Box::new(self.rename_exp(changed, *exp)))
             }
@@ -311,7 +314,7 @@ impl Renamer {
 
     /// Renames identifiers throughout an instruction, avoiding capture.
     pub(crate) fn rename_instr(&self, changed: &mut bool, instr_ol: ol::Instr) -> ol::Instr {
-        if self.ids.is_empty() {
+        if self.names.is_empty() {
             return instr_ol;
         }
         let instr_kind_ol = self.rename_instr_kind(changed, instr_ol.node);
@@ -389,16 +392,16 @@ impl Renamer {
         let ol::LetInstr { exp_l, exp_r, iter_instrs, block } = instr_ol;
         let exp_r = self.rename_exp(changed, exp_r);
         // Names bound here are not renamed below, except to avoid capture
-        let frees_l = exp_l.free_ids();
-        let mut renamer = self.filter(|id, _| !frees_l.contains(id));
+        let frees_l = exp_l.free_names();
+        let mut renamer = self.filter(|name, _| !frees_l.contains(name));
         let renamer_fresh = renamer.freshen_binders(&frees_l, &block);
         let exp_l = renamer_fresh.rename_exp(changed, exp_l);
         // The fresh binder names apply to the body as well
-        renamer.ids.extend(
+        renamer.names.extend(
             renamer_fresh
-                .ids
+                .names
                 .iter()
-                .map(|(id, id_fresh)| (id.clone(), id_fresh.clone())),
+                .map(|(name, name_fresh)| (name.clone(), name_fresh.clone())),
         );
         let iter_instrs = renamer.rename_iterinstrs_bound(changed, iter_instrs);
         let block = renamer.rename_block(changed, block);
@@ -417,16 +420,16 @@ impl Renamer {
             input::split(&input_hint, exps).expect("validated relation hints and argument counts");
         // Inputs are uses, outputs are binders
         let exps_input = self.rename_exps(changed, exps_input);
-        let frees_output = exps_output.as_slice().free_ids();
-        let mut renamer = self.filter(|id, _| !frees_output.contains(id));
+        let frees_output = exps_output.as_slice().free_names();
+        let mut renamer = self.filter(|name, _| !frees_output.contains(name));
         // Freshen output binders that would capture a rename target
         let renamer_fresh = renamer.freshen_binders(&frees_output, &block);
         let exps_output = renamer_fresh.rename_exps(changed, exps_output);
-        renamer.ids.extend(
+        renamer.names.extend(
             renamer_fresh
-                .ids
+                .names
                 .iter()
-                .map(|(id, id_fresh)| (id.clone(), id_fresh.clone())),
+                .map(|(name, name_fresh)| (name.clone(), name_fresh.clone())),
         );
         // Rebuild the notation, then rename iterators and body
         // Renaming preserves the argument counts returned by input::split
@@ -467,7 +470,7 @@ impl Renamer {
     // == Blocks
 
     pub(crate) fn rename_block(&self, changed: &mut bool, block: ol::Block) -> ol::Block {
-        if self.ids.is_empty() {
+        if self.names.is_empty() {
             return block;
         }
         self.rename_instrs(changed, block)

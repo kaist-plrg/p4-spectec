@@ -19,7 +19,8 @@
 use std::rc::Rc;
 
 use crate::lang::{
-    common::ds::set::IdSet, data::notation::tree as notation, hints::input, traits::free::FreeIds,
+    common::ds::set::NameSet, data::notation::tree as notation, hints::input,
+    traits::free::FreeNames,
 };
 
 use crate::lang::il::{
@@ -31,24 +32,25 @@ use crate::pass::structure::{ol::ast::*, re::renamer::Renamer};
 
 // == Candidate names
 
-/// Keeps the underscore-prefixed identifiers.
-fn underscores(frees: IdSet) -> IdSet {
+/// Keeps the underscore-prefixed names.
+fn underscores(frees: NameSet) -> NameSet {
     frees
         .iter()
-        .filter(|id| id.node.starts_with('_'))
+        .filter(|name| name.id().node.starts_with('_'))
         .cloned()
         .collect()
 }
 
-/// Proposes an underscore-free fresh name for each binder in `ids`.
-fn candid_renamer(mut frees: IdSet, ids: &IdSet) -> (IdSet, Renamer) {
+/// Proposes an underscore-free fresh name for each binder in `names`.
+fn candid_renamer(mut frees: NameSet, names: &NameSet) -> (NameSet, Renamer) {
     let mut renamer = Renamer::empty();
-    for id in ids.iter() {
-        let mut id_strip = id.clone();
+    for name in names.iter() {
+        let mut name_strip = name.clone();
+        let id_strip = name_strip.id_mut();
         id_strip.node = id_strip.node.trim_start_matches('_').into();
-        let id_revive = fresh::id(&frees, &id_strip);
-        frees.insert(id_revive.clone());
-        renamer.add(id.clone(), id_revive);
+        let name_revive = fresh::name(&frees, &name_strip);
+        frees.insert(name_revive.clone());
+        renamer.add(name.clone(), name_revive);
     }
     (frees, renamer)
 }
@@ -58,20 +60,25 @@ fn candid_renamer(mut frees: IdSet, ids: &IdSet) -> (IdSet, Renamer) {
 // - Expressions
 
 /// Renames candidate uses in an expression, recording which were used.
-fn downstream_exp(renamer: &Renamer, changed: &mut bool, ids_revive: &mut IdSet, exp: Exp) -> Exp {
-    let ids_used = underscores(exp.free_ids());
-    ids_revive.append(renamer.dom().intersection(&ids_used));
+fn downstream_exp(
+    renamer: &Renamer,
+    changed: &mut bool,
+    names_revive: &mut NameSet,
+    exp: Exp,
+) -> Exp {
+    let names_used = underscores(exp.free_names());
+    names_revive.append(renamer.dom().intersection(&names_used));
     renamer.rename_exp(changed, exp)
 }
 
 fn downstream_exps(
     renamer: &Renamer,
     changed: &mut bool,
-    ids_revive: &mut IdSet,
+    names_revive: &mut NameSet,
     exps: Vec<Exp>,
 ) -> Vec<Exp> {
-    let ids_used = underscores(exps.as_slice().free_ids());
-    ids_revive.append(renamer.dom().intersection(&ids_used));
+    let names_used = underscores(exps.as_slice().free_names());
+    names_revive.append(renamer.dom().intersection(&names_used));
     renamer.rename_exps(changed, exps)
 }
 
@@ -80,41 +87,47 @@ fn downstream_exps(
 /// Renames candidate uses in an instruction, recording which were used.
 ///
 /// With `_x -> x`, `return _x` becomes `return x`
-/// and adds `_x` to `ids_revive`;
+/// and adds `_x` to `names_revive`;
 /// a nested `let _x = value { return _x }` keeps its own `_x` inside the body.
 fn downstream_instr(
     renamer: &Renamer,
     changed: &mut bool,
-    ids_revive: &mut IdSet,
+    names_revive: &mut NameSet,
     instr_ol: Instr,
 ) -> Instr {
-    let instr_kind_ol = downstream_instr_kind(renamer, changed, ids_revive, instr_ol.node);
+    let instr_kind_ol = downstream_instr_kind(renamer, changed, names_revive, instr_ol.node);
     crate::phrase!(node: instr_kind_ol, span: instr_ol.span)
 }
 
 fn downstream_instr_kind(
     renamer: &Renamer,
     changed: &mut bool,
-    ids_revive: &mut IdSet,
+    names_revive: &mut NameSet,
     instr_kind_ol: InstrKind,
 ) -> InstrKind {
     match instr_kind_ol {
-        InstrKind::If(instr_ol) => downstream_if_instr(renamer, changed, ids_revive, instr_ol),
-        InstrKind::Hold(instr_ol) => downstream_hold_instr(renamer, changed, ids_revive, instr_ol),
-        InstrKind::Case(instr_ol) => downstream_case_instr(renamer, changed, ids_revive, instr_ol),
-        InstrKind::Group(instr_ol) => {
-            downstream_group_instr(renamer, changed, ids_revive, instr_ol)
+        InstrKind::If(instr_ol) => downstream_if_instr(renamer, changed, names_revive, instr_ol),
+        InstrKind::Hold(instr_ol) => {
+            downstream_hold_instr(renamer, changed, names_revive, instr_ol)
         }
-        InstrKind::Let(instr_ol) => downstream_let_instr(renamer, changed, ids_revive, instr_ol),
-        InstrKind::Rule(instr_ol) => downstream_rule_instr(renamer, changed, ids_revive, instr_ol),
+        InstrKind::Case(instr_ol) => {
+            downstream_case_instr(renamer, changed, names_revive, instr_ol)
+        }
+        InstrKind::Group(instr_ol) => {
+            downstream_group_instr(renamer, changed, names_revive, instr_ol)
+        }
+        InstrKind::Let(instr_ol) => downstream_let_instr(renamer, changed, names_revive, instr_ol),
+        InstrKind::Rule(instr_ol) => {
+            downstream_rule_instr(renamer, changed, names_revive, instr_ol)
+        }
         InstrKind::Result(instr_ol) => {
-            downstream_result_instr(renamer, changed, ids_revive, instr_ol)
+            downstream_result_instr(renamer, changed, names_revive, instr_ol)
         }
         InstrKind::Return(instr_ol) => {
-            downstream_return_instr(renamer, changed, ids_revive, instr_ol)
+            downstream_return_instr(renamer, changed, names_revive, instr_ol)
         }
         InstrKind::Debug(instr_ol) => {
-            downstream_debug_instr(renamer, changed, ids_revive, instr_ol)
+            downstream_debug_instr(renamer, changed, names_revive, instr_ol)
         }
     }
 }
@@ -122,12 +135,12 @@ fn downstream_instr_kind(
 fn downstream_block(
     renamer: &Renamer,
     changed: &mut bool,
-    ids_revive: &mut IdSet,
+    names_revive: &mut NameSet,
     block: Block,
 ) -> Block {
     block
         .into_iter()
-        .map(|instr_ol| downstream_instr(renamer, changed, ids_revive, instr_ol))
+        .map(|instr_ol| downstream_instr(renamer, changed, names_revive, instr_ol))
         .collect()
 }
 
@@ -136,13 +149,13 @@ fn downstream_block(
 fn downstream_if_instr(
     renamer: &Renamer,
     changed: &mut bool,
-    ids_revive: &mut IdSet,
+    names_revive: &mut NameSet,
     instr_ol: IfInstr,
 ) -> InstrKind {
     let IfInstr { exp, iter_exps, block } = instr_ol;
-    let exp = downstream_exp(renamer, changed, ids_revive, exp);
+    let exp = downstream_exp(renamer, changed, names_revive, exp);
     let iter_exps = renamer.rename_iterexps(changed, iter_exps);
-    let block = downstream_block(renamer, changed, ids_revive, block);
+    let block = downstream_block(renamer, changed, names_revive, block);
     let instr = IfInstr { exp, iter_exps, block };
     InstrKind::If(instr)
 }
@@ -152,14 +165,14 @@ fn downstream_if_instr(
 fn downstream_hold_instr(
     renamer: &Renamer,
     changed: &mut bool,
-    ids_revive: &mut IdSet,
+    names_revive: &mut NameSet,
     instr_ol: HoldInstr,
 ) -> InstrKind {
     let HoldInstr { qid, not_exp, iter_exps, block_hold, block_not_hold } = instr_ol;
-    let not_exp = not_exp.map(|exp| downstream_exp(renamer, changed, ids_revive, exp.clone()));
+    let not_exp = not_exp.map(|exp| downstream_exp(renamer, changed, names_revive, exp.clone()));
     let iter_exps = renamer.rename_iterexps(changed, iter_exps);
-    let block_hold = downstream_block(renamer, changed, ids_revive, block_hold);
-    let block_not_hold = downstream_block(renamer, changed, ids_revive, block_not_hold);
+    let block_hold = downstream_block(renamer, changed, names_revive, block_hold);
+    let block_not_hold = downstream_block(renamer, changed, names_revive, block_not_hold);
     let instr = HoldInstr { qid, not_exp, iter_exps, block_hold, block_not_hold };
     InstrKind::Hold(instr)
 }
@@ -169,20 +182,20 @@ fn downstream_hold_instr(
 fn downstream_case_instr(
     renamer: &Renamer,
     changed: &mut bool,
-    ids_revive: &mut IdSet,
+    names_revive: &mut NameSet,
     instr_ol: CaseInstr,
 ) -> InstrKind {
     let CaseInstr { exp, cases, totality } = instr_ol;
-    let exp = downstream_exp(renamer, changed, ids_revive, exp);
+    let exp = downstream_exp(renamer, changed, names_revive, exp);
     let cases = cases
         .into_iter()
         .map(|case| {
             let Case { guard, block } = case;
             // Guards may use candidates too
-            let ids_used = underscores(guard.free_ids());
-            ids_revive.append(renamer.dom().intersection(&ids_used));
+            let names_used = underscores(guard.free_names());
+            names_revive.append(renamer.dom().intersection(&names_used));
             let guard = renamer.rename_guard(changed, guard);
-            let block = downstream_block(renamer, changed, ids_revive, block);
+            let block = downstream_block(renamer, changed, names_revive, block);
             Case { guard, block }
         })
         .collect();
@@ -195,12 +208,12 @@ fn downstream_case_instr(
 fn downstream_group_instr(
     renamer: &Renamer,
     changed: &mut bool,
-    ids_revive: &mut IdSet,
+    names_revive: &mut NameSet,
     instr_ol: GroupInstr,
 ) -> InstrKind {
     let GroupInstr { id, rel_signature, exps, block } = instr_ol;
-    let exps = downstream_exps(renamer, changed, ids_revive, exps);
-    let block = downstream_block(renamer, changed, ids_revive, block);
+    let exps = downstream_exps(renamer, changed, names_revive, exps);
+    let block = downstream_block(renamer, changed, names_revive, block);
     let instr = GroupInstr { id, rel_signature, exps, block };
     InstrKind::Group(instr)
 }
@@ -211,16 +224,16 @@ fn downstream_group_instr(
 fn downstream_let_instr(
     renamer: &Renamer,
     changed: &mut bool,
-    ids_revive: &mut IdSet,
+    names_revive: &mut NameSet,
     instr_ol: LetInstr,
 ) -> InstrKind {
     let LetInstr { exp_l, exp_r, iter_instrs, block } = instr_ol;
-    let exp_r = downstream_exp(renamer, changed, ids_revive, exp_r);
+    let exp_r = downstream_exp(renamer, changed, names_revive, exp_r);
     let iter_instrs = renamer.rename_iterinstrs_bound(changed, iter_instrs);
     // The RHS uses the outer _x; the body uses the newly bound _x
-    let ids_bound = underscores(exp_l.free_ids());
-    let renamer = renamer.filter(|id, _| !ids_bound.contains(id));
-    let block = downstream_block(&renamer, changed, ids_revive, block);
+    let names_bound = underscores(exp_l.free_names());
+    let renamer = renamer.filter(|name, _| !names_bound.contains(name));
+    let block = downstream_block(&renamer, changed, names_revive, block);
     let instr = LetInstr { exp_l, exp_r, iter_instrs, block };
     InstrKind::Let(instr)
 }
@@ -231,7 +244,7 @@ fn downstream_let_instr(
 fn downstream_rule_instr(
     renamer: &Renamer,
     changed: &mut bool,
-    ids_revive: &mut IdSet,
+    names_revive: &mut NameSet,
     instr_ol: RuleInstr,
 ) -> InstrKind {
     let RuleInstr { qid, not_exp, input_hint, iter_instrs, block } = instr_ol;
@@ -240,16 +253,16 @@ fn downstream_rule_instr(
     let (exps_input, exps_output) =
         input::split(&input_hint, exps).expect("validated relation hints and argument counts");
     // Inputs are uses; the outputs bind their own underscore names
-    let exps_input = downstream_exps(renamer, changed, ids_revive, exps_input);
-    let ids_bound = underscores(exps_output.as_slice().free_ids());
+    let exps_input = downstream_exps(renamer, changed, names_revive, exps_input);
+    let names_bound = underscores(exps_output.as_slice().free_names());
     // Renaming preserves the argument counts returned by input::split
     let exps = input::combine(&input_hint, exps_input, exps_output)
         .expect("validated relation hints and argument counts");
     let not_exp = notation::Mixfix::new(Rc::clone(not_exp.mixop()), exps)
         .expect("validated arguments preserve the mixfix arity");
     let iter_instrs = renamer.rename_iterinstrs_bound(changed, iter_instrs);
-    let renamer = renamer.filter(|id, _| !ids_bound.contains(id));
-    let block = downstream_block(&renamer, changed, ids_revive, block);
+    let renamer = renamer.filter(|name, _| !names_bound.contains(name));
+    let block = downstream_block(&renamer, changed, names_revive, block);
     let instr = RuleInstr { qid, not_exp, input_hint, iter_instrs, block };
     InstrKind::Rule(instr)
 }
@@ -259,11 +272,11 @@ fn downstream_rule_instr(
 fn downstream_result_instr(
     renamer: &Renamer,
     changed: &mut bool,
-    ids_revive: &mut IdSet,
+    names_revive: &mut NameSet,
     instr_ol: ResultInstr,
 ) -> InstrKind {
     let ResultInstr { rel_signature, exps } = instr_ol;
-    let exps = downstream_exps(renamer, changed, ids_revive, exps);
+    let exps = downstream_exps(renamer, changed, names_revive, exps);
     let instr = ResultInstr { rel_signature, exps };
     InstrKind::Result(instr)
 }
@@ -273,11 +286,11 @@ fn downstream_result_instr(
 fn downstream_return_instr(
     renamer: &Renamer,
     changed: &mut bool,
-    ids_revive: &mut IdSet,
+    names_revive: &mut NameSet,
     instr_ol: ReturnInstr,
 ) -> InstrKind {
     let ReturnInstr { exp } = instr_ol;
-    let exp = downstream_exp(renamer, changed, ids_revive, exp);
+    let exp = downstream_exp(renamer, changed, names_revive, exp);
     let instr = ReturnInstr { exp };
     InstrKind::Return(instr)
 }
@@ -287,12 +300,12 @@ fn downstream_return_instr(
 fn downstream_debug_instr(
     renamer: &Renamer,
     changed: &mut bool,
-    ids_revive: &mut IdSet,
+    names_revive: &mut NameSet,
     instr_ol: DebugInstr,
 ) -> InstrKind {
     let DebugInstr { exp, instr } = instr_ol;
-    let exp = downstream_exp(renamer, changed, ids_revive, exp);
-    let instr = downstream_instr(renamer, changed, ids_revive, *instr);
+    let exp = downstream_exp(renamer, changed, names_revive, exp);
+    let instr = downstream_instr(renamer, changed, names_revive, *instr);
     let instr = Box::new(instr);
     let instr = DebugInstr { exp, instr };
     InstrKind::Debug(instr)
@@ -304,12 +317,12 @@ fn downstream_debug_instr(
 ///
 /// `let (_x, _y) = source { return _x }`
 /// becomes `let (x, _y) = source { return x }` when `x` is available.
-fn upstream_instr(changed: &mut bool, frees: &IdSet, instr_ol: Instr) -> Instr {
+fn upstream_instr(changed: &mut bool, frees: &NameSet, instr_ol: Instr) -> Instr {
     let instr_kind_ol = upstream_instr_kind(changed, frees, instr_ol.node);
     crate::phrase!(node: instr_kind_ol, span: instr_ol.span)
 }
 
-fn upstream_instr_kind(changed: &mut bool, frees: &IdSet, instr_kind_ol: InstrKind) -> InstrKind {
+fn upstream_instr_kind(changed: &mut bool, frees: &NameSet, instr_kind_ol: InstrKind) -> InstrKind {
     match instr_kind_ol {
         InstrKind::If(instr_ol) => upstream_if_instr(changed, frees, instr_ol),
         InstrKind::Hold(instr_ol) => upstream_hold_instr(changed, frees, instr_ol),
@@ -321,7 +334,7 @@ fn upstream_instr_kind(changed: &mut bool, frees: &IdSet, instr_kind_ol: InstrKi
     }
 }
 
-fn upstream_block(changed: &mut bool, frees: &IdSet, block: Block) -> Block {
+fn upstream_block(changed: &mut bool, frees: &NameSet, block: Block) -> Block {
     block
         .into_iter()
         .map(|instr_ol| upstream_instr(changed, frees, instr_ol))
@@ -330,7 +343,7 @@ fn upstream_block(changed: &mut bool, frees: &IdSet, block: Block) -> Block {
 
 // - If instruction
 
-fn upstream_if_instr(changed: &mut bool, frees: &IdSet, instr_ol: IfInstr) -> InstrKind {
+fn upstream_if_instr(changed: &mut bool, frees: &NameSet, instr_ol: IfInstr) -> InstrKind {
     let IfInstr { exp, iter_exps, block } = instr_ol;
     let block = upstream_block(changed, frees, block);
     let instr = IfInstr { exp, iter_exps, block };
@@ -339,7 +352,7 @@ fn upstream_if_instr(changed: &mut bool, frees: &IdSet, instr_ol: IfInstr) -> In
 
 // - Hold instruction
 
-fn upstream_hold_instr(changed: &mut bool, frees: &IdSet, instr_ol: HoldInstr) -> InstrKind {
+fn upstream_hold_instr(changed: &mut bool, frees: &NameSet, instr_ol: HoldInstr) -> InstrKind {
     let HoldInstr { qid, not_exp, iter_exps, block_hold, block_not_hold } = instr_ol;
     let block_hold = upstream_block(changed, frees, block_hold);
     let block_not_hold = upstream_block(changed, frees, block_not_hold);
@@ -349,7 +362,7 @@ fn upstream_hold_instr(changed: &mut bool, frees: &IdSet, instr_ol: HoldInstr) -
 
 // - Case instruction
 
-fn upstream_case_instr(changed: &mut bool, frees: &IdSet, instr_ol: CaseInstr) -> InstrKind {
+fn upstream_case_instr(changed: &mut bool, frees: &NameSet, instr_ol: CaseInstr) -> InstrKind {
     let CaseInstr { exp, cases, totality } = instr_ol;
     let cases = cases
         .into_iter()
@@ -365,7 +378,7 @@ fn upstream_case_instr(changed: &mut bool, frees: &IdSet, instr_ol: CaseInstr) -
 
 // - Group instruction
 
-fn upstream_group_instr(changed: &mut bool, frees: &IdSet, instr_ol: GroupInstr) -> InstrKind {
+fn upstream_group_instr(changed: &mut bool, frees: &NameSet, instr_ol: GroupInstr) -> InstrKind {
     let GroupInstr { id, rel_signature, exps, block } = instr_ol;
     let block = upstream_block(changed, frees, block);
     let instr = GroupInstr { id, rel_signature, exps, block };
@@ -378,14 +391,14 @@ fn upstream_group_instr(changed: &mut bool, frees: &IdSet, instr_ol: GroupInstr)
 ///
 /// `let _x = e { let _y = f(_x) { return _y } }`
 /// becomes `let x = e { let y = f(x) { return y } }`.
-fn upstream_let_instr(changed: &mut bool, frees: &IdSet, instr_ol: LetInstr) -> InstrKind {
+fn upstream_let_instr(changed: &mut bool, frees: &NameSet, instr_ol: LetInstr) -> InstrKind {
     let LetInstr { exp_l, exp_r, iter_instrs, block } = instr_ol;
     // Propose names for the binders, keep those the body used
-    let ids_bound = underscores(exp_l.free_ids());
-    let (frees, renamer) = candid_renamer(frees.clone(), &ids_bound);
-    let mut ids_revive = IdSet::new();
-    let block = downstream_block(&renamer, changed, &mut ids_revive, block);
-    let renamer = renamer.filter(|id, _| ids_revive.contains(id));
+    let names_bound = underscores(exp_l.free_names());
+    let (frees, renamer) = candid_renamer(frees.clone(), &names_bound);
+    let mut names_revive = NameSet::new();
+    let block = downstream_block(&renamer, changed, &mut names_revive, block);
+    let renamer = renamer.filter(|name, _| names_revive.contains(name));
     let exp_l = renamer.rename_exp(changed, exp_l);
     let iter_instrs = renamer.rename_iterinstrs_bind(changed, iter_instrs);
     let block = renamer.rename_block(changed, block);
@@ -401,18 +414,18 @@ fn upstream_let_instr(changed: &mut bool, frees: &IdSet, instr_ol: LetInstr) -> 
 ///
 /// `R(e; _x, _y) { let _z = f(_x) { return _z } }`
 /// becomes `R(e; x, _y) { let z = f(x) { return z } }`.
-fn upstream_rule_instr(changed: &mut bool, frees: &IdSet, instr_ol: RuleInstr) -> InstrKind {
+fn upstream_rule_instr(changed: &mut bool, frees: &NameSet, instr_ol: RuleInstr) -> InstrKind {
     let RuleInstr { qid, not_exp, input_hint, iter_instrs, block } = instr_ol;
     let exps = not_exp.args().to_vec();
     // Elaboration validates hints; OL rewrites preserve notation arity
     let (exps_input, exps_output) =
         input::split(&input_hint, exps).expect("validated relation hints and argument counts");
     // Propose names for the output binders, keep those the body used
-    let ids_bound = underscores(exps_output.as_slice().free_ids());
-    let (frees, renamer) = candid_renamer(frees.clone(), &ids_bound);
-    let mut ids_revive = IdSet::new();
-    let block = downstream_block(&renamer, changed, &mut ids_revive, block);
-    let renamer = renamer.filter(|id, _| ids_revive.contains(id));
+    let names_bound = underscores(exps_output.as_slice().free_names());
+    let (frees, renamer) = candid_renamer(frees.clone(), &names_bound);
+    let mut names_revive = NameSet::new();
+    let block = downstream_block(&renamer, changed, &mut names_revive, block);
+    let renamer = renamer.filter(|name, _| names_revive.contains(name));
     let exps_output = renamer.rename_exps(changed, exps_output);
     // Renaming preserves the argument counts returned by input::split
     let exps = input::combine(&input_hint, exps_input, exps_output)
@@ -435,21 +448,21 @@ pub(crate) fn apply_rel(
     changed: &mut bool,
     (mut exps_match, mut block, mut block_else): (Vec<Exp>, Block, Option<Block>),
 ) -> (Vec<Exp>, Block, Option<Block>) {
-    let frees_input = exps_match.as_slice().free_ids();
-    let ids_bound = underscores(frees_input.clone());
+    let frees_input = exps_match.as_slice().free_names();
+    let names_bound = underscores(frees_input.clone());
     // Propose names for the underscore inputs, avoiding names in either block
     let frees_else = block_else
         .as_ref()
-        .map(FreeIds::free_ids)
+        .map(FreeNames::free_names)
         .unwrap_or_default();
-    let frees = frees_input.union(block.free_ids()).union(frees_else);
-    let (frees, renamer) = candid_renamer(frees, &ids_bound);
-    let mut ids_revive = IdSet::new();
-    block = downstream_block(&renamer, changed, &mut ids_revive, block);
+    let frees = frees_input.union(block.free_names()).union(frees_else);
+    let (frees, renamer) = candid_renamer(frees, &names_bound);
+    let mut names_revive = NameSet::new();
+    block = downstream_block(&renamer, changed, &mut names_revive, block);
     block_else =
-        block_else.map(|block| downstream_block(&renamer, changed, &mut ids_revive, block));
+        block_else.map(|block| downstream_block(&renamer, changed, &mut names_revive, block));
     // Uses in both blocks decide which inputs revive; then revive the binders
-    let renamer = renamer.filter(|id, _| ids_revive.contains(id));
+    let renamer = renamer.filter(|name, _| names_revive.contains(name));
     exps_match = renamer.rename_exps(changed, exps_match);
     block = upstream_block(changed, &frees, block);
     block_else = block_else.map(|block| upstream_block(changed, &frees, block));
@@ -461,21 +474,21 @@ pub(crate) fn apply_func(
     changed: &mut bool,
     (mut args_input, mut block, mut block_else): (Vec<Arg>, Block, Option<Block>),
 ) -> (Vec<Arg>, Block, Option<Block>) {
-    let frees_input = args_input.as_slice().free_ids();
-    let ids_bound = underscores(frees_input.clone());
+    let frees_input = args_input.as_slice().free_names();
+    let names_bound = underscores(frees_input.clone());
     // Propose names for the underscore inputs, avoiding names in either block
     let frees_else = block_else
         .as_ref()
-        .map(FreeIds::free_ids)
+        .map(FreeNames::free_names)
         .unwrap_or_default();
-    let frees = frees_input.union(block.free_ids()).union(frees_else);
-    let (frees, renamer) = candid_renamer(frees, &ids_bound);
-    let mut ids_revive = IdSet::new();
-    block = downstream_block(&renamer, changed, &mut ids_revive, block);
+    let frees = frees_input.union(block.free_names()).union(frees_else);
+    let (frees, renamer) = candid_renamer(frees, &names_bound);
+    let mut names_revive = NameSet::new();
+    block = downstream_block(&renamer, changed, &mut names_revive, block);
     block_else =
-        block_else.map(|block| downstream_block(&renamer, changed, &mut ids_revive, block));
+        block_else.map(|block| downstream_block(&renamer, changed, &mut names_revive, block));
     // Uses in both blocks decide which inputs revive; then revive the binders
-    let renamer = renamer.filter(|id, _| ids_revive.contains(id));
+    let renamer = renamer.filter(|name, _| names_revive.contains(name));
     args_input = renamer.rename_args(changed, args_input);
     block = upstream_block(changed, &frees, block);
     block_else = block_else.map(|block| upstream_block(changed, &frees, block));

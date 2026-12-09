@@ -1,81 +1,81 @@
-//! Free identifiers and dimension-aware variables shared across language stages
+//! Free names and dimension-aware variables shared across language stages
 //!
-//! `FreeIds` collects names, while `FreeVars` keeps type and iteration data.
+//! `FreeNames` collects names, while `FreeVars` keeps type and iteration data.
 
 use std::rc::Rc;
 
 use crate::lang::{
-    common::{ds::set::IdSet, source::NotePhrase},
+    common::{ds::set::NameSet, source::NotePhrase},
     traits::eq::SyntaxEq,
 };
 
 use crate::lang::il::ast::Var;
 
-// == Free identifiers
+// == Free names
 
-/// Collects free term identifiers from syntax.
-pub trait FreeIds {
-    /// Returns the free term identifiers contained in `self`.
-    fn free_ids(&self) -> IdSet {
-        let mut ids_free = IdSet::new();
-        self.free_ids_into(&mut ids_free);
-        ids_free
+/// Collects free term names from syntax.
+pub trait FreeNames {
+    /// Returns the free term names contained in `self`.
+    fn free_names(&self) -> NameSet {
+        let mut names_free = NameSet::new();
+        self.free_names_into(&mut names_free);
+        names_free
     }
 
-    /// Adds the free term identifiers contained in `self` to `ids_free`.
-    fn free_ids_into(&self, ids_free: &mut IdSet) {
-        ids_free.append(self.free_ids());
+    /// Adds the free term names contained in `self` to `names_free`.
+    fn free_names_into(&self, names_free: &mut NameSet) {
+        names_free.append(self.free_names());
     }
 }
 
 // - Text
 
-impl FreeIds for String {
-    fn free_ids(&self) -> IdSet {
-        IdSet::new()
+impl FreeNames for String {
+    fn free_names(&self) -> NameSet {
+        NameSet::new()
     }
 }
 
-impl FreeIds for str {
-    fn free_ids(&self) -> IdSet {
-        IdSet::new()
+impl FreeNames for str {
+    fn free_names(&self) -> NameSet {
+        NameSet::new()
     }
 }
 
 // - Source annotations
 
-impl<T: FreeIds, N, S> FreeIds for NotePhrase<T, N, S> {
-    fn free_ids_into(&self, ids_free: &mut IdSet) {
-        self.node.free_ids_into(ids_free);
+impl<T: FreeNames, N, S> FreeNames for NotePhrase<T, N, S> {
+    fn free_names_into(&self, names_free: &mut NameSet) {
+        self.node.free_names_into(names_free);
     }
 }
 
 // - Containers
 
-impl<T: FreeIds + ?Sized> FreeIds for Box<T> {
-    fn free_ids_into(&self, ids_free: &mut IdSet) {
-        self.as_ref().free_ids_into(ids_free);
+impl<T: FreeNames + ?Sized> FreeNames for Box<T> {
+    fn free_names_into(&self, names_free: &mut NameSet) {
+        self.as_ref().free_names_into(names_free);
     }
 }
 
-impl<T: FreeIds + ?Sized> FreeIds for Rc<T> {
-    fn free_ids_into(&self, ids_free: &mut IdSet) {
-        self.as_ref().free_ids_into(ids_free);
+impl<T: FreeNames + ?Sized> FreeNames for Rc<T> {
+    fn free_names_into(&self, names_free: &mut NameSet) {
+        self.as_ref().free_names_into(names_free);
     }
 }
 
-impl<T: FreeIds> FreeIds for Option<T> {
-    fn free_ids_into(&self, ids_free: &mut IdSet) {
+impl<T: FreeNames> FreeNames for Option<T> {
+    fn free_names_into(&self, names_free: &mut NameSet) {
         if let Some(value) = self {
-            value.free_ids_into(ids_free);
+            value.free_names_into(names_free);
         }
     }
 }
 
-impl<T: FreeIds> FreeIds for [T] {
-    fn free_ids_into(&self, ids_free: &mut IdSet) {
+impl<T: FreeNames> FreeNames for [T] {
+    fn free_names_into(&self, names_free: &mut NameSet) {
         for item in self {
-            item.free_ids_into(ids_free);
+            item.free_names_into(names_free);
         }
     }
 }

@@ -14,7 +14,7 @@
 //! block, so the prose reads as consecutive numbered steps.
 
 use crate::lang::{
-    common::{ds::set::IdSet, source::Span},
+    common::{ds::set::NameSet, source::Span},
     hints::{alter, fields, input},
     traits::at::At,
 };
@@ -116,8 +116,8 @@ fn prosify_exp(ctx: &Context, exp_sl: &sl::Exp) -> Result<pl::Exp, ProseError> {
             note: exp_sl.note.clone(),
             span: exp_sl.span,
         }),
-        il::ExpKind::Id(id) => Ok(crate::annotated_note_phrase! {
-            node: pl::ExpKind::Id(id.clone()),
+        il::ExpKind::Name(name) => Ok(crate::annotated_note_phrase! {
+            node: pl::ExpKind::Name(name.clone()),
             note: exp_sl.note.clone(),
             span: exp_sl.span,
         }),
@@ -1488,7 +1488,7 @@ fn prosify_defined_typ_def(def_typ_sl: sl::DefinedTyp, span: Span) -> pl::Def {
 
 /// Converts a meta-variable definition.
 fn prosify_var_def(def_var_sl: sl::VarDef, span: Span) -> pl::Def {
-    let def_var_pl = pl::VarDef { id: def_var_sl.id, typ: def_var_sl.typ };
+    let def_var_pl = pl::VarDef { qid: def_var_sl.qid, typ: def_var_sl.typ };
     crate::annotated_note_phrase! {
         node: pl::DefKind::Var(def_var_pl),
         note: (),
@@ -1534,12 +1534,12 @@ fn build_rel_hints(
         let (typs_input, typs_output) = input::split(&rel_signature.input_hint, typs)
             .expect("elaboration validates relation inputs; structure preserves signature arity");
         let fresh_exps_from_typs = |typs: Vec<sl::Typ>| {
-            let mut ids_used = IdSet::new();
+            let mut names_used = NameSet::new();
             typs.into_iter()
                 .map(|typ| {
-                    let (ids_fresh, exp_sl) =
-                        al::fresh::exp_from_typ(ctx.menv(), true, &ids_used, &typ);
-                    ids_used = ids_fresh;
+                    let (names_fresh, exp_sl) =
+                        al::fresh::exp_from_typ(ctx.menv(), true, &names_used, &typ);
+                    names_used = names_fresh;
                     exp_sl
                 })
                 .collect::<Vec<_>>()

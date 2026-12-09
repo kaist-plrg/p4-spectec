@@ -17,7 +17,7 @@ impl SyntaxEq for ExpKind {
             (ExpKind::Bool(value_l), ExpKind::Bool(value_r)) => value_l == value_r,
             (ExpKind::Num(value_l), ExpKind::Num(value_r)) => value_l == value_r,
             (ExpKind::Text(value_l), ExpKind::Text(value_r)) => value_l == value_r,
-            (ExpKind::Id(id_l), ExpKind::Id(id_r)) => id_l.syntax_eq(id_r),
+            (ExpKind::Name(name_l), ExpKind::Name(name_r)) => name_l.syntax_eq(name_r),
             (ExpKind::Un(op_l, typ_l, exp_l), ExpKind::Un(op_r, typ_r, exp_r)) => {
                 op_l.syntax_eq(op_r) && typ_l.syntax_eq(typ_r) && exp_l.syntax_eq(exp_r)
             }
@@ -524,7 +524,7 @@ impl SyntaxEq for DefinedTyp {
 
 impl SyntaxEq for VarDef {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id) && self.typ.syntax_eq(&other.typ)
+        self.qid.syntax_eq(&other.qid) && self.typ.syntax_eq(&other.typ)
     }
 }
 

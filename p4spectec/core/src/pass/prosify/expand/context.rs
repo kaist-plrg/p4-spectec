@@ -1,6 +1,6 @@
 //! Names in scope while lifting calls
 
-use crate::lang::common::{Id, ds::set::IdSet};
+use crate::lang::common::{Name, ds::set::NameSet};
 
 use crate::runtime::envs::algo::MEnv;
 
@@ -8,7 +8,7 @@ use crate::runtime::envs::algo::MEnv;
 #[derive(Clone, Debug)]
 pub(super) struct Context<'a> {
     /// Identifiers in use, which fresh names avoid.
-    pub(super) frees: IdSet,
+    pub(super) frees: NameSet,
     /// Meta-variable types.
     pub(super) menv: &'a MEnv,
 }
@@ -16,19 +16,19 @@ pub(super) struct Context<'a> {
 impl<'a> Context<'a> {
     // - Constructor
 
-    pub(super) fn new(menv: &'a MEnv, frees: IdSet) -> Self {
+    pub(super) fn new(menv: &'a MEnv, frees: NameSet) -> Self {
         Self { frees, menv }
     }
 
     // - Adders
 
-    pub(super) fn add_free(&mut self, id: Id) {
-        self.frees.insert(id);
+    pub(super) fn add_free(&mut self, name: Name) {
+        self.frees.insert(name);
     }
 
-    pub(super) fn add_frees(&mut self, ids: &IdSet) {
-        for id in ids.iter().cloned() {
-            self.add_free(id);
+    pub(super) fn add_frees(&mut self, names: &NameSet) {
+        for name in names.iter().cloned() {
+            self.add_free(name);
         }
     }
 }

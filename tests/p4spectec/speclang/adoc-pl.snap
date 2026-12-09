@@ -3929,7 +3929,7 @@ xref:match_overloaded_named[Matching ``callTargetId`` ``+':'+`` ``V`` against na
     ..... Let ``b~default~^{asterisk}^`` be xref:is_default_parameterIR[``parameterIR`` is a parameter with a default value], for each ``parameterIR`` in ``parameterIR^{asterisk}^``.+++<sub class="bk-mark">[<a href="#func:match_overloaded_named-else">→ ⋅</a>]</sub>+++
     ..... Let ``b~optional~^{asterisk}^`` be xref:is_optional_parameterIR[``parameterIR`` is an optional parameter], for each ``parameterIR`` in ``parameterIR^{asterisk}^``.+++<sub class="bk-mark">[<a href="#func:match_overloaded_named-else">→ ⋅</a>]</sub>+++
     ..... If the length of ``id~param~^{asterisk}^`` is greater than the length of ``id~arg~^{asterisk}^``:
-     ...... If ``id~param~`` is in ``id~arg~^{asterisk}^`` or ``b~default~`` or ``b~optional~``, for all ``b~default~`` in ``b~default~^{asterisk}^``, ``b~optional~`` in ``b~optional~^{asterisk}^``, and ``id~param~`` in ``id~param~^{asterisk}^``:
+     ...... If ``id~param~`` is in ``id~arg~^{asterisk}^`` or ``b~default~`` or ``b~optional~``, for all ``id~param~`` in ``id~param~^{asterisk}^``, ``b~default~`` in ``b~default~^{asterisk}^``, and ``b~optional~`` in ``b~optional~^{asterisk}^``:
       ....... Let ``id~default~^{asterisk}^`` be xref:filter_[``id~param~^{asterisk}^`` filtered by ``(`` ``{tilde}(id~param~`` ``is`` ``in`` ``id~arg~^{asterisk}^)`` ``/\`` ``b~default~`` ``)^{asterisk}^``].+++<sub class="bk-mark">[<a href="#func:match_overloaded_named-else">→ ⋅</a>]</sub>+++
       ....... Let ``id~optional~^{asterisk}^`` be xref:filter_[``id~param~^{asterisk}^`` filtered by ``(`` ``{tilde}(id~param~`` ``is`` ``in`` ``id~arg~^{asterisk}^)`` ``/\`` ``b~optional~`` ``)^{asterisk}^``].+++<sub class="bk-mark">[<a href="#func:match_overloaded_named-else">→ ⋅</a>]</sub>+++
       ....... Return xref:callTargetMatch[``+MATCH+`` with defaults ``id~default~^{asterisk}^`` and optionals ``id~optional~^{asterisk}^``].
@@ -6973,8 +6973,8 @@ xref:set_priorities_of_tableEntryListIR[``tableEntryIR^{asterisk}^`` with priori
 +
 Let ``n~prefix~^{asterisk}^`` be the resulting list.
    .... If xref:tableEntryPriorityOptIR_of_tableEntryIR[the priority of ``tableEntryIR``] is none, for all ``tableEntryIR`` in ``tableEntryIR^{asterisk}^``:+++<sub class="bk-mark">[<a href="#bk-83-arm-3">→ 3</a>]</sub>+++
-    ..... If the length of ``n~prefix~^{asterisk}^`` is equal to the length of ``tableEntryIR^{asterisk}^``:
-     ...... Let ``tableEntryIR~updated~^{asterisk}^`` be xref:set_priority_of_tableEntryIR[``$set_priority_of_tableEntryIR(tableEntryIR,`` ``n~prefix~)``], for each ``n~prefix~`` in ``n~prefix~^{asterisk}^`` and ``tableEntryIR`` in ``tableEntryIR^{asterisk}^``.+++<sub class="bk-mark">[<a href="#bk-83-arm-3">→ 3</a>]</sub>+++
+    ..... If the length of ``tableEntryIR^{asterisk}^`` is equal to the length of ``n~prefix~^{asterisk}^``:
+     ...... Let ``tableEntryIR~updated~^{asterisk}^`` be xref:set_priority_of_tableEntryIR[``$set_priority_of_tableEntryIR(tableEntryIR,`` ``n~prefix~)``], for each ``tableEntryIR`` in ``tableEntryIR^{asterisk}^`` and ``n~prefix~`` in ``n~prefix~^{asterisk}^``.+++<sub class="bk-mark">[<a href="#bk-83-arm-3">→ 3</a>]</sub>+++
      ...... Return ``tableEntryIR~updated~^{asterisk}^``.
 . +++<span class="bk-arm-anchor" id="bk-83-arm-3"></span>+++Then, try:
  .. If ``tableEntryIR^{asterisk}^`` matches pattern ``[]``:
@@ -9197,14 +9197,14 @@ xref:chain_casts_sequenceTypeIR_default[$chain_casts_sequenceTypeIR_default(type
 xref:chain_casts_recordTypeIR[$chain_casts_recordTypeIR(( annotationList~a~ typeIR~a~ id~a~ +';'+ )^{asterisk}^, typeIR~cast_elem~^{asterisk}^^{asterisk}^, typeIR~b~)]
 
 . Let ``typeIR~cast_step~^{asterisk}^^{asterisk}^`` be xref:chain_casts[``$chain_casts(typeIR~a~^{asterisk}^,`` ``typeIR~cast_elem~^{asterisk}^^{asterisk}^)``].+++<sub class="bk-mark">[FAIL]</sub>+++
-. Check that the length of ``annotationList~a~^{asterisk}^`` is equal to the length of ``id~a~^{asterisk}^`` and the length of ``id~a~^{asterisk}^`` is equal to the length of ``typeIR~cast_step~^{asterisk}^``, for all ``typeIR~cast_step~^{asterisk}^`` in ``typeIR~cast_step~^{asterisk}^^{asterisk}^``.
+. Check that the length of ``id~a~^{asterisk}^`` is equal to the length of ``typeIR~cast_step~^{asterisk}^`` and the length of ``typeIR~cast_step~^{asterisk}^`` is equal to the length of ``annotationList~a~^{asterisk}^``, for all ``typeIR~cast_step~^{asterisk}^`` in ``typeIR~cast_step~^{asterisk}^^{asterisk}^``.
 . Let ``typeIR~cast_agg~^{asterisk}^`` be ``+RECORD+`` ``+`{+`` ``(`` ``annotationList~a~`` ``typeIR~cast_step~`` ``id~a~`` ``+';'+`` ``)^{asterisk}^`` ``+`}+``, for each ``typeIR~cast_step~^{asterisk}^`` in ``typeIR~cast_step~^{asterisk}^^{asterisk}^``.
 . Return ``typeIR~cast_agg~^{asterisk}^`` concatenated with ``typeIR~b~``.
 
 xref:chain_casts_recordTypeIR_default[$chain_casts_recordTypeIR_default(( annotationList~a~ typeIR~a~ id~a~ +';'+ )^{asterisk}^, typeIR~cast_elem~^{asterisk}^^{asterisk}^, typeIR~b~)]
 
 . Let ``typeIR~cast_step~^{asterisk}^^{asterisk}^`` be xref:chain_casts[``$chain_casts(typeIR~a~^{asterisk}^,`` ``typeIR~cast_elem~^{asterisk}^^{asterisk}^)``].+++<sub class="bk-mark">[FAIL]</sub>+++
-. Check that the length of ``annotationList~a~^{asterisk}^`` is equal to the length of ``id~a~^{asterisk}^`` and the length of ``id~a~^{asterisk}^`` is equal to the length of ``typeIR~cast_step~^{asterisk}^``, for all ``typeIR~cast_step~^{asterisk}^`` in ``typeIR~cast_step~^{asterisk}^^{asterisk}^``.
+. Check that the length of ``id~a~^{asterisk}^`` is equal to the length of ``typeIR~cast_step~^{asterisk}^`` and the length of ``typeIR~cast_step~^{asterisk}^`` is equal to the length of ``annotationList~a~^{asterisk}^``, for all ``typeIR~cast_step~^{asterisk}^`` in ``typeIR~cast_step~^{asterisk}^^{asterisk}^``.
 . Let ``typeIR~cast_agg~^{asterisk}^`` be ``+RECORD+`` ``+`{+`` ``(`` ``annotationList~a~`` ``typeIR~cast_step~`` ``id~a~`` ``+';'+`` ``)^{asterisk}^`` ``+','+`` ``+'...'+`` ``+`}+``, for each ``typeIR~cast_step~^{asterisk}^`` in ``typeIR~cast_step~^{asterisk}^^{asterisk}^``.
 . Return ``typeIR~cast_agg~^{asterisk}^`` concatenated with ``typeIR~b~``.
 
@@ -9711,8 +9711,8 @@ xref:Expr_eval_lctk[Local compile-time evaluation of ``callableTargetIR'`` ``+`<
 +
 Let ``value~argument~^{asterisk}^`` be the resulting list.
  .. Let ``direction~param_aligned~^{asterisk}^``, ``typeIR~param_aligned~^{asterisk}^``, and ``nameIR~param_aligned~^{asterisk}^`` be the direction, the type, and the name of ``parameterIR~aligned~``, for each ``parameterIR~aligned~`` in ``parameterIR~aligned~^{asterisk}^``.
- .. Check that the length of ``direction~param_aligned~^{asterisk}^`` is equal to the length of ``typeIR~param_aligned~^{asterisk}^`` and the length of ``typeIR~param_aligned~^{asterisk}^`` is equal to the length of ``value~argument~^{asterisk}^``.
- .. Let ``varTypeIR^{asterisk}^`` be ``direction~param_aligned~`` ``typeIR~param_aligned~`` ``+LCTK+`` ``value~argument~``, for each ``direction~param_aligned~`` in ``direction~param_aligned~^{asterisk}^``, ``typeIR~param_aligned~`` in ``typeIR~param_aligned~^{asterisk}^``, and ``value~argument~`` in ``value~argument~^{asterisk}^``.
+ .. Check that the length of ``typeIR~param_aligned~^{asterisk}^`` is equal to the length of ``value~argument~^{asterisk}^`` and the length of ``value~argument~^{asterisk}^`` is equal to the length of ``direction~param_aligned~^{asterisk}^``.
+ .. Let ``varTypeIR^{asterisk}^`` be ``direction~param_aligned~`` ``typeIR~param_aligned~`` ``+LCTK+`` ``value~argument~``, for each ``typeIR~param_aligned~`` in ``typeIR~param_aligned~^{asterisk}^``, ``value~argument~`` in ``value~argument~^{asterisk}^``, and ``direction~param_aligned~`` in ``direction~param_aligned~^{asterisk}^``.
  .. Let ``TC~callee_1~`` be xref:add_vars_t[``TC~callee_0~`` where each of ``nameIR~param_aligned~^{asterisk}^`` to each of ``varTypeIR^{asterisk}^`` are added to the ``+LOCAL+`` layer].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Let ``value`` be the result of xref:ExternFunctionCall_eval_lctk[calling an extern function ``{quot}static_assert{quot}``(``nameIR~param~^{asterisk}^``) under context ``TC~callee_1~``].+++<sub class="bk-mark">[FAIL]</sub>+++
  .. Check that ``value`` has type ``boolValue``.
@@ -12016,7 +12016,7 @@ xref:TableProperty_ok[Typing ``annotationList`` ``constOpt`` ``+ENTRIES+`` ``+'=
  ** Let table entry state ``TBLS`` and ``tableEntryIR`` be the result of xref:TableEntry_ok[typing ``tableEntry``, under context ``TC`` and table context ``TBLC~2~``].
 --
 +
-Let ``TBLS^{asterisk}^`` and ``tableEntryIR^{asterisk}^`` be the resulting lists.
+Let ``tableEntryIR^{asterisk}^`` and ``TBLS^{asterisk}^`` be the resulting lists.
 . Let ``tableEntryIR~pri~^{asterisk}^`` be xref:set_priorities_of_tableEntryListIR[``tableEntryIR^{asterisk}^`` with priorities set based on table context ``TBLC~2~`` and entry states ``TBLS^{asterisk}^``].+++<sub class="bk-mark">[FAIL]</sub>+++
 . The result is table context ``TBLC~2~`` and ``annotationList`` ``constOptIR`` ``+ENTRIES+`` ``+'='+`` ``+`{+`` ``tableEntryIR~pri~^{asterisk}^`` ``+`}+``.
 
@@ -14395,8 +14395,8 @@ xref:SelectCase_keyset_ok[Typing ``tupleKeysetExpression`` under context ``TC`` 
  .. Else if let ``+`(+`` ``simpleKeysetExpression~h~`` ``+','+`` ``simpleKeysetExpressionList~t~`` ``+`)+`` be ``tupleKeysetExpression``:
   ... Let ``simpleKeysetExpression~t~^{asterisk}^`` be xref:flatten_simpleKeysetExpressionList[``simpleKeysetExpressionList~t~`` flattened].+++<sub class="bk-mark">[FAIL]</sub>+++
   ... Let ``simpleKeysetExpression^{asterisk}^`` be ``simpleKeysetExpression~h~`` ``{two-colons}`` ``simpleKeysetExpression~t~^{asterisk}^``.
-  ... Check that the length of ``simpleKeysetExpression^{asterisk}^`` is equal to the length of ``typeIR^{asterisk}^``.
-  ... For each ``simpleKeysetExpression`` in ``simpleKeysetExpression^{asterisk}^`` and ``typeIR`` in ``typeIR^{asterisk}^``:+++<sub class="bk-mark">[FAIL]</sub>+++
+  ... Check that the length of ``typeIR^{asterisk}^`` is equal to the length of ``simpleKeysetExpression^{asterisk}^``.
+  ... For each ``typeIR`` in ``typeIR^{asterisk}^`` and ``simpleKeysetExpression`` in ``simpleKeysetExpression^{asterisk}^``:+++<sub class="bk-mark">[FAIL]</sub>+++
 +
 --
    **** Let ``simpleKeysetExpressionIR`` be the result of xref:SelectCase_keyset_simple_ok[typing ``simpleKeysetExpression`` under context ``TC`` with key type ``typeIR``].
@@ -16270,7 +16270,7 @@ xref:Decl_inst[Loading ``annotationList`` ``+STRUCT+`` ``nameIR`` ``+`<+`` ``typ
  ** Let ``annotationList~field~`` ``typeIR~field~`` ``nameIR~field~`` ``+';'+`` be ``typeFieldIR``.
 --
 +
-Let ``annotationList~field~^{asterisk}^``, ``nameIR~field~^{asterisk}^``, and ``typeIR~field~^{asterisk}^`` be the resulting lists.
+Let ``nameIR~field~^{asterisk}^``, ``typeIR~field~^{asterisk}^``, and ``annotationList~field~^{asterisk}^`` be the resulting lists.
 . Let ``structTypeDefIR`` be ``+STRUCT+`` ``nameIR`` ``+`<+`` ``typeParameterListIR`` ``+`>+`` ``+`{+`` ``(`` ``annotationList~field~`` ``typeIR~field~`` ``nameIR~field~`` ``+';'+`` ``)^{asterisk}^`` ``+`}+``.
 . Let ``IC~1~`` be xref:add_typeDef_i[``IC~0~`` where ``nameIR`` to ``structTypeDefIR`` is added to the ``+GLOBAL+`` layer].+++<sub class="bk-mark">[FAIL]</sub>+++
 . The result is context ``IC~1~`` and store ``STO``.
@@ -16283,7 +16283,7 @@ xref:Decl_inst[Loading ``annotationList`` ``+HEADER+`` ``nameIR`` ``+`<+`` ``typ
  ** Let ``annotationList~field~`` ``typeIR~field~`` ``nameIR~field~`` ``+';'+`` be ``typeFieldIR``.
 --
 +
-Let ``annotationList~field~^{asterisk}^``, ``nameIR~field~^{asterisk}^``, and ``typeIR~field~^{asterisk}^`` be the resulting lists.
+Let ``nameIR~field~^{asterisk}^``, ``typeIR~field~^{asterisk}^``, and ``annotationList~field~^{asterisk}^`` be the resulting lists.
 . Let ``headerTypeDefIR`` be ``+HEADER+`` ``nameIR`` ``+`<+`` ``typeParameterListIR`` ``+`>+`` ``+`{+`` ``(`` ``annotationList~field~`` ``typeIR~field~`` ``nameIR~field~`` ``+';'+`` ``)^{asterisk}^`` ``+`}+``.
 . Let ``IC~1~`` be xref:add_typeDef_i[``IC~0~`` where ``nameIR`` to ``headerTypeDefIR`` is added to the ``+GLOBAL+`` layer].+++<sub class="bk-mark">[FAIL]</sub>+++
 . The result is context ``IC~1~`` and store ``STO``.
@@ -16296,7 +16296,7 @@ xref:Decl_inst[Loading ``annotationList`` ``+HEADER_UNION+`` ``nameIR`` ``+`<+``
  ** Let ``annotationList~field~`` ``typeIR~field~`` ``nameIR~field~`` ``+';'+`` be ``typeFieldIR``.
 --
 +
-Let ``annotationList~field~^{asterisk}^``, ``nameIR~field~^{asterisk}^``, and ``typeIR~field~^{asterisk}^`` be the resulting lists.
+Let ``nameIR~field~^{asterisk}^``, ``typeIR~field~^{asterisk}^``, and ``annotationList~field~^{asterisk}^`` be the resulting lists.
 . Let ``headerUnionTypeDefIR`` be ``+HEADER_UNION+`` ``nameIR`` ``+`<+`` ``typeParameterListIR`` ``+`>+`` ``+`{+`` ``(`` ``annotationList~field~`` ``typeIR~field~`` ``nameIR~field~`` ``+';'+`` ``)^{asterisk}^`` ``+`}+``.
 . Let ``IC~1~`` be xref:add_typeDef_i[``IC~0~`` where ``nameIR`` to ``headerUnionTypeDefIR`` is added to the ``+GLOBAL+`` layer].+++<sub class="bk-mark">[FAIL]</sub>+++
 . The result is context ``IC~1~`` and store ``STO``.
@@ -20015,7 +20015,7 @@ xref:select_action[Tie-breaking among matches ``tableMatch'^{asterisk}^`` for ta
   *** Let ``nat^?^`` ``+':'+`` ``tableActionReferenceIR`` be ``tableMatch'``.
 --
 +
-Let ``nat^?^^{asterisk}^`` and ``tableActionReferenceIR^{asterisk}^`` be the resulting lists.
+Let ``tableActionReferenceIR^{asterisk}^`` and ``nat^?^^{asterisk}^`` be the resulting lists.
  .. Check that ``nat^?^`` is some, for all ``nat^?^`` in ``nat^?^^{asterisk}^``.
  .. For each ``nat^?^`` in ``nat^?^^{asterisk}^``:
 +
@@ -20452,7 +20452,7 @@ Let ``nameIR~key~^{asterisk}^``, ``nameIR~matchKind~^{asterisk}^``, and ``typeIR
  ** Let ``(`` ``nameIR~key_update~,`` ``tableKeyValueInterface~update~`` ``)`` be ``tableKeyInterface``.
 --
 +
-Let ``nameIR~key_update~^{asterisk}^`` and ``tableKeyValueInterface~update~^{asterisk}^`` be the resulting lists.
+Let ``tableKeyValueInterface~update~^{asterisk}^`` and ``nameIR~key_update~^{asterisk}^`` be the resulting lists.
 . Let ``nameIR~key_non_selector~^{asterisk}^`` be xref:filter_[``nameIR~key~^{asterisk}^`` filtered by ``(`` ``nameIR~matchKind~`` ``=/=`` ``{quot}selector{quot}`` ``)^{asterisk}^``].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Check that xref:eq_set[``+`{+`` ``nameIR~key_non_selector~^{asterisk}^`` ``+`}+`` is equal to ``+`{+`` ``nameIR~key_update~^{asterisk}^`` ``+`}+``].+++<sub class="bk-mark">[FAIL]</sub>+++
 . Let xref:TableObject_create_entry_keys[``EC`` ``+|-+`` ``(`` ``nameIR~key~,`` ``nameIR~matchKind~,`` ``typeIR`` ``)^{asterisk}^`` ``+'@'+`` ``tableKeyInterface^{asterisk}^`` ``+:+`` ``simpleKeysetExpressionIR^{asterisk}^``].+++<sub class="bk-mark">[FAIL]</sub>+++
@@ -20531,7 +20531,7 @@ Let ``nameIR^?^^{asterisk}^`` be the resulting list.
 Let ``nameIR~arg_resolved~^{asterisk}^`` be the resulting list.
 . Let ``nameIR~param~^{asterisk}^`` be the name of ``parameterIR``, for each ``parameterIR`` in ``parameterIR^{asterisk}^``.
 . Check that xref:sub_set[``+`{+`` ``nameIR~arg_resolved~^{asterisk}^`` ``+`}+`` is a subset of ``+`{+`` ``nameIR~param~^{asterisk}^`` ``+`}+``].+++<sub class="bk-mark">[FAIL]</sub>+++
-. Check that the length of ``i~arg~^{asterisk}^`` is equal to the length of ``nameIR~arg_resolved~^{asterisk}^``, for all ``parameterIR`` in ``parameterIR^{asterisk}^``.
+. Check that the length of ``nameIR~arg_resolved~^{asterisk}^`` is equal to the length of ``i~arg~^{asterisk}^``, for all ``parameterIR`` in ``parameterIR^{asterisk}^``.
 . Let ``i~aligned~^{asterisk}^`` be xref:align_tableActionArgumentInterfaces'[``$align_tableActionArgumentInterfaces'(+`{+`` ``(`` ``nameIR~arg_resolved~`` ``+':'+`` ``i~arg~`` ``)^{asterisk}^`` ``+`}+,`` ``parameterIR)``], for each ``parameterIR`` in ``parameterIR^{asterisk}^``.+++<sub class="bk-mark">[FAIL]</sub>+++
 . Return ``i~aligned~^{asterisk}^``.
 

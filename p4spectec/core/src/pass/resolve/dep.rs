@@ -149,7 +149,7 @@ fn collect_uses_exp(uses: &mut IdSet, exp: &el::Exp) {
         | el::ExpKind::Atom(_)
         | el::ExpKind::Hole(_)
         | el::ExpKind::Latex(_) => (),
-        el::ExpKind::Id(name) => collect_uses_name(uses, name),
+        el::ExpKind::Name(name) => collect_uses_name(uses, name),
         el::ExpKind::Un(_, exp)
         | el::ExpKind::Arith(exp)
         | el::ExpKind::Len(exp)

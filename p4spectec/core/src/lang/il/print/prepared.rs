@@ -138,7 +138,7 @@ impl Print for ExpRef<'_> {
             ExpKind::Bool(value) => write!(printer, "{value}"),
             ExpKind::Num(value) => value.print(printer),
             ExpKind::Text(text) => write!(printer, "\"{}\"", escape_text(text)),
-            ExpKind::Id(id) => id.print(printer),
+            ExpKind::Name(name) => name.print(printer),
             ExpKind::Un(op, _, exp) => {
                 op.print(printer)?;
                 exp.view(arena_mixop).print(printer)

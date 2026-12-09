@@ -14,7 +14,7 @@ use crate::lang::{
     common::source::Span,
     data::{
         value::flat::{self as value, Value, ValueKind, zipper::Comp},
-        var::IdSlot,
+        var::NameSlot,
     },
     traits::print::Print,
 };
@@ -60,7 +60,7 @@ pub(crate) fn eval_exp<'global, Interp: Invoker<Iface, Ext>, Iface: Interface, E
             value::make::text(runner_ctx.arena_mut(), value.clone(), Span::default()),
             span
         )),
-        ast::ExpKind::Id(id) => eval_id_exp(ctx, id),
+        ast::ExpKind::Name(name) => eval_name_exp(ctx, name),
         ast::ExpKind::Un(op, _, exp_inner) => eval_un_exp(runner_ctx, ctx, span, op, exp_inner),
         ast::ExpKind::Bin(op, _, exp_l, exp_r) => {
             eval_bin_exp(runner_ctx, ctx, span, op, exp_l, exp_r)
@@ -127,12 +127,12 @@ pub(crate) fn eval_exps<
     ok!(values)
 }
 
-// - Identifier expression
+// - Name expression
 
 /// Reads the value bound to the variable's slot.
-fn eval_id_exp(ctx: &impl ReadContext, id: &IdSlot) -> Backtrack<Value> {
+fn eval_name_exp(ctx: &impl ReadContext, name: &NameSlot) -> Backtrack<Value> {
     let value = *ctx
-        .find_value_at_slot(id.slot)
+        .find_value_at_slot(name.slot)
         .expect("value must be bound");
     ok!(value)
 }

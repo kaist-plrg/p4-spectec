@@ -2,7 +2,7 @@
 //!
 //! `PhraseSet` is a persistent ordered set over `ByKey`;
 //! inserting an equivalent key keeps the first one stored.
-//! `IdSet` is the set of identifiers the `FreeIds` traversals collect.
+//! `NameSet` is the set of names the `FreeNames` traversals collect.
 
 use imbl::{GenericOrdSet, shared_ptr::RcK};
 
@@ -133,6 +133,16 @@ impl PhraseSet<Name> {
     /// Returns whether an equivalent key is present.
     pub fn contains(&self, key: &Name) -> bool {
         self.entries.contains(&ByKey(key.clone()))
+    }
+
+    /// Returns the stored key equivalent to `key`.
+    pub fn get(&self, key: &Name) -> Option<&Name> {
+        self.entries.get(&ByKey(key.clone())).map(|key| &key.0)
+    }
+
+    /// Removes and returns the stored key equivalent to `key`
+    pub fn take(&mut self, key: &Name) -> Option<Name> {
+        self.entries.remove(&ByKey(key.clone())).map(|key| key.0)
     }
 }
 

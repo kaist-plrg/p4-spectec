@@ -544,12 +544,7 @@ impl Print for Def {
     fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
         match &self.node {
             DefKind::Typ(typ_def) => typ_def.print(printer),
-            DefKind::Var(var_def) => {
-                printer.write_str("var ")?;
-                var_def.id.print(printer)?;
-                printer.write_str(" : ")?;
-                var_def.typ.print(printer)
-            }
+            DefKind::Var(var_def) => var_def.print(printer),
             DefKind::Rel(rel_def) => rel_def.print(printer),
             DefKind::MetaFunc(meta_func_def) => meta_func_def.print(printer),
         }

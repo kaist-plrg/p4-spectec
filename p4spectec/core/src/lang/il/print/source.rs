@@ -95,7 +95,7 @@ impl Print for Exp {
             ExpKind::Bool(value) => write!(printer, "{value}"),
             ExpKind::Num(value) => value.print(printer),
             ExpKind::Text(text) => write!(printer, "\"{}\"", escape_text(text)),
-            ExpKind::Id(id) => id.print(printer),
+            ExpKind::Name(name) => name.print(printer),
             ExpKind::Un(op, _, exp) => {
                 op.print(printer)?;
                 exp.print(printer)
@@ -625,6 +625,17 @@ impl Print for TypDef {
     }
 }
 
+// == Meta-variable definitions
+
+impl Print for VarDef {
+    fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
+        printer.write_str("var ")?;
+        self.qid.print(printer)?;
+        printer.write_str(" : ")?;
+        self.typ.print(printer)
+    }
+}
+
 // == Relation definitions
 
 impl Print for RelDef {
@@ -719,12 +730,7 @@ impl Print for Def {
     fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
         match &self.node {
             DefKind::Typ(typ_def) => typ_def.print(printer),
-            DefKind::Var(var_def) => {
-                printer.write_str("var ")?;
-                var_def.id.print(printer)?;
-                printer.write_str(" : ")?;
-                var_def.typ.print(printer)
-            }
+            DefKind::Var(var_def) => var_def.print(printer),
             DefKind::Rel(rel_def) => rel_def.print(printer),
             DefKind::MetaFunc(meta_func_def) => meta_func_def.print(printer),
         }
