@@ -7,7 +7,7 @@
 //! or to pick fresh input names from meta-variable types.
 
 use crate::lang::{
-    common::{Id, source::Span},
+    common::{Id, Name, QId, source::Span},
     data::typ,
 };
 
@@ -49,10 +49,11 @@ impl Context {
 
     // - Adders
 
-    fn add_typdef(&mut self, id: Id, typdef: TypeDef) {
+    fn add_typdef(&mut self, qid: QId, typdef: TypeDef) {
         // Elaboration rejects duplicate types before binding preserves definitions
-        assert!(!self.tdenv.contains_key(&id), "type already defined");
-        self.tdenv.insert(id, typdef);
+        let name = Name::Qualified(qid);
+        assert!(!self.tdenv.contains_key(&name), "type already defined");
+        self.tdenv.insert(name, typdef);
     }
 
     fn add_metavar(&mut self, id: Id, typ: ast::Typ) {
@@ -82,24 +83,24 @@ impl Context {
 
     /// Registers an extern type and a meta-variable of that type.
     fn load_extern_typ(&mut self, extern_typ_al: &ast::ExternTyp) {
-        let id = extern_typ_al.id.clone();
-        let typ = typ::make::var(id.clone(), vec![]);
-        self.add_metavar(id.clone(), typ);
-        self.add_typdef(id, TypeDef::Extern)
+        let qid = extern_typ_al.id.clone();
+        let typ = typ::make::var(Name::Qualified(qid.clone()), vec![]);
+        self.add_metavar(qid.id.clone(), typ);
+        self.add_typdef(qid, TypeDef::Extern)
     }
 
     /// Registers a defined type and, if unparameterized, a meta-variable of it.
     fn load_defined_typ(&mut self, defined_typ_al: &ast::DefinedTyp) {
-        let id = defined_typ_al.id.clone();
+        let qid = defined_typ_al.id.clone();
         if defined_typ_al.tparams.is_empty() {
-            let typ = typ::make::var(id.clone(), vec![]);
-            self.add_metavar(id.clone(), typ);
+            let typ = typ::make::var(Name::Qualified(qid.clone()), vec![]);
+            self.add_metavar(qid.id.clone(), typ);
         }
         let typdef = TypeDef::Defined(
             defined_typ_al.tparams.clone(),
             Box::new(defined_typ_al.def_typ.clone()),
         );
-        self.add_typdef(id, typdef)
+        self.add_typdef(qid, typdef)
     }
 
     fn load_var_def(&mut self, def_var_al: &ast::VarDef) {

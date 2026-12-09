@@ -14,7 +14,7 @@ use crate::lang::traits::{
 use super::{id::Id, modid::ModId};
 
 /// A global definition's name: its module and its id there.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct QId {
     /// The module that declares the definition.
     pub module: ModId,
@@ -27,6 +27,25 @@ impl QId {
     pub fn new(module: ModId, id: Id) -> Self {
         Self { module, id }
     }
+}
+
+/// Builds `Surface#p4program` from `qualify!(Surface # p4program)`.
+///
+/// Rust reserves `Surface#`, so `#` stands apart.
+#[macro_export]
+macro_rules! qualify {
+    ($module:ident # $id:ident) => {
+        $crate::lang::common::QId::new(
+            $crate::phrase! {
+                node: stringify!($module).into(),
+                span: $crate::lang::common::source::Span::default(),
+            },
+            $crate::phrase! {
+                node: stringify!($id).into(),
+                span: $crate::lang::common::source::Span::default(),
+            },
+        )
+    };
 }
 
 impl Print for QId {

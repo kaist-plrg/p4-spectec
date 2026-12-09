@@ -6,16 +6,34 @@
 
 use crate::lang::{
     common::{
-        ds::{map::IdMap, set::IdSet},
+        ds::{map::PhraseMap, set::IdSet},
         source::Span,
     },
-    traits::{eq::SyntaxEq, print::Print},
+    traits::{cmp::SyntaxCmp, eq::SyntaxEq},
 };
 
 use super::ast::*;
 
-/// Meta-variables in scope, by name.
-type Metavars = IdMap<Typ>;
+/// Meta-variables in scope, by id or by name.
+type Metavars<K> = PhraseMap<K, Typ>;
+
+/// A meta-variable key, read by its id: `x` and `A#x` both name `x`.
+pub trait MetavarKey: SyntaxCmp {
+    /// The id a fresh variable takes after the meta-variable.
+    fn id_metavar(&self) -> &Id;
+}
+
+impl MetavarKey for Id {
+    fn id_metavar(&self) -> &Id {
+        self
+    }
+}
+
+impl MetavarKey for Name {
+    fn id_metavar(&self) -> &Id {
+        self.id()
+    }
+}
 
 /// Primes `id` until it differs from every same-based identifier in `ids`.
 pub(crate) fn id(ids: &IdSet, id: &Id) -> Id {
@@ -35,11 +53,11 @@ pub(crate) fn id(ids: &IdSet, id: &Id) -> Id {
 }
 
 /// The unique meta-variable aliasing `typ`, if there is exactly one.
-fn find_alias(metavars: &Metavars, span: &Span, typ: &Typ) -> Option<Var> {
-    let typ_name = Print::to_string(typ);
+fn find_alias<K: MetavarKey>(metavars: &Metavars<K>, span: &Span, typ: &Typ) -> Option<Var> {
+    let typ_name = crate::lang::data::typ::to_string_bare(typ);
     // An alias must have the type and not just be named after it
     let mut matching = metavars.iter().filter(|(id_alias, typ_alias)| {
-        typ.syntax_eq(typ_alias) && typ_name.as_str() != id_alias.node.as_ref()
+        typ.syntax_eq(typ_alias) && typ_name.as_str() != id_alias.id_metavar().node.as_ref()
     });
     let (id_alias, typ_alias) = matching.next()?;
     // Two aliases would make the name ambiguous
@@ -48,7 +66,7 @@ fn find_alias(metavars: &Metavars, span: &Span, typ: &Typ) -> Option<Var> {
     }
     Some(Var {
         id: crate::phrase! {
-            node: id_alias.node.clone(),
+            node: id_alias.id_metavar().node.clone(),
             span: *span,
         },
         typ: typ_alias.clone(),
@@ -58,7 +76,7 @@ fn find_alias(metavars: &Metavars, span: &Span, typ: &Typ) -> Option<Var> {
 
 /// Names a variable for `typ`: an alias if any, else the type's head or own text,
 /// peeling off iterations.
-fn var_from_typ_inner(metavars: &Metavars, span: &Span, typ: &Typ) -> Var {
+fn var_from_typ_inner<K: MetavarKey>(metavars: &Metavars<K>, span: &Span, typ: &Typ) -> Var {
     // An alias names the whole type, iterations included
     if let Some(alias) = find_alias(metavars, span, typ) {
         return alias;
@@ -71,9 +89,9 @@ fn var_from_typ_inner(metavars: &Metavars, span: &Span, typ: &Typ) -> Var {
             var
         }
         // A type application is named by its head: `set<typeId>` names `set`
-        TypKind::Var(id_head, targs) if !targs.is_empty() => Var {
+        TypKind::Var(name_head, targs) if !targs.is_empty() => Var {
             id: crate::phrase! {
-                node: id_head.node.clone(),
+                node: name_head.id().node.clone(),
                 span: *span,
             },
             typ: typ.clone(),
@@ -82,7 +100,7 @@ fn var_from_typ_inner(metavars: &Metavars, span: &Span, typ: &Typ) -> Var {
         // Otherwise the printed type is the name
         _ => Var {
             id: crate::phrase! {
-                node: Print::to_string(typ).into(),
+                node: crate::lang::data::typ::to_string_bare(typ).into(),
                 span: *span,
             },
             typ: typ.clone(),
@@ -92,14 +110,24 @@ fn var_from_typ_inner(metavars: &Metavars, span: &Span, typ: &Typ) -> Var {
 }
 
 /// Constructs a fresh variable for `typ`.
-pub fn var_from_typ(metavars: &Metavars, ids: &IdSet, span: Span, typ: &Typ) -> Var {
+pub fn var_from_typ<K: MetavarKey>(
+    metavars: &Metavars<K>,
+    ids: &IdSet,
+    span: Span,
+    typ: &Typ,
+) -> Var {
     let mut var = var_from_typ_inner(metavars, &span, typ);
     var.id = id(ids, &var.id);
     var
 }
 
 /// Constructs a fresh wildcard variable for `typ`.
-pub fn var_from_typ_wildcard(metavars: &Metavars, ids: &IdSet, span: Span, typ: &Typ) -> Var {
+pub fn var_from_typ_wildcard<K: MetavarKey>(
+    metavars: &Metavars<K>,
+    ids: &IdSet,
+    span: Span,
+    typ: &Typ,
+) -> Var {
     let mut var = var_from_typ_inner(metavars, &span, typ);
     // Wildcards are marked with a leading underscore
     var.id.node = format!("_{}", var.id.node).into();

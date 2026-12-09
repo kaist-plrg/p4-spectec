@@ -59,6 +59,8 @@
 //! Class membership compares whole expressions;
 //! it does not substitute equal subexpressions inside other conditions.
 
+use crate::lang::common::Name;
+
 use crate::lang::{
     common::prim,
     hints::input,
@@ -1049,7 +1051,8 @@ fn insert_meta_func_def(
         // Type parameters remain opaque when rechecking singleton conditions
         let mut ctx = ctx.clone();
         for tparam in &defined_func_al.tparams {
-            ctx.tdenv.insert(tparam.clone(), TypeDef::Parameter);
+            ctx.tdenv
+                .insert(Name::Bare(tparam.clone()), TypeDef::Parameter);
         }
         defined_func_al.else_clause = Some(insert_else_clause(&ctx, clause)?);
     }

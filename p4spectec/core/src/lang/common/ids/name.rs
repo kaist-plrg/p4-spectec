@@ -14,7 +14,7 @@ use crate::lang::traits::{
 use super::{id::Id, qid::QId};
 
 /// A reference to a definition or a binder, as written.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Name {
     /// Written with its module, `A#x`.
     Qualified(QId),
@@ -23,6 +23,24 @@ pub enum Name {
 }
 
 impl Name {
+    /// Returns the id of a bare name, `x` but not `A#x`.
+    pub fn as_bare(&self) -> Option<&Id> {
+        match self {
+            Name::Qualified(_) => None,
+            Name::Bare(id) => Some(id),
+        }
+    }
+
+    /// Drops the id's suffix, keeping the module: `A#x_1` becomes `A#x`.
+    pub fn strip_suffix(&self) -> Self {
+        match self {
+            Name::Qualified(qid) => {
+                Name::Qualified(QId::new(qid.module.clone(), qid.id.strip_suffix()))
+            }
+            Name::Bare(id) => Name::Bare(id.strip_suffix()),
+        }
+    }
+
     /// Returns the bare id, without the module.
     pub fn id(&self) -> &Id {
         match self {

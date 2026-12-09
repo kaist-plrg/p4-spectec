@@ -4,6 +4,8 @@
 //! `Context` retains the shared scope, binding, and iteration operations;
 //! `FuncSignature` extracts types from prepared AL function definitions.
 
+use crate::lang::common::Name;
+
 use crate::lang::data::{
     frame::FrameLayout,
     notation::MixopArena,
@@ -79,7 +81,7 @@ impl SpecEnv {
                     (id.clone(), typdef_source, typdef)
                 }
             };
-            tdenv.insert(id.clone(), typdef_source);
+            tdenv.insert(Name::Qualified(id.clone()), typdef_source);
             self.insert_typdef(id, typdef);
         }
         tdenv

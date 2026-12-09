@@ -114,7 +114,7 @@ fn reduce(
     let value_operator = value::make::case_string! { arena: arena,
         shape: op.op.shape(),
         args: vec![],
-        typ: "binop",
+        typ: P4 # binop,
         span: op.span,
     }?;
     // The expression spans both operands
@@ -122,7 +122,7 @@ fn reduce(
     values.push(value::make::case_string! { arena: arena,
         shape: "expression binop expression",
         args: vec![value_l, value_operator, value_r],
-        typ: "binaryExpression",
+        typ: P4 # binaryExpression,
         span: span,
     }?);
     Ok(())

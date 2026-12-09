@@ -7,7 +7,10 @@ use std::collections::BTreeMap;
 
 use crate::lang::data::notation::tree::Mixop;
 
-use crate::lang::sl::ast::Id;
+use crate::lang::{
+    sl::ast::{Id, Name},
+    traits::print::Print,
+};
 
 use crate::lang::pl::annot::Hints;
 
@@ -28,8 +31,8 @@ pub struct HEnv(BTreeMap<HintKey, Hints>);
 
 impl HEnv {
     /// Records the hints of a variant case.
-    pub fn insert_case(&mut self, id_typ: &Id, mixop: &Mixop, hints: Hints) {
-        let key = HintKey::Case(id_typ.node.to_string(), mixop.clone());
+    pub fn insert_case(&mut self, name_typ: &Name, mixop: &Mixop, hints: Hints) {
+        let key = HintKey::Case(Print::to_string(name_typ), mixop.clone());
         self.0.insert(key, hints);
     }
 
@@ -46,8 +49,8 @@ impl HEnv {
     }
 
     /// The located hints of a variant case, if any.
-    pub fn get_case(&self, id_typ: &Id, mixop: &Mixop) -> Option<&Hints> {
-        let key = HintKey::Case(id_typ.node.to_string(), mixop.clone());
+    pub fn get_case(&self, name_typ: &Name, mixop: &Mixop) -> Option<&Hints> {
+        let key = HintKey::Case(Print::to_string(name_typ), mixop.clone());
         self.0.get(&key)
     }
 

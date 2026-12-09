@@ -45,7 +45,7 @@ impl ToSpec for Cursor {
             arena: arena,
             shape: shape,
             args: vec![],
-            typ: "cursor",
+            typ: Common # cursor,
             span: Span::default(),
         }?)
     }
@@ -90,7 +90,7 @@ impl ToSpec for StorageReference {
                     arena: arena,
                     shape: "storageReference '.' nameIR",
                     args: vec![value_base, value_id],
-                    typ: "storageReference",
+                    typ: Dynamic # storageReference,
                     span: Span::default(),
                 }?)
             }

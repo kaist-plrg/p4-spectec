@@ -12,7 +12,7 @@
 use std::{fmt, hash::Hash};
 
 use p4spectec::lang::{
-    common::source::Span,
+    common::{Name, source::Span},
     data::{typ, value::flat as value},
 };
 
@@ -119,7 +119,7 @@ impl<Arch: Architecture> Sim<'_, Arch> {
             .map(|id| id.to_spec(arena))
             .collect::<Result<Vec<_>, _>>()?;
         let typ_id = typ::make::list(typ::make::var(
-            p4spectec::phrase!(node: "id".into(), span: Span::default()),
+            Name::Qualified(p4spectec::qualify!(IR # id)),
             Vec::new(),
         ));
         let value = value::make::list(arena, typ_id.node.into(), values_name, Span::default())?;

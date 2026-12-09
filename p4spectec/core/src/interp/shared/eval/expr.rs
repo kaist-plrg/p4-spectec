@@ -572,8 +572,8 @@ fn unchanged_by_subst<'a>(
         // Primitive types contain no type variable
         ast::TypKind::Bool | ast::TypKind::Num(_) | ast::TypKind::Text => true,
         // A variable stays when neither it nor its arguments are substituted
-        ast::TypKind::Var(id, targs) => {
-            find_subst(id).is_none()
+        ast::TypKind::Var(name, targs) => {
+            name.as_bare().and_then(find_subst).is_none()
                 && targs
                     .iter()
                     .all(|targ| unchanged_by_subst(targ, find_subst))

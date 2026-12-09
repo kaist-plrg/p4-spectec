@@ -14,7 +14,7 @@ use imbl::{GenericOrdMap, ordmap::Entry, shared_ptr::RcK};
 use thiserror::Error;
 
 use crate::lang::{
-    common::Id,
+    common::{Id, Name},
     traits::{cmp::SyntaxCmp, eq::SyntaxEq},
 };
 
@@ -157,6 +157,41 @@ impl<V> PhraseMap<Id, V> {
     }
 }
 
+impl<V> PhraseMap<Name, V> {
+    /// Returns the value for an equivalent key.
+    pub fn get(&self, key: &Name) -> Option<&V> {
+        self.entries.get(&ByKey(key.clone()))
+    }
+
+    /// Returns the stored name and value without replacing its source span.
+    pub fn get_key_value(&self, key: &Name) -> Option<(&Name, &V)> {
+        self.entries
+            .get_key_value(&ByKey(key.clone()))
+            .map(|(key, value)| (&key.0, value))
+    }
+
+    /// Returns the mutable value for an equivalent key.
+    pub fn get_mut(&mut self, key: &Name) -> Option<&mut V>
+    where
+        V: Clone,
+    {
+        self.entries.get_mut(&ByKey(key.clone()))
+    }
+
+    /// Returns whether an equivalent key is present.
+    pub fn contains_key(&self, key: &Name) -> bool {
+        self.entries.contains_key(&ByKey(key.clone()))
+    }
+
+    /// Removes and returns the value for an equivalent key.
+    pub fn remove(&mut self, key: &Name) -> Option<V>
+    where
+        V: Clone,
+    {
+        self.entries.remove(&ByKey(key.clone()))
+    }
+}
+
 impl<K: SyntaxCmp, V> Default for PhraseMap<K, V> {
     fn default() -> Self {
         Self::new()
@@ -181,6 +216,9 @@ impl<K: SyntaxCmp + Clone, V: Clone> FromIterator<(K, V)> for PhraseMap<K, V> {
 
 /// Map keyed by source-annotated identifiers.
 pub type IdMap<V> = PhraseMap<Id, V>;
+
+/// Map keyed by names, qualified or bare.
+pub type NameMap<V> = PhraseMap<Name, V>;
 
 /// A hash map that compares keys through `SyntaxCmp`, written until frozen and read after.
 #[derive(Clone, Debug)]
@@ -223,6 +261,26 @@ impl<V> FrozenPhraseMap<Id, V> {
     }
 }
 
+impl<V> FrozenPhraseMap<Name, V> {
+    /// Returns the value for an equivalent key, panicking until frozen.
+    pub fn get(&self, key: &Name) -> Option<&V> {
+        assert!(self.frozen, "unfrozen map cannot look up {key:?}");
+        self.entries.get(&ByKey(key.clone()))
+    }
+
+    /// Returns whether an equivalent key is present, panicking until frozen.
+    pub fn contains_key(&self, key: &Name) -> bool {
+        assert!(self.frozen, "unfrozen map cannot look up {key:?}");
+        self.entries.contains_key(&ByKey(key.clone()))
+    }
+
+    /// Inserts a binding and returns the previous value, panicking once frozen.
+    pub fn insert(&mut self, key: Name, value: V) -> Option<V> {
+        assert!(!self.frozen, "frozen map cannot bind {key:?}");
+        self.entries.insert(ByKey(key), value)
+    }
+}
+
 impl<K: SyntaxCmp, V> Default for FrozenPhraseMap<K, V> {
     fn default() -> Self {
         Self::new()
@@ -231,6 +289,9 @@ impl<K: SyntaxCmp, V> Default for FrozenPhraseMap<K, V> {
 
 /// Hash map keyed by source-annotated identifiers.
 pub type FrozenIdMap<V> = FrozenPhraseMap<Id, V>;
+
+/// Hash map keyed by names, qualified or bare.
+pub type FrozenNameMap<V> = FrozenPhraseMap<Name, V>;
 
 /// A map of a few bindings that compares keys through `SyntaxEq`, shared when cloned.
 ///

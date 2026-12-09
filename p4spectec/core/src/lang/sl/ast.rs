@@ -27,6 +27,8 @@ pub type Text = il::ast::Text;
 // Identifiers
 
 pub type Id = il::ast::Id;
+pub type QId = il::ast::QId;
+pub type Name = il::ast::Name;
 
 // Atoms
 

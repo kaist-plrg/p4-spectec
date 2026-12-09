@@ -17,8 +17,8 @@ impl SyntaxEq for TypKind {
         match (self, other) {
             (TypKind::Bool, TypKind::Bool) | (TypKind::Text, TypKind::Text) => true,
             (TypKind::Num(num_typ_l), TypKind::Num(num_typ_r)) => num_typ_l == num_typ_r,
-            (TypKind::Var(id_l, targs_l), TypKind::Var(id_r, targs_r)) => {
-                id_l.syntax_eq(id_r) && targs_l.syntax_eq(targs_r)
+            (TypKind::Var(name_l, targs_l), TypKind::Var(name_r, targs_r)) => {
+                name_l.syntax_eq(name_r) && targs_l.syntax_eq(targs_r)
             }
             (TypKind::Tuple(typs_l), TypKind::Tuple(typs_r)) => typs_l.syntax_eq(typs_r),
             (TypKind::Iter(typ_l, iter_l), TypKind::Iter(typ_r, iter_r)) => {
@@ -93,7 +93,7 @@ impl SyntaxEq for ExpKind {
             (ExpKind::Bool(value_l), ExpKind::Bool(value_r)) => value_l == value_r,
             (ExpKind::Num(value_l), ExpKind::Num(value_r)) => value_l == value_r,
             (ExpKind::Text(value_l), ExpKind::Text(value_r)) => value_l == value_r,
-            (ExpKind::Id(id_l), ExpKind::Id(id_r)) => id_l.syntax_eq(id_r),
+            (ExpKind::Id(name_l), ExpKind::Id(id_r)) => name_l.syntax_eq(id_r),
             (ExpKind::Un(op_l, typ_l, exp_l), ExpKind::Un(op_r, typ_r, exp_r)) => {
                 op_l == op_r && typ_l == typ_r && exp_l.syntax_eq(exp_r)
             }
@@ -159,8 +159,8 @@ impl SyntaxEq for ExpKind {
                     && path_l.syntax_eq(path_r)
                     && exp_field_l.syntax_eq(exp_field_r)
             }
-            (ExpKind::Call(id_l, targs_l, args_l), ExpKind::Call(id_r, targs_r, args_r)) => {
-                id_l.syntax_eq(id_r) && targs_l.syntax_eq(targs_r) && args_l.syntax_eq(args_r)
+            (ExpKind::Call(name_l, targs_l, args_l), ExpKind::Call(id_r, targs_r, args_r)) => {
+                name_l.syntax_eq(id_r) && targs_l.syntax_eq(targs_r) && args_l.syntax_eq(args_r)
             }
             (ExpKind::Iter(exp_l, exp_iter_l), ExpKind::Iter(exp_r, exp_iter_r)) => {
                 exp_l.syntax_eq(exp_r) && exp_iter_l.syntax_eq(exp_iter_r)
@@ -239,10 +239,10 @@ impl SyntaxEq for ParamKind {
         match (self, other) {
             (ParamKind::Exp(typ_l), ParamKind::Exp(typ_r)) => typ_l.syntax_eq(typ_r),
             (
-                ParamKind::Def(id_l, tparams_l, params_l, typ_l),
+                ParamKind::Def(name_l, tparams_l, params_l, typ_l),
                 ParamKind::Def(id_r, tparams_r, params_r, typ_r),
             ) => {
-                id_l.syntax_eq(id_r)
+                name_l.syntax_eq(id_r)
                     && tparams_l.syntax_eq(tparams_r)
                     && params_l.syntax_eq(params_r)
                     && typ_l.syntax_eq(typ_r)
@@ -258,7 +258,7 @@ impl SyntaxEq for ArgKind {
     fn syntax_eq(&self, other: &Self) -> bool {
         match (self, other) {
             (ArgKind::Exp(exp_l), ArgKind::Exp(exp_r)) => exp_l.syntax_eq(exp_r),
-            (ArgKind::Def(id_l), ArgKind::Def(id_r)) => id_l.syntax_eq(id_r),
+            (ArgKind::Def(name_l), ArgKind::Def(id_r)) => name_l.syntax_eq(id_r),
             _ => false,
         }
     }

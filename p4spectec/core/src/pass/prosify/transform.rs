@@ -325,8 +325,8 @@ fn prosify_case_exp(
     let not_exp_pl = prosify_not_exp(ctx, not_exp_sl)?;
     // The variant is looked up by the expression's type and its mixfix operator
     let mut hints = annot::Hints::default();
-    if let il::TypKind::Var(id_typ, _) = exp_sl.note.as_ref()
-        && let Some(hints_case) = ctx.hints_case(id_typ, not_exp_sl.mixop().as_ref())
+    if let il::TypKind::Var(name_typ, _) = exp_sl.note.as_ref()
+        && let Some(hints_case) = ctx.hints_case(name_typ, not_exp_sl.mixop().as_ref())
     {
         hints.span = hints_case.span;
         hints.node.prose = hints_case.node.prose.clone();

@@ -12,6 +12,8 @@
 
 use std::{borrow::Cow, rc::Rc};
 
+use crate::lang::common::Name;
+
 use crate::lang::{
     data::{arena::Arena, callable::Callable, frame::FrameLayout, value::flat::Value},
     hints::input,
@@ -131,8 +133,8 @@ fn check_values(
     diagnostic: impl FnOnce() -> Diagnostic,
 ) -> Backtrack<()> {
     // Subtyping resolves type names and function types through the context
-    let find_typdef_opt = |id: &ast::Id| ctx.find_typdef_opt(id);
-    let find_host_typdef_opt = |id: &ast::Id| ctx.find_host_typdef_opt(id);
+    let find_typdef_opt = |name: &Name| ctx.find_typdef_opt(name);
+    let find_host_typdef_opt = |name: &Name| ctx.find_host_typdef_opt(name);
     let find_func = |name: &str| {
         let id = crate::phrase!(node: name.into(), span: id.span);
         ctx.find_func_typ(&id).ok()

@@ -35,6 +35,8 @@ pub type Text = sl::ast::Text;
 // Identifiers
 
 pub type Id = sl::ast::Id;
+pub type QId = sl::ast::QId;
+pub type Name = sl::ast::Name;
 
 // Atoms
 
@@ -463,13 +465,13 @@ pub enum TypDef {
 #[derive(Clone, Debug, PartialEq)]
 /// A type defined outside the specification.
 pub struct ExternTyp {
-    pub id: Id,
+    pub id: QId,
 }
 
 #[derive(Clone, Debug, PartialEq)]
 /// A type with parameters and a body.
 pub struct DefinedTyp {
-    pub id: Id,
+    pub id: QId,
     pub tparams: Vec<TParam>,
     pub def_typ: DefTyp,
 }

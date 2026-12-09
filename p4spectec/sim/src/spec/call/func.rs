@@ -33,7 +33,7 @@ impl ToSpec for BareName<'_> {
             arena: arena,
             shape: "_BARE nameIR",
             args: vec![value_name],
-            typ: "prefixedNameIR",
+            typ: IR # prefixedNameIR,
             span: Span::default(),
         }?)
     }

@@ -10,7 +10,7 @@
 use std::rc::Rc;
 
 use crate::lang::{
-    common::{ds::map::FrozenIdMap, source::Span},
+    common::{Name, QId, ds::map::FrozenIdMap, source::Span},
     data::{
         arena::Arena,
         frame::{Frame, FrameLayout},
@@ -20,6 +20,7 @@ use crate::lang::{
         },
         var::SlotIdx,
     },
+    traits::print::Print,
 };
 
 use crate::lang::il::prepared as ast;
@@ -59,13 +60,13 @@ pub trait ReadContext {
     // == Types
 
     /// Finds a type definition by id, if any.
-    fn find_typdef_opt(&self, id: &ast::Id) -> Option<&TypeDef>;
+    fn find_typdef_opt(&self, name: &Name) -> Option<&TypeDef>;
     /// Finds a type bound by the current call, excluding global definitions.
     fn find_typdef_local_opt(&self, id: &ast::Id) -> Option<&TypeDef>;
     /// Finds a type in either scope or reports the lookup location.
-    fn find_typdef(&self, id: &ast::Id) -> Result<&TypeDef, Error>;
-    /// Finds the host's definition of the extern type `id`, if any.
-    fn find_host_typdef_opt(&self, id: &ast::Id) -> Option<HostTyp>;
+    fn find_typdef(&self, name: &Name) -> Result<&TypeDef, Error>;
+    /// Finds the host's definition of the extern type `name`, if any.
+    fn find_host_typdef_opt(&self, name: &Name) -> Option<HostTyp>;
 
     // == Functions
 
@@ -186,11 +187,11 @@ impl<R, F> Global<R, F> {
 
     /// Checks that the host defines every extern type in `tdenv`.
     pub(crate) fn check_htdenv(&self, tdenv: &TDEnv) -> Result<(), Error> {
-        for (id, typdef_source) in tdenv.iter() {
+        for (name, typdef_source) in tdenv.iter() {
             // Values of this type would match nothing
-            if matches!(typdef_source, typdef::TypeDef::Extern) && !self.htdenv.contains(&id.node) {
-                let diagnostic = error::context::extern_type_undefined(id.node.to_string())
-                    .with_label(Label::primary(&id.span, ""));
+            if matches!(typdef_source, typdef::TypeDef::Extern) && !self.htdenv.contains(name) {
+                let diagnostic = error::context::extern_type_undefined(Print::to_string(name))
+                    .with_label(Label::primary(&name.id().span, ""));
                 return Err(Box::new(Report::from(diagnostic)));
             }
         }
@@ -202,11 +203,11 @@ impl<R, F> Global<R, F> {
     // - Types
 
     /// Inserts a global type, panicking if its name is already defined.
-    pub(crate) fn insert_typdef(&mut self, id: ast::Id, typdef: TypeDef) {
+    pub(crate) fn insert_typdef(&mut self, qid: QId, typdef: TypeDef) {
         // Elaboration already rejects duplicate type names
-        let name = Rc::clone(&id.node);
-        let typdef_prev = self.tdenv.insert(id, typdef);
-        assert!(typdef_prev.is_none(), "global type definitions must be unique: {name}");
+        let text_name = Print::to_string(&qid);
+        let typdef_prev = self.tdenv.insert(Name::Qualified(qid), typdef);
+        assert!(typdef_prev.is_none(), "global type definitions must be unique: {text_name}");
     }
 
     // - Relations
@@ -322,7 +323,7 @@ impl<'global, R, F: FuncSignature> Context<'global, R, F> {
 
     /// Binds a type locally; the id must be new in both scopes.
     pub fn add_typdef(&mut self, id: ast::Id, typdef: TypeDef) -> Result<(), Error> {
-        if self.find_typdef_opt(&id).is_some() {
+        if self.find_typdef_opt(&Name::Bare(id.clone())).is_some() {
             let diagnostic =
                 error::context::binding_repeated(EntityKind::Type, id.node.to_string())
                     .with_label(Label::primary(&id.span, ""));
@@ -352,23 +353,24 @@ impl<R, F: FuncSignature> ReadContext for Context<'_, R, F> {
         self.local.tdenv.get(id)
     }
 
-    fn find_typdef_opt<'a>(&'a self, id: &ast::Id) -> Option<&'a TypeDef> {
-        // Local type parameters shadow global types
-        self.find_typdef_local_opt(id)
-            .or_else(|| self.global.tdenv.get(id))
+    fn find_typdef_opt<'a>(&'a self, name: &Name) -> Option<&'a TypeDef> {
+        // Local type parameters, always bare, shadow global types
+        name.as_bare()
+            .and_then(|id| self.find_typdef_local_opt(id))
+            .or_else(|| self.global.tdenv.get(name))
     }
 
-    fn find_typdef<'a>(&'a self, id: &ast::Id) -> Result<&'a TypeDef, Error> {
-        self.find_typdef_opt(id).ok_or_else(|| {
+    fn find_typdef<'a>(&'a self, name: &Name) -> Result<&'a TypeDef, Error> {
+        self.find_typdef_opt(name).ok_or_else(|| {
             let diagnostic =
-                error::context::binding_undefined(EntityKind::Type, id.node.to_string())
-                    .with_label(Label::primary(&id.span, ""));
+                error::context::binding_undefined(EntityKind::Type, Print::to_string(name))
+                    .with_label(Label::primary(&name.id().span, ""));
             Box::new(Report::from(diagnostic))
         })
     }
 
-    fn find_host_typdef_opt(&self, id: &ast::Id) -> Option<HostTyp> {
-        self.global.htdenv.find(&id.node)
+    fn find_host_typdef_opt(&self, name: &Name) -> Option<HostTyp> {
+        self.global.htdenv.find(name)
     }
 
     // - Functions

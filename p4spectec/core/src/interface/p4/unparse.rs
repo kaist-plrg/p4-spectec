@@ -134,19 +134,21 @@ impl P4Unparser {
     }
 
     /// Records an extern type, which has no cases to render.
-    fn insert_extern_typ(&mut self, id: &il::ast::Id) {
-        self.tdenv.insert(id.clone(), TypeDef::Extern);
+    fn insert_extern_typ(&mut self, qid: &il::ast::QId) {
+        self.tdenv
+            .insert(il::ast::Name::Qualified(qid.clone()), TypeDef::Extern);
     }
 
     /// Records a defined type and, for a variant, each case with its hint.
     fn insert_defined_typ(
         &mut self,
-        id: &il::ast::Id,
+        qid: &il::ast::QId,
         tparams: &[il::ast::TParam],
         def_typ: &il::ast::DefTyp,
     ) {
         let typdef = TypeDef::Defined(tparams.to_vec(), Box::new(def_typ.clone()));
-        self.tdenv.insert(id.clone(), typdef);
+        self.tdenv
+            .insert(il::ast::Name::Qualified(qid.clone()), typdef);
         // Only variant cases have shapes to render
         let DefTypKind::Variant(cases) = &def_typ.node else {
             return;
@@ -159,7 +161,7 @@ impl P4Unparser {
                 .map(|Hint { exp, .. }| alter::init(exp));
             let case_typ = CaseTyp { typs_arg: not_typ.node.args().to_vec(), hint };
             let mixop = not_typ.node.mixop().as_ref().clone();
-            self.cases.insert((id.node.to_string(), mixop), case_typ);
+            self.cases.insert((Print::to_string(qid), mixop), case_typ);
         }
     }
 
@@ -183,8 +185,8 @@ impl P4Unparser {
             // Structs have no P4 spelling
             (ValueKind::Struct(_), _) => Err(P4UnparseError::ValueUnsupported("Struct")),
             // Cases go through their declared case
-            (ValueKind::Case(value_case), TypKind::Var(id, targs)) => {
-                self.render_case(arena, id, targs, value_case)
+            (ValueKind::Case(value_case), TypKind::Var(name, targs)) => {
+                self.render_case(arena, name, targs, value_case)
             }
             // Tuples in parentheses, comma separated, each against its type
             (ValueKind::Tuple(values), TypKind::Tuple(typs)) if values.len() == typs.len() => {
@@ -212,27 +214,32 @@ impl P4Unparser {
         }
     }
 
-    /// Renders a case of `id<targs>` by its print hint, else by its shape.
+    /// Renders a case of `name<targs>` by its print hint, else by its shape.
     fn render_case(
         &self,
         arena: &Arena,
-        id: &il::ast::Id,
+        name: &il::ast::Name,
         targs: &[il::ast::Typ],
         value_case: &ValueCase,
     ) -> Result<String, P4UnparseError> {
         // Find the declared case of this shape
         let mixop = value_case.mixop().into_tree(&arena.mixop);
-        let Some(case_typ) = self.cases.get(&(id.node.to_string(), mixop.clone())) else {
+        let text_name = Print::to_string(name);
+        let Some(case_typ) = self.cases.get(&(text_name.clone(), mixop.clone())) else {
             return Err(P4UnparseError::CaseUndefined {
-                typ: id.node.to_string(),
+                typ: text_name,
                 mixop: Print::to_string(&mixop),
             });
         };
         // Instantiate the argument types at the type arguments
-        let tparams = self.tdenv.get(id).map(TypeDef::tparams).unwrap_or_default();
+        let tparams = self
+            .tdenv
+            .get(name)
+            .map(TypeDef::tparams)
+            .unwrap_or_default();
         let theta = Theta::from_lists(tparams, targs).map_err(|arity_mismatch| {
             let arity_mismatch = TypeArityMismatch::TypeArgument(arity_mismatch);
-            TypeError::new(TypeErrorKind::ArityMismatch(arity_mismatch), id.span)
+            TypeError::new(TypeErrorKind::ArityMismatch(arity_mismatch), name.id().span)
         })?;
         let typs_arg = subst_typs(&|id| theta.get(id), &case_typ.typs_arg)?;
         // Render through the hint, or by shape without one

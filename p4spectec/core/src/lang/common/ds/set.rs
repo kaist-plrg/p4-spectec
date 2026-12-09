@@ -6,7 +6,10 @@
 
 use imbl::{GenericOrdSet, shared_ptr::RcK};
 
-use crate::lang::{common::Id, traits::cmp::SyntaxCmp};
+use crate::lang::{
+    common::{Id, Name},
+    traits::cmp::SyntaxCmp,
+};
 
 use super::collections::ByKey;
 
@@ -126,6 +129,13 @@ impl PhraseSet<Id> {
     }
 }
 
+impl PhraseSet<Name> {
+    /// Returns whether an equivalent key is present.
+    pub fn contains(&self, key: &Name) -> bool {
+        self.entries.contains(&ByKey(key.clone()))
+    }
+}
+
 impl<K: SyntaxCmp> Default for PhraseSet<K> {
     fn default() -> Self {
         Self::new()
@@ -167,3 +177,6 @@ pub type IdSet = PhraseSet<Id>;
 
 /// Set of source-annotated type identifiers.
 pub type TIdSet = IdSet;
+
+/// Set of names, qualified or bare.
+pub type NameSet = PhraseSet<Name>;

@@ -78,8 +78,8 @@ impl Context {
     }
 
     /// The hints of a variant case.
-    pub(super) fn hints_case(&self, id_typ: &Id, mixop: &Mixop) -> Option<&Hints> {
-        self.henv.get_case(id_typ, mixop)
+    pub(super) fn hints_case(&self, name_typ: &il::ast::Name, mixop: &Mixop) -> Option<&Hints> {
+        self.henv.get_case(name_typ, mixop)
     }
 
     // - Metavariables
@@ -174,10 +174,10 @@ impl Context {
     /// An extern type names itself as a meta-variable.
     fn load_extern_typ_def(&mut self, def_typ_sl: &sl::ExternTyp) {
         let typ = crate::phrase! {
-            node: il::ast::TypKind::Var(def_typ_sl.id.clone(), Vec::new()),
-            span: def_typ_sl.id.span,
+            node: il::ast::TypKind::Var(il::ast::Name::Qualified(def_typ_sl.id.clone()), Vec::new()),
+            span: def_typ_sl.id.id.span,
         };
-        self.add_metavar(def_typ_sl.id.clone(), typ);
+        self.add_metavar(def_typ_sl.id.id.clone(), typ);
     }
 
     /// A monomorphic type names itself; each variant case adds its hints.
@@ -185,10 +185,10 @@ impl Context {
         // Only monomorphic types can be meta-variables
         if def_typ_sl.tparams.is_empty() {
             let typ = crate::phrase! {
-                node: il::ast::TypKind::Var(def_typ_sl.id.clone(), Vec::new()),
-                span: def_typ_sl.id.span,
+                node: il::ast::TypKind::Var(il::ast::Name::Qualified(def_typ_sl.id.clone()), Vec::new()),
+                span: def_typ_sl.id.id.span,
             };
-            self.add_metavar(def_typ_sl.id.clone(), typ);
+            self.add_metavar(def_typ_sl.id.id.clone(), typ);
         }
         // Only variant cases carry prose hints
         let il::ast::DefTypKind::Variant(cases) = &def_typ_sl.def_typ.node else {
@@ -198,8 +198,11 @@ impl Context {
             let mut hints = crate::phrase! { node: HintsKind::default(), span: not_typ.span };
             Self::load_alter_hints(&mut hints, hints_sl);
             Self::load_field_hints(&mut hints, hints_sl, Some(not_typ.node.args().len()))?;
-            self.henv
-                .insert_case(&def_typ_sl.id, not_typ.node.mixop().as_ref(), hints);
+            self.henv.insert_case(
+                &il::ast::Name::Qualified(def_typ_sl.id.clone()),
+                not_typ.node.mixop().as_ref(),
+                hints,
+            );
         }
         Ok(())
     }

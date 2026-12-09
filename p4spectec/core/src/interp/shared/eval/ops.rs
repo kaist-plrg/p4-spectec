@@ -9,6 +9,8 @@ use std::rc::Rc;
 
 use num_bigint::BigInt;
 
+use crate::lang::{common::Name, traits::print::Print};
+
 use crate::lang::{
     common::{
         prim::{bool, num},
@@ -140,8 +142,8 @@ pub(crate) fn sub(
     subcheck: &Subcheck,
     value: Value,
 ) -> Backtrack<bool> {
-    let find_typdef_opt = |id: &ast::Id| ctx.find_typdef_opt(id);
-    let find_host_typdef_opt = |id: &ast::Id| ctx.find_host_typdef_opt(id);
+    let find_typdef_opt = |name: &Name| ctx.find_typdef_opt(name);
+    let find_host_typdef_opt = |name: &Name| ctx.find_host_typdef_opt(name);
     let find_func = |name: &str| {
         let id = crate::phrase!(node: name.into(), span: *span);
         ctx.find_func_typ(&id).ok()
@@ -225,7 +227,7 @@ pub(crate) fn cast_up(
             }
         }
         // Named type: unfold a plain alias; other named types stay as is
-        ast::TypKind::Var(id, targs) => match unwrap_from_result!(ctx.find_typdef(id), span) {
+        ast::TypKind::Var(name, targs) => match unwrap_from_result!(ctx.find_typdef(name), span) {
             // A plain alias casts as its body; variants and structs stay as is
             TypeDef::Defined(tparams, def_typ) => {
                 let theta = unwrap_from_result!(Theta::from_lists(tparams, targs), span);
@@ -241,10 +243,12 @@ pub(crate) fn cast_up(
             TypeDef::Extern => value,
             // A type parameter or a type being defined has no body to cast to
             TypeDef::Parameter | TypeDef::Defining(_) => {
-                let name = id.node.to_string();
                 return fatal!(
-                    id.span,
-                    error::context::binding_undefined(error::EntityKind::DefinedType, name)
+                    name.id().span,
+                    error::context::binding_undefined(
+                        error::EntityKind::DefinedType,
+                        Print::to_string(name)
+                    )
                 );
             }
         },
@@ -335,7 +339,7 @@ pub(crate) fn cast_down(
             }
         }
         // Named type: unfold a plain alias; other named types stay as is
-        ast::TypKind::Var(id, targs) => match unwrap_from_result!(ctx.find_typdef(id), span) {
+        ast::TypKind::Var(name, targs) => match unwrap_from_result!(ctx.find_typdef(name), span) {
             // A plain alias casts as its body; variants and structs stay as is
             TypeDef::Defined(tparams, def_typ) => {
                 let theta = unwrap_from_result!(Theta::from_lists(tparams, targs), span);
@@ -351,10 +355,12 @@ pub(crate) fn cast_down(
             TypeDef::Extern => value,
             // A type parameter or a type being defined has no body to cast to
             TypeDef::Parameter | TypeDef::Defining(_) => {
-                let name = id.node.to_string();
                 return fatal!(
-                    id.span,
-                    error::context::binding_undefined(error::EntityKind::DefinedType, name)
+                    name.id().span,
+                    error::context::binding_undefined(
+                        error::EntityKind::DefinedType,
+                        Print::to_string(name)
+                    )
                 );
             }
         },

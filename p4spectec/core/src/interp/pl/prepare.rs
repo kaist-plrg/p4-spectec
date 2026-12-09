@@ -14,6 +14,8 @@
 
 use std::{mem, rc::Rc};
 
+use crate::lang::common::Name;
+
 use crate::lang::data::{callable::Callable, frame::FrameLayout, notation::MixopArena};
 
 use crate::lang::{
@@ -823,7 +825,7 @@ impl Prepare<PrepareContext<'_>> for pl::DefinedFunc {
         // Type parameters are opaque types in the body
         let mut tdenv = ctx.tdenv.clone();
         for tparam in &self.tparams {
-            tdenv.insert(tparam.clone(), TypeDef::Parameter);
+            tdenv.insert(Name::Bare(tparam.clone()), TypeDef::Parameter);
         }
         let ctx = &mut PrepareContext::new(
             &mut *ctx.arena_mixop,

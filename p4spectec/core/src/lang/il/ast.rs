@@ -38,6 +38,12 @@ pub type Text = String;
 /// An identifier with its span.
 pub type Id = common::Id;
 
+/// A global definition's name, with its module.
+pub type QId = common::QId;
+
+/// A name, with its module or bare.
+pub type Name = common::Name;
+
 // Atoms
 
 /// A notation atom with its span.
@@ -100,7 +106,7 @@ pub type TypOrigin = Phrase<TypOriginKind>;
 /// A type name with its arguments, naming where a case came from.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TypOriginKind {
-    pub id: Id,
+    pub id: Name,
     pub targs: Vec<Targ>,
 }
 
@@ -482,14 +488,14 @@ pub enum TypDef {
 /// A type defined outside the specification.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ExternTyp {
-    pub id: Id,
+    pub id: QId,
     pub hints: Vec<Hint>,
 }
 
 /// A type with parameters and a body.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DefinedTyp {
-    pub id: Id,
+    pub id: QId,
     pub tparams: Vec<TParam>,
     pub def_typ: DefTyp,
     pub hints: Vec<Hint>,

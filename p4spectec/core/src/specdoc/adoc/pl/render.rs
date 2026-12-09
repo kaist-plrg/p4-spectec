@@ -395,7 +395,8 @@ impl Prose {
 
 impl Code {
     fn of_typ(typ: &pl::Typ) -> Code {
-        Code::token(Print::to_string(typ))
+        // Names print bare until the docs show modules
+        Code::token(crate::lang::data::typ::to_string_bare(typ))
     }
 }
 
@@ -1092,7 +1093,7 @@ impl Prose {
 
     fn of_case_exp(exp: &pl::Exp, not_exp: &pl::NotExp) -> Prose {
         // Hinted variant values link their prose to the type definition
-        if let (Some(hint), pl::TypKind::Var(id_typ, _)) =
+        if let (Some(hint), pl::TypKind::Var(name_typ, _)) =
             (&exp.hints.node.prose, exp.node.note.as_ref())
         {
             let exps = not_exp.args().iter().collect::<Vec<_>>();
@@ -1104,7 +1105,7 @@ impl Prose {
                 false,
             );
             let link = Link::Subject(Subject::Type(
-                crate::phrase! { node: id_typ.node.clone(), span: hint.span },
+                crate::phrase! { node: name_typ.id().node.clone(), span: hint.span },
             ));
             return Prose::link(link, prose_case);
         }
@@ -1412,7 +1413,10 @@ fn string_of_targs(targs: &[pl::Targ]) -> String {
         return String::new();
     }
 
-    let texts_targ: Vec<String> = targs.iter().map(Print::to_string).collect();
+    let texts_targ: Vec<String> = targs
+        .iter()
+        .map(crate::lang::data::typ::to_string_bare)
+        .collect();
     let text_targs = texts_targ.join(", ");
     format!("<{text_targs}>")
 }

@@ -7,7 +7,7 @@
 //! so `venv` grows as a premise list is analyzed.
 
 use crate::lang::{
-    common::{Id, ds::set::IdSet, source::Span},
+    common::{Id, Name, ds::set::IdSet, source::Span},
     data::typ,
 };
 
@@ -89,14 +89,16 @@ impl Context {
     fn load_typ_def(&mut self, typ_def_al: &ast::TypDef) {
         match typ_def_al {
             ast::TypDef::Extern(extern_typ_al) => {
-                self.tdenv.insert(extern_typ_al.id.clone(), TypeDef::Extern);
+                self.tdenv
+                    .insert(Name::Qualified(extern_typ_al.id.clone()), TypeDef::Extern);
             }
             ast::TypDef::Defined(defined_typ_al) => {
                 let typdef = TypeDef::Defined(
                     defined_typ_al.tparams.clone(),
                     Box::new(defined_typ_al.def_typ.clone()),
                 );
-                self.tdenv.insert(defined_typ_al.id.clone(), typdef);
+                self.tdenv
+                    .insert(Name::Qualified(defined_typ_al.id.clone()), typdef);
             }
         }
     }

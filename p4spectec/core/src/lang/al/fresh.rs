@@ -7,7 +7,7 @@
 
 use crate::lang::{
     common::{ds::set::IdSet, source::Span},
-    traits::{eq::SyntaxEq, print::Print},
+    traits::eq::SyntaxEq,
 };
 
 use crate::lang::il;
@@ -34,7 +34,7 @@ pub fn exp_from_typ(menv: &MEnv, is_dim: bool, ids: &IdSet, typ: &Typ) -> (IdSet
 
 /// Names a variable for `typ`: its unique alias if any, else its own text.
 fn var_from_typ(menv: &MEnv, span: &Span, typ: &Typ) -> Var {
-    let typ_name = Print::to_string(typ);
+    let typ_name = crate::lang::data::typ::to_string_bare(typ);
     // An alias must have the type and not just be named after it
     let mut vars_alias = menv.iter().filter(|(id_alias, typ_alias)| {
         typ.syntax_eq(typ_alias) && typ_name.as_str() != id_alias.node.as_ref()
@@ -52,10 +52,10 @@ fn var_from_typ(menv: &MEnv, span: &Span, typ: &Typ) -> Var {
             var.iters.push(*iter);
             var
         }
-        // Otherwise the printed type is the name
+        // Otherwise the printed type, with bare names, is the name
         _ => Var {
             id: crate::phrase! {
-                node: Print::to_string(typ).into(),
+                node: typ_name.into(),
                 span: *span,
             },
             typ: typ.clone(),
