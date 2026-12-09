@@ -82,8 +82,9 @@ impl ModuleGraph {
         visit(self, modid, modid_target, &mut IdSet::new())
     }
 
-    /// Orders modules so each comes after every module it refers to.
-    fn topsort(&self) -> Vec<ModId> {
+    /// Orders modules so each comes after every module it refers to,
+    /// visiting `modids` in the given order.
+    fn topsort<'a>(&self, modids: impl IntoIterator<Item = &'a ModId>) -> Vec<ModId> {
         // Appends the dependencies of `modid`, then `modid` itself
         fn visit(graph: &ModuleGraph, modid: &ModId, visited: &mut IdSet, sorted: &mut Vec<ModId>) {
             if !visited.insert(modid.clone()) {
@@ -102,7 +103,7 @@ impl ModuleGraph {
 
         let mut visited = IdSet::new();
         let mut sorted = Vec::new();
-        for modid in self.mods.iter() {
+        for modid in modids {
             visit(self, modid, &mut visited, &mut sorted);
         }
         sorted
@@ -149,7 +150,7 @@ fn collect_uses_exp(uses: &mut IdSet, exp: &el::Exp) {
         | el::ExpKind::Atom(_)
         | el::ExpKind::Hole(_)
         | el::ExpKind::Latex(_) => (),
-        el::ExpKind::Id(name) => collect_uses_name(uses, name),
+        el::ExpKind::Name(name) => collect_uses_name(uses, name),
         el::ExpKind::Un(_, exp)
         | el::ExpKind::Arith(exp)
         | el::ExpKind::Len(exp)
@@ -399,5 +400,7 @@ pub(super) fn check_dep(spec_el: &el::Spec) -> Result<Vec<ModId>, ResolveError> 
         mod_graph.add_mod(file.module.clone());
     }
     check_deps_spec(&mut mod_graph, spec_el)?;
-    Ok(mod_graph.topsort())
+    // Unrelated modules keep their source order
+    let modids = mod_graph.topsort(spec_el.iter().map(|file| &file.module));
+    Ok(modids)
 }

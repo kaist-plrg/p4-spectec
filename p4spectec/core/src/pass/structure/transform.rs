@@ -7,9 +7,9 @@
 //! AL -> OL -> optimize -> totalize -> prettify -> SL with fallthrough flags
 
 use crate::lang::{
-    common::ds::set::IdSet,
+    common::ds::set::NameSet,
     hints::input,
-    traits::{at::At, eq::SyntaxEq, free::FreeIds},
+    traits::{at::At, eq::SyntaxEq, free::FreeNames},
 };
 
 use crate::lang::al::{ast as al, fresh};
@@ -25,14 +25,14 @@ use super::{
 // - Parameter
 
 /// Structures a parameter; expression parameters get a fresh input variable.
-fn struct_param(ctx: &Context, frees: &mut IdSet, param_al: al::Param) -> sl::Param {
+fn struct_param(ctx: &Context, frees: &mut NameSet, param_al: al::Param) -> sl::Param {
     let param_kind_sl = struct_param_kind(ctx, frees, param_al.node);
     crate::phrase! {node: param_kind_sl, span: param_al.span}
 }
 
 fn struct_param_kind(
     ctx: &Context,
-    frees: &mut IdSet,
+    frees: &mut NameSet,
     param_kind_al: al::ParamKind,
 ) -> sl::ParamKind {
     match param_kind_al {
@@ -45,7 +45,7 @@ fn struct_param_kind(
 
 /// Structures parameters, keeping the fresh input names distinct across them.
 fn struct_params(ctx: &Context, params_al: Vec<al::Param>) -> Vec<sl::Param> {
-    let mut frees = IdSet::new();
+    let mut frees = NameSet::new();
     params_al
         .into_iter()
         .map(|param_al| struct_param(ctx, &mut frees, param_al))
@@ -55,7 +55,7 @@ fn struct_params(ctx: &Context, params_al: Vec<al::Param>) -> Vec<sl::Param> {
 // - Expression parameter
 
 /// Pairs an expression parameter's type with a fresh input variable.
-fn struct_exp_param(ctx: &Context, frees: &mut IdSet, typ: al::Typ) -> sl::ParamKind {
+fn struct_exp_param(ctx: &Context, frees: &mut NameSet, typ: al::Typ) -> sl::ParamKind {
     let (frees_next, exp_input) = fresh::exp_from_typ(&ctx.menv, true, frees, &typ);
     *frees = frees_next;
     let exp_input = Box::new(exp_input);
@@ -93,8 +93,8 @@ fn struct_param_kind_from_arg(
 ) -> sl::ParamKind {
     match (param_kind_al, arg_kind) {
         (al::ParamKind::Exp(typ), al::ArgKind::Exp(exp)) => sl::ParamKind::Exp(typ, exp),
-        (al::ParamKind::Def(id, tparams, params_al, typ), al::ArgKind::Def(id_arg)) => {
-            struct_def_param_from_arg(ctx, id, tparams, params_al, typ, id_arg)
+        (al::ParamKind::Def(id, tparams, params_al, typ), al::ArgKind::Def(name_arg)) => {
+            struct_def_param_from_arg(ctx, id, tparams, params_al, typ, name_arg)
         }
         // Elaboration checks argument kinds against the declared parameters
         _ => unreachable!("validated parameter and argument kinds"),
@@ -125,10 +125,15 @@ fn struct_def_param_from_arg(
     tparams: Vec<al::TParam>,
     params_al: Vec<al::Param>,
     typ: al::Typ,
-    id_arg: al::Id,
+    name_arg: al::Name,
 ) -> sl::ParamKind {
     // Elaboration requires defining function arguments to name their parameters
-    assert!(id.syntax_eq(&id_arg), "validated function parameter identity");
+    assert!(
+        name_arg
+            .as_bare()
+            .is_some_and(|id_arg| id.syntax_eq(id_arg)),
+        "validated function parameter identity"
+    );
     struct_def_param(ctx, id, tparams, params_al, typ)
 }
 
@@ -221,10 +226,10 @@ fn struct_rule_prem(
     prems_tail: &mut impl Iterator<Item = al::Prem>,
     instr_ret: ol::Instr,
 ) -> ol::InstrKind {
-    let al::RulePrem { id, not_exp, input_hint } = prem_al;
+    let al::RulePrem { qid, not_exp, input_hint } = prem_al;
     let instr_tail = struct_prems(prems_tail, instr_ret);
     let block = vec![instr_tail];
-    let instr_ol = ol::RuleInstr { id, not_exp, input_hint, iter_instrs, block };
+    let instr_ol = ol::RuleInstr { qid, not_exp, input_hint, iter_instrs, block };
     ol::InstrKind::Rule(instr_ol)
 }
 
@@ -254,11 +259,11 @@ fn struct_if_hold_prem(
     prems_tail: &mut impl Iterator<Item = al::Prem>,
     instr_ret: ol::Instr,
 ) -> ol::InstrKind {
-    let al::IfHoldPrem { id, not_exp } = prem_al;
+    let al::IfHoldPrem { qid, not_exp } = prem_al;
     let iter_exps = demote_iter_prems(iter_prems);
     let instr_tail = struct_prems(prems_tail, instr_ret);
     let block_hold = vec![instr_tail];
-    let instr_ol = ol::HoldInstr { id, not_exp, iter_exps, block_hold, block_not_hold: vec![] };
+    let instr_ol = ol::HoldInstr { qid, not_exp, iter_exps, block_hold, block_not_hold: vec![] };
     ol::InstrKind::Hold(instr_ol)
 }
 
@@ -271,11 +276,11 @@ fn struct_if_not_hold_prem(
     prems_tail: &mut impl Iterator<Item = al::Prem>,
     instr_ret: ol::Instr,
 ) -> ol::InstrKind {
-    let al::IfNotHoldPrem { id, not_exp } = prem_al;
+    let al::IfNotHoldPrem { qid, not_exp } = prem_al;
     let iter_exps = demote_iter_prems(iter_prems);
     let instr_tail = struct_prems(prems_tail, instr_ret);
     let block_not_hold = vec![instr_tail];
-    let instr_ol = ol::HoldInstr { id, not_exp, iter_exps, block_hold: vec![], block_not_hold };
+    let instr_ol = ol::HoldInstr { qid, not_exp, iter_exps, block_hold: vec![], block_not_hold };
     ol::InstrKind::Hold(instr_ol)
 }
 
@@ -445,7 +450,7 @@ fn struct_rel_exps_input(
 ) -> Vec<al::Exp> {
     let typs = not_typ.node.args();
     // One fresh variable per input position
-    let mut frees = IdSet::new();
+    let mut frees = NameSet::new();
     let mut exps_input = vec![];
     for idx in input_hint.indices() {
         let typ = &typs[idx.node];
@@ -460,10 +465,10 @@ fn struct_rel_exps_input(
 
 /// Structures an extern relation with fresh inputs and no block.
 fn struct_extern_rel_def(ctx: &Context, def_rel_al: al::ExternRel) -> sl::ExternRel {
-    let al::ExternRel { id, not_typ, input_hint, hints } = def_rel_al;
+    let al::ExternRel { qid, not_typ, input_hint, hints } = def_rel_al;
     let exps_input = struct_rel_exps_input(ctx, &not_typ, &input_hint);
     let rel_signature = sl::RelSignature { not_typ, input_hint };
-    sl::ExternRel { id, rel_signature, exps_input, hints }
+    sl::ExternRel { qid, rel_signature, exps_input, hints }
 }
 
 // - Defined relation definition
@@ -474,8 +479,8 @@ fn struct_defined_rel_def(
     def_rel_al: al::DefinedRel,
     without_rule_groups: bool,
 ) -> Result<sl::DefinedRel, StructureError> {
-    let frees = def_rel_al.free_ids();
-    let al::DefinedRel { id, not_typ, input_hint, rule_groups, else_group, hints } = def_rel_al;
+    let frees = def_rel_al.free_names();
+    let al::DefinedRel { qid, not_typ, input_hint, rule_groups, else_group, hints } = def_rel_al;
     // Anti-unify the rule matches into one input template
     let exps_match_by_rule_group = rule_groups
         .iter()
@@ -519,7 +524,7 @@ fn struct_defined_rel_def(
     // Prettify names, then mark fallthrough for SL
     let (exps_input, block, block_else) = pretty::pretty_rel(exps_template, block, block_else);
     let (block, block_else) = dangle::instrument(block, block_else);
-    let def_rel_sl = sl::DefinedRel { id, rel_signature, exps_input, block, block_else, hints };
+    let def_rel_sl = sl::DefinedRel { qid, rel_signature, exps_input, block, block_else, hints };
     Ok(def_rel_sl)
 }
 
@@ -556,17 +561,17 @@ fn struct_func_def(
 // - External function declaration
 
 fn struct_extern_dec_def(ctx: &Context, def_func_al: al::ExternFunc) -> sl::ExternFunc {
-    let al::ExternFunc { id, tparams, params: params_al, typ, hints } = def_func_al;
+    let al::ExternFunc { qid, tparams, params: params_al, typ, hints } = def_func_al;
     let params_sl = struct_params(ctx, params_al);
-    sl::ExternFunc { id, tparams, params: params_sl, typ, hints }
+    sl::ExternFunc { qid, tparams, params: params_sl, typ, hints }
 }
 
 // - Builtin function declaration
 
 fn struct_builtin_dec_def(ctx: &Context, def_func_al: al::BuiltinFunc) -> sl::BuiltinFunc {
-    let al::BuiltinFunc { id, tparams, params: params_al, typ, hints } = def_func_al;
+    let al::BuiltinFunc { qid, tparams, params: params_al, typ, hints } = def_func_al;
     let params_sl = struct_params(ctx, params_al);
-    sl::BuiltinFunc { id, tparams, params: params_sl, typ, hints }
+    sl::BuiltinFunc { qid, tparams, params: params_sl, typ, hints }
 }
 
 // - Table function declaration
@@ -577,7 +582,7 @@ fn struct_table_dec_def(
     def_func_al: al::TableFunc,
     without_rule_groups: bool,
 ) -> Result<sl::TableFunc, StructureError> {
-    let al::TableFunc { id, params: params_al, typ, table_rows: table_rows_al, hints } =
+    let al::TableFunc { qid, params: params_al, typ, table_rows: table_rows_al, hints } =
         def_func_al;
     let (exps_signature_by_table_row, clauses): (Vec<_>, Vec<_>) = table_rows_al
         .into_iter()
@@ -611,7 +616,7 @@ fn struct_table_dec_def(
         .map(|((exps_input, exp), block)| sl::TableRow { exps_input, exp, block })
         .collect();
     let def_func_sl =
-        sl::TableFunc { id, params: params_sl, typ, table_rows: table_rows_sl, hints };
+        sl::TableFunc { qid, params: params_sl, typ, table_rows: table_rows_sl, hints };
     Ok(def_func_sl)
 }
 
@@ -623,7 +628,7 @@ fn struct_func_dec_def(
     def_func_al: al::DefinedFunc,
     without_rule_groups: bool,
 ) -> Result<sl::DefinedFunc, StructureError> {
-    let al::DefinedFunc { id, tparams, params: params_al, typ, clauses, else_clause, hints } =
+    let al::DefinedFunc { qid, tparams, params: params_al, typ, clauses, else_clause, hints } =
         def_func_al;
     // Anti-unify the clause arguments into one parameter template
     let clause_else =
@@ -633,7 +638,7 @@ fn struct_func_dec_def(
     if paths.is_empty() && path_else.is_none() {
         let params_sl = struct_params(ctx, params_al);
         let def_func_sl = sl::DefinedFunc {
-            id,
+            qid,
             tparams,
             params: params_sl,
             typ,
@@ -661,7 +666,7 @@ fn struct_func_dec_def(
     let params_sl = struct_params_from_args(ctx, params_al, args_input);
     let (block, block_else) = dangle::instrument(block, block_else);
     let def_func_sl =
-        sl::DefinedFunc { id, tparams, params: params_sl, typ, block, block_else, hints };
+        sl::DefinedFunc { qid, tparams, params: params_sl, typ, block, block_else, hints };
     Ok(def_func_sl)
 }
 
@@ -700,6 +705,23 @@ fn struct_def_kind(
     Ok(def_kind_sl)
 }
 
+// == Modules
+
+/// Structures every definition of one module, keeping its module id.
+fn struct_module(
+    ctx: &Context,
+    module_al: al::Module,
+    without_rule_groups: bool,
+) -> Result<sl::Module, StructureError> {
+    let defs_sl = module_al
+        .defs
+        .into_iter()
+        .map(|def_al| struct_def(ctx, def_al, without_rule_groups))
+        .collect::<Result<Vec<_>, _>>()?;
+    let module_sl = sl::Module { modid: module_al.modid, defs: defs_sl };
+    Ok(module_sl)
+}
+
 // == Specification
 
 // - Entry point
@@ -712,6 +734,6 @@ pub(super) fn struct_spec(
     let ctx = Context::load(&spec_al);
     spec_al
         .into_iter()
-        .map(|def_al| struct_def(&ctx, def_al, without_rule_groups))
+        .map(|module_al| struct_module(&ctx, module_al, without_rule_groups))
         .collect()
 }

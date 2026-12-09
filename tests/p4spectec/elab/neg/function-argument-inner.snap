@@ -1,12 +1,14 @@
 ---
 source: test-driver/src/harness/fixture.rs
 ---
-error[elab/function-undefined]: function `missing` is undefined
-  ┌─ elab/neg/function-argument-inner.spectec:5:14
+error[elab/hole-outside-hint-unsupported]: hole is not allowed outside a hint
+  ┌─ elab/neg/function-argument-inner.spectec:5:13
   │
 3 │ dec $f(nat) : nat
-  │        --- argument 0 of function '$f' expects 'nat'
+  │        --- argument 0 of function '$Test#f' expects 'nat'
 4 │ dec $g : nat
-  │          --- return value of function '$g' expects 'nat'
-5 │ def $g = $f($missing())
-  │              ^^^^^^^^
+  │          --- return value of function '$Test#g' expects 'nat'
+5 │ def $g = $f(%)
+  │             ^
+  │
+  = A `%`, `%N`, `%%`, or `!%` marks an argument slot inside a `hint(...)` expression.

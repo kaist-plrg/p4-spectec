@@ -37,9 +37,10 @@ fn init_from_el(spec_el: &el::Spec) -> BTreeMap<String, &el::Def> {
 fn init_from_pl(spec_pl: &pl::Spec) -> BTreeMap<String, &pl::Def> {
     spec_pl
         .iter()
+        .flat_map(|module_pl| &module_pl.defs)
         .filter_map(|def_pl| match &def_pl.node.node {
             pl::DefKind::MetaFunc(pl::MetaFuncDef::Table(func)) => {
-                Some((func.id.node.to_string(), def_pl))
+                Some((func.qid.id.node.to_string(), def_pl))
             }
             _ => None,
         })

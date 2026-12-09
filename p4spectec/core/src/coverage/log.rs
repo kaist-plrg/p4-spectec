@@ -82,7 +82,7 @@ pub fn write_report(
         writeln!(output, ";; {comment}")?;
     }
     let mut report = Report { output, cover, next: 0 };
-    for def in spec {
+    for def in spec.iter().flat_map(|module| &module.defs) {
         report.def(def)?;
     }
     // The walk must visit exactly the numbered instructions
@@ -114,7 +114,7 @@ impl Report<'_> {
             DefKind::Rel(RelDef::Defined(rel)) => {
                 let heading = render(|printer| {
                     printer.write_str("relation ")?;
-                    rel.id.print(printer)?;
+                    rel.qid.print(printer)?;
                     printer.write_str(": ")?;
                     write_relinput(printer, &rel.rel_signature, &rel.exps_input)
                 });
@@ -125,7 +125,7 @@ impl Report<'_> {
             DefKind::MetaFunc(MetaFuncDef::Defined(func)) => {
                 let heading = render(|printer| {
                     printer.write_str("def $")?;
-                    func.id.print(printer)?;
+                    func.qid.print(printer)?;
                     if !func.tparams.is_empty() {
                         printer.write_char('<')?;
                         printer.separated(&func.tparams, ", ")?;
@@ -140,7 +140,7 @@ impl Report<'_> {
             DefKind::MetaFunc(MetaFuncDef::Table(func)) => {
                 let heading = render(|printer| {
                     printer.write_str("tbl def $")?;
-                    func.id.print(printer)?;
+                    func.qid.print(printer)?;
                     func.params.as_slice().print(printer)
                 });
                 self.heading(&def.span, &heading)?;

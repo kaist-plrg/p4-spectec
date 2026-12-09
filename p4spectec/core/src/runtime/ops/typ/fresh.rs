@@ -3,7 +3,7 @@
 //! Fresh names are `__FRESH<n>`, unique within one operation;
 //! they never reach the source.
 
-use crate::lang::common::source::Span;
+use crate::lang::common::{Name, source::Span};
 
 use crate::lang::il::ast::{self, TypKind};
 
@@ -21,7 +21,7 @@ impl Fresh {
         let next = self.next;
         self.next += 1;
         let tparam = phrase!(node: format!("__FRESH{next}").into(), span: Span::default());
-        let typ_kind = TypKind::Var(tparam.clone(), vec![]);
+        let typ_kind = TypKind::Var(Name::Bare(tparam.clone()), vec![]);
         let typ = phrase!(node: typ_kind, span: Span::default());
         (tparam, typ)
     }

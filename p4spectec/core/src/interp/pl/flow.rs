@@ -10,7 +10,7 @@ use crate::lang::{
     data::value::flat::Value,
 };
 
-use crate::lang::pl::prepared::{Id, Typ};
+use crate::lang::pl::prepared::{QId, Typ};
 
 use crate::diagnostic::{Diagnostic, Label, Report};
 
@@ -29,9 +29,9 @@ pub enum Flow {
     /// A relation body produced its outputs.
     Result(Phrase<Vec<Value>>),
     /// A function call to make in place of the current one.
-    TailFunc(Phrase<(Id, Vec<Typ>, Vec<Value>)>),
+    TailFunc(Phrase<(QId, Vec<Typ>, Vec<Value>)>),
     /// A relation call to make in place of the current one.
-    TailRel(Phrase<(Id, Vec<Value>)>),
+    TailRel(Phrase<(QId, Vec<Value>)>),
 }
 
 impl Flow {

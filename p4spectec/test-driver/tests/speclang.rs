@@ -96,7 +96,8 @@ impl Output {
                 Print::to_string(&spec_pl) + "\n"
             }
             Self::AdocEl => {
-                let spec_el = p4spectec::parse(spec()).unwrap_or_else(|report| panic!("{report}"));
+                let spec_el =
+                    p4spectec::resolve(&spec()).unwrap_or_else(|report| panic!("{report}"));
                 let texts = spec_el
                     .iter()
                     .flat_map(|file_el| &file_el.defs)
@@ -105,7 +106,8 @@ impl Output {
                 texts.join("\n\n")
             }
             Self::LatexEl => {
-                let spec_el = p4spectec::parse(spec()).unwrap_or_else(|report| panic!("{report}"));
+                let spec_el =
+                    p4spectec::resolve(&spec()).unwrap_or_else(|report| panic!("{report}"));
                 let anchor_ctx = latex::AnchorContext::default();
                 let texts = spec_el
                     .iter()

@@ -186,7 +186,7 @@ impl Print for Exp {
             }
             ExpKind::Num(_, num) => num.print(printer),
             ExpKind::Text(text) => write!(printer, "\"{}\"", escape_text(text)),
-            ExpKind::Id(name) => name.print(printer),
+            ExpKind::Name(name) => name.print(printer),
             ExpKind::Un(op, exp) => {
                 op.print(printer)?;
                 exp.print(printer)

@@ -1,90 +1,90 @@
-//! Free identifiers in elaboration-language data
+//! Free names in elaboration-language data
 //!
 //! Only expressions contribute identifiers;
 //! types, operators, and declarations have none.
 //! Rules, table rows, and function clauses collect from their expressions
 //! and premises.
 
-use crate::lang::{common::ds::set::IdSet, traits::free::FreeIds};
+use crate::lang::{common::ds::set::NameSet, traits::free::FreeNames};
 
 use super::ast::*;
 
-// == Free identifiers
+// == Free names
 
 // - Types
 
-impl FreeIds for Typ {
-    fn free_ids(&self) -> IdSet {
-        IdSet::new()
+impl FreeNames for Typ {
+    fn free_names(&self) -> NameSet {
+        NameSet::new()
     }
 }
 
 // - Plain types
 
-impl FreeIds for PlainTypKind {
-    fn free_ids(&self) -> IdSet {
-        IdSet::new()
+impl FreeNames for PlainTypKind {
+    fn free_names(&self) -> NameSet {
+        NameSet::new()
     }
 }
 
 // - Notation types
 
-impl FreeIds for NotTypKind {
-    fn free_ids(&self) -> IdSet {
-        IdSet::new()
+impl FreeNames for NotTypKind {
+    fn free_names(&self) -> NameSet {
+        NameSet::new()
     }
 }
 
 // - Defined types
 
-impl FreeIds for DefTypKind {
-    fn free_ids(&self) -> IdSet {
-        IdSet::new()
+impl FreeNames for DefTypKind {
+    fn free_names(&self) -> NameSet {
+        NameSet::new()
     }
 }
 
-impl FreeIds for TypField {
-    fn free_ids(&self) -> IdSet {
-        IdSet::new()
+impl FreeNames for TypField {
+    fn free_names(&self) -> NameSet {
+        NameSet::new()
     }
 }
 
-impl FreeIds for TypCase {
-    fn free_ids(&self) -> IdSet {
-        IdSet::new()
+impl FreeNames for TypCase {
+    fn free_names(&self) -> NameSet {
+        NameSet::new()
     }
 }
 
 // - Operators
 
-impl FreeIds for NumOp {
-    fn free_ids(&self) -> IdSet {
-        IdSet::new()
+impl FreeNames for NumOp {
+    fn free_names(&self) -> NameSet {
+        NameSet::new()
     }
 }
 
-impl FreeIds for UnOp {
-    fn free_ids(&self) -> IdSet {
-        IdSet::new()
+impl FreeNames for UnOp {
+    fn free_names(&self) -> NameSet {
+        NameSet::new()
     }
 }
 
-impl FreeIds for BinOp {
-    fn free_ids(&self) -> IdSet {
-        IdSet::new()
+impl FreeNames for BinOp {
+    fn free_names(&self) -> NameSet {
+        NameSet::new()
     }
 }
 
-impl FreeIds for CmpOp {
-    fn free_ids(&self) -> IdSet {
-        IdSet::new()
+impl FreeNames for CmpOp {
+    fn free_names(&self) -> NameSet {
+        NameSet::new()
     }
 }
 
 // - Expressions
 
-impl FreeIds for ExpKind {
-    fn free_ids_into(&self, free: &mut IdSet) {
+impl FreeNames for ExpKind {
+    fn free_names_into(&self, free: &mut NameSet) {
         match self {
             Self::Bool(_)
             | Self::Num(_, _)
@@ -93,8 +93,8 @@ impl FreeIds for ExpKind {
             | Self::Atom(_)
             | Self::Hole(_)
             | Self::Latex(_) => {}
-            Self::Id(name) => {
-                free.insert(name.id().clone());
+            Self::Name(name) => {
+                free.insert(name.clone());
             }
             Self::Un(_, exp)
             | Self::Arith(exp)
@@ -103,7 +103,7 @@ impl FreeIds for ExpKind {
             | Self::Paren(exp)
             | Self::Iter(exp, _)
             | Self::Sub(exp, _)
-            | Self::Brack(_, exp, _) => exp.free_ids_into(free),
+            | Self::Brack(_, exp, _) => exp.free_names_into(free),
             Self::Bin(exp_l, _, exp_r)
             | Self::Cmp(exp_l, _, exp_r)
             | Self::Cons(exp_l, exp_r)
@@ -112,72 +112,72 @@ impl FreeIds for ExpKind {
             | Self::Mem(exp_l, exp_r)
             | Self::Infix(exp_l, _, exp_r)
             | Self::Fuse(exp_l, _, exp_r) => {
-                exp_l.free_ids_into(free);
-                exp_r.free_ids_into(free);
+                exp_l.free_names_into(free);
+                exp_r.free_names_into(free);
             }
             Self::List(exps) | Self::Tuple(exps) | Self::Seq(exps) => {
-                exps.as_slice().free_ids_into(free);
+                exps.as_slice().free_names_into(free);
             }
             Self::Slice(exp_base, exp_idx, exp_len) => {
-                exp_base.free_ids_into(free);
-                exp_idx.free_ids_into(free);
-                exp_len.free_ids_into(free);
+                exp_base.free_names_into(free);
+                exp_idx.free_names_into(free);
+                exp_len.free_names_into(free);
             }
             Self::Str(fields) => {
                 for (_, exp) in fields {
-                    exp.free_ids_into(free);
+                    exp.free_names_into(free);
                 }
             }
             Self::Upd(exp_base, path, exp_field) => {
-                exp_base.free_ids_into(free);
-                path.free_ids_into(free);
-                exp_field.free_ids_into(free);
+                exp_base.free_names_into(free);
+                path.free_names_into(free);
+                exp_field.free_names_into(free);
             }
-            Self::Call(_, _, args) => args.as_slice().free_ids_into(free),
+            Self::Call(_, _, args) => args.as_slice().free_names_into(free),
         }
     }
 }
 
-impl FreeIds for Hole {
-    fn free_ids(&self) -> IdSet {
-        IdSet::new()
+impl FreeNames for Hole {
+    fn free_names(&self) -> NameSet {
+        NameSet::new()
     }
 }
 
 // - Paths
 
-impl FreeIds for PathKind {
-    fn free_ids_into(&self, free: &mut IdSet) {
+impl FreeNames for PathKind {
+    fn free_names_into(&self, free: &mut NameSet) {
         match self {
             Self::Root => {}
             Self::Idx(path, exp) => {
-                path.free_ids_into(free);
-                exp.free_ids_into(free);
+                path.free_names_into(free);
+                exp.free_names_into(free);
             }
             Self::Slice(path, exp_idx, exp_len) => {
-                path.free_ids_into(free);
-                exp_idx.free_ids_into(free);
-                exp_len.free_ids_into(free);
+                path.free_names_into(free);
+                exp_idx.free_names_into(free);
+                exp_len.free_names_into(free);
             }
-            Self::Dot(path, _) => path.free_ids_into(free),
+            Self::Dot(path, _) => path.free_names_into(free),
         }
     }
 }
 
 // - Parameters
 
-impl FreeIds for ParamKind {
-    fn free_ids(&self) -> IdSet {
-        IdSet::new()
+impl FreeNames for ParamKind {
+    fn free_names(&self) -> NameSet {
+        NameSet::new()
     }
 }
 
 // - Arguments
 
-impl FreeIds for ArgKind {
-    fn free_ids_into(&self, free: &mut IdSet) {
+impl FreeNames for ArgKind {
+    fn free_names_into(&self, free: &mut NameSet) {
         match self {
-            Self::Exp(exp) => exp.free_ids_into(free),
+            Self::Exp(exp) => exp.free_names_into(free),
             Self::Def(_) => {}
         }
     }
@@ -185,181 +185,181 @@ impl FreeIds for ArgKind {
 
 // - Hints
 
-impl FreeIds for Hint {
-    fn free_ids(&self) -> IdSet {
-        self.exp.free_ids()
+impl FreeNames for Hint {
+    fn free_names(&self) -> NameSet {
+        self.exp.free_names()
     }
 }
 
 // - Premises
 
-impl FreeIds for PremKind {
-    fn free_ids_into(&self, free: &mut IdSet) {
+impl FreeNames for PremKind {
+    fn free_names_into(&self, free: &mut NameSet) {
         match self {
-            Self::Var(prem) => prem.free_ids_into(free),
-            Self::Rule(prem) => prem.free_ids_into(free),
-            Self::RuleNot(prem) => prem.free_ids_into(free),
-            Self::If(prem) => prem.free_ids_into(free),
+            Self::Var(prem) => prem.free_names_into(free),
+            Self::Rule(prem) => prem.free_names_into(free),
+            Self::RuleNot(prem) => prem.free_names_into(free),
+            Self::If(prem) => prem.free_names_into(free),
             Self::Else => {}
-            Self::Iter(prem) => prem.free_ids_into(free),
-            Self::Debug(prem) => prem.free_ids_into(free),
+            Self::Iter(prem) => prem.free_names_into(free),
+            Self::Debug(prem) => prem.free_names_into(free),
         }
     }
 }
 
-impl FreeIds for VarPrem {
-    fn free_ids_into(&self, free: &mut IdSet) {
-        free.insert(self.id.clone());
+impl FreeNames for VarPrem {
+    fn free_names_into(&self, free: &mut NameSet) {
+        free.insert(Name::Bare(self.id.clone()));
     }
 }
 
-impl FreeIds for RulePrem {
-    fn free_ids_into(&self, free: &mut IdSet) {
-        self.exp.free_ids_into(free);
+impl FreeNames for RulePrem {
+    fn free_names_into(&self, free: &mut NameSet) {
+        self.exp.free_names_into(free);
     }
 }
 
-impl FreeIds for RuleNotPrem {
-    fn free_ids_into(&self, free: &mut IdSet) {
-        self.exp.free_ids_into(free);
+impl FreeNames for RuleNotPrem {
+    fn free_names_into(&self, free: &mut NameSet) {
+        self.exp.free_names_into(free);
     }
 }
 
-impl FreeIds for IfPrem {
-    fn free_ids_into(&self, free: &mut IdSet) {
-        self.exp.free_ids_into(free);
+impl FreeNames for IfPrem {
+    fn free_names_into(&self, free: &mut NameSet) {
+        self.exp.free_names_into(free);
     }
 }
 
-impl FreeIds for IterPrem {
-    fn free_ids_into(&self, free: &mut IdSet) {
-        self.prem.free_ids_into(free);
+impl FreeNames for IterPrem {
+    fn free_names_into(&self, free: &mut NameSet) {
+        self.prem.free_names_into(free);
     }
 }
 
-impl FreeIds for DebugPrem {
-    fn free_ids_into(&self, free: &mut IdSet) {
-        self.exp.free_ids_into(free);
+impl FreeNames for DebugPrem {
+    fn free_names_into(&self, free: &mut NameSet) {
+        self.exp.free_names_into(free);
     }
 }
 
 // - Rules
 
-impl FreeIds for RuleKind {
-    fn free_ids_into(&self, free: &mut IdSet) {
-        self.exp.free_ids_into(free);
-        self.prems.as_slice().free_ids_into(free);
+impl FreeNames for RuleKind {
+    fn free_names_into(&self, free: &mut NameSet) {
+        self.exp.free_names_into(free);
+        self.prems.as_slice().free_names_into(free);
     }
 }
 
 // - Table rows
 
-impl FreeIds for TableRowKind {
-    fn free_ids_into(&self, free: &mut IdSet) {
-        self.exp_pattern.free_ids_into(free);
-        self.exp_body.free_ids_into(free);
+impl FreeNames for TableRowKind {
+    fn free_names_into(&self, free: &mut NameSet) {
+        self.exp_pattern.free_names_into(free);
+        self.exp_body.free_names_into(free);
     }
 }
 
 // == Syntax definitions
 
-impl FreeIds for ExternSyntaxDef {
-    fn free_ids(&self) -> IdSet {
-        IdSet::new()
+impl FreeNames for ExternSyntaxDef {
+    fn free_names(&self) -> NameSet {
+        NameSet::new()
     }
 }
 
-impl FreeIds for SyntaxDef {
-    fn free_ids(&self) -> IdSet {
-        IdSet::new()
+impl FreeNames for SyntaxDef {
+    fn free_names(&self) -> NameSet {
+        NameSet::new()
     }
 }
 
 // == Meta-variable definitions
 
-impl FreeIds for VarDef {
-    fn free_ids(&self) -> IdSet {
-        IdSet::new()
+impl FreeNames for VarDef {
+    fn free_names(&self) -> NameSet {
+        NameSet::new()
     }
 }
 
 // == Relation definitions
 
-impl FreeIds for ExternRelDef {
-    fn free_ids(&self) -> IdSet {
-        IdSet::new()
+impl FreeNames for ExternRelDef {
+    fn free_names(&self) -> NameSet {
+        NameSet::new()
     }
 }
 
-impl FreeIds for RelDef {
-    fn free_ids(&self) -> IdSet {
-        IdSet::new()
+impl FreeNames for RelDef {
+    fn free_names(&self) -> NameSet {
+        NameSet::new()
     }
 }
 
-impl FreeIds for RuleGroupDef {
-    fn free_ids_into(&self, free: &mut IdSet) {
-        self.rules.as_slice().free_ids_into(free);
+impl FreeNames for RuleGroupDef {
+    fn free_names_into(&self, free: &mut NameSet) {
+        self.rules.as_slice().free_names_into(free);
     }
 }
 
 // == Meta-function definitions
 
-impl FreeIds for ExternDecDef {
-    fn free_ids(&self) -> IdSet {
-        IdSet::new()
+impl FreeNames for ExternDecDef {
+    fn free_names(&self) -> NameSet {
+        NameSet::new()
     }
 }
 
-impl FreeIds for BuiltinDecDef {
-    fn free_ids(&self) -> IdSet {
-        IdSet::new()
+impl FreeNames for BuiltinDecDef {
+    fn free_names(&self) -> NameSet {
+        NameSet::new()
     }
 }
 
-impl FreeIds for TableDecDef {
-    fn free_ids(&self) -> IdSet {
-        IdSet::new()
+impl FreeNames for TableDecDef {
+    fn free_names(&self) -> NameSet {
+        NameSet::new()
     }
 }
 
-impl FreeIds for FuncDecDef {
-    fn free_ids(&self) -> IdSet {
-        IdSet::new()
+impl FreeNames for FuncDecDef {
+    fn free_names(&self) -> NameSet {
+        NameSet::new()
     }
 }
 
-impl FreeIds for TableDef {
-    fn free_ids_into(&self, free: &mut IdSet) {
-        self.rows.as_slice().free_ids_into(free);
+impl FreeNames for TableDef {
+    fn free_names_into(&self, free: &mut NameSet) {
+        self.rows.as_slice().free_names_into(free);
     }
 }
 
-impl FreeIds for FuncDef {
-    fn free_ids_into(&self, free: &mut IdSet) {
-        self.args.as_slice().free_ids_into(free);
-        self.exp.free_ids_into(free);
-        self.prems.as_slice().free_ids_into(free);
+impl FreeNames for FuncDef {
+    fn free_names_into(&self, free: &mut NameSet) {
+        self.args.as_slice().free_names_into(free);
+        self.exp.free_names_into(free);
+        self.prems.as_slice().free_names_into(free);
     }
 }
 
 // == Definitions
 
-impl FreeIds for DefKind {
-    fn free_ids_into(&self, free: &mut IdSet) {
+impl FreeNames for DefKind {
+    fn free_names_into(&self, free: &mut NameSet) {
         match self {
-            Self::ExternSyntax(def) => def.free_ids_into(free),
-            Self::Syntax(def) => def.free_ids_into(free),
-            Self::Var(def) => def.free_ids_into(free),
-            Self::ExternRel(def) => def.free_ids_into(free),
-            Self::Rel(def) => def.free_ids_into(free),
-            Self::RuleGroup(def) => def.free_ids_into(free),
-            Self::ExternDec(def) => def.free_ids_into(free),
-            Self::BuiltinDec(def) => def.free_ids_into(free),
-            Self::TableDec(def) => def.free_ids_into(free),
-            Self::FuncDec(def) => def.free_ids_into(free),
-            Self::TableDef(def) => def.free_ids_into(free),
-            Self::FuncDef(def) => def.free_ids_into(free),
+            Self::ExternSyntax(def) => def.free_names_into(free),
+            Self::Syntax(def) => def.free_names_into(free),
+            Self::Var(def) => def.free_names_into(free),
+            Self::ExternRel(def) => def.free_names_into(free),
+            Self::Rel(def) => def.free_names_into(free),
+            Self::RuleGroup(def) => def.free_names_into(free),
+            Self::ExternDec(def) => def.free_names_into(free),
+            Self::BuiltinDec(def) => def.free_names_into(free),
+            Self::TableDec(def) => def.free_names_into(free),
+            Self::FuncDec(def) => def.free_names_into(free),
+            Self::TableDef(def) => def.free_names_into(free),
+            Self::FuncDef(def) => def.free_names_into(free),
             Self::Sep => {}
         }
     }
@@ -367,14 +367,14 @@ impl FreeIds for DefKind {
 
 // == Specifications
 
-impl FreeIds for File {
-    fn free_ids_into(&self, free: &mut IdSet) {
-        self.defs.as_slice().free_ids_into(free);
+impl FreeNames for File {
+    fn free_names_into(&self, free: &mut NameSet) {
+        self.defs.as_slice().free_names_into(free);
     }
 }
 
-impl FreeIds for Spec {
-    fn free_ids_into(&self, free: &mut IdSet) {
-        self.as_slice().free_ids_into(free);
+impl FreeNames for Spec {
+    fn free_names_into(&self, free: &mut NameSet) {
+        self.as_slice().free_names_into(free);
     }
 }

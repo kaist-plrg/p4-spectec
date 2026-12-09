@@ -2,17 +2,17 @@
 //!
 //! `Context` holds the hint environment keyed by definition,
 //! the meta-variable environment used to invent fresh expressions,
-//! and the relation or function being converted as the namespace.
+//! and the relation or function being converted.
 
 use crate::lang::{
-    common::source::Span,
+    common::{Name, source::Span},
     data::{notation::tree::Mixop, typ},
     hints::{alter, fields},
 };
 
 use crate::lang::il;
 
-use crate::lang::sl::ast::{self as sl, Id};
+use crate::lang::sl::ast::{self as sl, QId};
 
 use crate::lang::pl::annot::{Hints, HintsKind};
 
@@ -26,7 +26,7 @@ use super::{ProseError, error};
 /// Hints and meta-variables collected from the whole specification.
 pub(super) struct Context {
     /// The relation or function whose body is being converted.
-    id_namespace: Option<Id>,
+    qid_def: Option<QId>,
     /// Prose hints by case, function, and relation.
     henv: HEnv,
     /// Meta-variable types, seeded with the builtin types.
@@ -46,40 +46,41 @@ impl Context {
             ("text", typ::make::text()),
         ] {
             let id = crate::phrase! { node: text_name.into(), span: Span::default() };
-            menv.insert(id, typ);
+            let name = Name::Bare(id);
+            menv.insert(name, typ);
         }
-        Self { id_namespace: None, henv: HEnv::default(), menv }
+        Self { qid_def: None, henv: HEnv::default(), menv }
     }
 
-    // - Namespace
+    // - Definition
 
     /// Enters the definition whose body is converted next.
-    pub(super) fn set_namespace(&mut self, id_namespace: Id) {
-        self.id_namespace = Some(id_namespace);
+    pub(super) fn enter_def(&mut self, qid_def: QId) {
+        self.qid_def = Some(qid_def);
     }
 
     /// The current definition; set before any body is converted.
-    pub(super) fn namespace(&self) -> &Id {
-        self.id_namespace
+    pub(super) fn qid_def(&self) -> &QId {
+        self.qid_def
             .as_ref()
-            .expect("relation conversion establishes its namespace")
+            .expect("relation conversion enters its definition")
     }
 
     // - Hint lookup
 
     /// The hints of a meta-function.
-    pub(super) fn hints_func(&self, id_func: &Id) -> Option<&Hints> {
-        self.henv.get_func(id_func)
+    pub(super) fn hints_func(&self, qid_func: &QId) -> Option<&Hints> {
+        self.henv.get_func(qid_func)
     }
 
     /// The hints of a relation.
-    pub(super) fn hints_rel(&self, id_rel: &Id) -> Option<&Hints> {
-        self.henv.get_rel(id_rel)
+    pub(super) fn hints_rel(&self, qid_rel: &QId) -> Option<&Hints> {
+        self.henv.get_rel(qid_rel)
     }
 
     /// The hints of a variant case.
-    pub(super) fn hints_case(&self, id_typ: &Id, mixop: &Mixop) -> Option<&Hints> {
-        self.henv.get_case(id_typ, mixop)
+    pub(super) fn hints_case(&self, name_typ: &il::ast::Name, mixop: &Mixop) -> Option<&Hints> {
+        self.henv.get_case(name_typ, mixop)
     }
 
     // - Metavariables
@@ -92,13 +93,13 @@ impl Context {
     // - Adders
 
     /// Records a meta-variable from validated SL.
-    fn add_metavar(&mut self, id_metavar: Id, typ: il::ast::Typ) {
+    fn add_metavar(&mut self, name_metavar: Name, typ: il::ast::Typ) {
         // Elaboration rejects duplicates; algo and structure preserve declarations
         assert!(
-            !self.menv.contains_key(&id_metavar),
+            !self.menv.contains_key(&name_metavar),
             "elaboration rejects duplicate meta-variables"
         );
-        self.menv.insert(id_metavar, typ);
+        self.menv.insert(name_metavar, typ);
     }
 
     // - Hint loading
@@ -173,22 +174,24 @@ impl Context {
 
     /// An extern type names itself as a meta-variable.
     fn load_extern_typ_def(&mut self, def_typ_sl: &sl::ExternTyp) {
+        let name = Name::Qualified(def_typ_sl.qid.clone());
         let typ = crate::phrase! {
-            node: il::ast::TypKind::Var(def_typ_sl.id.clone(), Vec::new()),
-            span: def_typ_sl.id.span,
+            node: il::ast::TypKind::Var(name.clone(), Vec::new()),
+            span: def_typ_sl.qid.id.span,
         };
-        self.add_metavar(def_typ_sl.id.clone(), typ);
+        self.add_metavar(name, typ);
     }
 
     /// A monomorphic type names itself; each variant case adds its hints.
     fn load_defined_typ_def(&mut self, def_typ_sl: &sl::DefinedTyp) -> Result<(), ProseError> {
         // Only monomorphic types can be meta-variables
         if def_typ_sl.tparams.is_empty() {
+            let name = Name::Qualified(def_typ_sl.qid.clone());
             let typ = crate::phrase! {
-                node: il::ast::TypKind::Var(def_typ_sl.id.clone(), Vec::new()),
-                span: def_typ_sl.id.span,
+                node: il::ast::TypKind::Var(name.clone(), Vec::new()),
+                span: def_typ_sl.qid.id.span,
             };
-            self.add_metavar(def_typ_sl.id.clone(), typ);
+            self.add_metavar(name, typ);
         }
         // Only variant cases carry prose hints
         let il::ast::DefTypKind::Variant(cases) = &def_typ_sl.def_typ.node else {
@@ -198,50 +201,62 @@ impl Context {
             let mut hints = crate::phrase! { node: HintsKind::default(), span: not_typ.span };
             Self::load_alter_hints(&mut hints, hints_sl);
             Self::load_field_hints(&mut hints, hints_sl, Some(not_typ.node.args().len()))?;
-            self.henv
-                .insert_case(&def_typ_sl.id, not_typ.node.mixop().as_ref(), hints);
+            self.henv.insert_case(
+                &il::ast::Name::Qualified(def_typ_sl.qid.clone()),
+                not_typ.node.mixop().as_ref(),
+                hints,
+            );
         }
         Ok(())
     }
 
     /// A meta-variable declaration.
     fn load_var_def(&mut self, def_var_sl: &sl::VarDef) {
-        self.add_metavar(def_var_sl.id.clone(), def_var_sl.typ.clone());
+        let name = Name::Qualified(def_var_sl.qid.clone());
+        self.add_metavar(name, def_var_sl.typ.clone());
     }
 
     /// A relation's hints, extern or defined.
     fn load_rel_def(&mut self, def_rel_sl: &sl::RelDef) -> Result<(), ProseError> {
-        let (id_rel, hints_sl) = match def_rel_sl {
-            sl::RelDef::Extern(def_rel_sl) => (&def_rel_sl.id, &def_rel_sl.hints),
-            sl::RelDef::Defined(def_rel_sl) => (&def_rel_sl.id, &def_rel_sl.hints),
+        let (qid_rel, hints_sl) = match def_rel_sl {
+            sl::RelDef::Extern(def_rel_sl) => (&def_rel_sl.qid, &def_rel_sl.hints),
+            sl::RelDef::Defined(def_rel_sl) => (&def_rel_sl.qid, &def_rel_sl.hints),
         };
-        let mut hints = crate::phrase! { node: HintsKind::default(), span: id_rel.span };
+        let mut hints = crate::phrase! { node: HintsKind::default(), span: qid_rel.id.span };
         Self::load_alter_hints(&mut hints, hints_sl);
         Self::load_field_hints(&mut hints, hints_sl, None)?;
-        self.henv.insert_rel(id_rel, hints);
+        self.henv.insert_rel(qid_rel, hints);
         Ok(())
     }
 
     /// A function's hints, whatever its kind.
     fn load_func_def(&mut self, def_func_sl: &sl::MetaFuncDef) -> Result<(), ProseError> {
-        let (id_func, hints_sl) = match def_func_sl {
-            sl::MetaFuncDef::Extern(def_func_sl) => (&def_func_sl.id, &def_func_sl.hints),
-            sl::MetaFuncDef::Builtin(def_func_sl) => (&def_func_sl.id, &def_func_sl.hints),
-            sl::MetaFuncDef::Table(def_func_sl) => (&def_func_sl.id, &def_func_sl.hints),
-            sl::MetaFuncDef::Defined(def_func_sl) => (&def_func_sl.id, &def_func_sl.hints),
+        let (qid_func, hints_sl) = match def_func_sl {
+            sl::MetaFuncDef::Extern(def_func_sl) => (&def_func_sl.qid, &def_func_sl.hints),
+            sl::MetaFuncDef::Builtin(def_func_sl) => (&def_func_sl.qid, &def_func_sl.hints),
+            sl::MetaFuncDef::Table(def_func_sl) => (&def_func_sl.qid, &def_func_sl.hints),
+            sl::MetaFuncDef::Defined(def_func_sl) => (&def_func_sl.qid, &def_func_sl.hints),
         };
-        let mut hints = crate::phrase! { node: HintsKind::default(), span: id_func.span };
+        let mut hints = crate::phrase! { node: HintsKind::default(), span: qid_func.id.span };
         Self::load_alter_hints(&mut hints, hints_sl);
         Self::load_field_hints(&mut hints, hints_sl, None)?;
-        self.henv.insert_func(id_func, hints);
+        self.henv.insert_func(qid_func, hints);
+        Ok(())
+    }
+
+    /// Records what every definition of one module contributes.
+    fn load_module(&mut self, module_sl: &sl::Module) -> Result<(), ProseError> {
+        for def_sl in &module_sl.defs {
+            self.load_def(def_sl)?;
+        }
         Ok(())
     }
 
     /// Builds the context from every definition in source order.
     pub(super) fn load(spec_sl: &sl::Spec) -> Result<Self, ProseError> {
         let mut ctx = Self::init();
-        for def_sl in spec_sl {
-            ctx.load_def(def_sl)?;
+        for module_sl in spec_sl {
+            ctx.load_module(module_sl)?;
         }
         Ok(ctx)
     }

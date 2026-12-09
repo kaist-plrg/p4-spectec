@@ -3,7 +3,10 @@
 //! Relation declarations emit input-hint warnings directly, while premise and
 //! rule elaboration attach these failures to their enclosing attempt frames.
 
-use crate::lang::common::{Id, source::Span};
+use crate::lang::{
+    common::{Id, Name, source::Span},
+    traits::print::Print,
+};
 
 use crate::diagnostic::{Label, Report};
 
@@ -17,23 +20,6 @@ pub(in crate::pass::elaborate) fn premise_variable_identifier_invalid(id: &Id) -
         PREMISE_VARIABLE_IDENTIFIER_INVALID,
         format!("meta-variable identifier `{}` must not have a suffix", id.node),
         vec![Label::primary(&id.span, "")],
-        Vec::new(),
-    )
-}
-
-const PREMISE_VARIABLE_TYPE_REPEATED: &str = "elab/premise-variable-type-repeated";
-
-/// Reports a variable premise whose name is already used by a type.
-pub(in crate::pass::elaborate) fn premise_variable_type_repeated(
-    id: &Id,
-    span_previous: &Span,
-) -> ElabError {
-    let labels =
-        vec![Label::primary(&id.span, ""), Label::secondary(span_previous, "type declared here")];
-    cause(
-        PREMISE_VARIABLE_TYPE_REPEATED,
-        format!("meta-variable name `{}` is already used by a type", id.node),
-        labels,
         Vec::new(),
     )
 }
@@ -61,7 +47,7 @@ const PREMISE_NEGATED_OUTPUT_UNSUPPORTED: &str = "elab/premise-negated-output-un
 
 /// Reports a negated relation premise with an output position.
 pub(in crate::pass::elaborate) fn premise_negated_output_unsupported(
-    id: &Id,
+    name: &Name,
     span_output: &Span,
     span_signature: &Span,
 ) -> ElabError {
@@ -71,7 +57,10 @@ pub(in crate::pass::elaborate) fn premise_negated_output_unsupported(
     ];
     cause(
         PREMISE_NEGATED_OUTPUT_UNSUPPORTED,
-        format!("negated rule premise for relation `{}` cannot use output positions", id.node),
+        format!(
+            "negated rule premise for relation `{}` cannot use output positions",
+            Print::to_string(name)
+        ),
         labels,
         vec![
             concat!("Rule premise negation is supported only for relations without ", "outputs.",)

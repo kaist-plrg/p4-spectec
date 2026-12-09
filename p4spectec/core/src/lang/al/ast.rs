@@ -24,7 +24,10 @@ pub type Text = il::ast::Text;
 
 // Identifiers
 
+pub type ModId = il::ast::ModId;
 pub type Id = il::ast::Id;
+pub type QId = il::ast::QId;
+pub type Name = il::ast::Name;
 
 // Atoms
 
@@ -112,7 +115,7 @@ pub type Prem<P = Source> = Phrase<PremKind<P>>;
 /// The relation `id` derives `not_exp`; the hint marks the input arguments.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RulePrem<P: Stage = Source> {
-    pub id: Id,
+    pub qid: QId,
     pub not_exp: NotExp<P>,
     pub input_hint: InputHint,
 }
@@ -126,14 +129,14 @@ pub struct IfPrem<P: Stage = Source> {
 /// The relation applies to `not_exp`, without binding its outputs.
 #[derive(Clone, Debug, PartialEq)]
 pub struct IfHoldPrem<P: Stage = Source> {
-    pub id: Id,
+    pub qid: QId,
     pub not_exp: NotExp<P>,
 }
 
 /// The relation does not apply to `not_exp`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct IfNotHoldPrem<P: Stage = Source> {
-    pub id: Id,
+    pub qid: QId,
     pub not_exp: NotExp<P>,
 }
 
@@ -288,7 +291,7 @@ pub type ExternRel = il::ast::ExternRel;
 /// A relation with its rule groups and optional otherwise group.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DefinedRel<P: Stage = Source> {
-    pub id: Id,
+    pub qid: QId,
     pub not_typ: NotTyp,
     pub input_hint: InputHint,
     pub rule_groups: Vec<P::Framed<RuleGroup<P>>>,
@@ -317,7 +320,7 @@ pub type BuiltinFunc = il::ast::BuiltinFunc;
 /// A function defined by table rows.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TableFunc<P: Stage = Source> {
-    pub id: Id,
+    pub qid: QId,
     pub params: Vec<Param>,
     pub typ: Typ,
     pub table_rows: Vec<P::Framed<TableRow<P>>>,
@@ -327,7 +330,7 @@ pub struct TableFunc<P: Stage = Source> {
 /// A function with clauses and an optional otherwise clause.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DefinedFunc<P: Stage = Source> {
-    pub id: Id,
+    pub qid: QId,
     pub tparams: Vec<TParam>,
     pub params: Vec<Param>,
     pub typ: Typ,
@@ -354,7 +357,16 @@ pub enum DefKind<P: Stage = Source> {
     MetaFunc(MetaFuncDef<P>),
 }
 
+// Module
+
+/// One module: `mod A` with the definitions of every file declaring it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Module<P: Stage = Source> {
+    pub modid: ModId,
+    pub defs: Vec<Def<P>>,
+}
+
 // Spec
 
-/// A whole specification: its definitions in source order.
-pub type Spec<P = Source> = Vec<Def<P>>;
+/// A whole specification: its modules, each after the modules it refers to.
+pub type Spec<P = Source> = Vec<Module<P>>;

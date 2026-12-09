@@ -120,10 +120,11 @@ impl Doc {
 impl Doc {
     // - Identifiers
     //
-    //   t_sep   -> {\mathsf{t}}_{\mathsf{sep}}
-    //   _x      -> \mathsf{\_}
-    //   $g      -> \mathrm{g}
-    //   $A.g    -> \mathrm{A.g}
+    //   t_sep     -> {\mathsf{t}}_{\mathsf{sep}}
+    //   A#t_sep   -> \mathsf{A\#}{\mathsf{t}}_{\mathsf{sep}}
+    //   _x        -> \mathsf{\_}
+    //   $g        -> \mathrm{g}
+    //   $A#g      -> \mathrm{A\#g}
 
     /// Renders underscore-prefixed variables as `_` and `TC_0` as a subscript.
     fn of_varid(id: &Id) -> Doc {
@@ -138,6 +139,17 @@ impl Doc {
         let tex_base = Doc::Styled(Style::Mathsf, text_base.to_owned());
         let tex_sub = Doc::Styled(Style::Mathsf, text_sub.to_owned());
         Doc::sub(tex_base, tex_sub)
+    }
+
+    /// Renders a variable name, its module before the identifier.
+    fn of_varname(name_var: &Name) -> Doc {
+        match name_var {
+            Name::Bare(id) => Doc::of_varid(id),
+            Name::Qualified(qid) => {
+                let tex_module = Doc::Styled(Style::Mathsf, format!("{}#", qid.module.node));
+                Doc::concat(vec![tex_module, Doc::of_varid(&qid.id)])
+            }
+        }
     }
 
     fn of_typid(id: &Id) -> Doc {
@@ -617,7 +629,7 @@ impl ExpTerm {
             ExpKind::Bool(value) => Ok(ExpTerm::of_bool_exp(*value)),
             ExpKind::Num(op, num) => Ok(ExpTerm::of_num_exp(*op, num)),
             ExpKind::Text(text) => Ok(ExpTerm::of_text_exp(text)),
-            ExpKind::Id(name_var) => Ok(ExpTerm::of_var_exp(name_var.id())),
+            ExpKind::Name(name_var) => Ok(ExpTerm::of_var_exp(name_var)),
             ExpKind::Un(op, exp) => ExpTerm::of_un_exp(anchor_ctx, *op, exp),
             ExpKind::Bin(exp_l, op, exp_r) => ExpTerm::of_bin_exp(anchor_ctx, exp_l, *op, exp_r),
             ExpKind::Cmp(exp_l, op, exp_r) => ExpTerm::of_cmp_exp(anchor_ctx, exp_l, *op, exp_r),
@@ -723,10 +735,11 @@ impl ExpTerm {
 
     // - Variable expressions
     //
-    //   t_sep   -> {\mathsf{t}}_{\mathsf{sep}}
+    //   t_sep     -> {\mathsf{t}}_{\mathsf{sep}}
+    //   A#t_sep   -> \mathsf{A\#}{\mathsf{t}}_{\mathsf{sep}}
 
-    fn of_var_exp(id: &Id) -> ExpTerm {
-        let tex = Doc::of_varid(id);
+    fn of_var_exp(name_var: &Name) -> ExpTerm {
+        let tex = Doc::of_varname(name_var);
         ExpTerm::atomic(tex)
     }
 

@@ -125,7 +125,7 @@ pub enum ExpKind {
     /// `text`
     Text(Text),
     /// `id` or `M#id`
-    Id(Name),
+    Name(Name),
     /// `unop exp`
     Un(UnOp, Box<Exp>),
     /// `exp binop exp`

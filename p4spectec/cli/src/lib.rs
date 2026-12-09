@@ -12,7 +12,7 @@ use std::{ffi::OsString, path::PathBuf, process::ExitCode};
 use clap::{Args, Parser, Subcommand};
 use indicatif::{ProgressBar, ProgressStyle};
 
-use p4spectec::lang::traits::print::Print;
+use p4spectec::lang::{common::QId, traits::print::Print};
 
 use p4spectec::diagnostic::{DisplayStyle, RenderConfig, Renderer, Report};
 
@@ -250,8 +250,12 @@ struct RunArgs {
     /// Specification files in processing order.
     #[arg(required = true, value_name = "PATH")]
     paths: Vec<PathBuf>,
-    /// Entry relation to evaluate.
-    #[arg(long = "rel", value_name = "RELATION")]
+    /// Entry relation to evaluate, as `Module#name`.
+    #[arg(
+        long = "rel",
+        value_name = "RELATION",
+        value_parser = |text: &str| text.parse::<QId>().map(|_| text.to_owned()),
+    )]
     relation: String,
     /// P4 program to execute.
     #[arg(short = 'p', value_name = "PROGRAM")]
@@ -283,21 +287,22 @@ fn run_command(args: RunArgs) -> Result<(), ()> {
     // Execute with the requested interpreter controls
     let config =
         runner::Config { cache: !args.no_cache, det: !args.no_det, guard: args.guard, tco: true };
-    p4spectec::run(spec, config, Dummy::default(), &args.relation, &args.includes, &args.program)
+    let relation = args.relation.parse::<QId>().expect("validated relation");
+    p4spectec::run(spec, config, Dummy::default(), &relation, &args.includes, &args.program)
         .map_err(|error| match error {
-        RunError::Build(report) => {
-            // Render runner preparation with the default presentation
-            render_report(&mut renderer, &report);
-        }
-        RunError::Parse(error) => {
-            // Render the input diagnostic without compacting its details
-            render_report(&mut renderer, &error.into_report());
-        }
-        RunError::Eval(error) => {
-            // Compact only the execution frames
-            render_exec_report(&error.into_report());
-        }
-    })?;
+            RunError::Build(report) => {
+                // Render runner preparation with the default presentation
+                render_report(&mut renderer, &report);
+            }
+            RunError::Parse(error) => {
+                // Render the input diagnostic without compacting its details
+                render_report(&mut renderer, &error.into_report());
+            }
+            RunError::Eval(error) => {
+                // Compact only the execution frames
+                render_exec_report(&error.into_report());
+            }
+        })?;
 
     // Print success only after evaluation completes
     println!("passed");
@@ -428,8 +433,12 @@ struct CoverRunArgs {
     /// Specification files or directories in processing order.
     #[arg(required = true, value_name = "PATH")]
     paths: Vec<PathBuf>,
-    /// Entry relation to evaluate.
-    #[arg(long = "rel", value_name = "RELATION")]
+    /// Entry relation to evaluate, as `Module#name`.
+    #[arg(
+        long = "rel",
+        value_name = "RELATION",
+        value_parser = |text: &str| text.parse::<QId>().map(|_| text.to_owned()),
+    )]
     relation: String,
     /// P4 programs, or directories searched recursively for them.
     #[arg(long = "p4", required = true, value_name = "PATH")]
@@ -467,7 +476,7 @@ fn cover_run_command(args: CoverRunArgs) -> Result<(), ()> {
         &spec_sl,
         args.config.config(),
         Dummy::default(),
-        &args.relation,
+        &args.relation.parse::<QId>().expect("validated relation"),
         &args.includes,
         &programs.items,
         |progress| print_progress(&bar, progress, &labels),

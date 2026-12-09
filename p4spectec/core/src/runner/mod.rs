@@ -18,7 +18,7 @@ use crate::lang::data::{arena::Arena, value::flat::Value};
 
 use crate::lang::al;
 
-use crate::lang::il::ast::Typ;
+use crate::lang::il::ast::{QId, Typ};
 
 use crate::lang::sl;
 
@@ -203,7 +203,7 @@ impl<Iface: Interface, Ext: Extern> Runner<Iface, Ext> {
     pub fn eval_program(
         &mut self,
         arena: &mut Arena,
-        name: &str,
+        qid: &QId,
         program: Value,
     ) -> Eval<Vec<Value>, InterpreterError> {
         match &mut self.backend {
@@ -216,7 +216,7 @@ impl<Iface: Interface, Ext: Extern> Runner<Iface, Ext> {
                 &mut self.effects,
                 &mut self.hooks,
             )
-            .call_program(name, program),
+            .call_program(qid, program),
             Backend::Sl { spec_env, interp, .. } => RunnerContext::new(
                 arena,
                 spec_env,
@@ -226,7 +226,7 @@ impl<Iface: Interface, Ext: Extern> Runner<Iface, Ext> {
                 &mut self.effects,
                 &mut self.hooks,
             )
-            .call_program(name, program),
+            .call_program(qid, program),
             Backend::Pl { spec_env, interp } => RunnerContext::new(
                 arena,
                 spec_env,
@@ -236,7 +236,7 @@ impl<Iface: Interface, Ext: Extern> Runner<Iface, Ext> {
                 &mut self.effects,
                 &mut self.hooks,
             )
-            .call_program(name, program),
+            .call_program(qid, program),
         }
     }
 
@@ -246,7 +246,7 @@ impl<Iface: Interface, Ext: Extern> Runner<Iface, Ext> {
     pub fn eval_rel(
         &mut self,
         arena: &mut Arena,
-        name: &str,
+        qid: &QId,
         values: &[Value],
     ) -> Eval<Vec<Value>, InterpreterError> {
         match &mut self.backend {
@@ -259,7 +259,7 @@ impl<Iface: Interface, Ext: Extern> Runner<Iface, Ext> {
                 &mut self.effects,
                 &mut self.hooks,
             )
-            .call_rel(name, values),
+            .call_rel(qid, values),
             Backend::Sl { spec_env, interp, .. } => RunnerContext::new(
                 arena,
                 spec_env,
@@ -269,7 +269,7 @@ impl<Iface: Interface, Ext: Extern> Runner<Iface, Ext> {
                 &mut self.effects,
                 &mut self.hooks,
             )
-            .call_rel(name, values),
+            .call_rel(qid, values),
             Backend::Pl { spec_env, interp } => RunnerContext::new(
                 arena,
                 spec_env,
@@ -279,7 +279,7 @@ impl<Iface: Interface, Ext: Extern> Runner<Iface, Ext> {
                 &mut self.effects,
                 &mut self.hooks,
             )
-            .call_rel(name, values),
+            .call_rel(qid, values),
         }
     }
 
@@ -289,7 +289,7 @@ impl<Iface: Interface, Ext: Extern> Runner<Iface, Ext> {
     pub fn eval_func(
         &mut self,
         arena: &mut Arena,
-        name: &str,
+        qid: &QId,
         targs: &[Typ],
         values: &[Value],
     ) -> Eval<Value, InterpreterError> {
@@ -303,7 +303,7 @@ impl<Iface: Interface, Ext: Extern> Runner<Iface, Ext> {
                 &mut self.effects,
                 &mut self.hooks,
             )
-            .call_func(name, targs, values),
+            .call_func(qid, targs, values),
             Backend::Sl { spec_env, interp, .. } => RunnerContext::new(
                 arena,
                 spec_env,
@@ -313,7 +313,7 @@ impl<Iface: Interface, Ext: Extern> Runner<Iface, Ext> {
                 &mut self.effects,
                 &mut self.hooks,
             )
-            .call_func(name, targs, values),
+            .call_func(qid, targs, values),
             Backend::Pl { spec_env, interp } => RunnerContext::new(
                 arena,
                 spec_env,
@@ -323,7 +323,7 @@ impl<Iface: Interface, Ext: Extern> Runner<Iface, Ext> {
                 &mut self.effects,
                 &mut self.hooks,
             )
-            .call_func(name, targs, values),
+            .call_func(qid, targs, values),
         }
     }
 
@@ -367,7 +367,7 @@ pub fn run<Ext: Extern>(
     spec: Spec,
     config: Config,
     external: Ext,
-    relation: &str,
+    qid_rel: &QId,
     includes: &[PathBuf],
     path_p4: &Path,
 ) -> Result<(), RunError> {
@@ -378,14 +378,14 @@ pub fn run<Ext: Extern>(
         Spec::Pl(spec_pl) => build_pl(&mut arena, spec_pl, config, external),
     }
     .map_err(RunError::Build)?;
-    run_program(&mut arena, runner, relation, includes, path_p4)
+    run_program(&mut arena, runner, qid_rel, includes, path_p4)
 }
 
 /// Parses through the runner's interface and evaluates the entry relation.
 fn run_program<Iface: Interface, Ext: Extern>(
     arena: &mut Arena,
     mut runner: Runner<Iface, Ext>,
-    relation: &str,
+    qid_rel: &QId,
     includes: &[PathBuf],
     path: &Path,
 ) -> Result<(), RunError> {
@@ -396,7 +396,7 @@ fn run_program<Iface: Interface, Ext: Extern>(
 
     // Discard effects at the command boundary, after evaluation has finished
     runner
-        .eval_program(arena, relation, program)
+        .eval_program(arena, qid_rel, program)
         .result
         .map_err(RunError::Eval)?;
     Ok(())

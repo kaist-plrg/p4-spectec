@@ -4,7 +4,7 @@
 //! each constructor retains the declaration and use spans needed by rendering.
 
 use crate::lang::{
-    common::{Id, source::Span},
+    common::{Id, Name, source::Span},
     traits::print::Print,
 };
 
@@ -56,7 +56,7 @@ const TYPE_ARGUMENT_ARITY_MISMATCH: &str = "elab/type-argument-arity-mismatch";
 
 /// Reports a named type application with the wrong number of arguments.
 pub(in crate::pass::elaborate) fn type_argument_arity_mismatch(
-    id: &Id,
+    name: &Name,
     targs_len_expect: usize,
     targs_len_actual: usize,
     span: &Span,
@@ -72,44 +72,8 @@ pub(in crate::pass::elaborate) fn type_argument_arity_mismatch(
         format!(
             "type `{}` expects {targs_len_expect} type \
             argument{text_suffix}, but got {targs_len_actual}",
-            id.node
+            Print::to_string(name)
         ),
-        labels,
-        Vec::new(),
-    )
-}
-
-const TYPE_PARAMETER_REPEATED: &str = "elab/type-parameter-repeated";
-
-/// Reports the first repeated type parameter in a syntax declaration.
-pub(in crate::pass::elaborate) fn type_parameter_repeated(
-    tparam: &Id,
-    span_previous: &Span,
-) -> ElabError {
-    let labels = vec![
-        Label::primary(&tparam.span, ""),
-        Label::secondary(span_previous, "first declared here"),
-    ];
-    cause(
-        TYPE_PARAMETER_REPEATED,
-        format!("type parameter `{}` is repeated", tparam.node),
-        labels,
-        Vec::new(),
-    )
-}
-
-const TYPE_DECLARATION_REPEATED: &str = "elab/type-declaration-repeated";
-
-/// Reports a repeated type declaration and relates the first declaration.
-pub(in crate::pass::elaborate) fn type_declaration_repeated(
-    id: &Id,
-    span_previous: &Span,
-) -> ElabError {
-    let labels =
-        vec![Label::primary(&id.span, ""), Label::secondary(span_previous, "first declared here")];
-    cause(
-        TYPE_DECLARATION_REPEATED,
-        format!("type `{}` was already declared", id.node),
         labels,
         Vec::new(),
     )

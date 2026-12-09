@@ -41,6 +41,7 @@ use num_bigint::BigInt;
 
 use crate::lang::{
     common::{
+        Name,
         notation::atom::Atom,
         prim::num::Natural,
         source::{FileId, Phrase, Position, Span},
@@ -742,11 +743,11 @@ impl<'source, 'arena> Lexer<'source, 'arena> {
                 let value_case =
                     notation::flat::Mixfix::new(arena_mixop, mixop, vec![value_width, value_int])
                         .expect("the literal shape has two positions");
-                let id_typ = phrase!(node: "integerLiteral".into(), span: Span::default());
+                let name_typ = Name::Qualified(crate::qualify!(P4 # integerLiteral));
                 let value = Value::new(
                     &mut arena,
                     ValueKind::Case(value_case),
-                    (typ::make::var(id_typ, vec![])).node.into(),
+                    (typ::make::var(name_typ, vec![])).node.into(),
                     span,
                 )?;
                 (value, digits.to_owned())

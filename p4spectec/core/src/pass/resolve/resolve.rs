@@ -3,7 +3,10 @@
 //! `resolve_spec` checks module dependencies,
 //! then qualifies every bare name a module declares with that module.
 
-use crate::lang::common::{Name, QId};
+use crate::lang::{
+    common::{Name, QId},
+    traits::eq::SyntaxEq,
+};
 
 use crate::lang::el::ast as el;
 
@@ -184,7 +187,7 @@ fn resolve_variant_typ(ctx: &Context, typcases: &mut [el::TypCase]) -> Result<()
 fn resolve_exp(ctx: &Context, exp: &mut el::Exp) -> Result<(), ResolveError> {
     match &mut exp.node {
         el::ExpKind::Bool(_) | el::ExpKind::Num(..) | el::ExpKind::Text(_) => Ok(()),
-        el::ExpKind::Id(name) => resolve_id_exp(ctx, name),
+        el::ExpKind::Name(name) => resolve_id_exp(ctx, name),
         el::ExpKind::Un(_, exp) => resolve_un_exp(ctx, exp),
         el::ExpKind::Bin(exp_l, _, exp_r) => resolve_bin_exp(ctx, exp_l, exp_r),
         el::ExpKind::Cmp(exp_l, _, exp_r) => resolve_cmp_exp(ctx, exp_l, exp_r),
@@ -783,12 +786,19 @@ fn resolve_files(modenv: &ModEnv, spec: &mut el::Spec) -> Result<(), ResolveErro
 
 // - Entry point
 
-/// Checks module dependencies, then resolves the names of every file.
+/// Checks module dependencies, resolves the names of every file,
+/// then orders the files so each module follows the modules it refers to.
 pub(super) fn resolve_spec(spec: &mut el::Spec) -> Result<(), ResolveError> {
     // Check module dependencies before resolving names
-    dep::check_dep(spec)?;
+    let modids = dep::check_dep(spec)?;
     // Load the namespace of every module
     let modenv = load_spec(spec)?;
     resolve_files(&modenv, spec)?;
+    // A stable sort keeps the files of one module together, in source order
+    spec.sort_by_key(|file| {
+        modids
+            .iter()
+            .position(|modid| modid.syntax_eq(&file.module))
+    });
     Ok(())
 }

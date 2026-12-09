@@ -42,6 +42,8 @@
 
 use std::rc::Rc;
 
+use crate::lang::common::Name;
+
 use crate::lang::{
     common::{
         prim,
@@ -49,10 +51,7 @@ use crate::lang::{
     },
     data::notation::tree as notation,
     hints::input::{self, InputHint},
-    traits::{
-        at::At,
-        free::{FreeIds, FreeVars},
-    },
+    traits::free::{FreeNames, FreeVars},
 };
 
 use crate::lang::il::ast;
@@ -92,13 +91,13 @@ fn input_error(error: input::InputError, span: Span) -> AlgoError {
 /// After `let (int, int) = e` became `let (int, int') = e`,
 /// `int'` is bound too, at the dimension of `int`.
 fn update_venv_multiple(venv: &mut VEnv, renv: &multiple::RenameEnv) {
-    for (id, ids_rename) in renv.iter() {
+    for (name, names_rename) in renv.iter() {
         let dim = venv
-            .get(id)
+            .get(name)
             .expect("multiple-bound variable must exist in the variable environment")
             .clone();
-        for id_rename in ids_rename {
-            venv.insert(id_rename.clone(), dim.clone());
+        for name_rename in names_rename {
+            venv.insert(name_rename.clone(), dim.clone());
         }
     }
 }
@@ -111,7 +110,10 @@ fn update_venv_partial(venv: &mut VEnv, renv: &partial::RenameEnv) {
     for rename in &renv.renames {
         let mut iters = rename.destination.iters.clone();
         iters.extend(rename.iter_ctx.iters());
-        venv.insert(rename.destination.id.clone(), Dim::new(rename.destination.typ.clone(), iters));
+        venv.insert(
+            rename.destination.name.clone(),
+            Dim::new(rename.destination.typ.clone(), iters),
+        );
     }
 }
 
@@ -158,8 +160,8 @@ impl AnalyzedPrem {
                 Self::Generated(GeneratedPrem::Multibind(prem_analyzed)),
                 otherwise::Impurity::Condition(_),
             ) => error::otherwise::otherwise_multibind_invalid(
-                &prem_analyzed.origin.id_bound,
-                &prem_analyzed.origin.id_repeated,
+                &prem_analyzed.origin.name_bound,
+                &prem_analyzed.origin.name_repeated,
                 otherwise,
             ),
             // Partial patterns retain the kind and location of their check
@@ -227,8 +229,8 @@ fn analyze_exps_as_bind(
 /// Requires an expression in bound position to bind nothing.
 fn analyze_exp_as_bound(ctx: &Context, iter_ctx: &ICtx, exp: &ast::Exp) -> Result<(), AlgoError> {
     for var in exp.free_vars() {
-        let Some(dim_bound) = ctx.venv.get(&var.id) else {
-            return Err(error::binding::expression_variable_unbound(&var.id));
+        let Some(dim_bound) = ctx.venv.get(&var.name) else {
+            return Err(error::binding::expression_variable_unbound(&var.name));
         };
         bound::check_read(iter_ctx, &var, dim_bound)?;
     }
@@ -240,14 +242,14 @@ fn analyze_relation_input_as_bound(
     ctx: &Context,
     iter_ctx: &ICtx,
     exp_input_il: &ast::Exp,
-    id_relation: &ast::Id,
+    qid_relation: &ast::QId,
     idx_input: &Phrase<usize>,
 ) -> Result<(), AlgoError> {
     for var in exp_input_il.free_vars() {
-        let Some(dim_bound) = ctx.venv.get(&var.id) else {
+        let Some(dim_bound) = ctx.venv.get(&var.name) else {
             return Err(error::binding::relation_input_variable_unbound(
-                &var.id,
-                id_relation,
+                &var.name,
+                qid_relation,
                 idx_input,
             ));
         };
@@ -303,8 +305,8 @@ fn analyze_args_as_bind_shallow(
         shallow::ShallowFailure::ShapeInvalid(arg) => {
             error::table::table_binding_shape_invalid(arg)
         }
-        shallow::ShallowFailure::BindingRepeated { id, id_previous } => {
-            error::table::table_binding_repeated(id, &id_previous.at())
+        shallow::ShallowFailure::BindingRepeated { name, name_previous } => {
+            error::table::table_binding_repeated(name, &name_previous.id().span)
         }
         shallow::ShallowFailure::TypeInvalid(error) => error::typ::type_operation_invalid(error),
     })?;
@@ -417,7 +419,13 @@ fn lower_rule_prem(
     let mut idxs_input = rule_prem_il.input_hint.indices().iter().collect::<Vec<_>>();
     idxs_input.sort_by_key(|idx| idx.node);
     for (exp_input_il, idx_input) in exps_input_il.iter().zip(idxs_input) {
-        analyze_relation_input_as_bound(ctx, &iter_ctx, exp_input_il, &rule_prem_il.id, idx_input)?;
+        analyze_relation_input_as_bound(
+            ctx,
+            &iter_ctx,
+            exp_input_il,
+            &rule_prem_il.qid,
+            idx_input,
+        )?;
     }
     let (venv, exps_output_al, prem_sideconditions_al) =
         analyze_exps_as_bind(ctx, &iter_ctx, &exps_output_il)?;
@@ -428,7 +436,7 @@ fn lower_rule_prem(
         .expect("arguments obtained from the same mixfix must match its arity");
     let prem_al = phrase! {
         node: al::ast::PremKind::Rule(al::ast::RulePrem {
-            id: rule_prem_il.id.clone(),
+            qid: rule_prem_il.qid.clone(),
             not_exp: not_exp_al,
             input_hint: rule_prem_il.input_hint.clone(),
         }),
@@ -439,7 +447,7 @@ fn lower_rule_prem(
     let mut iter_ctx = iter_ctx;
     iter_ctx.filter_bound(|var| {
         venv_bound
-            .get(&var.id)
+            .get(&var.name)
             .is_some_and(|dim_bound| dim_bound.sub(&Dim::new(var.typ.clone(), var.iters.clone())))
     });
     iter_ctx.add_vars_bind(dimension::infer_exps(&exps_output_al));
@@ -521,7 +529,7 @@ fn lower_if_hold_prem(
     }
     let prem_al = phrase! {
         node: al::ast::PremKind::IfHold(al::ast::IfHoldPrem {
-            id: if_prem_il.id.clone(),
+            qid: if_prem_il.qid.clone(),
             not_exp: if_prem_il.not_exp.clone(),
         }),
         span: *span,
@@ -544,7 +552,7 @@ fn lower_if_not_hold_prem(
     }
     let prem_al = phrase! {
         node: al::ast::PremKind::IfNotHold(al::ast::IfNotHoldPrem {
-            id: if_prem_il.id.clone(),
+            qid: if_prem_il.qid.clone(),
             not_exp: if_prem_il.not_exp.clone(),
         }),
         span: *span,
@@ -595,7 +603,7 @@ fn lower_let_prem(
     let mut iter_ctx = iter_ctx;
     iter_ctx.filter_bound(|var| {
         venv_r
-            .get(&var.id)
+            .get(&var.name)
             .is_some_and(|dim_r| dim_r.sub(&Dim::new(var.typ.clone(), var.iters.clone())))
     });
     iter_ctx.add_vars_bind(venv_l);
@@ -741,7 +749,7 @@ fn lower_rule_group(
     let mut exps_output_by_rule_il = Vec::with_capacity(rules_il.len());
     // Split every rule's conclusion into inputs and outputs by the hint
     for rule_il in rules_il {
-        ctx.add_frees(&rule_il.free_ids());
+        ctx.add_frees(&rule_il.free_names());
         let rule_span = rule_il.span;
         let ast::RuleKind { id, not_exp, prems } = rule_il.node;
         ids.push(id);
@@ -822,7 +830,7 @@ fn lower_clause(
     otherwise_opt: Option<&ast::Otherwise>,
 ) -> Result<al::ast::Clause, AlgoError> {
     let mut ctx = ctx.clone();
-    ctx.add_frees(&clause_il.free_ids());
+    ctx.add_frees(&clause_il.free_names());
     let span = clause_il.span;
     let ast::ClauseKind { args: args_il, exp: exp_il, prems: prems_il, .. } = clause_il.node;
     // Arguments bind first, then premises in order, then the body must be bound
@@ -879,23 +887,23 @@ fn lower_else_clause(
 
 /// All case notations of a variant type, as the pattern space of one argument.
 fn pattern_set_covered_by_typ(ctx: &Context, typ: &ast::Typ) -> Result<PatternSet, AlgoError> {
-    let ast::TypKind::Var(id, _) = &typ.node else {
+    let ast::TypKind::Var(name, _) = &typ.node else {
         return Err(error::table::table_pattern_type_invalid(typ, None));
     };
-    let (id_decl, _) = ctx
+    let (name_decl, _) = ctx
         .tdenv
-        .get_key_value(id)
-        .ok_or_else(|| error::typ::type_undefined(id))?;
+        .get_key_value(name)
+        .ok_or_else(|| error::typ::type_undefined(name))?;
     // Look through aliases to the nominal type that declares the cases
     let typ_expanded = expand_typ(&ctx.tdenv, typ).map_err(error::typ::type_operation_invalid)?;
-    let ast::TypKind::Var(id_expanded, _) = &typ_expanded.node else {
-        return Err(error::table::table_pattern_type_invalid(typ, Some(&id_decl.span)));
+    let ast::TypKind::Var(name_expanded, _) = &typ_expanded.node else {
+        return Err(error::table::table_pattern_type_invalid(typ, Some(&name_decl.id().span)));
     };
-    let Some(TypeDef::Defined(_, def_typ)) = ctx.tdenv.get(id_expanded) else {
-        return Err(error::table::table_pattern_type_invalid(typ, Some(&id_decl.span)));
+    let Some(TypeDef::Defined(_, def_typ)) = ctx.tdenv.get(name_expanded) else {
+        return Err(error::table::table_pattern_type_invalid(typ, Some(&name_decl.id().span)));
     };
     let ast::DefTypKind::Variant(cases) = &def_typ.node else {
-        return Err(error::table::table_pattern_type_invalid(typ, Some(&id_decl.span)));
+        return Err(error::table::table_pattern_type_invalid(typ, Some(&name_decl.id().span)));
     };
     let pattern_set = cases
         .iter()
@@ -908,7 +916,7 @@ fn pattern_set_covered_by_typ(ctx: &Context, typ: &ast::Typ) -> Result<PatternSe
 fn pattern_set_covered_by_exp(ctx: &Context, exp_al: &ast::Exp) -> Result<PatternSet, AlgoError> {
     match &exp_al.node {
         // A variable covers every case of its type
-        ast::ExpKind::Id(_) => {
+        ast::ExpKind::Name(_) => {
             let typ = phrase!(node: exp_al.note.as_ref().clone(), span: exp_al.span);
             pattern_set_covered_by_typ(ctx, &typ)
         }
@@ -979,7 +987,7 @@ fn lower_table_row(
     row_il: ast::TableRow,
 ) -> Result<al::ast::TableRow, AlgoError> {
     let mut ctx = ctx.clone();
-    ctx.add_frees(&row_il.free_ids());
+    ctx.add_frees(&row_il.free_names());
     let span = row_il.span;
     let ast::TableRowKind { args: args_il, exp: exp_il } = row_il.node;
     // Arguments bind, shallowly
@@ -1057,7 +1065,7 @@ fn lower_defined_rel(
     ctx: &mut Context,
     defined_rel_il: ast::DefinedRel,
 ) -> Result<al::ast::DefinedRel, AlgoError> {
-    let ast::DefinedRel { id, not_typ, input_hint, rule_groups, else_group, hints } =
+    let ast::DefinedRel { qid, not_typ, input_hint, rule_groups, else_group, hints } =
         defined_rel_il;
     let mut rule_groups_al = Vec::with_capacity(rule_groups.len());
     for rule_group_il in rule_groups {
@@ -1071,7 +1079,7 @@ fn lower_defined_rel(
         .map(|else_group_il| lower_else_group(ctx, &input_hint, else_group_il))
         .transpose()?;
     Ok(al::ast::DefinedRel {
-        id,
+        qid,
         not_typ,
         input_hint,
         rule_groups: rule_groups_al,
@@ -1108,7 +1116,7 @@ fn lower_table_func(
 ) -> Result<al::ast::TableFunc, AlgoError> {
     let table_rows_al = lower_table_rows(ctx, span, &table_func_il.params, table_func_il.rows)?;
     Ok(al::ast::TableFunc {
-        id: table_func_il.id,
+        qid: table_func_il.qid,
         params: table_func_il.params,
         typ: table_func_il.typ,
         table_rows: table_rows_al,
@@ -1124,7 +1132,8 @@ fn lower_defined_func(
     // Type parameters shadow global definitions only within this function
     let mut ctx = ctx.clone();
     for tparam in &defined_func_il.tparams {
-        ctx.tdenv.insert(tparam.clone(), TypeDef::Parameter);
+        ctx.tdenv
+            .insert(Name::Bare(tparam.clone()), TypeDef::Parameter);
     }
     let mut clauses_al = Vec::with_capacity(defined_func_il.clauses.len());
     for clause_il in defined_func_il.clauses {
@@ -1136,7 +1145,7 @@ fn lower_defined_func(
         .map(|clause_il| lower_else_clause(&mut ctx, clause_il))
         .transpose()?;
     Ok(al::ast::DefinedFunc {
-        id: defined_func_il.id,
+        qid: defined_func_il.qid,
         tparams: defined_func_il.tparams,
         params: defined_func_il.params,
         typ: defined_func_il.typ,
@@ -1167,15 +1176,27 @@ fn lower_def(ctx: &mut Context, def_il: ast::Def) -> Result<al::ast::Def, AlgoEr
     Ok(def_al)
 }
 
+// - Module
+
+/// Lowers every definition of one module, keeping its module id.
+fn lower_module(ctx: &mut Context, module_il: ast::Module) -> Result<al::ast::Module, AlgoError> {
+    let mut defs_al = Vec::with_capacity(module_il.defs.len());
+    for def_il in module_il.defs {
+        defs_al.push(lower_def(ctx, def_il)?);
+    }
+    let module_al = al::ast::Module { modid: module_il.modid, defs: defs_al };
+    Ok(module_al)
+}
+
 // - Specification
 
 /// Lowers an IL specification to AL while normalizing its bindings.
 pub(in crate::pass::algo) fn lower_spec(spec_il: ast::Spec) -> Result<al::ast::Spec, AlgoError> {
     let mut ctx = Context::new();
     ctx.load(&spec_il);
-    let mut defs_al = Vec::with_capacity(spec_il.len());
-    for def_il in spec_il {
-        defs_al.push(lower_def(&mut ctx, def_il)?);
+    let mut modules_al = Vec::with_capacity(spec_il.len());
+    for module_il in spec_il {
+        modules_al.push(lower_module(&mut ctx, module_il)?);
     }
-    Ok(defs_al)
+    Ok(modules_al)
 }

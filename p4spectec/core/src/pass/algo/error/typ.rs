@@ -2,7 +2,7 @@
 //!
 //! Constructors preserve locations from type operations and directly supplied IL.
 
-use crate::lang::common::Id;
+use crate::lang::{common::Name, traits::print::Print};
 
 use crate::diagnostic::Label;
 
@@ -25,11 +25,11 @@ pub(crate) fn type_operation_invalid(error: TypeError) -> AlgoError {
 const TYPE_UNDEFINED: &str = "algo/type-undefined";
 
 /// Reports a missing type in directly supplied IL.
-pub(crate) fn type_undefined(id: &Id) -> AlgoError {
+pub(crate) fn type_undefined(name: &Name) -> AlgoError {
     cause(
         TYPE_UNDEFINED,
-        format!("type `{}` is not defined", id.node),
-        vec![Label::primary(&id.span, "")],
+        format!("type `{}` is not defined", Print::to_string(name)),
+        vec![Label::primary(&name.id().span, "")],
         vec![],
     )
 }

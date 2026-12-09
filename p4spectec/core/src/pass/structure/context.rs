@@ -7,7 +7,7 @@
 //! or to pick fresh input names from meta-variable types.
 
 use crate::lang::{
-    common::{Id, source::Span},
+    common::{Name, QId, source::Span},
     data::typ,
 };
 
@@ -42,23 +42,24 @@ impl Context {
             ("text", typ::make::text()),
         ] {
             let id = phrase!(node: text_name.into(), span: Span::default());
-            menv.insert(id, typ);
+            menv.insert(Name::Bare(id), typ);
         }
         Self { tdenv: TDEnv::new(), menv }
     }
 
     // - Adders
 
-    fn add_typdef(&mut self, id: Id, typdef: TypeDef) {
+    fn add_typdef(&mut self, qid: QId, typdef: TypeDef) {
         // Elaboration rejects duplicate types before binding preserves definitions
-        assert!(!self.tdenv.contains_key(&id), "type already defined");
-        self.tdenv.insert(id, typdef);
+        let name = Name::Qualified(qid);
+        assert!(!self.tdenv.contains_key(&name), "type already defined");
+        self.tdenv.insert(name, typdef);
     }
 
-    fn add_metavar(&mut self, id: Id, typ: ast::Typ) {
+    fn add_metavar(&mut self, name: Name, typ: ast::Typ) {
         // Elaboration reserves the same primitive and type metavariable names
-        assert!(!self.menv.contains_key(&id), "metavariable already defined");
-        self.menv.insert(id, typ);
+        assert!(!self.menv.contains_key(&name), "metavariable already defined");
+        self.menv.insert(name, typ);
     }
 
     // - Definition loading
@@ -82,35 +83,42 @@ impl Context {
 
     /// Registers an extern type and a meta-variable of that type.
     fn load_extern_typ(&mut self, extern_typ_al: &ast::ExternTyp) {
-        let id = extern_typ_al.id.clone();
-        let typ = typ::make::var(id.clone(), vec![]);
-        self.add_metavar(id.clone(), typ);
-        self.add_typdef(id, TypeDef::Extern)
+        let qid = extern_typ_al.qid.clone();
+        let typ = typ::make::var(Name::Qualified(qid.clone()), vec![]);
+        self.add_metavar(Name::Qualified(qid.clone()), typ);
+        self.add_typdef(qid, TypeDef::Extern)
     }
 
     /// Registers a defined type and, if unparameterized, a meta-variable of it.
     fn load_defined_typ(&mut self, defined_typ_al: &ast::DefinedTyp) {
-        let id = defined_typ_al.id.clone();
+        let qid = defined_typ_al.qid.clone();
         if defined_typ_al.tparams.is_empty() {
-            let typ = typ::make::var(id.clone(), vec![]);
-            self.add_metavar(id.clone(), typ);
+            let typ = typ::make::var(Name::Qualified(qid.clone()), vec![]);
+            self.add_metavar(Name::Qualified(qid.clone()), typ);
         }
         let typdef = TypeDef::Defined(
             defined_typ_al.tparams.clone(),
             Box::new(defined_typ_al.def_typ.clone()),
         );
-        self.add_typdef(id, typdef)
+        self.add_typdef(qid, typdef)
     }
 
     fn load_var_def(&mut self, def_var_al: &ast::VarDef) {
-        self.add_metavar(def_var_al.id.clone(), def_var_al.typ.clone())
+        self.add_metavar(Name::Qualified(def_var_al.qid.clone()), def_var_al.typ.clone())
+    }
+
+    /// Loads every definition of one module.
+    fn load_module(&mut self, module_al: &ast::Module) {
+        for def_al in &module_al.defs {
+            self.load_def(def_al);
+        }
     }
 
     /// Builds the context from every definition of the specification.
     pub fn load(spec_al: &ast::Spec) -> Self {
         let mut ctx = Self::init();
-        for def_al in spec_al {
-            ctx.load_def(def_al);
+        for module_al in spec_al {
+            ctx.load_module(module_al);
         }
         ctx
     }

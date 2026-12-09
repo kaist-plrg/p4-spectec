@@ -25,12 +25,13 @@ use super::super::{
 fn init_from_pl(spec_pl: &pl::Spec) -> BTreeMap<String, (&pl::Id, &pl::DispatchBlock)> {
     spec_pl
         .iter()
+        .flat_map(|module_pl| &module_pl.defs)
         .filter_map(|def_pl| match &def_pl.node.node {
             pl::DefKind::Rel(pl::RelDef::Defined(rel)) => rel
                 .block_else_opt
                 .as_ref()
                 .filter(|block| !block.instrs.is_empty())
-                .map(|block| (rel.id.node.to_string(), (&rel.id, block))),
+                .map(|block| (rel.qid.id.node.to_string(), (&rel.qid.id, block))),
             _ => None,
         })
         .collect()

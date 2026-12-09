@@ -28,7 +28,7 @@ impl From<pl::Exp> for il::Exp {
                 P::Bool(value) => E::Bool(value),
                 P::Num(num) => E::Num(num),
                 P::Text(text) => E::Text(text),
-                P::Id(id) => E::Id(id),
+                P::Name(name) => E::Name(name),
                 P::Un(op, typ, exp) => E::Un(op, typ, boxed(*exp)),
                 P::Bin(op, typ, exp_l, exp_r) => E::Bin(op, typ, boxed(*exp_l), boxed(*exp_r)),
                 P::Cmp(op, typ, exp_l, exp_r) => E::Cmp(op, typ, boxed(*exp_l), boxed(*exp_r)),

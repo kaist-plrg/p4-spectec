@@ -8,7 +8,7 @@
 use std::borrow::Cow;
 
 use crate::lang::{
-    common::source::Span,
+    common::{Name, source::Span},
     data::{
         arena::Arena,
         notation::flat::{self as notation, Mixop, parse::ToMixop},
@@ -51,8 +51,8 @@ fn make_pair(
     value_key: Value,
     value_value: Value,
 ) -> Result<Value, BuiltinError> {
-    let pair_id = crate::phrase!(node: "pair".into(), span: Span::default());
-    let typ = typ::make::var(pair_id, vec![typ_key.clone(), typ_value.clone()]);
+    let name_pair = Name::Qualified(crate::qualify!(Stdlib # pair));
+    let typ = typ::make::var(name_pair, vec![typ_key.clone(), typ_value.clone()]);
     let mixop_pair = pair_mixop(arena)?;
     let value_case = notation::Mixfix::new(&arena.mixop, mixop_pair, vec![value_key, value_value])
         .expect("the pair mixop has exactly two arguments");
@@ -148,8 +148,8 @@ impl ValueMap<'static> {
         typ_value: &Typ,
     ) -> Result<Value, BuiltinError> {
         // The pair list is typed `pair<K, V>*`, the case `map<K, V>`
-        let pair_id = crate::phrase!(node: "pair".into(), span: Span::default());
-        let typ_pair = typ::make::var(pair_id, vec![typ_key.clone(), typ_value.clone()]);
+        let name_pair = Name::Qualified(crate::qualify!(Stdlib # pair));
+        let typ_pair = typ::make::var(name_pair, vec![typ_key.clone(), typ_value.clone()]);
         let typ_pairs = typ::make::list(typ_pair);
         let value_pairs = value::make::list(
             arena,
@@ -157,8 +157,8 @@ impl ValueMap<'static> {
             self.pairs.into_owned(),
             Span::default(),
         )?;
-        let map_id = crate::phrase!(node: "map".into(), span: Span::default());
-        let typ = typ::make::var(map_id, vec![typ_key.clone(), typ_value.clone()]);
+        let name_map = Name::Qualified(crate::qualify!(Stdlib # map));
+        let typ = typ::make::var(name_map, vec![typ_key.clone(), typ_value.clone()]);
         let mixop_map = map_mixop(arena)?;
         let value_case = notation::Mixfix::new(&arena.mixop, mixop_map, vec![value_pairs])
             .expect("the map mixop has exactly one argument");

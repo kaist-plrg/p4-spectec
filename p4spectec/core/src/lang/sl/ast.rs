@@ -26,7 +26,10 @@ pub type Text = il::ast::Text;
 
 // Identifiers
 
+pub type ModId = il::ast::ModId;
 pub type Id = il::ast::Id;
+pub type QId = il::ast::QId;
+pub type Name = il::ast::Name;
 
 // Atoms
 
@@ -208,7 +211,7 @@ pub struct IfInstr<P: Stage = Source> {
 /// Run a branch by whether the relation applies under its iterations.
 #[derive(Clone, Debug, PartialEq)]
 pub struct HoldInstr<P: Stage = Source> {
-    pub id: Id,
+    pub qid: QId,
     pub not_exp: NotExp<P>,
     pub iter_exps: Vec<ExpIter<P::Var>>,
     pub hold_case: HoldCase<P>,
@@ -240,7 +243,7 @@ pub struct LetInstr<P: Stage = Source> {
 /// Call the relation, bind its outputs under the iterations, then the block.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RuleInstr<P: Stage = Source> {
-    pub id: Id,
+    pub qid: QId,
     pub not_exp: NotExp<P>,
     pub input_hint: InputHint,
     pub iter_instrs: Vec<InstrIter<P::Var>>,
@@ -310,7 +313,7 @@ pub struct RelSignature {
 /// A relation provided by the host, `id : rel_signature exp* hint*`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ExternRel<P: Stage = Source> {
-    pub id: Id,
+    pub qid: QId,
     pub rel_signature: RelSignature,
     pub exps_input: Vec<Exp<P>>,
     pub hints: Vec<Hint>,
@@ -320,7 +323,7 @@ pub struct ExternRel<P: Stage = Source> {
 /// `id : rel_signature exp* block elseblock? hint*`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DefinedRel<P: Stage = Source> {
-    pub id: Id,
+    pub qid: QId,
     pub rel_signature: RelSignature,
     pub exps_input: Vec<Exp<P>>,
     pub block: Block<P>,
@@ -346,7 +349,7 @@ pub enum MetaFuncDef<P: Stage = Source> {
 /// A function provided by the host, `id<tparams>(params) : typ hint*`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ExternFunc<P: Stage = Source> {
-    pub id: Id,
+    pub qid: QId,
     pub tparams: Vec<TParam>,
     pub params: Vec<Param<P>>,
     pub typ: Typ,
@@ -356,7 +359,7 @@ pub struct ExternFunc<P: Stage = Source> {
 /// A function provided by the interpreter, `id<tparams>(params) : typ hint*`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct BuiltinFunc<P: Stage = Source> {
-    pub id: Id,
+    pub qid: QId,
     pub tparams: Vec<TParam>,
     pub params: Vec<Param<P>>,
     pub typ: Typ,
@@ -374,7 +377,7 @@ pub struct TableRow<P: Stage = Source> {
 /// A function defined by table rows, `id(params) : typ tablerow* hint*`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TableFunc<P: Stage = Source> {
-    pub id: Id,
+    pub qid: QId,
     pub params: Vec<Param<P>>,
     pub typ: Typ,
     pub table_rows: Vec<TableRow<P>>,
@@ -385,7 +388,7 @@ pub struct TableFunc<P: Stage = Source> {
 /// `id<tparams>(params) : typ block elseblock? hint*`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DefinedFunc<P: Stage = Source> {
-    pub id: Id,
+    pub qid: QId,
     pub tparams: Vec<TParam>,
     pub params: Vec<Param<P>>,
     pub typ: Typ,
@@ -412,7 +415,16 @@ pub enum DefKind<P: Stage = Source> {
     MetaFunc(MetaFuncDef<P>),
 }
 
+// Module
+
+/// One module: `mod A` with the definitions of every file declaring it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Module<P: Stage = Source> {
+    pub modid: ModId,
+    pub defs: Vec<Def<P>>,
+}
+
 // Spec
 
-/// A whole specification: its definitions in source order.
-pub type Spec<P = Source> = Vec<Def<P>>;
+/// A whole specification: its modules, each after the modules it refers to.
+pub type Spec<P = Source> = Vec<Module<P>>;

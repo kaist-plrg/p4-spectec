@@ -277,10 +277,10 @@ pub(crate) fn typ_as_variant(
 ) -> Result<Option<Vec<Rc<Mixop>>>, StructureError> {
     // Only a defined variant type has constructors
     let typ_unrolled = expand_typ(tdenv, typ).map_err(error::type_operation_invalid)?;
-    let TypKind::Var(id, _) = &typ_unrolled.node else {
+    let TypKind::Var(name, _) = &typ_unrolled.node else {
         return Ok(None);
     };
-    match tdenv.get(id) {
+    match tdenv.get(name) {
         Some(TypeDef::Defined(_, deftyp)) => Ok(match &deftyp.node {
             DefTypKind::Variant(typ_cases) => Some(
                 typ_cases

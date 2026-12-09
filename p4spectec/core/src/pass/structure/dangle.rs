@@ -43,7 +43,7 @@ fn insert_if_instr(instr_ol: ol::IfInstr, dangle: bool) -> sl::InstrKind {
 /// Lowers a hold instruction; only the present branches form the SL hold case.
 fn insert_hold_instr(instr_ol: ol::HoldInstr, dangle: bool) -> sl::InstrKind {
     let ol::HoldInstr {
-        id,
+        qid,
         not_exp,
         iter_exps,
         block_hold: block_hold_ol,
@@ -58,7 +58,7 @@ fn insert_hold_instr(instr_ol: ol::HoldInstr, dangle: bool) -> sl::InstrKind {
         (true, false) => sl::HoldCase::NotHold(block_not_hold_sl, dangle),
         (false, false) => sl::HoldCase::Both(block_hold_sl, block_not_hold_sl),
     };
-    sl::InstrKind::Hold(sl::HoldInstr { id, not_exp, iter_exps, hold_case })
+    sl::InstrKind::Hold(sl::HoldInstr { qid, not_exp, iter_exps, hold_case })
 }
 
 // - Case instruction
@@ -103,9 +103,9 @@ fn insert_let_instr(instr_ol: ol::LetInstr, dangle: bool) -> sl::InstrKind {
 // - Rule instruction
 
 fn insert_rule_instr(instr_ol: ol::RuleInstr, dangle: bool) -> sl::InstrKind {
-    let ol::RuleInstr { id, not_exp, input_hint, iter_instrs, block: block_ol } = instr_ol;
+    let ol::RuleInstr { qid, not_exp, input_hint, iter_instrs, block: block_ol } = instr_ol;
     let block = insert_block(block_ol, dangle);
-    sl::InstrKind::Rule(sl::RuleInstr { id, not_exp, input_hint, iter_instrs, block })
+    sl::InstrKind::Rule(sl::RuleInstr { qid, not_exp, input_hint, iter_instrs, block })
 }
 
 // - Result instruction

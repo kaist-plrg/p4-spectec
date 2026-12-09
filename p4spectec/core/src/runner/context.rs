@@ -9,7 +9,7 @@ use crate::lang::data::{arena::Arena, value::flat::Value};
 
 use crate::lang::{al, sl};
 
-use crate::lang::il::ast::{Id, Typ};
+use crate::lang::il::ast::{Id, QId, Typ};
 
 use crate::runner::{Eval, Extern, Hooks, Interface, Interpreter, InterpreterError, SideEffect};
 
@@ -148,20 +148,20 @@ where
     /// With type guards disabled, the program must match the entry's input type.
     pub fn call_program(
         &mut self,
-        name: &str,
+        qid: &QId,
         program: Value,
     ) -> Eval<Vec<Value>, InterpreterError> {
         let checkpoint = self.effect_checkpoint();
-        let result = Interp::eval_program(self, name, program);
+        let result = Interp::eval_program(self, qid, program);
         Eval::new(result, self.effect_since(checkpoint))
     }
 
     /// Calls a relation by name through the interpreter.
     ///
     /// With type guards disabled, values must match the declared input types.
-    pub fn call_rel(&mut self, name: &str, values: &[Value]) -> Eval<Vec<Value>, InterpreterError> {
+    pub fn call_rel(&mut self, qid: &QId, values: &[Value]) -> Eval<Vec<Value>, InterpreterError> {
         let checkpoint = self.effect_checkpoint();
-        let result = Interp::eval_rel(self, name, values);
+        let result = Interp::eval_rel(self, qid, values);
         Eval::new(result, self.effect_since(checkpoint))
     }
 
@@ -171,12 +171,12 @@ where
     /// the declared signature.
     pub fn call_func(
         &mut self,
-        name: &str,
+        qid: &QId,
         targs: &[Typ],
         values: &[Value],
     ) -> Eval<Value, InterpreterError> {
         let checkpoint = self.effect_checkpoint();
-        let result = Interp::eval_func(self, name, targs, values);
+        let result = Interp::eval_func(self, qid, targs, values);
         Eval::new(result, self.effect_since(checkpoint))
     }
 

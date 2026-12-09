@@ -21,8 +21,8 @@ pub struct Dummy {
 impl Default for Dummy {
     fn default() -> Self {
         Self {
-            typdef_state: HostTypDef::new("archState"),
-            typdef_object: HostTypDef::new("objectState"),
+            typdef_state: HostTypDef::new("EvalCtx", "archState"),
+            typdef_object: HostTypDef::new("Dynamic", "objectState"),
         }
     }
 }

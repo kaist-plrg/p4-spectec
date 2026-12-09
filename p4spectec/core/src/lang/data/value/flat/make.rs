@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use crate::lang::{
     common::{
-        Id, TId,
+        Name, QId, TId,
         prim::num::{self, Number},
         source::Span,
     },
@@ -107,10 +107,11 @@ macro_rules! case_string {
         arena: $arena:expr,
         shape: $shape:expr,
         args: $args:expr,
-        typ: $typ:expr,
+        typ: $typ_module:ident # $typ_id:ident,
         span: $span:expr $(,)?
     ) => {{
-        let (mixop_text, args, typ_name, span) = ($shape, $args, $typ, $span);
+        let qid = $crate::qualify!($typ_module # $typ_id);
+        let (mixop_text, args, span) = ($shape, $args, $span);
         let arena = &mut *($arena);
         use $crate::lang::data::notation::flat::parse::ToMixop as _;
         mixop_text
@@ -130,11 +131,8 @@ macro_rules! case_string {
                     std::iter::IntoIterator::into_iter(args).collect(),
                 )
                 .expect("mixop arity matches its value constructor");
-                let id = $crate::phrase! {
-                    node: typ_name.into(),
-                    span: $crate::lang::common::source::Span::default(),
-                };
-                let typ = $crate::lang::data::typ::make::var(id, std::vec::Vec::new());
+                let name = $crate::lang::common::Name::Qualified(qid);
+                let typ = $crate::lang::data::typ::make::var(name, std::vec::Vec::new());
                 $crate::lang::data::value::flat::make::case_flat(
                     arena,
                     std::rc::Rc::new(typ.node),
@@ -184,14 +182,14 @@ pub fn list(
 /// A function value, typed by its signature.
 pub fn func(
     arena: &mut Arena,
-    id: Id,
+    qid: QId,
     tparams: Vec<TId>,
     typs_params: Vec<Typ>,
     typ_ret: Typ,
     span: Span,
 ) -> Result<Value, ValueError> {
     let typ = typ::make::func(tparams, typs_params, typ_ret).node;
-    Value::new(arena, ValueKind::Func(id), Rc::new(typ), span)
+    Value::new(arena, ValueKind::Func(qid), Rc::new(typ), span)
 }
 
 // - Externals
@@ -202,7 +200,9 @@ pub fn external(
     payload: Rc<HostPayload>,
     span: Span,
 ) -> Result<Value, ValueError> {
-    let id = crate::phrase!(node: payload.typdef().name().into(), span: Span::default());
-    let typ = typ::make::var(id, Vec::new());
+    let typdef = payload.typdef();
+    let module = crate::phrase!(node: typdef.module().into(), span: Span::default());
+    let id = crate::phrase!(node: typdef.name().into(), span: Span::default());
+    let typ = typ::make::var(Name::Qualified(QId::new(module, id)), Vec::new());
     Value::new(arena, ValueKind::Extern(payload), typ.node.into(), span)
 }

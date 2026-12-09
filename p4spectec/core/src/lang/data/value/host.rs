@@ -47,11 +47,11 @@ impl<T> Clone for HostTypDef<T> {
 impl<T> Copy for HostTypDef<T> {}
 
 impl<T> HostTypDef<T> {
-    /// Defines the extern syntax type `name`, apart from every other definition.
-    pub fn new(name: &'static str) -> Self {
+    /// Defines the extern syntax type `name` of `module`, apart from every other definition.
+    pub fn new(module: &'static str, name: &'static str) -> Self {
         // Ids only tell definitions apart, so no other memory is ordered
         let id = ID_NEXT.fetch_add(1, atomic::Ordering::Relaxed);
-        Self { typdef: HostTyp { id, name }, _repr: PhantomData }
+        Self { typdef: HostTyp { id, module, name }, _repr: PhantomData }
     }
 
     /// The definition with its Rust data type erased.
@@ -92,19 +92,26 @@ impl<T: Ord + Hash + fmt::Debug + 'static> HostTypDef<T> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct HostTyp {
     id: u64,
+    module: &'static str,
     name: &'static str,
 }
 
 impl HostTyp {
-    /// The extern syntax type it defines.
+    /// The module of the extern syntax type it defines.
+    pub fn module(self) -> &'static str {
+        self.module
+    }
+
+    /// The extern syntax type it defines, without its module.
     pub fn name(self) -> &'static str {
         self.name
     }
 }
 
-// Hashes the name alone: an id depends on how many definitions came before
+// Hashes the names alone: an id depends on how many definitions came before
 impl Hash for HostTyp {
     fn hash<H: Hasher>(&self, hasher: &mut H) {
+        self.module.hash(hasher);
         self.name.hash(hasher);
     }
 }
