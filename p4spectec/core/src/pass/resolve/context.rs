@@ -78,6 +78,11 @@ impl Context {
     /// Returns a copy with variable premise `id` bound as a meta-variable,
     /// as `-- var x : t` binds `x` for the later premises.
     pub(super) fn add_var_prem(&self, id: Id) -> Result<Self, ResolveError> {
+        // A premise variable must not reuse a type of its module
+        let namespace_current = self.modenv.get(&self.modid_current).unwrap();
+        if let Some(id_previous) = namespace_current.types.get(&id) {
+            return Err(error::var_repeated(&id, id_previous));
+        }
         let mut ctx = self.clone();
         ctx.namespace_local.add_var(id)?;
         Ok(ctx)

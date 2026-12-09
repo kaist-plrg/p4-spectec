@@ -93,9 +93,9 @@ impl Context {
         self.tdenv.get(name)
     }
 
-    pub(super) fn find_typdef(&self, name: &Name) -> Result<&TypeDef, ElabError> {
+    pub(super) fn find_typdef(&self, name: &Name) -> &TypeDef {
         self.find_typdef_opt(name)
-            .ok_or_else(|| error::decl::type_undefined(name))
+            .expect("resolution declares every type")
     }
 
     // - Meta-variables
@@ -122,8 +122,8 @@ impl Context {
             Some(ast::RelDef::Extern(rel_il)) => {
                 Err(error::decl::relation_extern_rule_unsupported(name, &rel_il.qid.id.span))
             }
-            // Missing user names remain located errors
-            None => Err(error::decl::relation_rule_undefined(name)),
+            // Resolution checks that rules extend a declared relation
+            None => unreachable!("resolution declares every extended relation"),
         }
     }
 
@@ -139,12 +139,9 @@ impl Context {
         }
     }
 
-    pub(super) fn find_rel_signature(
-        &self,
-        name: &Name,
-    ) -> Result<(&ast::NotTyp, &InputHint), ElabError> {
+    pub(super) fn find_rel_signature(&self, name: &Name) -> (&ast::NotTyp, &InputHint) {
         self.find_rel_signature_opt(name)
-            .ok_or_else(|| error::decl::relation_undefined(name))
+            .expect("resolution declares every relation")
     }
 
     /// Finds the original identifier of a regular or otherwise rule group.
@@ -176,8 +173,8 @@ impl Context {
             Some((name_previous, _)) => {
                 Err(error::decl::function_table_required(name, &name_previous.id().span))
             }
-            // A missing table has no related declaration
-            None => Err(error::decl::function_table_undefined(name)),
+            // Resolution checks that rows extend a declared function
+            None => unreachable!("resolution declares every extended function"),
         }
     }
 
@@ -224,13 +221,13 @@ impl Context {
         Some((id_declaration, tparams, params, typ_ret))
     }
 
-    /// Finds a signature or reports the undefined function at its use.
+    /// Finds the signature of a function resolution has declared.
     pub(super) fn find_func_signature(
         &self,
         name: &Name,
-    ) -> Result<(&Id, &[ast::TParam], &[ast::Param], &ast::Typ), ElabError> {
+    ) -> (&Id, &[ast::TParam], &[ast::Param], &ast::Typ) {
         self.find_func_signature_opt(name)
-            .ok_or_else(|| error::decl::function_undefined(name))
+            .expect("resolution declares every function")
     }
 
     // == Adders
@@ -253,79 +250,49 @@ impl Context {
 
     // - Meta-variables
 
-    pub(super) fn add_metavar(&mut self, name: Name, typ: ast::Typ) -> Result<(), ElabError> {
-        // Keep the original binding for the related label
-        if let Some((name_previous, _)) = self.menv.get_key_value(&name) {
-            let span_previous = name_previous.id().span;
-            return Err(error::decl::meta_variable_repeated(&name, &span_previous));
-        }
+    pub(super) fn add_metavar(&mut self, name: Name, typ: ast::Typ) {
+        // Resolution rejects repeated meta-variables, globally and locally
+        assert!(!self.menv.contains_key(&name), "meta-variable already defined");
         self.menv.insert(name, typ);
-        Ok(())
     }
 
     // - Type definitions
 
-    pub(super) fn add_typdef(&mut self, name: Name, typdef: TypeDef) -> Result<(), ElabError> {
-        if let Some((name_previous, _)) = self.tdenv.get_key_value(&name) {
-            let span_previous = name_previous.id().span;
-            return Err(error::typ::type_declaration_repeated(&name, &span_previous));
-        }
+    pub(super) fn add_typdef(&mut self, name: Name, typdef: TypeDef) {
+        // Resolution rejects repeated types and type parameters
+        assert!(!self.tdenv.contains_key(&name), "type already defined");
         self.tdenv.insert(name, typdef);
-        Ok(())
     }
 
     /// Binds a type parameter as a type and as a meta-variable of that type.
-    pub(super) fn add_tparam(&mut self, tparam: ast::TParam) -> Result<(), ElabError> {
+    pub(super) fn add_tparam(&mut self, tparam: ast::TParam) {
         // Type parameters are bare names
-        let name = Name::Bare(tparam.clone());
-        if let Some((name_previous, _)) = self.tdenv.get_key_value(&name) {
-            let span_previous = name_previous.id().span;
-            return Err(error::typ::type_parameter_repeated(&tparam, &span_previous));
-        }
-        if let Some((name_previous, _)) = self.menv.get_key_value(&name) {
-            let span_previous = name_previous.id().span;
-            return Err(error::typ::type_parameter_repeated(&tparam, &span_previous));
-        }
+        let name = Name::Bare(tparam);
         let typ = typ::make::var(name.clone(), vec![]);
-        self.add_typdef(name.clone(), TypeDef::Parameter)?;
-        self.add_metavar(name, typ)
+        self.add_typdef(name.clone(), TypeDef::Parameter);
+        self.add_metavar(name, typ);
     }
 
-    pub(super) fn add_tparams(&mut self, tparams: &[ast::TParam]) -> Result<(), ElabError> {
+    pub(super) fn add_tparams(&mut self, tparams: &[ast::TParam]) {
         for tparam in tparams {
-            self.add_tparam(tparam.clone())?;
+            self.add_tparam(tparam.clone());
         }
-        Ok(())
     }
 
     // - Relations
 
-    pub(super) fn add_extern_rel(
-        &mut self,
-        name: Name,
-        extern_rel_il: ast::ExternRel,
-    ) -> Result<(), ElabError> {
-        if let Some((name_previous, _)) = self.renv.get_key_value(&name) {
-            let span_previous = name_previous.id().span;
-            return Err(error::decl::relation_extern_repeated(&name, &span_previous));
-        }
+    pub(super) fn add_extern_rel(&mut self, name: Name, extern_rel_il: ast::ExternRel) {
+        // Resolution rejects repeated relations
+        assert!(!self.renv.contains_key(&name), "relation already defined");
         self.renv
             .insert(name, ast::RelDef::Extern(Box::new(extern_rel_il)));
-        Ok(())
     }
 
-    pub(super) fn add_defined_rel(
-        &mut self,
-        name: Name,
-        defined_rel_il: ast::DefinedRel,
-    ) -> Result<(), ElabError> {
-        if let Some((name_previous, _)) = self.renv.get_key_value(&name) {
-            let span_previous = name_previous.id().span;
-            return Err(error::decl::relation_repeated(&name, &span_previous));
-        }
+    pub(super) fn add_defined_rel(&mut self, name: Name, defined_rel_il: ast::DefinedRel) {
+        // Resolution rejects repeated relations
+        assert!(!self.renv.contains_key(&name), "relation already defined");
         self.renv
             .insert(name, ast::RelDef::Defined(Box::new(defined_rel_il)));
-        Ok(())
     }
 
     /// Attaches an elaborated rule group to its defined relation.
@@ -380,66 +347,34 @@ impl Context {
 
     // - Functions
 
-    pub(super) fn add_extern_func(
-        &mut self,
-        name: Name,
-        extern_func_il: ast::ExternFunc,
-    ) -> Result<(), ElabError> {
-        // Check the shared namespace before storing this declaration kind
-        if let Some((name_previous, _)) = self.fenv.get_key_value(&name) {
-            let span_previous = name_previous.id().span;
-            return Err(error::decl::function_extern_repeated(&name, &span_previous));
-        }
+    pub(super) fn add_extern_func(&mut self, name: Name, extern_func_il: ast::ExternFunc) {
+        // Resolution rejects repeated functions
+        assert!(!self.fenv.contains_key(&name), "function already defined");
         self.fenv
             .insert(name, FuncTypeDef::Declared(ast::MetaFuncDef::Extern(extern_func_il)));
-        Ok(())
     }
 
-    pub(super) fn add_builtin_func(
-        &mut self,
-        name: Name,
-        builtin_func_il: ast::BuiltinFunc,
-    ) -> Result<(), ElabError> {
-        // Check the shared namespace before storing this declaration kind
-        if let Some((name_previous, _)) = self.fenv.get_key_value(&name) {
-            let span_previous = name_previous.id().span;
-            return Err(error::decl::function_builtin_repeated(&name, &span_previous));
-        }
+    pub(super) fn add_builtin_func(&mut self, name: Name, builtin_func_il: ast::BuiltinFunc) {
+        // Resolution rejects repeated functions
+        assert!(!self.fenv.contains_key(&name), "function already defined");
         self.fenv
             .insert(name, FuncTypeDef::Declared(ast::MetaFuncDef::Builtin(builtin_func_il)));
-        Ok(())
     }
 
-    pub(super) fn add_table_func(
-        &mut self,
-        name: Name,
-        table_func_il: ast::TableFunc,
-    ) -> Result<(), ElabError> {
-        // Check the shared namespace before storing this declaration kind
-        if let Some((name_previous, _)) = self.fenv.get_key_value(&name) {
-            let span_previous = name_previous.id().span;
-            return Err(error::decl::function_table_repeated(&name, &span_previous));
-        }
+    pub(super) fn add_table_func(&mut self, name: Name, table_func_il: ast::TableFunc) {
+        // Resolution rejects repeated functions
+        assert!(!self.fenv.contains_key(&name), "function already defined");
         self.fenv
             .insert(name, FuncTypeDef::Declared(ast::MetaFuncDef::Table(table_func_il)));
-        Ok(())
     }
 
-    pub(super) fn add_defined_func(
-        &mut self,
-        name: Name,
-        defined_func_il: ast::DefinedFunc,
-    ) -> Result<(), ElabError> {
-        // Check the shared namespace before storing this declaration kind
-        if let Some((name_previous, _)) = self.fenv.get_key_value(&name) {
-            let span_previous = name_previous.id().span;
-            return Err(error::decl::function_repeated(&name, &span_previous));
-        }
+    pub(super) fn add_defined_func(&mut self, name: Name, defined_func_il: ast::DefinedFunc) {
+        // Resolution rejects repeated functions
+        assert!(!self.fenv.contains_key(&name), "function already defined");
         self.fenv.insert(
             name,
             FuncTypeDef::Declared(ast::MetaFuncDef::Defined(Box::new(defined_func_il))),
         );
-        Ok(())
     }
 
     /// Binds a function parameter of a defining clause, `def $g`, by bare name.
@@ -449,16 +384,12 @@ impl Context {
         tparams: Vec<ast::TParam>,
         params: Vec<ast::Param>,
         typ_ret: ast::Typ,
-    ) -> Result<(), ElabError> {
+    ) {
         let name = Name::Bare(id);
-        // Check the shared namespace before storing this declaration kind
-        if let Some((name_previous, _)) = self.fenv.get_key_value(&name) {
-            let span_previous = name_previous.id().span;
-            return Err(error::decl::function_repeated(&name, &span_previous));
-        }
+        // Resolution rejects a function parameter bound twice
+        assert!(!self.fenv.contains_key(&name), "function parameter already bound");
         self.fenv
             .insert(name, FuncTypeDef::Parameter(tparams, params, typ_ret));
-        Ok(())
     }
 
     /// Stores the rows of a declared table function, which must still be empty.

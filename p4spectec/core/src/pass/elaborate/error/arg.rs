@@ -14,26 +14,6 @@ use crate::diagnostic::Label;
 
 use super::{ElabError, cause};
 
-const FUNCTION_PARAMETER_TYPE_PARAMETER_REPEATED: &str =
-    "elab/function-parameter-type-parameter-repeated";
-
-/// Reports a repeated type parameter inside a function parameter.
-pub(in crate::pass::elaborate) fn function_parameter_type_parameter_repeated(
-    tparam: &Id,
-    span_previous: &Span,
-) -> ElabError {
-    let labels = vec![
-        Label::primary(&tparam.span, ""),
-        Label::secondary(span_previous, "first declared here"),
-    ];
-    cause(
-        FUNCTION_PARAMETER_TYPE_PARAMETER_REPEATED,
-        format!("type parameter `{}` is repeated", tparam.node),
-        labels,
-        Vec::new(),
-    )
-}
-
 const FUNCTION_ARGUMENT_NAME_MISMATCH: &str = "elab/function-argument-name-mismatch";
 
 /// Reports a defining function argument whose name differs from its parameter.
@@ -65,8 +45,10 @@ pub(in crate::pass::elaborate) fn function_argument_name_mismatch(
 
 const FUNCTION_ARGUMENT_TYPE_PARAMETER_ARITY_MISMATCH: &str =
     "elab/function-argument-type-parameter-arity-mismatch";
+
 const FUNCTION_ARGUMENT_PARAMETER_ARITY_MISMATCH: &str =
     "elab/function-argument-parameter-arity-mismatch";
+
 const FUNCTION_ARGUMENT_SIGNATURE_MISMATCH: &str = "elab/function-argument-signature-mismatch";
 
 fn function_signature_labels(

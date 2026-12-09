@@ -17,9 +17,7 @@ use std::{borrow::Cow, rc::Rc};
 
 use crate::lang::{
     common::{
-        Id, Name, QId,
-        ds::map::IdMap,
-        prim,
+        Id, Name, QId, prim,
         source::{Phrase, Span},
     },
     data::notation::tree::{self as notation, MixfixRef, MixfixView},
@@ -61,19 +59,6 @@ use super::{
 /// Checks that an identifier carries no suffix, as a type identifier must.
 fn valid_tid(id: &Id) -> bool {
     id.strip_suffix().node == id.node
-}
-
-/// Finds the first repeated parameter while retaining the earlier occurrence.
-fn find_repeated_tparam(tparams: &[el::TParam]) -> Option<(&Id, &Span)> {
-    let mut spans_seen = IdMap::new();
-    for tparam in tparams {
-        // Stop at the first duplicate in source order
-        if let Some(span_previous) = spans_seen.get(tparam) {
-            return Some((tparam, *span_previous));
-        }
-        spans_seen.insert(tparam.clone(), &tparam.span);
-    }
-    None
 }
 
 // == Types
@@ -240,7 +225,7 @@ fn elab_plain_typ(ctx: &Context, plain_typ: &el::PlainTyp) -> Result<il::Typ, El
             let (name_declaration, typdef) = ctx
                 .tdenv
                 .get_key_value(name)
-                .ok_or_else(|| error::decl::type_undefined(name))?;
+                .expect("resolution declares every type");
             let tparams = typdef.tparams();
             if tparams.len() != targs.len() {
                 let span = targs
@@ -344,7 +329,7 @@ fn elab_typ_case_plain(ctx: &Context, typ_il: &il::Typ) -> Result<Vec<il::TypCas
         .tdenv
         .get_key_value(name)
         .map(|(name_declaration, _)| name_declaration.id().span);
-    match ctx.find_typdef(name)? {
+    match ctx.find_typdef(name) {
         // Only a completed variant type can be extended
         TypeDef::Defining(_) => Err(error::typ::type_extension_incomplete(
             &*typ_il,
@@ -1173,13 +1158,9 @@ fn infer_call_exp(
     args: &[el::Arg],
 ) -> Backtrack<il::Exp> {
     let id = name.id();
-    let (span_declaration, tparams_il, params_il, typ_ret_il) = match ctx.find_func_signature(name)
-    {
-        Ok((id_declaration, tparams, params, typ_ret)) => {
-            (id_declaration.span, tparams.to_vec(), params.to_vec(), typ_ret.clone())
-        }
-        Err(error) => return fatal!(error: error),
-    };
+    let (id_declaration, tparams, params, typ_ret) = ctx.find_func_signature(name);
+    let (span_declaration, tparams_il, params_il, typ_ret_il) =
+        (id_declaration.span, tparams.to_vec(), params.to_vec(), typ_ret.clone());
     // Type arguments must match the declared type parameters
     if tparams_il.len() != targs.len() {
         let span_error = targs
@@ -2280,16 +2261,10 @@ fn elab_param(ctx: &mut Context, param: &el::Param) -> Result<il::Param, ElabErr
             il::ParamKind::Exp(typ_il)
         }
         el::ParamKind::Def(id, tparams, params, plain_typ_ret) => {
-            if let Some((tparam, span_previous)) = find_repeated_tparam(tparams) {
-                return Err(error::arg::function_parameter_type_parameter_repeated(
-                    tparam,
-                    span_previous,
-                ));
-            }
             // Type parameters scope over the parameters and return type only
             let (params_il, typ_ret_il) = {
                 let mut ctx_local = ctx.clone();
-                ctx_local.add_tparams(tparams)?;
+                ctx_local.add_tparams(tparams);
                 let params_il = params
                     .iter()
                     .map(|param| elab_param(&mut ctx_local, param))
@@ -2361,14 +2336,12 @@ fn elab_arg(
             if id_param.node != id_arg.node {
                 return fatal!(error: error::arg::function_argument_name_mismatch(id_arg, id_param));
             }
-            if let Err(error) = ctx.add_func_param(
+            ctx.add_func_param(
                 id_arg.clone(),
                 tparams_il.clone(),
                 params_il.clone(),
                 typ_ret_il.clone(),
-            ) {
-                return fatal!(error: error);
-            }
+            );
             let arg_il = il::ArgKind::Def(name_arg.clone());
             let arg_il = phrase!(node: arg_il, span: arg.span);
             success!(arg_il)
@@ -2380,10 +2353,7 @@ fn elab_arg(
         ) => {
             let id_arg = name_arg.id();
             let (id_arg_declaration, tparams_arg_il, params_arg_il, typ_ret_arg_il) =
-                match ctx.find_func_signature(name_arg) {
-                    Ok(signature) => signature,
-                    Err(error) => return fatal!(error: error),
-                };
+                ctx.find_func_signature(name_arg);
             let span_arg_declaration = &id_arg_declaration.span;
             if tparams_il.len() != tparams_arg_il.len() {
                 return fatal!(error: error::arg::function_argument_type_parameter_arity_mismatch(
@@ -2561,20 +2531,12 @@ fn elab_var_prem(ctx: &mut Context, prem: &el::VarPrem) -> Backtrack<()> {
     if !valid_tid(&prem.id) {
         return fatal!(error: error::prem::premise_variable_identifier_invalid(&prem.id));
     }
-    // A meta-variable name must not clash with a type of its module
-    let name_typ = Name::Qualified(ctx.qualify(&prem.id));
-    if let Some((name_previous, _)) = ctx.tdenv.get_key_value(&name_typ) {
-        let span_previous = name_previous.id().span;
-        return fatal!(error: error::prem::premise_variable_type_repeated(&prem.id, &span_previous));
-    }
     let typ_il = match elab_plain_typ(ctx, &prem.plain_typ) {
         Ok(typ_il) => typ_il,
         Err(error) => return fatal!(error: error),
     };
     // A premise variable is a local binder, so bare
-    if let Err(error) = ctx.add_metavar(Name::Bare(prem.id.clone()), typ_il) {
-        return fatal!(error: error);
-    }
+    ctx.add_metavar(Name::Bare(prem.id.clone()), typ_il);
     success!(())
 }
 
@@ -2582,10 +2544,8 @@ fn elab_var_prem(ctx: &mut Context, prem: &el::VarPrem) -> Backtrack<()> {
 
 /// Elaborates a rule premise; one without outputs becomes a holding check.
 fn elab_rule_prem(ctx: &mut Context, prem: &el::RulePrem) -> Backtrack<il::PremKind> {
-    let (not_typ_il, input_hint) = match ctx.find_rel_signature(&prem.name) {
-        Ok((not_typ_il, input_hint)) => (not_typ_il.clone(), input_hint.clone()),
-        Err(error) => return fatal!(error: error),
-    };
+    let (not_typ_il, input_hint) = ctx.find_rel_signature(&prem.name);
+    let (not_typ_il, input_hint) = (not_typ_il.clone(), input_hint.clone());
     let not_exp_il = unwrap!(
         elab_not_exp(ctx, &NotExpect::rel(&prem.name, &not_typ_il), &prem.exp)
             .recoverable_as_failure()
@@ -2614,10 +2574,8 @@ fn elab_rule_prem(ctx: &mut Context, prem: &el::RulePrem) -> Backtrack<il::PremK
 
 /// Elaborates a negated rule premise, which may not yield outputs.
 fn elab_rule_not_prem(ctx: &mut Context, prem: &el::RuleNotPrem) -> Backtrack<il::PremKind> {
-    let (not_typ_il, input_hint) = match ctx.find_rel_signature(&prem.name) {
-        Ok((not_typ_il, input_hint)) => (not_typ_il.clone(), input_hint.clone()),
-        Err(error) => return fatal!(error: error),
-    };
+    let (not_typ_il, input_hint) = ctx.find_rel_signature(&prem.name);
+    let (not_typ_il, input_hint) = (not_typ_il.clone(), input_hint.clone());
     let not_exp_il = unwrap!(
         elab_not_exp(ctx, &NotExpect::rel(&prem.name, &not_typ_il), &prem.exp)
             .recoverable_as_failure()
@@ -2833,7 +2791,7 @@ fn elab_clause(
     ctx_local.reset_frees();
     let frees = def.free_names();
     ctx_local.add_frees(&frees);
-    ctx_local.add_tparams(&def.tparams)?;
+    ctx_local.add_tparams(&def.tparams);
     let args_il = finish(elab_args(
         &mut ctx_local,
         &params_il,
@@ -2965,10 +2923,10 @@ fn elab_extern_syntax_dec(ctx: &mut Context, def: &el::ExternSyntaxDef) -> Resul
     }
     // An extern type also names a meta-variable
     let name = Name::Qualified(ctx.qualify(&def.id));
-    ctx.add_typdef(name.clone(), TypeDef::Extern)?;
+    ctx.add_typdef(name.clone(), TypeDef::Extern);
     let typ_kind_il = il::TypKind::Var(name.clone(), vec![]);
     let typ_il = phrase!(node: typ_kind_il, span: def.id.span);
-    ctx.add_metavar(name, typ_il)?;
+    ctx.add_metavar(name, typ_il);
     Ok(())
 }
 
@@ -2979,19 +2937,16 @@ fn elab_syntax_dec(ctx: &mut Context, def: &el::SyntaxDef) -> Result<(), ElabErr
     if !valid_tid(&def.id) {
         return Err(error::typ::type_identifier_invalid(&def.id));
     }
-    // Type parameters must be valid and distinct
+    // Type parameters must be valid
     if let Some(tparam) = def.tparams.iter().find(|tparam| !valid_tid(tparam)) {
         return Err(error::typ::type_parameter_identifier_invalid(tparam));
     }
-    if let Some((tparam, span_previous)) = find_repeated_tparam(&def.tparams) {
-        return Err(error::typ::type_parameter_repeated(tparam, span_previous));
-    }
     let name = Name::Qualified(ctx.qualify(&def.id));
-    ctx.add_typdef(name.clone(), TypeDef::Defining(def.tparams.clone()))?;
+    ctx.add_typdef(name.clone(), TypeDef::Defining(def.tparams.clone()));
     if def.tparams.is_empty() {
         let typ_kind_il = il::TypKind::Var(name.clone(), vec![]);
         let typ_il = phrase!(node: typ_kind_il, span: def.id.span);
-        ctx.add_metavar(name, typ_il)?;
+        ctx.add_metavar(name, typ_il);
     }
     Ok(())
 }
@@ -3039,7 +2994,7 @@ fn elab_syntax_def(ctx: &mut Context, def: &el::SyntaxDef) -> Result<il::DefKind
     let qid = ctx.qualify(&def.id);
     let (typdef, def_typ_il) = {
         let mut ctx_local = ctx.clone();
-        ctx_local.add_tparams(&def.tparams)?;
+        ctx_local.add_tparams(&def.tparams);
         elab_def_typ(&ctx_local, &qid, &def.tparams, &def.def_typ)?
     };
     ctx.update_typdef(&Name::Qualified(qid.clone()), typdef);
@@ -3076,14 +3031,9 @@ fn elab_var_dec(ctx: &mut Context, def: &el::VarDef) -> Result<il::DefKind, Elab
     if !valid_tid(&def.id) {
         return Err(error::decl::meta_variable_identifier_invalid(&def.id));
     }
-    // A meta-variable name must not clash with a type of its module
     let name = Name::Qualified(ctx.qualify(&def.id));
-    if let Some((name_previous, _)) = ctx.tdenv.get_key_value(&name) {
-        let span_previous = name_previous.id().span;
-        return Err(error::decl::meta_variable_type_repeated(&def.id, &span_previous));
-    }
     let typ_il = elab_plain_typ(ctx, &def.plain_typ)?;
-    ctx.add_metavar(name, typ_il.clone())?;
+    ctx.add_metavar(name, typ_il.clone());
     let qid = ctx.qualify(&def.id);
     let var_def_il = il::VarDef { qid, typ: typ_il, hints: def.hints.clone() };
     Ok(il::DefKind::Var(var_def_il))
@@ -3160,7 +3110,7 @@ fn elab_extern_rel_def(
     let qid = ctx.qualify(&def.id);
     let name = Name::Qualified(qid.clone());
     let extern_rel_il = il::ExternRel { qid, not_typ: not_typ_il, input_hint, hints: def.hints };
-    ctx.add_extern_rel(name, extern_rel_il.clone())?;
+    ctx.add_extern_rel(name, extern_rel_il.clone());
     Ok(il::DefKind::Rel(il::RelDef::Extern(Box::new(extern_rel_il))))
 }
 
@@ -3184,7 +3134,7 @@ fn elab_rel_def(
         else_group: None,
         hints: def.hints,
     };
-    ctx.add_defined_rel(name, defined_rel_il.clone())?;
+    ctx.add_defined_rel(name, defined_rel_il.clone());
     Ok(il::DefKind::Rel(il::RelDef::Defined(Box::new(defined_rel_il))))
 }
 
@@ -3192,14 +3142,10 @@ fn elab_rel_def(
 
 /// Declares an extern function.
 fn elab_extern_dec_def(ctx: &mut Context, def: el::ExternDecDef) -> Result<il::DefKind, ElabError> {
-    // Label both occurrences of the first repeated type parameter
-    if let Some((tparam, span_previous)) = find_repeated_tparam(&def.tparams) {
-        return Err(error::decl::function_extern_type_parameter_repeated(tparam, span_previous));
-    }
     // Parameters and return type see the type parameters
     let (params_il, typ_il) = {
         let mut ctx_local = ctx.clone();
-        ctx_local.add_tparams(&def.tparams)?;
+        ctx_local.add_tparams(&def.tparams);
         let params_il = def
             .params
             .iter()
@@ -3217,7 +3163,7 @@ fn elab_extern_dec_def(ctx: &mut Context, def: el::ExternDecDef) -> Result<il::D
         typ: typ_il,
         hints: def.hints,
     };
-    ctx.add_extern_func(name, extern_func_il.clone())?;
+    ctx.add_extern_func(name, extern_func_il.clone());
     Ok(il::DefKind::MetaFunc(il::MetaFuncDef::Extern(extern_func_il)))
 }
 
@@ -3226,14 +3172,10 @@ fn elab_builtin_dec_def(
     ctx: &mut Context,
     def: el::BuiltinDecDef,
 ) -> Result<il::DefKind, ElabError> {
-    // Label both occurrences of the first repeated type parameter
-    if let Some((tparam, span_previous)) = find_repeated_tparam(&def.tparams) {
-        return Err(error::decl::function_builtin_type_parameter_repeated(tparam, span_previous));
-    }
     // Parameters and return type see the type parameters
     let (params_il, typ_il) = {
         let mut ctx_local = ctx.clone();
-        ctx_local.add_tparams(&def.tparams)?;
+        ctx_local.add_tparams(&def.tparams);
         let params_il = def
             .params
             .iter()
@@ -3251,7 +3193,7 @@ fn elab_builtin_dec_def(
         typ: typ_il,
         hints: def.hints,
     };
-    ctx.add_builtin_func(name, builtin_func_il.clone())?;
+    ctx.add_builtin_func(name, builtin_func_il.clone());
     Ok(il::DefKind::MetaFunc(il::MetaFuncDef::Builtin(builtin_func_il)))
 }
 
@@ -3284,20 +3226,16 @@ fn elab_table_dec_def(ctx: &mut Context, def: el::TableDecDef) -> Result<il::Def
     let name = Name::Qualified(qid.clone());
     let table_func_il =
         il::TableFunc { qid, params: params_il, typ: typ_il, rows: vec![], hints: def.hints };
-    ctx.add_table_func(name, table_func_il.clone())?;
+    ctx.add_table_func(name, table_func_il.clone());
     Ok(il::DefKind::MetaFunc(il::MetaFuncDef::Table(table_func_il)))
 }
 
 /// Declares a function whose clauses arrive later.
 fn elab_func_dec_def(ctx: &mut Context, def: el::FuncDecDef) -> Result<il::DefKind, ElabError> {
-    // Label both occurrences of the first repeated type parameter
-    if let Some((tparam, span_previous)) = find_repeated_tparam(&def.tparams) {
-        return Err(error::decl::function_type_parameter_repeated(tparam, span_previous));
-    }
     // Parameters and return type see the type parameters
     let (params_il, typ_il) = {
         let mut ctx_local = ctx.clone();
-        ctx_local.add_tparams(&def.tparams)?;
+        ctx_local.add_tparams(&def.tparams);
         let params_il = def
             .params
             .iter()
@@ -3317,7 +3255,7 @@ fn elab_func_dec_def(ctx: &mut Context, def: el::FuncDecDef) -> Result<il::DefKi
         else_clause: None,
         hints: def.hints,
     };
-    ctx.add_defined_func(name, defined_func_il.clone())?;
+    ctx.add_defined_func(name, defined_func_il.clone());
     Ok(il::DefKind::MetaFunc(il::MetaFuncDef::Defined(Box::new(defined_func_il))))
 }
 

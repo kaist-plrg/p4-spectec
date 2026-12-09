@@ -24,23 +24,6 @@ pub(in crate::pass::elaborate) fn premise_variable_identifier_invalid(id: &Id) -
     )
 }
 
-const PREMISE_VARIABLE_TYPE_REPEATED: &str = "elab/premise-variable-type-repeated";
-
-/// Reports a variable premise whose name is already used by a type.
-pub(in crate::pass::elaborate) fn premise_variable_type_repeated(
-    id: &Id,
-    span_previous: &Span,
-) -> ElabError {
-    let labels =
-        vec![Label::primary(&id.span, ""), Label::secondary(span_previous, "type declared here")];
-    cause(
-        PREMISE_VARIABLE_TYPE_REPEATED,
-        format!("meta-variable name `{}` is already used by a type", id.node),
-        labels,
-        Vec::new(),
-    )
-}
-
 const PREMISE_OTHERWISE_REPEATED: &str = "elab/premise-otherwise-repeated";
 
 /// Reports the second otherwise premise and relates the first.

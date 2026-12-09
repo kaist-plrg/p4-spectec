@@ -79,44 +79,6 @@ pub(in crate::pass::elaborate) fn type_argument_arity_mismatch(
     )
 }
 
-const TYPE_PARAMETER_REPEATED: &str = "elab/type-parameter-repeated";
-
-/// Reports the first repeated type parameter in a syntax declaration.
-pub(in crate::pass::elaborate) fn type_parameter_repeated(
-    tparam: &Id,
-    span_previous: &Span,
-) -> ElabError {
-    let labels = vec![
-        Label::primary(&tparam.span, ""),
-        Label::secondary(span_previous, "first declared here"),
-    ];
-    cause(
-        TYPE_PARAMETER_REPEATED,
-        format!("type parameter `{}` is repeated", tparam.node),
-        labels,
-        Vec::new(),
-    )
-}
-
-const TYPE_DECLARATION_REPEATED: &str = "elab/type-declaration-repeated";
-
-/// Reports a repeated type declaration and relates the first declaration.
-pub(in crate::pass::elaborate) fn type_declaration_repeated(
-    name: &Name,
-    span_previous: &Span,
-) -> ElabError {
-    let labels = vec![
-        Label::primary(&name.id().span, ""),
-        Label::secondary(span_previous, "first declared here"),
-    ];
-    cause(
-        TYPE_DECLARATION_REPEATED,
-        format!("type `{}` was already declared", Print::to_string(name)),
-        labels,
-        Vec::new(),
-    )
-}
-
 const TYPE_EXTERN_IDENTIFIER_INVALID: &str = "elab/type-extern-identifier-invalid";
 const TYPE_IDENTIFIER_INVALID: &str = "elab/type-identifier-invalid";
 const TYPE_PARAMETER_IDENTIFIER_INVALID: &str = "elab/type-parameter-identifier-invalid";

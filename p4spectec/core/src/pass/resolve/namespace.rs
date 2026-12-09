@@ -55,10 +55,11 @@ impl Namespace {
         if let Some(id_previous) = self.types.get(&id) {
             return Err(error::type_repeated(&id, id_previous));
         }
+        // Any type name, parametric or not, must not reuse a meta-variable
+        if let Some(id_previous) = self.vars.get(&id) {
+            return Err(error::var_repeated(&id, id_previous));
+        }
         if tparams.is_empty() {
-            if let Some(id_previous) = self.vars.get(&id) {
-                return Err(error::var_repeated(&id, id_previous));
-            }
             self.vars.insert(id.clone());
         }
         self.types.insert(id);
