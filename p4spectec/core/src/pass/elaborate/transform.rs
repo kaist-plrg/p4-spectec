@@ -1,12 +1,12 @@
 //! Elaboration-language validation and conversion to internal syntax
 //!
-//! `elaborate` walks EL definitions in source order
+//! `elab_module` walks each EL module after the modules it refers to,
 //! and builds the `Context` as declarations appear;
 //!
 //! `populate_defs` then moves the collected rule groups and clauses
 //! into their relation and function definitions;
 //!
-//! `dimension::analyze_spec` annotates iterations.
+//! `dimension::analyze_module` annotates iterations.
 //!
 //! Expressions elaborate bidirectionally:
 //! `infer_exp` synthesizes a type bottom-up,
@@ -22,7 +22,7 @@ use crate::lang::{
     },
     data::notation::tree::{self as notation, MixfixRef, MixfixView},
     hints::input,
-    traits::{at::At, free::FreeNames, print::Print},
+    traits::{at::At, eq::SyntaxEq, free::FreeNames, print::Print},
 };
 
 use crate::lang::el::ast as el;
@@ -2889,8 +2889,8 @@ fn fetch_input_hint(
 
 // - Pass A: elaborate type specifications
 
-/// Declares every type name, then elaborates every type body.
-fn elab_typ_spec(ctx: &mut Context, files_el: &[el::File]) -> Result<Vec<il::Def>, ElabError> {
+/// Declares every type name of a module, then elaborates every type body.
+fn elab_typ_module(ctx: &mut Context, files_el: &[el::File]) -> Result<Vec<il::Def>, ElabError> {
     elab_typ_decs(ctx, files_el)?;
     elab_typ_defs(ctx, files_el)
 }
@@ -2900,7 +2900,6 @@ fn elab_typ_spec(ctx: &mut Context, files_el: &[el::File]) -> Result<Vec<il::Def
 /// Registers every type name so that bodies may refer to later types.
 fn elab_typ_decs(ctx: &mut Context, files_el: &[el::File]) -> Result<(), ElabError> {
     for file_el in files_el {
-        ctx.modid_current = Some(file_el.module.clone());
         for def_el in &file_el.defs {
             match &def_el.node {
                 el::DefKind::ExternSyntax(extern_syntax_def) => {
@@ -2957,7 +2956,6 @@ fn elab_syntax_dec(ctx: &mut Context, def: &el::SyntaxDef) -> Result<(), ElabErr
 fn elab_typ_defs(ctx: &mut Context, files_el: &[el::File]) -> Result<Vec<il::Def>, ElabError> {
     let mut defs_il = Vec::new();
     for file_el in files_el {
-        ctx.modid_current = Some(file_el.module.clone());
         for def_el in &file_el.defs {
             let span = def_el.span;
             let def_il = match &def_el.node {
@@ -3009,11 +3007,10 @@ fn elab_syntax_def(ctx: &mut Context, def: &el::SyntaxDef) -> Result<il::DefKind
 
 // - Pass B: elaborate meta-variable declarations
 
-/// Declares every global meta-variable; types are all known by now.
-fn elab_var_spec(ctx: &mut Context, files_el: &[el::File]) -> Result<Vec<il::Def>, ElabError> {
+/// Declares every global meta-variable of a module; types are known by now.
+fn elab_var_module(ctx: &mut Context, files_el: &[el::File]) -> Result<Vec<il::Def>, ElabError> {
     let mut defs_il = Vec::new();
     for file_el in files_el {
-        ctx.modid_current = Some(file_el.module.clone());
         for def_el in &file_el.defs {
             if let el::DefKind::Var(var_def) = &def_el.node {
                 let def_kind_il = elab_var_dec(ctx, var_def)?;
@@ -3041,8 +3038,9 @@ fn elab_var_dec(ctx: &mut Context, def: &el::VarDef) -> Result<il::DefKind, Elab
 
 // - Pass C: elaborate relation and meta-function declarations and definitions
 
-/// Declares every relation and function, then attaches every body to it.
-fn elab_callable_spec(
+/// Declares every relation and function of a module,
+/// then attaches every body to it.
+fn elab_callable_module(
     ctx: &mut Context,
     warnings: &mut Vec<Report>,
     files_el: &[el::File],
@@ -3052,23 +3050,20 @@ fn elab_callable_spec(
     // Attach the collected bodies to their declarations
     let defs_il = populate_defs(ctx, defs_il);
     // Retain missing-body warnings even if dimension analysis fails
-    warn_undef_callable_spec(warnings, &defs_il);
+    warn_undef_callable_module(warnings, &defs_il);
     Ok(defs_il)
 }
 
 // - Pass C.1: elaborate relation and meta-function declarations
 
 /// Declares every relation, function and table in source order.
-///
-/// Each declaration comes with its module, for attaching bodies later.
 fn elab_callable_decs(
     ctx: &mut Context,
     warnings: &mut Vec<Report>,
     files_el: &[el::File],
-) -> Result<Vec<(el::ModId, il::Def)>, ElabError> {
+) -> Result<Vec<il::Def>, ElabError> {
     let mut defs_il = Vec::new();
     for file_el in files_el {
-        ctx.modid_current = Some(file_el.module.clone());
         for def_el in &file_el.defs {
             let span = def_el.span;
             let def_kind_il = match &def_el.node {
@@ -3089,7 +3084,7 @@ fn elab_callable_decs(
                 _ => continue,
             };
             let def_il = phrase!(node: def_kind_il, span: span);
-            defs_il.push((file_el.module.clone(), def_il));
+            defs_il.push(def_il);
         }
     }
     Ok(defs_il)
@@ -3264,7 +3259,6 @@ fn elab_func_dec_def(ctx: &mut Context, def: el::FuncDecDef) -> Result<il::DefKi
 /// Collects rules, table rows and clauses into the context for their declarations.
 fn elab_callable_defs(ctx: &mut Context, files_el: &[el::File]) -> Result<(), ElabError> {
     for file_el in files_el {
-        ctx.modid_current = Some(file_el.module.clone());
         for def_el in &file_el.defs {
             let span = def_el.span;
             match &def_el.node {
@@ -3373,22 +3367,24 @@ fn elab_func_def(ctx: &mut Context, def: &Phrase<&el::FuncDef>) -> Result<(), El
 
 // - Definition population
 
+/// Fills a declaration with the bodies collected in the context.
+fn populate_def(ctx: &mut Context, def_il: il::Def) -> il::Def {
+    // Only relations and functions collect bodies
+    let def_kind_il = match def_il.node {
+        il::DefKind::Rel(rel_def_il) => il::DefKind::Rel(populate_rel(ctx, rel_def_il)),
+        il::DefKind::MetaFunc(meta_func_def_il) => {
+            il::DefKind::MetaFunc(populate_meta_func(ctx, meta_func_def_il))
+        }
+        def_kind_il => def_kind_il,
+    };
+    phrase!(node: def_kind_il, span: def_il.span)
+}
+
 /// Fills every declaration with the bodies collected in the context.
-fn populate_defs(ctx: &mut Context, defs_il: Vec<(el::ModId, il::Def)>) -> il::Spec {
+fn populate_defs(ctx: &mut Context, defs_il: Vec<il::Def>) -> Vec<il::Def> {
     defs_il
         .into_iter()
-        .map(|(modid, def_il)| {
-            ctx.modid_current = Some(modid);
-            // Only relations and functions collect bodies
-            let def_kind_il = match def_il.node {
-                il::DefKind::Rel(rel_def_il) => il::DefKind::Rel(populate_rel(ctx, rel_def_il)),
-                il::DefKind::MetaFunc(meta_func_def_il) => {
-                    il::DefKind::MetaFunc(populate_meta_func(ctx, meta_func_def_il))
-                }
-                def_kind_il => def_kind_il,
-            };
-            phrase!(node: def_kind_il, span: def_il.span)
-        })
+        .map(|def_il| populate_def(ctx, def_il))
         .collect()
 }
 
@@ -3402,9 +3398,9 @@ fn populate_rel(ctx: &mut Context, rel_def_il: il::RelDef) -> il::RelDef {
 
             // The collected rule groups replace the empty declaration
             let name = Name::Qualified(defined_rel_il.qid.clone());
-            let defined_rel_stored_il = ctx.take_defined_rel(&name);
-            defined_rel_il.rule_groups = defined_rel_stored_il.rule_groups;
-            defined_rel_il.else_group = defined_rel_stored_il.else_group;
+            let (rule_groups_il, else_group_il) = ctx.take_rel_body(&name);
+            defined_rel_il.rule_groups = rule_groups_il;
+            defined_rel_il.else_group = else_group_il;
             il::RelDef::Defined(defined_rel_il)
         }
     }
@@ -3422,8 +3418,7 @@ fn populate_meta_func(ctx: &mut Context, meta_func_def_il: il::MetaFuncDef) -> i
 
             // The collected rows replace the empty declaration
             let name = Name::Qualified(table_func_il.qid.clone());
-            let table_func_stored_il = ctx.take_table_func(&name);
-            table_func_il.rows = table_func_stored_il.rows;
+            table_func_il.rows = ctx.take_table_rows(&name);
             il::MetaFuncDef::Table(table_func_il)
         }
         il::MetaFuncDef::Defined(mut defined_func_il) => {
@@ -3432,9 +3427,9 @@ fn populate_meta_func(ctx: &mut Context, meta_func_def_il: il::MetaFuncDef) -> i
 
             // The collected clauses replace the empty declaration
             let name = Name::Qualified(defined_func_il.qid.clone());
-            let defined_func_stored_il = ctx.take_defined_func(&name);
-            defined_func_il.clauses = defined_func_stored_il.clauses;
-            defined_func_il.else_clause = defined_func_stored_il.else_clause;
+            let (clauses_il, else_clause_il) = ctx.take_func_body(&name);
+            defined_func_il.clauses = clauses_il;
+            defined_func_il.else_clause = else_clause_il;
             il::MetaFuncDef::Defined(defined_func_il)
         }
     }
@@ -3443,7 +3438,7 @@ fn populate_meta_func(ctx: &mut Context, meta_func_def_il: il::MetaFuncDef) -> i
 // - Missing definition warnings
 
 /// Collects missing definitions in relation, then function order.
-fn warn_undef_callable_spec(warnings: &mut Vec<Report>, defs_il: &[il::Def]) {
+fn warn_undef_callable_module(warnings: &mut Vec<Report>, defs_il: &[il::Def]) {
     // Report missing relation bodies before missing function bodies
     for def_il in defs_il {
         if let il::DefKind::Rel(il::RelDef::Defined(rel_il)) = &def_il.node
@@ -3472,6 +3467,31 @@ fn warn_undef_callable_spec(warnings: &mut Vec<Report>, defs_il: &[il::Def]) {
     }
 }
 
+// - Modules
+
+/// Elaborates the files of one module, all declarations before definitions.
+fn elab_module(
+    ctx: &mut Context,
+    warnings: &mut Vec<Report>,
+    files_el: &[el::File],
+) -> Result<il::Module, ElabError> {
+    let modid = files_el[0].module.clone();
+    for file_el in files_el {
+        assert!(file_el.module.syntax_eq(&modid));
+    }
+    ctx.modid_current = Some(modid.clone());
+    // Pass A: elaborate type declarations and definitions
+    let mut defs_il = elab_typ_module(ctx, files_el)?;
+    // Pass B: elaborate meta-variable declarations
+    defs_il.extend(elab_var_module(ctx, files_el)?);
+    // Pass C: elaborate relation and function declarations and definitions
+    defs_il.extend(elab_callable_module(ctx, warnings, files_el)?);
+    let mut module_il = il::Module { modid, defs: defs_il };
+    // Annotate iterations with their source variables
+    dimension::analyze_module(&mut module_il)?;
+    Ok(module_il)
+}
+
 // - Entry point
 
 /// Elaborates a specification.
@@ -3480,13 +3500,10 @@ pub(super) fn elab_spec(
     spec_el: el::Spec,
 ) -> Result<il::Spec, ElabError> {
     let mut ctx = Context::new();
-    // Pass A: elaborate type declarations and definitions
-    let mut defs_il = elab_typ_spec(&mut ctx, &spec_el)?;
-    // Pass B: elaborate meta-variable declarations
-    defs_il.extend(elab_var_spec(&mut ctx, &spec_el)?);
-    // Pass C: elaborate relation and meta-function declarations and definitions
-    defs_il.extend(elab_callable_spec(&mut ctx, warnings, &spec_el)?);
-    // Annotate iterations with their source variables
-    dimension::analyze_spec(&mut defs_il)?;
-    Ok(defs_il)
+    // Resolution puts the files of one module together,
+    // after the modules it refers to
+    spec_el
+        .chunk_by(|file_a, file_b| file_a.module.syntax_eq(&file_b.module))
+        .map(|files_el| elab_module(&mut ctx, warnings, files_el))
+        .collect()
 }

@@ -1816,6 +1816,18 @@ fn prosify_def(ctx: &mut Context, def_sl: sl::Def) -> Result<pl::Def, ProseError
     }
 }
 
+// == Modules
+
+/// Converts every definition of one module.
+fn prosify_module(ctx: &mut Context, module_sl: sl::Module) -> Result<pl::Module, ProseError> {
+    let mut defs_pl = Vec::with_capacity(module_sl.defs.len());
+    for def_sl in module_sl.defs {
+        defs_pl.push(prosify_def(ctx, def_sl)?);
+    }
+    let module_pl = pl::Module { modid: module_sl.modid, defs: defs_pl };
+    Ok(module_pl)
+}
+
 // == Entry point
 
 /// The whole conversion: load hints, expand calls, convert, classify, shorten.
@@ -1823,9 +1835,8 @@ pub(super) fn prosify_spec(spec_sl: sl::Spec) -> Result<pl::Spec, ProseError> {
     let mut ctx = Context::load(&spec_sl)?;
     let spec_sl = super::expand::expand_spec(ctx.menv(), spec_sl);
     let mut spec_pl = Vec::with_capacity(spec_sl.len());
-    for def_sl in spec_sl {
-        let def_pl = prosify_def(&mut ctx, def_sl)?;
-        spec_pl.push(def_pl);
+    for module_sl in spec_sl {
+        spec_pl.push(prosify_module(&mut ctx, module_sl)?);
     }
     let spec_pl = super::control::classify_spec(spec_pl);
     let spec_pl = super::shorthand::shorten_spec(spec_pl);

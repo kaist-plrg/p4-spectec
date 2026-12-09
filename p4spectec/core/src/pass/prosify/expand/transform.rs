@@ -330,12 +330,24 @@ fn expand_def_kind(menv: &MEnv, def_kind_sl: sl::DefKind) -> sl::DefKind {
     }
 }
 
+// == Modules
+
+/// Expands every definition of one module.
+fn expand_module(menv: &MEnv, mut module_sl: sl::Module) -> sl::Module {
+    module_sl.defs = module_sl
+        .defs
+        .into_iter()
+        .map(|def_sl| expand_def(menv, def_sl))
+        .collect();
+    module_sl
+}
+
 // == Entry point
 
 /// Expands nested calls throughout a structured-language specification.
 pub(super) fn expand_spec(menv: &MEnv, spec_sl: sl::Spec) -> sl::Spec {
     spec_sl
         .into_iter()
-        .map(|def_sl| expand_def(menv, def_sl))
+        .map(|module_sl| expand_module(menv, module_sl))
         .collect()
 }

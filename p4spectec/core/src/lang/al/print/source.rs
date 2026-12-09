@@ -412,9 +412,7 @@ impl Print for Def {
     }
 }
 
-// == Specifications
-
-impl Print for Spec {
+impl Print for [Def] {
     fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
         for (index, def) in self.iter().enumerate() {
             if index != 0 {
@@ -423,6 +421,37 @@ impl Print for Spec {
             def.print(printer)?;
         }
         Ok(())
+    }
+}
+
+// == Modules
+
+impl Print for Module {
+    fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
+        printer.write_str("mod ")?;
+        self.modid.print(printer)?;
+        printer.write_str("\n\n")?;
+        self.defs.as_slice().print(printer)
+    }
+}
+
+impl Print for [Module] {
+    fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
+        for (index, module) in self.iter().enumerate() {
+            if index != 0 {
+                printer.write_str("\n\n")?;
+            }
+            module.print(printer)?;
+        }
+        Ok(())
+    }
+}
+
+// == Specifications
+
+impl Print for Spec {
+    fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
+        self.as_slice().print(printer)
     }
 }
 

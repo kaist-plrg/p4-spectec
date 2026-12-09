@@ -34,6 +34,7 @@ pub type Text = sl::ast::Text;
 
 // Identifiers
 
+pub type ModId = sl::ast::ModId;
 pub type Id = sl::ast::Id;
 pub type QId = sl::ast::QId;
 pub type Name = sl::ast::Name;
@@ -591,7 +592,16 @@ pub enum DefKind<P: Stage = Source> {
     MetaFunc(MetaFuncDef<P>),
 }
 
+// Module
+
+/// One module: `mod A` with the definitions of every file declaring it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Module<P: Stage = Source> {
+    pub modid: ModId,
+    pub defs: Vec<Def<P>>,
+}
+
 // Spec<P>
 
-/// A whole specification: its definitions in source order.
-pub type Spec<P = Source> = Vec<Def<P>>;
+/// A whole specification: its modules, each after the modules it refers to.
+pub type Spec<P = Source> = Vec<Module<P>>;

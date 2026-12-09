@@ -3372,6 +3372,7 @@ pub fn render_spec(warnings: &mut Vec<Report>, spec: &pl::Spec) -> String {
     let resolve = |_, id: &str| Some(id.to_owned());
     let mut anchor_ctx = AnchorContext::new(&resolve, &resolve);
     spec.iter()
+        .flat_map(|module| &module.defs)
         .filter_map(|def| render_def(&mut anchor_ctx, warnings, def))
         .collect::<Vec<_>>()
         .join("\n\n")

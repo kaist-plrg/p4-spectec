@@ -1011,11 +1011,11 @@ fn analyze_def(def_il: &mut ast::Def) -> Result<(), ElabError> {
     }
 }
 
-// - Specification
+// - Modules
 
-/// Annotates every iteration in the specification with its variables.
-pub(super) fn analyze_spec(spec_il: &mut ast::Spec) -> Result<(), ElabError> {
-    for def_il in spec_il {
+/// Annotates every iteration in the module with its variables.
+pub(super) fn analyze_module(module_il: &mut ast::Module) -> Result<(), ElabError> {
+    for def_il in &mut module_il.defs {
         analyze_def(def_il)?;
     }
     Ok(())

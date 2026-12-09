@@ -324,6 +324,14 @@ impl SyntaxEq for DefKind {
     }
 }
 
+// == Modules
+
+impl SyntaxEq for Module {
+    fn syntax_eq(&self, other: &Self) -> bool {
+        self.modid.syntax_eq(&other.modid) && self.defs.as_slice().syntax_eq(other.defs.as_slice())
+    }
+}
+
 // == Specifications
 
 impl SyntaxEq for Spec {

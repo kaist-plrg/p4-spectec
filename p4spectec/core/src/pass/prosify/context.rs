@@ -244,11 +244,19 @@ impl Context {
         Ok(())
     }
 
+    /// Records what every definition of one module contributes.
+    fn load_module(&mut self, module_sl: &sl::Module) -> Result<(), ProseError> {
+        for def_sl in &module_sl.defs {
+            self.load_def(def_sl)?;
+        }
+        Ok(())
+    }
+
     /// Builds the context from every definition in source order.
     pub(super) fn load(spec_sl: &sl::Spec) -> Result<Self, ProseError> {
         let mut ctx = Self::init();
-        for def_sl in spec_sl {
-            ctx.load_def(def_sl)?;
+        for module_sl in spec_sl {
+            ctx.load_module(module_sl)?;
         }
         Ok(ctx)
     }

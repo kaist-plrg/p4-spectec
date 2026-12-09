@@ -678,9 +678,17 @@ fn shorten_def_kind(def_kind: pl::DefKind) -> pl::DefKind {
     }
 }
 
+// == Modules
+
+/// Shortens every definition of one module.
+fn shorten_module(mut module: pl::Module) -> pl::Module {
+    module.defs = module.defs.into_iter().map(shorten_def).collect();
+    module
+}
+
 // == Entry point
 
 /// Applies the shorthands to every definition.
 pub(super) fn shorten_spec(spec: pl::Spec) -> pl::Spec {
-    spec.into_iter().map(shorten_def).collect()
+    spec.into_iter().map(shorten_module).collect()
 }

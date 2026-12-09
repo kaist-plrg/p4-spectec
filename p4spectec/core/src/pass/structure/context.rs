@@ -107,11 +107,18 @@ impl Context {
         self.add_metavar(Name::Qualified(def_var_al.qid.clone()), def_var_al.typ.clone())
     }
 
+    /// Loads every definition of one module.
+    fn load_module(&mut self, module_al: &ast::Module) {
+        for def_al in &module_al.defs {
+            self.load_def(def_al);
+        }
+    }
+
     /// Builds the context from every definition of the specification.
     pub fn load(spec_al: &ast::Spec) -> Self {
         let mut ctx = Self::init();
-        for def_al in spec_al {
-            ctx.load_def(def_al);
+        for module_al in spec_al {
+            ctx.load_module(module_al);
         }
         ctx
     }

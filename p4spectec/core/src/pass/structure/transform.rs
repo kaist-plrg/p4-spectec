@@ -705,6 +705,23 @@ fn struct_def_kind(
     Ok(def_kind_sl)
 }
 
+// == Modules
+
+/// Structures every definition of one module, keeping its module id.
+fn struct_module(
+    ctx: &Context,
+    module_al: al::Module,
+    without_rule_groups: bool,
+) -> Result<sl::Module, StructureError> {
+    let defs_sl = module_al
+        .defs
+        .into_iter()
+        .map(|def_al| struct_def(ctx, def_al, without_rule_groups))
+        .collect::<Result<Vec<_>, _>>()?;
+    let module_sl = sl::Module { modid: module_al.modid, defs: defs_sl };
+    Ok(module_sl)
+}
+
 // == Specification
 
 // - Entry point
@@ -717,6 +734,6 @@ pub(super) fn struct_spec(
     let ctx = Context::load(&spec_al);
     spec_al
         .into_iter()
-        .map(|def_al| struct_def(&ctx, def_al, without_rule_groups))
+        .map(|module_al| struct_module(&ctx, module_al, without_rule_groups))
         .collect()
 }

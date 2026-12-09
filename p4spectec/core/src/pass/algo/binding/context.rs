@@ -105,10 +105,17 @@ impl Context {
         }
     }
 
+    /// Loads the type and meta-variable definitions of one module.
+    fn load_module(&mut self, module_al: &ast::Module) {
+        for def_al in &module_al.defs {
+            self.load_def(def_al);
+        }
+    }
+
     /// Loads every type and meta-variable definition of the specification.
     pub fn load(&mut self, spec_al: &ast::Spec) {
-        for def_al in spec_al {
-            self.load_def(def_al);
+        for module_al in spec_al {
+            self.load_module(module_al);
         }
     }
 }

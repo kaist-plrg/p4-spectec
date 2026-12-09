@@ -5,6 +5,7 @@
 //! referring module itself, and must not close a dependency cycle.
 //!
 //! For example, `mod A` with `use B` fails when `B` uses `A`.
+//! The files are then ordered so each module follows its dependencies.
 
 mod context;
 mod dep;
@@ -18,7 +19,8 @@ pub use error::ResolveError;
 
 // == Entry point
 
-/// Checks module references of an EL specification.
+/// Checks module references of an EL specification,
+/// ordering its files by module dependency.
 pub fn convert(spec_el: &mut el::ast::Spec) -> Result<(), ResolveError> {
     resolve::resolve_spec(spec_el)
 }

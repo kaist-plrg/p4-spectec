@@ -484,6 +484,14 @@ impl FreeNames for DefKind {
     }
 }
 
+// == Modules
+
+impl FreeNames for Module {
+    fn free_names_into(&self, free: &mut NameSet) {
+        self.defs.as_slice().free_names_into(free);
+    }
+}
+
 // == Specifications
 
 impl FreeNames for Spec {

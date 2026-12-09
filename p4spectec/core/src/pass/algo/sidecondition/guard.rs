@@ -1059,6 +1059,18 @@ fn insert_meta_func_def(
     Ok(ast::MetaFuncDef::Defined(defined_func_al))
 }
 
+// - Modules
+
+/// Inserts guards into every definition of one module.
+fn insert_module(ctx: &Context, mut module_al: ast::Module) -> Result<ast::Module, AlgoError> {
+    module_al.defs = module_al
+        .defs
+        .into_iter()
+        .map(|def_al| insert_def(ctx, def_al))
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(module_al)
+}
+
 // == Entry point
 
 /// Inserts guards and checks otherwise purity after redundant guards are omitted.
@@ -1068,6 +1080,6 @@ pub(in crate::pass::algo) fn insert_spec(
 ) -> Result<ast::Spec, AlgoError> {
     spec_al
         .into_iter()
-        .map(|def| insert_def(ctx, def))
+        .map(|module| insert_module(ctx, module))
         .collect()
 }

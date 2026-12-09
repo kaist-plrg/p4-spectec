@@ -1176,15 +1176,27 @@ fn lower_def(ctx: &mut Context, def_il: ast::Def) -> Result<al::ast::Def, AlgoEr
     Ok(def_al)
 }
 
+// - Module
+
+/// Lowers every definition of one module, keeping its module id.
+fn lower_module(ctx: &mut Context, module_il: ast::Module) -> Result<al::ast::Module, AlgoError> {
+    let mut defs_al = Vec::with_capacity(module_il.defs.len());
+    for def_il in module_il.defs {
+        defs_al.push(lower_def(ctx, def_il)?);
+    }
+    let module_al = al::ast::Module { modid: module_il.modid, defs: defs_al };
+    Ok(module_al)
+}
+
 // - Specification
 
 /// Lowers an IL specification to AL while normalizing its bindings.
 pub(in crate::pass::algo) fn lower_spec(spec_il: ast::Spec) -> Result<al::ast::Spec, AlgoError> {
     let mut ctx = Context::new();
     ctx.load(&spec_il);
-    let mut defs_al = Vec::with_capacity(spec_il.len());
-    for def_il in spec_il {
-        defs_al.push(lower_def(&mut ctx, def_il)?);
+    let mut modules_al = Vec::with_capacity(spec_il.len());
+    for module_il in spec_il {
+        modules_al.push(lower_module(&mut ctx, module_il)?);
     }
-    Ok(defs_al)
+    Ok(modules_al)
 }

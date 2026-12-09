@@ -1,6 +1,8 @@
 ---
 source: test-driver/tests/speclang.rs
 ---
+mod Stdlib
+
 syntax Stdlib#set<K> =
    | `{ K* `} (from Stdlib#set<K>)
 
@@ -8,6 +10,464 @@ syntax Stdlib#pair<K, V> =
    | K ':' V (from Stdlib#pair<K, V>)
 
 syntax Stdlib#map<K, V> = Stdlib#set<Stdlib#pair<K, V>>
+
+var Stdlib#b : bool
+
+var Stdlib#i : int
+
+var Stdlib#n : nat
+
+var Stdlib#w : nat
+
+var Stdlib#t : text
+
+def $Stdlib#ite<X>(Stdlib#b, X_t, X_f)
+
+1. Case analysis on Stdlib#b (total)
+
+  1. Case (% = true)
+
+    1. Return X_t
+
+  2. Case (% = false)
+
+    1. Return X_f
+
+builtin def $Stdlib#sum_nat((nat)*{nat <- nat*})
+
+builtin def $Stdlib#max_nat((nat)*{nat <- nat*})
+
+builtin def $Stdlib#min_nat((nat)*{nat <- nat*})
+
+builtin def $Stdlib#sum_int((Stdlib#i)*{Stdlib#i <- Stdlib#i*})
+
+builtin def $Stdlib#max_int((Stdlib#i)*{Stdlib#i <- Stdlib#i*})
+
+builtin def $Stdlib#min_int((Stdlib#i)*{Stdlib#i <- Stdlib#i*})
+
+builtin def $Stdlib#text_to_int(Stdlib#t)
+
+builtin def $Stdlib#int_to_text(Stdlib#i)
+
+builtin def $Stdlib#split_text(Stdlib#t, Stdlib#t')
+
+def $Stdlib#concat_text((Stdlib#t)*{Stdlib#t <- Stdlib#t*})
+
+1. Case analysis on (Stdlib#t)*{Stdlib#t <- Stdlib#t*} (total)
+
+  1. Case (% matches pattern [])
+
+    1. Return ""
+
+  2. Case (% matches pattern _ :: _)
+
+    1. (Let Stdlib#t_h :: (Stdlib#t_t)*{Stdlib#t_t <- Stdlib#t_t*} be (Stdlib#t)*{Stdlib#t <- Stdlib#t*})
+
+    2. (Let Stdlib#t' be $Stdlib#concat_text((Stdlib#t_t)*{Stdlib#t_t <- Stdlib#t_t*})) [FAIL]
+
+    3. Return Stdlib#t_h ++ Stdlib#t'
+
+def $Stdlib#join_text((Stdlib#t')*{Stdlib#t' <- Stdlib#t'*}, Stdlib#t_sep)
+
+1. Block (2 arms)
+
+Arm 1:
+
+  1. Case analysis on (Stdlib#t')*{Stdlib#t' <- Stdlib#t'*}
+
+    1. Case (% matches pattern [])
+
+      1. Return ""
+
+    2. Case (% matches pattern [ _/1 ])
+
+      1. (Let [Stdlib#t_h] be (Stdlib#t')*{Stdlib#t' <- Stdlib#t'*})
+
+      2. Return Stdlib#t_h
+
+  1. Else Dangling
+
+Arm 2:
+
+  1. Check (((Stdlib#t')*{Stdlib#t' <- Stdlib#t'*} matches pattern _ :: _))
+
+    1. (Let Stdlib#t_h1 :: (Stdlib#t)*{Stdlib#t <- Stdlib#t*} be (Stdlib#t')*{Stdlib#t' <- Stdlib#t'*})
+
+    2. Check (((Stdlib#t)*{Stdlib#t <- Stdlib#t*} matches pattern _ :: _))
+
+      1. (Let Stdlib#t_h2 :: (Stdlib#t_t)*{Stdlib#t_t <- Stdlib#t_t*} be (Stdlib#t)*{Stdlib#t <- Stdlib#t*})
+
+      2. (Let Stdlib#t'' be $Stdlib#join_text(Stdlib#t_h2 :: (Stdlib#t_t)*{Stdlib#t_t <- Stdlib#t_t*}, Stdlib#t_sep)) [FAIL]
+
+      3. Return Stdlib#t_h1 ++ Stdlib#t_sep ++ Stdlib#t''
+
+def $Stdlib#replace_text(Stdlib#t, Stdlib#t_old, Stdlib#t_new)
+
+1. Return $Stdlib#replace_text'(0, |Stdlib#t|, Stdlib#t, Stdlib#t_old, Stdlib#t_new) [FAIL]
+
+def $Stdlib#replace_text'(Stdlib#n_len, Stdlib#n_len', Stdlib#t, Stdlib#t_old, Stdlib#t_new)
+
+1. Block (2 arms)
+
+Arm 1:
+
+  1. If ((Stdlib#n_len = Stdlib#n_len')), then
+
+    1. Return Stdlib#t
+
+  1. Else Dangling
+
+Arm 2:
+
+  1. Check ((Stdlib#n_len < Stdlib#n_len'))
+
+    1. Check ((Stdlib#n_len < |Stdlib#t|))
+
+      1. Check ((|Stdlib#t_new| = 1))
+
+        1. (Let Stdlib#t_replaced be $Stdlib#ite<text>((Stdlib#t[Stdlib#n_len] = Stdlib#t_old), Stdlib#t[[Stdlib#n_len] = Stdlib#t_new], Stdlib#t)) [FAIL]
+
+        2. Return $Stdlib#replace_text'((Stdlib#n_len + 1), Stdlib#n_len', Stdlib#t_replaced, Stdlib#t_old, Stdlib#t_new) [FAIL]
+
+def $Stdlib#replace_text_except(Stdlib#t, Stdlib#t_old, Stdlib#t_new)
+
+1. Return $Stdlib#replace_text_except'(0, |Stdlib#t|, Stdlib#t, Stdlib#t_old, Stdlib#t_new) [FAIL]
+
+def $Stdlib#replace_text_except'(Stdlib#n_len, Stdlib#n_len', Stdlib#t, Stdlib#t_old, Stdlib#t_new)
+
+1. Block (2 arms)
+
+Arm 1:
+
+  1. If ((Stdlib#n_len = Stdlib#n_len')), then
+
+    1. Return Stdlib#t
+
+  1. Else Dangling
+
+Arm 2:
+
+  1. Check ((Stdlib#n_len < Stdlib#n_len'))
+
+    1. Check ((Stdlib#n_len < |Stdlib#t|))
+
+      1. Check ((|Stdlib#t_new| = 1))
+
+        1. (Let Stdlib#t_replaced be $Stdlib#ite<text>((Stdlib#t[Stdlib#n_len] = Stdlib#t_old), Stdlib#t, Stdlib#t[[Stdlib#n_len] = Stdlib#t_new])) [FAIL]
+
+        2. Return $Stdlib#replace_text_except'((Stdlib#n_len + 1), Stdlib#n_len', Stdlib#t_replaced, Stdlib#t_old, Stdlib#t_new) [FAIL]
+
+builtin def $Stdlib#strip_prefix(Stdlib#t, Stdlib#t')
+
+builtin def $Stdlib#strip_suffix(Stdlib#t, Stdlib#t')
+
+builtin def $Stdlib#strip_all_whitespace(Stdlib#t)
+
+def $Stdlib#starts_with(Stdlib#t, Stdlib#t_prefix)
+
+1. If (((0 + |Stdlib#t_prefix|) <= |Stdlib#t|)), then
+
+  1. If ((Stdlib#t[0 : |Stdlib#t_prefix|] = Stdlib#t_prefix)), then
+
+    1. Return true
+
+2. Otherwise,
+
+  1. Return false
+
+def $Stdlib#ends_with(Stdlib#t, Stdlib#t_suffix)
+
+1. If ((|Stdlib#t_suffix| <= |Stdlib#t|)), then
+
+  1. (Let Stdlib#i be (|Stdlib#t| - |Stdlib#t_suffix|))
+
+  2. If let Stdlib#n_start of type nat be Stdlib#i, then
+
+    1. If (((Stdlib#n_start + |Stdlib#t_suffix|) <= |Stdlib#t|)), then
+
+      1. If ((Stdlib#t[Stdlib#n_start : |Stdlib#t_suffix|] = Stdlib#t_suffix)), then
+
+        1. Return true
+
+2. Otherwise,
+
+  1. Return false
+
+def $Stdlib#strip_prefix_rec(Stdlib#t, Stdlib#t_prefix)
+
+1. Case analysis on $Stdlib#starts_with(Stdlib#t, Stdlib#t_prefix) (total) [FAIL]
+
+  1. Case true
+
+    1. (Let Stdlib#t_stripped be $Stdlib#strip_prefix(Stdlib#t, Stdlib#t_prefix)) [FAIL]
+
+    2. Return $Stdlib#strip_prefix_rec(Stdlib#t_stripped, Stdlib#t_prefix) [FAIL]
+
+  2. Case false
+
+    1. Return Stdlib#t
+
+def $Stdlib#strip_suffix_rec(Stdlib#t, Stdlib#t_suffix)
+
+1. Case analysis on $Stdlib#ends_with(Stdlib#t, Stdlib#t_suffix) (total) [FAIL]
+
+  1. Case true
+
+    1. (Let Stdlib#t_stripped be $Stdlib#strip_suffix(Stdlib#t, Stdlib#t_suffix)) [FAIL]
+
+    2. Return $Stdlib#strip_suffix_rec(Stdlib#t_stripped, Stdlib#t_suffix) [FAIL]
+
+  2. Case false
+
+    1. Return Stdlib#t
+
+def $Stdlib#contains(Stdlib#t, Stdlib#t_c)
+
+1. Return $Stdlib#contains'(0, |Stdlib#t|, Stdlib#t, Stdlib#t_c) [FAIL]
+
+def $Stdlib#contains'(Stdlib#n_len, Stdlib#n_len', Stdlib#t, Stdlib#t_c)
+
+1. Block (2 arms)
+
+Arm 1:
+
+  1. If ((Stdlib#n_len = Stdlib#n_len')), then
+
+    1. Return false
+
+  1. Else Dangling
+
+Arm 2:
+
+  1. Check ((Stdlib#n_len < Stdlib#n_len'))
+
+    1. Check ((Stdlib#n_len < |Stdlib#t|))
+
+      1. Case analysis on Stdlib#t[Stdlib#n_len] (total)
+
+        1. Case (% = Stdlib#t_c)
+
+          1. Return true
+
+        2. Case (% =/= Stdlib#t_c)
+
+          1. Return $Stdlib#contains'((Stdlib#n_len + 1), Stdlib#n_len', Stdlib#t, Stdlib#t_c) [FAIL]
+
+def $Stdlib#is_some_<X>((X)?{X <- X?})
+
+1. Case analysis on (X)?{X <- X?} (total)
+
+  1. Case (% matches pattern ())
+
+    1. Return false
+
+  2. Case (% matches pattern (_))
+
+    1. Return true
+
+def $Stdlib#opt_as_seq_<X>((X')?{X' <- X'?})
+
+1. Case analysis on (X')?{X' <- X'?} (total)
+
+  1. Case (% matches pattern ())
+
+    1. Return []
+
+  2. Case (% matches pattern (_))
+
+    1. (Let ?(X) be (X')?{X' <- X'?})
+
+    2. Return [X]
+
+def $Stdlib#exists_((Stdlib#b)*{Stdlib#b <- Stdlib#b*})
+
+1. Case analysis on (Stdlib#b)*{Stdlib#b <- Stdlib#b*} (total)
+
+  1. Case (% matches pattern [])
+
+    1. Return false
+
+  2. Case (% matches pattern _ :: _)
+
+    1. (Let Stdlib#b_h :: (Stdlib#b_t)*{Stdlib#b_t <- Stdlib#b_t*} be (Stdlib#b)*{Stdlib#b <- Stdlib#b*})
+
+    2. (Let Stdlib#b' be $Stdlib#exists_((Stdlib#b_t)*{Stdlib#b_t <- Stdlib#b_t*})) [FAIL]
+
+    3. Return (Stdlib#b_h \/ Stdlib#b')
+
+def $Stdlib#forall_((Stdlib#b)*{Stdlib#b <- Stdlib#b*})
+
+1. Case analysis on (Stdlib#b)*{Stdlib#b <- Stdlib#b*} (total)
+
+  1. Case (% matches pattern [])
+
+    1. Return true
+
+  2. Case (% matches pattern _ :: _)
+
+    1. (Let Stdlib#b_h :: (Stdlib#b_t)*{Stdlib#b_t <- Stdlib#b_t*} be (Stdlib#b)*{Stdlib#b <- Stdlib#b*})
+
+    2. (Let Stdlib#b' be $Stdlib#forall_((Stdlib#b_t)*{Stdlib#b_t <- Stdlib#b_t*})) [FAIL]
+
+    3. Return (Stdlib#b_h /\ Stdlib#b')
+
+def $Stdlib#init_(nat)
+
+1. Case analysis on nat (total)
+
+  1. Case (% = 0)
+
+    1. Return []
+
+  2. Case (% =/= 0)
+
+    1. (Let Stdlib#i be (nat - 1))
+
+    2. Check ((Stdlib#i has type nat))
+
+      1. (Let Stdlib#n be (Stdlib#i as nat))
+
+      2. (Let (nat')*{nat' <- nat'*} be $Stdlib#init_(Stdlib#n)) [FAIL]
+
+      3. Return Stdlib#n :: (nat')*{nat' <- nat'*}
+
+def $Stdlib#repeat_<X>(X, nat)
+
+1. Case analysis on nat (total)
+
+  1. Case (% = 0)
+
+    1. Return []
+
+  2. Case (% =/= 0)
+
+    1. (Let Stdlib#i be (nat - 1))
+
+    2. Check ((Stdlib#i has type nat))
+
+      1. (Let Stdlib#n be (Stdlib#i as nat))
+
+      2. (Let (X')*{X' <- X'*} be $Stdlib#repeat_<X>(X, Stdlib#n)) [FAIL]
+
+      3. Return [X] ++ (X')*{X' <- X'*}
+
+builtin def $Stdlib#rev_<X>((X)*{X <- X*})
+
+builtin def $Stdlib#concat_<X>(((X)*{X <- X*})*{X* <- X**})
+
+builtin def $Stdlib#partition_<X>((X)*{X <- X*}, nat)
+
+def $Stdlib#filter_<X>((X)*{X <- X*}, (Stdlib#b)*{Stdlib#b <- Stdlib#b*})
+
+1. Case analysis on (X)*{X <- X*} (total)
+
+  1. Case (% matches pattern [])
+
+    1. Check (((Stdlib#b)*{Stdlib#b <- Stdlib#b*} matches pattern []))
+
+      1. Return []
+
+  2. Case (% matches pattern _ :: _)
+
+    1. (Let X_h :: (X_t)*{X_t <- X_t*} be (X)*{X <- X*})
+
+    2. Check (((Stdlib#b)*{Stdlib#b <- Stdlib#b*} matches pattern _ :: _))
+
+      1. (Let Stdlib#b_h :: (Stdlib#b_t)*{Stdlib#b_t <- Stdlib#b_t*} be (Stdlib#b)*{Stdlib#b <- Stdlib#b*})
+
+      2. Case analysis on Stdlib#b_h (total)
+
+        1. Case true
+
+          1. (Let (X')*{X' <- X'*} be $Stdlib#filter_<X>((X_t)*{X_t <- X_t*}, (Stdlib#b_t)*{Stdlib#b_t <- Stdlib#b_t*})) [FAIL]
+
+          2. Return X_h :: (X')*{X' <- X'*}
+
+        2. Case false
+
+          1. Return $Stdlib#filter_<X>((X_t)*{X_t <- X_t*}, (Stdlib#b_t)*{Stdlib#b_t <- Stdlib#b_t*}) [FAIL]
+
+builtin def $Stdlib#assoc_<X, Y>(X, ((X, Y))*{(X, Y) <- (X, Y)*})
+
+builtin def $Stdlib#sort_<X>(((nat, X))*{(nat, X) <- (nat, X)*})
+
+builtin def $Stdlib#distinct_<K>((K)*{K <- K*})
+
+def $Stdlib#empty_set<K>
+
+1. Return (`{ [] `})
+
+def $Stdlib#in_set<K>(K, (`{ (K_e)*{K_e <- K_e*} `}))
+
+1. Return K is in (K_e)*{K_e <- K_e*}
+
+builtin def $Stdlib#intersect_set<K>(set<K>, set<K>')
+
+builtin def $Stdlib#union_set<K>(set<K>, set<K>')
+
+builtin def $Stdlib#unions_set<K>((set<K>)*{set<K> <- set<K>*})
+
+builtin def $Stdlib#diff_set<K>(set<K>, set<K>')
+
+builtin def $Stdlib#sub_set<K>(set<K>, set<K>')
+
+builtin def $Stdlib#eq_set<K>(set<K>, set<K>')
+
+def $Stdlib#empty_map<K, V>
+
+1. Return (`{ [] `})
+
+def $Stdlib#dom_map<K, V>((`{ ((K ':' V))*{K <- K*, V <- V*} `}))
+
+1. Return (`{ (K)*{K <- K*} `})
+
+def $Stdlib#codom_map<K, V>((`{ ((K ':' V))*{K <- K*, V <- V*} `}))
+
+1. Return (`{ (V)*{V <- V*} `})
+
+builtin def $Stdlib#find_map<K, V>(map<K, V>, K)
+
+builtin def $Stdlib#find_maps<K, V>((map<K, V>)*{map<K, V> <- map<K, V>*}, K)
+
+builtin def $Stdlib#add_map<K, V>(map<K, V>, K, V)
+
+builtin def $Stdlib#adds_map<K, V>(map<K, V>, (K)*{K <- K*}, (V)*{V <- V*})
+
+builtin def $Stdlib#update_map<K, V>(map<K, V>, K, V)
+
+def $Stdlib#extend_map<K, V>((`{ ((K_a ':' V_a))*{K_a <- K_a*, V_a <- V_a*} `}), (`{ ((K_b ':' V_b))*{K_b <- K_b*, V_b <- V_b*} `}))
+
+1. (Let (`{ ((K_c ':' V_c))*{K_c <- K_c*, V_c <- V_c*} `}) be $Stdlib#adds_map<K, V>((`{ ((K_a ':' V_a))*{K_a <- K_a*, V_a <- V_a*} `}), (K_b)*{K_b <- K_b*}, (V_b)*{V_b <- V_b*})) [FAIL]
+
+2. Return (`{ ((K_c ':' V_c))*{K_c <- K_c*, V_c <- V_c*} `})
+
+builtin def $Stdlib#print_<X>(X)
+
+def $Stdlib#modulo(Stdlib#n_a, Stdlib#n_b)
+
+1. Block (2 arms)
+
+Arm 1:
+
+  1. If ((Stdlib#n_b =/= 0)), then
+
+    1. Return ?((Stdlib#n_a \ Stdlib#n_b))
+
+  1. Else Dangling
+
+Arm 2:
+
+  1. Check ((Stdlib#n_b = 0))
+
+    1. Return ?()
+
+def $Stdlib#modulo_42(Stdlib#n)
+
+1. Check let ?(Stdlib#n_result) be $Stdlib#modulo(Stdlib#n, 42) matching pattern (_) [FAIL]
+
+  1. Return Stdlib#n_result
+
+mod P4
 
 syntax P4#trailingCommaOpt =
    | _EMPTY (from P4#trailingCommaOpt)
@@ -1651,6 +2111,878 @@ syntax P4#p4program =
    | P4#p4program P4#declaration (from P4#p4program)
    | P4#p4program ';' (from P4#p4program)
 
+def $P4#flatten_nameList(P4#nameList')
+
+1. Case analysis on P4#nameList' (total)
+
+  1. Case (% has type P4#name, let P4#name = %)
+
+    1. Return [P4#name]
+
+  2. Case (% matches pattern % ',' %, let (P4#nameList ',' P4#name) = %)
+
+    1. (Let (P4#name')*{P4#name' <- P4#name'*} be $P4#flatten_nameList(P4#nameList)) [FAIL]
+
+    2. Return (P4#name')*{P4#name' <- P4#name'*} ++ [P4#name]
+
+def $P4#flatten_typeParameterList(P4#typeParameterList')
+
+1. Case analysis on P4#typeParameterList' (total)
+
+  1. Case (% has type P4#typeParameter, let P4#typeParameter = %)
+
+    1. Return [P4#typeParameter]
+
+  2. Case (% matches pattern % ',' %, let (P4#typeParameterList ',' P4#typeParameter) = %)
+
+    1. (Let (P4#typeParameter')*{P4#typeParameter' <- P4#typeParameter'*} be $P4#flatten_typeParameterList(P4#typeParameterList)) [FAIL]
+
+    2. Return (P4#typeParameter')*{P4#typeParameter' <- P4#typeParameter'*} ++ [P4#typeParameter]
+
+def $P4#flatten_typeParameterListOpt(P4#typeParameterListOpt)
+
+1. Case analysis on P4#typeParameterListOpt (total)
+
+  1. Case (% matches pattern _EMPTY)
+
+    1. Return []
+
+  2. Case (% matches pattern `< % `>, let (`< P4#typeParameterList `>) = %)
+
+    1. Return $P4#flatten_typeParameterList(P4#typeParameterList) [FAIL]
+
+def $P4#flatten_parameterList(P4#parameterList)
+
+1. Block (2 arms)
+
+Arm 1:
+
+  1. Case analysis on P4#parameterList
+
+    1. Case (% matches pattern _EMPTY)
+
+      1. Return []
+
+    2. Case (% has type P4#parameter, let P4#parameter = %)
+
+      1. Return [P4#parameter]
+
+  1. Else Dangling
+
+Arm 2:
+
+  1. Check ((P4#parameterList has type P4#nonEmptyParameterList))
+
+    1. (Let P4#nonEmptyParameterList' be (P4#parameterList as P4#nonEmptyParameterList))
+
+    2. Check ((P4#nonEmptyParameterList' matches pattern % ',' %))
+
+      1. (Let (P4#nonEmptyParameterList ',' P4#parameter) be P4#nonEmptyParameterList')
+
+      2. (Let (P4#parameter')*{P4#parameter' <- P4#parameter'*} be $P4#flatten_parameterList((P4#nonEmptyParameterList as P4#parameterList))) [FAIL]
+
+      3. Return (P4#parameter')*{P4#parameter' <- P4#parameter'*} ++ [P4#parameter]
+
+def $P4#flatten_constructorParameterListOpt(P4#constructorParameterListOpt)
+
+1. Case analysis on P4#constructorParameterListOpt (total)
+
+  1. Case (% matches pattern _EMPTY)
+
+    1. Return []
+
+  2. Case (% matches pattern `( % `), let (`( P4#parameterList `)) = %)
+
+    1. Return $P4#flatten_parameterList(P4#parameterList) [FAIL]
+
+def $P4#flatten_namedExpressionList(P4#namedExpressionList')
+
+1. Case analysis on P4#namedExpressionList' (total)
+
+  1. Case (% has type P4#namedExpression, let P4#namedExpression = %)
+
+    1. Return [P4#namedExpression]
+
+  2. Case (% matches pattern % ',' %, let (P4#namedExpressionList ',' P4#namedExpression) = %)
+
+    1. (Let (P4#namedExpression')*{P4#namedExpression' <- P4#namedExpression'*} be $P4#flatten_namedExpressionList(P4#namedExpressionList)) [FAIL]
+
+    2. Return (P4#namedExpression')*{P4#namedExpression' <- P4#namedExpression'*} ++ [P4#namedExpression]
+
+def $P4#flatten_expressionList(P4#expressionList')
+
+1. Case analysis on P4#expressionList' (total)
+
+  1. Case (% matches pattern _EMPTY)
+
+    1. Return []
+
+  2. Case (% has type P4#expression, let P4#expression = %)
+
+    1. Return [P4#expression]
+
+  3. Case (% matches pattern % ',' %, let (P4#expressionList ',' P4#expression) = %)
+
+    1. (Let (P4#expression')*{P4#expression' <- P4#expression'*} be $P4#flatten_expressionList(P4#expressionList)) [FAIL]
+
+    2. Return (P4#expression')*{P4#expression' <- P4#expression'*} ++ [P4#expression]
+
+def $P4#flatten_simpleKeysetExpressionList(P4#simpleKeysetExpressionList')
+
+1. Case analysis on P4#simpleKeysetExpressionList' (total)
+
+  1. Case (% has type P4#simpleKeysetExpression, let P4#simpleKeysetExpression = %)
+
+    1. Return [P4#simpleKeysetExpression]
+
+  2. Case (% matches pattern % ',' %, let (P4#simpleKeysetExpressionList ',' P4#simpleKeysetExpression) = %)
+
+    1. (Let (P4#simpleKeysetExpression')*{P4#simpleKeysetExpression' <- P4#simpleKeysetExpression'*} be $P4#flatten_simpleKeysetExpressionList(P4#simpleKeysetExpressionList)) [FAIL]
+
+    2. Return (P4#simpleKeysetExpression')*{P4#simpleKeysetExpression' <- P4#simpleKeysetExpression'*} ++ [P4#simpleKeysetExpression]
+
+def $P4#flatten_realTypeArgumentList(P4#realTypeArgumentList')
+
+1. Case analysis on P4#realTypeArgumentList' (total)
+
+  1. Case (% has type P4#realTypeArgument, let P4#realTypeArgument = %)
+
+    1. Return [P4#realTypeArgument]
+
+  2. Case (% matches pattern % ',' %, let (P4#realTypeArgumentList ',' P4#realTypeArgument) = %)
+
+    1. (Let (P4#realTypeArgument')*{P4#realTypeArgument' <- P4#realTypeArgument'*} be $P4#flatten_realTypeArgumentList(P4#realTypeArgumentList)) [FAIL]
+
+    2. Return (P4#realTypeArgument')*{P4#realTypeArgument' <- P4#realTypeArgument'*} ++ [P4#realTypeArgument]
+
+def $P4#flatten_typeArgumentList(P4#typeArgumentList')
+
+1. Case analysis on P4#typeArgumentList' (total)
+
+  1. Case (% matches pattern _EMPTY)
+
+    1. Return []
+
+  2. Case (% has type P4#typeArgument, let P4#typeArgument = %)
+
+    1. Return [P4#typeArgument]
+
+  3. Case (% matches pattern % ',' %, let (P4#typeArgumentList ',' P4#typeArgument) = %)
+
+    1. (Let (P4#typeArgument')*{P4#typeArgument' <- P4#typeArgument'*} be $P4#flatten_typeArgumentList(P4#typeArgumentList)) [FAIL]
+
+    2. Return (P4#typeArgument')*{P4#typeArgument' <- P4#typeArgument'*} ++ [P4#typeArgument]
+
+def $P4#flatten_argumentList(P4#argumentList)
+
+1. Block (2 arms)
+
+Arm 1:
+
+  1. Case analysis on P4#argumentList
+
+    1. Case (% matches pattern _EMPTY)
+
+      1. Return []
+
+    2. Case (% has type P4#argument, let P4#argument = %)
+
+      1. Return [P4#argument]
+
+  1. Else Dangling
+
+Arm 2:
+
+  1. Check ((P4#argumentList has type P4#argumentListNonEmpty))
+
+    1. (Let P4#argumentListNonEmpty' be (P4#argumentList as P4#argumentListNonEmpty))
+
+    2. Check ((P4#argumentListNonEmpty' matches pattern % ',' %))
+
+      1. (Let (P4#argumentListNonEmpty ',' P4#argument) be P4#argumentListNonEmpty')
+
+      2. (Let (P4#argument')*{P4#argument' <- P4#argument'*} be $P4#flatten_argumentList((P4#argumentListNonEmpty as P4#argumentList))) [FAIL]
+
+      3. Return (P4#argument')*{P4#argument' <- P4#argument'*} ++ [P4#argument]
+
+def $P4#flatten_forUpdateStatementList(P4#forUpdateStatementList)
+
+1. Block (2 arms)
+
+Arm 1:
+
+  1. Case analysis on P4#forUpdateStatementList
+
+    1. Case (% matches pattern _EMPTY)
+
+      1. Return []
+
+    2. Case (% has type P4#forUpdateStatement, let P4#forUpdateStatement = %)
+
+      1. Return [P4#forUpdateStatement]
+
+  1. Else Dangling
+
+Arm 2:
+
+  1. Check ((P4#forUpdateStatementList has type P4#forUpdateStatementListNonEmpty))
+
+    1. (Let P4#forUpdateStatementListNonEmpty' be (P4#forUpdateStatementList as P4#forUpdateStatementListNonEmpty))
+
+    2. Check ((P4#forUpdateStatementListNonEmpty' matches pattern % ',' %))
+
+      1. (Let (P4#forUpdateStatementListNonEmpty ',' P4#forUpdateStatement) be P4#forUpdateStatementListNonEmpty')
+
+      2. (Let (P4#forUpdateStatement')*{P4#forUpdateStatement' <- P4#forUpdateStatement'*} be $P4#flatten_forUpdateStatementList((P4#forUpdateStatementListNonEmpty as P4#forUpdateStatementList))) [FAIL]
+
+      3. Return (P4#forUpdateStatement')*{P4#forUpdateStatement' <- P4#forUpdateStatement'*} ++ [P4#forUpdateStatement]
+
+def $P4#flatten_forInitStatementList(P4#forInitStatementList)
+
+1. Block (2 arms)
+
+Arm 1:
+
+  1. Case analysis on P4#forInitStatementList
+
+    1. Case (% matches pattern _EMPTY)
+
+      1. Return []
+
+    2. Case (% has type P4#forInitStatement, let P4#forInitStatement = %)
+
+      1. Return [P4#forInitStatement]
+
+  1. Else Dangling
+
+Arm 2:
+
+  1. Check ((P4#forInitStatementList has type P4#forInitStatementListNonEmpty))
+
+    1. (Let P4#forInitStatementListNonEmpty' be (P4#forInitStatementList as P4#forInitStatementListNonEmpty))
+
+    2. Check ((P4#forInitStatementListNonEmpty' matches pattern % ',' %))
+
+      1. (Let (P4#forInitStatementListNonEmpty ',' P4#forInitStatement) be P4#forInitStatementListNonEmpty')
+
+      2. (Let (P4#forInitStatement')*{P4#forInitStatement' <- P4#forInitStatement'*} be $P4#flatten_forInitStatementList((P4#forInitStatementListNonEmpty as P4#forInitStatementList))) [FAIL]
+
+      3. Return (P4#forInitStatement')*{P4#forInitStatement' <- P4#forInitStatement'*} ++ [P4#forInitStatement]
+
+def $P4#flatten_switchCaseList(P4#switchCaseList')
+
+1. Case analysis on P4#switchCaseList' (total)
+
+  1. Case (% matches pattern _EMPTY)
+
+    1. Return []
+
+  2. Case (% matches pattern % %, let (P4#switchCaseList P4#switchCase) = %)
+
+    1. (Let (P4#switchCase')*{P4#switchCase' <- P4#switchCase'*} be $P4#flatten_switchCaseList(P4#switchCaseList)) [FAIL]
+
+    2. Return (P4#switchCase')*{P4#switchCase' <- P4#switchCase'*} ++ [P4#switchCase]
+
+def $P4#flatten_blockElementStatementList(P4#blockElementStatementList')
+
+1. Case analysis on P4#blockElementStatementList' (total)
+
+  1. Case (% matches pattern _EMPTY)
+
+    1. Return []
+
+  2. Case (% matches pattern % %, let (P4#blockElementStatementList P4#blockElementStatement) = %)
+
+    1. (Let (P4#blockElementStatement')*{P4#blockElementStatement' <- P4#blockElementStatement'*} be $P4#flatten_blockElementStatementList(P4#blockElementStatementList)) [FAIL]
+
+    2. Return (P4#blockElementStatement')*{P4#blockElementStatement' <- P4#blockElementStatement'*} ++ [P4#blockElementStatement]
+
+def $P4#flatten_objectDeclarationList(P4#objectDeclarationList')
+
+1. Case analysis on P4#objectDeclarationList' (total)
+
+  1. Case (% matches pattern _EMPTY)
+
+    1. Return []
+
+  2. Case (% matches pattern % %, let (P4#objectDeclarationList P4#objectDeclaration) = %)
+
+    1. (Let (P4#objectDeclaration')*{P4#objectDeclaration' <- P4#objectDeclaration'*} be $P4#flatten_objectDeclarationList(P4#objectDeclarationList)) [FAIL]
+
+    2. Return (P4#objectDeclaration')*{P4#objectDeclaration' <- P4#objectDeclaration'*} ++ [P4#objectDeclaration]
+
+def $P4#flatten_typeFieldList(P4#typeFieldList')
+
+1. Case analysis on P4#typeFieldList' (total)
+
+  1. Case (% matches pattern _EMPTY)
+
+    1. Return []
+
+  2. Case (% matches pattern % %, let (P4#typeFieldList P4#typeField) = %)
+
+    1. (Let (P4#typeField')*{P4#typeField' <- P4#typeField'*} be $P4#flatten_typeFieldList(P4#typeFieldList)) [FAIL]
+
+    2. Return (P4#typeField')*{P4#typeField' <- P4#typeField'*} ++ [P4#typeField]
+
+def $P4#flatten_externConstructorOrMethodPrototypeList(P4#externConstructorOrMethodPrototypeList')
+
+1. Case analysis on P4#externConstructorOrMethodPrototypeList' (total)
+
+  1. Case (% matches pattern _EMPTY)
+
+    1. Return []
+
+  2. Case (% matches pattern % %, let (P4#externConstructorOrMethodPrototypeList P4#externConstructorOrMethodPrototype) = %)
+
+    1. (Let (P4#externConstructorOrMethodPrototype')*{P4#externConstructorOrMethodPrototype' <- P4#externConstructorOrMethodPrototype'*} be $P4#flatten_externConstructorOrMethodPrototypeList(P4#externConstructorOrMethodPrototypeList)) [FAIL]
+
+    2. Return (P4#externConstructorOrMethodPrototype')*{P4#externConstructorOrMethodPrototype' <- P4#externConstructorOrMethodPrototype'*} ++ [P4#externConstructorOrMethodPrototype]
+
+def $P4#flatten_selectCaseList(P4#selectCaseList')
+
+1. Case analysis on P4#selectCaseList' (total)
+
+  1. Case (% matches pattern _EMPTY)
+
+    1. Return []
+
+  2. Case (% matches pattern % %, let (P4#selectCaseList P4#selectCase) = %)
+
+    1. (Let (P4#selectCase')*{P4#selectCase' <- P4#selectCase'*} be $P4#flatten_selectCaseList(P4#selectCaseList)) [FAIL]
+
+    2. Return (P4#selectCase')*{P4#selectCase' <- P4#selectCase'*} ++ [P4#selectCase]
+
+def $P4#flatten_parserBlockElementStatementList(P4#parserBlockElementStatementList')
+
+1. Case analysis on P4#parserBlockElementStatementList' (total)
+
+  1. Case (% matches pattern _EMPTY)
+
+    1. Return []
+
+  2. Case (% matches pattern % %, let (P4#parserBlockElementStatementList P4#parserBlockElementStatement) = %)
+
+    1. (Let (P4#parserBlockElementStatement')*{P4#parserBlockElementStatement' <- P4#parserBlockElementStatement'*} be $P4#flatten_parserBlockElementStatementList(P4#parserBlockElementStatementList)) [FAIL]
+
+    2. Return (P4#parserBlockElementStatement')*{P4#parserBlockElementStatement' <- P4#parserBlockElementStatement'*} ++ [P4#parserBlockElementStatement]
+
+def $P4#flatten_parserStateList(P4#parserStateList')
+
+1. Case analysis on P4#parserStateList' (total)
+
+  1. Case (% has type P4#parserState, let P4#parserState = %)
+
+    1. Return [P4#parserState]
+
+  2. Case (% matches pattern % %, let (P4#parserStateList P4#parserState) = %)
+
+    1. (Let (P4#parserState')*{P4#parserState' <- P4#parserState'*} be $P4#flatten_parserStateList(P4#parserStateList)) [FAIL]
+
+    2. Return (P4#parserState')*{P4#parserState' <- P4#parserState'*} ++ [P4#parserState]
+
+def $P4#flatten_parserLocalDeclarationList(P4#parserLocalDeclarationList')
+
+1. Case analysis on P4#parserLocalDeclarationList' (total)
+
+  1. Case (% matches pattern _EMPTY)
+
+    1. Return []
+
+  2. Case (% matches pattern % %, let (P4#parserLocalDeclarationList P4#parserLocalDeclaration) = %)
+
+    1. (Let (P4#parserLocalDeclaration')*{P4#parserLocalDeclaration' <- P4#parserLocalDeclaration'*} be $P4#flatten_parserLocalDeclarationList(P4#parserLocalDeclarationList)) [FAIL]
+
+    2. Return (P4#parserLocalDeclaration')*{P4#parserLocalDeclaration' <- P4#parserLocalDeclaration'*} ++ [P4#parserLocalDeclaration]
+
+def $P4#flatten_constOpt(P4#constOpt)
+
+1. Case analysis on P4#constOpt (total)
+
+  1. Case (% matches pattern _EMPTY)
+
+    1. Return ?()
+
+  2. Case (% has type P4#const, let P4#const = %)
+
+    1. Return ?(P4#const)
+
+def $P4#flatten_tableKeyList(P4#tableKeyList')
+
+1. Case analysis on P4#tableKeyList' (total)
+
+  1. Case (% matches pattern _EMPTY)
+
+    1. Return []
+
+  2. Case (% matches pattern % %, let (P4#tableKeyList P4#tableKey) = %)
+
+    1. (Let (P4#tableKey')*{P4#tableKey' <- P4#tableKey'*} be $P4#flatten_tableKeyList(P4#tableKeyList)) [FAIL]
+
+    2. Return (P4#tableKey')*{P4#tableKey' <- P4#tableKey'*} ++ [P4#tableKey]
+
+def $P4#flatten_tableActionList(P4#tableActionList')
+
+1. Case analysis on P4#tableActionList' (total)
+
+  1. Case (% matches pattern _EMPTY)
+
+    1. Return []
+
+  2. Case (% matches pattern % %, let (P4#tableActionList P4#tableAction) = %)
+
+    1. (Let (P4#tableAction')*{P4#tableAction' <- P4#tableAction'*} be $P4#flatten_tableActionList(P4#tableActionList)) [FAIL]
+
+    2. Return (P4#tableAction')*{P4#tableAction' <- P4#tableAction'*} ++ [P4#tableAction]
+
+def $P4#flatten_tableEntryList(P4#tableEntryList')
+
+1. Case analysis on P4#tableEntryList' (total)
+
+  1. Case (% matches pattern _EMPTY)
+
+    1. Return []
+
+  2. Case (% matches pattern % %, let (P4#tableEntryList P4#tableEntry) = %)
+
+    1. (Let (P4#tableEntry')*{P4#tableEntry' <- P4#tableEntry'*} be $P4#flatten_tableEntryList(P4#tableEntryList)) [FAIL]
+
+    2. Return (P4#tableEntry')*{P4#tableEntry' <- P4#tableEntry'*} ++ [P4#tableEntry]
+
+def $P4#flatten_tablePropertyList(P4#tablePropertyList')
+
+1. Case analysis on P4#tablePropertyList' (total)
+
+  1. Case (% matches pattern _EMPTY)
+
+    1. Return []
+
+  2. Case (% matches pattern % %, let (P4#tablePropertyList P4#tableProperty) = %)
+
+    1. (Let (P4#tableProperty')*{P4#tableProperty' <- P4#tableProperty'*} be $P4#flatten_tablePropertyList(P4#tablePropertyList)) [FAIL]
+
+    2. Return (P4#tableProperty')*{P4#tableProperty' <- P4#tableProperty'*} ++ [P4#tableProperty]
+
+def $P4#flatten_controlLocalDeclarationList(P4#controlLocalDeclarationList')
+
+1. Case analysis on P4#controlLocalDeclarationList' (total)
+
+  1. Case (% matches pattern _EMPTY)
+
+    1. Return []
+
+  2. Case (% matches pattern % %, let (P4#controlLocalDeclarationList P4#controlLocalDeclaration) = %)
+
+    1. (Let (P4#controlLocalDeclaration')*{P4#controlLocalDeclaration' <- P4#controlLocalDeclaration'*} be $P4#flatten_controlLocalDeclarationList(P4#controlLocalDeclarationList)) [FAIL]
+
+    2. Return (P4#controlLocalDeclaration')*{P4#controlLocalDeclaration' <- P4#controlLocalDeclaration'*} ++ [P4#controlLocalDeclaration]
+
+def $P4#flatten_annotationList(P4#annotationList)
+
+1. Block (2 arms)
+
+Arm 1:
+
+  1. Case analysis on P4#annotationList
+
+    1. Case (% matches pattern _EMPTY)
+
+      1. Return []
+
+    2. Case (% has type P4#annotation, let P4#annotation = %)
+
+      1. Return [P4#annotation]
+
+  1. Else Dangling
+
+Arm 2:
+
+  1. Check ((P4#annotationList has type P4#annotationListNonEmpty))
+
+    1. (Let P4#annotationListNonEmpty' be (P4#annotationList as P4#annotationListNonEmpty))
+
+    2. Check ((P4#annotationListNonEmpty' matches pattern % %))
+
+      1. (Let (P4#annotationListNonEmpty P4#annotation) be P4#annotationListNonEmpty')
+
+      2. (Let (P4#annotation')*{P4#annotation' <- P4#annotation'*} be $P4#flatten_annotationList((P4#annotationListNonEmpty as P4#annotationList))) [FAIL]
+
+      3. Return (P4#annotation')*{P4#annotation' <- P4#annotation'*} ++ [P4#annotation]
+
+def $P4#flatten_p4program(P4#p4program')
+
+1. Case analysis on P4#p4program' (total)
+
+  1. Case (% matches pattern _EMPTY)
+
+    1. Return []
+
+  2. Case (% matches pattern % %, let (P4#p4program P4#declaration) = %)
+
+    1. (Let (P4#declaration')*{P4#declaration' <- P4#declaration'*} be $P4#flatten_p4program(P4#p4program)) [FAIL]
+
+    2. Return (P4#declaration')*{P4#declaration' <- P4#declaration'*} ++ [P4#declaration]
+
+  3. Case (% matches pattern % ';', let (P4#p4program ';') = %)
+
+    1. Return $P4#flatten_p4program(P4#p4program) [FAIL]
+
+def $P4#expressionNonBrace_as_expression(P4#expressionNonBrace')
+
+1. Case analysis on P4#expressionNonBrace' (total)
+
+  1. Case (% has type P4#literalExpression, let P4#literalExpression = %)
+
+    1. Return (P4#literalExpression as P4#expression)
+
+  2. Case (% has type P4#referenceExpression, let P4#referenceExpression = %)
+
+    1. Return (P4#referenceExpression as P4#expression)
+
+  3. Case (% has type P4#unaryExpression, let P4#unaryExpression = %)
+
+    1. Return (P4#unaryExpression as P4#expression)
+
+  4. Case (% has type P4#binaryExpressionNonBrace, let (P4#expressionNonBrace_l P4#binop P4#expression_r) = %)
+
+    1. (Let P4#expression_l be $P4#expressionNonBrace_as_expression(P4#expressionNonBrace_l)) [FAIL]
+
+    2. Return ((P4#expression_l P4#binop P4#expression_r) as P4#expression)
+
+  5. Case (% has type P4#ternaryExpressionNonBrace, let (P4#expressionNonBrace_cond '?' P4#expression_true ':' P4#expression_false) = %)
+
+    1. (Let P4#expression_cond be $P4#expressionNonBrace_as_expression(P4#expressionNonBrace_cond)) [FAIL]
+
+    2. Return ((P4#expression_cond '?' P4#expression_true ':' P4#expression_false) as P4#expression)
+
+  6. Case (% has type P4#castExpression, let P4#castExpression = %)
+
+    1. Return (P4#castExpression as P4#expression)
+
+  7. Case (% has type P4#errorAccessExpression, let P4#errorAccessExpression = %)
+
+    1. Return (P4#errorAccessExpression as P4#expression)
+
+  8. Case (% has type P4#memberAccessExpressionNonBrace, let (P4#memberAccessBaseNonBrace '.' P4#member) = %)
+
+    1. Case analysis on P4#memberAccessBaseNonBrace (total)
+
+      1. Case (% has type P4#prefixedTypeName, let P4#prefixedTypeName = %)
+
+        1. Return (((P4#prefixedTypeName as P4#memberAccessBase) '.' P4#member) as P4#expression)
+
+      2. Case (% has type P4#expressionNonBrace, let P4#expressionNonBrace_base = %)
+
+        1. (Let P4#expression_base be $P4#expressionNonBrace_as_expression(P4#expressionNonBrace_base)) [FAIL]
+
+        2. Return (((P4#expression_base as P4#memberAccessBase) '.' P4#member) as P4#expression)
+
+  9. Case (% has type P4#indexAccessExpressionNonBrace, let (P4#expressionNonBrace_base `[ P4#expression_index `]) = %)
+
+    1. (Let P4#expression_base be $P4#expressionNonBrace_as_expression(P4#expressionNonBrace_base)) [FAIL]
+
+    2. Return ((P4#expression_base `[ P4#expression_index `]) as P4#expression)
+
+  10. Case (% has type P4#sliceAccessExpressionNonBrace, let (P4#expressionNonBrace_base `[ P4#expression_hi P4#sliceop P4#expression_lo `]) = %)
+
+    1. Case analysis on P4#sliceop (total)
+
+      1. Case (% matches pattern ':')
+
+        1. (Let P4#expression_base be $P4#expressionNonBrace_as_expression(P4#expressionNonBrace_base)) [FAIL]
+
+        2. Return ((P4#expression_base `[ P4#expression_hi (':') P4#expression_lo `]) as P4#expression)
+
+      2. Case (% matches pattern '+:')
+
+        1. (Let P4#expression_base be $P4#expressionNonBrace_as_expression(P4#expressionNonBrace_base)) [FAIL]
+
+        2. Return ((P4#expression_base `[ P4#expression_hi ('+:') P4#expression_lo `]) as P4#expression)
+
+  11. Case (% has type P4#callExpressionNonBrace, let P4#callExpressionNonBrace = %)
+
+    1. Case analysis on P4#callExpressionNonBrace (total)
+
+      1. Case (% matches pattern % `( % `), let (P4#callTargetNonBrace `( P4#argumentList `)) = %)
+
+        1. Case analysis on P4#callTargetNonBrace (total)
+
+          1. Case (% has type P4#expressionNonBrace, let P4#expressionNonBrace = %)
+
+            1. (Let P4#expression be $P4#expressionNonBrace_as_expression(P4#expressionNonBrace)) [FAIL]
+
+            2. Return (((P4#expression as P4#callTarget) `( P4#argumentList `)) as P4#expression)
+
+          2. Case (% has type P4#constructorTarget, let P4#constructorTarget = %)
+
+            1. Return (((P4#constructorTarget as P4#callTarget) `( P4#argumentList `)) as P4#expression)
+
+      2. Case (% matches pattern % `< % `> `( % `), let (P4#expressionNonBrace `< P4#realTypeArgumentList `> `( P4#argumentList `)) = %)
+
+        1. (Let P4#expression be $P4#expressionNonBrace_as_expression(P4#expressionNonBrace)) [FAIL]
+
+        2. Return ((P4#expression `< P4#realTypeArgumentList `> `( P4#argumentList `)) as P4#expression)
+
+  12. Case (% has type P4#parenthesizedExpression, let P4#parenthesizedExpression = %)
+
+    1. Return (P4#parenthesizedExpression as P4#expression)
+
+def $P4#expression_as_expressionNonBrace(P4#expression')
+
+1. Case analysis on P4#expression'
+
+  1. Case (% has type P4#literalExpression, let P4#literalExpression = %)
+
+    1. Return (P4#literalExpression as P4#expressionNonBrace)
+
+  2. Case (% has type P4#referenceExpression, let P4#referenceExpression = %)
+
+    1. Return (P4#referenceExpression as P4#expressionNonBrace)
+
+  3. Case (% has type P4#unaryExpression, let P4#unaryExpression = %)
+
+    1. Return (P4#unaryExpression as P4#expressionNonBrace)
+
+  4. Case (% has type P4#binaryExpression, let (P4#expression_l P4#binop P4#expression_r) = %)
+
+    1. (Let P4#expressionNonBrace_l be $P4#expression_as_expressionNonBrace(P4#expression_l)) [FAIL]
+
+    2. Return ((P4#expressionNonBrace_l P4#binop P4#expression_r) as P4#expressionNonBrace)
+
+  5. Case (% has type P4#ternaryExpression, let (P4#expression_cond '?' P4#expression_true ':' P4#expression_false) = %)
+
+    1. (Let P4#expressionNonBrace_cond be $P4#expression_as_expressionNonBrace(P4#expression_cond)) [FAIL]
+
+    2. Return ((P4#expressionNonBrace_cond '?' P4#expression_true ':' P4#expression_false) as P4#expressionNonBrace)
+
+  6. Case (% has type P4#castExpression, let P4#castExpression = %)
+
+    1. Return (P4#castExpression as P4#expressionNonBrace)
+
+  7. Case (% has type P4#errorAccessExpression, let P4#errorAccessExpression = %)
+
+    1. Return (P4#errorAccessExpression as P4#expressionNonBrace)
+
+  8. Case (% has type P4#memberAccessExpression, let (P4#memberAccessBase '.' P4#member) = %)
+
+    1. Case analysis on P4#memberAccessBase (total)
+
+      1. Case (% has type P4#prefixedTypeName, let P4#prefixedTypeName = %)
+
+        1. Return (((P4#prefixedTypeName as P4#memberAccessBaseNonBrace) '.' P4#member) as P4#expressionNonBrace)
+
+      2. Case (% has type P4#expression, let P4#expression_base = %)
+
+        1. (Let P4#expressionNonBrace_base be $P4#expression_as_expressionNonBrace(P4#expression_base)) [FAIL]
+
+        2. Return (((P4#expressionNonBrace_base as P4#memberAccessBaseNonBrace) '.' P4#member) as P4#expressionNonBrace)
+
+  9. Case (% has type P4#indexAccessExpression, let (P4#expression_base `[ P4#expression_index `]) = %)
+
+    1. (Let P4#expressionNonBrace_base be $P4#expression_as_expressionNonBrace(P4#expression_base)) [FAIL]
+
+    2. Return ((P4#expressionNonBrace_base `[ P4#expression_index `]) as P4#expressionNonBrace)
+
+  10. Case (% has type P4#sliceAccessExpression, let (P4#expression_base `[ P4#expression_hi P4#sliceop P4#expression_lo `]) = %)
+
+    1. (Let P4#expressionNonBrace_base be $P4#expression_as_expressionNonBrace(P4#expression_base)) [FAIL]
+
+    2. Return ((P4#expressionNonBrace_base `[ P4#expression_hi P4#sliceop P4#expression_lo `]) as P4#expressionNonBrace)
+
+  11. Case (% has type P4#callExpression, let P4#callExpression = %)
+
+    1. Case analysis on P4#callExpression (total)
+
+      1. Case (% matches pattern % `( % `), let (P4#callTarget `( P4#argumentList `)) = %)
+
+        1. Case analysis on P4#callTarget (total)
+
+          1. Case (% has type P4#expression, let P4#expression = %)
+
+            1. (Let P4#expressionNonBrace be $P4#expression_as_expressionNonBrace(P4#expression)) [FAIL]
+
+            2. Return (((P4#expressionNonBrace as P4#callTargetNonBrace) `( P4#argumentList `)) as P4#expressionNonBrace)
+
+          2. Case (% has type P4#constructorTarget, let P4#constructorTarget = %)
+
+            1. Return (((P4#constructorTarget as P4#callTargetNonBrace) `( P4#argumentList `)) as P4#expressionNonBrace)
+
+      2. Case (% matches pattern % `< % `> `( % `), let (P4#expression `< P4#realTypeArgumentList `> `( P4#argumentList `)) = %)
+
+        1. (Let P4#expressionNonBrace be $P4#expression_as_expressionNonBrace(P4#expression)) [FAIL]
+
+        2. Return ((P4#expressionNonBrace `< P4#realTypeArgumentList `> `( P4#argumentList `)) as P4#expressionNonBrace)
+
+  12. Case (% has type P4#parenthesizedExpression, let P4#parenthesizedExpression = %)
+
+    1. Return (P4#parenthesizedExpression as P4#expressionNonBrace)
+
+1. Else Dangling
+
+def $P4#lvalue_as_expression(P4#lvalue')
+
+1. Case analysis on P4#lvalue' (total)
+
+  1. Case (% has type P4#referenceExpression, let P4#referenceExpression = %)
+
+    1. Return (P4#referenceExpression as P4#expression)
+
+  2. Case (% matches pattern % '.' %, let (P4#lvalue_base '.' P4#member) = %)
+
+    1. (Let P4#expression_base be $P4#lvalue_as_expression(P4#lvalue_base)) [FAIL]
+
+    2. Return (((P4#expression_base as P4#memberAccessBase) '.' P4#member) as P4#expression)
+
+  3. Case (% matches pattern % `[ % `], let (P4#lvalue_base `[ P4#expression_index `]) = %)
+
+    1. (Let P4#expression_base be $P4#lvalue_as_expression(P4#lvalue_base)) [FAIL]
+
+    2. Return ((P4#expression_base `[ P4#expression_index `]) as P4#expression)
+
+  4. Case (% matches pattern % `[ % % % `], let (P4#lvalue_base `[ P4#expression_hi P4#sliceop P4#expression_lo `]) = %)
+
+    1. Case analysis on P4#sliceop (total)
+
+      1. Case (% matches pattern ':')
+
+        1. (Let P4#expression_base be $P4#lvalue_as_expression(P4#lvalue_base)) [FAIL]
+
+        2. Return ((P4#expression_base `[ P4#expression_hi (':') P4#expression_lo `]) as P4#expression)
+
+      2. Case (% matches pattern '+:')
+
+        1. (Let P4#expression_base be $P4#lvalue_as_expression(P4#lvalue_base)) [FAIL]
+
+        2. Return ((P4#expression_base `[ P4#expression_hi ('+:') P4#expression_lo `]) as P4#expression)
+
+  5. Case (% matches pattern `( % `), let (`( P4#lvalue `)) = %)
+
+    1. (Let P4#expression be $P4#lvalue_as_expression(P4#lvalue)) [FAIL]
+
+    2. Return ((`( P4#expression `)) as P4#expression)
+
+def $P4#expression_as_lvalue(P4#expression')
+
+1. Case analysis on P4#expression'
+
+  1. Case (% has type P4#referenceExpression, let P4#referenceExpression = %)
+
+    1. Return ?((P4#referenceExpression as P4#lvalue))
+
+  2. Case (% has type P4#memberAccessExpression, let (P4#memberAccessBase '.' P4#member) = %)
+
+    1. Check ((P4#memberAccessBase has type P4#expression))
+
+      1. (Let P4#expression be (P4#memberAccessBase as P4#expression))
+
+      2. Check let ?(P4#lvalue) be $P4#expression_as_lvalue(P4#expression) matching pattern (_) [FAIL]
+
+        1. Return ?((P4#lvalue '.' P4#member))
+
+  3. Case (% has type P4#indexAccessExpression, let (P4#expression_base `[ P4#expression_index `]) = %)
+
+    1. Check let ?(P4#lvalue_base) be $P4#expression_as_lvalue(P4#expression_base) matching pattern (_) [FAIL]
+
+      1. Return ?((P4#lvalue_base `[ P4#expression_index `]))
+
+  4. Case (% has type P4#sliceAccessExpression, let (P4#expression_base `[ P4#expression_hi P4#sliceop P4#expression_lo `]) = %)
+
+    1. Case analysis on P4#sliceop (total)
+
+      1. Case (% matches pattern ':')
+
+        1. Check let ?(P4#lvalue_base) be $P4#expression_as_lvalue(P4#expression_base) matching pattern (_) [FAIL]
+
+          1. Return ?((P4#lvalue_base `[ P4#expression_hi (':') P4#expression_lo `]))
+
+      2. Case (% matches pattern '+:')
+
+        1. Check let ?(P4#lvalue_base) be $P4#expression_as_lvalue(P4#expression_base) matching pattern (_) [FAIL]
+
+          1. Return ?((P4#lvalue_base `[ P4#expression_hi ('+:') P4#expression_lo `]))
+
+  5. Case (% has type P4#parenthesizedExpression, let (`( P4#expression `)) = %)
+
+    1. Check let ?(P4#lvalue) be $P4#expression_as_lvalue(P4#expression) matching pattern (_) [FAIL]
+
+      1. Return ?((`( P4#lvalue `)))
+
+1. Else Dangling
+
+def $P4#assignop_as_binop(P4#assignop)
+
+1. Case analysis on P4#assignop
+
+  1. Case (% matches pattern '+=')
+
+    1. Return ?(('+'))
+
+  2. Case (% matches pattern '-=')
+
+    1. Return ?(('-'))
+
+  3. Case (% matches pattern '|+|=')
+
+    1. Return ?(('|+|'))
+
+  4. Case (% matches pattern '|-|=')
+
+    1. Return ?(('|-|'))
+
+  5. Case (% matches pattern '*=')
+
+    1. Return ?(('*'))
+
+  6. Case (% matches pattern '/=')
+
+    1. Return ?(('/'))
+
+  7. Case (% matches pattern '%=')
+
+    1. Return ?(('%'))
+
+  8. Case (% matches pattern '<<=')
+
+    1. Return ?(('<<'))
+
+  9. Case (% matches pattern '>>=')
+
+    1. Return ?(('>>'))
+
+  10. Case (% matches pattern '&=')
+
+    1. Return ?(('&'))
+
+  11. Case (% matches pattern '^=')
+
+    1. Return ?(('^'))
+
+  12. Case (% matches pattern '|=')
+
+    1. Return ?(('|'))
+
+2. Otherwise,
+
+  1. Return ?()
+
+def $P4#is_externConstructorPrototype(P4#externConstructorOrMethodPrototype)
+
+1. If ((P4#externConstructorOrMethodPrototype has type P4#externConstructorPrototype)), then
+
+  1. Return true
+
+2. Otherwise,
+
+  1. Return false
+
+def $P4#is_externMethodPrototype(P4#externConstructorOrMethodPrototype)
+
+1. (Let Stdlib#b be $P4#is_externConstructorPrototype(P4#externConstructorOrMethodPrototype)) [FAIL]
+
+2. Return ~Stdlib#b
+
+mod IR
+
 syntax IR#nameIR = text
 
 syntax IR#id = IR#nameIR
@@ -2634,2067 +3966,6 @@ syntax IR#declarationIR =
 syntax IR#p4programIR =
    | IR#declarationIR* ';' (from IR#p4programIR)
 
-syntax Static#nameTypeDefIR = IR#nameTypeIR
-
-syntax Static#aliasTypeDefIR = IR#aliasTypeIR
-
-syntax Static#structTypeDefIR =
-   | STRUCT IR#typeId `< IR#typeParameterIR* `> `{ IR#fieldTypeIR* `} (from Static#structTypeDefIR)
-
-syntax Static#headerTypeDefIR =
-   | HEADER IR#typeId `< IR#typeParameterIR* `> `{ IR#fieldTypeIR* `} (from Static#headerTypeDefIR)
-
-syntax Static#headerUnionTypeDefIR =
-   | HEADER_UNION IR#typeId `< IR#typeParameterIR* `> `{ IR#fieldTypeIR* `} (from Static#headerUnionTypeDefIR)
-
-syntax Static#enumTypeDefIR = IR#enumTypeIR
-
-syntax Static#dataTypeDefIR =
-   | STRUCT IR#typeId `< IR#typeParameterIR* `> `{ IR#fieldTypeIR* `} (from Static#structTypeDefIR)
-   | HEADER IR#typeId `< IR#typeParameterIR* `> `{ IR#fieldTypeIR* `} (from Static#headerTypeDefIR)
-   | HEADER_UNION IR#typeId `< IR#typeParameterIR* `> `{ IR#fieldTypeIR* `} (from Static#headerUnionTypeDefIR)
-   | ENUM IR#typeId `{ IR#nameIR* `} (from IR#simpleEnumTypeIR)  hint(print %0)
-   | ENUM IR#typeId `< IR#typeIR `> `{ IR#valueFieldIR* `} (from IR#serializableEnumTypeIR)  hint(print %0)
-
-syntax Static#externObjectTypeDefIR =
-   | EXTERN IR#typeId `< IR#typeParameterIR* ',' IR#typeParameterIR* `> IR#externMethodTypeDefEnv (from Static#externObjectTypeDefIR)
-
-syntax Static#parserObjectTypeDefIR =
-   | PARSER IR#typeId `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `( IR#parameterIR* `) (from Static#parserObjectTypeDefIR)
-
-syntax Static#controlObjectTypeDefIR =
-   | CONTROL IR#typeId `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `( IR#parameterIR* `) (from Static#controlObjectTypeDefIR)
-
-syntax Static#packageObjectTypeDefIR =
-   | PACKAGE IR#typeId `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `{ IR#typeIR* `} (from Static#packageObjectTypeDefIR)
-
-syntax Static#tableObjectTypeDefIR = IR#tableObjectTypeIR
-
-syntax Static#objectTypeDefIR =
-   | EXTERN IR#typeId `< IR#typeParameterIR* ',' IR#typeParameterIR* `> IR#externMethodTypeDefEnv (from Static#externObjectTypeDefIR)
-   | PARSER IR#typeId `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `( IR#parameterIR* `) (from Static#parserObjectTypeDefIR)
-   | CONTROL IR#typeId `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `( IR#parameterIR* `) (from Static#controlObjectTypeDefIR)
-   | PACKAGE IR#typeId `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `{ IR#typeIR* `} (from Static#packageObjectTypeDefIR)
-   | TABLE IR#typeId `{ IR#tableMetadataStructTypeIR `} (from IR#tableObjectTypeIR)  hint(print %0)
-
-syntax Static#typeDefIR =
-   | _NAME IR#typeId (from IR#nameTypeIR)  hint(print %0)
-   | TYPEDEF IR#typeId IR#typeIR (from IR#typedefTypeIR)  hint(print %0)
-   | TYPE IR#typeId IR#typeIR (from IR#newTypeIR)  hint(print %0)
-   | STRUCT IR#typeId `< IR#typeParameterIR* `> `{ IR#fieldTypeIR* `} (from Static#structTypeDefIR)
-   | HEADER IR#typeId `< IR#typeParameterIR* `> `{ IR#fieldTypeIR* `} (from Static#headerTypeDefIR)
-   | HEADER_UNION IR#typeId `< IR#typeParameterIR* `> `{ IR#fieldTypeIR* `} (from Static#headerUnionTypeDefIR)
-   | ENUM IR#typeId `{ IR#nameIR* `} (from IR#simpleEnumTypeIR)  hint(print %0)
-   | ENUM IR#typeId `< IR#typeIR `> `{ IR#valueFieldIR* `} (from IR#serializableEnumTypeIR)  hint(print %0)
-   | EXTERN IR#typeId `< IR#typeParameterIR* ',' IR#typeParameterIR* `> IR#externMethodTypeDefEnv (from Static#externObjectTypeDefIR)
-   | PARSER IR#typeId `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `( IR#parameterIR* `) (from Static#parserObjectTypeDefIR)
-   | CONTROL IR#typeId `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `( IR#parameterIR* `) (from Static#controlObjectTypeDefIR)
-   | PACKAGE IR#typeId `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `{ IR#typeIR* `} (from Static#packageObjectTypeDefIR)
-   | TABLE IR#typeId `{ IR#tableMetadataStructTypeIR `} (from IR#tableObjectTypeIR)  hint(print %0)
-
-syntax Static#actionTypeIR =
-   | P4#annotationList ACTION IR#nameIR `( IR#parameterIR* `) (from Static#actionTypeIR)
-
-syntax Static#definedFunctionTypeIR =
-   | FUNCTION IR#nameIR `( IR#parameterIR* `) ':' IR#typeIR (from Static#definedFunctionTypeIR)
-
-syntax Static#externFunctionTypeIR =
-   | EXTERN_FUNCTION IR#nameIR `( IR#parameterIR* `) ':' IR#typeIR (from Static#externFunctionTypeIR)
-
-syntax Static#functionTypeIR =
-   | FUNCTION IR#nameIR `( IR#parameterIR* `) ':' IR#typeIR (from Static#definedFunctionTypeIR)
-   | EXTERN_FUNCTION IR#nameIR `( IR#parameterIR* `) ':' IR#typeIR (from Static#externFunctionTypeIR)
-
-syntax Static#builtinIsValidMethodTypeIR =
-   | BUILTIN_IS_VALID (from Static#builtinIsValidMethodTypeIR)
-
-syntax Static#builtinSetValidMethodTypeIR =
-   | BUILTIN_SET_VALID (from Static#builtinSetValidMethodTypeIR)
-
-syntax Static#builtinSetInvalidMethodTypeIR =
-   | BUILTIN_SET_INVALID (from Static#builtinSetInvalidMethodTypeIR)
-
-syntax Static#builtinPushFrontMethodTypeIR =
-   | BUILTIN_PUSH_FRONT (from Static#builtinPushFrontMethodTypeIR)
-
-syntax Static#builtinPopFrontMethodTypeIR =
-   | BUILTIN_POP_FRONT (from Static#builtinPopFrontMethodTypeIR)
-
-syntax Static#builtinSizeMethodTypeIR =
-   | BUILTIN_SIZE_OF (from Static#builtinSizeMethodTypeIR)
-
-syntax Static#builtinMethodTypeIR =
-   | BUILTIN_IS_VALID (from Static#builtinIsValidMethodTypeIR)
-   | BUILTIN_SET_VALID (from Static#builtinSetValidMethodTypeIR)
-   | BUILTIN_SET_INVALID (from Static#builtinSetInvalidMethodTypeIR)
-   | BUILTIN_PUSH_FRONT (from Static#builtinPushFrontMethodTypeIR)
-   | BUILTIN_POP_FRONT (from Static#builtinPopFrontMethodTypeIR)
-   | BUILTIN_SIZE_OF (from Static#builtinSizeMethodTypeIR)
-
-syntax Static#externMethodTypeIR =
-   | EXTERN_METHOD IR#nameIR `( IR#parameterIR* `) ':' IR#typeIR (from Static#externMethodTypeIR)
-   | EXTERN_METHOD ABSTRACT IR#nameIR `( IR#parameterIR* `) ':' IR#typeIR (from Static#externMethodTypeIR)
-
-syntax Static#parserApplyMethodTypeIR =
-   | PARSER_APPLY `( IR#parameterIR* `) (from Static#parserApplyMethodTypeIR)
-
-syntax Static#controlApplyMethodTypeIR =
-   | CONTROL_APPLY `( IR#parameterIR* `) (from Static#controlApplyMethodTypeIR)
-
-syntax Static#tableApplyMethodTypeIR =
-   | TABLE_APPLY ':' IR#tableMetadataStructTypeIR (from Static#tableApplyMethodTypeIR)
-
-syntax Static#methodTypeIR =
-   | BUILTIN_IS_VALID (from Static#builtinIsValidMethodTypeIR)
-   | BUILTIN_SET_VALID (from Static#builtinSetValidMethodTypeIR)
-   | BUILTIN_SET_INVALID (from Static#builtinSetInvalidMethodTypeIR)
-   | BUILTIN_PUSH_FRONT (from Static#builtinPushFrontMethodTypeIR)
-   | BUILTIN_POP_FRONT (from Static#builtinPopFrontMethodTypeIR)
-   | BUILTIN_SIZE_OF (from Static#builtinSizeMethodTypeIR)
-   | EXTERN_METHOD IR#nameIR `( IR#parameterIR* `) ':' IR#typeIR (from Static#externMethodTypeIR)
-   | EXTERN_METHOD ABSTRACT IR#nameIR `( IR#parameterIR* `) ':' IR#typeIR (from Static#externMethodTypeIR)
-   | PARSER_APPLY `( IR#parameterIR* `) (from Static#parserApplyMethodTypeIR)
-   | CONTROL_APPLY `( IR#parameterIR* `) (from Static#controlApplyMethodTypeIR)
-   | TABLE_APPLY ':' IR#tableMetadataStructTypeIR (from Static#tableApplyMethodTypeIR)
-
-syntax Static#callableTypeIR =
-   | P4#annotationList ACTION IR#nameIR `( IR#parameterIR* `) (from Static#actionTypeIR)
-   | FUNCTION IR#nameIR `( IR#parameterIR* `) ':' IR#typeIR (from Static#definedFunctionTypeIR)
-   | EXTERN_FUNCTION IR#nameIR `( IR#parameterIR* `) ':' IR#typeIR (from Static#externFunctionTypeIR)
-   | BUILTIN_IS_VALID (from Static#builtinIsValidMethodTypeIR)
-   | BUILTIN_SET_VALID (from Static#builtinSetValidMethodTypeIR)
-   | BUILTIN_SET_INVALID (from Static#builtinSetInvalidMethodTypeIR)
-   | BUILTIN_PUSH_FRONT (from Static#builtinPushFrontMethodTypeIR)
-   | BUILTIN_POP_FRONT (from Static#builtinPopFrontMethodTypeIR)
-   | BUILTIN_SIZE_OF (from Static#builtinSizeMethodTypeIR)
-   | EXTERN_METHOD IR#nameIR `( IR#parameterIR* `) ':' IR#typeIR (from Static#externMethodTypeIR)
-   | EXTERN_METHOD ABSTRACT IR#nameIR `( IR#parameterIR* `) ':' IR#typeIR (from Static#externMethodTypeIR)
-   | PARSER_APPLY `( IR#parameterIR* `) (from Static#parserApplyMethodTypeIR)
-   | CONTROL_APPLY `( IR#parameterIR* `) (from Static#controlApplyMethodTypeIR)
-   | TABLE_APPLY ':' IR#tableMetadataStructTypeIR (from Static#tableApplyMethodTypeIR)
-
-syntax Static#actionTypeDefIR = Static#actionTypeIR
-
-syntax Static#definedFunctionTypeDefIR =
-   | FUNCTION IR#nameIR `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `( IR#parameterIR* `) ':' IR#typeIR (from Static#definedFunctionTypeDefIR)
-
-syntax Static#externFunctionTypeDefIR =
-   | EXTERN_FUNCTION IR#nameIR `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `( IR#parameterIR* `) ':' IR#typeIR (from Static#externFunctionTypeDefIR)
-
-syntax Static#functionTypeDefIR =
-   | FUNCTION IR#nameIR `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `( IR#parameterIR* `) ':' IR#typeIR (from Static#definedFunctionTypeDefIR)
-   | EXTERN_FUNCTION IR#nameIR `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `( IR#parameterIR* `) ':' IR#typeIR (from Static#externFunctionTypeDefIR)
-
-syntax Static#parserApplyMethodTypeDefIR = Static#parserApplyMethodTypeIR
-
-syntax Static#controlApplyMethodTypeDefIR = Static#controlApplyMethodTypeIR
-
-syntax Static#tableApplyMethodTypeDefIR = Static#tableApplyMethodTypeIR
-
-syntax Static#methodTypeDefIR =
-   | EXTERN_METHOD IR#nameIR `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `( IR#parameterIR* `) ':' IR#typeIR (from IR#externMethodTypeDefIR)
-   | EXTERN_METHOD ABSTRACT IR#nameIR `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `( IR#parameterIR* `) ':' IR#typeIR (from IR#externMethodTypeDefIR)
-   | PARSER_APPLY `( IR#parameterIR* `) (from Static#parserApplyMethodTypeIR)
-   | CONTROL_APPLY `( IR#parameterIR* `) (from Static#controlApplyMethodTypeIR)
-   | TABLE_APPLY ':' IR#tableMetadataStructTypeIR (from Static#tableApplyMethodTypeIR)
-
-syntax Static#callableTypeDefIR =
-   | P4#annotationList ACTION IR#nameIR `( IR#parameterIR* `) (from Static#actionTypeIR)
-   | FUNCTION IR#nameIR `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `( IR#parameterIR* `) ':' IR#typeIR (from Static#definedFunctionTypeDefIR)
-   | EXTERN_FUNCTION IR#nameIR `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `( IR#parameterIR* `) ':' IR#typeIR (from Static#externFunctionTypeDefIR)
-   | EXTERN_METHOD IR#nameIR `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `( IR#parameterIR* `) ':' IR#typeIR (from IR#externMethodTypeDefIR)
-   | EXTERN_METHOD ABSTRACT IR#nameIR `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `( IR#parameterIR* `) ':' IR#typeIR (from IR#externMethodTypeDefIR)
-   | PARSER_APPLY `( IR#parameterIR* `) (from Static#parserApplyMethodTypeIR)
-   | CONTROL_APPLY `( IR#parameterIR* `) (from Static#controlApplyMethodTypeIR)
-   | TABLE_APPLY ':' IR#tableMetadataStructTypeIR (from Static#tableApplyMethodTypeIR)
-
-syntax Static#constructorParameterIR = IR#parameterIR
-
-syntax Static#constructorTypeIR =
-   | CONSTRUCTOR `( Static#constructorParameterIR* `) ':' IR#typeIR (from Static#constructorTypeIR)
-
-syntax Static#constructorTypeDefIR =
-   | CONSTRUCTOR `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `( Static#constructorParameterIR* `) ':' IR#typeIR (from Static#constructorTypeDefIR)
-
-syntax TypOps#bound = Stdlib#set<IR#typeId>
-
-syntax TypOps#theta = Stdlib#map<IR#typeId, IR#typeIR>
-
-syntax ValOps#bit = bool
-
-syntax ValOps#bits = ValOps#bit*
-
-syntax Overload#callAlign =
-   | GIVEN IR#parameterIR* DEFAULT IR#parameterIR* OPTIONAL IR#parameterIR* (from Overload#callAlign)
-
-syntax Overload#callTargetKey =
-   | IR#nameIR `( IR#id?* `) (from Overload#callTargetKey)
-
-syntax Overload#namedCallTargetKey =
-   | IR#nameIR `( IR#id* `) (from Overload#namedCallTargetKey)
-
-syntax Overload#unnamedCallTargetKey =
-   | IR#nameIR `( nat `) (from Overload#unnamedCallTargetKey)
-
-syntax Overload#callTargetParameter =
-   | IR#nameIR '#' bool '#' bool (from Overload#callTargetParameter)
-
-syntax Overload#callTargetValue = Overload#callTargetParameter*
-
-syntax Overload#callTargetMatch =
-   | MATCH IR#id* IR#id* (from Overload#callTargetMatch)  hint(prose MATCH "with defaults" %0 and "optionals" %1)
-   | NOMATCH (from Overload#callTargetMatch)
-
-syntax Overload#callResolution<V> =
-   | IR#callableId ':' V '#' IR#nameIR* '#' IR#nameIR* (from Overload#callResolution<V>)  hint(prose_fields "call target id" "call target" "defaults" "optionals")
-
-syntax Common#cursor =
-   | GLOBAL (from Common#cursor)
-   | BLOCK (from Common#cursor)
-   | LOCAL (from Common#cursor)
-
-syntax TypCtx#flow =
-   | CONT (from TypCtx#flow)
-   | RET (from TypCtx#flow)
-
-syntax TypCtx#loop =
-   | IN (from TypCtx#loop)
-   | OUT (from TypCtx#loop)
-
-syntax TypCtx#varTypeIR =
-   | P4#direction IR#typeIR IR#ctk IR#value? (from TypCtx#varTypeIR)  hint(prose_fields "direction" "type" "compile-time known-ness" "default value")
-
-syntax TypCtx#typeFrame = Stdlib#map<IR#id, TypCtx#varTypeIR>
-
-syntax TypCtx#typeDefEnv = Stdlib#map<IR#typeId, Static#typeDefIR>
-
-syntax TypCtx#callableTypeDefEnv = Stdlib#map<IR#callableId, Static#callableTypeDefIR>
-
-syntax TypCtx#constructorTypeDefEnv = Stdlib#map<IR#constructorId, Static#constructorTypeDefIR>
-
-syntax TypCtx#globalTypingLayer = {CONSTRUCTOR TypCtx#constructorTypeDefEnv, TYPE TypCtx#typeDefEnv, CALLABLE TypCtx#callableTypeDefEnv, FRAME TypCtx#typeFrame}
-
-syntax TypCtx#blockKind =
-   | _EMPTY (from TypCtx#blockKind)
-   | EXTERN (from TypCtx#blockKind)
-   | PARSER (from TypCtx#blockKind)
-   | CONTROL (from TypCtx#blockKind)
-   | PACKAGE (from TypCtx#blockKind)
-
-syntax TypCtx#blockTypingLayer = {KIND TypCtx#blockKind, TYPE TypCtx#typeDefEnv, CALLABLE TypCtx#callableTypeDefEnv, FRAME TypCtx#typeFrame}
-
-syntax TypCtx#actionLocalKind =
-   | ACTION (from TypCtx#actionLocalKind)
-
-syntax TypCtx#definedFunctionLocalKind =
-   | FUNCTION ':' IR#typeIR (from TypCtx#definedFunctionLocalKind)
-
-syntax TypCtx#externFunctionLocalKind =
-   | EXTERN_FUNCTION ':' IR#typeIR (from TypCtx#externFunctionLocalKind)
-
-syntax TypCtx#functionLocalKind =
-   | FUNCTION ':' IR#typeIR (from TypCtx#definedFunctionLocalKind)
-   | EXTERN_FUNCTION ':' IR#typeIR (from TypCtx#externFunctionLocalKind)
-
-syntax TypCtx#externMethodLocalKind =
-   | EXTERN_METHOD ':' IR#typeIR (from TypCtx#externMethodLocalKind)
-   | EXTERN_METHOD ABSTRACT ':' IR#typeIR (from TypCtx#externMethodLocalKind)
-
-syntax TypCtx#methodLocalKind =
-   | EXTERN_METHOD ':' IR#typeIR (from TypCtx#externMethodLocalKind)
-   | EXTERN_METHOD ABSTRACT ':' IR#typeIR (from TypCtx#externMethodLocalKind)
-   | PARSER_STATE (from TypCtx#methodLocalKind)
-   | CONTROL_APPLY_METHOD (from TypCtx#methodLocalKind)
-   | TABLE_APPLY_METHOD (from TypCtx#methodLocalKind)
-
-syntax TypCtx#localKind =
-   | _EMPTY (from TypCtx#localKind)
-   | ACTION (from TypCtx#actionLocalKind)
-   | FUNCTION ':' IR#typeIR (from TypCtx#definedFunctionLocalKind)
-   | EXTERN_FUNCTION ':' IR#typeIR (from TypCtx#externFunctionLocalKind)
-   | EXTERN_METHOD ':' IR#typeIR (from TypCtx#externMethodLocalKind)
-   | EXTERN_METHOD ABSTRACT ':' IR#typeIR (from TypCtx#externMethodLocalKind)
-   | PARSER_STATE (from TypCtx#methodLocalKind)
-   | CONTROL_APPLY_METHOD (from TypCtx#methodLocalKind)
-   | TABLE_APPLY_METHOD (from TypCtx#methodLocalKind)
-
-syntax TypCtx#localTypingLayer = {KIND TypCtx#localKind, TYPE TypCtx#typeDefEnv, FRAMES TypCtx#typeFrame*}
-
-syntax TypCtx#typingContext = {CONTROL TypCtx#flow, LOOP TypCtx#loop, GLOBAL TypCtx#globalTypingLayer, BLOCK TypCtx#blockTypingLayer, LOCAL TypCtx#localTypingLayer}
-
-syntax TypCtx#matchKey =
-   | IR#typeIR ':' IR#nameIR (from TypCtx#matchKey)
-
-syntax TypCtx#matchAction =
-   | IR#prefixedNameIR `( IR#parameterIR* '@' IR#argumentListIR `) (from TypCtx#matchAction)
-
-syntax TypCtx#matchPriority = {DELTA nat, LARGEST_WINS bool}
-
-syntax TypCtx#matchEntries = {SIZE nat, CONST bool}
-
-syntax TypCtx#matchMode =
-   | NONE (from TypCtx#matchMode)
-   | LPM nat (from TypCtx#matchMode)
-   | PRI (from TypCtx#matchMode)
-
-syntax TypCtx#tableContext = {KEYS TypCtx#matchKey*, ACTIONS TypCtx#matchAction*, PRIORITIES TypCtx#matchPriority, ENTRIES TypCtx#matchEntries, MODE TypCtx#matchMode}
-
-syntax TypCtx#tableEntryState =
-   | LPM nat (from TypCtx#tableEntryState)
-   | NON_LPM (from TypCtx#tableEntryState)
-
-syntax Cast#castResult =
-   | OK IR#typeIR* (from Cast#castResult)
-   | FAIL (from Cast#castResult)
-
-syntax ChoiceInfer#strict =
-   | STRICT (from ChoiceInfer#strict)
-   | LAX (from ChoiceInfer#strict)
-
-syntax ChoiceInfer#strictness = Stdlib#map<IR#typeId, ChoiceInfer#strict>
-
-syntax ChoiceInfer#infer =
-   | KNOWN AS IR#typeIR (from ChoiceInfer#infer)
-   | UNKNOWN (from ChoiceInfer#infer)
-
-syntax ChoiceInfer#constraint = Stdlib#map<IR#typeId, ChoiceInfer#infer>
-
-syntax ChoiceInfer#inference = Stdlib#map<IR#typeId, IR#typeIR>
-
-syntax Typing#actctxt =
-   | ACTION (from Typing#actctxt)
-   | NOACTION (from Typing#actctxt)
-
-syntax Typing#instctxt =
-   | NAMED (from Typing#instctxt)
-   | ANON (from Typing#instctxt)
-
-syntax Dynamic#storageReference =
-   | _BARE IR#nameIR (from IR#prefixedNameIR)  hint(print %0)
-   | '.' IR#nameIR (from IR#prefixedNameIR)
-   | Dynamic#storageReference '.' IR#nameIR (from Dynamic#storageReference)
-   | Dynamic#storageReference `[ IR#value `] (from Dynamic#storageReference)
-   | Dynamic#storageReference `[ IR#value P4#sliceop IR#value `] (from Dynamic#storageReference)
-
-syntax Dynamic#frame = Stdlib#map<IR#id, IR#value>
-
-syntax Dynamic#stateEnv = Stdlib#map<IR#id, IR#parserStateIR>
-
-syntax Dynamic#actionDef =
-   | P4#annotationList ACTION IR#nameIR IR#nameIR `( IR#parameterListIR `) IR#blockStatementIR (from Dynamic#actionDef)
-
-syntax Dynamic#definedFunctionDef =
-   | FUNCTION IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR `) IR#blockStatementIR (from Dynamic#definedFunctionDef)
-
-syntax Dynamic#externFunctionDef =
-   | EXTERN_FUNCTION IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR `) (from Dynamic#externFunctionDef)
-
-syntax Dynamic#functionDef =
-   | FUNCTION IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR `) IR#blockStatementIR (from Dynamic#definedFunctionDef)
-   | EXTERN_FUNCTION IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR `) (from Dynamic#externFunctionDef)
-
-syntax Dynamic#externMethodDef =
-   | EXTERN_METHOD IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR `) IR#blockStatementIR? (from Dynamic#externMethodDef)
-   | EXTERN_METHOD ABSTRACT IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR `) (from Dynamic#externMethodDef)
-
-syntax Dynamic#parserApplyMethodDef =
-   | PARSER_APPLY `( IR#parameterListIR `) `{ IR#parserLocalDeclarationListIR ';' Dynamic#stateEnv `} (from Dynamic#parserApplyMethodDef)
-
-syntax Dynamic#controlApplyMethodDef =
-   | CONTROL_APPLY `( IR#parameterListIR `) `{ IR#controlLocalDeclarationListIR ';' Dynamic#actionDefEnv ';' IR#controlBodyIR `} (from Dynamic#controlApplyMethodDef)
-
-syntax Dynamic#tableApplyMethodDef =
-   | TABLE_APPLY `{ IR#tablePropertyListIR `} (from Dynamic#tableApplyMethodDef)
-
-syntax Dynamic#methodDef =
-   | EXTERN_METHOD IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR `) IR#blockStatementIR? (from Dynamic#externMethodDef)
-   | EXTERN_METHOD ABSTRACT IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR `) (from Dynamic#externMethodDef)
-   | PARSER_APPLY `( IR#parameterListIR `) `{ IR#parserLocalDeclarationListIR ';' Dynamic#stateEnv `} (from Dynamic#parserApplyMethodDef)
-   | CONTROL_APPLY `( IR#parameterListIR `) `{ IR#controlLocalDeclarationListIR ';' Dynamic#actionDefEnv ';' IR#controlBodyIR `} (from Dynamic#controlApplyMethodDef)
-   | TABLE_APPLY `{ IR#tablePropertyListIR `} (from Dynamic#tableApplyMethodDef)
-
-syntax Dynamic#callableDef =
-   | P4#annotationList ACTION IR#nameIR IR#nameIR `( IR#parameterListIR `) IR#blockStatementIR (from Dynamic#actionDef)
-   | FUNCTION IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR `) IR#blockStatementIR (from Dynamic#definedFunctionDef)
-   | EXTERN_FUNCTION IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR `) (from Dynamic#externFunctionDef)
-   | EXTERN_METHOD IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR `) IR#blockStatementIR? (from Dynamic#externMethodDef)
-   | EXTERN_METHOD ABSTRACT IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR `) (from Dynamic#externMethodDef)
-   | PARSER_APPLY `( IR#parameterListIR `) `{ IR#parserLocalDeclarationListIR ';' Dynamic#stateEnv `} (from Dynamic#parserApplyMethodDef)
-   | CONTROL_APPLY `( IR#parameterListIR `) `{ IR#controlLocalDeclarationListIR ';' Dynamic#actionDefEnv ';' IR#controlBodyIR `} (from Dynamic#controlApplyMethodDef)
-   | TABLE_APPLY `{ IR#tablePropertyListIR `} (from Dynamic#tableApplyMethodDef)
-
-syntax Dynamic#actionCallee =
-   | ACTION Common#cursor '.' IR#nameIR `( IR#parameterListIR '#' IR#id* `) IR#blockStatementIR (from Dynamic#actionCallee)
-
-syntax Dynamic#definedFunctionCallee =
-   | FUNCTION IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR '#' IR#id* `) IR#blockStatementIR (from Dynamic#definedFunctionCallee)
-
-syntax Dynamic#externFunctionCallee =
-   | EXTERN_FUNCTION IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR '#' IR#id* '#' IR#id* `) (from Dynamic#externFunctionCallee)
-
-syntax Dynamic#functionCallee =
-   | FUNCTION IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR '#' IR#id* `) IR#blockStatementIR (from Dynamic#definedFunctionCallee)
-   | EXTERN_FUNCTION IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR '#' IR#id* '#' IR#id* `) (from Dynamic#externFunctionCallee)
-
-syntax Dynamic#builtinIsValidMethodCallee =
-   | BUILTIN_IS_VALID Dynamic#storageReference (from Dynamic#builtinIsValidMethodCallee)
-
-syntax Dynamic#builtinSetValidMethodCallee =
-   | BUILTIN_SET_VALID Dynamic#storageReference (from Dynamic#builtinSetValidMethodCallee)
-
-syntax Dynamic#builtinSetInvalidMethodCallee =
-   | BUILTIN_SET_INVALID Dynamic#storageReference (from Dynamic#builtinSetInvalidMethodCallee)
-
-syntax Dynamic#builtinPushFrontMethodCallee =
-   | BUILTIN_PUSH_FRONT Dynamic#storageReference (from Dynamic#builtinPushFrontMethodCallee)
-
-syntax Dynamic#builtinPopFrontMethodCallee =
-   | BUILTIN_POP_FRONT Dynamic#storageReference (from Dynamic#builtinPopFrontMethodCallee)
-
-syntax Dynamic#builtinSizeMethodCallee =
-   | BUILTIN_SIZE_OF IR#nameIR IR#typeIR (from Dynamic#builtinSizeMethodCallee)
-
-syntax Dynamic#builtinMethodCallee =
-   | BUILTIN_IS_VALID Dynamic#storageReference (from Dynamic#builtinIsValidMethodCallee)
-   | BUILTIN_SET_VALID Dynamic#storageReference (from Dynamic#builtinSetValidMethodCallee)
-   | BUILTIN_SET_INVALID Dynamic#storageReference (from Dynamic#builtinSetInvalidMethodCallee)
-   | BUILTIN_PUSH_FRONT Dynamic#storageReference (from Dynamic#builtinPushFrontMethodCallee)
-   | BUILTIN_POP_FRONT Dynamic#storageReference (from Dynamic#builtinPopFrontMethodCallee)
-   | BUILTIN_SIZE_OF IR#nameIR IR#typeIR (from Dynamic#builtinSizeMethodCallee)
-
-syntax Dynamic#externMethodCallee =
-   | EXTERN_METHOD IR#objectId '.' IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR '#' IR#id* '#' IR#id* `) `{ TypOps#theta ';' Dynamic#frame ';' IR#blockStatementIR? `} (from Dynamic#externMethodCallee)
-
-syntax Dynamic#parserApplyMethodCallee =
-   | PARSER IR#objectId '.' APPLY `( IR#parameterListIR '#' IR#id* `) `{ TypOps#theta ';' Dynamic#frame ';' IR#parserLocalDeclarationListIR ';' Dynamic#stateEnv `} (from Dynamic#parserApplyMethodCallee)
-
-syntax Dynamic#controlApplyMethodCallee =
-   | CONTROL IR#objectId '.' APPLY `( IR#parameterListIR '#' IR#id* `) `{ TypOps#theta ';' Dynamic#frame ';' IR#controlLocalDeclarationListIR ';' Dynamic#actionDefEnv ';' IR#controlBodyIR `} (from Dynamic#controlApplyMethodCallee)
-
-syntax Dynamic#tableApplyMethodCallee =
-   | TABLE IR#objectId '.' APPLY `{ Dynamic#frame ';' Dynamic#tableObjectProperty `} (from Dynamic#tableApplyMethodCallee)
-
-syntax Dynamic#methodCallee =
-   | BUILTIN_IS_VALID Dynamic#storageReference (from Dynamic#builtinIsValidMethodCallee)
-   | BUILTIN_SET_VALID Dynamic#storageReference (from Dynamic#builtinSetValidMethodCallee)
-   | BUILTIN_SET_INVALID Dynamic#storageReference (from Dynamic#builtinSetInvalidMethodCallee)
-   | BUILTIN_PUSH_FRONT Dynamic#storageReference (from Dynamic#builtinPushFrontMethodCallee)
-   | BUILTIN_POP_FRONT Dynamic#storageReference (from Dynamic#builtinPopFrontMethodCallee)
-   | BUILTIN_SIZE_OF IR#nameIR IR#typeIR (from Dynamic#builtinSizeMethodCallee)
-   | EXTERN_METHOD IR#objectId '.' IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR '#' IR#id* '#' IR#id* `) `{ TypOps#theta ';' Dynamic#frame ';' IR#blockStatementIR? `} (from Dynamic#externMethodCallee)
-   | PARSER IR#objectId '.' APPLY `( IR#parameterListIR '#' IR#id* `) `{ TypOps#theta ';' Dynamic#frame ';' IR#parserLocalDeclarationListIR ';' Dynamic#stateEnv `} (from Dynamic#parserApplyMethodCallee)
-   | CONTROL IR#objectId '.' APPLY `( IR#parameterListIR '#' IR#id* `) `{ TypOps#theta ';' Dynamic#frame ';' IR#controlLocalDeclarationListIR ';' Dynamic#actionDefEnv ';' IR#controlBodyIR `} (from Dynamic#controlApplyMethodCallee)
-   | TABLE IR#objectId '.' APPLY `{ Dynamic#frame ';' Dynamic#tableObjectProperty `} (from Dynamic#tableApplyMethodCallee)
-
-syntax Dynamic#callee =
-   | ACTION Common#cursor '.' IR#nameIR `( IR#parameterListIR '#' IR#id* `) IR#blockStatementIR (from Dynamic#actionCallee)
-   | FUNCTION IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR '#' IR#id* `) IR#blockStatementIR (from Dynamic#definedFunctionCallee)
-   | EXTERN_FUNCTION IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR '#' IR#id* '#' IR#id* `) (from Dynamic#externFunctionCallee)
-   | BUILTIN_IS_VALID Dynamic#storageReference (from Dynamic#builtinIsValidMethodCallee)
-   | BUILTIN_SET_VALID Dynamic#storageReference (from Dynamic#builtinSetValidMethodCallee)
-   | BUILTIN_SET_INVALID Dynamic#storageReference (from Dynamic#builtinSetInvalidMethodCallee)
-   | BUILTIN_PUSH_FRONT Dynamic#storageReference (from Dynamic#builtinPushFrontMethodCallee)
-   | BUILTIN_POP_FRONT Dynamic#storageReference (from Dynamic#builtinPopFrontMethodCallee)
-   | BUILTIN_SIZE_OF IR#nameIR IR#typeIR (from Dynamic#builtinSizeMethodCallee)
-   | EXTERN_METHOD IR#objectId '.' IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR '#' IR#id* '#' IR#id* `) `{ TypOps#theta ';' Dynamic#frame ';' IR#blockStatementIR? `} (from Dynamic#externMethodCallee)
-   | PARSER IR#objectId '.' APPLY `( IR#parameterListIR '#' IR#id* `) `{ TypOps#theta ';' Dynamic#frame ';' IR#parserLocalDeclarationListIR ';' Dynamic#stateEnv `} (from Dynamic#parserApplyMethodCallee)
-   | CONTROL IR#objectId '.' APPLY `( IR#parameterListIR '#' IR#id* `) `{ TypOps#theta ';' Dynamic#frame ';' IR#controlLocalDeclarationListIR ';' Dynamic#actionDefEnv ';' IR#controlBodyIR `} (from Dynamic#controlApplyMethodCallee)
-   | TABLE IR#objectId '.' APPLY `{ Dynamic#frame ';' Dynamic#tableObjectProperty `} (from Dynamic#tableApplyMethodCallee)
-
-syntax Dynamic#externObjectConstructorDef =
-   | EXTERN IR#nameIR `< IR#typeParameterListIR `> `( IR#constructorParameterListIR `) `{ IR#externMethodPrototypeListIR `} (from Dynamic#externObjectConstructorDef)
-
-syntax Dynamic#parserObjectConstructorDef =
-   | PARSER `< IR#typeParameterListIR `> `( IR#parameterListIR `) `( IR#constructorParameterListIR `) `{ IR#parserLocalDeclarationListIR IR#parserStateListIR `} (from Dynamic#parserObjectConstructorDef)
-
-syntax Dynamic#controlObjectConstructorDef =
-   | CONTROL `< IR#typeParameterListIR `> `( IR#parameterListIR `) `( IR#constructorParameterListIR `) `{ IR#controlLocalDeclarationListIR APPLY IR#controlBodyIR `} (from Dynamic#controlObjectConstructorDef)
-
-syntax Dynamic#packageObjectConstructorDef =
-   | PACKAGE `< IR#typeParameterListIR `> `( IR#constructorParameterListIR `) (from Dynamic#packageObjectConstructorDef)
-
-syntax Dynamic#constructorDef =
-   | EXTERN IR#nameIR `< IR#typeParameterListIR `> `( IR#constructorParameterListIR `) `{ IR#externMethodPrototypeListIR `} (from Dynamic#externObjectConstructorDef)
-   | PARSER `< IR#typeParameterListIR `> `( IR#parameterListIR `) `( IR#constructorParameterListIR `) `{ IR#parserLocalDeclarationListIR IR#parserStateListIR `} (from Dynamic#parserObjectConstructorDef)
-   | CONTROL `< IR#typeParameterListIR `> `( IR#parameterListIR `) `( IR#constructorParameterListIR `) `{ IR#controlLocalDeclarationListIR APPLY IR#controlBodyIR `} (from Dynamic#controlObjectConstructorDef)
-   | PACKAGE `< IR#typeParameterListIR `> `( IR#constructorParameterListIR `) (from Dynamic#packageObjectConstructorDef)
-
-extern syntax Dynamic#objectState
-
-syntax Dynamic#externMethodDefEnv = Stdlib#map<IR#callableId, Dynamic#externMethodDef>
-
-syntax Dynamic#externObject =
-   | EXTERN IR#typeId `< TypOps#theta `> `{ Dynamic#objectState Dynamic#frame Dynamic#externMethodDefEnv `} (from Dynamic#externObject)
-
-syntax Dynamic#parserObject =
-   | PARSER `< TypOps#theta `> `( IR#parameterListIR `) `{ Dynamic#frame IR#parserLocalDeclarationListIR Dynamic#stateEnv `} (from Dynamic#parserObject)
-
-syntax Dynamic#actionDefEnv = Stdlib#map<IR#callableId, Dynamic#actionDef>
-
-syntax Dynamic#controlObject =
-   | CONTROL `< TypOps#theta `> `( IR#parameterListIR `) `{ Dynamic#frame IR#controlLocalDeclarationListIR Dynamic#actionDefEnv IR#controlBodyIR `} (from Dynamic#controlObject)
-
-syntax Dynamic#packageObject =
-   | PACKAGE `< TypOps#theta `> `{ Dynamic#frame `} (from Dynamic#packageObject)
-
-syntax Dynamic#tableObjectProperty = {KEYS IR#tableKeysPropertyIR, ACTIONS IR#tableActionsPropertyIR, DEFAULT_ACTION IR#tableDefaultActionPropertyIR, ENTRIES IR#tableEntriesPropertyIR, CUSTOMS IR#tableCustomPropertyIR*}
-
-syntax Dynamic#tableObject =
-   | TABLE IR#typeId `{ Dynamic#frame Dynamic#tableObjectProperty `} (from Dynamic#tableObject)
-
-syntax Dynamic#valueSetObject =
-   | VALUE_SET `{ IR#value* `( nat `) `} (from Dynamic#valueSetObject)
-
-syntax Dynamic#object =
-   | EXTERN IR#typeId `< TypOps#theta `> `{ Dynamic#objectState Dynamic#frame Dynamic#externMethodDefEnv `} (from Dynamic#externObject)
-   | PARSER `< TypOps#theta `> `( IR#parameterListIR `) `{ Dynamic#frame IR#parserLocalDeclarationListIR Dynamic#stateEnv `} (from Dynamic#parserObject)
-   | CONTROL `< TypOps#theta `> `( IR#parameterListIR `) `{ Dynamic#frame IR#controlLocalDeclarationListIR Dynamic#actionDefEnv IR#controlBodyIR `} (from Dynamic#controlObject)
-   | PACKAGE `< TypOps#theta `> `{ Dynamic#frame `} (from Dynamic#packageObject)
-   | TABLE IR#typeId `{ Dynamic#frame Dynamic#tableObjectProperty `} (from Dynamic#tableObject)
-   | VALUE_SET `{ IR#value* `( nat `) `} (from Dynamic#valueSetObject)
-
-syntax InstCtx#callableDefEnv = Stdlib#map<IR#callableId, Dynamic#callableDef>
-
-syntax InstCtx#constructorDefEnv = Stdlib#map<IR#callableId, Dynamic#constructorDef>
-
-syntax InstCtx#store = Stdlib#map<IR#objectId, Dynamic#object>
-
-syntax InstCtx#globalInstLayer = {CONSTRUCTOR InstCtx#constructorDefEnv, TYPE TypCtx#typeDefEnv, CALLABLE InstCtx#callableDefEnv, FRAME Dynamic#frame}
-
-syntax InstCtx#blockInstLayer = {TYPE TypOps#theta, CALLABLE InstCtx#callableDefEnv, STATE Dynamic#stateEnv, FRAME Dynamic#frame}
-
-syntax InstCtx#localInstLayer = {TYPE TypOps#theta, FRAMES Dynamic#frame*}
-
-syntax InstCtx#instContext = {PATH IR#objectId, GLOBAL InstCtx#globalInstLayer, BLOCK InstCtx#blockInstLayer, LOCAL InstCtx#localInstLayer}
-
-syntax EvalCtx#globalEvalLayer = InstCtx#globalInstLayer
-
-syntax EvalCtx#blockEvalLayer = InstCtx#blockInstLayer
-
-syntax EvalCtx#localEvalLayer = InstCtx#localInstLayer
-
-syntax EvalCtx#evalContext = {GLOBAL EvalCtx#globalEvalLayer, BLOCK EvalCtx#blockEvalLayer, LOCAL EvalCtx#localEvalLayer}
-
-extern syntax EvalCtx#archState
-
-syntax EvalCtx#arch = {STATE EvalCtx#archState, STORE InstCtx#store}
-
-syntax Eval#continueEmptyResult =
-   | _EMPTY (from Eval#continueEmptyResult)
-
-syntax Eval#continueResult<X> =
-   | _CONT X (from Eval#continueResult<X>)
-
-syntax Eval#exitResult =
-   | EXIT (from Eval#exitResult)
-
-syntax Eval#returnResult =
-   | RETURN IR#value? (from Eval#returnResult)
-
-syntax Eval#acceptTransitionResult =
-   | ACCEPT (from Eval#acceptTransitionResult)
-
-syntax Eval#rejectTransitionResult =
-   | REJECT IR#errorValue (from Eval#rejectTransitionResult)
-
-syntax Eval#stateTransitionResult =
-   | STATE IR#id (from Eval#stateTransitionResult)
-
-syntax Eval#abortResult =
-   | EXIT (from Eval#exitResult)
-   | REJECT IR#errorValue (from Eval#rejectTransitionResult)
-
-syntax Eval#expressionResult =
-   | _CONT IR#value (from Eval#continueResult<IR#value>)
-   | EXIT (from Eval#exitResult)
-   | REJECT IR#errorValue (from Eval#rejectTransitionResult)
-
-syntax Eval#expressionListResult =
-   | _CONT IR#value* (from Eval#continueResult<IR#value*>)
-   | EXIT (from Eval#exitResult)
-   | REJECT IR#errorValue (from Eval#rejectTransitionResult)
-
-syntax Eval#keysetExpressionResult =
-   | _CONT IR#setValue* (from Eval#continueResult<IR#setValue*>)
-   | EXIT (from Eval#exitResult)
-   | REJECT IR#errorValue (from Eval#rejectTransitionResult)
-
-syntax Eval#storageReferenceResult =
-   | _CONT Dynamic#storageReference? (from Eval#continueResult<Dynamic#storageReference?>)
-   | EXIT (from Eval#exitResult)
-   | REJECT IR#errorValue (from Eval#rejectTransitionResult)
-
-syntax Eval#callResult =
-   | EXIT (from Eval#exitResult)
-   | REJECT IR#errorValue (from Eval#rejectTransitionResult)
-   | RETURN IR#value? (from Eval#returnResult)
-
-syntax Eval#forBreakResult =
-   | BREAK (from Eval#forBreakResult)
-
-syntax Eval#forContinueResult =
-   | CONTINUE (from Eval#forContinueResult)
-
-syntax Eval#forResult =
-   | BREAK (from Eval#forBreakResult)
-   | CONTINUE (from Eval#forContinueResult)
-
-syntax Eval#statementResult =
-   | _EMPTY (from Eval#continueEmptyResult)
-   | EXIT (from Eval#exitResult)
-   | REJECT IR#errorValue (from Eval#rejectTransitionResult)
-   | RETURN IR#value? (from Eval#returnResult)
-   | BREAK (from Eval#forBreakResult)
-   | CONTINUE (from Eval#forContinueResult)
-
-syntax Eval#parserStatementResult =
-   | _EMPTY (from Eval#continueEmptyResult)
-   | REJECT IR#errorValue (from Eval#rejectTransitionResult)
-
-syntax Eval#transitionResult =
-   | ACCEPT (from Eval#acceptTransitionResult)
-   | REJECT IR#errorValue (from Eval#rejectTransitionResult)
-   | STATE IR#id (from Eval#stateTransitionResult)
-
-syntax Eval#parserDeclarationResult = Eval#parserStatementResult
-
-syntax Eval#tableResult =
-   | EXIT (from Eval#exitResult)
-   | RETURN IR#value? (from Eval#returnResult)
-
-syntax Eval#controlBodyResult =
-   | EXIT (from Eval#exitResult)
-   | RETURN IR#value? (from Eval#returnResult)
-
-syntax Eval#controlLocalDeclarationResult =
-   | _EMPTY (from Eval#continueEmptyResult)
-   | EXIT (from Eval#exitResult)
-
-syntax Eval#declarationResult =
-   | _EMPTY (from Eval#continueEmptyResult)
-   | EXIT (from Eval#exitResult)
-   | REJECT IR#errorValue (from Eval#rejectTransitionResult)
-
-syntax Eval#calleeResult =
-   | _CONT Dynamic#callee (from Eval#continueResult<Dynamic#callee>)
-   | EXIT (from Eval#exitResult)
-   | REJECT IR#errorValue (from Eval#rejectTransitionResult)
-
-syntax Eval#copyInArgumentResult =
-   | _CONT Dynamic#storageReference? (from Eval#continueResult<Dynamic#storageReference?>)
-   | EXIT (from Eval#exitResult)
-   | REJECT IR#errorValue (from Eval#rejectTransitionResult)
-
-syntax Eval#copyInResult =
-   | _CONT Dynamic#storageReference?* (from Eval#continueResult<Dynamic#storageReference?*>)
-   | EXIT (from Eval#exitResult)
-   | REJECT IR#errorValue (from Eval#rejectTransitionResult)
-
-syntax Eval#simpleKeysetExpressionResult =
-   | _CONT IR#setValue (from Eval#continueResult<IR#setValue>)
-   | EXIT (from Eval#exitResult)
-   | REJECT IR#errorValue (from Eval#rejectTransitionResult)
-
-syntax Eval#selectCaseMatchResult =
-   | _CONT IR#nameIR? (from Eval#continueResult<IR#nameIR?>)
-   | REJECT IR#errorValue (from Eval#rejectTransitionResult)
-
-syntax Eval#tableKeyValue =
-   | IR#value ':' IR#nameIR (from Eval#tableKeyValue)
-
-syntax Eval#tableKeyResult =
-   | _CONT Eval#tableKeyValue (from Eval#continueResult<Eval#tableKeyValue>)
-   | EXIT (from Eval#exitResult)
-
-syntax Eval#tableKeysResult =
-   | _CONT Eval#tableKeyValue* (from Eval#continueResult<Eval#tableKeyValue*>)
-   | EXIT (from Eval#exitResult)
-
-syntax Eval#tableMatch =
-   | nat? ':' IR#tableActionReferenceIR (from Eval#tableMatch)
-
-syntax Eval#tableMatchResult =
-   | _CONT Eval#tableMatch? (from Eval#continueResult<Eval#tableMatch?>)
-   | EXIT (from Eval#exitResult)
-
-syntax Eval#tableMatchesResult =
-   | _CONT Eval#tableMatch* (from Eval#continueResult<Eval#tableMatch*>)
-   | EXIT (from Eval#exitResult)
-
-syntax Eval#actionResult =
-   | EXIT (from Eval#exitResult)
-   | RETURN IR#value? (from Eval#returnResult)
-
-syntax Eval#definedFunctionResult =
-   | EXIT (from Eval#exitResult)
-   | RETURN IR#value? (from Eval#returnResult)
-
-syntax Arch#tableEntryPriorityInterface = int?
-
-syntax Arch#tableKeyValueInterface =
-   | _BIN text (from Arch#tableKeyValueInterface)
-   | _HEX text (from Arch#tableKeyValueInterface)
-   | _DEC text (from Arch#tableKeyValueInterface)
-   | text _SLASH nat (from Arch#tableKeyValueInterface)
-
-syntax Arch#tableKeyInterface = (IR#nameIR, Arch#tableKeyValueInterface)
-
-syntax Arch#tableKeysetInterface = Arch#tableKeyInterface*
-
-syntax Arch#tableActionArgumentInterface = (IR#nameIR, int)
-
-syntax Arch#tableActionInterface = (IR#nameIR, Arch#tableActionArgumentInterface*)
-
-var Stdlib#b : bool
-
-var Stdlib#i : int
-
-var Stdlib#n : nat
-
-var Stdlib#w : nat
-
-var Stdlib#t : text
-
-var TypOps#B : TypOps#bound
-
-var Common#p : Common#cursor
-
-var TypCtx#f : TypCtx#flow
-
-var TypCtx#l : TypCtx#loop
-
-var TypCtx#TC : TypCtx#typingContext
-
-var TypCtx#TBLC : TypCtx#tableContext
-
-var TypCtx#TBLS : TypCtx#tableEntryState
-
-var Dynamic#TBL : Dynamic#tableObjectProperty
-
-var InstCtx#STO : InstCtx#store
-
-var InstCtx#IC : InstCtx#instContext
-
-var EvalCtx#EC : EvalCtx#evalContext
-
-var EvalCtx#ARCH : EvalCtx#arch
-
-def $Stdlib#ite<X>(Stdlib#b, X_t, X_f)
-
-1. Case analysis on Stdlib#b (total)
-
-  1. Case (% = true)
-
-    1. Return X_t
-
-  2. Case (% = false)
-
-    1. Return X_f
-
-builtin def $Stdlib#sum_nat((nat)*{nat <- nat*})
-
-builtin def $Stdlib#max_nat((nat)*{nat <- nat*})
-
-builtin def $Stdlib#min_nat((nat)*{nat <- nat*})
-
-builtin def $Stdlib#sum_int((Stdlib#i)*{Stdlib#i <- Stdlib#i*})
-
-builtin def $Stdlib#max_int((Stdlib#i)*{Stdlib#i <- Stdlib#i*})
-
-builtin def $Stdlib#min_int((Stdlib#i)*{Stdlib#i <- Stdlib#i*})
-
-builtin def $Stdlib#text_to_int(Stdlib#t)
-
-builtin def $Stdlib#int_to_text(Stdlib#i)
-
-builtin def $Stdlib#split_text(Stdlib#t, Stdlib#t')
-
-def $Stdlib#concat_text((Stdlib#t)*{Stdlib#t <- Stdlib#t*})
-
-1. Case analysis on (Stdlib#t)*{Stdlib#t <- Stdlib#t*} (total)
-
-  1. Case (% matches pattern [])
-
-    1. Return ""
-
-  2. Case (% matches pattern _ :: _)
-
-    1. (Let Stdlib#t_h :: (Stdlib#t_t)*{Stdlib#t_t <- Stdlib#t_t*} be (Stdlib#t)*{Stdlib#t <- Stdlib#t*})
-
-    2. (Let Stdlib#t' be $Stdlib#concat_text((Stdlib#t_t)*{Stdlib#t_t <- Stdlib#t_t*})) [FAIL]
-
-    3. Return Stdlib#t_h ++ Stdlib#t'
-
-def $Stdlib#join_text((Stdlib#t')*{Stdlib#t' <- Stdlib#t'*}, Stdlib#t_sep)
-
-1. Block (2 arms)
-
-Arm 1:
-
-  1. Case analysis on (Stdlib#t')*{Stdlib#t' <- Stdlib#t'*}
-
-    1. Case (% matches pattern [])
-
-      1. Return ""
-
-    2. Case (% matches pattern [ _/1 ])
-
-      1. (Let [Stdlib#t_h] be (Stdlib#t')*{Stdlib#t' <- Stdlib#t'*})
-
-      2. Return Stdlib#t_h
-
-  1. Else Dangling
-
-Arm 2:
-
-  1. Check (((Stdlib#t')*{Stdlib#t' <- Stdlib#t'*} matches pattern _ :: _))
-
-    1. (Let Stdlib#t_h1 :: (Stdlib#t)*{Stdlib#t <- Stdlib#t*} be (Stdlib#t')*{Stdlib#t' <- Stdlib#t'*})
-
-    2. Check (((Stdlib#t)*{Stdlib#t <- Stdlib#t*} matches pattern _ :: _))
-
-      1. (Let Stdlib#t_h2 :: (Stdlib#t_t)*{Stdlib#t_t <- Stdlib#t_t*} be (Stdlib#t)*{Stdlib#t <- Stdlib#t*})
-
-      2. (Let Stdlib#t'' be $Stdlib#join_text(Stdlib#t_h2 :: (Stdlib#t_t)*{Stdlib#t_t <- Stdlib#t_t*}, Stdlib#t_sep)) [FAIL]
-
-      3. Return Stdlib#t_h1 ++ Stdlib#t_sep ++ Stdlib#t''
-
-def $Stdlib#replace_text(Stdlib#t, Stdlib#t_old, Stdlib#t_new)
-
-1. Return $Stdlib#replace_text'(0, |Stdlib#t|, Stdlib#t, Stdlib#t_old, Stdlib#t_new) [FAIL]
-
-def $Stdlib#replace_text'(Stdlib#n_len, Stdlib#n_len', Stdlib#t, Stdlib#t_old, Stdlib#t_new)
-
-1. Block (2 arms)
-
-Arm 1:
-
-  1. If ((Stdlib#n_len = Stdlib#n_len')), then
-
-    1. Return Stdlib#t
-
-  1. Else Dangling
-
-Arm 2:
-
-  1. Check ((Stdlib#n_len < Stdlib#n_len'))
-
-    1. Check ((Stdlib#n_len < |Stdlib#t|))
-
-      1. Check ((|Stdlib#t_new| = 1))
-
-        1. (Let Stdlib#t_replaced be $Stdlib#ite<text>((Stdlib#t[Stdlib#n_len] = Stdlib#t_old), Stdlib#t[[Stdlib#n_len] = Stdlib#t_new], Stdlib#t)) [FAIL]
-
-        2. Return $Stdlib#replace_text'((Stdlib#n_len + 1), Stdlib#n_len', Stdlib#t_replaced, Stdlib#t_old, Stdlib#t_new) [FAIL]
-
-def $Stdlib#replace_text_except(Stdlib#t, Stdlib#t_old, Stdlib#t_new)
-
-1. Return $Stdlib#replace_text_except'(0, |Stdlib#t|, Stdlib#t, Stdlib#t_old, Stdlib#t_new) [FAIL]
-
-def $Stdlib#replace_text_except'(Stdlib#n_len, Stdlib#n_len', Stdlib#t, Stdlib#t_old, Stdlib#t_new)
-
-1. Block (2 arms)
-
-Arm 1:
-
-  1. If ((Stdlib#n_len = Stdlib#n_len')), then
-
-    1. Return Stdlib#t
-
-  1. Else Dangling
-
-Arm 2:
-
-  1. Check ((Stdlib#n_len < Stdlib#n_len'))
-
-    1. Check ((Stdlib#n_len < |Stdlib#t|))
-
-      1. Check ((|Stdlib#t_new| = 1))
-
-        1. (Let Stdlib#t_replaced be $Stdlib#ite<text>((Stdlib#t[Stdlib#n_len] = Stdlib#t_old), Stdlib#t, Stdlib#t[[Stdlib#n_len] = Stdlib#t_new])) [FAIL]
-
-        2. Return $Stdlib#replace_text_except'((Stdlib#n_len + 1), Stdlib#n_len', Stdlib#t_replaced, Stdlib#t_old, Stdlib#t_new) [FAIL]
-
-builtin def $Stdlib#strip_prefix(Stdlib#t, Stdlib#t')
-
-builtin def $Stdlib#strip_suffix(Stdlib#t, Stdlib#t')
-
-builtin def $Stdlib#strip_all_whitespace(Stdlib#t)
-
-def $Stdlib#starts_with(Stdlib#t, Stdlib#t_prefix)
-
-1. If (((0 + |Stdlib#t_prefix|) <= |Stdlib#t|)), then
-
-  1. If ((Stdlib#t[0 : |Stdlib#t_prefix|] = Stdlib#t_prefix)), then
-
-    1. Return true
-
-2. Otherwise,
-
-  1. Return false
-
-def $Stdlib#ends_with(Stdlib#t, Stdlib#t_suffix)
-
-1. If ((|Stdlib#t_suffix| <= |Stdlib#t|)), then
-
-  1. (Let Stdlib#i be (|Stdlib#t| - |Stdlib#t_suffix|))
-
-  2. If let Stdlib#n_start of type nat be Stdlib#i, then
-
-    1. If (((Stdlib#n_start + |Stdlib#t_suffix|) <= |Stdlib#t|)), then
-
-      1. If ((Stdlib#t[Stdlib#n_start : |Stdlib#t_suffix|] = Stdlib#t_suffix)), then
-
-        1. Return true
-
-2. Otherwise,
-
-  1. Return false
-
-def $Stdlib#strip_prefix_rec(Stdlib#t, Stdlib#t_prefix)
-
-1. Case analysis on $Stdlib#starts_with(Stdlib#t, Stdlib#t_prefix) (total) [FAIL]
-
-  1. Case true
-
-    1. (Let Stdlib#t_stripped be $Stdlib#strip_prefix(Stdlib#t, Stdlib#t_prefix)) [FAIL]
-
-    2. Return $Stdlib#strip_prefix_rec(Stdlib#t_stripped, Stdlib#t_prefix) [FAIL]
-
-  2. Case false
-
-    1. Return Stdlib#t
-
-def $Stdlib#strip_suffix_rec(Stdlib#t, Stdlib#t_suffix)
-
-1. Case analysis on $Stdlib#ends_with(Stdlib#t, Stdlib#t_suffix) (total) [FAIL]
-
-  1. Case true
-
-    1. (Let Stdlib#t_stripped be $Stdlib#strip_suffix(Stdlib#t, Stdlib#t_suffix)) [FAIL]
-
-    2. Return $Stdlib#strip_suffix_rec(Stdlib#t_stripped, Stdlib#t_suffix) [FAIL]
-
-  2. Case false
-
-    1. Return Stdlib#t
-
-def $Stdlib#contains(Stdlib#t, Stdlib#t_c)
-
-1. Return $Stdlib#contains'(0, |Stdlib#t|, Stdlib#t, Stdlib#t_c) [FAIL]
-
-def $Stdlib#contains'(Stdlib#n_len, Stdlib#n_len', Stdlib#t, Stdlib#t_c)
-
-1. Block (2 arms)
-
-Arm 1:
-
-  1. If ((Stdlib#n_len = Stdlib#n_len')), then
-
-    1. Return false
-
-  1. Else Dangling
-
-Arm 2:
-
-  1. Check ((Stdlib#n_len < Stdlib#n_len'))
-
-    1. Check ((Stdlib#n_len < |Stdlib#t|))
-
-      1. Case analysis on Stdlib#t[Stdlib#n_len] (total)
-
-        1. Case (% = Stdlib#t_c)
-
-          1. Return true
-
-        2. Case (% =/= Stdlib#t_c)
-
-          1. Return $Stdlib#contains'((Stdlib#n_len + 1), Stdlib#n_len', Stdlib#t, Stdlib#t_c) [FAIL]
-
-def $Stdlib#is_some_<X>((X)?{X <- X?})
-
-1. Case analysis on (X)?{X <- X?} (total)
-
-  1. Case (% matches pattern ())
-
-    1. Return false
-
-  2. Case (% matches pattern (_))
-
-    1. Return true
-
-def $Stdlib#opt_as_seq_<X>((X')?{X' <- X'?})
-
-1. Case analysis on (X')?{X' <- X'?} (total)
-
-  1. Case (% matches pattern ())
-
-    1. Return []
-
-  2. Case (% matches pattern (_))
-
-    1. (Let ?(X) be (X')?{X' <- X'?})
-
-    2. Return [X]
-
-def $Stdlib#exists_((Stdlib#b)*{Stdlib#b <- Stdlib#b*})
-
-1. Case analysis on (Stdlib#b)*{Stdlib#b <- Stdlib#b*} (total)
-
-  1. Case (% matches pattern [])
-
-    1. Return false
-
-  2. Case (% matches pattern _ :: _)
-
-    1. (Let Stdlib#b_h :: (Stdlib#b_t)*{Stdlib#b_t <- Stdlib#b_t*} be (Stdlib#b)*{Stdlib#b <- Stdlib#b*})
-
-    2. (Let Stdlib#b' be $Stdlib#exists_((Stdlib#b_t)*{Stdlib#b_t <- Stdlib#b_t*})) [FAIL]
-
-    3. Return (Stdlib#b_h \/ Stdlib#b')
-
-def $Stdlib#forall_((Stdlib#b)*{Stdlib#b <- Stdlib#b*})
-
-1. Case analysis on (Stdlib#b)*{Stdlib#b <- Stdlib#b*} (total)
-
-  1. Case (% matches pattern [])
-
-    1. Return true
-
-  2. Case (% matches pattern _ :: _)
-
-    1. (Let Stdlib#b_h :: (Stdlib#b_t)*{Stdlib#b_t <- Stdlib#b_t*} be (Stdlib#b)*{Stdlib#b <- Stdlib#b*})
-
-    2. (Let Stdlib#b' be $Stdlib#forall_((Stdlib#b_t)*{Stdlib#b_t <- Stdlib#b_t*})) [FAIL]
-
-    3. Return (Stdlib#b_h /\ Stdlib#b')
-
-def $Stdlib#init_(nat)
-
-1. Case analysis on nat (total)
-
-  1. Case (% = 0)
-
-    1. Return []
-
-  2. Case (% =/= 0)
-
-    1. (Let Stdlib#i be (nat - 1))
-
-    2. Check ((Stdlib#i has type nat))
-
-      1. (Let Stdlib#n be (Stdlib#i as nat))
-
-      2. (Let (nat')*{nat' <- nat'*} be $Stdlib#init_(Stdlib#n)) [FAIL]
-
-      3. Return Stdlib#n :: (nat')*{nat' <- nat'*}
-
-def $Stdlib#repeat_<X>(X, nat)
-
-1. Case analysis on nat (total)
-
-  1. Case (% = 0)
-
-    1. Return []
-
-  2. Case (% =/= 0)
-
-    1. (Let Stdlib#i be (nat - 1))
-
-    2. Check ((Stdlib#i has type nat))
-
-      1. (Let Stdlib#n be (Stdlib#i as nat))
-
-      2. (Let (X')*{X' <- X'*} be $Stdlib#repeat_<X>(X, Stdlib#n)) [FAIL]
-
-      3. Return [X] ++ (X')*{X' <- X'*}
-
-builtin def $Stdlib#rev_<X>((X)*{X <- X*})
-
-builtin def $Stdlib#concat_<X>(((X)*{X <- X*})*{X* <- X**})
-
-builtin def $Stdlib#partition_<X>((X)*{X <- X*}, nat)
-
-def $Stdlib#filter_<X>((X)*{X <- X*}, (Stdlib#b)*{Stdlib#b <- Stdlib#b*})
-
-1. Case analysis on (X)*{X <- X*} (total)
-
-  1. Case (% matches pattern [])
-
-    1. Check (((Stdlib#b)*{Stdlib#b <- Stdlib#b*} matches pattern []))
-
-      1. Return []
-
-  2. Case (% matches pattern _ :: _)
-
-    1. (Let X_h :: (X_t)*{X_t <- X_t*} be (X)*{X <- X*})
-
-    2. Check (((Stdlib#b)*{Stdlib#b <- Stdlib#b*} matches pattern _ :: _))
-
-      1. (Let Stdlib#b_h :: (Stdlib#b_t)*{Stdlib#b_t <- Stdlib#b_t*} be (Stdlib#b)*{Stdlib#b <- Stdlib#b*})
-
-      2. Case analysis on Stdlib#b_h (total)
-
-        1. Case true
-
-          1. (Let (X')*{X' <- X'*} be $Stdlib#filter_<X>((X_t)*{X_t <- X_t*}, (Stdlib#b_t)*{Stdlib#b_t <- Stdlib#b_t*})) [FAIL]
-
-          2. Return X_h :: (X')*{X' <- X'*}
-
-        2. Case false
-
-          1. Return $Stdlib#filter_<X>((X_t)*{X_t <- X_t*}, (Stdlib#b_t)*{Stdlib#b_t <- Stdlib#b_t*}) [FAIL]
-
-builtin def $Stdlib#assoc_<X, Y>(X, ((X, Y))*{(X, Y) <- (X, Y)*})
-
-builtin def $Stdlib#sort_<X>(((nat, X))*{(nat, X) <- (nat, X)*})
-
-builtin def $Stdlib#distinct_<K>((K)*{K <- K*})
-
-def $Stdlib#empty_set<K>
-
-1. Return (`{ [] `})
-
-def $Stdlib#in_set<K>(K, (`{ (K_e)*{K_e <- K_e*} `}))
-
-1. Return K is in (K_e)*{K_e <- K_e*}
-
-builtin def $Stdlib#intersect_set<K>(set<K>, set<K>')
-
-builtin def $Stdlib#union_set<K>(set<K>, set<K>')
-
-builtin def $Stdlib#unions_set<K>((set<K>)*{set<K> <- set<K>*})
-
-builtin def $Stdlib#diff_set<K>(set<K>, set<K>')
-
-builtin def $Stdlib#sub_set<K>(set<K>, set<K>')
-
-builtin def $Stdlib#eq_set<K>(set<K>, set<K>')
-
-def $Stdlib#empty_map<K, V>
-
-1. Return (`{ [] `})
-
-def $Stdlib#dom_map<K, V>((`{ ((K ':' V))*{K <- K*, V <- V*} `}))
-
-1. Return (`{ (K)*{K <- K*} `})
-
-def $Stdlib#codom_map<K, V>((`{ ((K ':' V))*{K <- K*, V <- V*} `}))
-
-1. Return (`{ (V)*{V <- V*} `})
-
-builtin def $Stdlib#find_map<K, V>(map<K, V>, K)
-
-builtin def $Stdlib#find_maps<K, V>((map<K, V>)*{map<K, V> <- map<K, V>*}, K)
-
-builtin def $Stdlib#add_map<K, V>(map<K, V>, K, V)
-
-builtin def $Stdlib#adds_map<K, V>(map<K, V>, (K)*{K <- K*}, (V)*{V <- V*})
-
-builtin def $Stdlib#update_map<K, V>(map<K, V>, K, V)
-
-def $Stdlib#extend_map<K, V>((`{ ((K_a ':' V_a))*{K_a <- K_a*, V_a <- V_a*} `}), (`{ ((K_b ':' V_b))*{K_b <- K_b*, V_b <- V_b*} `}))
-
-1. (Let (`{ ((K_c ':' V_c))*{K_c <- K_c*, V_c <- V_c*} `}) be $Stdlib#adds_map<K, V>((`{ ((K_a ':' V_a))*{K_a <- K_a*, V_a <- V_a*} `}), (K_b)*{K_b <- K_b*}, (V_b)*{V_b <- V_b*})) [FAIL]
-
-2. Return (`{ ((K_c ':' V_c))*{K_c <- K_c*, V_c <- V_c*} `})
-
-builtin def $Stdlib#print_<X>(X)
-
-def $Stdlib#modulo(Stdlib#n_a, Stdlib#n_b)
-
-1. Block (2 arms)
-
-Arm 1:
-
-  1. If ((Stdlib#n_b =/= 0)), then
-
-    1. Return ?((Stdlib#n_a \ Stdlib#n_b))
-
-  1. Else Dangling
-
-Arm 2:
-
-  1. Check ((Stdlib#n_b = 0))
-
-    1. Return ?()
-
-def $Stdlib#modulo_42(Stdlib#n)
-
-1. Check let ?(Stdlib#n_result) be $Stdlib#modulo(Stdlib#n, 42) matching pattern (_) [FAIL]
-
-  1. Return Stdlib#n_result
-
-def $P4#flatten_nameList(P4#nameList')
-
-1. Case analysis on P4#nameList' (total)
-
-  1. Case (% has type P4#name, let P4#name = %)
-
-    1. Return [P4#name]
-
-  2. Case (% matches pattern % ',' %, let (P4#nameList ',' P4#name) = %)
-
-    1. (Let (P4#name')*{P4#name' <- P4#name'*} be $P4#flatten_nameList(P4#nameList)) [FAIL]
-
-    2. Return (P4#name')*{P4#name' <- P4#name'*} ++ [P4#name]
-
-def $P4#flatten_typeParameterList(P4#typeParameterList')
-
-1. Case analysis on P4#typeParameterList' (total)
-
-  1. Case (% has type P4#typeParameter, let P4#typeParameter = %)
-
-    1. Return [P4#typeParameter]
-
-  2. Case (% matches pattern % ',' %, let (P4#typeParameterList ',' P4#typeParameter) = %)
-
-    1. (Let (P4#typeParameter')*{P4#typeParameter' <- P4#typeParameter'*} be $P4#flatten_typeParameterList(P4#typeParameterList)) [FAIL]
-
-    2. Return (P4#typeParameter')*{P4#typeParameter' <- P4#typeParameter'*} ++ [P4#typeParameter]
-
-def $P4#flatten_typeParameterListOpt(P4#typeParameterListOpt)
-
-1. Case analysis on P4#typeParameterListOpt (total)
-
-  1. Case (% matches pattern _EMPTY)
-
-    1. Return []
-
-  2. Case (% matches pattern `< % `>, let (`< P4#typeParameterList `>) = %)
-
-    1. Return $P4#flatten_typeParameterList(P4#typeParameterList) [FAIL]
-
-def $P4#flatten_parameterList(P4#parameterList)
-
-1. Block (2 arms)
-
-Arm 1:
-
-  1. Case analysis on P4#parameterList
-
-    1. Case (% matches pattern _EMPTY)
-
-      1. Return []
-
-    2. Case (% has type P4#parameter, let P4#parameter = %)
-
-      1. Return [P4#parameter]
-
-  1. Else Dangling
-
-Arm 2:
-
-  1. Check ((P4#parameterList has type P4#nonEmptyParameterList))
-
-    1. (Let P4#nonEmptyParameterList' be (P4#parameterList as P4#nonEmptyParameterList))
-
-    2. Check ((P4#nonEmptyParameterList' matches pattern % ',' %))
-
-      1. (Let (P4#nonEmptyParameterList ',' P4#parameter) be P4#nonEmptyParameterList')
-
-      2. (Let (P4#parameter')*{P4#parameter' <- P4#parameter'*} be $P4#flatten_parameterList((P4#nonEmptyParameterList as P4#parameterList))) [FAIL]
-
-      3. Return (P4#parameter')*{P4#parameter' <- P4#parameter'*} ++ [P4#parameter]
-
-def $P4#flatten_constructorParameterListOpt(P4#constructorParameterListOpt)
-
-1. Case analysis on P4#constructorParameterListOpt (total)
-
-  1. Case (% matches pattern _EMPTY)
-
-    1. Return []
-
-  2. Case (% matches pattern `( % `), let (`( P4#parameterList `)) = %)
-
-    1. Return $P4#flatten_parameterList(P4#parameterList) [FAIL]
-
-def $P4#flatten_namedExpressionList(P4#namedExpressionList')
-
-1. Case analysis on P4#namedExpressionList' (total)
-
-  1. Case (% has type P4#namedExpression, let P4#namedExpression = %)
-
-    1. Return [P4#namedExpression]
-
-  2. Case (% matches pattern % ',' %, let (P4#namedExpressionList ',' P4#namedExpression) = %)
-
-    1. (Let (P4#namedExpression')*{P4#namedExpression' <- P4#namedExpression'*} be $P4#flatten_namedExpressionList(P4#namedExpressionList)) [FAIL]
-
-    2. Return (P4#namedExpression')*{P4#namedExpression' <- P4#namedExpression'*} ++ [P4#namedExpression]
-
-def $P4#flatten_expressionList(P4#expressionList')
-
-1. Case analysis on P4#expressionList' (total)
-
-  1. Case (% matches pattern _EMPTY)
-
-    1. Return []
-
-  2. Case (% has type P4#expression, let P4#expression = %)
-
-    1. Return [P4#expression]
-
-  3. Case (% matches pattern % ',' %, let (P4#expressionList ',' P4#expression) = %)
-
-    1. (Let (P4#expression')*{P4#expression' <- P4#expression'*} be $P4#flatten_expressionList(P4#expressionList)) [FAIL]
-
-    2. Return (P4#expression')*{P4#expression' <- P4#expression'*} ++ [P4#expression]
-
-def $P4#flatten_simpleKeysetExpressionList(P4#simpleKeysetExpressionList')
-
-1. Case analysis on P4#simpleKeysetExpressionList' (total)
-
-  1. Case (% has type P4#simpleKeysetExpression, let P4#simpleKeysetExpression = %)
-
-    1. Return [P4#simpleKeysetExpression]
-
-  2. Case (% matches pattern % ',' %, let (P4#simpleKeysetExpressionList ',' P4#simpleKeysetExpression) = %)
-
-    1. (Let (P4#simpleKeysetExpression')*{P4#simpleKeysetExpression' <- P4#simpleKeysetExpression'*} be $P4#flatten_simpleKeysetExpressionList(P4#simpleKeysetExpressionList)) [FAIL]
-
-    2. Return (P4#simpleKeysetExpression')*{P4#simpleKeysetExpression' <- P4#simpleKeysetExpression'*} ++ [P4#simpleKeysetExpression]
-
-def $P4#flatten_realTypeArgumentList(P4#realTypeArgumentList')
-
-1. Case analysis on P4#realTypeArgumentList' (total)
-
-  1. Case (% has type P4#realTypeArgument, let P4#realTypeArgument = %)
-
-    1. Return [P4#realTypeArgument]
-
-  2. Case (% matches pattern % ',' %, let (P4#realTypeArgumentList ',' P4#realTypeArgument) = %)
-
-    1. (Let (P4#realTypeArgument')*{P4#realTypeArgument' <- P4#realTypeArgument'*} be $P4#flatten_realTypeArgumentList(P4#realTypeArgumentList)) [FAIL]
-
-    2. Return (P4#realTypeArgument')*{P4#realTypeArgument' <- P4#realTypeArgument'*} ++ [P4#realTypeArgument]
-
-def $P4#flatten_typeArgumentList(P4#typeArgumentList')
-
-1. Case analysis on P4#typeArgumentList' (total)
-
-  1. Case (% matches pattern _EMPTY)
-
-    1. Return []
-
-  2. Case (% has type P4#typeArgument, let P4#typeArgument = %)
-
-    1. Return [P4#typeArgument]
-
-  3. Case (% matches pattern % ',' %, let (P4#typeArgumentList ',' P4#typeArgument) = %)
-
-    1. (Let (P4#typeArgument')*{P4#typeArgument' <- P4#typeArgument'*} be $P4#flatten_typeArgumentList(P4#typeArgumentList)) [FAIL]
-
-    2. Return (P4#typeArgument')*{P4#typeArgument' <- P4#typeArgument'*} ++ [P4#typeArgument]
-
-def $P4#flatten_argumentList(P4#argumentList)
-
-1. Block (2 arms)
-
-Arm 1:
-
-  1. Case analysis on P4#argumentList
-
-    1. Case (% matches pattern _EMPTY)
-
-      1. Return []
-
-    2. Case (% has type P4#argument, let P4#argument = %)
-
-      1. Return [P4#argument]
-
-  1. Else Dangling
-
-Arm 2:
-
-  1. Check ((P4#argumentList has type P4#argumentListNonEmpty))
-
-    1. (Let P4#argumentListNonEmpty' be (P4#argumentList as P4#argumentListNonEmpty))
-
-    2. Check ((P4#argumentListNonEmpty' matches pattern % ',' %))
-
-      1. (Let (P4#argumentListNonEmpty ',' P4#argument) be P4#argumentListNonEmpty')
-
-      2. (Let (P4#argument')*{P4#argument' <- P4#argument'*} be $P4#flatten_argumentList((P4#argumentListNonEmpty as P4#argumentList))) [FAIL]
-
-      3. Return (P4#argument')*{P4#argument' <- P4#argument'*} ++ [P4#argument]
-
-def $P4#flatten_forUpdateStatementList(P4#forUpdateStatementList)
-
-1. Block (2 arms)
-
-Arm 1:
-
-  1. Case analysis on P4#forUpdateStatementList
-
-    1. Case (% matches pattern _EMPTY)
-
-      1. Return []
-
-    2. Case (% has type P4#forUpdateStatement, let P4#forUpdateStatement = %)
-
-      1. Return [P4#forUpdateStatement]
-
-  1. Else Dangling
-
-Arm 2:
-
-  1. Check ((P4#forUpdateStatementList has type P4#forUpdateStatementListNonEmpty))
-
-    1. (Let P4#forUpdateStatementListNonEmpty' be (P4#forUpdateStatementList as P4#forUpdateStatementListNonEmpty))
-
-    2. Check ((P4#forUpdateStatementListNonEmpty' matches pattern % ',' %))
-
-      1. (Let (P4#forUpdateStatementListNonEmpty ',' P4#forUpdateStatement) be P4#forUpdateStatementListNonEmpty')
-
-      2. (Let (P4#forUpdateStatement')*{P4#forUpdateStatement' <- P4#forUpdateStatement'*} be $P4#flatten_forUpdateStatementList((P4#forUpdateStatementListNonEmpty as P4#forUpdateStatementList))) [FAIL]
-
-      3. Return (P4#forUpdateStatement')*{P4#forUpdateStatement' <- P4#forUpdateStatement'*} ++ [P4#forUpdateStatement]
-
-def $P4#flatten_forInitStatementList(P4#forInitStatementList)
-
-1. Block (2 arms)
-
-Arm 1:
-
-  1. Case analysis on P4#forInitStatementList
-
-    1. Case (% matches pattern _EMPTY)
-
-      1. Return []
-
-    2. Case (% has type P4#forInitStatement, let P4#forInitStatement = %)
-
-      1. Return [P4#forInitStatement]
-
-  1. Else Dangling
-
-Arm 2:
-
-  1. Check ((P4#forInitStatementList has type P4#forInitStatementListNonEmpty))
-
-    1. (Let P4#forInitStatementListNonEmpty' be (P4#forInitStatementList as P4#forInitStatementListNonEmpty))
-
-    2. Check ((P4#forInitStatementListNonEmpty' matches pattern % ',' %))
-
-      1. (Let (P4#forInitStatementListNonEmpty ',' P4#forInitStatement) be P4#forInitStatementListNonEmpty')
-
-      2. (Let (P4#forInitStatement')*{P4#forInitStatement' <- P4#forInitStatement'*} be $P4#flatten_forInitStatementList((P4#forInitStatementListNonEmpty as P4#forInitStatementList))) [FAIL]
-
-      3. Return (P4#forInitStatement')*{P4#forInitStatement' <- P4#forInitStatement'*} ++ [P4#forInitStatement]
-
-def $P4#flatten_switchCaseList(P4#switchCaseList')
-
-1. Case analysis on P4#switchCaseList' (total)
-
-  1. Case (% matches pattern _EMPTY)
-
-    1. Return []
-
-  2. Case (% matches pattern % %, let (P4#switchCaseList P4#switchCase) = %)
-
-    1. (Let (P4#switchCase')*{P4#switchCase' <- P4#switchCase'*} be $P4#flatten_switchCaseList(P4#switchCaseList)) [FAIL]
-
-    2. Return (P4#switchCase')*{P4#switchCase' <- P4#switchCase'*} ++ [P4#switchCase]
-
-def $P4#flatten_blockElementStatementList(P4#blockElementStatementList')
-
-1. Case analysis on P4#blockElementStatementList' (total)
-
-  1. Case (% matches pattern _EMPTY)
-
-    1. Return []
-
-  2. Case (% matches pattern % %, let (P4#blockElementStatementList P4#blockElementStatement) = %)
-
-    1. (Let (P4#blockElementStatement')*{P4#blockElementStatement' <- P4#blockElementStatement'*} be $P4#flatten_blockElementStatementList(P4#blockElementStatementList)) [FAIL]
-
-    2. Return (P4#blockElementStatement')*{P4#blockElementStatement' <- P4#blockElementStatement'*} ++ [P4#blockElementStatement]
-
-def $P4#flatten_objectDeclarationList(P4#objectDeclarationList')
-
-1. Case analysis on P4#objectDeclarationList' (total)
-
-  1. Case (% matches pattern _EMPTY)
-
-    1. Return []
-
-  2. Case (% matches pattern % %, let (P4#objectDeclarationList P4#objectDeclaration) = %)
-
-    1. (Let (P4#objectDeclaration')*{P4#objectDeclaration' <- P4#objectDeclaration'*} be $P4#flatten_objectDeclarationList(P4#objectDeclarationList)) [FAIL]
-
-    2. Return (P4#objectDeclaration')*{P4#objectDeclaration' <- P4#objectDeclaration'*} ++ [P4#objectDeclaration]
-
-def $P4#flatten_typeFieldList(P4#typeFieldList')
-
-1. Case analysis on P4#typeFieldList' (total)
-
-  1. Case (% matches pattern _EMPTY)
-
-    1. Return []
-
-  2. Case (% matches pattern % %, let (P4#typeFieldList P4#typeField) = %)
-
-    1. (Let (P4#typeField')*{P4#typeField' <- P4#typeField'*} be $P4#flatten_typeFieldList(P4#typeFieldList)) [FAIL]
-
-    2. Return (P4#typeField')*{P4#typeField' <- P4#typeField'*} ++ [P4#typeField]
-
-def $P4#flatten_externConstructorOrMethodPrototypeList(P4#externConstructorOrMethodPrototypeList')
-
-1. Case analysis on P4#externConstructorOrMethodPrototypeList' (total)
-
-  1. Case (% matches pattern _EMPTY)
-
-    1. Return []
-
-  2. Case (% matches pattern % %, let (P4#externConstructorOrMethodPrototypeList P4#externConstructorOrMethodPrototype) = %)
-
-    1. (Let (P4#externConstructorOrMethodPrototype')*{P4#externConstructorOrMethodPrototype' <- P4#externConstructorOrMethodPrototype'*} be $P4#flatten_externConstructorOrMethodPrototypeList(P4#externConstructorOrMethodPrototypeList)) [FAIL]
-
-    2. Return (P4#externConstructorOrMethodPrototype')*{P4#externConstructorOrMethodPrototype' <- P4#externConstructorOrMethodPrototype'*} ++ [P4#externConstructorOrMethodPrototype]
-
-def $P4#flatten_selectCaseList(P4#selectCaseList')
-
-1. Case analysis on P4#selectCaseList' (total)
-
-  1. Case (% matches pattern _EMPTY)
-
-    1. Return []
-
-  2. Case (% matches pattern % %, let (P4#selectCaseList P4#selectCase) = %)
-
-    1. (Let (P4#selectCase')*{P4#selectCase' <- P4#selectCase'*} be $P4#flatten_selectCaseList(P4#selectCaseList)) [FAIL]
-
-    2. Return (P4#selectCase')*{P4#selectCase' <- P4#selectCase'*} ++ [P4#selectCase]
-
-def $P4#flatten_parserBlockElementStatementList(P4#parserBlockElementStatementList')
-
-1. Case analysis on P4#parserBlockElementStatementList' (total)
-
-  1. Case (% matches pattern _EMPTY)
-
-    1. Return []
-
-  2. Case (% matches pattern % %, let (P4#parserBlockElementStatementList P4#parserBlockElementStatement) = %)
-
-    1. (Let (P4#parserBlockElementStatement')*{P4#parserBlockElementStatement' <- P4#parserBlockElementStatement'*} be $P4#flatten_parserBlockElementStatementList(P4#parserBlockElementStatementList)) [FAIL]
-
-    2. Return (P4#parserBlockElementStatement')*{P4#parserBlockElementStatement' <- P4#parserBlockElementStatement'*} ++ [P4#parserBlockElementStatement]
-
-def $P4#flatten_parserStateList(P4#parserStateList')
-
-1. Case analysis on P4#parserStateList' (total)
-
-  1. Case (% has type P4#parserState, let P4#parserState = %)
-
-    1. Return [P4#parserState]
-
-  2. Case (% matches pattern % %, let (P4#parserStateList P4#parserState) = %)
-
-    1. (Let (P4#parserState')*{P4#parserState' <- P4#parserState'*} be $P4#flatten_parserStateList(P4#parserStateList)) [FAIL]
-
-    2. Return (P4#parserState')*{P4#parserState' <- P4#parserState'*} ++ [P4#parserState]
-
-def $P4#flatten_parserLocalDeclarationList(P4#parserLocalDeclarationList')
-
-1. Case analysis on P4#parserLocalDeclarationList' (total)
-
-  1. Case (% matches pattern _EMPTY)
-
-    1. Return []
-
-  2. Case (% matches pattern % %, let (P4#parserLocalDeclarationList P4#parserLocalDeclaration) = %)
-
-    1. (Let (P4#parserLocalDeclaration')*{P4#parserLocalDeclaration' <- P4#parserLocalDeclaration'*} be $P4#flatten_parserLocalDeclarationList(P4#parserLocalDeclarationList)) [FAIL]
-
-    2. Return (P4#parserLocalDeclaration')*{P4#parserLocalDeclaration' <- P4#parserLocalDeclaration'*} ++ [P4#parserLocalDeclaration]
-
-def $P4#flatten_constOpt(P4#constOpt)
-
-1. Case analysis on P4#constOpt (total)
-
-  1. Case (% matches pattern _EMPTY)
-
-    1. Return ?()
-
-  2. Case (% has type P4#const, let P4#const = %)
-
-    1. Return ?(P4#const)
-
-def $P4#flatten_tableKeyList(P4#tableKeyList')
-
-1. Case analysis on P4#tableKeyList' (total)
-
-  1. Case (% matches pattern _EMPTY)
-
-    1. Return []
-
-  2. Case (% matches pattern % %, let (P4#tableKeyList P4#tableKey) = %)
-
-    1. (Let (P4#tableKey')*{P4#tableKey' <- P4#tableKey'*} be $P4#flatten_tableKeyList(P4#tableKeyList)) [FAIL]
-
-    2. Return (P4#tableKey')*{P4#tableKey' <- P4#tableKey'*} ++ [P4#tableKey]
-
-def $P4#flatten_tableActionList(P4#tableActionList')
-
-1. Case analysis on P4#tableActionList' (total)
-
-  1. Case (% matches pattern _EMPTY)
-
-    1. Return []
-
-  2. Case (% matches pattern % %, let (P4#tableActionList P4#tableAction) = %)
-
-    1. (Let (P4#tableAction')*{P4#tableAction' <- P4#tableAction'*} be $P4#flatten_tableActionList(P4#tableActionList)) [FAIL]
-
-    2. Return (P4#tableAction')*{P4#tableAction' <- P4#tableAction'*} ++ [P4#tableAction]
-
-def $P4#flatten_tableEntryList(P4#tableEntryList')
-
-1. Case analysis on P4#tableEntryList' (total)
-
-  1. Case (% matches pattern _EMPTY)
-
-    1. Return []
-
-  2. Case (% matches pattern % %, let (P4#tableEntryList P4#tableEntry) = %)
-
-    1. (Let (P4#tableEntry')*{P4#tableEntry' <- P4#tableEntry'*} be $P4#flatten_tableEntryList(P4#tableEntryList)) [FAIL]
-
-    2. Return (P4#tableEntry')*{P4#tableEntry' <- P4#tableEntry'*} ++ [P4#tableEntry]
-
-def $P4#flatten_tablePropertyList(P4#tablePropertyList')
-
-1. Case analysis on P4#tablePropertyList' (total)
-
-  1. Case (% matches pattern _EMPTY)
-
-    1. Return []
-
-  2. Case (% matches pattern % %, let (P4#tablePropertyList P4#tableProperty) = %)
-
-    1. (Let (P4#tableProperty')*{P4#tableProperty' <- P4#tableProperty'*} be $P4#flatten_tablePropertyList(P4#tablePropertyList)) [FAIL]
-
-    2. Return (P4#tableProperty')*{P4#tableProperty' <- P4#tableProperty'*} ++ [P4#tableProperty]
-
-def $P4#flatten_controlLocalDeclarationList(P4#controlLocalDeclarationList')
-
-1. Case analysis on P4#controlLocalDeclarationList' (total)
-
-  1. Case (% matches pattern _EMPTY)
-
-    1. Return []
-
-  2. Case (% matches pattern % %, let (P4#controlLocalDeclarationList P4#controlLocalDeclaration) = %)
-
-    1. (Let (P4#controlLocalDeclaration')*{P4#controlLocalDeclaration' <- P4#controlLocalDeclaration'*} be $P4#flatten_controlLocalDeclarationList(P4#controlLocalDeclarationList)) [FAIL]
-
-    2. Return (P4#controlLocalDeclaration')*{P4#controlLocalDeclaration' <- P4#controlLocalDeclaration'*} ++ [P4#controlLocalDeclaration]
-
-def $P4#flatten_annotationList(P4#annotationList)
-
-1. Block (2 arms)
-
-Arm 1:
-
-  1. Case analysis on P4#annotationList
-
-    1. Case (% matches pattern _EMPTY)
-
-      1. Return []
-
-    2. Case (% has type P4#annotation, let P4#annotation = %)
-
-      1. Return [P4#annotation]
-
-  1. Else Dangling
-
-Arm 2:
-
-  1. Check ((P4#annotationList has type P4#annotationListNonEmpty))
-
-    1. (Let P4#annotationListNonEmpty' be (P4#annotationList as P4#annotationListNonEmpty))
-
-    2. Check ((P4#annotationListNonEmpty' matches pattern % %))
-
-      1. (Let (P4#annotationListNonEmpty P4#annotation) be P4#annotationListNonEmpty')
-
-      2. (Let (P4#annotation')*{P4#annotation' <- P4#annotation'*} be $P4#flatten_annotationList((P4#annotationListNonEmpty as P4#annotationList))) [FAIL]
-
-      3. Return (P4#annotation')*{P4#annotation' <- P4#annotation'*} ++ [P4#annotation]
-
-def $P4#flatten_p4program(P4#p4program')
-
-1. Case analysis on P4#p4program' (total)
-
-  1. Case (% matches pattern _EMPTY)
-
-    1. Return []
-
-  2. Case (% matches pattern % %, let (P4#p4program P4#declaration) = %)
-
-    1. (Let (P4#declaration')*{P4#declaration' <- P4#declaration'*} be $P4#flatten_p4program(P4#p4program)) [FAIL]
-
-    2. Return (P4#declaration')*{P4#declaration' <- P4#declaration'*} ++ [P4#declaration]
-
-  3. Case (% matches pattern % ';', let (P4#p4program ';') = %)
-
-    1. Return $P4#flatten_p4program(P4#p4program) [FAIL]
-
-def $P4#expressionNonBrace_as_expression(P4#expressionNonBrace')
-
-1. Case analysis on P4#expressionNonBrace' (total)
-
-  1. Case (% has type P4#literalExpression, let P4#literalExpression = %)
-
-    1. Return (P4#literalExpression as P4#expression)
-
-  2. Case (% has type P4#referenceExpression, let P4#referenceExpression = %)
-
-    1. Return (P4#referenceExpression as P4#expression)
-
-  3. Case (% has type P4#unaryExpression, let P4#unaryExpression = %)
-
-    1. Return (P4#unaryExpression as P4#expression)
-
-  4. Case (% has type P4#binaryExpressionNonBrace, let (P4#expressionNonBrace_l P4#binop P4#expression_r) = %)
-
-    1. (Let P4#expression_l be $P4#expressionNonBrace_as_expression(P4#expressionNonBrace_l)) [FAIL]
-
-    2. Return ((P4#expression_l P4#binop P4#expression_r) as P4#expression)
-
-  5. Case (% has type P4#ternaryExpressionNonBrace, let (P4#expressionNonBrace_cond '?' P4#expression_true ':' P4#expression_false) = %)
-
-    1. (Let P4#expression_cond be $P4#expressionNonBrace_as_expression(P4#expressionNonBrace_cond)) [FAIL]
-
-    2. Return ((P4#expression_cond '?' P4#expression_true ':' P4#expression_false) as P4#expression)
-
-  6. Case (% has type P4#castExpression, let P4#castExpression = %)
-
-    1. Return (P4#castExpression as P4#expression)
-
-  7. Case (% has type P4#errorAccessExpression, let P4#errorAccessExpression = %)
-
-    1. Return (P4#errorAccessExpression as P4#expression)
-
-  8. Case (% has type P4#memberAccessExpressionNonBrace, let (P4#memberAccessBaseNonBrace '.' P4#member) = %)
-
-    1. Case analysis on P4#memberAccessBaseNonBrace (total)
-
-      1. Case (% has type P4#prefixedTypeName, let P4#prefixedTypeName = %)
-
-        1. Return (((P4#prefixedTypeName as P4#memberAccessBase) '.' P4#member) as P4#expression)
-
-      2. Case (% has type P4#expressionNonBrace, let P4#expressionNonBrace_base = %)
-
-        1. (Let P4#expression_base be $P4#expressionNonBrace_as_expression(P4#expressionNonBrace_base)) [FAIL]
-
-        2. Return (((P4#expression_base as P4#memberAccessBase) '.' P4#member) as P4#expression)
-
-  9. Case (% has type P4#indexAccessExpressionNonBrace, let (P4#expressionNonBrace_base `[ P4#expression_index `]) = %)
-
-    1. (Let P4#expression_base be $P4#expressionNonBrace_as_expression(P4#expressionNonBrace_base)) [FAIL]
-
-    2. Return ((P4#expression_base `[ P4#expression_index `]) as P4#expression)
-
-  10. Case (% has type P4#sliceAccessExpressionNonBrace, let (P4#expressionNonBrace_base `[ P4#expression_hi P4#sliceop P4#expression_lo `]) = %)
-
-    1. Case analysis on P4#sliceop (total)
-
-      1. Case (% matches pattern ':')
-
-        1. (Let P4#expression_base be $P4#expressionNonBrace_as_expression(P4#expressionNonBrace_base)) [FAIL]
-
-        2. Return ((P4#expression_base `[ P4#expression_hi (':') P4#expression_lo `]) as P4#expression)
-
-      2. Case (% matches pattern '+:')
-
-        1. (Let P4#expression_base be $P4#expressionNonBrace_as_expression(P4#expressionNonBrace_base)) [FAIL]
-
-        2. Return ((P4#expression_base `[ P4#expression_hi ('+:') P4#expression_lo `]) as P4#expression)
-
-  11. Case (% has type P4#callExpressionNonBrace, let P4#callExpressionNonBrace = %)
-
-    1. Case analysis on P4#callExpressionNonBrace (total)
-
-      1. Case (% matches pattern % `( % `), let (P4#callTargetNonBrace `( P4#argumentList `)) = %)
-
-        1. Case analysis on P4#callTargetNonBrace (total)
-
-          1. Case (% has type P4#expressionNonBrace, let P4#expressionNonBrace = %)
-
-            1. (Let P4#expression be $P4#expressionNonBrace_as_expression(P4#expressionNonBrace)) [FAIL]
-
-            2. Return (((P4#expression as P4#callTarget) `( P4#argumentList `)) as P4#expression)
-
-          2. Case (% has type P4#constructorTarget, let P4#constructorTarget = %)
-
-            1. Return (((P4#constructorTarget as P4#callTarget) `( P4#argumentList `)) as P4#expression)
-
-      2. Case (% matches pattern % `< % `> `( % `), let (P4#expressionNonBrace `< P4#realTypeArgumentList `> `( P4#argumentList `)) = %)
-
-        1. (Let P4#expression be $P4#expressionNonBrace_as_expression(P4#expressionNonBrace)) [FAIL]
-
-        2. Return ((P4#expression `< P4#realTypeArgumentList `> `( P4#argumentList `)) as P4#expression)
-
-  12. Case (% has type P4#parenthesizedExpression, let P4#parenthesizedExpression = %)
-
-    1. Return (P4#parenthesizedExpression as P4#expression)
-
-def $P4#expression_as_expressionNonBrace(P4#expression')
-
-1. Case analysis on P4#expression'
-
-  1. Case (% has type P4#literalExpression, let P4#literalExpression = %)
-
-    1. Return (P4#literalExpression as P4#expressionNonBrace)
-
-  2. Case (% has type P4#referenceExpression, let P4#referenceExpression = %)
-
-    1. Return (P4#referenceExpression as P4#expressionNonBrace)
-
-  3. Case (% has type P4#unaryExpression, let P4#unaryExpression = %)
-
-    1. Return (P4#unaryExpression as P4#expressionNonBrace)
-
-  4. Case (% has type P4#binaryExpression, let (P4#expression_l P4#binop P4#expression_r) = %)
-
-    1. (Let P4#expressionNonBrace_l be $P4#expression_as_expressionNonBrace(P4#expression_l)) [FAIL]
-
-    2. Return ((P4#expressionNonBrace_l P4#binop P4#expression_r) as P4#expressionNonBrace)
-
-  5. Case (% has type P4#ternaryExpression, let (P4#expression_cond '?' P4#expression_true ':' P4#expression_false) = %)
-
-    1. (Let P4#expressionNonBrace_cond be $P4#expression_as_expressionNonBrace(P4#expression_cond)) [FAIL]
-
-    2. Return ((P4#expressionNonBrace_cond '?' P4#expression_true ':' P4#expression_false) as P4#expressionNonBrace)
-
-  6. Case (% has type P4#castExpression, let P4#castExpression = %)
-
-    1. Return (P4#castExpression as P4#expressionNonBrace)
-
-  7. Case (% has type P4#errorAccessExpression, let P4#errorAccessExpression = %)
-
-    1. Return (P4#errorAccessExpression as P4#expressionNonBrace)
-
-  8. Case (% has type P4#memberAccessExpression, let (P4#memberAccessBase '.' P4#member) = %)
-
-    1. Case analysis on P4#memberAccessBase (total)
-
-      1. Case (% has type P4#prefixedTypeName, let P4#prefixedTypeName = %)
-
-        1. Return (((P4#prefixedTypeName as P4#memberAccessBaseNonBrace) '.' P4#member) as P4#expressionNonBrace)
-
-      2. Case (% has type P4#expression, let P4#expression_base = %)
-
-        1. (Let P4#expressionNonBrace_base be $P4#expression_as_expressionNonBrace(P4#expression_base)) [FAIL]
-
-        2. Return (((P4#expressionNonBrace_base as P4#memberAccessBaseNonBrace) '.' P4#member) as P4#expressionNonBrace)
-
-  9. Case (% has type P4#indexAccessExpression, let (P4#expression_base `[ P4#expression_index `]) = %)
-
-    1. (Let P4#expressionNonBrace_base be $P4#expression_as_expressionNonBrace(P4#expression_base)) [FAIL]
-
-    2. Return ((P4#expressionNonBrace_base `[ P4#expression_index `]) as P4#expressionNonBrace)
-
-  10. Case (% has type P4#sliceAccessExpression, let (P4#expression_base `[ P4#expression_hi P4#sliceop P4#expression_lo `]) = %)
-
-    1. (Let P4#expressionNonBrace_base be $P4#expression_as_expressionNonBrace(P4#expression_base)) [FAIL]
-
-    2. Return ((P4#expressionNonBrace_base `[ P4#expression_hi P4#sliceop P4#expression_lo `]) as P4#expressionNonBrace)
-
-  11. Case (% has type P4#callExpression, let P4#callExpression = %)
-
-    1. Case analysis on P4#callExpression (total)
-
-      1. Case (% matches pattern % `( % `), let (P4#callTarget `( P4#argumentList `)) = %)
-
-        1. Case analysis on P4#callTarget (total)
-
-          1. Case (% has type P4#expression, let P4#expression = %)
-
-            1. (Let P4#expressionNonBrace be $P4#expression_as_expressionNonBrace(P4#expression)) [FAIL]
-
-            2. Return (((P4#expressionNonBrace as P4#callTargetNonBrace) `( P4#argumentList `)) as P4#expressionNonBrace)
-
-          2. Case (% has type P4#constructorTarget, let P4#constructorTarget = %)
-
-            1. Return (((P4#constructorTarget as P4#callTargetNonBrace) `( P4#argumentList `)) as P4#expressionNonBrace)
-
-      2. Case (% matches pattern % `< % `> `( % `), let (P4#expression `< P4#realTypeArgumentList `> `( P4#argumentList `)) = %)
-
-        1. (Let P4#expressionNonBrace be $P4#expression_as_expressionNonBrace(P4#expression)) [FAIL]
-
-        2. Return ((P4#expressionNonBrace `< P4#realTypeArgumentList `> `( P4#argumentList `)) as P4#expressionNonBrace)
-
-  12. Case (% has type P4#parenthesizedExpression, let P4#parenthesizedExpression = %)
-
-    1. Return (P4#parenthesizedExpression as P4#expressionNonBrace)
-
-1. Else Dangling
-
-def $P4#lvalue_as_expression(P4#lvalue')
-
-1. Case analysis on P4#lvalue' (total)
-
-  1. Case (% has type P4#referenceExpression, let P4#referenceExpression = %)
-
-    1. Return (P4#referenceExpression as P4#expression)
-
-  2. Case (% matches pattern % '.' %, let (P4#lvalue_base '.' P4#member) = %)
-
-    1. (Let P4#expression_base be $P4#lvalue_as_expression(P4#lvalue_base)) [FAIL]
-
-    2. Return (((P4#expression_base as P4#memberAccessBase) '.' P4#member) as P4#expression)
-
-  3. Case (% matches pattern % `[ % `], let (P4#lvalue_base `[ P4#expression_index `]) = %)
-
-    1. (Let P4#expression_base be $P4#lvalue_as_expression(P4#lvalue_base)) [FAIL]
-
-    2. Return ((P4#expression_base `[ P4#expression_index `]) as P4#expression)
-
-  4. Case (% matches pattern % `[ % % % `], let (P4#lvalue_base `[ P4#expression_hi P4#sliceop P4#expression_lo `]) = %)
-
-    1. Case analysis on P4#sliceop (total)
-
-      1. Case (% matches pattern ':')
-
-        1. (Let P4#expression_base be $P4#lvalue_as_expression(P4#lvalue_base)) [FAIL]
-
-        2. Return ((P4#expression_base `[ P4#expression_hi (':') P4#expression_lo `]) as P4#expression)
-
-      2. Case (% matches pattern '+:')
-
-        1. (Let P4#expression_base be $P4#lvalue_as_expression(P4#lvalue_base)) [FAIL]
-
-        2. Return ((P4#expression_base `[ P4#expression_hi ('+:') P4#expression_lo `]) as P4#expression)
-
-  5. Case (% matches pattern `( % `), let (`( P4#lvalue `)) = %)
-
-    1. (Let P4#expression be $P4#lvalue_as_expression(P4#lvalue)) [FAIL]
-
-    2. Return ((`( P4#expression `)) as P4#expression)
-
-def $P4#expression_as_lvalue(P4#expression')
-
-1. Case analysis on P4#expression'
-
-  1. Case (% has type P4#referenceExpression, let P4#referenceExpression = %)
-
-    1. Return ?((P4#referenceExpression as P4#lvalue))
-
-  2. Case (% has type P4#memberAccessExpression, let (P4#memberAccessBase '.' P4#member) = %)
-
-    1. Check ((P4#memberAccessBase has type P4#expression))
-
-      1. (Let P4#expression be (P4#memberAccessBase as P4#expression))
-
-      2. Check let ?(P4#lvalue) be $P4#expression_as_lvalue(P4#expression) matching pattern (_) [FAIL]
-
-        1. Return ?((P4#lvalue '.' P4#member))
-
-  3. Case (% has type P4#indexAccessExpression, let (P4#expression_base `[ P4#expression_index `]) = %)
-
-    1. Check let ?(P4#lvalue_base) be $P4#expression_as_lvalue(P4#expression_base) matching pattern (_) [FAIL]
-
-      1. Return ?((P4#lvalue_base `[ P4#expression_index `]))
-
-  4. Case (% has type P4#sliceAccessExpression, let (P4#expression_base `[ P4#expression_hi P4#sliceop P4#expression_lo `]) = %)
-
-    1. Case analysis on P4#sliceop (total)
-
-      1. Case (% matches pattern ':')
-
-        1. Check let ?(P4#lvalue_base) be $P4#expression_as_lvalue(P4#expression_base) matching pattern (_) [FAIL]
-
-          1. Return ?((P4#lvalue_base `[ P4#expression_hi (':') P4#expression_lo `]))
-
-      2. Case (% matches pattern '+:')
-
-        1. Check let ?(P4#lvalue_base) be $P4#expression_as_lvalue(P4#expression_base) matching pattern (_) [FAIL]
-
-          1. Return ?((P4#lvalue_base `[ P4#expression_hi ('+:') P4#expression_lo `]))
-
-  5. Case (% has type P4#parenthesizedExpression, let (`( P4#expression `)) = %)
-
-    1. Check let ?(P4#lvalue) be $P4#expression_as_lvalue(P4#expression) matching pattern (_) [FAIL]
-
-      1. Return ?((`( P4#lvalue `)))
-
-1. Else Dangling
-
-def $P4#assignop_as_binop(P4#assignop)
-
-1. Case analysis on P4#assignop
-
-  1. Case (% matches pattern '+=')
-
-    1. Return ?(('+'))
-
-  2. Case (% matches pattern '-=')
-
-    1. Return ?(('-'))
-
-  3. Case (% matches pattern '|+|=')
-
-    1. Return ?(('|+|'))
-
-  4. Case (% matches pattern '|-|=')
-
-    1. Return ?(('|-|'))
-
-  5. Case (% matches pattern '*=')
-
-    1. Return ?(('*'))
-
-  6. Case (% matches pattern '/=')
-
-    1. Return ?(('/'))
-
-  7. Case (% matches pattern '%=')
-
-    1. Return ?(('%'))
-
-  8. Case (% matches pattern '<<=')
-
-    1. Return ?(('<<'))
-
-  9. Case (% matches pattern '>>=')
-
-    1. Return ?(('>>'))
-
-  10. Case (% matches pattern '&=')
-
-    1. Return ?(('&'))
-
-  11. Case (% matches pattern '^=')
-
-    1. Return ?(('^'))
-
-  12. Case (% matches pattern '|=')
-
-    1. Return ?(('|'))
-
-2. Otherwise,
-
-  1. Return ?()
-
-def $P4#is_externConstructorPrototype(P4#externConstructorOrMethodPrototype)
-
-1. If ((P4#externConstructorOrMethodPrototype has type P4#externConstructorPrototype)), then
-
-  1. Return true
-
-2. Otherwise,
-
-  1. Return false
-
-def $P4#is_externMethodPrototype(P4#externConstructorOrMethodPrototype)
-
-1. (Let Stdlib#b be $P4#is_externConstructorPrototype(P4#externConstructorOrMethodPrototype)) [FAIL]
-
-2. Return ~Stdlib#b
-
 def $IR#name(P4#name)
 
 1. Return $Stdlib#print_<P4#name>(P4#name) [FAIL]
@@ -5081,6 +4352,190 @@ def $IR#tableEntryPriorityOptIR_of_tableEntryIR(IR#tableEntryIR)
 
 2. Return IR#tableEntryPriorityOptIR
 
+mod Static
+
+syntax Static#nameTypeDefIR = IR#nameTypeIR
+
+syntax Static#aliasTypeDefIR = IR#aliasTypeIR
+
+syntax Static#structTypeDefIR =
+   | STRUCT IR#typeId `< IR#typeParameterIR* `> `{ IR#fieldTypeIR* `} (from Static#structTypeDefIR)
+
+syntax Static#headerTypeDefIR =
+   | HEADER IR#typeId `< IR#typeParameterIR* `> `{ IR#fieldTypeIR* `} (from Static#headerTypeDefIR)
+
+syntax Static#headerUnionTypeDefIR =
+   | HEADER_UNION IR#typeId `< IR#typeParameterIR* `> `{ IR#fieldTypeIR* `} (from Static#headerUnionTypeDefIR)
+
+syntax Static#enumTypeDefIR = IR#enumTypeIR
+
+syntax Static#dataTypeDefIR =
+   | STRUCT IR#typeId `< IR#typeParameterIR* `> `{ IR#fieldTypeIR* `} (from Static#structTypeDefIR)
+   | HEADER IR#typeId `< IR#typeParameterIR* `> `{ IR#fieldTypeIR* `} (from Static#headerTypeDefIR)
+   | HEADER_UNION IR#typeId `< IR#typeParameterIR* `> `{ IR#fieldTypeIR* `} (from Static#headerUnionTypeDefIR)
+   | ENUM IR#typeId `{ IR#nameIR* `} (from IR#simpleEnumTypeIR)  hint(print %0)
+   | ENUM IR#typeId `< IR#typeIR `> `{ IR#valueFieldIR* `} (from IR#serializableEnumTypeIR)  hint(print %0)
+
+syntax Static#externObjectTypeDefIR =
+   | EXTERN IR#typeId `< IR#typeParameterIR* ',' IR#typeParameterIR* `> IR#externMethodTypeDefEnv (from Static#externObjectTypeDefIR)
+
+syntax Static#parserObjectTypeDefIR =
+   | PARSER IR#typeId `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `( IR#parameterIR* `) (from Static#parserObjectTypeDefIR)
+
+syntax Static#controlObjectTypeDefIR =
+   | CONTROL IR#typeId `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `( IR#parameterIR* `) (from Static#controlObjectTypeDefIR)
+
+syntax Static#packageObjectTypeDefIR =
+   | PACKAGE IR#typeId `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `{ IR#typeIR* `} (from Static#packageObjectTypeDefIR)
+
+syntax Static#tableObjectTypeDefIR = IR#tableObjectTypeIR
+
+syntax Static#objectTypeDefIR =
+   | EXTERN IR#typeId `< IR#typeParameterIR* ',' IR#typeParameterIR* `> IR#externMethodTypeDefEnv (from Static#externObjectTypeDefIR)
+   | PARSER IR#typeId `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `( IR#parameterIR* `) (from Static#parserObjectTypeDefIR)
+   | CONTROL IR#typeId `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `( IR#parameterIR* `) (from Static#controlObjectTypeDefIR)
+   | PACKAGE IR#typeId `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `{ IR#typeIR* `} (from Static#packageObjectTypeDefIR)
+   | TABLE IR#typeId `{ IR#tableMetadataStructTypeIR `} (from IR#tableObjectTypeIR)  hint(print %0)
+
+syntax Static#typeDefIR =
+   | _NAME IR#typeId (from IR#nameTypeIR)  hint(print %0)
+   | TYPEDEF IR#typeId IR#typeIR (from IR#typedefTypeIR)  hint(print %0)
+   | TYPE IR#typeId IR#typeIR (from IR#newTypeIR)  hint(print %0)
+   | STRUCT IR#typeId `< IR#typeParameterIR* `> `{ IR#fieldTypeIR* `} (from Static#structTypeDefIR)
+   | HEADER IR#typeId `< IR#typeParameterIR* `> `{ IR#fieldTypeIR* `} (from Static#headerTypeDefIR)
+   | HEADER_UNION IR#typeId `< IR#typeParameterIR* `> `{ IR#fieldTypeIR* `} (from Static#headerUnionTypeDefIR)
+   | ENUM IR#typeId `{ IR#nameIR* `} (from IR#simpleEnumTypeIR)  hint(print %0)
+   | ENUM IR#typeId `< IR#typeIR `> `{ IR#valueFieldIR* `} (from IR#serializableEnumTypeIR)  hint(print %0)
+   | EXTERN IR#typeId `< IR#typeParameterIR* ',' IR#typeParameterIR* `> IR#externMethodTypeDefEnv (from Static#externObjectTypeDefIR)
+   | PARSER IR#typeId `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `( IR#parameterIR* `) (from Static#parserObjectTypeDefIR)
+   | CONTROL IR#typeId `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `( IR#parameterIR* `) (from Static#controlObjectTypeDefIR)
+   | PACKAGE IR#typeId `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `{ IR#typeIR* `} (from Static#packageObjectTypeDefIR)
+   | TABLE IR#typeId `{ IR#tableMetadataStructTypeIR `} (from IR#tableObjectTypeIR)  hint(print %0)
+
+syntax Static#actionTypeIR =
+   | P4#annotationList ACTION IR#nameIR `( IR#parameterIR* `) (from Static#actionTypeIR)
+
+syntax Static#definedFunctionTypeIR =
+   | FUNCTION IR#nameIR `( IR#parameterIR* `) ':' IR#typeIR (from Static#definedFunctionTypeIR)
+
+syntax Static#externFunctionTypeIR =
+   | EXTERN_FUNCTION IR#nameIR `( IR#parameterIR* `) ':' IR#typeIR (from Static#externFunctionTypeIR)
+
+syntax Static#functionTypeIR =
+   | FUNCTION IR#nameIR `( IR#parameterIR* `) ':' IR#typeIR (from Static#definedFunctionTypeIR)
+   | EXTERN_FUNCTION IR#nameIR `( IR#parameterIR* `) ':' IR#typeIR (from Static#externFunctionTypeIR)
+
+syntax Static#builtinIsValidMethodTypeIR =
+   | BUILTIN_IS_VALID (from Static#builtinIsValidMethodTypeIR)
+
+syntax Static#builtinSetValidMethodTypeIR =
+   | BUILTIN_SET_VALID (from Static#builtinSetValidMethodTypeIR)
+
+syntax Static#builtinSetInvalidMethodTypeIR =
+   | BUILTIN_SET_INVALID (from Static#builtinSetInvalidMethodTypeIR)
+
+syntax Static#builtinPushFrontMethodTypeIR =
+   | BUILTIN_PUSH_FRONT (from Static#builtinPushFrontMethodTypeIR)
+
+syntax Static#builtinPopFrontMethodTypeIR =
+   | BUILTIN_POP_FRONT (from Static#builtinPopFrontMethodTypeIR)
+
+syntax Static#builtinSizeMethodTypeIR =
+   | BUILTIN_SIZE_OF (from Static#builtinSizeMethodTypeIR)
+
+syntax Static#builtinMethodTypeIR =
+   | BUILTIN_IS_VALID (from Static#builtinIsValidMethodTypeIR)
+   | BUILTIN_SET_VALID (from Static#builtinSetValidMethodTypeIR)
+   | BUILTIN_SET_INVALID (from Static#builtinSetInvalidMethodTypeIR)
+   | BUILTIN_PUSH_FRONT (from Static#builtinPushFrontMethodTypeIR)
+   | BUILTIN_POP_FRONT (from Static#builtinPopFrontMethodTypeIR)
+   | BUILTIN_SIZE_OF (from Static#builtinSizeMethodTypeIR)
+
+syntax Static#externMethodTypeIR =
+   | EXTERN_METHOD IR#nameIR `( IR#parameterIR* `) ':' IR#typeIR (from Static#externMethodTypeIR)
+   | EXTERN_METHOD ABSTRACT IR#nameIR `( IR#parameterIR* `) ':' IR#typeIR (from Static#externMethodTypeIR)
+
+syntax Static#parserApplyMethodTypeIR =
+   | PARSER_APPLY `( IR#parameterIR* `) (from Static#parserApplyMethodTypeIR)
+
+syntax Static#controlApplyMethodTypeIR =
+   | CONTROL_APPLY `( IR#parameterIR* `) (from Static#controlApplyMethodTypeIR)
+
+syntax Static#tableApplyMethodTypeIR =
+   | TABLE_APPLY ':' IR#tableMetadataStructTypeIR (from Static#tableApplyMethodTypeIR)
+
+syntax Static#methodTypeIR =
+   | BUILTIN_IS_VALID (from Static#builtinIsValidMethodTypeIR)
+   | BUILTIN_SET_VALID (from Static#builtinSetValidMethodTypeIR)
+   | BUILTIN_SET_INVALID (from Static#builtinSetInvalidMethodTypeIR)
+   | BUILTIN_PUSH_FRONT (from Static#builtinPushFrontMethodTypeIR)
+   | BUILTIN_POP_FRONT (from Static#builtinPopFrontMethodTypeIR)
+   | BUILTIN_SIZE_OF (from Static#builtinSizeMethodTypeIR)
+   | EXTERN_METHOD IR#nameIR `( IR#parameterIR* `) ':' IR#typeIR (from Static#externMethodTypeIR)
+   | EXTERN_METHOD ABSTRACT IR#nameIR `( IR#parameterIR* `) ':' IR#typeIR (from Static#externMethodTypeIR)
+   | PARSER_APPLY `( IR#parameterIR* `) (from Static#parserApplyMethodTypeIR)
+   | CONTROL_APPLY `( IR#parameterIR* `) (from Static#controlApplyMethodTypeIR)
+   | TABLE_APPLY ':' IR#tableMetadataStructTypeIR (from Static#tableApplyMethodTypeIR)
+
+syntax Static#callableTypeIR =
+   | P4#annotationList ACTION IR#nameIR `( IR#parameterIR* `) (from Static#actionTypeIR)
+   | FUNCTION IR#nameIR `( IR#parameterIR* `) ':' IR#typeIR (from Static#definedFunctionTypeIR)
+   | EXTERN_FUNCTION IR#nameIR `( IR#parameterIR* `) ':' IR#typeIR (from Static#externFunctionTypeIR)
+   | BUILTIN_IS_VALID (from Static#builtinIsValidMethodTypeIR)
+   | BUILTIN_SET_VALID (from Static#builtinSetValidMethodTypeIR)
+   | BUILTIN_SET_INVALID (from Static#builtinSetInvalidMethodTypeIR)
+   | BUILTIN_PUSH_FRONT (from Static#builtinPushFrontMethodTypeIR)
+   | BUILTIN_POP_FRONT (from Static#builtinPopFrontMethodTypeIR)
+   | BUILTIN_SIZE_OF (from Static#builtinSizeMethodTypeIR)
+   | EXTERN_METHOD IR#nameIR `( IR#parameterIR* `) ':' IR#typeIR (from Static#externMethodTypeIR)
+   | EXTERN_METHOD ABSTRACT IR#nameIR `( IR#parameterIR* `) ':' IR#typeIR (from Static#externMethodTypeIR)
+   | PARSER_APPLY `( IR#parameterIR* `) (from Static#parserApplyMethodTypeIR)
+   | CONTROL_APPLY `( IR#parameterIR* `) (from Static#controlApplyMethodTypeIR)
+   | TABLE_APPLY ':' IR#tableMetadataStructTypeIR (from Static#tableApplyMethodTypeIR)
+
+syntax Static#actionTypeDefIR = Static#actionTypeIR
+
+syntax Static#definedFunctionTypeDefIR =
+   | FUNCTION IR#nameIR `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `( IR#parameterIR* `) ':' IR#typeIR (from Static#definedFunctionTypeDefIR)
+
+syntax Static#externFunctionTypeDefIR =
+   | EXTERN_FUNCTION IR#nameIR `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `( IR#parameterIR* `) ':' IR#typeIR (from Static#externFunctionTypeDefIR)
+
+syntax Static#functionTypeDefIR =
+   | FUNCTION IR#nameIR `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `( IR#parameterIR* `) ':' IR#typeIR (from Static#definedFunctionTypeDefIR)
+   | EXTERN_FUNCTION IR#nameIR `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `( IR#parameterIR* `) ':' IR#typeIR (from Static#externFunctionTypeDefIR)
+
+syntax Static#parserApplyMethodTypeDefIR = Static#parserApplyMethodTypeIR
+
+syntax Static#controlApplyMethodTypeDefIR = Static#controlApplyMethodTypeIR
+
+syntax Static#tableApplyMethodTypeDefIR = Static#tableApplyMethodTypeIR
+
+syntax Static#methodTypeDefIR =
+   | EXTERN_METHOD IR#nameIR `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `( IR#parameterIR* `) ':' IR#typeIR (from IR#externMethodTypeDefIR)
+   | EXTERN_METHOD ABSTRACT IR#nameIR `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `( IR#parameterIR* `) ':' IR#typeIR (from IR#externMethodTypeDefIR)
+   | PARSER_APPLY `( IR#parameterIR* `) (from Static#parserApplyMethodTypeIR)
+   | CONTROL_APPLY `( IR#parameterIR* `) (from Static#controlApplyMethodTypeIR)
+   | TABLE_APPLY ':' IR#tableMetadataStructTypeIR (from Static#tableApplyMethodTypeIR)
+
+syntax Static#callableTypeDefIR =
+   | P4#annotationList ACTION IR#nameIR `( IR#parameterIR* `) (from Static#actionTypeIR)
+   | FUNCTION IR#nameIR `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `( IR#parameterIR* `) ':' IR#typeIR (from Static#definedFunctionTypeDefIR)
+   | EXTERN_FUNCTION IR#nameIR `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `( IR#parameterIR* `) ':' IR#typeIR (from Static#externFunctionTypeDefIR)
+   | EXTERN_METHOD IR#nameIR `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `( IR#parameterIR* `) ':' IR#typeIR (from IR#externMethodTypeDefIR)
+   | EXTERN_METHOD ABSTRACT IR#nameIR `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `( IR#parameterIR* `) ':' IR#typeIR (from IR#externMethodTypeDefIR)
+   | PARSER_APPLY `( IR#parameterIR* `) (from Static#parserApplyMethodTypeIR)
+   | CONTROL_APPLY `( IR#parameterIR* `) (from Static#controlApplyMethodTypeIR)
+   | TABLE_APPLY ':' IR#tableMetadataStructTypeIR (from Static#tableApplyMethodTypeIR)
+
+syntax Static#constructorParameterIR = IR#parameterIR
+
+syntax Static#constructorTypeIR =
+   | CONSTRUCTOR `( Static#constructorParameterIR* `) ':' IR#typeIR (from Static#constructorTypeIR)
+
+syntax Static#constructorTypeDefIR =
+   | CONSTRUCTOR `< IR#typeParameterIR* ',' IR#typeParameterIR* `> `( Static#constructorParameterIR* `) ':' IR#typeIR (from Static#constructorTypeDefIR)
+
 def $Static#signature_of_builtinMethodTypeIR(Static#builtinMethodTypeIR)
 
 1. Case analysis on Static#builtinMethodTypeIR (total)
@@ -5108,6 +4563,14 @@ def $Static#signature_of_builtinMethodTypeIR(Static#builtinMethodTypeIR)
   6. Case (% has type Static#builtinSizeMethodTypeIR, let Static#builtinSizeMethodTypeIR = %)
 
     1. Return ([], ((INT) as IR#typeIR))
+
+mod TypOps
+
+syntax TypOps#bound = Stdlib#set<IR#typeId>
+
+syntax TypOps#theta = Stdlib#map<IR#typeId, IR#typeIR>
+
+var TypOps#B : TypOps#bound
 
 def $TypOps#unroll_typeIR(IR#typeIR')
 
@@ -7463,6 +6926,12 @@ relation TypOps#ExternMethodTypeDef_alpha: IR#externMethodTypeDefIR_a ~~ IR#exte
                     1. The relation holds
 
                   2. Else Dangling
+
+mod ValOps
+
+syntax ValOps#bit = bool
+
+syntax ValOps#bits = ValOps#bit*
 
 builtin def $ValOps#bitstr_to_int(Stdlib#i, Stdlib#i')
 
@@ -11074,6 +10543,32 @@ def $ValOps#sizeof_maxSizeInBytes(IR#typeIR)
 
   1. Return ((D ((Stdlib#n_size / 8) as int)) as IR#value)
 
+mod Overload
+
+syntax Overload#callAlign =
+   | GIVEN IR#parameterIR* DEFAULT IR#parameterIR* OPTIONAL IR#parameterIR* (from Overload#callAlign)
+
+syntax Overload#callTargetKey =
+   | IR#nameIR `( IR#id?* `) (from Overload#callTargetKey)
+
+syntax Overload#namedCallTargetKey =
+   | IR#nameIR `( IR#id* `) (from Overload#namedCallTargetKey)
+
+syntax Overload#unnamedCallTargetKey =
+   | IR#nameIR `( nat `) (from Overload#unnamedCallTargetKey)
+
+syntax Overload#callTargetParameter =
+   | IR#nameIR '#' bool '#' bool (from Overload#callTargetParameter)
+
+syntax Overload#callTargetValue = Overload#callTargetParameter*
+
+syntax Overload#callTargetMatch =
+   | MATCH IR#id* IR#id* (from Overload#callTargetMatch)  hint(prose MATCH "with defaults" %0 and "optionals" %1)
+   | NOMATCH (from Overload#callTargetMatch)
+
+syntax Overload#callResolution<V> =
+   | IR#callableId ':' V '#' IR#nameIR* '#' IR#nameIR* (from Overload#callResolution<V>)  hint(prose_fields "call target id" "call target" "defaults" "optionals")
+
 def $Overload#partition_parameterListIR((IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*}, (IR#nameIR)*{IR#nameIR <- IR#nameIR*}, (IR#nameIR')*{IR#nameIR' <- IR#nameIR'*})
 
 1. Case analysis on (IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*} (total)
@@ -11484,6 +10979,8 @@ Arm 2:
 
         2. Return ((IR#callableId_t_found, V_t_found))*{IR#callableId_t_found <- IR#callableId_t_found*, V_t_found <- V_t_found*}
 
+mod Anno
+
 def $Anno#name_annotation(P4#annotationList)
 
 1. (Let (P4#annotation)*{P4#annotation <- P4#annotation*} be $P4#flatten_annotationList(P4#annotationList)) [FAIL]
@@ -11637,6 +11134,8 @@ Arm 2:
         1. (Let ?(P4#annotation) be (P4#annotation')?{P4#annotation' <- P4#annotation'?})
 
         2. Return ((P4#annotationListNonEmpty P4#annotation) as P4#annotationList)
+
+mod IROps
 
 def $IROps#subexpressions_of_typedExpressionIR(IR#typedExpressionIR)
 
@@ -15138,6 +14637,117 @@ def $IROps#unflatten_p4program'(P4#p4program, (P4#declaration)*{P4#declaration <
 
     2. Return $IROps#unflatten_p4program'((P4#p4program P4#declaration_h), (P4#declaration_t)*{P4#declaration_t <- P4#declaration_t*}) [FAIL]
 
+mod Common
+
+syntax Common#cursor =
+   | GLOBAL (from Common#cursor)
+   | BLOCK (from Common#cursor)
+   | LOCAL (from Common#cursor)
+
+var Common#p : Common#cursor
+
+mod TypCtx
+
+syntax TypCtx#flow =
+   | CONT (from TypCtx#flow)
+   | RET (from TypCtx#flow)
+
+syntax TypCtx#loop =
+   | IN (from TypCtx#loop)
+   | OUT (from TypCtx#loop)
+
+syntax TypCtx#varTypeIR =
+   | P4#direction IR#typeIR IR#ctk IR#value? (from TypCtx#varTypeIR)  hint(prose_fields "direction" "type" "compile-time known-ness" "default value")
+
+syntax TypCtx#typeFrame = Stdlib#map<IR#id, TypCtx#varTypeIR>
+
+syntax TypCtx#typeDefEnv = Stdlib#map<IR#typeId, Static#typeDefIR>
+
+syntax TypCtx#callableTypeDefEnv = Stdlib#map<IR#callableId, Static#callableTypeDefIR>
+
+syntax TypCtx#constructorTypeDefEnv = Stdlib#map<IR#constructorId, Static#constructorTypeDefIR>
+
+syntax TypCtx#globalTypingLayer = {CONSTRUCTOR TypCtx#constructorTypeDefEnv, TYPE TypCtx#typeDefEnv, CALLABLE TypCtx#callableTypeDefEnv, FRAME TypCtx#typeFrame}
+
+syntax TypCtx#blockKind =
+   | _EMPTY (from TypCtx#blockKind)
+   | EXTERN (from TypCtx#blockKind)
+   | PARSER (from TypCtx#blockKind)
+   | CONTROL (from TypCtx#blockKind)
+   | PACKAGE (from TypCtx#blockKind)
+
+syntax TypCtx#blockTypingLayer = {KIND TypCtx#blockKind, TYPE TypCtx#typeDefEnv, CALLABLE TypCtx#callableTypeDefEnv, FRAME TypCtx#typeFrame}
+
+syntax TypCtx#actionLocalKind =
+   | ACTION (from TypCtx#actionLocalKind)
+
+syntax TypCtx#definedFunctionLocalKind =
+   | FUNCTION ':' IR#typeIR (from TypCtx#definedFunctionLocalKind)
+
+syntax TypCtx#externFunctionLocalKind =
+   | EXTERN_FUNCTION ':' IR#typeIR (from TypCtx#externFunctionLocalKind)
+
+syntax TypCtx#functionLocalKind =
+   | FUNCTION ':' IR#typeIR (from TypCtx#definedFunctionLocalKind)
+   | EXTERN_FUNCTION ':' IR#typeIR (from TypCtx#externFunctionLocalKind)
+
+syntax TypCtx#externMethodLocalKind =
+   | EXTERN_METHOD ':' IR#typeIR (from TypCtx#externMethodLocalKind)
+   | EXTERN_METHOD ABSTRACT ':' IR#typeIR (from TypCtx#externMethodLocalKind)
+
+syntax TypCtx#methodLocalKind =
+   | EXTERN_METHOD ':' IR#typeIR (from TypCtx#externMethodLocalKind)
+   | EXTERN_METHOD ABSTRACT ':' IR#typeIR (from TypCtx#externMethodLocalKind)
+   | PARSER_STATE (from TypCtx#methodLocalKind)
+   | CONTROL_APPLY_METHOD (from TypCtx#methodLocalKind)
+   | TABLE_APPLY_METHOD (from TypCtx#methodLocalKind)
+
+syntax TypCtx#localKind =
+   | _EMPTY (from TypCtx#localKind)
+   | ACTION (from TypCtx#actionLocalKind)
+   | FUNCTION ':' IR#typeIR (from TypCtx#definedFunctionLocalKind)
+   | EXTERN_FUNCTION ':' IR#typeIR (from TypCtx#externFunctionLocalKind)
+   | EXTERN_METHOD ':' IR#typeIR (from TypCtx#externMethodLocalKind)
+   | EXTERN_METHOD ABSTRACT ':' IR#typeIR (from TypCtx#externMethodLocalKind)
+   | PARSER_STATE (from TypCtx#methodLocalKind)
+   | CONTROL_APPLY_METHOD (from TypCtx#methodLocalKind)
+   | TABLE_APPLY_METHOD (from TypCtx#methodLocalKind)
+
+syntax TypCtx#localTypingLayer = {KIND TypCtx#localKind, TYPE TypCtx#typeDefEnv, FRAMES TypCtx#typeFrame*}
+
+syntax TypCtx#typingContext = {CONTROL TypCtx#flow, LOOP TypCtx#loop, GLOBAL TypCtx#globalTypingLayer, BLOCK TypCtx#blockTypingLayer, LOCAL TypCtx#localTypingLayer}
+
+syntax TypCtx#matchKey =
+   | IR#typeIR ':' IR#nameIR (from TypCtx#matchKey)
+
+syntax TypCtx#matchAction =
+   | IR#prefixedNameIR `( IR#parameterIR* '@' IR#argumentListIR `) (from TypCtx#matchAction)
+
+syntax TypCtx#matchPriority = {DELTA nat, LARGEST_WINS bool}
+
+syntax TypCtx#matchEntries = {SIZE nat, CONST bool}
+
+syntax TypCtx#matchMode =
+   | NONE (from TypCtx#matchMode)
+   | LPM nat (from TypCtx#matchMode)
+   | PRI (from TypCtx#matchMode)
+
+syntax TypCtx#tableContext = {KEYS TypCtx#matchKey*, ACTIONS TypCtx#matchAction*, PRIORITIES TypCtx#matchPriority, ENTRIES TypCtx#matchEntries, MODE TypCtx#matchMode}
+
+syntax TypCtx#tableEntryState =
+   | LPM nat (from TypCtx#tableEntryState)
+   | NON_LPM (from TypCtx#tableEntryState)
+
+var TypCtx#f : TypCtx#flow
+
+var TypCtx#l : TypCtx#loop
+
+var TypCtx#TC : TypCtx#typingContext
+
+var TypCtx#TBLC : TypCtx#tableContext
+
+var TypCtx#TBLS : TypCtx#tableEntryState
+
 def $TypCtx#join_flow(TypCtx#f, TypCtx#f')
 
 1. If ((TypCtx#f matches pattern RET)), then
@@ -16297,6 +15907,8 @@ def $TypCtx#tableEntry_lpm_prefix'(IR#value, Stdlib#n_prefix)
                     1. (Let IR#value' be ((Stdlib#w W ((Stdlib#n / 2) as int)) as IR#value))
 
                     2. Return $TypCtx#tableEntry_lpm_prefix'(IR#value', 0) [FAIL]
+
+mod Wf
 
 relation Wf#Type_wf: TypOps#B |- IR#typeIR'
 
@@ -18437,6 +18049,12 @@ tbl def $Wf#definable_constructor(IR#typeIR'')
 
     1. Return false
 
+mod Cast
+
+syntax Cast#castResult =
+   | OK IR#typeIR* (from Cast#castResult)
+   | FAIL (from Cast#castResult)
+
 relation Cast#Cast_expl: IR#typeIR_a -> IR#typeIR_b : %
 
 1. Group : IR#typeIR_a -> IR#typeIR_b : %
@@ -19809,6 +19427,22 @@ def $Cast#cast_binary(IR#typedExpressionIR_l, IR#typedExpressionIR_r)
 
   1. Return ?()
 
+mod ChoiceInfer
+
+syntax ChoiceInfer#strict =
+   | STRICT (from ChoiceInfer#strict)
+   | LAX (from ChoiceInfer#strict)
+
+syntax ChoiceInfer#strictness = Stdlib#map<IR#typeId, ChoiceInfer#strict>
+
+syntax ChoiceInfer#infer =
+   | KNOWN AS IR#typeIR (from ChoiceInfer#infer)
+   | UNKNOWN (from ChoiceInfer#infer)
+
+syntax ChoiceInfer#constraint = Stdlib#map<IR#typeId, ChoiceInfer#infer>
+
+syntax ChoiceInfer#inference = Stdlib#map<IR#typeId, IR#typeIR>
+
 def $ChoiceInfer#empty_strictness((IR#typeId)*{IR#typeId <- IR#typeId*})
 
 1. Return (`{ ((IR#typeId ':' (STRICT)))*{IR#typeId <- IR#typeId*} `})
@@ -20210,6 +19844,16 @@ Arm 2:
             1. Check ((IR#typeId = IR#typeId_t))*{IR#typeId_t <- IR#typeId_t*, IR#typeId <- IR#typeId*}
 
               1. Return (`{ (IR#typeId_h ':' ((BOOL) as IR#typeIR)) :: ((IR#typeId_t ':' IR#typeIR_t))*{IR#typeIR_t <- IR#typeIR_t*, IR#typeId_t <- IR#typeId_t*} `})
+
+mod Typing
+
+syntax Typing#actctxt =
+   | ACTION (from Typing#actctxt)
+   | NOACTION (from Typing#actctxt)
+
+syntax Typing#instctxt =
+   | NAMED (from Typing#instctxt)
+   | ANON (from Typing#instctxt)
 
 extern relation Typing#ExternFunctionCall_eval_lctk: TypCtx#TC |- IR#nameIR `( (IR#nameIR')*{IR#nameIR' <- IR#nameIR'*} `) ~> %
 
@@ -29304,6 +28948,194 @@ def $Typing#callable_tableApplyMethod(Common#p, TypCtx#TC)
 
     2. Return ((TypCtx#localKind = ((CONTROL_APPLY_METHOD) as TypCtx#localKind)) \/ (TypCtx#localKind = ((TABLE_APPLY_METHOD) as TypCtx#localKind)))
 
+mod Dynamic
+
+syntax Dynamic#storageReference =
+   | _BARE IR#nameIR (from IR#prefixedNameIR)  hint(print %0)
+   | '.' IR#nameIR (from IR#prefixedNameIR)
+   | Dynamic#storageReference '.' IR#nameIR (from Dynamic#storageReference)
+   | Dynamic#storageReference `[ IR#value `] (from Dynamic#storageReference)
+   | Dynamic#storageReference `[ IR#value P4#sliceop IR#value `] (from Dynamic#storageReference)
+
+syntax Dynamic#frame = Stdlib#map<IR#id, IR#value>
+
+syntax Dynamic#stateEnv = Stdlib#map<IR#id, IR#parserStateIR>
+
+syntax Dynamic#actionDef =
+   | P4#annotationList ACTION IR#nameIR IR#nameIR `( IR#parameterListIR `) IR#blockStatementIR (from Dynamic#actionDef)
+
+syntax Dynamic#definedFunctionDef =
+   | FUNCTION IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR `) IR#blockStatementIR (from Dynamic#definedFunctionDef)
+
+syntax Dynamic#externFunctionDef =
+   | EXTERN_FUNCTION IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR `) (from Dynamic#externFunctionDef)
+
+syntax Dynamic#functionDef =
+   | FUNCTION IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR `) IR#blockStatementIR (from Dynamic#definedFunctionDef)
+   | EXTERN_FUNCTION IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR `) (from Dynamic#externFunctionDef)
+
+syntax Dynamic#externMethodDef =
+   | EXTERN_METHOD IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR `) IR#blockStatementIR? (from Dynamic#externMethodDef)
+   | EXTERN_METHOD ABSTRACT IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR `) (from Dynamic#externMethodDef)
+
+syntax Dynamic#parserApplyMethodDef =
+   | PARSER_APPLY `( IR#parameterListIR `) `{ IR#parserLocalDeclarationListIR ';' Dynamic#stateEnv `} (from Dynamic#parserApplyMethodDef)
+
+syntax Dynamic#controlApplyMethodDef =
+   | CONTROL_APPLY `( IR#parameterListIR `) `{ IR#controlLocalDeclarationListIR ';' Dynamic#actionDefEnv ';' IR#controlBodyIR `} (from Dynamic#controlApplyMethodDef)
+
+syntax Dynamic#tableApplyMethodDef =
+   | TABLE_APPLY `{ IR#tablePropertyListIR `} (from Dynamic#tableApplyMethodDef)
+
+syntax Dynamic#methodDef =
+   | EXTERN_METHOD IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR `) IR#blockStatementIR? (from Dynamic#externMethodDef)
+   | EXTERN_METHOD ABSTRACT IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR `) (from Dynamic#externMethodDef)
+   | PARSER_APPLY `( IR#parameterListIR `) `{ IR#parserLocalDeclarationListIR ';' Dynamic#stateEnv `} (from Dynamic#parserApplyMethodDef)
+   | CONTROL_APPLY `( IR#parameterListIR `) `{ IR#controlLocalDeclarationListIR ';' Dynamic#actionDefEnv ';' IR#controlBodyIR `} (from Dynamic#controlApplyMethodDef)
+   | TABLE_APPLY `{ IR#tablePropertyListIR `} (from Dynamic#tableApplyMethodDef)
+
+syntax Dynamic#callableDef =
+   | P4#annotationList ACTION IR#nameIR IR#nameIR `( IR#parameterListIR `) IR#blockStatementIR (from Dynamic#actionDef)
+   | FUNCTION IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR `) IR#blockStatementIR (from Dynamic#definedFunctionDef)
+   | EXTERN_FUNCTION IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR `) (from Dynamic#externFunctionDef)
+   | EXTERN_METHOD IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR `) IR#blockStatementIR? (from Dynamic#externMethodDef)
+   | EXTERN_METHOD ABSTRACT IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR `) (from Dynamic#externMethodDef)
+   | PARSER_APPLY `( IR#parameterListIR `) `{ IR#parserLocalDeclarationListIR ';' Dynamic#stateEnv `} (from Dynamic#parserApplyMethodDef)
+   | CONTROL_APPLY `( IR#parameterListIR `) `{ IR#controlLocalDeclarationListIR ';' Dynamic#actionDefEnv ';' IR#controlBodyIR `} (from Dynamic#controlApplyMethodDef)
+   | TABLE_APPLY `{ IR#tablePropertyListIR `} (from Dynamic#tableApplyMethodDef)
+
+syntax Dynamic#actionCallee =
+   | ACTION Common#cursor '.' IR#nameIR `( IR#parameterListIR '#' IR#id* `) IR#blockStatementIR (from Dynamic#actionCallee)
+
+syntax Dynamic#definedFunctionCallee =
+   | FUNCTION IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR '#' IR#id* `) IR#blockStatementIR (from Dynamic#definedFunctionCallee)
+
+syntax Dynamic#externFunctionCallee =
+   | EXTERN_FUNCTION IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR '#' IR#id* '#' IR#id* `) (from Dynamic#externFunctionCallee)
+
+syntax Dynamic#functionCallee =
+   | FUNCTION IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR '#' IR#id* `) IR#blockStatementIR (from Dynamic#definedFunctionCallee)
+   | EXTERN_FUNCTION IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR '#' IR#id* '#' IR#id* `) (from Dynamic#externFunctionCallee)
+
+syntax Dynamic#builtinIsValidMethodCallee =
+   | BUILTIN_IS_VALID Dynamic#storageReference (from Dynamic#builtinIsValidMethodCallee)
+
+syntax Dynamic#builtinSetValidMethodCallee =
+   | BUILTIN_SET_VALID Dynamic#storageReference (from Dynamic#builtinSetValidMethodCallee)
+
+syntax Dynamic#builtinSetInvalidMethodCallee =
+   | BUILTIN_SET_INVALID Dynamic#storageReference (from Dynamic#builtinSetInvalidMethodCallee)
+
+syntax Dynamic#builtinPushFrontMethodCallee =
+   | BUILTIN_PUSH_FRONT Dynamic#storageReference (from Dynamic#builtinPushFrontMethodCallee)
+
+syntax Dynamic#builtinPopFrontMethodCallee =
+   | BUILTIN_POP_FRONT Dynamic#storageReference (from Dynamic#builtinPopFrontMethodCallee)
+
+syntax Dynamic#builtinSizeMethodCallee =
+   | BUILTIN_SIZE_OF IR#nameIR IR#typeIR (from Dynamic#builtinSizeMethodCallee)
+
+syntax Dynamic#builtinMethodCallee =
+   | BUILTIN_IS_VALID Dynamic#storageReference (from Dynamic#builtinIsValidMethodCallee)
+   | BUILTIN_SET_VALID Dynamic#storageReference (from Dynamic#builtinSetValidMethodCallee)
+   | BUILTIN_SET_INVALID Dynamic#storageReference (from Dynamic#builtinSetInvalidMethodCallee)
+   | BUILTIN_PUSH_FRONT Dynamic#storageReference (from Dynamic#builtinPushFrontMethodCallee)
+   | BUILTIN_POP_FRONT Dynamic#storageReference (from Dynamic#builtinPopFrontMethodCallee)
+   | BUILTIN_SIZE_OF IR#nameIR IR#typeIR (from Dynamic#builtinSizeMethodCallee)
+
+syntax Dynamic#externMethodCallee =
+   | EXTERN_METHOD IR#objectId '.' IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR '#' IR#id* '#' IR#id* `) `{ TypOps#theta ';' Dynamic#frame ';' IR#blockStatementIR? `} (from Dynamic#externMethodCallee)
+
+syntax Dynamic#parserApplyMethodCallee =
+   | PARSER IR#objectId '.' APPLY `( IR#parameterListIR '#' IR#id* `) `{ TypOps#theta ';' Dynamic#frame ';' IR#parserLocalDeclarationListIR ';' Dynamic#stateEnv `} (from Dynamic#parserApplyMethodCallee)
+
+syntax Dynamic#controlApplyMethodCallee =
+   | CONTROL IR#objectId '.' APPLY `( IR#parameterListIR '#' IR#id* `) `{ TypOps#theta ';' Dynamic#frame ';' IR#controlLocalDeclarationListIR ';' Dynamic#actionDefEnv ';' IR#controlBodyIR `} (from Dynamic#controlApplyMethodCallee)
+
+syntax Dynamic#tableApplyMethodCallee =
+   | TABLE IR#objectId '.' APPLY `{ Dynamic#frame ';' Dynamic#tableObjectProperty `} (from Dynamic#tableApplyMethodCallee)
+
+syntax Dynamic#methodCallee =
+   | BUILTIN_IS_VALID Dynamic#storageReference (from Dynamic#builtinIsValidMethodCallee)
+   | BUILTIN_SET_VALID Dynamic#storageReference (from Dynamic#builtinSetValidMethodCallee)
+   | BUILTIN_SET_INVALID Dynamic#storageReference (from Dynamic#builtinSetInvalidMethodCallee)
+   | BUILTIN_PUSH_FRONT Dynamic#storageReference (from Dynamic#builtinPushFrontMethodCallee)
+   | BUILTIN_POP_FRONT Dynamic#storageReference (from Dynamic#builtinPopFrontMethodCallee)
+   | BUILTIN_SIZE_OF IR#nameIR IR#typeIR (from Dynamic#builtinSizeMethodCallee)
+   | EXTERN_METHOD IR#objectId '.' IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR '#' IR#id* '#' IR#id* `) `{ TypOps#theta ';' Dynamic#frame ';' IR#blockStatementIR? `} (from Dynamic#externMethodCallee)
+   | PARSER IR#objectId '.' APPLY `( IR#parameterListIR '#' IR#id* `) `{ TypOps#theta ';' Dynamic#frame ';' IR#parserLocalDeclarationListIR ';' Dynamic#stateEnv `} (from Dynamic#parserApplyMethodCallee)
+   | CONTROL IR#objectId '.' APPLY `( IR#parameterListIR '#' IR#id* `) `{ TypOps#theta ';' Dynamic#frame ';' IR#controlLocalDeclarationListIR ';' Dynamic#actionDefEnv ';' IR#controlBodyIR `} (from Dynamic#controlApplyMethodCallee)
+   | TABLE IR#objectId '.' APPLY `{ Dynamic#frame ';' Dynamic#tableObjectProperty `} (from Dynamic#tableApplyMethodCallee)
+
+syntax Dynamic#callee =
+   | ACTION Common#cursor '.' IR#nameIR `( IR#parameterListIR '#' IR#id* `) IR#blockStatementIR (from Dynamic#actionCallee)
+   | FUNCTION IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR '#' IR#id* `) IR#blockStatementIR (from Dynamic#definedFunctionCallee)
+   | EXTERN_FUNCTION IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR '#' IR#id* '#' IR#id* `) (from Dynamic#externFunctionCallee)
+   | BUILTIN_IS_VALID Dynamic#storageReference (from Dynamic#builtinIsValidMethodCallee)
+   | BUILTIN_SET_VALID Dynamic#storageReference (from Dynamic#builtinSetValidMethodCallee)
+   | BUILTIN_SET_INVALID Dynamic#storageReference (from Dynamic#builtinSetInvalidMethodCallee)
+   | BUILTIN_PUSH_FRONT Dynamic#storageReference (from Dynamic#builtinPushFrontMethodCallee)
+   | BUILTIN_POP_FRONT Dynamic#storageReference (from Dynamic#builtinPopFrontMethodCallee)
+   | BUILTIN_SIZE_OF IR#nameIR IR#typeIR (from Dynamic#builtinSizeMethodCallee)
+   | EXTERN_METHOD IR#objectId '.' IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR '#' IR#id* '#' IR#id* `) `{ TypOps#theta ';' Dynamic#frame ';' IR#blockStatementIR? `} (from Dynamic#externMethodCallee)
+   | PARSER IR#objectId '.' APPLY `( IR#parameterListIR '#' IR#id* `) `{ TypOps#theta ';' Dynamic#frame ';' IR#parserLocalDeclarationListIR ';' Dynamic#stateEnv `} (from Dynamic#parserApplyMethodCallee)
+   | CONTROL IR#objectId '.' APPLY `( IR#parameterListIR '#' IR#id* `) `{ TypOps#theta ';' Dynamic#frame ';' IR#controlLocalDeclarationListIR ';' Dynamic#actionDefEnv ';' IR#controlBodyIR `} (from Dynamic#controlApplyMethodCallee)
+   | TABLE IR#objectId '.' APPLY `{ Dynamic#frame ';' Dynamic#tableObjectProperty `} (from Dynamic#tableApplyMethodCallee)
+
+syntax Dynamic#externObjectConstructorDef =
+   | EXTERN IR#nameIR `< IR#typeParameterListIR `> `( IR#constructorParameterListIR `) `{ IR#externMethodPrototypeListIR `} (from Dynamic#externObjectConstructorDef)
+
+syntax Dynamic#parserObjectConstructorDef =
+   | PARSER `< IR#typeParameterListIR `> `( IR#parameterListIR `) `( IR#constructorParameterListIR `) `{ IR#parserLocalDeclarationListIR IR#parserStateListIR `} (from Dynamic#parserObjectConstructorDef)
+
+syntax Dynamic#controlObjectConstructorDef =
+   | CONTROL `< IR#typeParameterListIR `> `( IR#parameterListIR `) `( IR#constructorParameterListIR `) `{ IR#controlLocalDeclarationListIR APPLY IR#controlBodyIR `} (from Dynamic#controlObjectConstructorDef)
+
+syntax Dynamic#packageObjectConstructorDef =
+   | PACKAGE `< IR#typeParameterListIR `> `( IR#constructorParameterListIR `) (from Dynamic#packageObjectConstructorDef)
+
+syntax Dynamic#constructorDef =
+   | EXTERN IR#nameIR `< IR#typeParameterListIR `> `( IR#constructorParameterListIR `) `{ IR#externMethodPrototypeListIR `} (from Dynamic#externObjectConstructorDef)
+   | PARSER `< IR#typeParameterListIR `> `( IR#parameterListIR `) `( IR#constructorParameterListIR `) `{ IR#parserLocalDeclarationListIR IR#parserStateListIR `} (from Dynamic#parserObjectConstructorDef)
+   | CONTROL `< IR#typeParameterListIR `> `( IR#parameterListIR `) `( IR#constructorParameterListIR `) `{ IR#controlLocalDeclarationListIR APPLY IR#controlBodyIR `} (from Dynamic#controlObjectConstructorDef)
+   | PACKAGE `< IR#typeParameterListIR `> `( IR#constructorParameterListIR `) (from Dynamic#packageObjectConstructorDef)
+
+extern syntax Dynamic#objectState
+
+syntax Dynamic#externMethodDefEnv = Stdlib#map<IR#callableId, Dynamic#externMethodDef>
+
+syntax Dynamic#externObject =
+   | EXTERN IR#typeId `< TypOps#theta `> `{ Dynamic#objectState Dynamic#frame Dynamic#externMethodDefEnv `} (from Dynamic#externObject)
+
+syntax Dynamic#parserObject =
+   | PARSER `< TypOps#theta `> `( IR#parameterListIR `) `{ Dynamic#frame IR#parserLocalDeclarationListIR Dynamic#stateEnv `} (from Dynamic#parserObject)
+
+syntax Dynamic#actionDefEnv = Stdlib#map<IR#callableId, Dynamic#actionDef>
+
+syntax Dynamic#controlObject =
+   | CONTROL `< TypOps#theta `> `( IR#parameterListIR `) `{ Dynamic#frame IR#controlLocalDeclarationListIR Dynamic#actionDefEnv IR#controlBodyIR `} (from Dynamic#controlObject)
+
+syntax Dynamic#packageObject =
+   | PACKAGE `< TypOps#theta `> `{ Dynamic#frame `} (from Dynamic#packageObject)
+
+syntax Dynamic#tableObjectProperty = {KEYS IR#tableKeysPropertyIR, ACTIONS IR#tableActionsPropertyIR, DEFAULT_ACTION IR#tableDefaultActionPropertyIR, ENTRIES IR#tableEntriesPropertyIR, CUSTOMS IR#tableCustomPropertyIR*}
+
+syntax Dynamic#tableObject =
+   | TABLE IR#typeId `{ Dynamic#frame Dynamic#tableObjectProperty `} (from Dynamic#tableObject)
+
+syntax Dynamic#valueSetObject =
+   | VALUE_SET `{ IR#value* `( nat `) `} (from Dynamic#valueSetObject)
+
+syntax Dynamic#object =
+   | EXTERN IR#typeId `< TypOps#theta `> `{ Dynamic#objectState Dynamic#frame Dynamic#externMethodDefEnv `} (from Dynamic#externObject)
+   | PARSER `< TypOps#theta `> `( IR#parameterListIR `) `{ Dynamic#frame IR#parserLocalDeclarationListIR Dynamic#stateEnv `} (from Dynamic#parserObject)
+   | CONTROL `< TypOps#theta `> `( IR#parameterListIR `) `{ Dynamic#frame IR#controlLocalDeclarationListIR Dynamic#actionDefEnv IR#controlBodyIR `} (from Dynamic#controlObject)
+   | PACKAGE `< TypOps#theta `> `{ Dynamic#frame `} (from Dynamic#packageObject)
+   | TABLE IR#typeId `{ Dynamic#frame Dynamic#tableObjectProperty `} (from Dynamic#tableObject)
+   | VALUE_SET `{ IR#value* `( nat `) `} (from Dynamic#valueSetObject)
+
+var Dynamic#TBL : Dynamic#tableObjectProperty
+
 def $Dynamic#callableId_IR(IR#nameIR, (IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*})
 
 1. (DestructEach (P4#_annotationList, P4#_direction, IR#_typeIR, IR#id, IR#_parameterInitializerOptIR) = IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*, P4#_annotationList -> P4#_annotationList*, P4#_direction -> P4#_direction*, IR#_typeIR -> IR#_typeIR*, IR#id -> IR#id*, IR#_parameterInitializerOptIR -> IR#_parameterInitializerOptIR*}
@@ -29419,6 +29251,26 @@ def $Dynamic#parameterListIR_of_constructorDef(Dynamic#constructorDef)
     1. Return IR#constructorParameterListIR
 
 extern def $Dynamic#init_objectState(IR#nameIR, (IR#typeIR)*{IR#typeIR <- IR#typeIR*}, (IR#id)*{IR#id <- IR#id*}, (IR#value)*{IR#value <- IR#value*})
+
+mod InstCtx
+
+syntax InstCtx#callableDefEnv = Stdlib#map<IR#callableId, Dynamic#callableDef>
+
+syntax InstCtx#constructorDefEnv = Stdlib#map<IR#callableId, Dynamic#constructorDef>
+
+syntax InstCtx#store = Stdlib#map<IR#objectId, Dynamic#object>
+
+syntax InstCtx#globalInstLayer = {CONSTRUCTOR InstCtx#constructorDefEnv, TYPE TypCtx#typeDefEnv, CALLABLE InstCtx#callableDefEnv, FRAME Dynamic#frame}
+
+syntax InstCtx#blockInstLayer = {TYPE TypOps#theta, CALLABLE InstCtx#callableDefEnv, STATE Dynamic#stateEnv, FRAME Dynamic#frame}
+
+syntax InstCtx#localInstLayer = {TYPE TypOps#theta, FRAMES Dynamic#frame*}
+
+syntax InstCtx#instContext = {PATH IR#objectId, GLOBAL InstCtx#globalInstLayer, BLOCK InstCtx#blockInstLayer, LOCAL InstCtx#localInstLayer}
+
+var InstCtx#STO : InstCtx#store
+
+var InstCtx#IC : InstCtx#instContext
 
 def $InstCtx#empty_callableDefEnv
 
@@ -29877,6 +29729,8 @@ def $InstCtx#subst_type_i(Common#p, InstCtx#IC, IR#typeIR)
     4. (Let IR#typeIR_subst be $TypOps#subst_typeIR(TypOps#theta, IR#typeIR)) [FAIL]
 
     5. Return IR#typeIR_subst
+
+mod Inst
 
 relation Inst#Expr_inst: Common#p InstCtx#IC InstCtx#STO |- (IR#expressionIR '#' IR#expressionNoteIR) : % %
 
@@ -32102,6 +31956,24 @@ Arm 2:
 
     1. Return ((_EMPTY) ?() ENTRIES '=' `{ [] `})
 
+mod EvalCtx
+
+syntax EvalCtx#globalEvalLayer = InstCtx#globalInstLayer
+
+syntax EvalCtx#blockEvalLayer = InstCtx#blockInstLayer
+
+syntax EvalCtx#localEvalLayer = InstCtx#localInstLayer
+
+syntax EvalCtx#evalContext = {GLOBAL EvalCtx#globalEvalLayer, BLOCK EvalCtx#blockEvalLayer, LOCAL EvalCtx#localEvalLayer}
+
+extern syntax EvalCtx#archState
+
+syntax EvalCtx#arch = {STATE EvalCtx#archState, STORE InstCtx#store}
+
+var EvalCtx#EC : EvalCtx#evalContext
+
+var EvalCtx#ARCH : EvalCtx#arch
+
 def $EvalCtx#enter_e(EvalCtx#EC)
 
 1. Return EvalCtx#EC[LOCAL.FRAMES = $Dynamic#empty_frame :: EvalCtx#EC.LOCAL.FRAMES] [FAIL]
@@ -32684,9 +32556,13 @@ def $EvalCtx#update_objectState_e(EvalCtx#ARCH_0, IR#objectId, Dynamic#objectSta
 
   1. Return ?()
 
+mod ChoiceInit
+
 def $ChoiceInit#uninit(IR#typeIR)
 
 1. Return $ValOps#default(IR#typeIR) [FAIL]
+
+mod ChoiceTable
 
 def $ChoiceTable#break_tie(Stdlib#b, (IR#tableActionReferenceIR)*{IR#tableActionReferenceIR <- IR#tableActionReferenceIR*})
 
@@ -32709,6 +32585,158 @@ def $ChoiceTable#break_tie(Stdlib#b, (IR#tableActionReferenceIR)*{IR#tableAction
       1. (Let IR#tableActionReferenceIR_h :: (IR#_tableActionReferenceIR)*{IR#_tableActionReferenceIR <- IR#_tableActionReferenceIR*} be (IR#tableActionReferenceIR)*{IR#tableActionReferenceIR <- IR#tableActionReferenceIR*})
 
       2. Return IR#tableActionReferenceIR_h
+
+mod Eval
+
+syntax Eval#continueEmptyResult =
+   | _EMPTY (from Eval#continueEmptyResult)
+
+syntax Eval#continueResult<X> =
+   | _CONT X (from Eval#continueResult<X>)
+
+syntax Eval#exitResult =
+   | EXIT (from Eval#exitResult)
+
+syntax Eval#returnResult =
+   | RETURN IR#value? (from Eval#returnResult)
+
+syntax Eval#acceptTransitionResult =
+   | ACCEPT (from Eval#acceptTransitionResult)
+
+syntax Eval#rejectTransitionResult =
+   | REJECT IR#errorValue (from Eval#rejectTransitionResult)
+
+syntax Eval#stateTransitionResult =
+   | STATE IR#id (from Eval#stateTransitionResult)
+
+syntax Eval#abortResult =
+   | EXIT (from Eval#exitResult)
+   | REJECT IR#errorValue (from Eval#rejectTransitionResult)
+
+syntax Eval#expressionResult =
+   | _CONT IR#value (from Eval#continueResult<IR#value>)
+   | EXIT (from Eval#exitResult)
+   | REJECT IR#errorValue (from Eval#rejectTransitionResult)
+
+syntax Eval#expressionListResult =
+   | _CONT IR#value* (from Eval#continueResult<IR#value*>)
+   | EXIT (from Eval#exitResult)
+   | REJECT IR#errorValue (from Eval#rejectTransitionResult)
+
+syntax Eval#keysetExpressionResult =
+   | _CONT IR#setValue* (from Eval#continueResult<IR#setValue*>)
+   | EXIT (from Eval#exitResult)
+   | REJECT IR#errorValue (from Eval#rejectTransitionResult)
+
+syntax Eval#storageReferenceResult =
+   | _CONT Dynamic#storageReference? (from Eval#continueResult<Dynamic#storageReference?>)
+   | EXIT (from Eval#exitResult)
+   | REJECT IR#errorValue (from Eval#rejectTransitionResult)
+
+syntax Eval#callResult =
+   | EXIT (from Eval#exitResult)
+   | REJECT IR#errorValue (from Eval#rejectTransitionResult)
+   | RETURN IR#value? (from Eval#returnResult)
+
+syntax Eval#forBreakResult =
+   | BREAK (from Eval#forBreakResult)
+
+syntax Eval#forContinueResult =
+   | CONTINUE (from Eval#forContinueResult)
+
+syntax Eval#forResult =
+   | BREAK (from Eval#forBreakResult)
+   | CONTINUE (from Eval#forContinueResult)
+
+syntax Eval#statementResult =
+   | _EMPTY (from Eval#continueEmptyResult)
+   | EXIT (from Eval#exitResult)
+   | REJECT IR#errorValue (from Eval#rejectTransitionResult)
+   | RETURN IR#value? (from Eval#returnResult)
+   | BREAK (from Eval#forBreakResult)
+   | CONTINUE (from Eval#forContinueResult)
+
+syntax Eval#parserStatementResult =
+   | _EMPTY (from Eval#continueEmptyResult)
+   | REJECT IR#errorValue (from Eval#rejectTransitionResult)
+
+syntax Eval#transitionResult =
+   | ACCEPT (from Eval#acceptTransitionResult)
+   | REJECT IR#errorValue (from Eval#rejectTransitionResult)
+   | STATE IR#id (from Eval#stateTransitionResult)
+
+syntax Eval#parserDeclarationResult = Eval#parserStatementResult
+
+syntax Eval#tableResult =
+   | EXIT (from Eval#exitResult)
+   | RETURN IR#value? (from Eval#returnResult)
+
+syntax Eval#controlBodyResult =
+   | EXIT (from Eval#exitResult)
+   | RETURN IR#value? (from Eval#returnResult)
+
+syntax Eval#controlLocalDeclarationResult =
+   | _EMPTY (from Eval#continueEmptyResult)
+   | EXIT (from Eval#exitResult)
+
+syntax Eval#declarationResult =
+   | _EMPTY (from Eval#continueEmptyResult)
+   | EXIT (from Eval#exitResult)
+   | REJECT IR#errorValue (from Eval#rejectTransitionResult)
+
+syntax Eval#calleeResult =
+   | _CONT Dynamic#callee (from Eval#continueResult<Dynamic#callee>)
+   | EXIT (from Eval#exitResult)
+   | REJECT IR#errorValue (from Eval#rejectTransitionResult)
+
+syntax Eval#copyInArgumentResult =
+   | _CONT Dynamic#storageReference? (from Eval#continueResult<Dynamic#storageReference?>)
+   | EXIT (from Eval#exitResult)
+   | REJECT IR#errorValue (from Eval#rejectTransitionResult)
+
+syntax Eval#copyInResult =
+   | _CONT Dynamic#storageReference?* (from Eval#continueResult<Dynamic#storageReference?*>)
+   | EXIT (from Eval#exitResult)
+   | REJECT IR#errorValue (from Eval#rejectTransitionResult)
+
+syntax Eval#simpleKeysetExpressionResult =
+   | _CONT IR#setValue (from Eval#continueResult<IR#setValue>)
+   | EXIT (from Eval#exitResult)
+   | REJECT IR#errorValue (from Eval#rejectTransitionResult)
+
+syntax Eval#selectCaseMatchResult =
+   | _CONT IR#nameIR? (from Eval#continueResult<IR#nameIR?>)
+   | REJECT IR#errorValue (from Eval#rejectTransitionResult)
+
+syntax Eval#tableKeyValue =
+   | IR#value ':' IR#nameIR (from Eval#tableKeyValue)
+
+syntax Eval#tableKeyResult =
+   | _CONT Eval#tableKeyValue (from Eval#continueResult<Eval#tableKeyValue>)
+   | EXIT (from Eval#exitResult)
+
+syntax Eval#tableKeysResult =
+   | _CONT Eval#tableKeyValue* (from Eval#continueResult<Eval#tableKeyValue*>)
+   | EXIT (from Eval#exitResult)
+
+syntax Eval#tableMatch =
+   | nat? ':' IR#tableActionReferenceIR (from Eval#tableMatch)
+
+syntax Eval#tableMatchResult =
+   | _CONT Eval#tableMatch? (from Eval#continueResult<Eval#tableMatch?>)
+   | EXIT (from Eval#exitResult)
+
+syntax Eval#tableMatchesResult =
+   | _CONT Eval#tableMatch* (from Eval#continueResult<Eval#tableMatch*>)
+   | EXIT (from Eval#exitResult)
+
+syntax Eval#actionResult =
+   | EXIT (from Eval#exitResult)
+   | RETURN IR#value? (from Eval#returnResult)
+
+syntax Eval#definedFunctionResult =
+   | EXIT (from Eval#exitResult)
+   | RETURN IR#value? (from Eval#returnResult)
 
 relation Eval#Expr_eval: Common#p EvalCtx#EC EvalCtx#ARCH |- (IR#expressionIR '#' IR#expressionNoteIR) : % % %
 
@@ -37912,6 +37940,24 @@ relation Eval#DefinedFunctionBody_eval: EvalCtx#EC_0 EvalCtx#ARCH_0 |- IR#blockS
 
   2. Else Dangling
 
+mod Arch
+
+syntax Arch#tableEntryPriorityInterface = int?
+
+syntax Arch#tableKeyValueInterface =
+   | _BIN text (from Arch#tableKeyValueInterface)
+   | _HEX text (from Arch#tableKeyValueInterface)
+   | _DEC text (from Arch#tableKeyValueInterface)
+   | text _SLASH nat (from Arch#tableKeyValueInterface)
+
+syntax Arch#tableKeyInterface = (IR#nameIR, Arch#tableKeyValueInterface)
+
+syntax Arch#tableKeysetInterface = Arch#tableKeyInterface*
+
+syntax Arch#tableActionArgumentInterface = (IR#nameIR, int)
+
+syntax Arch#tableActionInterface = (IR#nameIR, Arch#tableActionArgumentInterface*)
+
 relation Arch#Var_init: EvalCtx#EC_0 |- IR#typeIR IR#nameIR : %
 
 1. Group : EvalCtx#EC_0 |- IR#typeIR IR#nameIR : %
@@ -38768,6 +38814,8 @@ relation Arch#TableObject_add_default_action: EvalCtx#EC |- (TABLE IR#typeId `{ 
 
     4. Result in: % |- % '@' % : (TABLE IR#typeId `{ Dynamic#frame Dynamic#TBL_updated `})
 
+mod V1model
+
 relation V1model#V1Model_init: |- P4#p4program : % %
 
 1. Group : |- P4#p4program : % %
@@ -39386,6 +39434,8 @@ relation V1model#V1Model_setup_preserved_meta_fields: EvalCtx#EC_0 EvalCtx#ARCH 
 
         4. Result in: % % |- % : EvalCtx#EC_2
 
+mod Ebpf
+
 relation Ebpf#EBPF_init: |- P4#p4program : % %
 
 1. Group : |- P4#p4program : % %
@@ -39573,6 +39623,8 @@ relation Ebpf#EBPF_filter: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
       1. Result in: % % |- EvalCtx#EC_1 EvalCtx#ARCH_1 ((EXIT) as Eval#callResult)
 
   8. Else Dangling
+
+mod Psa
 
 relation Psa#PSA_init: |- P4#p4program : % %
 

@@ -8,12 +8,15 @@
 //!
 //! A declaration registers an empty definition (`add_defined_rel`),
 //! later definitions attach bodies to it (`add_defined_rule_group`),
-//! and population takes the completed body back out (`take_defined_rel`).
+//! and population takes the completed body back out (`take_rel_body`),
+//! leaving the signature for later modules.
 //!
 //! Lookups come in three forms:
 //! `find_*_opt` returns an option,
-//! `find_*` a located undefined error,
+//! `find_*` the binding resolution guarantees,
 //! and `bound_*` a boolean.
+
+use std::mem;
 
 use crate::lang::{
     common::{Id, ModId, Name, QId, ds::set::NameSet, source::Span},
@@ -456,37 +459,43 @@ impl Context {
 
     // - Relations
 
-    /// Removes a defined relation and returns it with its rule groups.
-    pub(super) fn take_defined_rel(&mut self, name: &Name) -> ast::DefinedRel {
-        // [elab_def] registers declarations before [populate_defs] consumes them
-        let Some(ast::RelDef::Defined(defined_rel_il)) = self.renv.remove(name) else {
+    /// Moves the rule groups out of a defined relation.
+    pub(super) fn take_rel_body(
+        &mut self,
+        name: &Name,
+    ) -> (Vec<ast::RuleGroup>, Option<ast::ElseGroup>) {
+        // Later modules still look up the signature, so it stays
+        let Some(ast::RelDef::Defined(defined_rel_il)) = self.renv.get_mut(name) else {
             unreachable!("registered declaration")
         };
-        *defined_rel_il
+        (mem::take(&mut defined_rel_il.rule_groups), defined_rel_il.else_group.take())
     }
 
     // - Functions
 
-    /// Removes a table function and returns it with its collected rows.
-    pub(super) fn take_table_func(&mut self, name: &Name) -> ast::TableFunc {
-        // [elab_def] registers declarations before [populate_defs] consumes them
+    /// Moves the collected rows out of a table function.
+    pub(super) fn take_table_rows(&mut self, name: &Name) -> Vec<ast::TableRow> {
+        // Later modules still look up the signature, so it stays
         let Some(FuncTypeDef::Declared(ast::MetaFuncDef::Table(table_func_il))) =
-            self.fenv.remove(name)
+            self.fenv.get_mut(name)
         else {
             unreachable!("registered declaration")
         };
-        table_func_il
+        mem::take(&mut table_func_il.rows)
     }
 
-    /// Removes a defined function and returns it with its collected clauses.
-    pub(super) fn take_defined_func(&mut self, name: &Name) -> ast::DefinedFunc {
-        // [elab_def] registers declarations before [populate_defs] consumes them
+    /// Moves the collected clauses out of a defined function.
+    pub(super) fn take_func_body(
+        &mut self,
+        name: &Name,
+    ) -> (Vec<ast::Clause>, Option<ast::ElseClause>) {
+        // Later modules still look up the signature, so it stays
         let Some(FuncTypeDef::Declared(ast::MetaFuncDef::Defined(defined_func_il))) =
-            self.fenv.remove(name)
+            self.fenv.get_mut(name)
         else {
             unreachable!("registered declaration")
         };
-        *defined_func_il
+        (mem::take(&mut defined_func_il.clauses), defined_func_il.else_clause.take())
     }
 
     // == Updaters

@@ -35,6 +35,8 @@ pub type Text = String;
 
 // Identifiers
 
+pub type ModId = common::ModId;
+
 /// An identifier with its span.
 pub type Id = common::Id;
 
@@ -618,7 +620,16 @@ pub enum DefKind {
     MetaFunc(MetaFuncDef),
 }
 
+// Module
+
+/// One module: `mod A` with the definitions of every file declaring it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Module {
+    pub modid: ModId,
+    pub defs: Vec<Def>,
+}
+
 // Spec
 
-/// A whole specification: its definitions in source order.
-pub type Spec = Vec<Def>;
+/// A whole specification: its modules, each after the modules it refers to.
+pub type Spec = Vec<Module>;
