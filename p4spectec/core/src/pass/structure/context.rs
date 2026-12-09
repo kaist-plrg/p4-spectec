@@ -83,7 +83,7 @@ impl Context {
 
     /// Registers an extern type and a meta-variable of that type.
     fn load_extern_typ(&mut self, extern_typ_al: &ast::ExternTyp) {
-        let qid = extern_typ_al.id.clone();
+        let qid = extern_typ_al.qid.clone();
         let typ = typ::make::var(Name::Qualified(qid.clone()), vec![]);
         self.add_metavar(qid.id.clone(), typ);
         self.add_typdef(qid, TypeDef::Extern)
@@ -91,7 +91,7 @@ impl Context {
 
     /// Registers a defined type and, if unparameterized, a meta-variable of it.
     fn load_defined_typ(&mut self, defined_typ_al: &ast::DefinedTyp) {
-        let qid = defined_typ_al.id.clone();
+        let qid = defined_typ_al.qid.clone();
         if defined_typ_al.tparams.is_empty() {
             let typ = typ::make::var(Name::Qualified(qid.clone()), vec![]);
             self.add_metavar(qid.id.clone(), typ);

@@ -187,7 +187,7 @@ fn eval_hold_instr<Iface: Interface, Ext: Extern>(
         &instr.iter_exps,
         &mut |runner_ctx, ctx| {
             let values = unwrap!(eval_exps(runner_ctx, ctx, instr.not_exp.args()));
-            match SlInterp::invoke_rel(runner_ctx, ctx, &instr.id, &values) {
+            match SlInterp::invoke_rel(runner_ctx, ctx, &instr.qid, &values) {
                 // A match means it holds
                 ok!(_) => ok!(true),
                 // Keep the reason if this hold condition fails
@@ -211,16 +211,16 @@ fn eval_hold_instr<Iface: Interface, Ext: Extern>(
         ast::HoldCase::NotHold(block, _) if !cond => eval_block(runner_ctx, ctx, block),
         // Only the other branch present: fall through
         ast::HoldCase::Hold(..) => {
-            let diagnostic = error::prem::hold_condition_unmet(instr.id.node.to_string());
+            let diagnostic = error::prem::hold_condition_unmet(Print::to_string(&instr.qid));
             let report = Report::from(diagnostic)
-                .with_span(&instr.id.span)
+                .with_span(&instr.qid.id.span)
                 .with_children(errors);
             ok!(Flow::Cont(vec![report]))
         }
         // Likewise, recording the failed not-hold condition
         ast::HoldCase::NotHold(..) => {
-            ok!(Flow::cont(instr.id.span, || error::prem::not_hold_condition_unmet(
-                instr.id.node.to_string()
+            ok!(Flow::cont(instr.qid.id.span, || error::prem::not_hold_condition_unmet(
+                Print::to_string(&instr.qid)
             ),))
         }
     }
@@ -343,7 +343,7 @@ fn eval_rule_instr<Iface: Interface, Ext: Extern>(
         &instr.iter_instrs,
         &mut |runner_ctx, mut ctx| {
             let values_input = unwrap!(eval_exps(runner_ctx, &ctx, &instr.exps_input));
-            let values = unwrap!(SlInterp::invoke_rel(runner_ctx, &ctx, &instr.id, &values_input));
+            let values = unwrap!(SlInterp::invoke_rel(runner_ctx, &ctx, &instr.qid, &values_input));
             unwrap!(assign::assign_exps(
                 runner_ctx.arena_mut(),
                 &mut ctx,

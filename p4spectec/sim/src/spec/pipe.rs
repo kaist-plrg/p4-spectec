@@ -1,8 +1,9 @@
 //! An architecture's relations and state, against the specification
 //!
 //! The `Sim` methods here are the ones that read or build specification values:
-//! `sim.run_block("V1Model_ingress")` passes the evaluation context
-//! and the architecture state to the relation and unpacks the ones it returns.
+//! `sim.run_block(&qualify!(V1model # V1Model_ingress))`
+//! passes the evaluation context and the architecture state to the relation
+//! and unpacks the ones it returns.
 //! The Rust state of an architecture or an extern object is
 //! an extern syntax value of a `HostTypDef`;
 //! `get_arch_state` and `get_object_by_id` read one, and `arch_state_to_spec`
@@ -12,7 +13,7 @@
 use std::{fmt, hash::Hash};
 
 use p4spectec::lang::{
-    common::{Name, source::Span},
+    common::{Name, QId, source::Span},
     data::{typ, value::flat as value},
 };
 
@@ -37,14 +38,14 @@ use super::{
 
 // == Programs
 
-/// Instantiates `program` with the relation `rel`, such as `V1Model_init`,
+/// Instantiates `program` with the relation `qid_rel`, such as `V1model#V1Model_init`,
 /// giving the state before the first packet.
 pub fn init_program<Arch: Architecture>(
     host: &mut dyn ArchHost<Arch>,
-    rel: &str,
+    qid_rel: &QId,
     program: SpecValue,
 ) -> Result<SimState, ExternError> {
-    let values = host.call_program(rel, program.0).result?;
+    let values = host.call_program(qid_rel, program.0).result?;
     let (value_ctx, value_arch) = value::get::two(&values)?;
     Ok(SimState::new(SpecValue(*value_ctx), SpecValue(*value_arch)))
 }
@@ -52,11 +53,11 @@ pub fn init_program<Arch: Architecture>(
 impl<Arch: Architecture> Sim<'_, Arch> {
     // - Relations
 
-    /// Runs a parser or control block by its relation, such as `V1Model_ingress`.
-    pub fn run_block(&mut self, rel: &str) -> Result<BlockResult, ExternError> {
+    /// Runs a parser or control block by its relation, such as `V1model#V1Model_ingress`.
+    pub fn run_block(&mut self, qid_rel: &QId) -> Result<BlockResult, ExternError> {
         let values = self
             .host
-            .call_rel(rel, &[self.state.value_ctx.0, self.state.value_arch.0])
+            .call_rel(qid_rel, &[self.state.value_ctx.0, self.state.value_arch.0])
             .result?;
         let (value_ctx, value_arch, value_result) = value::get::three(&values)?;
         self.state.value_ctx = SpecValue(*value_ctx);
@@ -65,25 +66,29 @@ impl<Arch: Architecture> Sim<'_, Arch> {
     }
 
     /// Runs an initialization relation that sets up variables,
-    /// such as `V1Model_init_globals`, with `args` after the context and the state;
+    /// such as `V1model#V1Model_init_globals`, with `args` after the context and the state;
     /// the context it returns becomes the packet's.
-    pub fn run_init(&mut self, rel: &str, args: Vec<RelArg>) -> Result<(), ExternError> {
+    pub fn run_init(&mut self, qid_rel: &QId, args: Vec<RelArg>) -> Result<(), ExternError> {
         let mut values = vec![self.state.value_ctx.0, self.state.value_arch.0];
         for arg in args {
             values.push(arg.to_spec(self.host.arena_mut())?);
         }
-        let values = self.host.call_rel(rel, &values).result?;
+        let values = self.host.call_rel(qid_rel, &values).result?;
         self.state.value_ctx = SpecValue(*value::get::one(&values)?);
         Ok(())
     }
 
     /// Installs a packet extern object, `packet_in` or `packet_out`, with its relation,
-    /// such as `V1Model_init_packet_in`; the program then reaches it by that name.
-    pub fn run_init_object(&mut self, rel: &str, object: Arch::Object) -> Result<(), ExternError> {
+    /// such as `V1model#V1Model_init_packet_in`; the program then reaches it by that name.
+    pub fn run_init_object(
+        &mut self,
+        qid_rel: &QId,
+        object: Arch::Object,
+    ) -> Result<(), ExternError> {
         let value_object = object_to_spec(self.host, Some(object))?;
         let values = self
             .host
-            .call_rel(rel, &[self.state.value_ctx.0, self.state.value_arch.0, value_object.0])
+            .call_rel(qid_rel, &[self.state.value_ctx.0, self.state.value_arch.0, value_object.0])
             .result?;
         let (value_ctx, value_arch) = value::get::two(&values)?;
         self.state.value_ctx = SpecValue(*value_ctx);

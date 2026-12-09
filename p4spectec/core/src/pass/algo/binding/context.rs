@@ -90,7 +90,7 @@ impl Context {
         match typ_def_al {
             ast::TypDef::Extern(extern_typ_al) => {
                 self.tdenv
-                    .insert(Name::Qualified(extern_typ_al.id.clone()), TypeDef::Extern);
+                    .insert(Name::Qualified(extern_typ_al.qid.clone()), TypeDef::Extern);
             }
             ast::TypDef::Defined(defined_typ_al) => {
                 let typdef = TypeDef::Defined(
@@ -98,7 +98,7 @@ impl Context {
                     Box::new(defined_typ_al.def_typ.clone()),
                 );
                 self.tdenv
-                    .insert(Name::Qualified(defined_typ_al.id.clone()), typdef);
+                    .insert(Name::Qualified(defined_typ_al.qid.clone()), typdef);
             }
         }
     }

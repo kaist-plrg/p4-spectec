@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use crate::lang::data::notation::tree::Mixop;
 
 use crate::lang::{
-    sl::ast::{Id, Name},
+    sl::ast::{Name, QId},
     traits::print::Print,
 };
 
@@ -37,14 +37,14 @@ impl HEnv {
     }
 
     /// Records the hints of a meta-function.
-    pub fn insert_func(&mut self, id_func: &Id, hints: Hints) {
-        let key = HintKey::Func(id_func.node.to_string());
+    pub fn insert_func(&mut self, qid_func: &QId, hints: Hints) {
+        let key = HintKey::Func(Print::to_string(qid_func));
         self.0.insert(key, hints);
     }
 
     /// Records the hints of a relation.
-    pub fn insert_rel(&mut self, id_rel: &Id, hints: Hints) {
-        let key = HintKey::Rel(id_rel.node.to_string());
+    pub fn insert_rel(&mut self, qid_rel: &QId, hints: Hints) {
+        let key = HintKey::Rel(Print::to_string(qid_rel));
         self.0.insert(key, hints);
     }
 
@@ -55,14 +55,14 @@ impl HEnv {
     }
 
     /// The located hints of a meta-function, if any.
-    pub fn get_func(&self, id_func: &Id) -> Option<&Hints> {
-        let key = HintKey::Func(id_func.node.to_string());
+    pub fn get_func(&self, qid_func: &QId) -> Option<&Hints> {
+        let key = HintKey::Func(Print::to_string(qid_func));
         self.0.get(&key)
     }
 
     /// The located hints of a relation, if any.
-    pub fn get_rel(&self, id_rel: &Id) -> Option<&Hints> {
-        let key = HintKey::Rel(id_rel.node.to_string());
+    pub fn get_rel(&self, qid_rel: &QId) -> Option<&Hints> {
+        let key = HintKey::Rel(Print::to_string(qid_rel));
         self.0.get(&key)
     }
 }

@@ -13,7 +13,7 @@ use thiserror::Error;
 
 use crate::lang::{
     common::{
-        Name,
+        Name, QId,
         prim::num::{Number, Typ as NumTyp},
         source::Span,
     },
@@ -74,7 +74,7 @@ pub fn sub<'env, F>(
     value: &Value,
 ) -> Result<bool, MatchError>
 where
-    F: Fn(&str) -> Option<FuncTyp>,
+    F: Fn(&QId) -> Option<FuncTyp>,
 {
     match &typ.node {
         // Booleans
@@ -238,9 +238,9 @@ where
         },
         // Function values: the named function's type must be equivalent
         TypKind::Func(func_typ) => match arena.value.kind(value.node) {
-            ValueKind::Func(id) => {
-                let func_typ_actual = find_func(&id.node).ok_or_else(|| {
-                    MatchError::FunctionUndefined { name: id.node.to_string(), span: id.span }
+            ValueKind::Func(qid) => {
+                let func_typ_actual = find_func(qid).ok_or_else(|| {
+                    MatchError::FunctionUndefined { name: Print::to_string(qid), span: qid.id.span }
                 })?;
                 let equivalent =
                     equiv_func_typ(find_typdef_opt, &typ.span, func_typ, &func_typ_actual)?;
@@ -262,7 +262,7 @@ pub fn subs<'env, F>(
     values: &[Value],
 ) -> Result<bool, MatchError>
 where
-    F: Fn(&str) -> Option<FuncTyp>,
+    F: Fn(&QId) -> Option<FuncTyp>,
 {
     subs_inner(arena, find_typdef_opt, find_host_typdef_opt, find_func, typs.iter(), values.iter())
 }
@@ -277,7 +277,7 @@ fn subs_inner<'env, 'typ, 'value, F, T, V>(
     values: V,
 ) -> Result<bool, MatchError>
 where
-    F: Fn(&str) -> Option<FuncTyp>,
+    F: Fn(&QId) -> Option<FuncTyp>,
     T: ExactSizeIterator<Item = &'typ Typ>,
     V: ExactSizeIterator<Item = &'value Value>,
 {
@@ -304,7 +304,7 @@ pub fn check<'env, F>(
     value: &Value,
 ) -> Result<bool, MatchError>
 where
-    F: Fn(&str) -> Option<FuncTyp>,
+    F: Fn(&QId) -> Option<FuncTyp>,
 {
     match (subcheck, arena.value.kind(value.node)) {
         // Statically known to hold

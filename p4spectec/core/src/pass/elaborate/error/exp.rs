@@ -337,11 +337,11 @@ pub(in crate::pass::elaborate) fn expected_type_mismatch(
         ExpExpectKind::NotArg { not_kind, idx, .. } => {
             super::not::notation_argument_type_mismatch(idx, not_kind, expect.typ_il, typ_infer_il)
         }
-        ExpExpectKind::FuncArg { id_func, idx, .. } => {
-            super::arg::function_argument_type_mismatch(idx, id_func, expect.typ_il, typ_infer_il)
+        ExpExpectKind::FuncArg { name_func, idx, .. } => {
+            super::arg::function_argument_type_mismatch(idx, name_func, expect.typ_il, typ_infer_il)
         }
-        ExpExpectKind::FuncReturn { id_func, .. } => {
-            super::decl::function_return_type_mismatch(id_func, expect.typ_il, typ_infer_il)
+        ExpExpectKind::FuncReturn { name_func, .. } => {
+            super::decl::function_return_type_mismatch(name_func, expect.typ_il, typ_infer_il)
         }
         ExpExpectKind::StructField { atom, .. } => super::type_mismatch(
             STRUCT_FIELD_TYPE_MISMATCH,
@@ -386,11 +386,11 @@ fn expected_type_label(expect: &ExpExpect<'_>) -> Label {
         ExpExpectKind::NotArg { not_kind, idx, typ_decl_il, span_declaration } => {
             (super::not::notation_argument_subject(idx, not_kind), typ_decl_il, span_declaration)
         }
-        ExpExpectKind::FuncArg { id_func, idx, typ_decl_il, span_declaration } => {
-            (super::arg::function_argument_subject(idx, id_func), typ_decl_il, span_declaration)
+        ExpExpectKind::FuncArg { name_func, idx, typ_decl_il, span_declaration } => {
+            (super::arg::function_argument_subject(idx, name_func), typ_decl_il, span_declaration)
         }
-        ExpExpectKind::FuncReturn { id_func, typ_decl_il, span_declaration } => {
-            (super::decl::function_return_subject(id_func), typ_decl_il, span_declaration)
+        ExpExpectKind::FuncReturn { name_func, typ_decl_il, span_declaration } => {
+            (super::decl::function_return_subject(name_func), typ_decl_il, span_declaration)
         }
         ExpExpectKind::StructField { atom, typ_decl_il, span_declaration } => {
             (field_subject(atom), typ_decl_il, span_declaration)

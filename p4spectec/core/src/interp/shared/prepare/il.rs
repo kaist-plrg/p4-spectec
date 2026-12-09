@@ -339,8 +339,8 @@ impl FuncReturn {
         let exp = exp.prepare(ctx);
         match exp.node {
             // Only a call can be made in place of the function
-            ExpKind::Call(id, targs, args) if tail => {
-                FuncReturn::Tail(TailFunc { id, targs, args })
+            ExpKind::Call(name, targs, args) if tail => {
+                FuncReturn::Tail(TailFunc { name, targs, args })
             }
             // Any other expression, or one not in tail position, is returned as its value
             node => FuncReturn::Value(Exp { node, ..exp }),

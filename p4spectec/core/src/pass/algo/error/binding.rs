@@ -5,7 +5,7 @@
 
 use crate::lang::{
     common::{
-        Id,
+        Id, QId,
         source::{Phrase, Span},
     },
     traits::print::Print,
@@ -55,7 +55,7 @@ const RELATION_INPUT_VARIABLE_UNBOUND: &str = "algo/relation-input-variable-unbo
 /// Reports an unbound variable read in a relation input.
 pub(crate) fn relation_input_variable_unbound(
     id: &Id,
-    id_relation: &Id,
+    qid_relation: &QId,
     idx_input: &Phrase<usize>,
 ) -> AlgoError {
     cause(
@@ -67,7 +67,9 @@ pub(crate) fn relation_input_variable_unbound(
                 &idx_input.span,
                 format!(
                     "argument %{} of relation `{}` is evaluated as input; it cannot bind `{}`",
-                    idx_input.node, id_relation.node, id.node
+                    idx_input.node,
+                    Print::to_string(qid_relation),
+                    id.node
                 ),
             ),
         ],

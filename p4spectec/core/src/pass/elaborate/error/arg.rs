@@ -3,7 +3,10 @@
 //! Argument elaboration validates counts and kinds before signatures,
 //! then uses these constructors with the offending use and declaration spans.
 
-use crate::lang::common::{Id, source::Span};
+use crate::lang::{
+    common::{Id, Name, source::Span},
+    traits::print::Print,
+};
 
 use crate::lang::il::ast as il;
 
@@ -180,7 +183,7 @@ const FUNCTION_CALL_ARGUMENT_ARITY_MISMATCH: &str = "elab/function-call-argument
 
 /// Reports an argument list whose count differs from its parameter list.
 pub(in crate::pass::elaborate) fn function_call_argument_arity_mismatch(
-    id: &Id,
+    name: &Name,
     args_len_expect: usize,
     args_len_actual: usize,
     span: &Span,
@@ -189,7 +192,7 @@ pub(in crate::pass::elaborate) fn function_call_argument_arity_mismatch(
     let text_suffix = if args_len_expect == 1 { "" } else { "s" };
     let message = format!(
         "function `{}` expects {args_len_expect} argument{text_suffix}, but got {args_len_actual}",
-        id.node,
+        Print::to_string(name),
     );
     let labels = vec![
         Label::primary(span, ""),
@@ -203,7 +206,7 @@ const FUNCTION_CALL_TYPE_ARGUMENT_ARITY_MISMATCH: &str =
 
 /// Reports a call with the wrong number of explicit type arguments.
 pub(in crate::pass::elaborate) fn function_call_type_argument_arity_mismatch(
-    id: &Id,
+    name: &Name,
     targs_len_expect: usize,
     targs_len_actual: usize,
     span: &Span,
@@ -219,7 +222,7 @@ pub(in crate::pass::elaborate) fn function_call_type_argument_arity_mismatch(
         format!(
             "function `{}` expects {targs_len_expect} type \
             argument{text_suffix}, but got {targs_len_actual}",
-            id.node
+            Print::to_string(name)
         ),
         labels,
         Vec::new(),
@@ -304,8 +307,8 @@ pub(in crate::pass::elaborate) fn function_clause_type_parameter_mismatch(
 }
 
 /// Names a function argument using its zero-based position.
-pub(super) fn function_argument_subject(idx: usize, id_func: &Id) -> String {
-    format!("argument {idx} of function '${}'", id_func.node)
+pub(super) fn function_argument_subject(idx: usize, name_func: &Name) -> String {
+    format!("argument {idx} of function '${}'", Print::to_string(name_func))
 }
 
 const FUNCTION_ARGUMENT_TYPE_MISMATCH: &str = "elab/function-argument-type-mismatch";
@@ -313,13 +316,13 @@ const FUNCTION_ARGUMENT_TYPE_MISMATCH: &str = "elab/function-argument-type-misma
 /// Reports a function argument that cannot be cast to its parameter type.
 pub(super) fn function_argument_type_mismatch(
     idx: usize,
-    id_func: &Id,
+    name_func: &Name,
     typ_expect_il: &il::Typ,
     typ_infer_il: &il::Typ,
 ) -> ElabError {
     super::type_mismatch(
         FUNCTION_ARGUMENT_TYPE_MISMATCH,
-        function_argument_subject(idx, id_func),
+        function_argument_subject(idx, name_func),
         typ_expect_il,
         typ_infer_il,
     )

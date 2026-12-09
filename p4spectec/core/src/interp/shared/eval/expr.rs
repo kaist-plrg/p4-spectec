@@ -99,7 +99,7 @@ pub(crate) fn eval_exp<'global, Interp: Invoker<Iface, Ext>, Iface: Interface, E
         ast::ExpKind::Upd(exp_base, path, exp_upd) => {
             eval_upd_exp(runner_ctx, ctx, exp_base, path, exp_upd)
         }
-        ast::ExpKind::Call(id, targs, args) => eval_call_exp(runner_ctx, ctx, id, targs, args),
+        ast::ExpKind::Call(name, targs, args) => eval_call_exp(runner_ctx, ctx, name, targs, args),
         ast::ExpKind::Iter(exp_inner, exp_iter) => {
             eval_iter_exp(runner_ctx, ctx, exp, exp_inner, exp_iter)
         }
@@ -593,13 +593,13 @@ fn unchanged_by_subst<'a>(
 fn eval_call_exp<'global, Interp: Invoker<Iface, Ext>, Iface: Interface, Ext: Extern>(
     runner_ctx: &mut RunnerContext<'_, Interp, Iface, Ext>,
     ctx: &Interp::Context<'global>,
-    id: &ast::Id,
+    name: &ast::Name,
     targs: &[ast::Typ],
     args: &[ast::Arg],
 ) -> Backtrack<Value> {
-    let targs_subst = unwrap_from_result!(resolve_targs(ctx, targs), &id.span);
+    let targs_subst = unwrap_from_result!(resolve_targs(ctx, targs), &name.id().span);
     let values = unwrap!(eval_args(runner_ctx, ctx, args));
-    Interp::invoke_func(runner_ctx, ctx, id, &targs_subst, &values)
+    Interp::invoke_func(runner_ctx, ctx, name, &targs_subst, &values)
 }
 
 // - Iteration expression

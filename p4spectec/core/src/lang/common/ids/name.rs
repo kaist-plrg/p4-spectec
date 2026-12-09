@@ -31,6 +31,14 @@ impl Name {
         }
     }
 
+    /// Returns the qid of a qualified name, `A#x` but not `x`.
+    pub fn as_qualified(&self) -> Option<&QId> {
+        match self {
+            Name::Qualified(qid) => Some(qid),
+            Name::Bare(_) => None
+        }
+    }
+
     /// Drops the id's suffix, keeping the module: `A#x_1` becomes `A#x`.
     pub fn strip_suffix(&self) -> Self {
         match self {

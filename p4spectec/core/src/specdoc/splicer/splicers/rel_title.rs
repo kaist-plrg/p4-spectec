@@ -46,8 +46,12 @@ fn init_from_pl(spec_pl: &pl::Spec) -> BTreeMap<String, &pl::Def> {
     spec_pl
         .iter()
         .filter_map(|def_pl| match &def_pl.node.node {
-            pl::DefKind::Rel(pl::RelDef::Extern(rel)) => Some((rel.id.node.to_string(), def_pl)),
-            pl::DefKind::Rel(pl::RelDef::Defined(rel)) => Some((rel.id.node.to_string(), def_pl)),
+            pl::DefKind::Rel(pl::RelDef::Extern(rel)) => {
+                Some((rel.qid.id.node.to_string(), def_pl))
+            }
+            pl::DefKind::Rel(pl::RelDef::Defined(rel)) => {
+                Some((rel.qid.id.node.to_string(), def_pl))
+            }
             _ => None,
         })
         .collect()

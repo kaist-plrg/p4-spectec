@@ -3,7 +3,10 @@
 //! Each constructor owns one stable `resolve/...` code;
 //! its primary label points at the offending module reference.
 
-use crate::lang::common::{Id, ModId, QId};
+use crate::lang::{
+    common::{Id, ModId, QId},
+    traits::print::Print,
+};
 
 use crate::diagnostic::{Diagnostic, Label, Report, Severity};
 
@@ -163,9 +166,8 @@ const FUNC_PARAM_QUALIFIED: &str = "resolve/func-param-qualified";
 
 /// Reports a clause head argument `$A#g`, which must be a bare `$g`.
 pub(super) fn func_param_qualified(qid: &QId) -> ResolveError {
-    let message =
-        format!("function parameter `{}#{}` cannot be qualified", qid.module.node, qid.id.node);
-    cause(FUNC_PARAM_QUALIFIED, message, vec![Label::primary(&qid.module.span, "")], Vec::new())
+    let message = format!("function parameter `{}` cannot be qualified", Print::to_string(qid));
+    cause(FUNC_PARAM_QUALIFIED, message, vec![Label::primary(&qid.id.span, "")], Vec::new())
 }
 
 // == Extensions

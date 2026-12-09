@@ -400,7 +400,11 @@ pub fn assign_arg<Ctx: WriteContext>(
 ) -> Backtrack<()> {
     match &arg.node {
         ast::ArgKind::Exp(exp) => assign_exp_arg(arena, ctx, exp, value),
-        ast::ArgKind::Def(id) => assign_def_arg(ctx, id, value),
+        ast::ArgKind::Def(name) => {
+            // Resolution keeps a clause-head `$g` bare
+            let id = name.as_bare().expect("bare function parameter");
+            assign_def_arg(ctx, id, value)
+        }
     }
 }
 

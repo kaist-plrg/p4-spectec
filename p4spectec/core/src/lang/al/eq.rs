@@ -29,7 +29,7 @@ impl SyntaxEq for PremKind {
 
 impl SyntaxEq for RulePrem {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id)
+        self.qid.syntax_eq(&other.qid)
             && self.not_exp.syntax_eq(&other.not_exp)
             && self.input_hint == other.input_hint
     }
@@ -43,13 +43,13 @@ impl SyntaxEq for IfPrem {
 
 impl SyntaxEq for IfHoldPrem {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id) && self.not_exp.syntax_eq(&other.not_exp)
+        self.qid.syntax_eq(&other.qid) && self.not_exp.syntax_eq(&other.not_exp)
     }
 }
 
 impl SyntaxEq for IfNotHoldPrem {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id) && self.not_exp.syntax_eq(&other.not_exp)
+        self.qid.syntax_eq(&other.qid) && self.not_exp.syntax_eq(&other.not_exp)
     }
 }
 
@@ -150,7 +150,7 @@ impl SyntaxEq for RelDef {
 
 impl SyntaxEq for DefinedRel {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id)
+        self.qid.syntax_eq(&other.qid)
             && self.not_typ.syntax_eq(&other.not_typ)
             && self.input_hint == other.input_hint
             && self.rule_groups.syntax_eq(&other.rule_groups)
@@ -187,7 +187,7 @@ impl SyntaxEq for MetaFuncDef {
 
 impl SyntaxEq for TableFunc {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id)
+        self.qid.syntax_eq(&other.qid)
             && self.params.syntax_eq(&other.params)
             && self.typ.syntax_eq(&other.typ)
             && self.table_rows.syntax_eq(&other.table_rows)
@@ -197,7 +197,7 @@ impl SyntaxEq for TableFunc {
 
 impl SyntaxEq for DefinedFunc {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id)
+        self.qid.syntax_eq(&other.qid)
             && self.tparams.syntax_eq(&other.tparams)
             && self.params.syntax_eq(&other.params)
             && self.typ.syntax_eq(&other.typ)

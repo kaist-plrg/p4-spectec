@@ -5,7 +5,10 @@
 //! so extern calls can reenter without a second mutable interpreter borrow.
 //! Mismatches allow another candidate; host failures always abort.
 
-use crate::lang::{common::source::Span, data::value::flat::Value};
+use crate::lang::{
+    common::{QId, source::Span},
+    data::value::flat::Value,
+};
 
 use crate::lang::il::ast::Typ;
 
@@ -149,7 +152,7 @@ where
     /// Evaluates an already parsed program through the selected entry.
     fn eval_program(
         ctx: &mut RunnerContext<'_, Self, Iface, Ext>,
-        name: &str,
+        qid: &QId,
         program: Value,
     ) -> Result<Vec<Value>, InterpreterError>;
 
@@ -159,7 +162,7 @@ where
     /// With type guards disabled, values must match the declared input types.
     fn eval_rel(
         ctx: &mut RunnerContext<'_, Self, Iface, Ext>,
-        name: &str,
+        qid: &QId,
         values: &[Value],
     ) -> Result<Vec<Value>, InterpreterError>;
 
@@ -170,7 +173,7 @@ where
     /// the declared signature.
     fn eval_func(
         ctx: &mut RunnerContext<'_, Self, Iface, Ext>,
-        name: &str,
+        qid: &QId,
         targs: &[Typ],
         values: &[Value],
     ) -> Result<Value, InterpreterError>;

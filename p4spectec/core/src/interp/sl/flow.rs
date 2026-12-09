@@ -31,9 +31,9 @@ pub enum Flow {
     /// A relation body produced its outputs.
     Result(Phrase<Vec<Value>>),
     /// A function call to make in place of the current one.
-    TailFunc(Phrase<(ast::Id, Vec<ast::Typ>, Vec<Value>)>),
+    TailFunc(Phrase<(ast::QId, Vec<ast::Typ>, Vec<Value>)>),
     /// A relation call to make in place of the current one.
-    TailRel(Phrase<(ast::Id, Vec<Value>)>),
+    TailRel(Phrase<(ast::QId, Vec<Value>)>),
 }
 
 impl Flow {

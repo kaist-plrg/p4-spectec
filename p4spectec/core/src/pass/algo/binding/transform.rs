@@ -242,14 +242,14 @@ fn analyze_relation_input_as_bound(
     ctx: &Context,
     iter_ctx: &ICtx,
     exp_input_il: &ast::Exp,
-    id_relation: &ast::Id,
+    qid_relation: &ast::QId,
     idx_input: &Phrase<usize>,
 ) -> Result<(), AlgoError> {
     for var in exp_input_il.free_vars() {
         let Some(dim_bound) = ctx.venv.get(&var.id) else {
             return Err(error::binding::relation_input_variable_unbound(
                 &var.id,
-                id_relation,
+                qid_relation,
                 idx_input,
             ));
         };
@@ -419,7 +419,7 @@ fn lower_rule_prem(
     let mut idxs_input = rule_prem_il.input_hint.indices().iter().collect::<Vec<_>>();
     idxs_input.sort_by_key(|idx| idx.node);
     for (exp_input_il, idx_input) in exps_input_il.iter().zip(idxs_input) {
-        analyze_relation_input_as_bound(ctx, &iter_ctx, exp_input_il, &rule_prem_il.id, idx_input)?;
+        analyze_relation_input_as_bound(ctx, &iter_ctx, exp_input_il, &rule_prem_il.qid, idx_input)?;
     }
     let (venv, exps_output_al, prem_sideconditions_al) =
         analyze_exps_as_bind(ctx, &iter_ctx, &exps_output_il)?;
@@ -430,7 +430,7 @@ fn lower_rule_prem(
         .expect("arguments obtained from the same mixfix must match its arity");
     let prem_al = phrase! {
         node: al::ast::PremKind::Rule(al::ast::RulePrem {
-            id: rule_prem_il.id.clone(),
+            qid: rule_prem_il.qid.clone(),
             not_exp: not_exp_al,
             input_hint: rule_prem_il.input_hint.clone(),
         }),
@@ -523,7 +523,7 @@ fn lower_if_hold_prem(
     }
     let prem_al = phrase! {
         node: al::ast::PremKind::IfHold(al::ast::IfHoldPrem {
-            id: if_prem_il.id.clone(),
+            qid: if_prem_il.qid.clone(),
             not_exp: if_prem_il.not_exp.clone(),
         }),
         span: *span,
@@ -546,7 +546,7 @@ fn lower_if_not_hold_prem(
     }
     let prem_al = phrase! {
         node: al::ast::PremKind::IfNotHold(al::ast::IfNotHoldPrem {
-            id: if_prem_il.id.clone(),
+            qid: if_prem_il.qid.clone(),
             not_exp: if_prem_il.not_exp.clone(),
         }),
         span: *span,
@@ -1059,7 +1059,7 @@ fn lower_defined_rel(
     ctx: &mut Context,
     defined_rel_il: ast::DefinedRel,
 ) -> Result<al::ast::DefinedRel, AlgoError> {
-    let ast::DefinedRel { id, not_typ, input_hint, rule_groups, else_group, hints } =
+    let ast::DefinedRel { qid, not_typ, input_hint, rule_groups, else_group, hints } =
         defined_rel_il;
     let mut rule_groups_al = Vec::with_capacity(rule_groups.len());
     for rule_group_il in rule_groups {
@@ -1073,7 +1073,7 @@ fn lower_defined_rel(
         .map(|else_group_il| lower_else_group(ctx, &input_hint, else_group_il))
         .transpose()?;
     Ok(al::ast::DefinedRel {
-        id,
+        qid,
         not_typ,
         input_hint,
         rule_groups: rule_groups_al,
@@ -1110,7 +1110,7 @@ fn lower_table_func(
 ) -> Result<al::ast::TableFunc, AlgoError> {
     let table_rows_al = lower_table_rows(ctx, span, &table_func_il.params, table_func_il.rows)?;
     Ok(al::ast::TableFunc {
-        id: table_func_il.id,
+        qid: table_func_il.qid,
         params: table_func_il.params,
         typ: table_func_il.typ,
         table_rows: table_rows_al,
@@ -1139,7 +1139,7 @@ fn lower_defined_func(
         .map(|clause_il| lower_else_clause(&mut ctx, clause_il))
         .transpose()?;
     Ok(al::ast::DefinedFunc {
-        id: defined_func_il.id,
+        qid: defined_func_il.qid,
         tparams: defined_func_il.tparams,
         params: defined_func_il.params,
         typ: defined_func_il.typ,

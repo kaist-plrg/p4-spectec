@@ -155,12 +155,12 @@ fn downstream_hold_instr(
     ids_revive: &mut IdSet,
     instr_ol: HoldInstr,
 ) -> InstrKind {
-    let HoldInstr { id, not_exp, iter_exps, block_hold, block_not_hold } = instr_ol;
+    let HoldInstr { qid, not_exp, iter_exps, block_hold, block_not_hold } = instr_ol;
     let not_exp = not_exp.map(|exp| downstream_exp(renamer, changed, ids_revive, exp.clone()));
     let iter_exps = renamer.rename_iterexps(changed, iter_exps);
     let block_hold = downstream_block(renamer, changed, ids_revive, block_hold);
     let block_not_hold = downstream_block(renamer, changed, ids_revive, block_not_hold);
-    let instr = HoldInstr { id, not_exp, iter_exps, block_hold, block_not_hold };
+    let instr = HoldInstr { qid, not_exp, iter_exps, block_hold, block_not_hold };
     InstrKind::Hold(instr)
 }
 
@@ -234,7 +234,7 @@ fn downstream_rule_instr(
     ids_revive: &mut IdSet,
     instr_ol: RuleInstr,
 ) -> InstrKind {
-    let RuleInstr { id, not_exp, input_hint, iter_instrs, block } = instr_ol;
+    let RuleInstr { qid, not_exp, input_hint, iter_instrs, block } = instr_ol;
     let exps = not_exp.args().to_vec();
     // Elaboration validates hints; OL rewrites preserve notation arity
     let (exps_input, exps_output) =
@@ -250,7 +250,7 @@ fn downstream_rule_instr(
     let iter_instrs = renamer.rename_iterinstrs_bound(changed, iter_instrs);
     let renamer = renamer.filter(|id, _| !ids_bound.contains(id));
     let block = downstream_block(&renamer, changed, ids_revive, block);
-    let instr = RuleInstr { id, not_exp, input_hint, iter_instrs, block };
+    let instr = RuleInstr { qid, not_exp, input_hint, iter_instrs, block };
     InstrKind::Rule(instr)
 }
 
@@ -340,10 +340,10 @@ fn upstream_if_instr(changed: &mut bool, frees: &IdSet, instr_ol: IfInstr) -> In
 // - Hold instruction
 
 fn upstream_hold_instr(changed: &mut bool, frees: &IdSet, instr_ol: HoldInstr) -> InstrKind {
-    let HoldInstr { id, not_exp, iter_exps, block_hold, block_not_hold } = instr_ol;
+    let HoldInstr { qid, not_exp, iter_exps, block_hold, block_not_hold } = instr_ol;
     let block_hold = upstream_block(changed, frees, block_hold);
     let block_not_hold = upstream_block(changed, frees, block_not_hold);
-    let instr = HoldInstr { id, not_exp, iter_exps, block_hold, block_not_hold };
+    let instr = HoldInstr { qid, not_exp, iter_exps, block_hold, block_not_hold };
     InstrKind::Hold(instr)
 }
 
@@ -402,7 +402,7 @@ fn upstream_let_instr(changed: &mut bool, frees: &IdSet, instr_ol: LetInstr) -> 
 /// `R(e; _x, _y) { let _z = f(_x) { return _z } }`
 /// becomes `R(e; x, _y) { let z = f(x) { return z } }`.
 fn upstream_rule_instr(changed: &mut bool, frees: &IdSet, instr_ol: RuleInstr) -> InstrKind {
-    let RuleInstr { id, not_exp, input_hint, iter_instrs, block } = instr_ol;
+    let RuleInstr { qid, not_exp, input_hint, iter_instrs, block } = instr_ol;
     let exps = not_exp.args().to_vec();
     // Elaboration validates hints; OL rewrites preserve notation arity
     let (exps_input, exps_output) =
@@ -422,7 +422,7 @@ fn upstream_rule_instr(changed: &mut bool, frees: &IdSet, instr_ol: RuleInstr) -
     let iter_instrs = renamer.rename_iterinstrs_bind(changed, iter_instrs);
     // Nested binders avoid the names proposed here
     let block = upstream_block(changed, &frees, block);
-    let instr = RuleInstr { id, not_exp, input_hint, iter_instrs, block };
+    let instr = RuleInstr { qid, not_exp, input_hint, iter_instrs, block };
     InstrKind::Rule(instr)
 }
 

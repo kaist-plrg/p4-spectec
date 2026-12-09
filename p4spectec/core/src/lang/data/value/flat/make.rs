@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use crate::lang::{
     common::{
-        Id, Name, QId, TId,
+        Name, QId, TId,
         prim::num::{self, Number},
         source::Span,
     },
@@ -182,14 +182,14 @@ pub fn list(
 /// A function value, typed by its signature.
 pub fn func(
     arena: &mut Arena,
-    id: Id,
+    qid: QId,
     tparams: Vec<TId>,
     typs_params: Vec<Typ>,
     typ_ret: Typ,
     span: Span,
 ) -> Result<Value, ValueError> {
     let typ = typ::make::func(tparams, typs_params, typ_ret).node;
-    Value::new(arena, ValueKind::Func(id), Rc::new(typ), span)
+    Value::new(arena, ValueKind::Func(qid), Rc::new(typ), span)
 }
 
 // - Externals

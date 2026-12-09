@@ -74,11 +74,11 @@ impl P4Unparser {
             match typdef_al {
                 // Extern types are opaque
                 al::ast::TypDef::Extern(extern_typ_al) => {
-                    unparser.insert_extern_typ(&extern_typ_al.id)
+                    unparser.insert_extern_typ(&extern_typ_al.qid)
                 }
                 // Defined types record their parameters, body, and cases
                 al::ast::TypDef::Defined(defined_typ_al) => unparser.insert_defined_typ(
-                    &defined_typ_al.id,
+                    &defined_typ_al.qid,
                     &defined_typ_al.tparams,
                     &defined_typ_al.def_typ,
                 ),
@@ -97,11 +97,11 @@ impl P4Unparser {
             match typdef_sl {
                 // Extern types are opaque
                 sl::ast::TypDef::Extern(extern_typ_sl) => {
-                    unparser.insert_extern_typ(&extern_typ_sl.id)
+                    unparser.insert_extern_typ(&extern_typ_sl.qid)
                 }
                 // Defined types record their parameters, body, and cases
                 sl::ast::TypDef::Defined(defined_typ_sl) => unparser.insert_defined_typ(
-                    &defined_typ_sl.id,
+                    &defined_typ_sl.qid,
                     &defined_typ_sl.tparams,
                     &defined_typ_sl.def_typ,
                 ),
@@ -120,11 +120,11 @@ impl P4Unparser {
             match typdef_pl {
                 // Extern types are opaque
                 pl::ast::TypDef::Extern(extern_typ_pl) => {
-                    unparser.insert_extern_typ(&extern_typ_pl.id)
+                    unparser.insert_extern_typ(&extern_typ_pl.qid)
                 }
                 // Defined types record their parameters, body, and cases
                 pl::ast::TypDef::Defined(defined_typ_pl) => unparser.insert_defined_typ(
-                    &defined_typ_pl.id,
+                    &defined_typ_pl.qid,
                     &defined_typ_pl.tparams,
                     &defined_typ_pl.def_typ,
                 ),

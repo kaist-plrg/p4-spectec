@@ -60,7 +60,7 @@ impl Print for [TypField] {
 impl Print for TypOrigin {
     fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
         printer.write_str("(from ")?;
-        self.node.id.print(printer)?;
+        self.node.name.print(printer)?;
         if !self.node.targs.is_empty() {
             printer.write_char('<')?;
             printer.separated(&self.node.targs, ", ")?;
@@ -403,8 +403,8 @@ impl Print for [Hint] {
 impl Print for Prem {
     fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
         match &self.node {
-            PremKind::Rule(RulePrem { id, not_exp, .. }) => {
-                id.print(printer)?;
+            PremKind::Rule(RulePrem { qid, not_exp, .. }) => {
+                qid.print(printer)?;
                 printer.write_str(": ")?;
                 not_exp.print(printer)
             }
@@ -412,16 +412,16 @@ impl Print for Prem {
                 printer.write_str("if ")?;
                 exp.print(printer)
             }
-            PremKind::IfHold(IfHoldPrem { id, not_exp }) => {
+            PremKind::IfHold(IfHoldPrem { qid, not_exp }) => {
                 printer.write_str("if ")?;
-                id.print(printer)?;
+                qid.print(printer)?;
                 printer.write_str(": ")?;
                 not_exp.print(printer)?;
                 printer.write_str(" holds")
             }
-            PremKind::IfNotHold(IfNotHoldPrem { id, not_exp }) => {
+            PremKind::IfNotHold(IfNotHoldPrem { qid, not_exp }) => {
                 printer.write_str("if ")?;
-                id.print(printer)?;
+                qid.print(printer)?;
                 printer.write_str(": ")?;
                 not_exp.print(printer)?;
                 printer.write_str(" does not hold")
@@ -608,11 +608,11 @@ impl Print for TypDef {
         match self {
             Self::Extern(extern_typ) => {
                 printer.write_str("extern syntax ")?;
-                extern_typ.id.print(printer)
+                extern_typ.qid.print(printer)
             }
             Self::Defined(defined_typ) => {
                 printer.write_str("syntax ")?;
-                defined_typ.id.print(printer)?;
+                defined_typ.qid.print(printer)?;
                 if !defined_typ.tparams.is_empty() {
                     printer.write_char('<')?;
                     printer.separated(&defined_typ.tparams, ", ")?;
@@ -632,13 +632,13 @@ impl Print for RelDef {
         match self {
             Self::Extern(extern_rel) => {
                 printer.write_str("extern relation ")?;
-                extern_rel.id.print(printer)?;
+                extern_rel.qid.print(printer)?;
                 printer.write_str(": ")?;
                 extern_rel.not_typ.print(printer)
             }
             Self::Defined(defined_rel) => {
                 printer.write_str("relation ")?;
-                defined_rel.id.print(printer)?;
+                defined_rel.qid.print(printer)?;
                 printer.write_str(": ")?;
                 defined_rel.not_typ.print(printer)?;
                 printer.write_str("\n\n")?;
@@ -656,7 +656,7 @@ impl Print for MetaFuncDef {
         match self {
             Self::Extern(extern_func) => {
                 printer.write_str("extern def $")?;
-                extern_func.id.print(printer)?;
+                extern_func.qid.print(printer)?;
                 if !extern_func.tparams.is_empty() {
                     printer.write_char('<')?;
                     printer.separated(&extern_func.tparams, ", ")?;
@@ -668,7 +668,7 @@ impl Print for MetaFuncDef {
             }
             Self::Builtin(builtin_func) => {
                 printer.write_str("builtin def $")?;
-                builtin_func.id.print(printer)?;
+                builtin_func.qid.print(printer)?;
                 if !builtin_func.tparams.is_empty() {
                     printer.write_char('<')?;
                     printer.separated(&builtin_func.tparams, ", ")?;
@@ -680,7 +680,7 @@ impl Print for MetaFuncDef {
             }
             Self::Table(table_func) => {
                 printer.write_str("tbl def $")?;
-                table_func.id.print(printer)?;
+                table_func.qid.print(printer)?;
                 table_func.params.print(printer)?;
                 printer.write_str(" : ")?;
                 table_func.typ.print(printer)?;
@@ -689,7 +689,7 @@ impl Print for MetaFuncDef {
             }
             Self::Defined(defined_func) => {
                 printer.write_str("def $")?;
-                defined_func.id.print(printer)?;
+                defined_func.qid.print(printer)?;
                 if !defined_func.tparams.is_empty() {
                     printer.write_char('<')?;
                     printer.separated(&defined_func.tparams, ", ")?;

@@ -356,12 +356,12 @@ impl Renamer {
     // - Hold instruction
 
     fn rename_hold_instr(&self, changed: &mut bool, instr_ol: ol::HoldInstr) -> ol::InstrKind {
-        let ol::HoldInstr { id, not_exp, iter_exps, block_hold, block_not_hold } = instr_ol;
+        let ol::HoldInstr { qid, not_exp, iter_exps, block_hold, block_not_hold } = instr_ol;
         let not_exp = not_exp.map(|exp| self.rename_exp(changed, exp.clone()));
         let iter_exps = self.rename_iterexps(changed, iter_exps);
         let block_hold = self.rename_block(changed, block_hold);
         let block_not_hold = self.rename_block(changed, block_not_hold);
-        ol::InstrKind::Hold(ol::HoldInstr { id, not_exp, iter_exps, block_hold, block_not_hold })
+        ol::InstrKind::Hold(ol::HoldInstr { qid, not_exp, iter_exps, block_hold, block_not_hold })
     }
 
     // - Case instruction
@@ -409,7 +409,7 @@ impl Renamer {
 
     /// Renames a rule call; output binders shadow it and may be freshened.
     fn rename_rule_instr(&self, changed: &mut bool, instr_ol: ol::RuleInstr) -> ol::InstrKind {
-        let ol::RuleInstr { id, not_exp, input_hint, iter_instrs, block } = instr_ol;
+        let ol::RuleInstr { qid, not_exp, input_hint, iter_instrs, block } = instr_ol;
         // Split the arguments by the input hint
         let exps = not_exp.args().to_vec();
         // Elaboration validates hints; OL rewrites preserve notation arity
@@ -436,7 +436,7 @@ impl Renamer {
             .expect("validated arguments preserve the mixfix arity");
         let iter_instrs = renamer.rename_iterinstrs_bound(changed, iter_instrs);
         let block = renamer.rename_block(changed, block);
-        ol::InstrKind::Rule(ol::RuleInstr { id, not_exp, input_hint, iter_instrs, block })
+        ol::InstrKind::Rule(ol::RuleInstr { qid, not_exp, input_hint, iter_instrs, block })
     }
 
     // - Result instruction

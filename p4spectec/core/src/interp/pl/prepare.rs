@@ -205,7 +205,7 @@ impl Prepare<PrepareContext<'_>> for pl::GroupBlock {
         // The call is prepared as usual, then concludes in place of the relation with its span
         if let Some((instr_rule, note, span, hints)) = instr_tail {
             let instr_rule = instr_rule.prepare(&mut ctx.at(pos));
-            let call = ast::TailRel { id: instr_rule.id, exps_input: instr_rule.exps_input };
+            let call = ast::TailRel { qid: instr_rule.qid, exps_input: instr_rule.exps_input };
             let tier = ast::GroupInstr::Result(ast::ResultInstr::Tail(call));
             let node = ast::InstrKind::Tier(ast::TierInstr { tier });
             instrs.push(Annotated { node: NotePhrase { node, note, span }, hints });
@@ -405,7 +405,7 @@ where
         let not_exp = self.not_exp.prepare(&mut ctx.il());
         let iter_exps = self.iter_exps.prepare(&mut ctx.il());
         let hold_case = self.hold_case.prepare(ctx);
-        ast::HoldInstr { id: self.id, not_exp, iter_exps, hold_case }
+        ast::HoldInstr { qid: self.qid, not_exp, iter_exps, hold_case }
     }
 }
 
@@ -586,7 +586,7 @@ impl Prepare<PrepareContext<'_>> for pl::RuleInstr {
         // The outputs are patterns the call binds
         let exps_output = exps_output.prepare(&mut ctx.il_exp_iter_for(ExpIterFor::Assign));
         let iter_instrs = self.iter_instrs.prepare(&mut ctx.il());
-        ast::RuleInstr { id: self.id, exps_input, exps_output, iter_instrs }
+        ast::RuleInstr { qid: self.qid, exps_input, exps_output, iter_instrs }
     }
 }
 
@@ -631,7 +631,7 @@ impl Prepare<PrepareContext<'_>> for pl::RuleGroupInstr {
         let exps_input = self.exps_input.prepare(&mut ctx.il());
         let block = self.block.prepare(ctx);
         ast::RuleGroupInstr {
-            id_rel: self.id_rel,
+            qid_rel: self.qid_rel,
             id_group: self.id_group,
             rel_signature: self.rel_signature,
             exps_input,
@@ -703,7 +703,7 @@ impl Prepare<PrepareContext<'_>> for pl::ExternRel {
 
     fn prepare(self, ctx: &mut PrepareContext<'_>) -> Self::Output {
         ast::ExternRel {
-            id: self.id,
+            qid: self.qid,
             rel_signature: self.rel_signature,
             exps_input: self.exps_input.prepare(&mut ctx.il()),
         }
@@ -725,7 +725,7 @@ impl Prepare<PrepareContext<'_>> for pl::DefinedRel {
         let block = self.block.prepare(&mut ctx.at(pos));
         let block_else_opt = self.block_else_opt.prepare(&mut ctx.at(Position::Tail));
         ast::DefinedRel {
-            id: self.id,
+            qid: self.qid,
             rel_signature: self.rel_signature,
             exps_input,
             block,
@@ -776,7 +776,7 @@ impl Prepare<PrepareContext<'_>> for pl::ExternFunc {
 
     fn prepare(self, ctx: &mut PrepareContext<'_>) -> Self::Output {
         ast::ExternFunc {
-            id: self.id,
+            qid: self.qid,
             tparams: self.tparams,
             params: self.params.prepare(ctx),
             typ: self.typ,
@@ -791,7 +791,7 @@ impl Prepare<PrepareContext<'_>> for pl::BuiltinFunc {
 
     fn prepare(self, ctx: &mut PrepareContext<'_>) -> Self::Output {
         ast::BuiltinFunc {
-            id: self.id,
+            qid: self.qid,
             tparams: self.tparams,
             params: self.params.prepare(ctx),
             typ: self.typ,
@@ -812,7 +812,7 @@ impl Prepare<PrepareContext<'_>> for pl::TableFunc {
         for row in self.rows {
             rows.push(row.prepare(&mut ctx.at(Position::Tail)));
         }
-        ast::TableFunc { id: self.id, params, typ: self.typ, rows }
+        ast::TableFunc { qid: self.qid, params, typ: self.typ, rows }
     }
 }
 
@@ -840,7 +840,7 @@ impl Prepare<PrepareContext<'_>> for pl::DefinedFunc {
         let block = self.block.prepare(&mut ctx.at(pos));
         let block_else_opt = self.block_else_opt.prepare(&mut ctx.at(Position::Tail));
         ast::DefinedFunc {
-            id: self.id,
+            qid: self.qid,
             tparams: self.tparams,
             params,
             typ: self.typ,

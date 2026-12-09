@@ -109,7 +109,7 @@ pub enum ExpKind {
     Idx(Box<Exp>, Box<Exp>),
     Slice(Box<Exp>, Box<Exp>, Box<Exp>),
     Upd(Box<Exp>, Box<Path>, Box<Exp>),
-    Call(Id, Vec<Targ>, Vec<Arg>),
+    Call(Name, Vec<Targ>, Vec<Arg>),
     Iter(Box<Exp>, ExpIter),
 }
 /// A notation expression: a mixfix skeleton with expressions as arguments.
@@ -160,7 +160,7 @@ pub type Arg = Phrase<ArgKind>;
 /// An argument: a value expression or a function name.
 pub enum ArgKind {
     Exp(Box<Exp>),
-    Def(Id),
+    Def(Name),
 }
 
 // Dangling
@@ -309,7 +309,7 @@ pub struct CheckInstr<Tier, P: Stage = Source> {
 #[derive(Clone, Debug, PartialEq)]
 /// Run a branch by whether the relation applies under its iterations.
 pub struct HoldInstr<Tier, P: Stage = Source> {
-    pub id: Id,
+    pub qid: QId,
     pub not_exp: NotExp<P>,
     pub iter_exps: Vec<ExpIter<P::Var>>,
     pub hold_case: HoldCase<Tier, P>,
@@ -407,7 +407,7 @@ pub struct ReturnInstr<P: Stage = Source> {
 #[derive(Clone, Debug, PartialEq)]
 /// A relation call under its iterations; the hint marks the input arguments.
 pub struct RuleInstr<P: Stage = Source> {
-    pub id: Id,
+    pub qid: QId,
     pub not_exp: NotExp<P>,
     pub input_hint: crate::lang::hints::input::InputHint,
     pub iter_instrs: Vec<InstrIter<P::Var>>,
@@ -436,7 +436,7 @@ pub enum DispatchInstr<P: Stage = Source> {
 #[derive(Clone, Debug, PartialEq)]
 /// One rule group: its relation, name, input patterns, and body.
 pub struct RuleGroupInstr<P: Stage = Source> {
-    pub id_rel: Id,
+    pub qid_rel: QId,
     pub id_group: Id,
     pub rel_signature: RelSignature,
     pub exps_input: Vec<P::Exp>,
@@ -465,13 +465,13 @@ pub enum TypDef {
 #[derive(Clone, Debug, PartialEq)]
 /// A type defined outside the specification.
 pub struct ExternTyp {
-    pub id: QId,
+    pub qid: QId,
 }
 
 #[derive(Clone, Debug, PartialEq)]
 /// A type with parameters and a body.
 pub struct DefinedTyp {
-    pub id: QId,
+    pub qid: QId,
     pub tparams: Vec<TParam>,
     pub def_typ: DefTyp,
 }
@@ -499,7 +499,7 @@ pub enum RelDef<P: Stage = Source> {
 #[derive(Clone, Debug, PartialEq)]
 /// A relation provided by the host.
 pub struct ExternRel<P: Stage = Source> {
-    pub id: Id,
+    pub qid: QId,
     pub rel_signature: RelSignature,
     pub exps_input: Vec<P::Exp>,
 }
@@ -507,7 +507,7 @@ pub struct ExternRel<P: Stage = Source> {
 #[derive(Clone, Debug, PartialEq)]
 /// A relation as a dispatch block with an optional otherwise block.
 pub struct DefinedRel<P: Stage = Source> {
-    pub id: Id,
+    pub qid: QId,
     pub rel_signature: RelSignature,
     pub exps_input: Vec<P::Exp>,
     pub block: DispatchBlock<P>,
@@ -532,7 +532,7 @@ pub enum MetaFuncDef<P: Stage = Source> {
 #[derive(Clone, Debug, PartialEq)]
 /// A function provided by the host.
 pub struct ExternFunc<P: Stage = Source> {
-    pub id: Id,
+    pub qid: QId,
     pub tparams: Vec<TParam>,
     pub params: Vec<Param<P>>,
     pub typ: Typ,
@@ -541,7 +541,7 @@ pub struct ExternFunc<P: Stage = Source> {
 #[derive(Clone, Debug, PartialEq)]
 /// A function provided by the interpreter.
 pub struct BuiltinFunc<P: Stage = Source> {
-    pub id: Id,
+    pub qid: QId,
     pub tparams: Vec<TParam>,
     pub params: Vec<Param<P>>,
     pub typ: Typ,
@@ -558,7 +558,7 @@ pub struct TableRow<P: Stage = Source> {
 #[derive(Clone, Debug, PartialEq)]
 /// A function defined by table rows.
 pub struct TableFunc<P: Stage = Source> {
-    pub id: Id,
+    pub qid: QId,
     pub params: Vec<Param<P>>,
     pub typ: Typ,
     pub rows: Vec<TableRow<P>>,
@@ -567,7 +567,7 @@ pub struct TableFunc<P: Stage = Source> {
 #[derive(Clone, Debug, PartialEq)]
 /// A function as a group-body block with an optional otherwise block.
 pub struct DefinedFunc<P: Stage = Source> {
-    pub id: Id,
+    pub qid: QId,
     pub tparams: Vec<TParam>,
     pub params: Vec<Param<P>>,
     pub typ: Typ,

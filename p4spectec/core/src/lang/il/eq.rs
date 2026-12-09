@@ -65,7 +65,7 @@ impl SyntaxEq for TypField {
 
 impl SyntaxEq for TypOriginKind {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id) && self.targs.syntax_eq(&other.targs)
+        self.name.syntax_eq(&other.name) && self.targs.syntax_eq(&other.targs)
     }
 }
 
@@ -282,7 +282,7 @@ impl SyntaxEq for PremKind {
 
 impl SyntaxEq for RulePrem {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id)
+        self.qid.syntax_eq(&other.qid)
             && self.not_exp.syntax_eq(&other.not_exp)
             && self.input_hint == other.input_hint
     }
@@ -296,13 +296,13 @@ impl SyntaxEq for IfPrem {
 
 impl SyntaxEq for IfHoldPrem {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id) && self.not_exp.syntax_eq(&other.not_exp)
+        self.qid.syntax_eq(&other.qid) && self.not_exp.syntax_eq(&other.not_exp)
     }
 }
 
 impl SyntaxEq for IfNotHoldPrem {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id) && self.not_exp.syntax_eq(&other.not_exp)
+        self.qid.syntax_eq(&other.qid) && self.not_exp.syntax_eq(&other.not_exp)
     }
 }
 
@@ -384,13 +384,13 @@ impl SyntaxEq for TypDef {
 
 impl SyntaxEq for ExternTyp {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id) && self.hints.syntax_eq(&other.hints)
+        self.qid.syntax_eq(&other.qid) && self.hints.syntax_eq(&other.hints)
     }
 }
 
 impl SyntaxEq for DefinedTyp {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id)
+        self.qid.syntax_eq(&other.qid)
             && self.tparams.syntax_eq(&other.tparams)
             && self.def_typ.syntax_eq(&other.def_typ)
             && self.hints.syntax_eq(&other.hints)
@@ -425,7 +425,7 @@ impl SyntaxEq for RelDef {
 
 impl SyntaxEq for ExternRel {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id)
+        self.qid.syntax_eq(&other.qid)
             && self.not_typ.syntax_eq(&other.not_typ)
             && self.input_hint == other.input_hint
             && self.hints.syntax_eq(&other.hints)
@@ -434,7 +434,7 @@ impl SyntaxEq for ExternRel {
 
 impl SyntaxEq for DefinedRel {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id)
+        self.qid.syntax_eq(&other.qid)
             && self.not_typ.syntax_eq(&other.not_typ)
             && self.input_hint == other.input_hint
             && self.rule_groups.syntax_eq(&other.rule_groups)
@@ -471,7 +471,7 @@ impl SyntaxEq for MetaFuncDef {
 
 impl SyntaxEq for ExternFunc {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id)
+        self.qid.syntax_eq(&other.qid)
             && self.tparams.syntax_eq(&other.tparams)
             && self.params.syntax_eq(&other.params)
             && self.typ.syntax_eq(&other.typ)
@@ -481,7 +481,7 @@ impl SyntaxEq for ExternFunc {
 
 impl SyntaxEq for BuiltinFunc {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id)
+        self.qid.syntax_eq(&other.qid)
             && self.tparams.syntax_eq(&other.tparams)
             && self.params.syntax_eq(&other.params)
             && self.typ.syntax_eq(&other.typ)
@@ -491,7 +491,7 @@ impl SyntaxEq for BuiltinFunc {
 
 impl SyntaxEq for TableFunc {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id)
+        self.qid.syntax_eq(&other.qid)
             && self.params.syntax_eq(&other.params)
             && self.typ.syntax_eq(&other.typ)
             && self.rows.syntax_eq(&other.rows)
@@ -501,7 +501,7 @@ impl SyntaxEq for TableFunc {
 
 impl SyntaxEq for DefinedFunc {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id)
+        self.qid.syntax_eq(&other.qid)
             && self.tparams.syntax_eq(&other.tparams)
             && self.params.syntax_eq(&other.params)
             && self.typ.syntax_eq(&other.typ)

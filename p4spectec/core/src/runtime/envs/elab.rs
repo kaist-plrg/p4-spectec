@@ -10,7 +10,7 @@ use crate::lang::{
 
 use crate::lang::il::{ast, stage::Source};
 
-use crate::runtime::{dim::Dim, typdef::TypeDef};
+use crate::runtime::{dim::Dim, functypdef::FuncTypeDef, typdef::TypeDef};
 
 /// Type names to their definitions.
 pub type TDEnv<P = Source> = NameMap<TypeDef<P>>;
@@ -23,4 +23,4 @@ pub type REnv = NameMap<ast::RelDef>;
 /// Relations to their input hints.
 pub type IHEnv = NameMap<InputHint>;
 /// Functions to their definitions.
-pub type FEnv = NameMap<ast::MetaFuncDef>;
+pub type FEnv = NameMap<FuncTypeDef>;

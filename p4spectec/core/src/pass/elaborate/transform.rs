@@ -240,14 +240,14 @@ fn elab_plain_typ(ctx: &Context, plain_typ: &el::PlainTyp) -> Result<il::Typ, El
             let (name_declaration, typdef) = ctx
                 .tdenv
                 .get_key_value(name)
-                .ok_or_else(|| error::decl::type_undefined(id))?;
+                .ok_or_else(|| error::decl::type_undefined(name))?;
             let tparams = typdef.tparams();
             if tparams.len() != targs.len() {
                 let span = targs
                     .get(tparams.len())
                     .map_or_else(|| id.span, |targ| targ.span);
                 return Err(error::typ::type_argument_arity_mismatch(
-                    id,
+                    name,
                     tparams.len(),
                     targs.len(),
                     &span,
@@ -362,7 +362,7 @@ fn elab_typ_case_plain(ctx: &Context, typ_il: &il::Typ) -> Result<Vec<il::TypCas
             // Substitute the type arguments into each inherited case
             let theta = Theta::from_lists(tparams, targs_il).map_err(|mismatch| {
                 error::typ::type_argument_arity_mismatch(
-                    id,
+                    name,
                     mismatch.expected,
                     mismatch.actual,
                     &typ_il.span,
@@ -382,7 +382,7 @@ fn elab_typ_case_plain(ctx: &Context, typ_il: &il::Typ) -> Result<Vec<il::TypCas
                             error::typ::type_operation_invalid("cannot substitute variant origin", error)
                         })?;
                     let typ_origin_il = phrase! {
-                        node: il::TypOriginKind { id: typ_origin_il.node.id.clone(), targs: targs_il },
+                        node: il::TypOriginKind { name: typ_origin_il.node.name.clone(), targs: targs_il },
                         span: typ_origin_il.span,
                     };
                     Ok(il::TypCase { not_typ: not_typ_il, typ_origin: typ_origin_il, hints: hints.clone() })
@@ -435,7 +435,7 @@ fn elab_def_typ(
                 })
                 .collect();
             let name = Name::Qualified(qid.clone());
-            let typ_origin_kind_il = il::TypOriginKind { id: name, targs: targs_il };
+            let typ_origin_kind_il = il::TypOriginKind { name: name, targs: targs_il };
             let typ_origin_il = phrase!(node: typ_origin_kind_il, span: qid.id.span);
             let mut typ_cases_il = vec![];
             // Plain cases inherit another variant, notation cases are new
@@ -1187,7 +1187,7 @@ fn infer_call_exp(
             .get(tparams_il.len())
             .map_or_else(|| id.span, |targ| targ.span);
         return fatal!(error: error::arg::function_call_type_argument_arity_mismatch(
-            id,
+            name,
             tparams_il.len(),
             targs.len(),
             &span_error,
@@ -1206,7 +1206,7 @@ fn infer_call_exp(
         Ok(theta) => theta,
         Err(mismatch) => {
             return fatal!(error: error::arg::function_call_type_argument_arity_mismatch(
-                id,
+                name,
                 mismatch.expected,
                 mismatch.actual,
                 &id.span,
@@ -1224,9 +1224,9 @@ fn infer_call_exp(
     }));
     // Check the arguments against the instantiated parameters
     let args_il =
-        unwrap!(elab_args(ctx, &params_il, args, ArgMode::Call, span, id, &span_declaration));
+        unwrap!(elab_args(ctx, &params_il, args, ArgMode::Call, span, name, &span_declaration));
     let exp_il = note_phrase! {
-        node: il::ExpKind::Call(id.clone(), targs_il, args_il),
+        node: il::ExpKind::Call(name.clone(), targs_il, args_il),
         note: typ_ret_il.node,
         span: *span,
     };
@@ -1526,7 +1526,7 @@ fn elab_exp_normal_fallback(
             Ok(theta) => theta,
             Err(mismatch) => {
                 return fatal!(error: error::typ::type_argument_arity_mismatch(
-                    name.id(),
+                    name,
                     mismatch.expected,
                     mismatch.actual,
                     &typ_expect_il.span,
@@ -1593,7 +1593,7 @@ fn elab_exp_normal_fallback(
                         })
                     );
                     let typ_origin_il = phrase! {
-                        node: il::TypOriginKind { id: typ_origin_il.node.id.clone(), targs: targs_il },
+                        node: il::TypOriginKind { name: typ_origin_il.node.name.clone(), targs: targs_il },
                         span: typ_origin_il.span,
                     };
                     typ_cases_subst_il.push(il::TypCase {
@@ -2040,7 +2040,7 @@ fn elab_variant_exp(
                 }
             };
         let typ_case_kind_il =
-            il::TypKind::Var(typ_origin_il.node.id.clone(), typ_origin_il.node.targs.clone());
+            il::TypKind::Var(typ_origin_il.node.name.clone(), typ_origin_il.node.targs.clone());
         let typ_case_il = phrase!(node: typ_case_kind_il, span: typ_origin_il.span);
         let exp_case_kind_il = il::ExpKind::Case(Box::new(not_exp_il));
         let exp_case_il = note_phrase! {
@@ -2341,13 +2341,13 @@ fn elab_arg(
     param_il: &il::Param,
     arg: &el::Arg,
     mode: ArgMode,
-    id_func: &Id,
+    name_func: &Name,
     idx: usize,
 ) -> Backtrack<il::Arg> {
     match (&param_il.node, &arg.node) {
         // Expression arguments elaborate against the parameter type
         (il::ParamKind::Exp(typ_il), el::ArgKind::Exp(exp)) => {
-            let expect = ExpExpect::func_arg(id_func, idx, typ_il, &param_il.span);
+            let expect = ExpExpect::func_arg(name_func, idx, typ_il, &param_il.span);
             let exp_il = unwrap!(elab_exp(ctx, &expect, exp).recoverable_as_failure());
             let arg_il = il::ArgKind::Exp(Box::new(exp_il));
             let arg_il = phrase!(node: arg_il, span: arg.span);
@@ -2362,19 +2362,15 @@ fn elab_arg(
             if id_param.node != id_arg.node {
                 return fatal!(error: error::arg::function_argument_name_mismatch(id_arg, id_param));
             }
-            let defined_func_il = il::DefinedFunc {
-                id: id_param.clone(),
-                tparams: tparams_il.clone(),
-                params: params_il.clone(),
-                typ: typ_ret_il.clone(),
-                clauses: vec![],
-                else_clause: None,
-                hints: vec![],
-            };
-            if let Err(error) = ctx.add_defined_func(Name::Bare(id_arg.clone()), defined_func_il) {
+            if let Err(error) = ctx.add_func_param(
+                id_arg.clone(),
+                tparams_il.clone(),
+                params_il.clone(),
+                typ_ret_il.clone(),
+            ) {
                 return fatal!(error: error);
             }
-            let arg_il = il::ArgKind::Def(id_arg.clone());
+            let arg_il = il::ArgKind::Def(name_arg.clone());
             let arg_il = phrase!(node: arg_il, span: arg.span);
             success!(arg_il)
         }
@@ -2437,7 +2433,7 @@ fn elab_arg(
                     span_arg_declaration,
                 ));
             }
-            let arg_il = il::ArgKind::Def(id_arg.clone());
+            let arg_il = il::ArgKind::Def(name_arg.clone());
             let arg_il = phrase!(node: arg_il, span: arg.span);
             success!(arg_il)
         }
@@ -2467,7 +2463,7 @@ fn elab_args(
     args: &[el::Arg],
     mode: ArgMode,
     span: &Span,
-    id_func: &Id,
+    name_func: &Name,
     span_declaration: &Span,
 ) -> Backtrack<Vec<il::Arg>> {
     // Argument count must match parameter count
@@ -2476,7 +2472,7 @@ fn elab_args(
             .get(params_il.len())
             .map_or_else(|| *span, |arg| arg.span);
         return fatal!(error: error::arg::function_call_argument_arity_mismatch(
-            id_func,
+            name_func,
             params_il.len(),
             args.len(),
             &span_error,
@@ -2485,7 +2481,7 @@ fn elab_args(
     }
     let mut args_il = Vec::with_capacity(args.len());
     for (idx, (param_il, arg)) in params_il.iter().zip(args).enumerate() {
-        let arg_il = unwrap!(elab_arg(ctx, param_il, arg, mode, id_func, idx));
+        let arg_il = unwrap!(elab_arg(ctx, param_il, arg, mode, name_func, idx));
         args_il.push(arg_il);
     }
     success!(args_il)
@@ -2592,7 +2588,7 @@ fn elab_rule_prem(ctx: &mut Context, prem: &el::RulePrem) -> Backtrack<il::PremK
         Err(error) => return fatal!(error: error),
     };
     let not_exp_il = unwrap!(
-        elab_not_exp(ctx, &NotExpect::rel(prem.name.id(), &not_typ_il), &prem.exp)
+        elab_not_exp(ctx, &NotExpect::rel(&prem.name, &not_typ_il), &prem.exp)
             .recoverable_as_failure()
     );
     let exps_il = not_exp_il.args();
@@ -2603,14 +2599,15 @@ fn elab_rule_prem(ctx: &mut Context, prem: &el::RulePrem) -> Backtrack<il::PremK
         }
     };
     // A premise without outputs only checks that the relation holds
+    let qid = prem.name.as_qualified().expect("qualified relation");
     if conditional {
         success!(il::PremKind::IfHold(il::IfHoldPrem {
-            id: prem.name.id().clone(),
+            qid: qid.clone(),
             not_exp: not_exp_il
         }))
     } else {
         success!(il::PremKind::Rule(il::RulePrem {
-            id: prem.name.id().clone(),
+            qid: qid.clone(),
             not_exp: not_exp_il,
             input_hint,
         }))
@@ -2626,7 +2623,7 @@ fn elab_rule_not_prem(ctx: &mut Context, prem: &el::RuleNotPrem) -> Backtrack<il
         Err(error) => return fatal!(error: error),
     };
     let not_exp_il = unwrap!(
-        elab_not_exp(ctx, &NotExpect::rel(prem.name.id(), &not_typ_il), &prem.exp)
+        elab_not_exp(ctx, &NotExpect::rel(&prem.name, &not_typ_il), &prem.exp)
             .recoverable_as_failure()
     );
     let exps_il = not_exp_il.args().iter().collect();
@@ -2639,13 +2636,14 @@ fn elab_rule_not_prem(ctx: &mut Context, prem: &el::RuleNotPrem) -> Backtrack<il
     // A negated premise cannot bind outputs
     if let Some(exp_output_il) = exps_output_il.first() {
         return fatal!(error: error::prem::premise_negated_output_unsupported(
-            prem.name.id(),
+            &prem.name,
             &exp_output_il.span,
             &not_typ_il.span,
         ));
     }
+    let qid = prem.name.as_qualified().expect("qualified relation");
     success!(il::PremKind::IfNotHold(il::IfNotHoldPrem {
-        id: prem.name.id().clone(),
+        qid: qid.clone(),
         not_exp: not_exp_il
     }))
 }
@@ -2708,8 +2706,9 @@ fn elab_rule(
     ctx_local.reset_frees();
     let frees = rule.free_ids();
     ctx_local.add_frees(&frees);
+    let name_rel = Name::Qualified(ctx.qualify(id_rel));
     let not_exp_il =
-        finish(elab_not_exp(&mut ctx_local, &NotExpect::rel(id_rel, not_typ_il), exp))?;
+        finish(elab_not_exp(&mut ctx_local, &NotExpect::rel(&name_rel, not_typ_il), exp))?;
     let (prems_il, otherwise_opt) = finish(elab_prems(&mut ctx_local, prems, &id_rule.span))?;
     let rule_kind_il = il::RuleKind { id: id_rule.clone(), not_exp: not_exp_il, prems: prems_il };
     let rule_il = phrase!(node: rule_kind_il, span: rule.span);
@@ -2784,14 +2783,15 @@ fn elab_clause(
 ) -> Result<(il::Clause, bool), ElabError> {
     let span = &def.span;
     let def = def.node;
+    let name_func = Name::Qualified(ctx.qualify(&def.id));
     let il::DefinedFunc {
-        id: id_declaration,
+        qid: qid_declaration,
         tparams: tparams_expect_il,
         params: params_il,
         typ: typ_ret_il,
         ..
-    } = ctx.find_defined_func(&Name::Qualified(ctx.qualify(&def.id)))?;
-    let span_declaration = id_declaration.span;
+    } = ctx.find_defined_func(&name_func)?;
+    let span_declaration = qid_declaration.id.span;
     let span_tparams_declaration = match (tparams_expect_il.first(), tparams_expect_il.last()) {
         (Some(tparam_first), Some(tparam_last)) => {
             Span::new(tparam_first.span.left, tparam_last.span.right)
@@ -2847,11 +2847,11 @@ fn elab_clause(
         &def.args,
         ArgMode::Def,
         span,
-        &def.id,
+        &name_func,
         &span_declaration,
     ))?;
     let (prems_il, otherwise_opt) = finish(elab_prems(&mut ctx_local, &def.prems, span))?;
-    let expect = ExpExpect::func_return(&def.id, &typ_ret_il);
+    let expect = ExpExpect::func_return(&name_func, &typ_ret_il);
     let exp_il = finish(elab_exp(&mut ctx_local, &expect, &def.exp))?;
     let is_else = otherwise_opt.is_some();
     let clause_kind_il =
@@ -3033,7 +3033,8 @@ fn elab_typ_defs(ctx: &mut Context, files_el: &[el::File]) -> Result<Vec<il::Def
 
 /// Builds the IL definition of an extern type declared in pass A.1.
 fn elab_extern_syntax_def(ctx: &Context, def: &el::ExternSyntaxDef) -> il::DefKind {
-    let extern_typ_il = il::ExternTyp { id: ctx.qualify(&def.id), hints: def.hints.clone() };
+    let qid = ctx.qualify(&def.id);
+    let extern_typ_il = il::ExternTyp { qid, hints: def.hints.clone() };
     il::DefKind::Typ(il::TypDef::Extern(extern_typ_il))
 }
 
@@ -3050,7 +3051,7 @@ fn elab_syntax_def(ctx: &mut Context, def: &el::SyntaxDef) -> Result<il::DefKind
     };
     ctx.update_typdef(&Name::Qualified(qid.clone()), typdef);
     let defined_typ_il = il::DefinedTyp {
-        id: qid,
+        qid,
         tparams: def.tparams.clone(),
         def_typ: def_typ_il,
         hints: def.hints.clone(),
@@ -3162,9 +3163,10 @@ fn elab_extern_rel_def(
     let typ = el::Typ::Notation(def.not_typ.clone());
     let not_typ_il = elab_not_typ(ctx, &typ)?;
     let input_hint = fetch_input_hint(span, warnings, &def.id, &not_typ_il, &def.hints)?;
-    let name = Name::Qualified(ctx.qualify(&def.id));
+    let qid = ctx.qualify(&def.id);
+    let name = Name::Qualified(qid.clone());
     let extern_rel_il =
-        il::ExternRel { id: def.id, not_typ: not_typ_il, input_hint, hints: def.hints };
+        il::ExternRel { qid, not_typ: not_typ_il, input_hint, hints: def.hints };
     ctx.add_extern_rel(name, extern_rel_il.clone())?;
     Ok(il::DefKind::Rel(il::RelDef::Extern(Box::new(extern_rel_il))))
 }
@@ -3179,9 +3181,10 @@ fn elab_rel_def(
     let typ = el::Typ::Notation(def.not_typ.clone());
     let not_typ_il = elab_not_typ(ctx, &typ)?;
     let input_hint = fetch_input_hint(span, warnings, &def.id, &not_typ_il, &def.hints)?;
-    let name = Name::Qualified(ctx.qualify(&def.id));
+    let qid = ctx.qualify(&def.id);
+    let name = Name::Qualified(qid.clone());
     let defined_rel_il = il::DefinedRel {
-        id: def.id,
+        qid,
         not_typ: not_typ_il,
         input_hint,
         rule_groups: vec![],
@@ -3212,9 +3215,10 @@ fn elab_extern_dec_def(ctx: &mut Context, def: el::ExternDecDef) -> Result<il::D
         let typ_il = elab_plain_typ(&ctx_local, &def.plain_typ)?;
         (params_il, typ_il)
     };
-    let name = Name::Qualified(ctx.qualify(&def.id));
+    let qid = ctx.qualify(&def.id);
+    let name = Name::Qualified(qid.clone());
     let extern_func_il = il::ExternFunc {
-        id: def.id,
+        qid,
         tparams: def.tparams,
         params: params_il,
         typ: typ_il,
@@ -3245,9 +3249,10 @@ fn elab_builtin_dec_def(
         let typ_il = elab_plain_typ(&ctx_local, &def.plain_typ)?;
         (params_il, typ_il)
     };
-    let name = Name::Qualified(ctx.qualify(&def.id));
+    let qid = ctx.qualify(&def.id);
+    let name = Name::Qualified(qid.clone());
     let builtin_func_il = il::BuiltinFunc {
-        id: def.id,
+        qid,
         tparams: def.tparams,
         params: params_il,
         typ: typ_il,
@@ -3282,9 +3287,10 @@ fn elab_table_dec_def(ctx: &mut Context, def: el::TableDecDef) -> Result<il::Def
             &Print::to_string(&typ_il),
         ));
     }
-    let name = Name::Qualified(ctx.qualify(&def.id));
+    let qid = ctx.qualify(&def.id); 
+    let name = Name::Qualified(qid.clone());
     let table_func_il = il::TableFunc {
-        id: def.id,
+        qid,
         params: params_il,
         typ: typ_il,
         rows: vec![],
@@ -3312,9 +3318,10 @@ fn elab_func_dec_def(ctx: &mut Context, def: el::FuncDecDef) -> Result<il::DefKi
         let typ_il = elab_plain_typ(&ctx_local, &def.plain_typ)?;
         (params_il, typ_il)
     };
-    let name = Name::Qualified(ctx.qualify(&def.id));
+    let qid = ctx.qualify(&def.id);
+    let name = Name::Qualified(qid.clone());
     let defined_func_il = il::DefinedFunc {
-        id: def.id,
+        qid,
         tparams: def.tparams,
         params: params_il,
         typ: typ_il,
@@ -3377,7 +3384,7 @@ fn elab_table_def(ctx: &mut Context, def: &el::TableDef) -> Result<(), ElabError
     // Rows extend a table of their own module
     let name = Name::Qualified(ctx.qualify(&def.id));
     let table_func_il = ctx.find_table_func(&name)?;
-    let span_declaration = table_func_il.id.span;
+    let span_declaration = table_func_il.qid.id.span;
     let params_il = table_func_il.params.clone();
     let typ_il = table_func_il.typ.clone();
     let mut rows_il = Vec::with_capacity(def.rows.len());
@@ -3408,10 +3415,10 @@ fn elab_table_def(ctx: &mut Context, def: &el::TableDef) -> Result<(), ElabError
                 &args,
                 ArgMode::Def,
                 &row.span,
-                &def.id,
+                &name,
                 &span_declaration,
             ))?;
-            let expect = ExpExpect::func_return(&def.id, &typ_il);
+            let expect = ExpExpect::func_return(&name, &typ_il);
             let exp_body_il = finish(elab_exp(&mut ctx_local, &expect, exp_body))?;
             (args_il, exp_body_il)
         };
@@ -3468,7 +3475,7 @@ fn populate_rel(ctx: &mut Context, rel_def_il: il::RelDef) -> il::RelDef {
             assert!(defined_rel_il.rule_groups.is_empty() && defined_rel_il.else_group.is_none());
 
             // The collected rule groups replace the empty declaration
-            let name = Name::Qualified(ctx.qualify(&defined_rel_il.id));
+            let name = Name::Qualified(defined_rel_il.qid.clone());
             let defined_rel_stored_il = ctx.take_defined_rel(&name);
             defined_rel_il.rule_groups = defined_rel_stored_il.rule_groups;
             defined_rel_il.else_group = defined_rel_stored_il.else_group;
@@ -3488,7 +3495,7 @@ fn populate_meta_func(ctx: &mut Context, meta_func_def_il: il::MetaFuncDef) -> i
             assert!(table_func_il.rows.is_empty());
 
             // The collected rows replace the empty declaration
-            let name = Name::Qualified(ctx.qualify(&table_func_il.id));
+            let name = Name::Qualified(table_func_il.qid.clone());
             let table_func_stored_il = ctx.take_table_func(&name);
             table_func_il.rows = table_func_stored_il.rows;
             il::MetaFuncDef::Table(table_func_il)
@@ -3498,7 +3505,7 @@ fn populate_meta_func(ctx: &mut Context, meta_func_def_il: il::MetaFuncDef) -> i
             assert!(defined_func_il.clauses.is_empty() && defined_func_il.else_clause.is_none());
 
             // The collected clauses replace the empty declaration
-            let name = Name::Qualified(ctx.qualify(&defined_func_il.id));
+            let name = Name::Qualified(defined_func_il.qid.clone());
             let defined_func_stored_il = ctx.take_defined_func(&name);
             defined_func_il.clauses = defined_func_stored_il.clauses;
             defined_func_il.else_clause = defined_func_stored_il.else_clause;
@@ -3517,7 +3524,7 @@ fn warn_undef_callable_spec(warnings: &mut Vec<Report>, defs_il: &[il::Def]) {
             && rel_il.rule_groups.is_empty()
             && rel_il.else_group.is_none()
         {
-            warnings.push(error::decl::relation_rule_missing(&rel_il.id, &def_il.span));
+            warnings.push(error::decl::relation_rule_missing(&rel_il.qid, &def_il.span));
         }
     }
     // Report missing table rows and function clauses in declaration order
@@ -3525,13 +3532,13 @@ fn warn_undef_callable_spec(warnings: &mut Vec<Report>, defs_il: &[il::Def]) {
         match &def_il.node {
             // Empty tables remain valid declarations
             il::DefKind::MetaFunc(il::MetaFuncDef::Table(func_il)) if func_il.rows.is_empty() => {
-                warnings.push(error::decl::table_row_missing(&func_il.id, &def_il.span));
+                warnings.push(error::decl::table_row_missing(&func_il.qid, &def_il.span));
             }
             // An otherwise clause is a body even without regular clauses
             il::DefKind::MetaFunc(il::MetaFuncDef::Defined(func_il))
                 if func_il.clauses.is_empty() && func_il.else_clause.is_none() =>
             {
-                warnings.push(error::decl::function_clause_missing(&func_il.id, &def_il.span));
+                warnings.push(error::decl::function_clause_missing(&func_il.qid, &def_il.span));
             }
             // Other definitions have no missing body warning
             _ => {}

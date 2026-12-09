@@ -106,7 +106,7 @@ pub type TypOrigin = Phrase<TypOriginKind>;
 /// A type name with its arguments, naming where a case came from.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TypOriginKind {
-    pub id: Name,
+    pub name: Name,
     pub targs: Vec<Targ>,
 }
 
@@ -204,8 +204,8 @@ pub enum ExpKind<P: Stage = Source> {
     Slice(Box<Exp<P>>, Box<Exp<P>>, Box<Exp<P>>),
     /// `exp [` path `=` exp `]`
     Upd(Box<Exp<P>>, Box<Path<P>>, Box<Exp<P>>),
-    /// `$id<` targ* `>(` arg* `)`
-    Call(Id, Vec<Targ>, Vec<Arg<P>>),
+    /// `$name<` targ* `>(` arg* `)`
+    Call(Name, Vec<Targ>, Vec<Arg<P>>),
     /// `exp iterexp`
     Iter(Box<Exp<P>>, P::ExpIter),
 }
@@ -307,8 +307,8 @@ pub type Arg<P = Source> = Phrase<ArgKind<P>>;
 pub enum ArgKind<P: Stage = Source> {
     /// `exp`
     Exp(Box<Exp<P>>),
-    /// `$id`
-    Def(Id),
+    /// `$name`
+    Def(Name),
 }
 
 // Type arguments
@@ -323,10 +323,10 @@ pub type TargKind = TypKind;
 /// A premise with its span.
 pub type Prem = Phrase<PremKind>;
 
-/// The relation `id` derives `not_exp`; the hint marks the input arguments.
+/// The relation `qid` derives `not_exp`; the hint marks the input arguments.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RulePrem {
-    pub id: Id,
+    pub qid: QId,
     pub not_exp: NotExp,
     pub input_hint: InputHint,
 }
@@ -340,14 +340,14 @@ pub struct IfPrem {
 /// The relation applies to `not_exp`, without binding its outputs.
 #[derive(Clone, Debug, PartialEq)]
 pub struct IfHoldPrem {
-    pub id: Id,
+    pub qid: QId,
     pub not_exp: NotExp,
 }
 
 /// The relation does not apply to `not_exp`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct IfNotHoldPrem {
-    pub id: Id,
+    pub qid: QId,
     pub not_exp: NotExp,
 }
 
@@ -488,14 +488,14 @@ pub enum TypDef {
 /// A type defined outside the specification.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ExternTyp {
-    pub id: QId,
+    pub qid: QId,
     pub hints: Vec<Hint>,
 }
 
 /// A type with parameters and a body.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DefinedTyp {
-    pub id: QId,
+    pub qid: QId,
     pub tparams: Vec<TParam>,
     pub def_typ: DefTyp,
     pub hints: Vec<Hint>,
@@ -525,7 +525,7 @@ pub enum RelDef {
 /// A relation provided by the host.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ExternRel {
-    pub id: Id,
+    pub qid: QId,
     pub not_typ: NotTyp,
     pub input_hint: InputHint,
     pub hints: Vec<Hint>,
@@ -534,7 +534,7 @@ pub struct ExternRel {
 /// A relation with its rule groups and optional otherwise group.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DefinedRel {
-    pub id: Id,
+    pub qid: QId,
     pub not_typ: NotTyp,
     pub input_hint: InputHint,
     pub rule_groups: Vec<RuleGroup>,
@@ -560,7 +560,7 @@ pub enum MetaFuncDef {
 /// A function provided by the host.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ExternFunc {
-    pub id: Id,
+    pub qid: QId,
     pub tparams: Vec<TParam>,
     pub params: Vec<Param>,
     pub typ: Typ,
@@ -570,7 +570,7 @@ pub struct ExternFunc {
 /// A function provided by the interpreter.
 #[derive(Clone, Debug, PartialEq)]
 pub struct BuiltinFunc {
-    pub id: Id,
+    pub qid: QId,
     pub tparams: Vec<TParam>,
     pub params: Vec<Param>,
     pub typ: Typ,
@@ -580,7 +580,7 @@ pub struct BuiltinFunc {
 /// A function defined by table rows.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TableFunc {
-    pub id: Id,
+    pub qid: QId,
     pub params: Vec<Param>,
     pub typ: Typ,
     pub rows: Vec<TableRow>,
@@ -590,7 +590,7 @@ pub struct TableFunc {
 /// A function with clauses and an optional otherwise clause.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DefinedFunc {
-    pub id: Id,
+    pub qid: QId,
     pub tparams: Vec<TParam>,
     pub params: Vec<Param>,
     pub typ: Typ,

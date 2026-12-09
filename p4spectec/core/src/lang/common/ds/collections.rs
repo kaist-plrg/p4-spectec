@@ -3,7 +3,7 @@
 //! `ByKey` gives a key the `Eq`/`Ord` of its `SyntaxCmp`,
 //! so two identifiers with different spans collide in a map or set.
 //! Identifier keys also borrow and hash as their bare name, for lookups by name.
-//! Name keys hash by module and id.
+//! Qualified and name keys hash by module and id.
 
 use std::{
     borrow::Borrow,
@@ -12,7 +12,7 @@ use std::{
 };
 
 use crate::lang::{
-    common::{Id, Name},
+    common::{Id, Name, QId},
     traits::cmp::SyntaxCmp,
 };
 
@@ -31,6 +31,14 @@ impl Hash for ByKey<Id> {
     fn hash<H: Hasher>(&self, state: &mut H) {
         // Agree with `Borrow<str>`, so lookups by name find the key
         self.0.node.hash(state)
+    }
+}
+
+impl Hash for ByKey<QId> {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        // Agree with `SyntaxCmp`, which ignores spans
+        self.0.module.node.hash(state);
+        self.0.id.node.hash(state)
     }
 }
 

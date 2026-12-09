@@ -321,12 +321,12 @@ impl Replacer {
     // - Hold instruction
 
     fn replace_hold_instr(&self, instr_ol: ol::HoldInstr) -> ol::InstrKind {
-        let ol::HoldInstr { id, not_exp, iter_exps, block_hold, block_not_hold } = instr_ol;
+        let ol::HoldInstr { qid, not_exp, iter_exps, block_hold, block_not_hold } = instr_ol;
         let not_exp = not_exp.map(|exp| self.replace_exp(exp.clone()));
         let iter_exps = self.replace_iterexps(iter_exps);
         let block_hold = self.replace_block(block_hold);
         let block_not_hold = self.replace_block(block_not_hold);
-        ol::InstrKind::Hold(ol::HoldInstr { id, not_exp, iter_exps, block_hold, block_not_hold })
+        ol::InstrKind::Hold(ol::HoldInstr { qid, not_exp, iter_exps, block_hold, block_not_hold })
     }
 
     // - Case instruction
@@ -370,7 +370,7 @@ impl Replacer {
 
     /// Substitutes in a rule call; output binders shadow it, freshened first.
     fn replace_rule_instr(&self, instr_ol: ol::RuleInstr) -> ol::InstrKind {
-        let ol::RuleInstr { id, not_exp, input_hint, iter_instrs, block } = instr_ol;
+        let ol::RuleInstr { qid, not_exp, input_hint, iter_instrs, block } = instr_ol;
         // Split the arguments by the input hint
         let exps = not_exp.args().to_vec();
         // Elaboration validates hints; OL rewrites preserve notation arity
@@ -393,7 +393,7 @@ impl Replacer {
             .expect("validated arguments preserve the mixfix arity");
         let iter_instrs = replacer.replace_iterinstrs_bound(iter_instrs);
         let block = replacer.replace_block(block);
-        ol::InstrKind::Rule(ol::RuleInstr { id, not_exp, input_hint, iter_instrs, block })
+        ol::InstrKind::Rule(ol::RuleInstr { qid, not_exp, input_hint, iter_instrs, block })
     }
 
     // - Result instruction

@@ -103,11 +103,11 @@ fn upstream_if_instr(changed: &mut bool, frees: &IdSet, instr_ol: IfInstr) -> In
 // - Hold instruction
 
 fn upstream_hold_instr(changed: &mut bool, frees: &IdSet, instr_ol: HoldInstr) -> InstrKind {
-    let HoldInstr { id, not_exp, iter_exps, block_hold, block_not_hold } = instr_ol;
+    let HoldInstr { qid, not_exp, iter_exps, block_hold, block_not_hold } = instr_ol;
     let frees = not_exp.free_ids().union(frees.clone());
     let block_hold = upstream_block(changed, &frees, block_hold);
     let block_not_hold = upstream_block(changed, &frees, block_not_hold);
-    let instr = HoldInstr { id, not_exp, iter_exps, block_hold, block_not_hold };
+    let instr = HoldInstr { qid, not_exp, iter_exps, block_hold, block_not_hold };
     InstrKind::Hold(instr)
 }
 
@@ -178,7 +178,7 @@ fn upstream_rule_instr(
     frees_upstream: &IdSet,
     instr_ol: RuleInstr,
 ) -> InstrKind {
-    let RuleInstr { id, not_exp, input_hint, iter_instrs, block } = instr_ol;
+    let RuleInstr { qid, not_exp, input_hint, iter_instrs, block } = instr_ol;
     let exps = not_exp.args().to_vec();
     // Elaboration validates hints; OL rewrites preserve notation arity
     let (exps_input, exps_output) =
@@ -210,7 +210,7 @@ fn upstream_rule_instr(
         .expect("validated arguments preserve the mixfix arity");
     let block = renamer.rename_block(changed, block);
     let block = upstream_block(changed, &frees, block);
-    let instr = RuleInstr { id, not_exp, input_hint, iter_instrs, block };
+    let instr = RuleInstr { qid, not_exp, input_hint, iter_instrs, block };
     InstrKind::Rule(instr)
 }
 

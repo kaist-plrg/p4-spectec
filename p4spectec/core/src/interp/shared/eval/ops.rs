@@ -9,7 +9,10 @@ use std::rc::Rc;
 
 use num_bigint::BigInt;
 
-use crate::lang::{common::Name, traits::print::Print};
+use crate::lang::{
+    common::{Name, QId},
+    traits::print::Print,
+};
 
 use crate::lang::{
     common::{
@@ -144,10 +147,7 @@ pub(crate) fn sub(
 ) -> Backtrack<bool> {
     let find_typdef_opt = |name: &Name| ctx.find_typdef_opt(name);
     let find_host_typdef_opt = |name: &Name| ctx.find_host_typdef_opt(name);
-    let find_func = |name: &str| {
-        let id = crate::phrase!(node: name.into(), span: *span);
-        ctx.find_func_typ(&id).ok()
-    };
+    let find_func = |qid: &QId| ctx.find_func_typ(qid).ok();
     backtrack::from_result(
         ops::value::check(
             arena,

@@ -482,7 +482,9 @@ impl Code {
                 Code::of_slice_exp(exp_base, exp_idx, exp_len)
             }
             ExpKind::Upd(exp_base, path, exp_field) => Code::of_upd_exp(exp_base, path, exp_field),
-            ExpKind::Call(id, targs, args) => Code::of_call_exp(&exp.hints.span, id, targs, args),
+            ExpKind::Call(name, targs, args) => {
+                Code::of_call_exp(&exp.hints.span, name.id(), targs, args)
+            }
             ExpKind::Iter(exp_inner, iter_exp) => Code::of_iter_exp(exp_inner, iter_exp),
         }
     }
@@ -855,7 +857,7 @@ impl Prose {
                 Prose::of_slice_exp(exp_base, exp_idx, exp_len)
             }
             ExpKind::Upd(exp_base, path, exp_field) => Prose::of_upd_exp(exp_base, path, exp_field),
-            ExpKind::Call(id, targs, args) => Prose::of_call_exp(exp, id, targs, args),
+            ExpKind::Call(name, targs, args) => Prose::of_call_exp(exp, name.id(), targs, args),
             ExpKind::Iter(exp_inner, iter_exp) => Prose::of_iter_exp(exp_inner, iter_exp),
         }
     }
@@ -940,7 +942,7 @@ impl Prose {
                 Prose::seq(proses)
             }
             // Call with a prose_false hint
-            (ExpKind::Call(id, _, args), Some(hint)) => {
+            (ExpKind::Call(name, _, args), Some(hint)) => {
                 let prose_call = alternate(
                     hint,
                     &|text_body| reindent_lines(0, text_body),
@@ -949,7 +951,7 @@ impl Prose {
                     false,
                 );
                 let link = Link::Subject(Subject::Function(
-                    crate::phrase! { node: id.node.clone(), span: hint.span },
+                    crate::phrase! { node: name.id().node.clone(), span: hint.span },
                 ));
                 Prose::link(link, prose_call)
             }
@@ -1429,7 +1431,7 @@ impl Code {
     fn of_arg(arg: &pl::Arg) -> Code {
         match &arg.node {
             pl::ArgKind::Exp(exp) => Code::of_exp(exp),
-            pl::ArgKind::Def(id) => Code::token(string_of_defid(id)),
+            pl::ArgKind::Def(name) => Code::token(string_of_defid(name.id())),
         }
     }
 
@@ -1448,7 +1450,7 @@ impl Prose {
     fn of_arg(arg: &pl::Arg) -> Prose {
         match &arg.node {
             pl::ArgKind::Exp(exp) => Prose::of_exp(exp),
-            pl::ArgKind::Def(id) => Prose::code(Code::token(string_of_defid(id))),
+            pl::ArgKind::Def(name) => Prose::code(Code::token(string_of_defid(name.id()))),
         }
     }
 }
@@ -2043,7 +2045,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             .as_ref()
             .map_or(&instr.hints.span, |hint| &hint.span);
         let link = Link::Subject(Subject::Relation(
-            crate::phrase! { node: hold_instr.id.node.clone(), span: *span },
+            crate::phrase! { node: hold_instr.qid.id.node.clone(), span: *span },
         ));
         let prose_cond = match hint_opt {
             // Hinted relations describe the branch condition in prose
@@ -2223,7 +2225,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         let prose_dispatch = Prose::of_group_dispatch(
             self.anchor_ctx,
             span,
-            &group_instr.id_rel,
+            &group_instr.qid_rel.id,
             &group_instr.id_group,
         );
         // A lone dispatch folds onto its heading
@@ -2330,7 +2332,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             _ => &instr.hints.span,
         };
         let link = Link::Subject(Subject::Relation(
-            crate::phrase! { node: rule_instr.id.node.clone(), span: *span },
+            crate::phrase! { node: rule_instr.qid.id.node.clone(), span: *span },
         ));
         let prose_rule = if let (Some(hint_input), Some(hint_output)) =
             (&instr.hints.node.prose_in, &instr.hints.node.prose_out)
@@ -2752,7 +2754,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     //   extern relation Oracle: nat ~> nat   -> xref:Oracle[Oracle: ``nat`` ``+~>+`` ``%``]
 
     fn render_extern_rel_def(hints: &Hints, rel: &pl::ExternRel) -> Block {
-        Self::render_rel_title(hints, &rel.id, &rel.rel_signature, &rel.exps_input)
+        Self::render_rel_title(hints, &rel.qid.id, &rel.rel_signature, &rel.exps_input)
     }
 }
 
@@ -2978,7 +2980,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         };
         let span = hint_opt.map_or(&instr.hints.span, |hint| &hint.span);
         let link = Link::Subject(Subject::Relation(
-            crate::phrase! { node: group_instr.id_rel.node.clone(), span: *span },
+            crate::phrase! { node: group_instr.qid_rel.id.node.clone(), span: *span },
         ));
         let prose_title = Prose::link(link, prose_body);
         // Render the group body below its linked title
@@ -3067,11 +3069,11 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
 
     /// Renders relation dispatch with local arms and shared group destinations.
     pub fn render_defined_rel_def_dispatch(&mut self, rel: &pl::DefinedRel) -> String {
-        let ctx = Context::new(DefKind::Rel, &rel.id.node);
+        let ctx = Context::new(DefKind::Rel, &rel.qid.id.node);
         let block_dispatch =
             self.render_instrs(&ctx, 0, None, Self::render_instr_dispatch, &rel.block);
         let text_dispatch = serialize::ser_block(self.anchor_ctx, self.warnings, &block_dispatch);
-        format!("{} dispatch:\n{text_dispatch}", rel.id.node)
+        format!("{} dispatch:\n{text_dispatch}", rel.qid.id.node)
     }
 
     // - Defined relation definition
@@ -3099,7 +3101,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         let text_dispatch = self.render_defined_rel_def_dispatch(rel);
         let text_else = self.render_elseblock(
             DefKind::Rel,
-            &rel.id.node,
+            &rel.qid.id.node,
             Self::render_instr_dispatch_inline,
             rel.block_else_opt.as_ref(),
         );
@@ -3109,7 +3111,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         for rule_group in rule_groups {
             let text_group = self.render_rulegroup(
                 rule_group.hints,
-                rule_group.id_rel,
+                &rule_group.qid_rel.id,
                 rule_group.rel_signature,
                 rule_group.exps_input,
                 rule_group.block,
@@ -3119,7 +3121,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         let text_groups = texts_group.join("\n\n");
         // Assemble fragments in their displayed order
         let block_title =
-            Self::render_rel_title(hints, &rel.id, &rel.rel_signature, &rel.exps_input);
+            Self::render_rel_title(hints, &rel.qid.id, &rel.rel_signature, &rel.exps_input);
         Block::concat([
             block_title,
             Block::raw("\n\n"),
@@ -3187,7 +3189,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     //   extern $check(x), hinted "checking" %0   -> xref:check[Checking value ``x``]
 
     fn render_extern_func_def(hints: &Hints, func: &pl::ExternFunc) -> Block {
-        Self::render_func_title(hints, &func.id, &func.tparams, &func.params)
+        Self::render_func_title(hints, &func.qid.id, &func.tparams, &func.params)
     }
 
     // - Builtin function definition
@@ -3195,7 +3197,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     //   builtin dec $sum_nat(nat*) : nat   -> xref:sum_nat[Sum``+`(+`` ``nat^{asterisk}^`` ``+`)+``]
 
     fn render_builtin_func_def(hints: &Hints, func: &pl::BuiltinFunc) -> Block {
-        Self::render_func_title(hints, &func.id, &func.tparams, &func.params)
+        Self::render_func_title(hints, &func.qid.id, &func.tparams, &func.params)
     }
 
     // - Table function definition
@@ -3221,7 +3223,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             .map(|row| vec![Code::of_exps(&row.exps_input, ", "), Code::of_exp(&row.exp)])
             .collect();
         // Assemble the linked header and table with one result column
-        let block_header = Self::render_func_title(hints, &func.id, &[], &func.params);
+        let block_header = Self::render_func_title(hints, &func.qid.id, &[], &func.params);
         let prose_params = Prose::of_params(&func.params);
         let block_table = Block::Table(Table {
             header: vec![prose_params, Prose::text("Result")],
@@ -3265,7 +3267,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             }
             _ => {
                 // Render the general instruction sequence
-                let ctx = Context::new(DefKind::Func, &func.id.node);
+                let ctx = Context::new(DefKind::Func, &func.qid.id.node);
                 let blocks_rendered: Vec<Block> = func
                     .block
                     .instrs
@@ -3276,10 +3278,11 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             }
         };
         // Append the otherwise clause after the selected body form
-        let block_header = Self::render_func_title(hints, &func.id, &func.tparams, &func.params);
+        let block_header =
+            Self::render_func_title(hints, &func.qid.id, &func.tparams, &func.params);
         let text_else = self.render_elseblock(
             DefKind::Func,
-            &func.id.node,
+            &func.qid.id.node,
             Self::render_instr_group,
             func.block_else_opt.as_ref(),
         );
@@ -3337,7 +3340,7 @@ pub fn render_def_title(
             Renderer::render_extern_rel_def(&def.hints, rel)
         }
         pl::DefKind::Rel(pl::RelDef::Defined(rel)) => {
-            Renderer::render_rel_title(&def.hints, &rel.id, &rel.rel_signature, &rel.exps_input)
+            Renderer::render_rel_title(&def.hints, &rel.qid.id, &rel.rel_signature, &rel.exps_input)
         }
         pl::DefKind::MetaFunc(pl::MetaFuncDef::Extern(func)) => {
             Renderer::render_extern_func_def(&def.hints, func)
@@ -3346,7 +3349,7 @@ pub fn render_def_title(
             Renderer::render_builtin_func_def(&def.hints, func)
         }
         pl::DefKind::MetaFunc(pl::MetaFuncDef::Defined(func)) => {
-            Renderer::render_func_title(&def.hints, &func.id, &func.tparams, &func.params)
+            Renderer::render_func_title(&def.hints, &func.qid.id, &func.tparams, &func.params)
         }
         _ => return None,
     };

@@ -420,11 +420,11 @@ fn write_instr_with<Tier>(
             Ok(())
         }
         // `If (rel: args) holds, then` in one of two shapes
-        InstrKind::Hold(HoldInstr { id, not_exp, iter_exps, hold_case }) => {
+        InstrKind::Hold(HoldInstr { qid, not_exp, iter_exps, hold_case }) => {
             // The heading reads the same for holds and does-not-holds
             let write_holding = |output: &mut Printer<'_>, negative: bool| {
                 output.write_str("If (")?;
-                id.print(output)?;
+                qid.print(output)?;
                 output.write_str(": ")?;
                 not_exp.print_with(output, |exp| exp)?;
                 output.write_char(')')?;
@@ -589,9 +589,9 @@ fn write_group_instr_with(
             exp.print(output)
         }
         // `(rel: args)` with its iterations
-        GroupInstr::Rule(RuleInstr { id, not_exp, iter_instrs, .. }) => {
+        GroupInstr::Rule(RuleInstr { qid, not_exp, iter_instrs, .. }) => {
             output.write_char('(')?;
-            id.print(output)?;
+            qid.print(output)?;
             output.write_str(": ")?;
             not_exp.print_with(output, |exp| exp)?;
             output.write_char(')')?;
@@ -846,11 +846,11 @@ impl Print for TypDef {
         match self {
             Self::Extern(extern_typ) => {
                 printer.write_str("extern syntax ")?;
-                extern_typ.id.print(printer)
+                extern_typ.qid.print(printer)
             }
             Self::Defined(defined_typ) => {
                 printer.write_str("syntax ")?;
-                defined_typ.id.print(printer)?;
+                defined_typ.qid.print(printer)?;
                 if !defined_typ.tparams.is_empty() {
                     printer.write_char('<')?;
                     printer.separated(&defined_typ.tparams, ", ")?;
@@ -882,7 +882,7 @@ impl Print for RelDef {
 
 impl Print for ExternRel {
     fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
-        self.id.print(printer)?;
+        self.qid.print(printer)?;
         printer.write_str(": ")?;
         write_relinput(printer, &self.rel_signature, &self.exps_input)
     }
@@ -890,7 +890,7 @@ impl Print for ExternRel {
 
 impl Print for DefinedRel {
     fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
-        self.id.print(printer)?;
+        self.qid.print(printer)?;
         printer.write_str(": ")?;
         write_relinput(printer, &self.rel_signature, &self.exps_input)?;
         printer.write_str("\n\n")?;
@@ -974,7 +974,7 @@ impl Print for MetaFuncDef {
 impl Print for ExternFunc {
     fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
         printer.write_char('$')?;
-        self.id.print(printer)?;
+        self.qid.print(printer)?;
         if !self.tparams.is_empty() {
             printer.write_char('<')?;
             printer.separated(&self.tparams, ", ")?;
@@ -987,7 +987,7 @@ impl Print for ExternFunc {
 impl Print for BuiltinFunc {
     fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
         printer.write_char('$')?;
-        self.id.print(printer)?;
+        self.qid.print(printer)?;
         if !self.tparams.is_empty() {
             printer.write_char('<')?;
             printer.separated(&self.tparams, ", ")?;
@@ -1000,7 +1000,7 @@ impl Print for BuiltinFunc {
 impl Print for TableFunc {
     fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
         printer.write_char('$')?;
-        self.id.print(printer)?;
+        self.qid.print(printer)?;
         self.params.as_slice().print(printer)?;
         printer.write_str("\n=\n")?;
         self.rows.print(printer)
@@ -1010,7 +1010,7 @@ impl Print for TableFunc {
 impl Print for DefinedFunc {
     fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
         printer.write_char('$')?;
-        self.id.print(printer)?;
+        self.qid.print(printer)?;
         if !self.tparams.is_empty() {
             printer.write_char('<')?;
             printer.separated(&self.tparams, ", ")?;

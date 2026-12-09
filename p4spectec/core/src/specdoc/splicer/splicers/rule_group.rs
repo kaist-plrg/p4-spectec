@@ -49,7 +49,8 @@ fn init_from_pl(spec_pl: &pl::Spec) -> BTreeMap<(String, String), rule_group::Ru
     for def_pl in spec_pl {
         if let pl::DefKind::Rel(pl::RelDef::Defined(rel)) = &def_pl.node.node {
             for group in rule_group::collect_rule_groups(&rel.block) {
-                groups.insert((rel.id.node.to_string(), group.id_group.node.to_string()), group);
+                groups
+                    .insert((rel.qid.id.node.to_string(), group.id_group.node.to_string()), group);
             }
         }
     }
@@ -165,7 +166,7 @@ impl<'spec> Kind<'spec> for Prose {
                 let mut renderer = Renderer::new(anchor_ctx, warnings);
                 renderer.render_rulegroup(
                     group.hints,
-                    group.id_rel,
+                    &group.qid_rel.id,
                     group.rel_signature,
                     group.exps_input,
                     group.block,

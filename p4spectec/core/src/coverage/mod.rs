@@ -16,7 +16,7 @@ use std::{
     path::PathBuf,
 };
 
-use crate::lang::{data::arena::Arena, sl};
+use crate::lang::{common::QId, data::arena::Arena, sl};
 
 use crate::runner::{self, Config, Extern};
 
@@ -77,7 +77,7 @@ pub fn run_catching<T, E>(body: impl FnOnce() -> Result<T, E>) -> Outcome {
     }
 }
 
-/// Evaluates each program with `external` through `relation`
+/// Evaluates each program with `external` through `qid_rel`
 /// and records SL instruction coverage.
 ///
 /// `config` must disable `tco`.
@@ -85,7 +85,7 @@ pub fn cover_run<Ext: Extern>(
     spec_sl: &sl::ast::Spec,
     config: Config,
     external: Ext,
-    relation: &str,
+    qid_rel: &QId,
     includes: &[PathBuf],
     paths_p4: &[PathBuf],
     mut on_progress: impl FnMut(Progress),
@@ -106,7 +106,7 @@ pub fn cover_run<Ext: Extern>(
                 .parse_program(&mut arena, includes, std::slice::from_ref(path))
                 .map_err(drop)?;
             runner
-                .eval_program(&mut arena, relation, program)
+                .eval_program(&mut arena, qid_rel, program)
                 .result
                 .map_err(drop)
         });
