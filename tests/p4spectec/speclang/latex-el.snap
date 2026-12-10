@@ -10127,27 +10127,39 @@ source: test-driver/tests/speclang.rs
 \mathrm{ValOps\#cast\_record\_field}\left(\mathsf{typeIR}, \mathsf{id}, \mathsf{map}\left\langle\mathsf{id}, \mathsf{value}\right\rangle\right) : \mathsf{value}
 
 \mathrlap{\displaystyle \begin{array}{rcl}
-\mathrm{ValOps\#cast\_record\_field}\left(\mathsf{typeIR}, \mathsf{id}, \left\{{\left({\mathsf{id}}_{\mathsf{field}}\,\mathbin{\mathtt{:}}\,{\mathsf{value}}_{\mathsf{field}}\right)}^{\ast}\right\}\right) & = & \mathrm{ValOps\#cast\_op}\left(\mathsf{typeIR}, {\mathsf{value}}_{\mathsf{found}}\right) \\
-\mathrlap{\displaystyle \quad\text{if}\,{\mathsf{value}}_{\mathsf{found}} = \mathrm{Stdlib\#find\_map}\left\langle\mathsf{id}, \mathsf{value}\right\rangle\left(\left\{{\left({\mathsf{id}}_{\mathsf{field}}\,\mathbin{\mathtt{:}}\,{\mathsf{value}}_{\mathsf{field}}\right)}^{\ast}\right\}, \mathsf{id}\right)}\smash{\hphantom{\begin{array}{r}
-\mathrm{ValOps\#cast\_record\_field}\left(\mathsf{typeIR}, \mathsf{id}, \left\{{\left({\mathsf{id}}_{\mathsf{field}}\,\mathbin{\mathtt{:}}\,{\mathsf{value}}_{\mathsf{field}}\right)}^{\ast}\right\}\right)
+\mathrm{ValOps\#cast\_record\_field}\left(\mathsf{typeIR}, \mathsf{id}, \mathsf{fields}\right) & = & \mathrm{ValOps\#cast\_op}\left(\mathsf{typeIR}, {\mathsf{value}}_{\mathsf{found}}\right) \\
+\mathrlap{\displaystyle \quad\text{if}\,\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{fields} : \mathsf{map}\left\langle\mathsf{id}, \mathsf{value}\right\rangle \\
+{\scriptstyle\mathtt{(2)}} & {\mathsf{value}}_{\mathsf{found}} = \mathrm{Stdlib\#find\_map}\left\langle\mathsf{id}, \mathsf{value}\right\rangle\left(\mathsf{fields}, \mathsf{id}\right)
+\end{array}}\smash{\hphantom{\begin{array}{r}
+\mathrm{ValOps\#cast\_record\_field}\left(\mathsf{typeIR}, \mathsf{id}, \mathsf{fields}\right)
 \end{array}}} &  &
 \end{array}}\smash{\hphantom{\begin{array}{l}
 \begin{array}{rcl}
-\mathrm{ValOps\#cast\_record\_field}\left(\mathsf{typeIR}, \mathsf{id}, \left\{{\left({\mathsf{id}}_{\mathsf{field}}\,\mathbin{\mathtt{:}}\,{\mathsf{value}}_{\mathsf{field}}\right)}^{\ast}\right\}\right) & = & \mathrm{ValOps\#cast\_op}\left(\mathsf{typeIR}, {\mathsf{value}}_{\mathsf{found}}\right)
+\mathrm{ValOps\#cast\_record\_field}\left(\mathsf{typeIR}, \mathsf{id}, \mathsf{fields}\right) & = & \mathrm{ValOps\#cast\_op}\left(\mathsf{typeIR}, {\mathsf{value}}_{\mathsf{found}}\right)
 \end{array} \\
-\quad\text{if}\,{\mathsf{value}}_{\mathsf{found}} = \mathrm{Stdlib\#find\_map}\left\langle\mathsf{id}, \mathsf{value}\right\rangle\left(\left\{{\left({\mathsf{id}}_{\mathsf{field}}\,\mathbin{\mathtt{:}}\,{\mathsf{value}}_{\mathsf{field}}\right)}^{\ast}\right\}, \mathsf{id}\right)
+\quad\text{if}\,\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{fields} : \mathsf{map}\left\langle\mathsf{id}, \mathsf{value}\right\rangle \\
+{\scriptstyle\mathtt{(2)}} & {\mathsf{value}}_{\mathsf{found}} = \mathrm{Stdlib\#find\_map}\left\langle\mathsf{id}, \mathsf{value}\right\rangle\left(\mathsf{fields}, \mathsf{id}\right)
+\end{array}
 \end{array}}}
 
 \mathrlap{\displaystyle \begin{array}{rcl}
-\mathrm{ValOps\#cast\_record\_field}\left(\mathsf{typeIR}, \mathsf{id}, \left\{{\left({\mathsf{id}}_{\mathsf{field}}\,\mathbin{\mathtt{:}}\,{\mathsf{value}}_{\mathsf{field}}\right)}^{\ast}\right\}\right) & = & \mathrm{ValOps\#default}\left(\mathsf{typeIR}\right) \\
-\mathrlap{\displaystyle \quad\text{if}\,\epsilon = \mathrm{Stdlib\#find\_map}\left\langle\mathsf{id}, \mathsf{value}\right\rangle\left(\left\{{\left({\mathsf{id}}_{\mathsf{field}}\,\mathbin{\mathtt{:}}\,{\mathsf{value}}_{\mathsf{field}}\right)}^{\ast}\right\}, \mathsf{id}\right)}\smash{\hphantom{\begin{array}{r}
-\mathrm{ValOps\#cast\_record\_field}\left(\mathsf{typeIR}, \mathsf{id}, \left\{{\left({\mathsf{id}}_{\mathsf{field}}\,\mathbin{\mathtt{:}}\,{\mathsf{value}}_{\mathsf{field}}\right)}^{\ast}\right\}\right)
+\mathrm{ValOps\#cast\_record\_field}\left(\mathsf{typeIR}, \mathsf{id}, \mathsf{fields}\right) & = & \mathrm{ValOps\#default}\left(\mathsf{typeIR}\right) \\
+\mathrlap{\displaystyle \quad\text{if}\,\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{fields} : \mathsf{map}\left\langle\mathsf{id}, \mathsf{value}\right\rangle \\
+{\scriptstyle\mathtt{(2)}} & \epsilon = \mathrm{Stdlib\#find\_map}\left\langle\mathsf{id}, \mathsf{value}\right\rangle\left(\mathsf{fields}, \mathsf{id}\right)
+\end{array}}\smash{\hphantom{\begin{array}{r}
+\mathrm{ValOps\#cast\_record\_field}\left(\mathsf{typeIR}, \mathsf{id}, \mathsf{fields}\right)
 \end{array}}} &  &
 \end{array}}\smash{\hphantom{\begin{array}{l}
 \begin{array}{rcl}
-\mathrm{ValOps\#cast\_record\_field}\left(\mathsf{typeIR}, \mathsf{id}, \left\{{\left({\mathsf{id}}_{\mathsf{field}}\,\mathbin{\mathtt{:}}\,{\mathsf{value}}_{\mathsf{field}}\right)}^{\ast}\right\}\right) & = & \mathrm{ValOps\#default}\left(\mathsf{typeIR}\right)
+\mathrm{ValOps\#cast\_record\_field}\left(\mathsf{typeIR}, \mathsf{id}, \mathsf{fields}\right) & = & \mathrm{ValOps\#default}\left(\mathsf{typeIR}\right)
 \end{array} \\
-\quad\text{if}\,\epsilon = \mathrm{Stdlib\#find\_map}\left\langle\mathsf{id}, \mathsf{value}\right\rangle\left(\left\{{\left({\mathsf{id}}_{\mathsf{field}}\,\mathbin{\mathtt{:}}\,{\mathsf{value}}_{\mathsf{field}}\right)}^{\ast}\right\}, \mathsf{id}\right)
+\quad\text{if}\,\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{fields} : \mathsf{map}\left\langle\mathsf{id}, \mathsf{value}\right\rangle \\
+{\scriptstyle\mathtt{(2)}} & \epsilon = \mathrm{Stdlib\#find\_map}\left\langle\mathsf{id}, \mathsf{value}\right\rangle\left(\mathsf{fields}, \mathsf{id}\right)
+\end{array}
 \end{array}}}
 
 \mathrlap{\displaystyle \begin{array}{rcl}
@@ -11089,27 +11101,36 @@ source: test-driver/tests/speclang.rs
 \end{array}
 \end{array}}}
 
-\begin{aligned}
-\mathrm{Overload\#align\_parameterListIR\_given}\left(\left\{{\left(\mathsf{id}\,\mathbin{\mathtt{:}}\,\mathsf{parameterIR}\right)}^{\ast}\right\}, \epsilon, \epsilon\right) & = & \epsilon
-\end{aligned}
+\mathrlap{\displaystyle \begin{array}{rcl}
+\mathrm{Overload\#align\_parameterListIR\_given}\left(\mathsf{params}, \epsilon, \epsilon\right) & = & \epsilon \\
+\mathrlap{\displaystyle \quad\text{if}\,\mathsf{params} : \mathsf{map}\left\langle\mathsf{id}, \mathsf{parameterIR}\right\rangle}\smash{\hphantom{\begin{array}{r}
+\mathrm{Overload\#align\_parameterListIR\_given}\left(\mathsf{params}, \epsilon, \epsilon\right)
+\end{array}}} &  &
+\end{array}}\smash{\hphantom{\begin{array}{l}
+\begin{array}{rcl}
+\mathrm{Overload\#align\_parameterListIR\_given}\left(\mathsf{params}, \epsilon, \epsilon\right) & = & \epsilon
+\end{array} \\
+\quad\text{if}\,\mathsf{params} : \mathsf{map}\left\langle\mathsf{id}, \mathsf{parameterIR}\right\rangle
+\end{array}}}
 
 \mathrlap{\displaystyle \begin{array}{rcl}
 \mathrm{Overload\#align\_parameterListIR\_given}\left(\begin{array}{l}
-\left\{{\left(\mathsf{id}\,\mathbin{\mathtt{:}}\,\mathsf{parameterIR}\right)}^{\ast}\right\}, \\
+\mathsf{params}, \\
 {\mathsf{parameterIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{parameterIR}}_{\mathsf{t}}}^{\ast}, \\
 {\mathsf{argumentIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{argumentIR}}_{\mathsf{t}}}^{\ast}
 \end{array}\right) & = & {\mathsf{parameterIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast} \\
 \mathrlap{\displaystyle \quad\text{if}\,\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & {\mathsf{argumentIR}}_{\mathsf{h}} = \mathsf{typedExpressionIR} \\
-{\scriptstyle\mathtt{(2)}} & {{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast} \\
+{\scriptstyle\mathtt{(1)}} & \mathsf{params} : \mathsf{map}\left\langle\mathsf{id}, \mathsf{parameterIR}\right\rangle \\
+{\scriptstyle\mathtt{(2)}} & {\mathsf{argumentIR}}_{\mathsf{h}} = \mathsf{typedExpressionIR} \\
+{\scriptstyle\mathtt{(3)}} & {{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast} \\
  & \quad\quad= \mathrm{Overload\#align\_parameterListIR\_given}\left(\begin{array}{l}
-\left\{{\left(\mathsf{id}\,\mathbin{\mathtt{:}}\,\mathsf{parameterIR}\right)}^{\ast}\right\}, \\
+\mathsf{params}, \\
 \quad\quad{{\mathsf{parameterIR}}_{\mathsf{t}}}^{\ast}, \\
 \quad\quad{{\mathsf{argumentIR}}_{\mathsf{t}}}^{\ast}
 \end{array}\right)
 \end{array}}\smash{\hphantom{\begin{array}{r}
 \mathrm{Overload\#align\_parameterListIR\_given}\left(\begin{array}{l}
-\left\{{\left(\mathsf{id}\,\mathbin{\mathtt{:}}\,\mathsf{parameterIR}\right)}^{\ast}\right\}, \\
+\mathsf{params}, \\
 {\mathsf{parameterIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{parameterIR}}_{\mathsf{t}}}^{\ast}, \\
 {\mathsf{argumentIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{argumentIR}}_{\mathsf{t}}}^{\ast}
 \end{array}\right)
@@ -11117,16 +11138,17 @@ source: test-driver/tests/speclang.rs
 \end{array}}\smash{\hphantom{\begin{array}{l}
 \begin{array}{rcl}
 \mathrm{Overload\#align\_parameterListIR\_given}\left(\begin{array}{l}
-\left\{{\left(\mathsf{id}\,\mathbin{\mathtt{:}}\,\mathsf{parameterIR}\right)}^{\ast}\right\}, \\
+\mathsf{params}, \\
 {\mathsf{parameterIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{parameterIR}}_{\mathsf{t}}}^{\ast}, \\
 {\mathsf{argumentIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{argumentIR}}_{\mathsf{t}}}^{\ast}
 \end{array}\right) & = & {\mathsf{parameterIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}
 \end{array} \\
 \quad\text{if}\,\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & {\mathsf{argumentIR}}_{\mathsf{h}} = \mathsf{typedExpressionIR} \\
-{\scriptstyle\mathtt{(2)}} & {{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast} \\
+{\scriptstyle\mathtt{(1)}} & \mathsf{params} : \mathsf{map}\left\langle\mathsf{id}, \mathsf{parameterIR}\right\rangle \\
+{\scriptstyle\mathtt{(2)}} & {\mathsf{argumentIR}}_{\mathsf{h}} = \mathsf{typedExpressionIR} \\
+{\scriptstyle\mathtt{(3)}} & {{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast} \\
  & \quad\quad= \mathrm{Overload\#align\_parameterListIR\_given}\left(\begin{array}{l}
-\left\{{\left(\mathsf{id}\,\mathbin{\mathtt{:}}\,\mathsf{parameterIR}\right)}^{\ast}\right\}, \\
+\mathsf{params}, \\
 \quad\quad{{\mathsf{parameterIR}}_{\mathsf{t}}}^{\ast}, \\
 \quad\quad{{\mathsf{argumentIR}}_{\mathsf{t}}}^{\ast}
 \end{array}\right)
@@ -11135,21 +11157,22 @@ source: test-driver/tests/speclang.rs
 
 \mathrlap{\displaystyle \begin{array}{rcl}
 \mathrm{Overload\#align\_parameterListIR\_given}\left(\begin{array}{l}
-\left\{{\left(\mathsf{id}\,\mathbin{\mathtt{:}}\,\mathsf{parameterIR}\right)}^{\ast}\right\}, \\
+\mathsf{params}, \\
 {\mathsf{parameterIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{parameterIR}}_{\mathsf{t}}}^{\ast}, \\
 {\mathsf{argumentIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{argumentIR}}_{\mathsf{t}}}^{\ast}
 \end{array}\right) & = & {\mathsf{parameterIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast} \\
 \mathrlap{\displaystyle \quad\text{if}\,\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & {\mathsf{argumentIR}}_{\mathsf{h}} = \mathbin{\mathtt{\_}} \\
-{\scriptstyle\mathtt{(2)}} & {{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast} \\
+{\scriptstyle\mathtt{(1)}} & \mathsf{params} : \mathsf{map}\left\langle\mathsf{id}, \mathsf{parameterIR}\right\rangle \\
+{\scriptstyle\mathtt{(2)}} & {\mathsf{argumentIR}}_{\mathsf{h}} = \mathbin{\mathtt{\_}} \\
+{\scriptstyle\mathtt{(3)}} & {{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast} \\
  & \quad\quad= \mathrm{Overload\#align\_parameterListIR\_given}\left(\begin{array}{l}
-\left\{{\left(\mathsf{id}\,\mathbin{\mathtt{:}}\,\mathsf{parameterIR}\right)}^{\ast}\right\}, \\
+\mathsf{params}, \\
 \quad\quad{{\mathsf{parameterIR}}_{\mathsf{t}}}^{\ast}, \\
 \quad\quad{{\mathsf{argumentIR}}_{\mathsf{t}}}^{\ast}
 \end{array}\right)
 \end{array}}\smash{\hphantom{\begin{array}{r}
 \mathrm{Overload\#align\_parameterListIR\_given}\left(\begin{array}{l}
-\left\{{\left(\mathsf{id}\,\mathbin{\mathtt{:}}\,\mathsf{parameterIR}\right)}^{\ast}\right\}, \\
+\mathsf{params}, \\
 {\mathsf{parameterIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{parameterIR}}_{\mathsf{t}}}^{\ast}, \\
 {\mathsf{argumentIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{argumentIR}}_{\mathsf{t}}}^{\ast}
 \end{array}\right)
@@ -11157,16 +11180,17 @@ source: test-driver/tests/speclang.rs
 \end{array}}\smash{\hphantom{\begin{array}{l}
 \begin{array}{rcl}
 \mathrm{Overload\#align\_parameterListIR\_given}\left(\begin{array}{l}
-\left\{{\left(\mathsf{id}\,\mathbin{\mathtt{:}}\,\mathsf{parameterIR}\right)}^{\ast}\right\}, \\
+\mathsf{params}, \\
 {\mathsf{parameterIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{parameterIR}}_{\mathsf{t}}}^{\ast}, \\
 {\mathsf{argumentIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{argumentIR}}_{\mathsf{t}}}^{\ast}
 \end{array}\right) & = & {\mathsf{parameterIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}
 \end{array} \\
 \quad\text{if}\,\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & {\mathsf{argumentIR}}_{\mathsf{h}} = \mathbin{\mathtt{\_}} \\
-{\scriptstyle\mathtt{(2)}} & {{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast} \\
+{\scriptstyle\mathtt{(1)}} & \mathsf{params} : \mathsf{map}\left\langle\mathsf{id}, \mathsf{parameterIR}\right\rangle \\
+{\scriptstyle\mathtt{(2)}} & {\mathsf{argumentIR}}_{\mathsf{h}} = \mathbin{\mathtt{\_}} \\
+{\scriptstyle\mathtt{(3)}} & {{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast} \\
  & \quad\quad= \mathrm{Overload\#align\_parameterListIR\_given}\left(\begin{array}{l}
-\left\{{\left(\mathsf{id}\,\mathbin{\mathtt{:}}\,\mathsf{parameterIR}\right)}^{\ast}\right\}, \\
+\mathsf{params}, \\
 \quad\quad{{\mathsf{parameterIR}}_{\mathsf{t}}}^{\ast}, \\
 \quad\quad{{\mathsf{argumentIR}}_{\mathsf{t}}}^{\ast}
 \end{array}\right)
@@ -11175,23 +11199,23 @@ source: test-driver/tests/speclang.rs
 
 \mathrlap{\displaystyle \begin{array}{rcl}
 \mathrm{Overload\#align\_parameterListIR\_given}\left(\begin{array}{l}
-\left\{{\left(\mathsf{id}\,\mathbin{\mathtt{:}}\,\mathsf{parameterIR}\right)}^{\ast}\right\}, \\
+\mathsf{params}, \\
 {\mathsf{parameterIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{parameterIR}}_{\mathsf{t}}}^{\ast}, \\
 {\mathsf{argumentIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{argumentIR}}_{\mathsf{t}}}^{\ast}
 \end{array}\right) & = & {\mathsf{parameterIR}}_{\mathsf{match}} \mathbin{::} {{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast} \\
 \mathrlap{\displaystyle \quad\text{if}\,\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & {\mathsf{argumentIR}}_{\mathsf{h}} = \mathsf{nameIR}\,\mathbin{\mathtt{=}}\,\mathsf{\_} \\
-{\scriptstyle\mathtt{(2)}} & {\mathsf{parameterIR}}_{\mathsf{match}} \\
- & \quad\quad= \mathrm{Stdlib\#find\_map}\left\langle\mathsf{id}, \mathsf{parameterIR}\right\rangle\left(\left\{{\left(\mathsf{id}\,\mathbin{\mathtt{:}}\,\mathsf{parameterIR}\right)}^{\ast}\right\}, \mathsf{nameIR}\right) \\
-{\scriptstyle\mathtt{(3)}} & {{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast} \\
+{\scriptstyle\mathtt{(1)}} & \mathsf{params} : \mathsf{map}\left\langle\mathsf{id}, \mathsf{parameterIR}\right\rangle \\
+{\scriptstyle\mathtt{(2)}} & {\mathsf{argumentIR}}_{\mathsf{h}} = \mathsf{nameIR}\,\mathbin{\mathtt{=}}\,\mathsf{\_} \\
+{\scriptstyle\mathtt{(3)}} & {\mathsf{parameterIR}}_{\mathsf{match}} = \mathrm{Stdlib\#find\_map}\left\langle\mathsf{id}, \mathsf{parameterIR}\right\rangle\left(\mathsf{params}, \mathsf{nameIR}\right) \\
+{\scriptstyle\mathtt{(4)}} & {{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast} \\
  & \quad\quad= \mathrm{Overload\#align\_parameterListIR\_given}\left(\begin{array}{l}
-\left\{{\left(\mathsf{id}\,\mathbin{\mathtt{:}}\,\mathsf{parameterIR}\right)}^{\ast}\right\}, \\
+\mathsf{params}, \\
 \quad\quad{{\mathsf{parameterIR}}_{\mathsf{t}}}^{\ast}, \\
 \quad\quad{{\mathsf{argumentIR}}_{\mathsf{t}}}^{\ast}
 \end{array}\right)
 \end{array}}\smash{\hphantom{\begin{array}{r}
 \mathrm{Overload\#align\_parameterListIR\_given}\left(\begin{array}{l}
-\left\{{\left(\mathsf{id}\,\mathbin{\mathtt{:}}\,\mathsf{parameterIR}\right)}^{\ast}\right\}, \\
+\mathsf{params}, \\
 {\mathsf{parameterIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{parameterIR}}_{\mathsf{t}}}^{\ast}, \\
 {\mathsf{argumentIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{argumentIR}}_{\mathsf{t}}}^{\ast}
 \end{array}\right)
@@ -11199,18 +11223,18 @@ source: test-driver/tests/speclang.rs
 \end{array}}\smash{\hphantom{\begin{array}{l}
 \begin{array}{rcl}
 \mathrm{Overload\#align\_parameterListIR\_given}\left(\begin{array}{l}
-\left\{{\left(\mathsf{id}\,\mathbin{\mathtt{:}}\,\mathsf{parameterIR}\right)}^{\ast}\right\}, \\
+\mathsf{params}, \\
 {\mathsf{parameterIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{parameterIR}}_{\mathsf{t}}}^{\ast}, \\
 {\mathsf{argumentIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{argumentIR}}_{\mathsf{t}}}^{\ast}
 \end{array}\right) & = & {\mathsf{parameterIR}}_{\mathsf{match}} \mathbin{::} {{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}
 \end{array} \\
 \quad\text{if}\,\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & {\mathsf{argumentIR}}_{\mathsf{h}} = \mathsf{nameIR}\,\mathbin{\mathtt{=}}\,\mathsf{\_} \\
-{\scriptstyle\mathtt{(2)}} & {\mathsf{parameterIR}}_{\mathsf{match}} \\
- & \quad\quad= \mathrm{Stdlib\#find\_map}\left\langle\mathsf{id}, \mathsf{parameterIR}\right\rangle\left(\left\{{\left(\mathsf{id}\,\mathbin{\mathtt{:}}\,\mathsf{parameterIR}\right)}^{\ast}\right\}, \mathsf{nameIR}\right) \\
-{\scriptstyle\mathtt{(3)}} & {{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast} \\
+{\scriptstyle\mathtt{(1)}} & \mathsf{params} : \mathsf{map}\left\langle\mathsf{id}, \mathsf{parameterIR}\right\rangle \\
+{\scriptstyle\mathtt{(2)}} & {\mathsf{argumentIR}}_{\mathsf{h}} = \mathsf{nameIR}\,\mathbin{\mathtt{=}}\,\mathsf{\_} \\
+{\scriptstyle\mathtt{(3)}} & {\mathsf{parameterIR}}_{\mathsf{match}} = \mathrm{Stdlib\#find\_map}\left\langle\mathsf{id}, \mathsf{parameterIR}\right\rangle\left(\mathsf{params}, \mathsf{nameIR}\right) \\
+{\scriptstyle\mathtt{(4)}} & {{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast} \\
  & \quad\quad= \mathrm{Overload\#align\_parameterListIR\_given}\left(\begin{array}{l}
-\left\{{\left(\mathsf{id}\,\mathbin{\mathtt{:}}\,\mathsf{parameterIR}\right)}^{\ast}\right\}, \\
+\mathsf{params}, \\
 \quad\quad{{\mathsf{parameterIR}}_{\mathsf{t}}}^{\ast}, \\
 \quad\quad{{\mathsf{argumentIR}}_{\mathsf{t}}}^{\ast}
 \end{array}\right)
@@ -11219,23 +11243,23 @@ source: test-driver/tests/speclang.rs
 
 \mathrlap{\displaystyle \begin{array}{rcl}
 \mathrm{Overload\#align\_parameterListIR\_given}\left(\begin{array}{l}
-\left\{{\left(\mathsf{id}\,\mathbin{\mathtt{:}}\,\mathsf{parameterIR}\right)}^{\ast}\right\}, \\
+\mathsf{params}, \\
 {\mathsf{parameterIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{parameterIR}}_{\mathsf{t}}}^{\ast}, \\
 {\mathsf{argumentIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{argumentIR}}_{\mathsf{t}}}^{\ast}
 \end{array}\right) & = & {\mathsf{parameterIR}}_{\mathsf{match}} \mathbin{::} {{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast} \\
 \mathrlap{\displaystyle \quad\text{if}\,\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & {\mathsf{argumentIR}}_{\mathsf{h}} = \mathsf{nameIR}\,\mathbin{\mathtt{=}}\,\mathbin{\mathtt{\_}} \\
-{\scriptstyle\mathtt{(2)}} & {\mathsf{parameterIR}}_{\mathsf{match}} \\
- & \quad\quad= \mathrm{Stdlib\#find\_map}\left\langle\mathsf{id}, \mathsf{parameterIR}\right\rangle\left(\left\{{\left(\mathsf{id}\,\mathbin{\mathtt{:}}\,\mathsf{parameterIR}\right)}^{\ast}\right\}, \mathsf{nameIR}\right) \\
-{\scriptstyle\mathtt{(3)}} & {{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast} \\
+{\scriptstyle\mathtt{(1)}} & \mathsf{params} : \mathsf{map}\left\langle\mathsf{id}, \mathsf{parameterIR}\right\rangle \\
+{\scriptstyle\mathtt{(2)}} & {\mathsf{argumentIR}}_{\mathsf{h}} = \mathsf{nameIR}\,\mathbin{\mathtt{=}}\,\mathbin{\mathtt{\_}} \\
+{\scriptstyle\mathtt{(3)}} & {\mathsf{parameterIR}}_{\mathsf{match}} = \mathrm{Stdlib\#find\_map}\left\langle\mathsf{id}, \mathsf{parameterIR}\right\rangle\left(\mathsf{params}, \mathsf{nameIR}\right) \\
+{\scriptstyle\mathtt{(4)}} & {{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast} \\
  & \quad\quad= \mathrm{Overload\#align\_parameterListIR\_given}\left(\begin{array}{l}
-\left\{{\left(\mathsf{id}\,\mathbin{\mathtt{:}}\,\mathsf{parameterIR}\right)}^{\ast}\right\}, \\
+\mathsf{params}, \\
 \quad\quad{{\mathsf{parameterIR}}_{\mathsf{t}}}^{\ast}, \\
 \quad\quad{{\mathsf{argumentIR}}_{\mathsf{t}}}^{\ast}
 \end{array}\right)
 \end{array}}\smash{\hphantom{\begin{array}{r}
 \mathrm{Overload\#align\_parameterListIR\_given}\left(\begin{array}{l}
-\left\{{\left(\mathsf{id}\,\mathbin{\mathtt{:}}\,\mathsf{parameterIR}\right)}^{\ast}\right\}, \\
+\mathsf{params}, \\
 {\mathsf{parameterIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{parameterIR}}_{\mathsf{t}}}^{\ast}, \\
 {\mathsf{argumentIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{argumentIR}}_{\mathsf{t}}}^{\ast}
 \end{array}\right)
@@ -11243,18 +11267,18 @@ source: test-driver/tests/speclang.rs
 \end{array}}\smash{\hphantom{\begin{array}{l}
 \begin{array}{rcl}
 \mathrm{Overload\#align\_parameterListIR\_given}\left(\begin{array}{l}
-\left\{{\left(\mathsf{id}\,\mathbin{\mathtt{:}}\,\mathsf{parameterIR}\right)}^{\ast}\right\}, \\
+\mathsf{params}, \\
 {\mathsf{parameterIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{parameterIR}}_{\mathsf{t}}}^{\ast}, \\
 {\mathsf{argumentIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{argumentIR}}_{\mathsf{t}}}^{\ast}
 \end{array}\right) & = & {\mathsf{parameterIR}}_{\mathsf{match}} \mathbin{::} {{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}
 \end{array} \\
 \quad\text{if}\,\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & {\mathsf{argumentIR}}_{\mathsf{h}} = \mathsf{nameIR}\,\mathbin{\mathtt{=}}\,\mathbin{\mathtt{\_}} \\
-{\scriptstyle\mathtt{(2)}} & {\mathsf{parameterIR}}_{\mathsf{match}} \\
- & \quad\quad= \mathrm{Stdlib\#find\_map}\left\langle\mathsf{id}, \mathsf{parameterIR}\right\rangle\left(\left\{{\left(\mathsf{id}\,\mathbin{\mathtt{:}}\,\mathsf{parameterIR}\right)}^{\ast}\right\}, \mathsf{nameIR}\right) \\
-{\scriptstyle\mathtt{(3)}} & {{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast} \\
+{\scriptstyle\mathtt{(1)}} & \mathsf{params} : \mathsf{map}\left\langle\mathsf{id}, \mathsf{parameterIR}\right\rangle \\
+{\scriptstyle\mathtt{(2)}} & {\mathsf{argumentIR}}_{\mathsf{h}} = \mathsf{nameIR}\,\mathbin{\mathtt{=}}\,\mathbin{\mathtt{\_}} \\
+{\scriptstyle\mathtt{(3)}} & {\mathsf{parameterIR}}_{\mathsf{match}} = \mathrm{Stdlib\#find\_map}\left\langle\mathsf{id}, \mathsf{parameterIR}\right\rangle\left(\mathsf{params}, \mathsf{nameIR}\right) \\
+{\scriptstyle\mathtt{(4)}} & {{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast} \\
  & \quad\quad= \mathrm{Overload\#align\_parameterListIR\_given}\left(\begin{array}{l}
-\left\{{\left(\mathsf{id}\,\mathbin{\mathtt{:}}\,\mathsf{parameterIR}\right)}^{\ast}\right\}, \\
+\mathsf{params}, \\
 \quad\quad{{\mathsf{parameterIR}}_{\mathsf{t}}}^{\ast}, \\
 \quad\quad{{\mathsf{argumentIR}}_{\mathsf{t}}}^{\ast}
 \end{array}\right)
@@ -11590,30 +11614,25 @@ source: test-driver/tests/speclang.rs
 
 \mathrlap{\displaystyle \begin{array}{rcl}
 \mathrm{Overload\#find\_overloadeds\_named}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{\begin{array}{l}
-\left({\mathsf{callTargetId}}_{\mathsf{h}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{h}}\right) \\
-\quad\quad\mathbin{::} {\left({\mathsf{callTargetId}}_{\mathsf{t}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{t}}\right)}^{\ast}
-\end{array}\right\}, \\
+\left\{{\mathsf{target}}_{\mathsf{h}} \mathbin{::} {{\mathsf{target}}_{\mathsf{t}}}^{\ast}\right\}, \\
 {\mathsf{nameIR}}_{\mathsf{f}}\,\left({{\mathsf{id}}_{\mathsf{arg}}}^{\ast}\right), \\
 \mathrm{get\_parameterListIR}
 \end{array}\right) & = & \mathrm{Overload\#find\_overloadeds\_named}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{{\left({\mathsf{callTargetId}}_{\mathsf{t}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{t}}\right)}^{\ast}\right\}, \\
+\left\{{{\mathsf{target}}_{\mathsf{t}}}^{\ast}\right\}, \\
 {\mathsf{nameIR}}_{\mathsf{f}}\,\left({{\mathsf{id}}_{\mathsf{arg}}}^{\ast}\right), \\
 \mathrm{get\_parameterListIR}
 \end{array}\right) \\
-\mathrlap{\displaystyle \quad\text{if}\,\begin{array}{l}
-\mathsf{NOMATCH} \\
-\quad\quad= \mathrm{Overload\#match\_overloaded\_named}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left({\mathsf{callTargetId}}_{\mathsf{h}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{h}}\right), \\
+\mathrlap{\displaystyle \quad\text{if}\,\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{target} : \mathsf{pair}\left\langle\mathsf{callTargetId}, \mathsf{V}\right\rangle \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{NOMATCH} \\
+ & \quad\quad= \mathrm{Overload\#match\_overloaded\_named}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
+{\mathsf{target}}_{\mathsf{h}}, \\
 \quad\quad{\mathsf{nameIR}}_{\mathsf{f}}\,\left({{\mathsf{id}}_{\mathsf{arg}}}^{\ast}\right), \\
 \quad\quad\mathrm{get\_parameterListIR}
 \end{array}\right)
 \end{array}}\smash{\hphantom{\begin{array}{r}
 \mathrm{Overload\#find\_overloadeds\_named}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{\begin{array}{l}
-\left({\mathsf{callTargetId}}_{\mathsf{h}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{h}}\right) \\
-\quad\quad\mathbin{::} {\left({\mathsf{callTargetId}}_{\mathsf{t}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{t}}\right)}^{\ast}
-\end{array}\right\}, \\
+\left\{{\mathsf{target}}_{\mathsf{h}} \mathbin{::} {{\mathsf{target}}_{\mathsf{t}}}^{\ast}\right\}, \\
 {\mathsf{nameIR}}_{\mathsf{f}}\,\left({{\mathsf{id}}_{\mathsf{arg}}}^{\ast}\right), \\
 \mathrm{get\_parameterListIR}
 \end{array}\right)
@@ -11621,22 +11640,20 @@ source: test-driver/tests/speclang.rs
 \end{array}}\smash{\hphantom{\begin{array}{l}
 \begin{array}{rcl}
 \mathrm{Overload\#find\_overloadeds\_named}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{\begin{array}{l}
-\left({\mathsf{callTargetId}}_{\mathsf{h}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{h}}\right) \\
-\quad\quad\mathbin{::} {\left({\mathsf{callTargetId}}_{\mathsf{t}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{t}}\right)}^{\ast}
-\end{array}\right\}, \\
+\left\{{\mathsf{target}}_{\mathsf{h}} \mathbin{::} {{\mathsf{target}}_{\mathsf{t}}}^{\ast}\right\}, \\
 {\mathsf{nameIR}}_{\mathsf{f}}\,\left({{\mathsf{id}}_{\mathsf{arg}}}^{\ast}\right), \\
 \mathrm{get\_parameterListIR}
 \end{array}\right) & = & \mathrm{Overload\#find\_overloadeds\_named}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{{\left({\mathsf{callTargetId}}_{\mathsf{t}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{t}}\right)}^{\ast}\right\}, \\
+\left\{{{\mathsf{target}}_{\mathsf{t}}}^{\ast}\right\}, \\
 {\mathsf{nameIR}}_{\mathsf{f}}\,\left({{\mathsf{id}}_{\mathsf{arg}}}^{\ast}\right), \\
 \mathrm{get\_parameterListIR}
 \end{array}\right)
 \end{array} \\
-\quad\text{if}\,\begin{array}{l}
-\mathsf{NOMATCH} \\
-\quad\quad= \mathrm{Overload\#match\_overloaded\_named}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left({\mathsf{callTargetId}}_{\mathsf{h}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{h}}\right), \\
+\quad\text{if}\,\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{target} : \mathsf{pair}\left\langle\mathsf{callTargetId}, \mathsf{V}\right\rangle \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{NOMATCH} \\
+ & \quad\quad= \mathrm{Overload\#match\_overloaded\_named}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
+{\mathsf{target}}_{\mathsf{h}}, \\
 \quad\quad{\mathsf{nameIR}}_{\mathsf{f}}\,\left({{\mathsf{id}}_{\mathsf{arg}}}^{\ast}\right), \\
 \quad\quad\mathrm{get\_parameterListIR}
 \end{array}\right)
@@ -11645,33 +11662,28 @@ source: test-driver/tests/speclang.rs
 
 \mathrlap{\displaystyle \begin{array}{rcl}
 \mathrm{Overload\#find\_overloadeds\_named}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{\begin{array}{l}
-\left({\mathsf{callTargetId}}_{\mathsf{h}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{h}}\right) \\
-\quad\quad\mathbin{::} {\left({\mathsf{callTargetId}}_{\mathsf{t}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{t}}\right)}^{\ast}
-\end{array}\right\}, \\
+\left\{\left({\mathsf{callTargetId}}_{\mathsf{h}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{h}}\right) \mathbin{::} {{\mathsf{target}}_{\mathsf{t}}}^{\ast}\right\}, \\
 {\mathsf{nameIR}}_{\mathsf{f}}\,\left({{\mathsf{id}}_{\mathsf{arg}}}^{\ast}\right), \\
 \mathrm{get\_parameterListIR}
 \end{array}\right) & = & \begin{array}{l}
 \left({\mathsf{callTargetId}}_{\mathsf{h}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{h}}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}\right) \\
 \quad\quad\mathbin{::} \mathrm{Overload\#find\_overloadeds\_named}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{{\left({\mathsf{callTargetId}}_{\mathsf{t}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{t}}\right)}^{\ast}\right\}, \\
+\left\{{{\mathsf{target}}_{\mathsf{t}}}^{\ast}\right\}, \\
 \quad\quad{\mathsf{nameIR}}_{\mathsf{f}}\,\left({{\mathsf{id}}_{\mathsf{arg}}}^{\ast}\right), \\
 \quad\quad\mathrm{get\_parameterListIR}
 \end{array}\right)
 \end{array} \\
-\mathrlap{\displaystyle \quad\text{if}\,\begin{array}{l}
-\mathsf{MATCH}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast} \\
-\quad\quad= \mathrm{Overload\#match\_overloaded\_named}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
+\mathrlap{\displaystyle \quad\text{if}\,\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{target} : \mathsf{pair}\left\langle\mathsf{callTargetId}, \mathsf{V}\right\rangle \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{MATCH}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast} \\
+ & \quad\quad= \mathrm{Overload\#match\_overloaded\_named}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
 \left({\mathsf{callTargetId}}_{\mathsf{h}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{h}}\right), \\
 \quad\quad{\mathsf{nameIR}}_{\mathsf{f}}\,\left({{\mathsf{id}}_{\mathsf{arg}}}^{\ast}\right), \\
 \quad\quad\mathrm{get\_parameterListIR}
 \end{array}\right)
 \end{array}}\smash{\hphantom{\begin{array}{r}
 \mathrm{Overload\#find\_overloadeds\_named}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{\begin{array}{l}
-\left({\mathsf{callTargetId}}_{\mathsf{h}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{h}}\right) \\
-\quad\quad\mathbin{::} {\left({\mathsf{callTargetId}}_{\mathsf{t}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{t}}\right)}^{\ast}
-\end{array}\right\}, \\
+\left\{\left({\mathsf{callTargetId}}_{\mathsf{h}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{h}}\right) \mathbin{::} {{\mathsf{target}}_{\mathsf{t}}}^{\ast}\right\}, \\
 {\mathsf{nameIR}}_{\mathsf{f}}\,\left({{\mathsf{id}}_{\mathsf{arg}}}^{\ast}\right), \\
 \mathrm{get\_parameterListIR}
 \end{array}\right)
@@ -11679,24 +11691,22 @@ source: test-driver/tests/speclang.rs
 \end{array}}\smash{\hphantom{\begin{array}{l}
 \begin{array}{rcl}
 \mathrm{Overload\#find\_overloadeds\_named}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{\begin{array}{l}
-\left({\mathsf{callTargetId}}_{\mathsf{h}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{h}}\right) \\
-\quad\quad\mathbin{::} {\left({\mathsf{callTargetId}}_{\mathsf{t}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{t}}\right)}^{\ast}
-\end{array}\right\}, \\
+\left\{\left({\mathsf{callTargetId}}_{\mathsf{h}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{h}}\right) \mathbin{::} {{\mathsf{target}}_{\mathsf{t}}}^{\ast}\right\}, \\
 {\mathsf{nameIR}}_{\mathsf{f}}\,\left({{\mathsf{id}}_{\mathsf{arg}}}^{\ast}\right), \\
 \mathrm{get\_parameterListIR}
 \end{array}\right) & = & \begin{array}{l}
 \left({\mathsf{callTargetId}}_{\mathsf{h}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{h}}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}\right) \\
 \quad\quad\mathbin{::} \mathrm{Overload\#find\_overloadeds\_named}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{{\left({\mathsf{callTargetId}}_{\mathsf{t}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{t}}\right)}^{\ast}\right\}, \\
+\left\{{{\mathsf{target}}_{\mathsf{t}}}^{\ast}\right\}, \\
 \quad\quad{\mathsf{nameIR}}_{\mathsf{f}}\,\left({{\mathsf{id}}_{\mathsf{arg}}}^{\ast}\right), \\
 \quad\quad\mathrm{get\_parameterListIR}
 \end{array}\right)
 \end{array}
 \end{array} \\
-\quad\text{if}\,\begin{array}{l}
-\mathsf{MATCH}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast} \\
-\quad\quad= \mathrm{Overload\#match\_overloaded\_named}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
+\quad\text{if}\,\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{target} : \mathsf{pair}\left\langle\mathsf{callTargetId}, \mathsf{V}\right\rangle \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{MATCH}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast} \\
+ & \quad\quad= \mathrm{Overload\#match\_overloaded\_named}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
 \left({\mathsf{callTargetId}}_{\mathsf{h}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{h}}\right), \\
 \quad\quad{\mathsf{nameIR}}_{\mathsf{f}}\,\left({{\mathsf{id}}_{\mathsf{arg}}}^{\ast}\right), \\
 \quad\quad\mathrm{get\_parameterListIR}
@@ -11714,30 +11724,25 @@ source: test-driver/tests/speclang.rs
 
 \mathrlap{\displaystyle \begin{array}{rcl}
 \mathrm{Overload\#find\_overloadeds\_unnamed}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{\begin{array}{l}
-\left({\mathsf{callTargetId}}_{\mathsf{h}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{h}}\right) \\
-\quad\quad\mathbin{::} {\left({\mathsf{callTargetId}}_{\mathsf{t}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{t}}\right)}^{\ast}
-\end{array}\right\}, \\
+\left\{{\mathsf{target}}_{\mathsf{h}} \mathbin{::} {{\mathsf{target}}_{\mathsf{t}}}^{\ast}\right\}, \\
 {\mathsf{nameIR}}_{\mathsf{f}}\,\left({\mathsf{n}}_{\mathsf{arg}}\right), \\
 \mathrm{get\_parameterListIR}
 \end{array}\right) & = & \mathrm{Overload\#find\_overloadeds\_unnamed}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{{\left({\mathsf{callTargetId}}_{\mathsf{t}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{t}}\right)}^{\ast}\right\}, \\
+\left\{{{\mathsf{target}}_{\mathsf{t}}}^{\ast}\right\}, \\
 {\mathsf{nameIR}}_{\mathsf{f}}\,\left({\mathsf{n}}_{\mathsf{arg}}\right), \\
 \mathrm{get\_parameterListIR}
 \end{array}\right) \\
-\mathrlap{\displaystyle \quad\text{if}\,\begin{array}{l}
-\mathsf{NOMATCH} \\
-\quad\quad= \mathrm{Overload\#match\_overloaded\_unnamed}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left({\mathsf{callTargetId}}_{\mathsf{h}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{h}}\right), \\
+\mathrlap{\displaystyle \quad\text{if}\,\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{target} : \mathsf{pair}\left\langle\mathsf{callTargetId}, \mathsf{V}\right\rangle \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{NOMATCH} \\
+ & \quad\quad= \mathrm{Overload\#match\_overloaded\_unnamed}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
+{\mathsf{target}}_{\mathsf{h}}, \\
 \quad\quad{\mathsf{nameIR}}_{\mathsf{f}}\,\left({\mathsf{n}}_{\mathsf{arg}}\right), \\
 \quad\quad\mathrm{get\_parameterListIR}
 \end{array}\right)
 \end{array}}\smash{\hphantom{\begin{array}{r}
 \mathrm{Overload\#find\_overloadeds\_unnamed}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{\begin{array}{l}
-\left({\mathsf{callTargetId}}_{\mathsf{h}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{h}}\right) \\
-\quad\quad\mathbin{::} {\left({\mathsf{callTargetId}}_{\mathsf{t}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{t}}\right)}^{\ast}
-\end{array}\right\}, \\
+\left\{{\mathsf{target}}_{\mathsf{h}} \mathbin{::} {{\mathsf{target}}_{\mathsf{t}}}^{\ast}\right\}, \\
 {\mathsf{nameIR}}_{\mathsf{f}}\,\left({\mathsf{n}}_{\mathsf{arg}}\right), \\
 \mathrm{get\_parameterListIR}
 \end{array}\right)
@@ -11745,22 +11750,20 @@ source: test-driver/tests/speclang.rs
 \end{array}}\smash{\hphantom{\begin{array}{l}
 \begin{array}{rcl}
 \mathrm{Overload\#find\_overloadeds\_unnamed}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{\begin{array}{l}
-\left({\mathsf{callTargetId}}_{\mathsf{h}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{h}}\right) \\
-\quad\quad\mathbin{::} {\left({\mathsf{callTargetId}}_{\mathsf{t}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{t}}\right)}^{\ast}
-\end{array}\right\}, \\
+\left\{{\mathsf{target}}_{\mathsf{h}} \mathbin{::} {{\mathsf{target}}_{\mathsf{t}}}^{\ast}\right\}, \\
 {\mathsf{nameIR}}_{\mathsf{f}}\,\left({\mathsf{n}}_{\mathsf{arg}}\right), \\
 \mathrm{get\_parameterListIR}
 \end{array}\right) & = & \mathrm{Overload\#find\_overloadeds\_unnamed}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{{\left({\mathsf{callTargetId}}_{\mathsf{t}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{t}}\right)}^{\ast}\right\}, \\
+\left\{{{\mathsf{target}}_{\mathsf{t}}}^{\ast}\right\}, \\
 {\mathsf{nameIR}}_{\mathsf{f}}\,\left({\mathsf{n}}_{\mathsf{arg}}\right), \\
 \mathrm{get\_parameterListIR}
 \end{array}\right)
 \end{array} \\
-\quad\text{if}\,\begin{array}{l}
-\mathsf{NOMATCH} \\
-\quad\quad= \mathrm{Overload\#match\_overloaded\_unnamed}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left({\mathsf{callTargetId}}_{\mathsf{h}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{h}}\right), \\
+\quad\text{if}\,\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{target} : \mathsf{pair}\left\langle\mathsf{callTargetId}, \mathsf{V}\right\rangle \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{NOMATCH} \\
+ & \quad\quad= \mathrm{Overload\#match\_overloaded\_unnamed}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
+{\mathsf{target}}_{\mathsf{h}}, \\
 \quad\quad{\mathsf{nameIR}}_{\mathsf{f}}\,\left({\mathsf{n}}_{\mathsf{arg}}\right), \\
 \quad\quad\mathrm{get\_parameterListIR}
 \end{array}\right)
@@ -11769,33 +11772,28 @@ source: test-driver/tests/speclang.rs
 
 \mathrlap{\displaystyle \begin{array}{rcl}
 \mathrm{Overload\#find\_overloadeds\_unnamed}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{\begin{array}{l}
-\left({\mathsf{callTargetId}}_{\mathsf{h}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{h}}\right) \\
-\quad\quad\mathbin{::} {\left({\mathsf{callTargetId}}_{\mathsf{t}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{t}}\right)}^{\ast}
-\end{array}\right\}, \\
+\left\{\left({\mathsf{callTargetId}}_{\mathsf{h}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{h}}\right) \mathbin{::} {{\mathsf{target}}_{\mathsf{t}}}^{\ast}\right\}, \\
 {\mathsf{nameIR}}_{\mathsf{f}}\,\left({\mathsf{n}}_{\mathsf{arg}}\right), \\
 \mathrm{get\_parameterListIR}
 \end{array}\right) & = & \begin{array}{l}
 \left({\mathsf{callTargetId}}_{\mathsf{h}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{h}}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}\right) \\
 \quad\quad\mathbin{::} \mathrm{Overload\#find\_overloadeds\_unnamed}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{{\left({\mathsf{callTargetId}}_{\mathsf{t}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{t}}\right)}^{\ast}\right\}, \\
+\left\{{{\mathsf{target}}_{\mathsf{t}}}^{\ast}\right\}, \\
 \quad\quad{\mathsf{nameIR}}_{\mathsf{f}}\,\left({\mathsf{n}}_{\mathsf{arg}}\right), \\
 \quad\quad\mathrm{get\_parameterListIR}
 \end{array}\right)
 \end{array} \\
-\mathrlap{\displaystyle \quad\text{if}\,\begin{array}{l}
-\mathsf{MATCH}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast} \\
-\quad\quad= \mathrm{Overload\#match\_overloaded\_unnamed}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
+\mathrlap{\displaystyle \quad\text{if}\,\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{target} : \mathsf{pair}\left\langle\mathsf{callTargetId}, \mathsf{V}\right\rangle \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{MATCH}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast} \\
+ & \quad\quad= \mathrm{Overload\#match\_overloaded\_unnamed}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
 \left({\mathsf{callTargetId}}_{\mathsf{h}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{h}}\right), \\
 \quad\quad{\mathsf{nameIR}}_{\mathsf{f}}\,\left({\mathsf{n}}_{\mathsf{arg}}\right), \\
 \quad\quad\mathrm{get\_parameterListIR}
 \end{array}\right)
 \end{array}}\smash{\hphantom{\begin{array}{r}
 \mathrm{Overload\#find\_overloadeds\_unnamed}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{\begin{array}{l}
-\left({\mathsf{callTargetId}}_{\mathsf{h}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{h}}\right) \\
-\quad\quad\mathbin{::} {\left({\mathsf{callTargetId}}_{\mathsf{t}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{t}}\right)}^{\ast}
-\end{array}\right\}, \\
+\left\{\left({\mathsf{callTargetId}}_{\mathsf{h}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{h}}\right) \mathbin{::} {{\mathsf{target}}_{\mathsf{t}}}^{\ast}\right\}, \\
 {\mathsf{nameIR}}_{\mathsf{f}}\,\left({\mathsf{n}}_{\mathsf{arg}}\right), \\
 \mathrm{get\_parameterListIR}
 \end{array}\right)
@@ -11803,24 +11801,22 @@ source: test-driver/tests/speclang.rs
 \end{array}}\smash{\hphantom{\begin{array}{l}
 \begin{array}{rcl}
 \mathrm{Overload\#find\_overloadeds\_unnamed}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{\begin{array}{l}
-\left({\mathsf{callTargetId}}_{\mathsf{h}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{h}}\right) \\
-\quad\quad\mathbin{::} {\left({\mathsf{callTargetId}}_{\mathsf{t}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{t}}\right)}^{\ast}
-\end{array}\right\}, \\
+\left\{\left({\mathsf{callTargetId}}_{\mathsf{h}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{h}}\right) \mathbin{::} {{\mathsf{target}}_{\mathsf{t}}}^{\ast}\right\}, \\
 {\mathsf{nameIR}}_{\mathsf{f}}\,\left({\mathsf{n}}_{\mathsf{arg}}\right), \\
 \mathrm{get\_parameterListIR}
 \end{array}\right) & = & \begin{array}{l}
 \left({\mathsf{callTargetId}}_{\mathsf{h}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{h}}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}\right) \\
 \quad\quad\mathbin{::} \mathrm{Overload\#find\_overloadeds\_unnamed}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{{\left({\mathsf{callTargetId}}_{\mathsf{t}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{t}}\right)}^{\ast}\right\}, \\
+\left\{{{\mathsf{target}}_{\mathsf{t}}}^{\ast}\right\}, \\
 \quad\quad{\mathsf{nameIR}}_{\mathsf{f}}\,\left({\mathsf{n}}_{\mathsf{arg}}\right), \\
 \quad\quad\mathrm{get\_parameterListIR}
 \end{array}\right)
 \end{array}
 \end{array} \\
-\quad\text{if}\,\begin{array}{l}
-\mathsf{MATCH}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast} \\
-\quad\quad= \mathrm{Overload\#match\_overloaded\_unnamed}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
+\quad\text{if}\,\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{target} : \mathsf{pair}\left\langle\mathsf{callTargetId}, \mathsf{V}\right\rangle \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{MATCH}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast} \\
+ & \quad\quad= \mathrm{Overload\#match\_overloaded\_unnamed}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
 \left({\mathsf{callTargetId}}_{\mathsf{h}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{h}}\right), \\
 \quad\quad{\mathsf{nameIR}}_{\mathsf{f}}\,\left({\mathsf{n}}_{\mathsf{arg}}\right), \\
 \quad\quad\mathrm{get\_parameterListIR}
@@ -11835,125 +11831,95 @@ source: test-driver/tests/speclang.rs
 
 
 \mathrlap{\displaystyle \begin{array}{rcl}
-\mathrm{Overload\#find\_overloaded}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{{\left(\mathsf{callableId}\,\mathbin{\mathtt{:}}\,\mathsf{V}\right)}^{\ast}\right\}, \\
-{\mathsf{nameIR}}_{\mathsf{f}}\,\left({{{\mathsf{id}}_{\mathsf{arg}}}^{?}}^{\ast}\right), \\
-\mathrm{get\_parameterListIR}
-\end{array}\right) & = & \epsilon \\
+\mathrm{Overload\#find\_overloaded}\left\langle\mathsf{V}\right\rangle\left(\mathsf{targets}, {\mathsf{nameIR}}_{\mathsf{f}}\,\left({{{\mathsf{id}}_{\mathsf{arg}}}^{?}}^{\ast}\right), \mathrm{get\_parameterListIR}\right) & = & \epsilon \\
 \mathrlap{\displaystyle \quad\text{if}\,\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \left|{\left({{\mathsf{id}}_{\mathsf{arg}}}^{?}\right)}^{\ast}\right| > 0 \\
-{\scriptstyle\mathtt{(2)}} & {\left(\left({\mathsf{id}}_{\mathsf{arg\_inner}} = {{\mathsf{id}}_{\mathsf{arg}}}^{?}\right)\right)}^{\ast} \\
+{\scriptstyle\mathtt{(1)}} & \mathsf{targets} : \mathsf{map}\left\langle\mathsf{callableId}, \mathsf{V}\right\rangle \\
+{\scriptstyle\mathtt{(2)}} & \left|{\left({{\mathsf{id}}_{\mathsf{arg}}}^{?}\right)}^{\ast}\right| > 0 \\
+{\scriptstyle\mathtt{(3)}} & {\left(\left({\mathsf{id}}_{\mathsf{arg\_inner}} = {{\mathsf{id}}_{\mathsf{arg}}}^{?}\right)\right)}^{\ast} \\
+{\scriptstyle\mathtt{(4)}} & \epsilon \\
+ & \quad\quad= \mathrm{Overload\#find\_overloadeds\_named}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
+\mathsf{targets}, \\
+\quad\quad{\mathsf{nameIR}}_{\mathsf{f}}\,\left({{\mathsf{id}}_{\mathsf{arg\_inner}}}^{\ast}\right), \\
+\quad\quad\mathrm{get\_parameterListIR}
+\end{array}\right)
+\end{array}}\smash{\hphantom{\begin{array}{r}
+\mathrm{Overload\#find\_overloaded}\left\langle\mathsf{V}\right\rangle\left(\mathsf{targets}, {\mathsf{nameIR}}_{\mathsf{f}}\,\left({{{\mathsf{id}}_{\mathsf{arg}}}^{?}}^{\ast}\right), \mathrm{get\_parameterListIR}\right)
+\end{array}}} &  &
+\end{array}}\smash{\hphantom{\begin{array}{l}
+\begin{array}{rcl}
+\mathrm{Overload\#find\_overloaded}\left\langle\mathsf{V}\right\rangle\left(\mathsf{targets}, {\mathsf{nameIR}}_{\mathsf{f}}\,\left({{{\mathsf{id}}_{\mathsf{arg}}}^{?}}^{\ast}\right), \mathrm{get\_parameterListIR}\right) & = & \epsilon
+\end{array} \\
+\quad\text{if}\,\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{targets} : \mathsf{map}\left\langle\mathsf{callableId}, \mathsf{V}\right\rangle \\
+{\scriptstyle\mathtt{(2)}} & \left|{\left({{\mathsf{id}}_{\mathsf{arg}}}^{?}\right)}^{\ast}\right| > 0 \\
+{\scriptstyle\mathtt{(3)}} & {\left(\left({\mathsf{id}}_{\mathsf{arg\_inner}} = {{\mathsf{id}}_{\mathsf{arg}}}^{?}\right)\right)}^{\ast} \\
+{\scriptstyle\mathtt{(4)}} & \epsilon \\
+ & \quad\quad= \mathrm{Overload\#find\_overloadeds\_named}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
+\mathsf{targets}, \\
+\quad\quad{\mathsf{nameIR}}_{\mathsf{f}}\,\left({{\mathsf{id}}_{\mathsf{arg\_inner}}}^{\ast}\right), \\
+\quad\quad\mathrm{get\_parameterListIR}
+\end{array}\right)
+\end{array}
+\end{array}}}
+
+\mathrlap{\displaystyle \begin{array}{rcl}
+\mathrm{Overload\#find\_overloaded}\left\langle\mathsf{V}\right\rangle\left(\mathsf{targets}, {\mathsf{nameIR}}_{\mathsf{f}}\,\left({{{\mathsf{id}}_{\mathsf{arg}}}^{?}}^{\ast}\right), \mathrm{get\_parameterListIR}\right) & = & {\mathsf{callableId}}_{\mathsf{found}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{found}}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast} \\
+\mathrlap{\displaystyle \quad\text{if}\,\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{targets} : \mathsf{map}\left\langle\mathsf{callableId}, \mathsf{V}\right\rangle \\
+{\scriptstyle\mathtt{(2)}} & \left|{\left({{\mathsf{id}}_{\mathsf{arg}}}^{?}\right)}^{\ast}\right| > 0 \\
+{\scriptstyle\mathtt{(3)}} & {\left(\left({\mathsf{id}}_{\mathsf{arg\_inner}} = {{\mathsf{id}}_{\mathsf{arg}}}^{?}\right)\right)}^{\ast} \\
+{\scriptstyle\mathtt{(4)}} & {\mathsf{callableId}}_{\mathsf{found}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{found}}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast} \\
+ & \quad\quad= \mathrm{Overload\#find\_overloadeds\_named}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
+\mathsf{targets}, \\
+\quad\quad{\mathsf{nameIR}}_{\mathsf{f}}\,\left({{\mathsf{id}}_{\mathsf{arg\_inner}}}^{\ast}\right), \\
+\quad\quad\mathrm{get\_parameterListIR}
+\end{array}\right)
+\end{array}}\smash{\hphantom{\begin{array}{r}
+\mathrm{Overload\#find\_overloaded}\left\langle\mathsf{V}\right\rangle\left(\mathsf{targets}, {\mathsf{nameIR}}_{\mathsf{f}}\,\left({{{\mathsf{id}}_{\mathsf{arg}}}^{?}}^{\ast}\right), \mathrm{get\_parameterListIR}\right)
+\end{array}}} &  &
+\end{array}}\smash{\hphantom{\begin{array}{l}
+\begin{array}{rcl}
+\mathrm{Overload\#find\_overloaded}\left\langle\mathsf{V}\right\rangle\left(\mathsf{targets}, {\mathsf{nameIR}}_{\mathsf{f}}\,\left({{{\mathsf{id}}_{\mathsf{arg}}}^{?}}^{\ast}\right), \mathrm{get\_parameterListIR}\right) & = & {\mathsf{callableId}}_{\mathsf{found}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{found}}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}
+\end{array} \\
+\quad\text{if}\,\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{targets} : \mathsf{map}\left\langle\mathsf{callableId}, \mathsf{V}\right\rangle \\
+{\scriptstyle\mathtt{(2)}} & \left|{\left({{\mathsf{id}}_{\mathsf{arg}}}^{?}\right)}^{\ast}\right| > 0 \\
+{\scriptstyle\mathtt{(3)}} & {\left(\left({\mathsf{id}}_{\mathsf{arg\_inner}} = {{\mathsf{id}}_{\mathsf{arg}}}^{?}\right)\right)}^{\ast} \\
+{\scriptstyle\mathtt{(4)}} & {\mathsf{callableId}}_{\mathsf{found}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{found}}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast} \\
+ & \quad\quad= \mathrm{Overload\#find\_overloadeds\_named}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
+\mathsf{targets}, \\
+\quad\quad{\mathsf{nameIR}}_{\mathsf{f}}\,\left({{\mathsf{id}}_{\mathsf{arg\_inner}}}^{\ast}\right), \\
+\quad\quad\mathrm{get\_parameterListIR}
+\end{array}\right)
+\end{array}
+\end{array}}}
+
+
+
+\mathrlap{\displaystyle \begin{array}{rcl}
+\mathrm{Overload\#find\_overloaded}\left\langle\mathsf{V}\right\rangle\left(\mathsf{targets}, {\mathsf{nameIR}}_{\mathsf{f}}\,\left({{{\mathsf{id}}_{\mathsf{arg}}}^{?}}^{\ast}\right), \mathrm{get\_parameterListIR}\right) & = & \epsilon \\
+\mathrlap{\displaystyle \quad\text{if}\,\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{targets} : \mathsf{map}\left\langle\mathsf{callableId}, \mathsf{V}\right\rangle \\
+{\scriptstyle\mathtt{(2)}} & {\left(\left({{\mathsf{id}}_{\mathsf{arg}}}^{?} = \epsilon\right)\right)}^{\ast} \\
 {\scriptstyle\mathtt{(3)}} & \epsilon \\
- & \quad\quad= \mathrm{Overload\#find\_overloadeds\_named}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{{\left(\mathsf{callableId}\,\mathbin{\mathtt{:}}\,\mathsf{V}\right)}^{\ast}\right\}, \\
-\quad\quad{\mathsf{nameIR}}_{\mathsf{f}}\,\left({{\mathsf{id}}_{\mathsf{arg\_inner}}}^{\ast}\right), \\
+ & \quad\quad= \mathrm{Overload\#find\_overloadeds\_unnamed}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
+\mathsf{targets}, \\
+\quad\quad{\mathsf{nameIR}}_{\mathsf{f}}\,\left(\left|{{{\mathsf{id}}_{\mathsf{arg}}}^{?}}^{\ast}\right|\right), \\
 \quad\quad\mathrm{get\_parameterListIR}
 \end{array}\right)
 \end{array}}\smash{\hphantom{\begin{array}{r}
-\mathrm{Overload\#find\_overloaded}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{{\left(\mathsf{callableId}\,\mathbin{\mathtt{:}}\,\mathsf{V}\right)}^{\ast}\right\}, \\
-{\mathsf{nameIR}}_{\mathsf{f}}\,\left({{{\mathsf{id}}_{\mathsf{arg}}}^{?}}^{\ast}\right), \\
-\mathrm{get\_parameterListIR}
-\end{array}\right)
+\mathrm{Overload\#find\_overloaded}\left\langle\mathsf{V}\right\rangle\left(\mathsf{targets}, {\mathsf{nameIR}}_{\mathsf{f}}\,\left({{{\mathsf{id}}_{\mathsf{arg}}}^{?}}^{\ast}\right), \mathrm{get\_parameterListIR}\right)
 \end{array}}} &  &
 \end{array}}\smash{\hphantom{\begin{array}{l}
 \begin{array}{rcl}
-\mathrm{Overload\#find\_overloaded}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{{\left(\mathsf{callableId}\,\mathbin{\mathtt{:}}\,\mathsf{V}\right)}^{\ast}\right\}, \\
-{\mathsf{nameIR}}_{\mathsf{f}}\,\left({{{\mathsf{id}}_{\mathsf{arg}}}^{?}}^{\ast}\right), \\
-\mathrm{get\_parameterListIR}
-\end{array}\right) & = & \epsilon
+\mathrm{Overload\#find\_overloaded}\left\langle\mathsf{V}\right\rangle\left(\mathsf{targets}, {\mathsf{nameIR}}_{\mathsf{f}}\,\left({{{\mathsf{id}}_{\mathsf{arg}}}^{?}}^{\ast}\right), \mathrm{get\_parameterListIR}\right) & = & \epsilon
 \end{array} \\
 \quad\text{if}\,\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \left|{\left({{\mathsf{id}}_{\mathsf{arg}}}^{?}\right)}^{\ast}\right| > 0 \\
-{\scriptstyle\mathtt{(2)}} & {\left(\left({\mathsf{id}}_{\mathsf{arg\_inner}} = {{\mathsf{id}}_{\mathsf{arg}}}^{?}\right)\right)}^{\ast} \\
+{\scriptstyle\mathtt{(1)}} & \mathsf{targets} : \mathsf{map}\left\langle\mathsf{callableId}, \mathsf{V}\right\rangle \\
+{\scriptstyle\mathtt{(2)}} & {\left(\left({{\mathsf{id}}_{\mathsf{arg}}}^{?} = \epsilon\right)\right)}^{\ast} \\
 {\scriptstyle\mathtt{(3)}} & \epsilon \\
- & \quad\quad= \mathrm{Overload\#find\_overloadeds\_named}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{{\left(\mathsf{callableId}\,\mathbin{\mathtt{:}}\,\mathsf{V}\right)}^{\ast}\right\}, \\
-\quad\quad{\mathsf{nameIR}}_{\mathsf{f}}\,\left({{\mathsf{id}}_{\mathsf{arg\_inner}}}^{\ast}\right), \\
-\quad\quad\mathrm{get\_parameterListIR}
-\end{array}\right)
-\end{array}
-\end{array}}}
-
-\mathrlap{\displaystyle \begin{array}{rcl}
-\mathrm{Overload\#find\_overloaded}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{{\left(\mathsf{callableId}\,\mathbin{\mathtt{:}}\,\mathsf{V}\right)}^{\ast}\right\}, \\
-{\mathsf{nameIR}}_{\mathsf{f}}\,\left({{{\mathsf{id}}_{\mathsf{arg}}}^{?}}^{\ast}\right), \\
-\mathrm{get\_parameterListIR}
-\end{array}\right) & = & {\mathsf{callableId}}_{\mathsf{found}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{found}}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast} \\
-\mathrlap{\displaystyle \quad\text{if}\,\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \left|{\left({{\mathsf{id}}_{\mathsf{arg}}}^{?}\right)}^{\ast}\right| > 0 \\
-{\scriptstyle\mathtt{(2)}} & {\left(\left({\mathsf{id}}_{\mathsf{arg\_inner}} = {{\mathsf{id}}_{\mathsf{arg}}}^{?}\right)\right)}^{\ast} \\
-{\scriptstyle\mathtt{(3)}} & {\mathsf{callableId}}_{\mathsf{found}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{found}}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast} \\
- & \quad\quad= \mathrm{Overload\#find\_overloadeds\_named}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{{\left(\mathsf{callableId}\,\mathbin{\mathtt{:}}\,\mathsf{V}\right)}^{\ast}\right\}, \\
-\quad\quad{\mathsf{nameIR}}_{\mathsf{f}}\,\left({{\mathsf{id}}_{\mathsf{arg\_inner}}}^{\ast}\right), \\
-\quad\quad\mathrm{get\_parameterListIR}
-\end{array}\right)
-\end{array}}\smash{\hphantom{\begin{array}{r}
-\mathrm{Overload\#find\_overloaded}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{{\left(\mathsf{callableId}\,\mathbin{\mathtt{:}}\,\mathsf{V}\right)}^{\ast}\right\}, \\
-{\mathsf{nameIR}}_{\mathsf{f}}\,\left({{{\mathsf{id}}_{\mathsf{arg}}}^{?}}^{\ast}\right), \\
-\mathrm{get\_parameterListIR}
-\end{array}\right)
-\end{array}}} &  &
-\end{array}}\smash{\hphantom{\begin{array}{l}
-\begin{array}{rcl}
-\mathrm{Overload\#find\_overloaded}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{{\left(\mathsf{callableId}\,\mathbin{\mathtt{:}}\,\mathsf{V}\right)}^{\ast}\right\}, \\
-{\mathsf{nameIR}}_{\mathsf{f}}\,\left({{{\mathsf{id}}_{\mathsf{arg}}}^{?}}^{\ast}\right), \\
-\mathrm{get\_parameterListIR}
-\end{array}\right) & = & {\mathsf{callableId}}_{\mathsf{found}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{found}}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}
-\end{array} \\
-\quad\text{if}\,\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \left|{\left({{\mathsf{id}}_{\mathsf{arg}}}^{?}\right)}^{\ast}\right| > 0 \\
-{\scriptstyle\mathtt{(2)}} & {\left(\left({\mathsf{id}}_{\mathsf{arg\_inner}} = {{\mathsf{id}}_{\mathsf{arg}}}^{?}\right)\right)}^{\ast} \\
-{\scriptstyle\mathtt{(3)}} & {\mathsf{callableId}}_{\mathsf{found}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{found}}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast} \\
- & \quad\quad= \mathrm{Overload\#find\_overloadeds\_named}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{{\left(\mathsf{callableId}\,\mathbin{\mathtt{:}}\,\mathsf{V}\right)}^{\ast}\right\}, \\
-\quad\quad{\mathsf{nameIR}}_{\mathsf{f}}\,\left({{\mathsf{id}}_{\mathsf{arg\_inner}}}^{\ast}\right), \\
-\quad\quad\mathrm{get\_parameterListIR}
-\end{array}\right)
-\end{array}
-\end{array}}}
-
-
-
-\mathrlap{\displaystyle \begin{array}{rcl}
-\mathrm{Overload\#find\_overloaded}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{{\left(\mathsf{callableId}\,\mathbin{\mathtt{:}}\,\mathsf{V}\right)}^{\ast}\right\}, \\
-{\mathsf{nameIR}}_{\mathsf{f}}\,\left({{{\mathsf{id}}_{\mathsf{arg}}}^{?}}^{\ast}\right), \\
-\mathrm{get\_parameterListIR}
-\end{array}\right) & = & \epsilon \\
-\mathrlap{\displaystyle \quad\text{if}\,\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & {\left(\left({{\mathsf{id}}_{\mathsf{arg}}}^{?} = \epsilon\right)\right)}^{\ast} \\
-{\scriptstyle\mathtt{(2)}} & \epsilon \\
  & \quad\quad= \mathrm{Overload\#find\_overloadeds\_unnamed}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{{\left(\mathsf{callableId}\,\mathbin{\mathtt{:}}\,\mathsf{V}\right)}^{\ast}\right\}, \\
-\quad\quad{\mathsf{nameIR}}_{\mathsf{f}}\,\left(\left|{{{\mathsf{id}}_{\mathsf{arg}}}^{?}}^{\ast}\right|\right), \\
-\quad\quad\mathrm{get\_parameterListIR}
-\end{array}\right)
-\end{array}}\smash{\hphantom{\begin{array}{r}
-\mathrm{Overload\#find\_overloaded}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{{\left(\mathsf{callableId}\,\mathbin{\mathtt{:}}\,\mathsf{V}\right)}^{\ast}\right\}, \\
-{\mathsf{nameIR}}_{\mathsf{f}}\,\left({{{\mathsf{id}}_{\mathsf{arg}}}^{?}}^{\ast}\right), \\
-\mathrm{get\_parameterListIR}
-\end{array}\right)
-\end{array}}} &  &
-\end{array}}\smash{\hphantom{\begin{array}{l}
-\begin{array}{rcl}
-\mathrm{Overload\#find\_overloaded}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{{\left(\mathsf{callableId}\,\mathbin{\mathtt{:}}\,\mathsf{V}\right)}^{\ast}\right\}, \\
-{\mathsf{nameIR}}_{\mathsf{f}}\,\left({{{\mathsf{id}}_{\mathsf{arg}}}^{?}}^{\ast}\right), \\
-\mathrm{get\_parameterListIR}
-\end{array}\right) & = & \epsilon
-\end{array} \\
-\quad\text{if}\,\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & {\left(\left({{\mathsf{id}}_{\mathsf{arg}}}^{?} = \epsilon\right)\right)}^{\ast} \\
-{\scriptstyle\mathtt{(2)}} & \epsilon \\
- & \quad\quad= \mathrm{Overload\#find\_overloadeds\_unnamed}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{{\left(\mathsf{callableId}\,\mathbin{\mathtt{:}}\,\mathsf{V}\right)}^{\ast}\right\}, \\
+\mathsf{targets}, \\
 \quad\quad{\mathsf{nameIR}}_{\mathsf{f}}\,\left(\left|{{{\mathsf{id}}_{\mathsf{arg}}}^{?}}^{\ast}\right|\right), \\
 \quad\quad\mathrm{get\_parameterListIR}
 \end{array}\right)
@@ -11961,39 +11927,29 @@ source: test-driver/tests/speclang.rs
 \end{array}}}
 
 \mathrlap{\displaystyle \begin{array}{rcl}
-\mathrm{Overload\#find\_overloaded}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{{\left(\mathsf{callableId}\,\mathbin{\mathtt{:}}\,\mathsf{V}\right)}^{\ast}\right\}, \\
-{\mathsf{nameIR}}_{\mathsf{f}}\,\left({{{\mathsf{id}}_{\mathsf{arg}}}^{?}}^{\ast}\right), \\
-\mathrm{get\_parameterListIR}
-\end{array}\right) & = & {\mathsf{callableId}}_{\mathsf{found}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{found}}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{omitted}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast} \\
+\mathrm{Overload\#find\_overloaded}\left\langle\mathsf{V}\right\rangle\left(\mathsf{targets}, {\mathsf{nameIR}}_{\mathsf{f}}\,\left({{{\mathsf{id}}_{\mathsf{arg}}}^{?}}^{\ast}\right), \mathrm{get\_parameterListIR}\right) & = & {\mathsf{callableId}}_{\mathsf{found}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{found}}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{omitted}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast} \\
 \mathrlap{\displaystyle \quad\text{if}\,\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & {\left(\left({{\mathsf{id}}_{\mathsf{arg}}}^{?} = \epsilon\right)\right)}^{\ast} \\
-{\scriptstyle\mathtt{(2)}} & {\mathsf{callableId}}_{\mathsf{found}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{found}}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{omitted}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast} \\
+{\scriptstyle\mathtt{(1)}} & \mathsf{targets} : \mathsf{map}\left\langle\mathsf{callableId}, \mathsf{V}\right\rangle \\
+{\scriptstyle\mathtt{(2)}} & {\left(\left({{\mathsf{id}}_{\mathsf{arg}}}^{?} = \epsilon\right)\right)}^{\ast} \\
+{\scriptstyle\mathtt{(3)}} & {\mathsf{callableId}}_{\mathsf{found}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{found}}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{omitted}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast} \\
  & \quad\quad= \mathrm{Overload\#find\_overloadeds\_unnamed}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{{\left(\mathsf{callableId}\,\mathbin{\mathtt{:}}\,\mathsf{V}\right)}^{\ast}\right\}, \\
+\mathsf{targets}, \\
 \quad\quad{\mathsf{nameIR}}_{\mathsf{f}}\,\left(\left|{{{\mathsf{id}}_{\mathsf{arg}}}^{?}}^{\ast}\right|\right), \\
 \quad\quad\mathrm{get\_parameterListIR}
 \end{array}\right)
 \end{array}}\smash{\hphantom{\begin{array}{r}
-\mathrm{Overload\#find\_overloaded}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{{\left(\mathsf{callableId}\,\mathbin{\mathtt{:}}\,\mathsf{V}\right)}^{\ast}\right\}, \\
-{\mathsf{nameIR}}_{\mathsf{f}}\,\left({{{\mathsf{id}}_{\mathsf{arg}}}^{?}}^{\ast}\right), \\
-\mathrm{get\_parameterListIR}
-\end{array}\right)
+\mathrm{Overload\#find\_overloaded}\left\langle\mathsf{V}\right\rangle\left(\mathsf{targets}, {\mathsf{nameIR}}_{\mathsf{f}}\,\left({{{\mathsf{id}}_{\mathsf{arg}}}^{?}}^{\ast}\right), \mathrm{get\_parameterListIR}\right)
 \end{array}}} &  &
 \end{array}}\smash{\hphantom{\begin{array}{l}
 \begin{array}{rcl}
-\mathrm{Overload\#find\_overloaded}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{{\left(\mathsf{callableId}\,\mathbin{\mathtt{:}}\,\mathsf{V}\right)}^{\ast}\right\}, \\
-{\mathsf{nameIR}}_{\mathsf{f}}\,\left({{{\mathsf{id}}_{\mathsf{arg}}}^{?}}^{\ast}\right), \\
-\mathrm{get\_parameterListIR}
-\end{array}\right) & = & {\mathsf{callableId}}_{\mathsf{found}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{found}}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{omitted}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}
+\mathrm{Overload\#find\_overloaded}\left\langle\mathsf{V}\right\rangle\left(\mathsf{targets}, {\mathsf{nameIR}}_{\mathsf{f}}\,\left({{{\mathsf{id}}_{\mathsf{arg}}}^{?}}^{\ast}\right), \mathrm{get\_parameterListIR}\right) & = & {\mathsf{callableId}}_{\mathsf{found}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{found}}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{omitted}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}
 \end{array} \\
 \quad\text{if}\,\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & {\left(\left({{\mathsf{id}}_{\mathsf{arg}}}^{?} = \epsilon\right)\right)}^{\ast} \\
-{\scriptstyle\mathtt{(2)}} & {\mathsf{callableId}}_{\mathsf{found}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{found}}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{omitted}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast} \\
+{\scriptstyle\mathtt{(1)}} & \mathsf{targets} : \mathsf{map}\left\langle\mathsf{callableId}, \mathsf{V}\right\rangle \\
+{\scriptstyle\mathtt{(2)}} & {\left(\left({{\mathsf{id}}_{\mathsf{arg}}}^{?} = \epsilon\right)\right)}^{\ast} \\
+{\scriptstyle\mathtt{(3)}} & {\mathsf{callableId}}_{\mathsf{found}}\,\mathbin{\mathtt{:}}\,{\mathsf{V}}_{\mathsf{found}}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{omitted}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast} \\
  & \quad\quad= \mathrm{Overload\#find\_overloadeds\_unnamed}\left\langle\mathsf{V}\right\rangle\left(\begin{array}{l}
-\left\{{\left(\mathsf{callableId}\,\mathbin{\mathtt{:}}\,\mathsf{V}\right)}^{\ast}\right\}, \\
+\mathsf{targets}, \\
 \quad\quad{\mathsf{nameIR}}_{\mathsf{f}}\,\left(\left|{{{\mathsf{id}}_{\mathsf{arg}}}^{?}}^{\ast}\right|\right), \\
 \quad\quad\mathrm{get\_parameterListIR}
 \end{array}\right)
@@ -41988,21 +41944,12 @@ source: test-driver/tests/speclang.rs
 \mathrlap{\displaystyle \begin{array}{rcl}
 \mathrm{Arch\#align\_tableActionArgumentInterfaces}\left({\mathsf{parameterIR}}^{\ast}, {\left({\mathsf{nameIR}}_{\mathsf{arg}}, {\mathsf{i}}_{\mathsf{arg}}\right)}^{\ast}\right) & = & {{\mathsf{i}}_{\mathsf{aligned}}}^{\ast} \\
 \mathrlap{\displaystyle \quad\text{if}\,\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \left\{{\left({\mathsf{nameIR}}_{\mathsf{alias}}\,\mathbin{\mathtt{:}}\,{\mathsf{nameIR}}_{\mathsf{original}}\right)}^{\ast}\right\} \\
- & \quad\quad= \mathrm{Arch\#alias\_to\_original\_lookup\_map}\left({\mathsf{parameterIR}}^{\ast}\right) \\
-{\scriptstyle\mathtt{(2)}} & {\left(\left(\begin{array}{l}
-{\mathsf{nameIR}}_{\mathsf{arg\_resolved}} \\
-\quad\quad= \mathrm{Stdlib\#find\_map}\left\langle\begin{array}{l}
-\mathsf{nameIR}, \\
-\quad\quad\mathsf{nameIR}
-\end{array}\right\rangle\left(\begin{array}{l}
-\left\{{\left({\mathsf{nameIR}}_{\mathsf{alias}}\,\mathbin{\mathtt{:}}\,{\mathsf{nameIR}}_{\mathsf{original}}\right)}^{\ast}\right\}, \\
-\quad\quad{\mathsf{nameIR}}_{\mathsf{arg}}
-\end{array}\right)
-\end{array}\right)\right)}^{\ast} \\
-{\scriptstyle\mathtt{(3)}} & {\left(\left(\mathsf{\_}\,\mathsf{\_}\,\mathsf{\_}\,{\mathsf{nameIR}}_{\mathsf{param}}\,\mathsf{\_} = \mathsf{parameterIR}\right)\right)}^{\ast} \\
-{\scriptstyle\mathtt{(4)}} & \mathrm{Stdlib\#sub\_set}\left\langle\mathsf{nameIR}\right\rangle\left(\left\{{{\mathsf{nameIR}}_{\mathsf{arg\_resolved}}}^{\ast}\right\}, \left\{{{\mathsf{nameIR}}_{\mathsf{param}}}^{\ast}\right\}\right) \\
-{\scriptstyle\mathtt{(5)}} & {\left(\begin{array}{l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{aliases} : \mathsf{map}\left\langle\mathsf{nameIR}, \mathsf{nameIR}\right\rangle \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{aliases} = \mathrm{Arch\#alias\_to\_original\_lookup\_map}\left({\mathsf{parameterIR}}^{\ast}\right) \\
+{\scriptstyle\mathtt{(3)}} & {\left(\left({\mathsf{nameIR}}_{\mathsf{arg\_resolved}} = \mathrm{Stdlib\#find\_map}\left\langle\mathsf{nameIR}, \mathsf{nameIR}\right\rangle\left(\mathsf{aliases}, {\mathsf{nameIR}}_{\mathsf{arg}}\right)\right)\right)}^{\ast} \\
+{\scriptstyle\mathtt{(4)}} & {\left(\left(\mathsf{\_}\,\mathsf{\_}\,\mathsf{\_}\,{\mathsf{nameIR}}_{\mathsf{param}}\,\mathsf{\_} = \mathsf{parameterIR}\right)\right)}^{\ast} \\
+{\scriptstyle\mathtt{(5)}} & \mathrm{Stdlib\#sub\_set}\left\langle\mathsf{nameIR}\right\rangle\left(\left\{{{\mathsf{nameIR}}_{\mathsf{arg\_resolved}}}^{\ast}\right\}, \left\{{{\mathsf{nameIR}}_{\mathsf{param}}}^{\ast}\right\}\right) \\
+{\scriptstyle\mathtt{(6)}} & {\left(\begin{array}{l}
 {\mathsf{i}}_{\mathsf{aligned}} \\
 \quad\quad= \mathrm{Arch\#align\_tableActionArgumentInterfaces'}\left(\begin{array}{l}
 \left\{{\left(\begin{array}{l}
@@ -42020,21 +41967,12 @@ source: test-driver/tests/speclang.rs
 \mathrm{Arch\#align\_tableActionArgumentInterfaces}\left({\mathsf{parameterIR}}^{\ast}, {\left({\mathsf{nameIR}}_{\mathsf{arg}}, {\mathsf{i}}_{\mathsf{arg}}\right)}^{\ast}\right) & = & {{\mathsf{i}}_{\mathsf{aligned}}}^{\ast}
 \end{array} \\
 \quad\text{if}\,\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \left\{{\left({\mathsf{nameIR}}_{\mathsf{alias}}\,\mathbin{\mathtt{:}}\,{\mathsf{nameIR}}_{\mathsf{original}}\right)}^{\ast}\right\} \\
- & \quad\quad= \mathrm{Arch\#alias\_to\_original\_lookup\_map}\left({\mathsf{parameterIR}}^{\ast}\right) \\
-{\scriptstyle\mathtt{(2)}} & {\left(\left(\begin{array}{l}
-{\mathsf{nameIR}}_{\mathsf{arg\_resolved}} \\
-\quad\quad= \mathrm{Stdlib\#find\_map}\left\langle\begin{array}{l}
-\mathsf{nameIR}, \\
-\quad\quad\mathsf{nameIR}
-\end{array}\right\rangle\left(\begin{array}{l}
-\left\{{\left({\mathsf{nameIR}}_{\mathsf{alias}}\,\mathbin{\mathtt{:}}\,{\mathsf{nameIR}}_{\mathsf{original}}\right)}^{\ast}\right\}, \\
-\quad\quad{\mathsf{nameIR}}_{\mathsf{arg}}
-\end{array}\right)
-\end{array}\right)\right)}^{\ast} \\
-{\scriptstyle\mathtt{(3)}} & {\left(\left(\mathsf{\_}\,\mathsf{\_}\,\mathsf{\_}\,{\mathsf{nameIR}}_{\mathsf{param}}\,\mathsf{\_} = \mathsf{parameterIR}\right)\right)}^{\ast} \\
-{\scriptstyle\mathtt{(4)}} & \mathrm{Stdlib\#sub\_set}\left\langle\mathsf{nameIR}\right\rangle\left(\left\{{{\mathsf{nameIR}}_{\mathsf{arg\_resolved}}}^{\ast}\right\}, \left\{{{\mathsf{nameIR}}_{\mathsf{param}}}^{\ast}\right\}\right) \\
-{\scriptstyle\mathtt{(5)}} & {\left(\begin{array}{l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{aliases} : \mathsf{map}\left\langle\mathsf{nameIR}, \mathsf{nameIR}\right\rangle \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{aliases} = \mathrm{Arch\#alias\_to\_original\_lookup\_map}\left({\mathsf{parameterIR}}^{\ast}\right) \\
+{\scriptstyle\mathtt{(3)}} & {\left(\left({\mathsf{nameIR}}_{\mathsf{arg\_resolved}} = \mathrm{Stdlib\#find\_map}\left\langle\mathsf{nameIR}, \mathsf{nameIR}\right\rangle\left(\mathsf{aliases}, {\mathsf{nameIR}}_{\mathsf{arg}}\right)\right)\right)}^{\ast} \\
+{\scriptstyle\mathtt{(4)}} & {\left(\left(\mathsf{\_}\,\mathsf{\_}\,\mathsf{\_}\,{\mathsf{nameIR}}_{\mathsf{param}}\,\mathsf{\_} = \mathsf{parameterIR}\right)\right)}^{\ast} \\
+{\scriptstyle\mathtt{(5)}} & \mathrm{Stdlib\#sub\_set}\left\langle\mathsf{nameIR}\right\rangle\left(\left\{{{\mathsf{nameIR}}_{\mathsf{arg\_resolved}}}^{\ast}\right\}, \left\{{{\mathsf{nameIR}}_{\mathsf{param}}}^{\ast}\right\}\right) \\
+{\scriptstyle\mathtt{(6)}} & {\left(\begin{array}{l}
 {\mathsf{i}}_{\mathsf{aligned}} \\
 \quad\quad= \mathrm{Arch\#align\_tableActionArgumentInterfaces'}\left(\begin{array}{l}
 \left\{{\left(\begin{array}{l}
@@ -42048,27 +41986,39 @@ source: test-driver/tests/speclang.rs
 \end{array}}}
 
 \mathrlap{\displaystyle \begin{array}{rcl}
-\mathrm{Arch\#align\_tableActionArgumentInterfaces'}\left(\left\{{\left({\mathsf{id}}_{\mathsf{arg}}\,\mathbin{\mathtt{:}}\,{\mathsf{i}}_{\mathsf{arg}}\right)}^{\ast}\right\}, \mathsf{\_}\,\mathsf{\_}\,\mathsf{\_}\,{\mathsf{nameIR}}_{\mathsf{param}}\,\mathsf{\_}\right) & = & \mathsf{i} \\
-\mathrlap{\displaystyle \quad\text{if}\,\mathsf{i} = \mathrm{Stdlib\#find\_map}\left\langle\mathsf{id}, \mathbb{Z}\right\rangle\left(\left\{{\left({\mathsf{id}}_{\mathsf{arg}}\,\mathbin{\mathtt{:}}\,{\mathsf{i}}_{\mathsf{arg}}\right)}^{\ast}\right\}, {\mathsf{nameIR}}_{\mathsf{param}}\right)}\smash{\hphantom{\begin{array}{r}
-\mathrm{Arch\#align\_tableActionArgumentInterfaces'}\left(\left\{{\left({\mathsf{id}}_{\mathsf{arg}}\,\mathbin{\mathtt{:}}\,{\mathsf{i}}_{\mathsf{arg}}\right)}^{\ast}\right\}, \mathsf{\_}\,\mathsf{\_}\,\mathsf{\_}\,{\mathsf{nameIR}}_{\mathsf{param}}\,\mathsf{\_}\right)
+\mathrm{Arch\#align\_tableActionArgumentInterfaces'}\left(\mathsf{args}, \mathsf{\_}\,\mathsf{\_}\,\mathsf{\_}\,{\mathsf{nameIR}}_{\mathsf{param}}\,\mathsf{\_}\right) & = & \mathsf{i} \\
+\mathrlap{\displaystyle \quad\text{if}\,\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{args} : \mathsf{map}\left\langle\mathsf{id}, \mathbb{Z}\right\rangle \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{i} = \mathrm{Stdlib\#find\_map}\left\langle\mathsf{id}, \mathbb{Z}\right\rangle\left(\mathsf{args}, {\mathsf{nameIR}}_{\mathsf{param}}\right)
+\end{array}}\smash{\hphantom{\begin{array}{r}
+\mathrm{Arch\#align\_tableActionArgumentInterfaces'}\left(\mathsf{args}, \mathsf{\_}\,\mathsf{\_}\,\mathsf{\_}\,{\mathsf{nameIR}}_{\mathsf{param}}\,\mathsf{\_}\right)
 \end{array}}} &  &
 \end{array}}\smash{\hphantom{\begin{array}{l}
 \begin{array}{rcl}
-\mathrm{Arch\#align\_tableActionArgumentInterfaces'}\left(\left\{{\left({\mathsf{id}}_{\mathsf{arg}}\,\mathbin{\mathtt{:}}\,{\mathsf{i}}_{\mathsf{arg}}\right)}^{\ast}\right\}, \mathsf{\_}\,\mathsf{\_}\,\mathsf{\_}\,{\mathsf{nameIR}}_{\mathsf{param}}\,\mathsf{\_}\right) & = & \mathsf{i}
+\mathrm{Arch\#align\_tableActionArgumentInterfaces'}\left(\mathsf{args}, \mathsf{\_}\,\mathsf{\_}\,\mathsf{\_}\,{\mathsf{nameIR}}_{\mathsf{param}}\,\mathsf{\_}\right) & = & \mathsf{i}
 \end{array} \\
-\quad\text{if}\,\mathsf{i} = \mathrm{Stdlib\#find\_map}\left\langle\mathsf{id}, \mathbb{Z}\right\rangle\left(\left\{{\left({\mathsf{id}}_{\mathsf{arg}}\,\mathbin{\mathtt{:}}\,{\mathsf{i}}_{\mathsf{arg}}\right)}^{\ast}\right\}, {\mathsf{nameIR}}_{\mathsf{param}}\right)
+\quad\text{if}\,\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{args} : \mathsf{map}\left\langle\mathsf{id}, \mathbb{Z}\right\rangle \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{i} = \mathrm{Stdlib\#find\_map}\left\langle\mathsf{id}, \mathbb{Z}\right\rangle\left(\mathsf{args}, {\mathsf{nameIR}}_{\mathsf{param}}\right)
+\end{array}
 \end{array}}}
 
 \mathrlap{\displaystyle \begin{array}{rcl}
-\mathrm{Arch\#align\_tableActionArgumentInterfaces'}\left(\left\{{\left({\mathsf{id}}_{\mathsf{arg}}\,\mathbin{\mathtt{:}}\,{\mathsf{i}}_{\mathsf{arg}}\right)}^{\ast}\right\}, \mathsf{\_}\,\mathsf{\_}\,\mathsf{\_}\,{\mathsf{nameIR}}_{\mathsf{param}}\,\mathsf{\_}\right) & = & 0 \\
-\mathrlap{\displaystyle \quad\text{if}\,\epsilon = \mathrm{Stdlib\#find\_map}\left\langle\mathsf{id}, \mathbb{Z}\right\rangle\left(\left\{{\left({\mathsf{id}}_{\mathsf{arg}}\,\mathbin{\mathtt{:}}\,{\mathsf{i}}_{\mathsf{arg}}\right)}^{\ast}\right\}, {\mathsf{nameIR}}_{\mathsf{param}}\right)}\smash{\hphantom{\begin{array}{r}
-\mathrm{Arch\#align\_tableActionArgumentInterfaces'}\left(\left\{{\left({\mathsf{id}}_{\mathsf{arg}}\,\mathbin{\mathtt{:}}\,{\mathsf{i}}_{\mathsf{arg}}\right)}^{\ast}\right\}, \mathsf{\_}\,\mathsf{\_}\,\mathsf{\_}\,{\mathsf{nameIR}}_{\mathsf{param}}\,\mathsf{\_}\right)
+\mathrm{Arch\#align\_tableActionArgumentInterfaces'}\left(\mathsf{args}, \mathsf{\_}\,\mathsf{\_}\,\mathsf{\_}\,{\mathsf{nameIR}}_{\mathsf{param}}\,\mathsf{\_}\right) & = & 0 \\
+\mathrlap{\displaystyle \quad\text{if}\,\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{args} : \mathsf{map}\left\langle\mathsf{id}, \mathbb{Z}\right\rangle \\
+{\scriptstyle\mathtt{(2)}} & \epsilon = \mathrm{Stdlib\#find\_map}\left\langle\mathsf{id}, \mathbb{Z}\right\rangle\left(\mathsf{args}, {\mathsf{nameIR}}_{\mathsf{param}}\right)
+\end{array}}\smash{\hphantom{\begin{array}{r}
+\mathrm{Arch\#align\_tableActionArgumentInterfaces'}\left(\mathsf{args}, \mathsf{\_}\,\mathsf{\_}\,\mathsf{\_}\,{\mathsf{nameIR}}_{\mathsf{param}}\,\mathsf{\_}\right)
 \end{array}}} &  &
 \end{array}}\smash{\hphantom{\begin{array}{l}
 \begin{array}{rcl}
-\mathrm{Arch\#align\_tableActionArgumentInterfaces'}\left(\left\{{\left({\mathsf{id}}_{\mathsf{arg}}\,\mathbin{\mathtt{:}}\,{\mathsf{i}}_{\mathsf{arg}}\right)}^{\ast}\right\}, \mathsf{\_}\,\mathsf{\_}\,\mathsf{\_}\,{\mathsf{nameIR}}_{\mathsf{param}}\,\mathsf{\_}\right) & = & 0
+\mathrm{Arch\#align\_tableActionArgumentInterfaces'}\left(\mathsf{args}, \mathsf{\_}\,\mathsf{\_}\,\mathsf{\_}\,{\mathsf{nameIR}}_{\mathsf{param}}\,\mathsf{\_}\right) & = & 0
 \end{array} \\
-\quad\text{if}\,\epsilon = \mathrm{Stdlib\#find\_map}\left\langle\mathsf{id}, \mathbb{Z}\right\rangle\left(\left\{{\left({\mathsf{id}}_{\mathsf{arg}}\,\mathbin{\mathtt{:}}\,{\mathsf{i}}_{\mathsf{arg}}\right)}^{\ast}\right\}, {\mathsf{nameIR}}_{\mathsf{param}}\right)
+\quad\text{if}\,\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{args} : \mathsf{map}\left\langle\mathsf{id}, \mathbb{Z}\right\rangle \\
+{\scriptstyle\mathtt{(2)}} & \epsilon = \mathrm{Stdlib\#find\_map}\left\langle\mathsf{id}, \mathbb{Z}\right\rangle\left(\mathsf{args}, {\mathsf{nameIR}}_{\mathsf{param}}\right)
+\end{array}
 \end{array}}}
 
 

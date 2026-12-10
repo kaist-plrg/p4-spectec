@@ -386,8 +386,9 @@ dec $align_tableActionArgumentInterfaces'(
 def $align_tableActionArgumentInterfaces(
     parameterIR*, (nameIR_arg, i_arg)*)
   = i_aligned*
-  -- if `{ (nameIR_alias ':' nameIR_original)* `} = $alias_to_original_lookup_map(parameterIR*)
-  -- if (nameIR_arg_resolved = $find_map<nameIR, nameIR>(`{ (nameIR_alias ':' nameIR_original)* `}, nameIR_arg))*
+  -- var aliases : map<nameIR, nameIR>
+  -- if aliases = $alias_to_original_lookup_map(parameterIR*)
+  -- if (nameIR_arg_resolved = $find_map<nameIR, nameIR>(aliases, nameIR_arg))*
   -- if (_ _ _ nameIR_param _ = parameterIR)*
   -- if $sub_set<nameIR>(`{ nameIR_arg_resolved* `}, `{ nameIR_param* `})
   -- (if i_aligned
@@ -395,14 +396,16 @@ def $align_tableActionArgumentInterfaces(
           `{ (nameIR_arg_resolved ':' i_arg)* `}, parameterIR))*
 
 def $align_tableActionArgumentInterfaces'(
-    `{ (id_arg ':' i_arg)* `}, _ _ _ nameIR_param _)
+    args, _ _ _ nameIR_param _)
   = i
-  -- if i = $find_map<id, int>(`{ (id_arg ':' i_arg)* `}, nameIR_param)
+  -- var args : map<id, int>
+  -- if i = $find_map<id, int>(args, nameIR_param)
 
 def $align_tableActionArgumentInterfaces'(
-    `{ (id_arg ':' i_arg)* `}, _ _ _ nameIR_param _)
+    args, _ _ _ nameIR_param _)
   = 0
-  -- if eps = $find_map<id, int>(`{ (id_arg ':' i_arg)* `}, nameIR_param)
+  -- var args : map<id, int>
+  -- if eps = $find_map<id, int>(args, nameIR_param)
 
 ;;; Find table action by qualified name
 
