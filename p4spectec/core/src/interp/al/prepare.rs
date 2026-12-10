@@ -204,7 +204,7 @@ impl Prepare<PrepareContext<'_>> for source::RuleGroupKind {
             let tail_path = tail && idx + 1 == len;
             rule_paths.push(path.prepare(&mut ctx.at(tail_path)));
         }
-        RuleGroupKind { id: self.id, rule_match, rule_paths }
+        RuleGroupKind { id: self.id, vars_local: self.vars_local, rule_match, rule_paths }
     }
 }
 
@@ -216,7 +216,13 @@ impl Prepare<PrepareContext<'_>> for source::ElseGroupKind {
     fn prepare(self, ctx: &mut PrepareContext<'_>) -> Self::Output {
         let rule_match = self.rule_match.prepare(ctx);
         let rule_path = self.rule_path.prepare(ctx);
-        ElseGroupKind { otherwise: self.otherwise, id: self.id, rule_match, rule_path }
+        ElseGroupKind {
+            otherwise: self.otherwise,
+            id: self.id,
+            vars_local: self.vars_local,
+            rule_match,
+            rule_path,
+        }
     }
 }
 
@@ -321,7 +327,7 @@ impl Prepare<PrepareContext<'_>> for source::ClauseKind {
         let args = self.args.prepare(ctx);
         let ret = FuncReturn::prepare(self.ret, &mut ctx.il(), tail);
         let prems = self.prems.prepare(ctx);
-        ClauseKind { args, ret, prems }
+        ClauseKind { args, vars_local: self.vars_local, ret, prems }
     }
 }
 

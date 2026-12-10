@@ -81,7 +81,7 @@ impl Print for [Prem] {
 }
 
 /// Prints each premise on its own `--` line at the given indent.
-fn write_prems_with(output: &mut Printer<'_>, level: usize, prems: &[Prem]) -> fmt::Result {
+fn write_prems_with<T: Print>(output: &mut Printer<'_>, level: usize, prems: &[T]) -> fmt::Result {
     for prem in prems {
         write!(output, "\n{}-- ", indent(level))?;
         prem.print(output)?;
@@ -116,6 +116,7 @@ fn write_rulegroup(
 ) -> fmt::Result {
     write!(output, "{}rulegroup ", indent(1))?;
     rule_group.node.id.print(output)?;
+    write_prems_with(output, 2, &rule_group.node.vars_local)?;
     write!(output, "\n\n {}match\n\n", indent(1))?;
     write_rulematch(output, not_typ, input_hint, &rule_group.node.rule_match)?;
     write!(output, "\n\n {}paths\n\n", indent(1))?;
@@ -145,6 +146,7 @@ fn write_elsegroup(
 ) -> fmt::Result {
     write!(output, "{}rulegroup ", indent(1))?;
     else_group.node.id.print(output)?;
+    write_prems_with(output, 2, &else_group.node.vars_local)?;
     write!(output, "\n\n {}match\n\n", indent(1))?;
     write_rulematch(output, not_typ, input_hint, &else_group.node.rule_match)?;
     write!(output, "\n\n {}paths\n\n", indent(1))?;
@@ -261,6 +263,7 @@ impl Print for ClauseKind {
         self.args.print(printer)?;
         printer.write_str(" = ")?;
         self.ret.print(printer)?;
+        write_prems_with(printer, 1, &self.vars_local)?;
         write_prems_with(printer, 1, &self.prems)
     }
 }

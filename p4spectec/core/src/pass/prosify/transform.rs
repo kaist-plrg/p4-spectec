@@ -1634,6 +1634,7 @@ fn prosify_defined_rel_def(
         qid: def_rel_sl.qid,
         rel_signature: def_rel_sl.rel_signature,
         exps_input: exps_input_pl,
+        vars_local: def_rel_sl.vars_local,
         block: block_pl,
         block_else_opt: block_else_opt_pl,
     };
@@ -1798,6 +1799,7 @@ fn prosify_defined_func_def(
         tparams: def_func_sl.tparams,
         params: params_pl,
         typ: def_func_sl.typ,
+        vars_local: def_func_sl.vars_local,
         block: block_pl,
         block_else_opt: block_else_opt_pl,
     };

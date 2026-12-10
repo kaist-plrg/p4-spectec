@@ -46,6 +46,8 @@ pub type Iter = il::ast::Iter;
 // Variables
 
 pub type Var = il::ast::Var;
+/// `var x : t`, a meta-variable declared for one relation or function.
+pub type VarDecl = il::ast::VarPrem;
 
 // Types
 
@@ -326,6 +328,8 @@ pub struct DefinedRel<P: Stage = Source> {
     pub qid: QId,
     pub rel_signature: RelSignature,
     pub exps_input: Vec<Exp<P>>,
+    /// Variables the relation's rules declare.
+    pub vars_local: Vec<VarDecl>,
     pub block: Block<P>,
     pub block_else: Option<ElseBlock<P>>,
     pub hints: Vec<Hint>,
@@ -392,6 +396,8 @@ pub struct DefinedFunc<P: Stage = Source> {
     pub tparams: Vec<TParam>,
     pub params: Vec<Param<P>>,
     pub typ: Typ,
+    /// Variables the function's clauses declare.
+    pub vars_local: Vec<VarDecl>,
     pub block: Block<P>,
     pub block_else: Option<ElseBlock<P>>,
     pub hints: Vec<Hint>,

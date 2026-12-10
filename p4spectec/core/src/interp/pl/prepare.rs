@@ -728,6 +728,7 @@ impl Prepare<PrepareContext<'_>> for pl::DefinedRel {
             qid: self.qid,
             rel_signature: self.rel_signature,
             exps_input,
+            vars_local: self.vars_local,
             block,
             block_else_opt,
         }
@@ -844,6 +845,7 @@ impl Prepare<PrepareContext<'_>> for pl::DefinedFunc {
             tparams: self.tparams,
             params,
             typ: self.typ,
+            vars_local: self.vars_local,
             block,
             block_else_opt,
         }

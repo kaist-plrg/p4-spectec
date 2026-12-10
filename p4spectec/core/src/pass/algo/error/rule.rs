@@ -2,7 +2,9 @@
 //!
 //! Invalid hints and terminal overlap failures become reports at rule boundaries.
 
-use crate::lang::{common::source::Span, hints::input::InputError};
+use crate::lang::{
+    common::source::Span, hints::input::InputError, il::ast::VarPrem, traits::print::Print,
+};
 
 use crate::diagnostic::Label;
 
@@ -29,5 +31,30 @@ pub(crate) fn rule_input_mismatch(span: &Span) -> AlgoError {
         "cannot anti-unify rule inputs",
         vec![Label::primary(span, "")],
         vec![],
+    )
+}
+
+const VAR_PREM_TYPE_MISMATCH: &str = "algo/var-prem-type-mismatch";
+
+/// Reports one variable declared with two types in one input match,
+/// `scope` naming what shares it, as `the rules of rule group `R/g``.
+pub(crate) fn var_prem_type_mismatch(
+    scope: &str,
+    var_prem: &VarPrem,
+    var_prem_other: &VarPrem,
+) -> AlgoError {
+    cause(
+        VAR_PREM_TYPE_MISMATCH,
+        format!(
+            "variable `{}` is declared as `{}` and `{}` across {scope}",
+            Print::to_string(&var_prem.id),
+            Print::to_string(&var_prem.typ),
+            Print::to_string(&var_prem_other.typ)
+        ),
+        vec![
+            Label::primary(&var_prem.id.span, ""),
+            Label::secondary(&var_prem_other.id.span, "declared here first"),
+        ],
+        vec!["These share one input match, so they share declarations.".to_owned()],
     )
 }

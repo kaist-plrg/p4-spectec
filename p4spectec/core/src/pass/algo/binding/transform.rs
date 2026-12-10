@@ -51,10 +51,13 @@ use crate::lang::{
     },
     data::notation::tree as notation,
     hints::input::{self, InputHint},
-    traits::free::{FreeNames, FreeVars},
+    traits::{
+        free::{FreeNames, FreeVars},
+        print::Print,
+    },
 };
 
-use crate::lang::il::ast;
+use crate::lang::il::{ast, var};
 
 use crate::lang::al;
 
@@ -736,6 +739,7 @@ fn lower_rule_path(
 /// Shares the input match across rules, then analyzes each rule's path.
 fn lower_rule_group(
     ctx: &mut Context,
+    qid_rel: &ast::QId,
     inputs: &InputHint,
     rule_group_il: ast::RuleGroup,
     otherwise_opt: Option<&ast::Otherwise>,
@@ -747,12 +751,14 @@ fn lower_rule_group(
     let mut prems_by_rule_il = Vec::with_capacity(rules_il.len());
     let mut exps_input_by_rule_il = Vec::with_capacity(rules_il.len());
     let mut exps_output_by_rule_il = Vec::with_capacity(rules_il.len());
+    let mut vars_local_by_rule = Vec::with_capacity(rules_il.len());
     // Split every rule's conclusion into inputs and outputs by the hint
     for rule_il in rules_il {
         ctx.add_frees(&rule_il.free_names());
         let rule_span = rule_il.span;
-        let ast::RuleKind { id, not_exp, prems } = rule_il.node;
+        let ast::RuleKind { id, vars_local, not_exp, prems } = rule_il.node;
         ids.push(id);
+        vars_local_by_rule.push(vars_local);
         prems_by_rule_il.push(prems);
         let exps_il = not_exp.into_args();
         let (exps_input_il, exps_output_il) =
@@ -761,6 +767,17 @@ fn lower_rule_group(
         exps_output_by_rule_il.push(exps_output_il);
     }
 
+    // Every rule of the group sees every declaration, the input match included
+    let vars_local_group =
+        var::merge(vars_local_by_rule.into_iter().flatten()).map_err(|vars_local| {
+            let scope = format!(
+                "the rules of rule group `{}/{}`",
+                Print::to_string(qid_rel),
+                Print::to_string(&id_group)
+            );
+            error::rule::var_prem_type_mismatch(&scope, &vars_local.0, &vars_local.1)
+        })?;
+    ctx.add_metavars_local(&vars_local_group);
     // The match is shared; each path continues from a copy of the context
     let (rule_match_al, prems_unified_by_rule_il) =
         lower_rule_match(&mut ctx, exps_input_by_rule_il, otherwise_opt)?;
@@ -784,6 +801,7 @@ fn lower_rule_group(
     }
     let rule_group_al = al::ast::RuleGroupKind {
         id: id_group,
+        vars_local: vars_local_group,
         rule_match: rule_match_al,
         rule_paths: rule_paths_al,
     };
@@ -794,6 +812,7 @@ fn lower_rule_group(
 /// Analyzes the otherwise rule as a one-rule group flagged as fallback.
 fn lower_else_group(
     ctx: &mut Context,
+    qid_rel: &ast::QId,
     inputs: &InputHint,
     else_group_il: ast::ElseGroup,
 ) -> Result<al::ast::ElseGroup, AlgoError> {
@@ -804,7 +823,7 @@ fn lower_else_group(
         node: ast::RuleGroupKind { id: id_group, rules: vec![rule_il] },
         span: span,
     };
-    let rule_group_al = lower_rule_group(ctx, inputs, rule_group_il, Some(&otherwise))?;
+    let rule_group_al = lower_rule_group(ctx, qid_rel, inputs, rule_group_il, Some(&otherwise))?;
     let rule_path_al = rule_group_al
         .node
         .rule_paths
@@ -813,6 +832,7 @@ fn lower_else_group(
         .expect("else groups contain one rule");
     let else_group_al = al::ast::ElseGroupKind {
         id: rule_group_al.node.id,
+        vars_local: rule_group_al.node.vars_local,
         rule_match: rule_group_al.node.rule_match,
         rule_path: rule_path_al,
         otherwise,
@@ -832,7 +852,9 @@ fn lower_clause(
     let mut ctx = ctx.clone();
     ctx.add_frees(&clause_il.free_names());
     let span = clause_il.span;
-    let ast::ClauseKind { args: args_il, exp: exp_il, prems: prems_il, .. } = clause_il.node;
+    let ast::ClauseKind { args: args_il, vars_local, exp: exp_il, prems: prems_il, .. } =
+        clause_il.node;
+    ctx.add_metavars_local(&vars_local);
     // Arguments bind first, then premises in order, then the body must be bound
     let (venv, args_al, prems_generated) = analyze_args_as_bind(&mut ctx, &args_il)?;
     ctx.add_bounds(&venv);
@@ -857,6 +879,7 @@ fn lower_clause(
     let clause_al = phrase! {
         node: al::ast::ClauseKind {
             args: args_al,
+            vars_local,
             ret: exp_il,
             prems: prems_all_al,
         },
@@ -1071,12 +1094,12 @@ fn lower_defined_rel(
     for rule_group_il in rule_groups {
         // The group keeps its source span
         let span = rule_group_il.span;
-        let mut rule_group_al = lower_rule_group(ctx, &input_hint, rule_group_il, None)?;
+        let mut rule_group_al = lower_rule_group(ctx, &qid, &input_hint, rule_group_il, None)?;
         rule_group_al.span = span;
         rule_groups_al.push(rule_group_al);
     }
     let else_group_al = else_group
-        .map(|else_group_il| lower_else_group(ctx, &input_hint, else_group_il))
+        .map(|else_group_il| lower_else_group(ctx, &qid, &input_hint, else_group_il))
         .transpose()?;
     Ok(al::ast::DefinedRel {
         qid,

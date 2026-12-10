@@ -11326,6 +11326,7 @@ def $ValOps#cast_record(IR#typeIR, IR#recordValue)
 1. Else Dangling
 
 def $ValOps#cast_record_field(IR#typeIR, IR#id, fields)
+  var fields : Stdlib#map<IR#id, IR#value>
 
 1. (Let IR#value?{IR#value <- IR#value?} be $Stdlib#find_map<IR#id, IR#value>(fields, IR#id))
 
@@ -11980,6 +11981,7 @@ def $Overload#align_parameterListIR(IR#parameterIR*{IR#parameterIR <- IR#paramet
       1. Return GIVEN IR#parameterIR_given_aligned*{IR#parameterIR_given_aligned <- IR#parameterIR_given_aligned*} DEFAULT IR#parameterIR_default*{IR#parameterIR_default <- IR#parameterIR_default*} OPTIONAL IR#parameterIR_optional*{IR#parameterIR_optional <- IR#parameterIR_optional*}
 
 def $Overload#align_parameterListIR_given(params, IR#parameterIR*{IR#parameterIR <- IR#parameterIR*}, IR#argumentIR*{IR#argumentIR <- IR#argumentIR*})
+  var params : Stdlib#map<IR#id, IR#parameterIR>
 
 1. Case analysis on IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} (total)
 
@@ -12154,6 +12156,7 @@ def $Overload#match_overloaded_unnamed<V>(IR#callTargetId ':' V, IR#nameIR_f `( 
   1. Return NOMATCH
 
 def $Overload#find_overloadeds_named<V>(Stdlib#set, IR#nameIR_f `( IR#id_arg*{IR#id_arg <- IR#id_arg*} `), $get_parameterListIR(V) : IR#parameterListIR)
+  var target : Stdlib#pair<IR#callTargetId, V>
 
 1. If ((Stdlib#set = `{ [] `})), then
 
@@ -12161,11 +12164,11 @@ def $Overload#find_overloadeds_named<V>(Stdlib#set, IR#nameIR_f `( IR#id_arg*{IR
 
 1. Else Dangling
 
-2. (Let `{ Stdlib#pair*{Stdlib#pair <- Stdlib#pair*} `} be Stdlib#set)
+2. (Let `{ target*{target <- target*} `} be Stdlib#set)
 
-  1. If (Stdlib#pair*{Stdlib#pair <- Stdlib#pair*} matches _ :: _), then
+  1. If (target*{target <- target*} matches _ :: _), then
 
-    1. (Let target_h :: target_t*{target_t <- target_t*} be Stdlib#pair*{Stdlib#pair <- Stdlib#pair*})
+    1. (Let target_h :: target_t*{target_t <- target_t*} be target*{target <- target*})
 
       1. If ($Overload#match_overloaded_named<V>(target_h, IR#nameIR_f `( IR#id_arg*{IR#id_arg <- IR#id_arg*} `), $get_parameterListIR) matches NOMATCH), then
 
@@ -12173,7 +12176,7 @@ def $Overload#find_overloadeds_named<V>(Stdlib#set, IR#nameIR_f `( IR#id_arg*{IR
 
       1. Else Dangling
 
-    2. (Let IR#callTargetId_h ':' V_h :: target_t*{target_t <- target_t*} be Stdlib#pair*{Stdlib#pair <- Stdlib#pair*})
+    2. (Let IR#callTargetId_h ':' V_h :: target_t*{target_t <- target_t*} be target*{target <- target*})
 
       1. (Let Overload#callTargetMatch be $Overload#match_overloaded_named<V>(IR#callTargetId_h ':' V_h, IR#nameIR_f `( IR#id_arg*{IR#id_arg <- IR#id_arg*} `), $get_parameterListIR))
 
@@ -12188,6 +12191,7 @@ def $Overload#find_overloadeds_named<V>(Stdlib#set, IR#nameIR_f `( IR#id_arg*{IR
   1. Else Dangling
 
 def $Overload#find_overloadeds_unnamed<V>(Stdlib#set, IR#nameIR_f `( nat `), $get_parameterListIR(V) : IR#parameterListIR)
+  var target : Stdlib#pair<IR#callTargetId, V>
 
 1. If ((Stdlib#set = `{ [] `})), then
 
@@ -12195,11 +12199,11 @@ def $Overload#find_overloadeds_unnamed<V>(Stdlib#set, IR#nameIR_f `( nat `), $ge
 
 1. Else Dangling
 
-2. (Let `{ Stdlib#pair*{Stdlib#pair <- Stdlib#pair*} `} be Stdlib#set)
+2. (Let `{ target*{target <- target*} `} be Stdlib#set)
 
-  1. If (Stdlib#pair*{Stdlib#pair <- Stdlib#pair*} matches _ :: _), then
+  1. If (target*{target <- target*} matches _ :: _), then
 
-    1. (Let target_h :: target_t*{target_t <- target_t*} be Stdlib#pair*{Stdlib#pair <- Stdlib#pair*})
+    1. (Let target_h :: target_t*{target_t <- target_t*} be target*{target <- target*})
 
       1. If ($Overload#match_overloaded_unnamed<V>(target_h, IR#nameIR_f `( nat `), $get_parameterListIR) matches NOMATCH), then
 
@@ -12207,7 +12211,7 @@ def $Overload#find_overloadeds_unnamed<V>(Stdlib#set, IR#nameIR_f `( nat `), $ge
 
       1. Else Dangling
 
-    2. (Let IR#callTargetId_h ':' V_h :: target_t*{target_t <- target_t*} be Stdlib#pair*{Stdlib#pair <- Stdlib#pair*})
+    2. (Let IR#callTargetId_h ':' V_h :: target_t*{target_t <- target_t*} be target*{target <- target*})
 
       1. (Let Overload#callTargetMatch be $Overload#match_overloaded_unnamed<V>(IR#callTargetId_h ':' V_h, IR#nameIR_f `( nat `), $get_parameterListIR))
 
@@ -12222,6 +12226,7 @@ def $Overload#find_overloadeds_unnamed<V>(Stdlib#set, IR#nameIR_f `( nat `), $ge
   1. Else Dangling
 
 def $Overload#find_overloaded<V>(targets, IR#nameIR_f `( IR#id_arg?{IR#id_arg <- IR#id_arg?}*{IR#id_arg? <- IR#id_arg?*} `), $get_parameterListIR(V) : IR#parameterListIR)
+  var targets : Stdlib#map<IR#callableId, V>
 
 1. If ((|IR#id_arg?{IR#id_arg <- IR#id_arg?}*{IR#id_arg? <- IR#id_arg?*}| > 0)), then
 
@@ -45205,6 +45210,7 @@ def $Arch#alias_to_original_lookup_map(IR#parameterIR*{IR#parameterIR <- IR#para
             1. Else Dangling
 
 def $Arch#align_tableActionArgumentInterfaces(IR#parameterIR*{IR#parameterIR <- IR#parameterIR*}, (IR#nameIR_arg, Stdlib#i_arg)*{IR#nameIR_arg <- IR#nameIR_arg*, Stdlib#i_arg <- Stdlib#i_arg*})
+  var aliases : Stdlib#map<IR#nameIR, IR#nameIR>
 
 1. (Let aliases be $Arch#alias_to_original_lookup_map(IR#parameterIR*{IR#parameterIR <- IR#parameterIR*}))
 
@@ -45231,6 +45237,7 @@ def $Arch#align_tableActionArgumentInterfaces(IR#parameterIR*{IR#parameterIR <- 
     1. Else Dangling
 
 def $Arch#align_tableActionArgumentInterfaces'(args, P4#_annotationList P4#_direction IR#_typeIR IR#nameIR_param IR#_parameterInitializerOptIR)
+  var args : Stdlib#map<IR#id, int>
 
 1. (Let Stdlib#i'?{Stdlib#i' <- Stdlib#i'?} be $Stdlib#find_map<IR#id, int>(args, IR#nameIR_param))
 

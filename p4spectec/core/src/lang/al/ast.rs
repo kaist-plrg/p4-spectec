@@ -44,6 +44,7 @@ pub type Iter = il::ast::Iter;
 // Variables
 
 pub type Var = il::ast::Var;
+pub type VarPrem = il::ast::VarPrem;
 
 // Types
 
@@ -210,6 +211,8 @@ pub type RuleGroup<P = Source> = Phrase<RuleGroupKind<P>>;
 #[derive(Clone, Debug, PartialEq)]
 pub struct RuleGroupKind<P: Stage = Source> {
     pub id: Id,
+    /// Variables the group's rules declare, one per id.
+    pub vars_local: Vec<VarPrem>,
     pub rule_match: RuleMatch<P>,
     pub rule_paths: Vec<RulePath<P>>,
 }
@@ -221,6 +224,8 @@ pub type ElseGroup<P = Source> = Phrase<ElseGroupKind<P>>;
 pub struct ElseGroupKind<P: Stage = Source> {
     pub otherwise: il::ast::Otherwise,
     pub id: Id,
+    /// Variables the otherwise rule declares.
+    pub vars_local: Vec<VarPrem>,
     pub rule_match: RuleMatch<P>,
     pub rule_path: RulePath<P>,
 }
@@ -234,6 +239,8 @@ pub type Clause<P = Source> = Phrase<ClauseKind<P>>;
 #[derive(Clone, Debug, PartialEq)]
 pub struct ClauseKind<P: Stage = Source> {
     pub args: Vec<Arg<P>>,
+    /// Variables the clause declares.
+    pub vars_local: Vec<VarPrem>,
     pub ret: P::FuncReturn,
     pub prems: Vec<Prem<P>>,
 }
