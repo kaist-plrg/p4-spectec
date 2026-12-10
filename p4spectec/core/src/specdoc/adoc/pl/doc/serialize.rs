@@ -246,16 +246,20 @@ impl<'ctx, 'a> Serializer<'ctx, 'a> {
 
     // - Cross-references
     //
-    //   adoc_link(link, "t", "x")      -> xref:t[x]
-    //   adoc_link(link, "t", "a[b]")   -> <<t,a[b]>>
-    //   adoc_link(link, "t", "a<b>")   -> xref:t[a<b>]
+    //   adoc_link(link, "t", "x")           -> xref:t[x]
+    //   adoc_link(link, "t", "a[b] < c")    -> <<t,a[b] < c>>
+    //   adoc_link(link, "t", "a<b>")        -> xref:t[a<b>]
+    //   adoc_link(link, "t", "a[b] +>>+")   -> <<t,a[b] +>>+>>
+    //   adoc_link(link, "t", "a[b] >> c")   -> a[b] >> c, with a warning
 
     /// Chooses cross-reference delimiters that do not collide with the label.
     fn adoc_link(&mut self, link: &Link, target: &str, text: &str) -> String {
+        // Passthroughs such as `+>>+` are hidden from the cross-reference parser
+        let text_parsed: String = text.split('+').step_by(2).collect();
         // Brackets require the alternate cross-reference syntax
         if !text.contains(['[', ']']) {
             format!("xref:{target}[{text}]")
-        } else if !text.contains(['<', '>']) {
+        } else if !text_parsed.contains(">>") && !text_parsed.ends_with('>') {
             format!("<<{target},{text}>>")
         } else {
             // Neither delimiter can represent this label
