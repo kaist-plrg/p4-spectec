@@ -1,0 +1,121 @@
+---
+source: test-driver/src/harness/fixture.rs
+---
+== adoc-el
+
+var A#m : nat
+
+relation T#Step:
+  nat |- nat
+
+rulegroup T#Step/up {
+
+  rule T#Step/one:
+    A#m |- m
+    -- var m : nat
+    -- if m = $(A#m + 1)
+
+  rule T#Step/two:
+    m |- k
+    -- var k : nat
+    -- if k = $(m + 2)
+
+}
+
+dec $T#twice(nat) : nat
+
+def $T#twice(m) = $(m + m)
+  -- var m : nat
+
+relation T#Bump:
+  nat |- nat
+
+rule T#Bump/zero:
+  0 |- 1
+
+rule T#Bump/other:
+  m |- k
+  -- var k : nat
+  -- if k = $(m + 2)
+  -- otherwise
+
+== latex-el
+
+\mathsf{A\#}\mathsf{m} : \mathbb{N}
+
+\mathrm{T\#Step} : \mathbb{N} \mathrel{\vdash} \mathbb{N}
+
+\begin{gathered}
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{T\#Step-one}}} \\
+{\displaystyle \frac{\mathsf{m} = \mathsf{A\#}\mathsf{m} + 1}{\mathsf{A\#}\mathsf{m} \mathrel{\vdash} \mathsf{m}}} \quad \quad \mathsf{m} : \mathbb{N}
+\end{array} \\[1ex]
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{T\#Step-two}}} \\
+{\displaystyle \frac{\mathsf{k} = \mathsf{m} + 2}{\mathsf{m} \mathrel{\vdash} \mathsf{k}}} \quad \quad \mathsf{k} : \mathbb{N}
+\end{array}
+\end{gathered}
+
+\mathrm{T\#twice}\left(\mathbb{N}\right) : \mathbb{N}
+
+\begin{aligned}
+\mathrm{T\#twice}\left(\mathsf{m}\right) & = & \mathsf{m} + \mathsf{m} \quad \quad \mathsf{m} : \mathbb{N}
+\end{aligned}
+
+\mathrm{T\#Bump} : \mathbb{N} \mathrel{\vdash} \mathbb{N}
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{T\#Bump-zero}}} \\
+{\displaystyle \frac{}{0 \mathrel{\vdash} 1}}
+\end{array}
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{T\#Bump-other}}} \\
+{\displaystyle \frac{\mathsf{k} = \mathsf{m} + 2}{\mathsf{m} \mathrel{\vdash} \mathsf{k}}} \quad \quad \begin{array}{l}
+\mathsf{k} : \mathbb{N} \\
+\mathrm{otherwise}
+\end{array}
+\end{array}
+
+== adoc-pl
+
+xref:#T.Step[T#Step: ``m`` ``+|-+`` ``%``]
+
+xref:#T.Step[``A#m`` ``+|-+`` ``%``]
+
+Where ``m`` is of type ``nat`` and ``k`` is of type ``nat``.
+
+. +++<span class="bk-arm-anchor" id="bk-1-arm-1"></span>+++Try:
+ .. Let ``m`` be ``A#m`` ``{plus}`` ``1``.
+ .. The result is ``m``.
+. +++<span class="bk-arm-anchor" id="bk-1-arm-2"></span>+++Then, try:
+ .. Let ``k`` be ``A#m`` ``{plus}`` ``2``.
+ .. The result is ``k``.
+
+xref:#T.Step[T#Step] dispatch:
+ Goto xref:#T.Step-up[up]
+
+xref:#T.twice[$T#twice(m)]
+
+Where ``m`` is of type ``nat``.
+
+. Return ``m`` ``{plus}`` ``m``.
+
+xref:#T.Bump[T#Bump: ``m`` ``+|-+`` ``%``]
+
+xref:#T.Bump[``0`` ``+|-+`` ``%``]
+
+Where ``k`` is of type ``nat``.
+
+The result is ``1``.
+
+Where ``k`` is of type ``nat``.
+
+. +++<span id="rel:T.Bump-else"></span>+++Otherwise:
+ .. xref:#T.Bump[``m`` ``+|-+`` ``%``]:
+  ... Let ``k`` be ``m`` ``{plus}`` ``2``.
+  ... The result is ``k``.
+
+xref:#T.Bump[T#Bump] dispatch:
+
+. If ``m`` is equal to ``0``: goto xref:#T.Bump-zero[zero]

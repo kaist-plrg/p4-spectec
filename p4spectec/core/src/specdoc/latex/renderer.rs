@@ -1464,16 +1464,19 @@ impl Doc {
     /// Renders premises as conditions and as notes set beside them,
     /// dropping those with no visible content.
     ///
-    /// `-- if x = y -- otherwise` gives conditions `[x = y]` and notes `[otherwise]`.
+    /// `-- var z : nat -- if x = y -- otherwise` gives conditions `[x = y]`
+    /// and notes `[z : nat, otherwise]`.
     fn of_prems(
         anchor_ctx: &AnchorContext<'_>,
         collisions: &Collisions,
         prems: &[Prem],
     ) -> Result<(Vec<Doc>, Vec<Doc>)> {
-        // Otherwise qualifies the whole rule or clause, so it is no condition
-        let (prems_side, prems_condition): (Vec<&Prem>, Vec<&Prem>) = prems
+        // Declarations and otherwise qualify the whole rule or clause, not one step
+        let (mut prems_side, prems_condition): (Vec<&Prem>, Vec<&Prem>) = prems
             .iter()
-            .partition(|prem| matches!(prem.node, PremKind::Else));
+            .partition(|prem| matches!(prem.node, PremKind::Var(_) | PremKind::Else));
+        // Declarations come first, otherwise last
+        prems_side.sort_by_key(|prem| matches!(prem.node, PremKind::Else));
         let of_visible_prems = |prems: Vec<&Prem>| -> Result<Vec<Doc>> {
             let texs = prems
                 .into_iter()
@@ -1727,7 +1730,7 @@ fn text_of_rule_id(qid_rel: &QId, id_rule: &Id) -> String {
 impl Doc {
     /// Places a rule label above its inference fraction and notes to its right.
     ///
-    /// Multiple conditions are numbered; `otherwise` is a note.
+    /// Multiple conditions are numbered; declarations and `otherwise` are notes.
     fn of_rule(
         anchor_ctx: &AnchorContext<'_>,
         collisions: &Collisions,
@@ -1735,6 +1738,7 @@ impl Doc {
         rule: &Rule,
     ) -> Result<Doc> {
         let RuleKind { id_rel, id_rule, exp, prems } = &rule.node;
+        let collisions = &collisions.scoped_el(prems);
 
         // A single condition needs no numbered gutter
         let (mut texs_condition, texs_side) = Doc::of_prems(anchor_ctx, collisions, prems)?;
@@ -1983,6 +1987,7 @@ impl LayoutFunc {
         module: &ModId,
         def: &FuncDef,
     ) -> Result<LayoutFunc> {
+        let collisions = &collisions.scoped_el(&def.prems);
         let tex_name = Doc::of_defqid(&QId::new(module.clone(), def.id.clone()));
         let tex_tparams = Doc::of_tparams(&def.tparams);
         let tex_args = Doc::of_args(anchor_ctx, collisions, &def.args)?;
