@@ -921,13 +921,15 @@ def $cast_record(
 dec $cast_record_field(typeIR, id, map<id, value>) : value
   hint(testgen_ignore)
 
-def $cast_record_field(typeIR, id, `{ (id_field ':' value_field)* `})
+def $cast_record_field(typeIR, id, fields)
   = $cast_op(typeIR, value_found)
+  -- var fields : map<id, value>
   -- if value_found
-      = $find_map<id, value>(`{ (id_field ':' value_field)* `}, id)
-def $cast_record_field(typeIR, id, `{ (id_field ':' value_field)* `})
+      = $find_map<id, value>(fields, id)
+def $cast_record_field(typeIR, id, fields)
   = $default(typeIR)
-  -- if eps = $find_map<id, value>(`{ (id_field ':' value_field)* `}, id)
+  -- var fields : map<id, value>
+  -- if eps = $find_map<id, value>(fields, id)
 
 def $cast_record(
     STRUCT typeId `< _ `> `{ (_ typeIR_t_field id_t_field ';')* `},

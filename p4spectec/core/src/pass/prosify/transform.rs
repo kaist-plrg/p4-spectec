@@ -14,7 +14,10 @@
 //! block, so the prose reads as consecutive numbered steps.
 
 use crate::lang::{
-    common::{ds::set::NameSet, source::Span},
+    common::{
+        ds::{map::NameMap, set::NameSet},
+        source::Span,
+    },
     hints::{alter, fields, input},
     traits::at::At,
 };
@@ -1537,8 +1540,13 @@ fn build_rel_hints(
             let mut names_used = NameSet::new();
             typs.into_iter()
                 .map(|typ| {
-                    let (names_fresh, exp_sl) =
-                        al::fresh::exp_from_typ(ctx.menv(), true, &names_used, &typ);
+                    let (names_fresh, exp_sl) = al::fresh::exp_from_typ(
+                        ctx.menv(),
+                        &NameMap::new(),
+                        true,
+                        &names_used,
+                        &typ,
+                    );
                     names_used = names_fresh;
                     exp_sl
                 })
@@ -1626,6 +1634,7 @@ fn prosify_defined_rel_def(
         qid: def_rel_sl.qid,
         rel_signature: def_rel_sl.rel_signature,
         exps_input: exps_input_pl,
+        vars_local: def_rel_sl.vars_local,
         block: block_pl,
         block_else_opt: block_else_opt_pl,
     };
@@ -1790,6 +1799,7 @@ fn prosify_defined_func_def(
         tparams: def_func_sl.tparams,
         params: params_pl,
         typ: def_func_sl.typ,
+        vars_local: def_func_sl.vars_local,
         block: block_pl,
         block_else_opt: block_else_opt_pl,
     };

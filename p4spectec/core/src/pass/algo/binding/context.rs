@@ -29,8 +29,10 @@ pub struct Context {
     pub(crate) venv: VEnv,
     /// Type definitions.
     pub(crate) tdenv: TDEnv,
-    /// Meta-variable types.
-    pub(crate) menv: MEnv,
+    /// Meta-variable types, global to the spec.
+    pub(crate) menv_global: MEnv,
+    /// Meta-variable types local to the rule group or clause under analysis.
+    pub(crate) menv_local: MEnv,
 }
 
 impl Context {
@@ -38,7 +40,7 @@ impl Context {
 
     /// Creates a context with the primitive meta-variables bound.
     pub fn new() -> Self {
-        let mut menv = MEnv::new();
+        let mut menv_global = MEnv::new();
         for (name, typ) in [
             ("bool", typ::make::bool()),
             ("nat", typ::make::nat()),
@@ -47,9 +49,15 @@ impl Context {
         ] {
             let id = phrase!(node: name.into(), span: Span::default());
             let name = Name::Bare(id);
-            menv.insert(name, typ);
+            menv_global.insert(name, typ);
         }
-        Self { frees: NameSet::new(), venv: VEnv::new(), tdenv: TDEnv::new(), menv }
+        Self {
+            frees: NameSet::new(),
+            venv: VEnv::new(),
+            tdenv: TDEnv::new(),
+            menv_global,
+            menv_local: MEnv::new(),
+        }
     }
 
     // - Adders
@@ -61,6 +69,14 @@ impl Context {
     pub fn add_frees(&mut self, names: &NameSet) {
         for name in names.iter() {
             self.add_free(name.clone());
+        }
+    }
+
+    /// Adds the meta-variables a group or clause declares.
+    pub fn add_metavars_local(&mut self, vars_local: &[ast::VarPrem]) {
+        for var_prem in vars_local {
+            self.menv_local
+                .insert(Name::Bare(var_prem.id.clone()), var_prem.typ.clone());
         }
     }
 
@@ -81,7 +97,7 @@ impl Context {
             ast::DefKind::Typ(typ_def_al) => self.load_typ_def(typ_def_al),
             ast::DefKind::Var(var_def) => {
                 let name = Name::Qualified(var_def.qid.clone());
-                self.menv.insert(name, var_def.typ.clone());
+                self.menv_global.insert(name, var_def.typ.clone());
             }
             _ => {}
         }

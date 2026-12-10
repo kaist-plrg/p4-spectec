@@ -8144,13 +8144,15 @@ def $ValOps#cast_record(IR#typeIR, IR#recordValue) : IR#value =
 
 def $ValOps#cast_record_field(IR#typeIR, IR#id, Stdlib#map<IR#id, IR#value>) : IR#value =
 
-  clause 0 : (IR#typeIR, IR#id, `{ IR#id_field ':' IR#value_field*{IR#id_field <- IR#id_field*, IR#value_field <- IR#value_field*} `}) = $ValOps#cast_op(IR#typeIR, IR#value_found)
-  -- let IR#value?{IR#value <- IR#value?} = $Stdlib#find_map<IR#id, IR#value>(`{ IR#id_field ':' IR#value_field*{IR#id_field <- IR#id_field*, IR#value_field <- IR#value_field*} `}, IR#id)
+  clause 0 : (IR#typeIR, IR#id, fields) = $ValOps#cast_op(IR#typeIR, IR#value_found)
+  -- var fields : Stdlib#map<IR#id, IR#value>
+  -- let IR#value?{IR#value <- IR#value?} = $Stdlib#find_map<IR#id, IR#value>(fields, IR#id)
   -- if IR#value?{IR#value <- IR#value?} matches (_)
   -- let ?(IR#value_found) = IR#value?{IR#value <- IR#value?}
 
-  clause 1 : (IR#typeIR, IR#id, `{ IR#id_field ':' IR#value_field*{IR#id_field <- IR#id_field*, IR#value_field <- IR#value_field*} `}) = $ValOps#default(IR#typeIR)
-  -- if (?() = $Stdlib#find_map<IR#id, IR#value>(`{ IR#id_field ':' IR#value_field*{IR#id_field <- IR#id_field*, IR#value_field <- IR#value_field*} `}, IR#id))
+  clause 1 : (IR#typeIR, IR#id, fields) = $ValOps#default(IR#typeIR)
+  -- var fields : Stdlib#map<IR#id, IR#value>
+  -- if (?() = $Stdlib#find_map<IR#id, IR#value>(fields, IR#id))
 
 def $ValOps#cast_default(IR#typeIR, IR#defaultValue) : IR#value =
 
@@ -8550,53 +8552,58 @@ def $Overload#align_parameterListIR(IR#parameterIR*, IR#argumentIR*, IR#nameIR*,
 
 def $Overload#align_parameterListIR_given(Stdlib#map<IR#id, IR#parameterIR>, IR#parameterIR*, IR#argumentIR*) : IR#parameterIR* =
 
-  clause 0 : (`{ IR#id ':' IR#parameterIR*{IR#id <- IR#id*, IR#parameterIR <- IR#parameterIR*} `}, IR#parameterIR'*{IR#parameterIR' <- IR#parameterIR'*}, IR#argumentIR*{IR#argumentIR <- IR#argumentIR*}) = []
-  -- if IR#parameterIR'*{IR#parameterIR' <- IR#parameterIR'*} matches []
+  clause 0 : (params, IR#parameterIR*{IR#parameterIR <- IR#parameterIR*}, IR#argumentIR*{IR#argumentIR <- IR#argumentIR*}) = []
+  -- var params : Stdlib#map<IR#id, IR#parameterIR>
+  -- if IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} matches []
   -- if IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} matches []
 
-  clause 1 : (`{ IR#id ':' IR#parameterIR*{IR#id <- IR#id*, IR#parameterIR <- IR#parameterIR*} `}, IR#parameterIR'*{IR#parameterIR' <- IR#parameterIR'*}, IR#argumentIR*{IR#argumentIR <- IR#argumentIR*}) = IR#parameterIR_h :: IR#parameterIR_aligned*{IR#parameterIR_aligned <- IR#parameterIR_aligned*}
-  -- if IR#parameterIR'*{IR#parameterIR' <- IR#parameterIR'*} matches _ :: _
-  -- let IR#parameterIR_h :: IR#parameterIR_t*{IR#parameterIR_t <- IR#parameterIR_t*} = IR#parameterIR'*{IR#parameterIR' <- IR#parameterIR'*}
+  clause 1 : (params, IR#parameterIR*{IR#parameterIR <- IR#parameterIR*}, IR#argumentIR*{IR#argumentIR <- IR#argumentIR*}) = IR#parameterIR_h :: IR#parameterIR_aligned*{IR#parameterIR_aligned <- IR#parameterIR_aligned*}
+  -- var params : Stdlib#map<IR#id, IR#parameterIR>
+  -- if IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} matches _ :: _
+  -- let IR#parameterIR_h :: IR#parameterIR_t*{IR#parameterIR_t <- IR#parameterIR_t*} = IR#parameterIR*{IR#parameterIR <- IR#parameterIR*}
   -- if IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} matches _ :: _
   -- let IR#argumentIR_h :: IR#argumentIR_t*{IR#argumentIR_t <- IR#argumentIR_t*} = IR#argumentIR*{IR#argumentIR <- IR#argumentIR*}
   -- let IR#argumentIR' = IR#argumentIR_h
   -- if IR#argumentIR' <: IR#typedExpressionIR
   -- let IR#typedExpressionIR = IR#argumentIR' as IR#typedExpressionIR
-  -- let IR#parameterIR_aligned*{IR#parameterIR_aligned <- IR#parameterIR_aligned*} = $Overload#align_parameterListIR_given(`{ IR#id ':' IR#parameterIR*{IR#id <- IR#id*, IR#parameterIR <- IR#parameterIR*} `}, IR#parameterIR_t*{IR#parameterIR_t <- IR#parameterIR_t*}, IR#argumentIR_t*{IR#argumentIR_t <- IR#argumentIR_t*})
+  -- let IR#parameterIR_aligned*{IR#parameterIR_aligned <- IR#parameterIR_aligned*} = $Overload#align_parameterListIR_given(params, IR#parameterIR_t*{IR#parameterIR_t <- IR#parameterIR_t*}, IR#argumentIR_t*{IR#argumentIR_t <- IR#argumentIR_t*})
 
-  clause 2 : (`{ IR#id ':' IR#parameterIR*{IR#id <- IR#id*, IR#parameterIR <- IR#parameterIR*} `}, IR#parameterIR'*{IR#parameterIR' <- IR#parameterIR'*}, IR#argumentIR*{IR#argumentIR <- IR#argumentIR*}) = IR#parameterIR_h :: IR#parameterIR_aligned*{IR#parameterIR_aligned <- IR#parameterIR_aligned*}
-  -- if IR#parameterIR'*{IR#parameterIR' <- IR#parameterIR'*} matches _ :: _
-  -- let IR#parameterIR_h :: IR#parameterIR_t*{IR#parameterIR_t <- IR#parameterIR_t*} = IR#parameterIR'*{IR#parameterIR' <- IR#parameterIR'*}
+  clause 2 : (params, IR#parameterIR*{IR#parameterIR <- IR#parameterIR*}, IR#argumentIR*{IR#argumentIR <- IR#argumentIR*}) = IR#parameterIR_h :: IR#parameterIR_aligned*{IR#parameterIR_aligned <- IR#parameterIR_aligned*}
+  -- var params : Stdlib#map<IR#id, IR#parameterIR>
+  -- if IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} matches _ :: _
+  -- let IR#parameterIR_h :: IR#parameterIR_t*{IR#parameterIR_t <- IR#parameterIR_t*} = IR#parameterIR*{IR#parameterIR <- IR#parameterIR*}
   -- if IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} matches _ :: _
   -- let IR#argumentIR_h :: IR#argumentIR_t*{IR#argumentIR_t <- IR#argumentIR_t*} = IR#argumentIR*{IR#argumentIR <- IR#argumentIR*}
   -- if (IR#argumentIR_h = '_')
-  -- let IR#parameterIR_aligned*{IR#parameterIR_aligned <- IR#parameterIR_aligned*} = $Overload#align_parameterListIR_given(`{ IR#id ':' IR#parameterIR*{IR#id <- IR#id*, IR#parameterIR <- IR#parameterIR*} `}, IR#parameterIR_t*{IR#parameterIR_t <- IR#parameterIR_t*}, IR#argumentIR_t*{IR#argumentIR_t <- IR#argumentIR_t*})
+  -- let IR#parameterIR_aligned*{IR#parameterIR_aligned <- IR#parameterIR_aligned*} = $Overload#align_parameterListIR_given(params, IR#parameterIR_t*{IR#parameterIR_t <- IR#parameterIR_t*}, IR#argumentIR_t*{IR#argumentIR_t <- IR#argumentIR_t*})
 
-  clause 3 : (`{ IR#id ':' IR#parameterIR*{IR#id <- IR#id*, IR#parameterIR <- IR#parameterIR*} `}, IR#parameterIR'*{IR#parameterIR' <- IR#parameterIR'*}, IR#argumentIR*{IR#argumentIR <- IR#argumentIR*}) = IR#parameterIR_match :: IR#parameterIR_aligned*{IR#parameterIR_aligned <- IR#parameterIR_aligned*}
-  -- if IR#parameterIR'*{IR#parameterIR' <- IR#parameterIR'*} matches _ :: _
-  -- let IR#parameterIR_h :: IR#parameterIR_t*{IR#parameterIR_t <- IR#parameterIR_t*} = IR#parameterIR'*{IR#parameterIR' <- IR#parameterIR'*}
+  clause 3 : (params, IR#parameterIR*{IR#parameterIR <- IR#parameterIR*}, IR#argumentIR*{IR#argumentIR <- IR#argumentIR*}) = IR#parameterIR_match :: IR#parameterIR_aligned*{IR#parameterIR_aligned <- IR#parameterIR_aligned*}
+  -- var params : Stdlib#map<IR#id, IR#parameterIR>
+  -- if IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} matches _ :: _
+  -- let IR#parameterIR_h :: IR#parameterIR_t*{IR#parameterIR_t <- IR#parameterIR_t*} = IR#parameterIR*{IR#parameterIR <- IR#parameterIR*}
   -- if IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} matches _ :: _
   -- let IR#argumentIR_h :: IR#argumentIR_t*{IR#argumentIR_t <- IR#argumentIR_t*} = IR#argumentIR*{IR#argumentIR <- IR#argumentIR*}
   -- let IR#argumentIR' = IR#argumentIR_h
   -- if IR#argumentIR' matches % '=' %
   -- let IR#nameIR '=' IR#_typedExpressionIR = IR#argumentIR'
-  -- let IR#parameterIR''?{IR#parameterIR'' <- IR#parameterIR''?} = $Stdlib#find_map<IR#id, IR#parameterIR>(`{ IR#id ':' IR#parameterIR*{IR#id <- IR#id*, IR#parameterIR <- IR#parameterIR*} `}, IR#nameIR)
-  -- if IR#parameterIR''?{IR#parameterIR'' <- IR#parameterIR''?} matches (_)
-  -- let ?(IR#parameterIR_match) = IR#parameterIR''?{IR#parameterIR'' <- IR#parameterIR''?}
-  -- let IR#parameterIR_aligned*{IR#parameterIR_aligned <- IR#parameterIR_aligned*} = $Overload#align_parameterListIR_given(`{ IR#id ':' IR#parameterIR*{IR#id <- IR#id*, IR#parameterIR <- IR#parameterIR*} `}, IR#parameterIR_t*{IR#parameterIR_t <- IR#parameterIR_t*}, IR#argumentIR_t*{IR#argumentIR_t <- IR#argumentIR_t*})
+  -- let IR#parameterIR'?{IR#parameterIR' <- IR#parameterIR'?} = $Stdlib#find_map<IR#id, IR#parameterIR>(params, IR#nameIR)
+  -- if IR#parameterIR'?{IR#parameterIR' <- IR#parameterIR'?} matches (_)
+  -- let ?(IR#parameterIR_match) = IR#parameterIR'?{IR#parameterIR' <- IR#parameterIR'?}
+  -- let IR#parameterIR_aligned*{IR#parameterIR_aligned <- IR#parameterIR_aligned*} = $Overload#align_parameterListIR_given(params, IR#parameterIR_t*{IR#parameterIR_t <- IR#parameterIR_t*}, IR#argumentIR_t*{IR#argumentIR_t <- IR#argumentIR_t*})
 
-  clause 4 : (`{ IR#id ':' IR#parameterIR*{IR#id <- IR#id*, IR#parameterIR <- IR#parameterIR*} `}, IR#parameterIR'*{IR#parameterIR' <- IR#parameterIR'*}, IR#argumentIR*{IR#argumentIR <- IR#argumentIR*}) = IR#parameterIR_match :: IR#parameterIR_aligned*{IR#parameterIR_aligned <- IR#parameterIR_aligned*}
-  -- if IR#parameterIR'*{IR#parameterIR' <- IR#parameterIR'*} matches _ :: _
-  -- let IR#parameterIR_h :: IR#parameterIR_t*{IR#parameterIR_t <- IR#parameterIR_t*} = IR#parameterIR'*{IR#parameterIR' <- IR#parameterIR'*}
+  clause 4 : (params, IR#parameterIR*{IR#parameterIR <- IR#parameterIR*}, IR#argumentIR*{IR#argumentIR <- IR#argumentIR*}) = IR#parameterIR_match :: IR#parameterIR_aligned*{IR#parameterIR_aligned <- IR#parameterIR_aligned*}
+  -- var params : Stdlib#map<IR#id, IR#parameterIR>
+  -- if IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} matches _ :: _
+  -- let IR#parameterIR_h :: IR#parameterIR_t*{IR#parameterIR_t <- IR#parameterIR_t*} = IR#parameterIR*{IR#parameterIR <- IR#parameterIR*}
   -- if IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} matches _ :: _
   -- let IR#argumentIR_h :: IR#argumentIR_t*{IR#argumentIR_t <- IR#argumentIR_t*} = IR#argumentIR*{IR#argumentIR <- IR#argumentIR*}
   -- let IR#argumentIR' = IR#argumentIR_h
   -- if IR#argumentIR' matches % '=' '_'
   -- let IR#nameIR '=' '_' = IR#argumentIR'
-  -- let IR#parameterIR''?{IR#parameterIR'' <- IR#parameterIR''?} = $Stdlib#find_map<IR#id, IR#parameterIR>(`{ IR#id ':' IR#parameterIR*{IR#id <- IR#id*, IR#parameterIR <- IR#parameterIR*} `}, IR#nameIR)
-  -- if IR#parameterIR''?{IR#parameterIR'' <- IR#parameterIR''?} matches (_)
-  -- let ?(IR#parameterIR_match) = IR#parameterIR''?{IR#parameterIR'' <- IR#parameterIR''?}
-  -- let IR#parameterIR_aligned*{IR#parameterIR_aligned <- IR#parameterIR_aligned*} = $Overload#align_parameterListIR_given(`{ IR#id ':' IR#parameterIR*{IR#id <- IR#id*, IR#parameterIR <- IR#parameterIR*} `}, IR#parameterIR_t*{IR#parameterIR_t <- IR#parameterIR_t*}, IR#argumentIR_t*{IR#argumentIR_t <- IR#argumentIR_t*})
+  -- let IR#parameterIR'?{IR#parameterIR' <- IR#parameterIR'?} = $Stdlib#find_map<IR#id, IR#parameterIR>(params, IR#nameIR)
+  -- if IR#parameterIR'?{IR#parameterIR' <- IR#parameterIR'?} matches (_)
+  -- let ?(IR#parameterIR_match) = IR#parameterIR'?{IR#parameterIR' <- IR#parameterIR'?}
+  -- let IR#parameterIR_aligned*{IR#parameterIR_aligned <- IR#parameterIR_aligned*} = $Overload#align_parameterListIR_given(params, IR#parameterIR_t*{IR#parameterIR_t <- IR#parameterIR_t*}, IR#argumentIR_t*{IR#argumentIR_t <- IR#argumentIR_t*})
 
 def $Overload#callTargetKey(IR#nameIR, IR#argumentListIR) : Overload#callTargetKey =
 
@@ -8689,14 +8696,16 @@ def $Overload#find_overloadeds_named<V>(Stdlib#map<IR#callableId, V>, Overload#n
   clause 0 : (Stdlib#set, IR#nameIR_f `( IR#id_arg*{IR#id_arg <- IR#id_arg*} `), $get_parameterListIR) = []
   -- if (Stdlib#set = `{ [] `})
 
-  clause 1 : (`{ Stdlib#pair*{Stdlib#pair <- Stdlib#pair*} `}, IR#nameIR_f `( IR#id_arg*{IR#id_arg <- IR#id_arg*} `), $get_parameterListIR) = $Overload#find_overloadeds_named<V>(`{ IR#callTargetId_t ':' V_t*{IR#callTargetId_t <- IR#callTargetId_t*, V_t <- V_t*} `}, IR#nameIR_f `( IR#id_arg*{IR#id_arg <- IR#id_arg*} `), $get_parameterListIR)
-  -- if Stdlib#pair*{Stdlib#pair <- Stdlib#pair*} matches _ :: _
-  -- let IR#callTargetId_h ':' V_h :: IR#callTargetId_t ':' V_t*{IR#callTargetId_t <- IR#callTargetId_t*, V_t <- V_t*} = Stdlib#pair*{Stdlib#pair <- Stdlib#pair*}
-  -- if (NOMATCH = $Overload#match_overloaded_named<V>(IR#callTargetId_h ':' V_h, IR#nameIR_f `( IR#id_arg*{IR#id_arg <- IR#id_arg*} `), $get_parameterListIR))
+  clause 1 : (`{ target*{target <- target*} `}, IR#nameIR_f `( IR#id_arg*{IR#id_arg <- IR#id_arg*} `), $get_parameterListIR) = $Overload#find_overloadeds_named<V>(`{ target_t*{target_t <- target_t*} `}, IR#nameIR_f `( IR#id_arg*{IR#id_arg <- IR#id_arg*} `), $get_parameterListIR)
+  -- var target : Stdlib#pair<IR#callTargetId, V>
+  -- if target*{target <- target*} matches _ :: _
+  -- let target_h :: target_t*{target_t <- target_t*} = target*{target <- target*}
+  -- if (NOMATCH = $Overload#match_overloaded_named<V>(target_h, IR#nameIR_f `( IR#id_arg*{IR#id_arg <- IR#id_arg*} `), $get_parameterListIR))
 
-  clause 2 : (`{ Stdlib#pair*{Stdlib#pair <- Stdlib#pair*} `}, IR#nameIR_f `( IR#id_arg*{IR#id_arg <- IR#id_arg*} `), $get_parameterListIR) = IR#callTargetId_h ':' V_h '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} :: $Overload#find_overloadeds_named<V>(`{ IR#callTargetId_t ':' V_t*{IR#callTargetId_t <- IR#callTargetId_t*, V_t <- V_t*} `}, IR#nameIR_f `( IR#id_arg*{IR#id_arg <- IR#id_arg*} `), $get_parameterListIR)
+  clause 2 : (`{ Stdlib#pair*{Stdlib#pair <- Stdlib#pair*} `}, IR#nameIR_f `( IR#id_arg*{IR#id_arg <- IR#id_arg*} `), $get_parameterListIR) = IR#callTargetId_h ':' V_h '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} :: $Overload#find_overloadeds_named<V>(`{ target_t*{target_t <- target_t*} `}, IR#nameIR_f `( IR#id_arg*{IR#id_arg <- IR#id_arg*} `), $get_parameterListIR)
+  -- var target : Stdlib#pair<IR#callTargetId, V>
   -- if Stdlib#pair*{Stdlib#pair <- Stdlib#pair*} matches _ :: _
-  -- let IR#callTargetId_h ':' V_h :: IR#callTargetId_t ':' V_t*{IR#callTargetId_t <- IR#callTargetId_t*, V_t <- V_t*} = Stdlib#pair*{Stdlib#pair <- Stdlib#pair*}
+  -- let IR#callTargetId_h ':' V_h :: target_t*{target_t <- target_t*} = Stdlib#pair*{Stdlib#pair <- Stdlib#pair*}
   -- let Overload#callTargetMatch = $Overload#match_overloaded_named<V>(IR#callTargetId_h ':' V_h, IR#nameIR_f `( IR#id_arg*{IR#id_arg <- IR#id_arg*} `), $get_parameterListIR)
   -- if Overload#callTargetMatch matches MATCH % %
   -- let MATCH IR#id_default*{IR#id_default <- IR#id_default*} IR#id_optional*{IR#id_optional <- IR#id_optional*} = Overload#callTargetMatch
@@ -8706,43 +8715,49 @@ def $Overload#find_overloadeds_unnamed<V>(Stdlib#map<IR#callableId, V>, Overload
   clause 0 : (Stdlib#set, IR#nameIR_f `( nat `), $get_parameterListIR) = []
   -- if (Stdlib#set = `{ [] `})
 
-  clause 1 : (`{ Stdlib#pair*{Stdlib#pair <- Stdlib#pair*} `}, IR#nameIR_f `( Stdlib#n_arg `), $get_parameterListIR) = $Overload#find_overloadeds_unnamed<V>(`{ IR#callTargetId_t ':' V_t*{IR#callTargetId_t <- IR#callTargetId_t*, V_t <- V_t*} `}, IR#nameIR_f `( Stdlib#n_arg `), $get_parameterListIR)
-  -- if Stdlib#pair*{Stdlib#pair <- Stdlib#pair*} matches _ :: _
-  -- let IR#callTargetId_h ':' V_h :: IR#callTargetId_t ':' V_t*{IR#callTargetId_t <- IR#callTargetId_t*, V_t <- V_t*} = Stdlib#pair*{Stdlib#pair <- Stdlib#pair*}
-  -- if (NOMATCH = $Overload#match_overloaded_unnamed<V>(IR#callTargetId_h ':' V_h, IR#nameIR_f `( Stdlib#n_arg `), $get_parameterListIR))
+  clause 1 : (`{ target*{target <- target*} `}, IR#nameIR_f `( Stdlib#n_arg `), $get_parameterListIR) = $Overload#find_overloadeds_unnamed<V>(`{ target_t*{target_t <- target_t*} `}, IR#nameIR_f `( Stdlib#n_arg `), $get_parameterListIR)
+  -- var target : Stdlib#pair<IR#callTargetId, V>
+  -- if target*{target <- target*} matches _ :: _
+  -- let target_h :: target_t*{target_t <- target_t*} = target*{target <- target*}
+  -- if (NOMATCH = $Overload#match_overloaded_unnamed<V>(target_h, IR#nameIR_f `( Stdlib#n_arg `), $get_parameterListIR))
 
-  clause 2 : (`{ Stdlib#pair*{Stdlib#pair <- Stdlib#pair*} `}, IR#nameIR_f `( Stdlib#n_arg `), $get_parameterListIR) = IR#callTargetId_h ':' V_h '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} :: $Overload#find_overloadeds_unnamed<V>(`{ IR#callTargetId_t ':' V_t*{IR#callTargetId_t <- IR#callTargetId_t*, V_t <- V_t*} `}, IR#nameIR_f `( Stdlib#n_arg `), $get_parameterListIR)
+  clause 2 : (`{ Stdlib#pair*{Stdlib#pair <- Stdlib#pair*} `}, IR#nameIR_f `( Stdlib#n_arg `), $get_parameterListIR) = IR#callTargetId_h ':' V_h '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} :: $Overload#find_overloadeds_unnamed<V>(`{ target_t*{target_t <- target_t*} `}, IR#nameIR_f `( Stdlib#n_arg `), $get_parameterListIR)
+  -- var target : Stdlib#pair<IR#callTargetId, V>
   -- if Stdlib#pair*{Stdlib#pair <- Stdlib#pair*} matches _ :: _
-  -- let IR#callTargetId_h ':' V_h :: IR#callTargetId_t ':' V_t*{IR#callTargetId_t <- IR#callTargetId_t*, V_t <- V_t*} = Stdlib#pair*{Stdlib#pair <- Stdlib#pair*}
+  -- let IR#callTargetId_h ':' V_h :: target_t*{target_t <- target_t*} = Stdlib#pair*{Stdlib#pair <- Stdlib#pair*}
   -- let Overload#callTargetMatch = $Overload#match_overloaded_unnamed<V>(IR#callTargetId_h ':' V_h, IR#nameIR_f `( Stdlib#n_arg `), $get_parameterListIR)
   -- if Overload#callTargetMatch matches MATCH % %
   -- let MATCH IR#id_default*{IR#id_default <- IR#id_default*} IR#id_optional*{IR#id_optional <- IR#id_optional*} = Overload#callTargetMatch
 
 def $Overload#find_overloaded<V>(Stdlib#map<IR#callTargetId, V>, Overload#callTargetKey, $get_parameterListIR(V) : IR#parameterListIR) : Overload#callResolution<V>? =
 
-  clause 0 : (`{ IR#callableId ':' V*{IR#callableId <- IR#callableId*, V <- V*} `}, IR#nameIR_f `( IR#id_arg?{IR#id_arg <- IR#id_arg?}*{IR#id_arg? <- IR#id_arg?*} `), $get_parameterListIR) = ?()
+  clause 0 : (targets, IR#nameIR_f `( IR#id_arg?{IR#id_arg <- IR#id_arg?}*{IR#id_arg? <- IR#id_arg?*} `), $get_parameterListIR) = ?()
+  -- var targets : Stdlib#map<IR#callableId, V>
   -- if (|IR#id_arg?{IR#id_arg <- IR#id_arg?}*{IR#id_arg? <- IR#id_arg?*}| > 0)
   -- (let IR#id?{IR#id <- IR#id?} = IR#id_arg?{IR#id_arg <- IR#id_arg?})*{IR#id_arg? <- IR#id_arg?*, IR#id? -> IR#id?*}
   -- (if IR#id?{IR#id <- IR#id?} matches (_))*{IR#id? <- IR#id?*}
   -- (let ?(IR#id_arg_inner) = IR#id?{IR#id <- IR#id?})*{IR#id? <- IR#id?*, IR#id_arg_inner -> IR#id_arg_inner*}
-  -- if ([] = $Overload#find_overloadeds_named<V>(`{ IR#callableId ':' V*{IR#callableId <- IR#callableId*, V <- V*} `}, IR#nameIR_f `( IR#id_arg_inner*{IR#id_arg_inner <- IR#id_arg_inner*} `), $get_parameterListIR))
+  -- if ([] = $Overload#find_overloadeds_named<V>(targets, IR#nameIR_f `( IR#id_arg_inner*{IR#id_arg_inner <- IR#id_arg_inner*} `), $get_parameterListIR))
 
-  clause 1 : (`{ IR#callableId ':' V*{IR#callableId <- IR#callableId*, V <- V*} `}, IR#nameIR_f `( IR#id_arg?{IR#id_arg <- IR#id_arg?}*{IR#id_arg? <- IR#id_arg?*} `), $get_parameterListIR) = ?(IR#callableId_found ':' V_found '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*})
+  clause 1 : (targets, IR#nameIR_f `( IR#id_arg?{IR#id_arg <- IR#id_arg?}*{IR#id_arg? <- IR#id_arg?*} `), $get_parameterListIR) = ?(IR#callableId_found ':' V_found '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*})
+  -- var targets : Stdlib#map<IR#callableId, V>
   -- if (|IR#id_arg?{IR#id_arg <- IR#id_arg?}*{IR#id_arg? <- IR#id_arg?*}| > 0)
   -- (let IR#id?{IR#id <- IR#id?} = IR#id_arg?{IR#id_arg <- IR#id_arg?})*{IR#id_arg? <- IR#id_arg?*, IR#id? -> IR#id?*}
   -- (if IR#id?{IR#id <- IR#id?} matches (_))*{IR#id? <- IR#id?*}
   -- (let ?(IR#id_arg_inner) = IR#id?{IR#id <- IR#id?})*{IR#id? <- IR#id?*, IR#id_arg_inner -> IR#id_arg_inner*}
-  -- let Overload#callResolution*{Overload#callResolution <- Overload#callResolution*} = $Overload#find_overloadeds_named<V>(`{ IR#callableId ':' V*{IR#callableId <- IR#callableId*, V <- V*} `}, IR#nameIR_f `( IR#id_arg_inner*{IR#id_arg_inner <- IR#id_arg_inner*} `), $get_parameterListIR)
+  -- let Overload#callResolution*{Overload#callResolution <- Overload#callResolution*} = $Overload#find_overloadeds_named<V>(targets, IR#nameIR_f `( IR#id_arg_inner*{IR#id_arg_inner <- IR#id_arg_inner*} `), $get_parameterListIR)
   -- if Overload#callResolution*{Overload#callResolution <- Overload#callResolution*} matches [ _/1 ]
   -- let [IR#callableId_found ':' V_found '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*}] = Overload#callResolution*{Overload#callResolution <- Overload#callResolution*}
 
-  clause 2 : (`{ IR#callableId ':' V*{IR#callableId <- IR#callableId*, V <- V*} `}, IR#nameIR_f `( IR#id_arg?{IR#id_arg <- IR#id_arg?}*{IR#id_arg? <- IR#id_arg?*} `), $get_parameterListIR) = ?()
+  clause 2 : (targets, IR#nameIR_f `( IR#id_arg?{IR#id_arg <- IR#id_arg?}*{IR#id_arg? <- IR#id_arg?*} `), $get_parameterListIR) = ?()
+  -- var targets : Stdlib#map<IR#callableId, V>
   -- (if (IR#id_arg?{IR#id_arg <- IR#id_arg?} = ?()))*{IR#id_arg? <- IR#id_arg?*}
-  -- if ([] = $Overload#find_overloadeds_unnamed<V>(`{ IR#callableId ':' V*{IR#callableId <- IR#callableId*, V <- V*} `}, IR#nameIR_f `( |IR#id_arg?{IR#id_arg <- IR#id_arg?}*{IR#id_arg? <- IR#id_arg?*}| `), $get_parameterListIR))
+  -- if ([] = $Overload#find_overloadeds_unnamed<V>(targets, IR#nameIR_f `( |IR#id_arg?{IR#id_arg <- IR#id_arg?}*{IR#id_arg? <- IR#id_arg?*}| `), $get_parameterListIR))
 
-  clause 3 : (`{ IR#callableId ':' V*{IR#callableId <- IR#callableId*, V <- V*} `}, IR#nameIR_f `( IR#id_arg?{IR#id_arg <- IR#id_arg?}*{IR#id_arg? <- IR#id_arg?*} `), $get_parameterListIR) = ?(IR#callableId_found ':' V_found '#' IR#id_omitted*{IR#id_omitted <- IR#id_omitted*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*})
+  clause 3 : (targets, IR#nameIR_f `( IR#id_arg?{IR#id_arg <- IR#id_arg?}*{IR#id_arg? <- IR#id_arg?*} `), $get_parameterListIR) = ?(IR#callableId_found ':' V_found '#' IR#id_omitted*{IR#id_omitted <- IR#id_omitted*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*})
+  -- var targets : Stdlib#map<IR#callableId, V>
   -- (if (IR#id_arg?{IR#id_arg <- IR#id_arg?} = ?()))*{IR#id_arg? <- IR#id_arg?*}
-  -- let Overload#callResolution*{Overload#callResolution <- Overload#callResolution*} = $Overload#find_overloadeds_unnamed<V>(`{ IR#callableId ':' V*{IR#callableId <- IR#callableId*, V <- V*} `}, IR#nameIR_f `( |IR#id_arg?{IR#id_arg <- IR#id_arg?}*{IR#id_arg? <- IR#id_arg?*}| `), $get_parameterListIR)
+  -- let Overload#callResolution*{Overload#callResolution <- Overload#callResolution*} = $Overload#find_overloadeds_unnamed<V>(targets, IR#nameIR_f `( |IR#id_arg?{IR#id_arg <- IR#id_arg?}*{IR#id_arg? <- IR#id_arg?*}| `), $get_parameterListIR)
   -- if Overload#callResolution*{Overload#callResolution <- Overload#callResolution*} matches [ _/1 ]
   -- let [IR#callableId_found ':' V_found '#' IR#id_omitted*{IR#id_omitted <- IR#id_omitted*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*}] = Overload#callResolution*{Overload#callResolution <- Overload#callResolution*}
 
@@ -34136,9 +34151,9 @@ def $Arch#alias_to_original_lookup_map(IR#parameterIR*) : Stdlib#map<IR#nameIR, 
 def $Arch#align_tableActionArgumentInterfaces(IR#parameterIR*, Arch#tableActionArgumentInterface*) : int* =
 
   clause 0 : (IR#parameterIR*{IR#parameterIR <- IR#parameterIR*}, (IR#nameIR_arg, Stdlib#i_arg)*{IR#nameIR_arg <- IR#nameIR_arg*, Stdlib#i_arg <- Stdlib#i_arg*}) = Stdlib#i_aligned*{Stdlib#i_aligned <- Stdlib#i_aligned*}
-  -- let `{ IR#nameIR_alias ':' IR#nameIR_original*{IR#nameIR_alias <- IR#nameIR_alias*, IR#nameIR_original <- IR#nameIR_original*} `} = $Arch#alias_to_original_lookup_map(IR#parameterIR*{IR#parameterIR <- IR#parameterIR*})
-  -- (if (|IR#nameIR_alias*{IR#nameIR_alias <- IR#nameIR_alias*}| = |IR#nameIR_original*{IR#nameIR_original <- IR#nameIR_original*}|))*{IR#nameIR_arg <- IR#nameIR_arg*}
-  -- (let IR#nameIR?{IR#nameIR <- IR#nameIR?} = $Stdlib#find_map<IR#nameIR, IR#nameIR>(`{ IR#nameIR_alias ':' IR#nameIR_original*{IR#nameIR_alias <- IR#nameIR_alias*, IR#nameIR_original <- IR#nameIR_original*} `}, IR#nameIR_arg))*{IR#nameIR_arg <- IR#nameIR_arg*, IR#nameIR? -> IR#nameIR?*}
+  -- var aliases : Stdlib#map<IR#nameIR, IR#nameIR>
+  -- let aliases = $Arch#alias_to_original_lookup_map(IR#parameterIR*{IR#parameterIR <- IR#parameterIR*})
+  -- (let IR#nameIR?{IR#nameIR <- IR#nameIR?} = $Stdlib#find_map<IR#nameIR, IR#nameIR>(aliases, IR#nameIR_arg))*{IR#nameIR_arg <- IR#nameIR_arg*, IR#nameIR? -> IR#nameIR?*}
   -- (if IR#nameIR?{IR#nameIR <- IR#nameIR?} matches (_))*{IR#nameIR? <- IR#nameIR?*}
   -- (let ?(IR#nameIR_arg_resolved) = IR#nameIR?{IR#nameIR <- IR#nameIR?})*{IR#nameIR? <- IR#nameIR?*, IR#nameIR_arg_resolved -> IR#nameIR_arg_resolved*}
   -- (let P4#_annotationList P4#_direction IR#_typeIR IR#nameIR_param IR#_parameterInitializerOptIR = IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*, IR#_parameterInitializerOptIR -> IR#_parameterInitializerOptIR*, IR#_typeIR -> IR#_typeIR*, IR#nameIR_param -> IR#nameIR_param*, P4#_annotationList -> P4#_annotationList*, P4#_direction -> P4#_direction*}
@@ -34148,13 +34163,15 @@ def $Arch#align_tableActionArgumentInterfaces(IR#parameterIR*, Arch#tableActionA
 
 def $Arch#align_tableActionArgumentInterfaces'(Stdlib#map<IR#id, int>, IR#parameterIR) : int =
 
-  clause 0 : (`{ IR#id_arg ':' Stdlib#i_arg*{IR#id_arg <- IR#id_arg*, Stdlib#i_arg <- Stdlib#i_arg*} `}, P4#_annotationList P4#_direction IR#_typeIR IR#nameIR_param IR#_parameterInitializerOptIR) = Stdlib#i
-  -- let Stdlib#i'?{Stdlib#i' <- Stdlib#i'?} = $Stdlib#find_map<IR#id, int>(`{ IR#id_arg ':' Stdlib#i_arg*{IR#id_arg <- IR#id_arg*, Stdlib#i_arg <- Stdlib#i_arg*} `}, IR#nameIR_param)
+  clause 0 : (args, P4#_annotationList P4#_direction IR#_typeIR IR#nameIR_param IR#_parameterInitializerOptIR) = Stdlib#i
+  -- var args : Stdlib#map<IR#id, int>
+  -- let Stdlib#i'?{Stdlib#i' <- Stdlib#i'?} = $Stdlib#find_map<IR#id, int>(args, IR#nameIR_param)
   -- if Stdlib#i'?{Stdlib#i' <- Stdlib#i'?} matches (_)
   -- let ?(Stdlib#i) = Stdlib#i'?{Stdlib#i' <- Stdlib#i'?}
 
-  clause 1 : (`{ IR#id_arg ':' Stdlib#i_arg*{IR#id_arg <- IR#id_arg*, Stdlib#i_arg <- Stdlib#i_arg*} `}, P4#_annotationList P4#_direction IR#_typeIR IR#nameIR_param IR#_parameterInitializerOptIR) = 0 as int
-  -- if (?() = $Stdlib#find_map<IR#id, int>(`{ IR#id_arg ':' Stdlib#i_arg*{IR#id_arg <- IR#id_arg*, Stdlib#i_arg <- Stdlib#i_arg*} `}, IR#nameIR_param))
+  clause 1 : (args, P4#_annotationList P4#_direction IR#_typeIR IR#nameIR_param IR#_parameterInitializerOptIR) = 0 as int
+  -- var args : Stdlib#map<IR#id, int>
+  -- if (?() = $Stdlib#find_map<IR#id, int>(args, IR#nameIR_param))
 
 def $Arch#find_tableActionIR_qualified(IR#tableActionIR*, IR#nameIR) : (IR#nameIR, IR#tableActionIR)? =
 

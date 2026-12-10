@@ -45,8 +45,11 @@ pub(super) struct Context {
     pub(super) frees: NameSet,
     /// Type definitions.
     pub(super) tdenv: TDEnv,
-    /// Meta-variable types.
-    pub(super) menv: MEnv,
+    /// Meta-variable types, global to the spec.
+    pub(super) menv_global: MEnv,
+    /// Meta-variable types local to the rule or clause under elaboration,
+    /// from variable premises and type parameters.
+    pub(super) menv_local: MEnv,
     /// Relation definitions.
     pub(super) renv: REnv,
     /// Function definitions.
@@ -60,7 +63,7 @@ impl Context {
     /// `bool`, `nat`, `int`, and `text` bound to their types.
     pub(super) fn new() -> Self {
         // Primitive types are predeclared meta-variables
-        let mut menv = MEnv::new();
+        let mut menv_global = MEnv::new();
         for (name, typ) in [
             ("bool", typ::make::bool()),
             ("nat", typ::make::nat()),
@@ -68,13 +71,14 @@ impl Context {
             ("text", typ::make::text()),
         ] {
             let id = phrase!(node: name.into(), span: Span::default());
-            menv.insert(Name::Bare(id), typ);
+            menv_global.insert(Name::Bare(id), typ);
         }
         Self {
             modid_current: None,
             frees: NameSet::new(),
             tdenv: TDEnv::new(),
-            menv,
+            menv_global,
+            menv_local: MEnv::new(),
             renv: REnv::new(),
             fenv: FEnv::new(),
         }
@@ -103,8 +107,11 @@ impl Context {
 
     // - Meta-variables
 
+    /// Finds a meta-variable, a local one shadowing a global one.
     pub(super) fn find_metavar_opt(&self, name: &Name) -> Option<&ast::Typ> {
-        self.menv.get(name)
+        self.menv_local
+            .get(name)
+            .or_else(|| self.menv_global.get(name))
     }
 
     // - Relations
@@ -253,10 +260,16 @@ impl Context {
 
     // - Meta-variables
 
-    pub(super) fn add_metavar(&mut self, name: Name, typ: ast::Typ) {
-        // Resolution rejects repeated meta-variables, globally and locally
-        assert!(!self.menv.contains_key(&name), "meta-variable already defined");
-        self.menv.insert(name, typ);
+    pub(super) fn add_metavar_global(&mut self, name: Name, typ: ast::Typ) {
+        // Resolution rejects repeated meta-variables
+        assert!(!self.menv_global.contains_key(&name), "meta-variable already defined");
+        self.menv_global.insert(name, typ);
+    }
+
+    pub(super) fn add_metavar_local(&mut self, name: Name, typ: ast::Typ) {
+        // Resolution rejects repeated local meta-variables
+        assert!(!self.menv_local.contains_key(&name), "local meta-variable already defined");
+        self.menv_local.insert(name, typ);
     }
 
     // - Type definitions
@@ -273,7 +286,7 @@ impl Context {
         let name = Name::Bare(tparam);
         let typ = typ::make::var(name.clone(), vec![]);
         self.add_typdef(name.clone(), TypeDef::Parameter);
-        self.add_metavar(name, typ);
+        self.add_metavar_local(name, typ);
     }
 
     pub(super) fn add_tparams(&mut self, tparams: &[ast::TParam]) {

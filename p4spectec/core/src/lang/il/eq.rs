@@ -318,6 +318,12 @@ impl SyntaxEq for DebugPrem {
     }
 }
 
+impl SyntaxEq for VarPrem {
+    fn syntax_eq(&self, other: &Self) -> bool {
+        self.id.syntax_eq(&other.id) && self.typ.syntax_eq(&other.typ)
+    }
+}
+
 impl<V: SyntaxEq> SyntaxEq for PremIter<V> {
     fn syntax_eq(&self, other: &Self) -> bool {
         self.iter.syntax_eq(&other.iter)
@@ -331,6 +337,7 @@ impl<V: SyntaxEq> SyntaxEq for PremIter<V> {
 impl SyntaxEq for RuleKind {
     fn syntax_eq(&self, other: &Self) -> bool {
         self.id.syntax_eq(&other.id)
+            && self.vars_local.syntax_eq(&other.vars_local)
             && self.not_exp.syntax_eq(&other.not_exp)
             && self.prems.syntax_eq(&other.prems)
     }
@@ -353,6 +360,7 @@ impl SyntaxEq for ElseGroupKind {
 impl SyntaxEq for ClauseKind {
     fn syntax_eq(&self, other: &Self) -> bool {
         self.args.syntax_eq(&other.args)
+            && self.vars_local.syntax_eq(&other.vars_local)
             && self.exp.syntax_eq(&other.exp)
             && self.prems.syntax_eq(&other.prems)
     }

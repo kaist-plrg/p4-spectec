@@ -69,19 +69,8 @@ pub(in crate::pass::elaborate) fn premise_negated_output_unsupported(
     )
 }
 
-const PREMISE_VARIABLE_ITERATION_UNSUPPORTED: &str = "elab/premise-variable-iteration-unsupported";
 const PREMISE_OTHERWISE_ITERATION_UNSUPPORTED: &str =
     "elab/premise-otherwise-iteration-unsupported";
-
-/// Reports an attempted iteration of a variable premise.
-pub(in crate::pass::elaborate) fn premise_variable_iteration_unsupported(span: &Span) -> ElabError {
-    cause(
-        PREMISE_VARIABLE_ITERATION_UNSUPPORTED,
-        "cannot iterate a `var` premise",
-        vec![Label::primary(span, "")],
-        vec!["A variable premise declares its variable once for the rule.".to_owned()],
-    )
-}
 
 /// Reports an attempted iteration of an otherwise premise.
 pub(in crate::pass::elaborate) fn premise_otherwise_iteration_unsupported(

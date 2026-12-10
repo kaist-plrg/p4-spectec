@@ -1461,18 +1461,44 @@ impl Doc {
         }
     }
 
-    /// Renders premises, dropping those with no visible content.
+    /// Renders premises as conditions and as notes set beside them,
+    /// dropping those with no visible content.
+    ///
+    /// `-- var z : nat -- if x = y -- otherwise` gives conditions `[x = y]`
+    /// and notes `[z : nat, otherwise]`.
     fn of_prems(
         anchor_ctx: &AnchorContext<'_>,
         collisions: &Collisions,
         prems: &[Prem],
-    ) -> Result<Vec<Doc>> {
-        let texs = prems
+    ) -> Result<(Vec<Doc>, Vec<Doc>)> {
+        // Declarations and otherwise qualify the whole rule or clause, not one step
+        let (mut prems_side, prems_condition): (Vec<&Prem>, Vec<&Prem>) = prems
             .iter()
-            .map(|prem| Doc::of_prem(anchor_ctx, collisions, prem))
-            .collect::<Result<Vec<_>>>()?;
-        let texs = texs.into_iter().filter(|tex| !tex.is_empty()).collect();
-        Ok(texs)
+            .partition(|prem| matches!(prem.node, PremKind::Var(_) | PremKind::Else));
+        // Declarations come first, otherwise last
+        prems_side.sort_by_key(|prem| matches!(prem.node, PremKind::Else));
+        let of_visible_prems = |prems: Vec<&Prem>| -> Result<Vec<Doc>> {
+            let texs = prems
+                .into_iter()
+                .map(|prem| Doc::of_prem(anchor_ctx, collisions, prem))
+                .collect::<Result<Vec<_>>>()?;
+            Ok(texs.into_iter().filter(|tex| !tex.is_empty()).collect())
+        };
+        let texs_condition = of_visible_prems(prems_condition)?;
+        let texs_side = of_visible_prems(prems_side)?;
+        Ok((texs_condition, texs_side))
+    }
+
+    /// Stacks the notes beside a rule or clause, two quads after it.
+    ///
+    /// `[otherwise]` gives `\quad \quad \mathrm{otherwise}`; no notes give nothing.
+    fn of_side_prems(texs_side: Vec<Doc>) -> Doc {
+        let tex_side = Doc::left_stack(texs_side);
+        if tex_side.is_empty() {
+            Doc::Empty
+        } else {
+            Doc::concat_spaced(vec![Doc::Quad, Doc::Quad, tex_side])
+        }
     }
 
     // - Variable premises
@@ -1688,6 +1714,9 @@ impl Doc {
 //
 //   rule Eval/ok: p |- e : t -- if x = y -- Sub: x <: y
 //   -> LeftStack([Badge("Eval-ok"), Displaystyle(Fraction(Numbered([x = y, x <: y]), p |- e : t))])
+//
+//   rule Eval/err: p |- e : t -- otherwise
+//   -> LeftStack([Badge("Eval-err"), Concat([Displaystyle(Fraction(Empty, p |- e : t)), Quad, Quad, otherwise])])
 
 /// Joins a relation and rule identifier, as in `A#Eval-ok`.
 fn text_of_rule_id(qid_rel: &QId, id_rule: &Id) -> String {
@@ -1699,7 +1728,9 @@ fn text_of_rule_id(qid_rel: &QId, id_rule: &Id) -> String {
 }
 
 impl Doc {
-    /// Places a rule label above its inference fraction and numbers multiple premises.
+    /// Places a rule label above its inference fraction and notes to its right.
+    ///
+    /// Multiple conditions are numbered; declarations and `otherwise` are notes.
     fn of_rule(
         anchor_ctx: &AnchorContext<'_>,
         collisions: &Collisions,
@@ -1707,17 +1738,24 @@ impl Doc {
         rule: &Rule,
     ) -> Result<Doc> {
         let RuleKind { id_rel, id_rule, exp, prems } = &rule.node;
+        let collisions = &collisions.scoped_el(prems);
 
-        // A single premise needs no numbered gutter
-        let mut texs_prem = Doc::of_prems(anchor_ctx, collisions, prems)?;
-        let tex_numerator =
-            if texs_prem.len() == 1 { texs_prem.remove(0) } else { Doc::numbered(texs_prem) };
+        // A single condition needs no numbered gutter
+        let (mut texs_condition, texs_side) = Doc::of_prems(anchor_ctx, collisions, prems)?;
+        let tex_numerator = if texs_condition.len() == 1 {
+            texs_condition.remove(0)
+        } else {
+            Doc::numbered(texs_condition)
+        };
+        let tex_side = Doc::of_side_prems(texs_side);
 
-        // Resolve the inference fraction at the layout width
+        // Resolve the inference fraction in the width the notes leave
         let tex_conclusion = Doc::of_exp(anchor_ctx, collisions, exp)?;
         let tex_fraction = Doc::fraction(tex_numerator, tex_conclusion);
         let tex_fraction = Doc::displaystyle(tex_fraction);
-        let tex_fraction = layout::resolve(WIDTH_LAYOUT, &tex_fraction);
+        let width_fraction = WIDTH_LAYOUT.saturating_sub(width::flat(&tex_side));
+        let tex_fraction = layout::resolve(width_fraction, &tex_fraction);
+        let tex_fraction = Doc::concat_spaced(vec![tex_fraction, tex_side]);
 
         // Keep the full rule identifier in the badge above the inference rule
         let qid_rel = QId::new(module.clone(), id_rel.clone());
@@ -1928,6 +1966,9 @@ impl Doc {
 //   def $g(x) = y -- if x = y
 //   -> \mathrm{g}\left(\mathsf{x}\right) & = & \mathsf{y} \quad \text{if}\,\mathsf{x} = \mathsf{y}
 //
+//   def $g(x) = z -- otherwise
+//   -> \mathrm{g}\left(\mathsf{x}\right) & = & \mathsf{z} \quad \quad \mathrm{otherwise}
+//
 //   A clause wider than 80 columns moves its condition to a spanning row below.
 
 /// Layout of one function clause.
@@ -1946,26 +1987,29 @@ impl LayoutFunc {
         module: &ModId,
         def: &FuncDef,
     ) -> Result<LayoutFunc> {
+        let collisions = &collisions.scoped_el(&def.prems);
         let tex_name = Doc::of_defqid(&QId::new(module.clone(), def.id.clone()));
         let tex_tparams = Doc::of_tparams(&def.tparams);
         let tex_args = Doc::of_args(anchor_ctx, collisions, &def.args)?;
         let tex_l = Doc::concat(vec![tex_name, tex_tparams, tex_args]);
         let tex_body = Doc::of_exp(anchor_ctx, collisions, &def.exp)?;
-        let texs_prem = Doc::of_prems(anchor_ctx, collisions, &def.prems)?;
+        let (texs_condition, texs_side) = Doc::of_prems(anchor_ctx, collisions, &def.prems)?;
+        let tex_side = Doc::of_side_prems(texs_side);
 
         // Measure the full inline equation before choosing a continuation layout
-        let tex_prem = match texs_prem.as_slice() {
+        let tex_prem = match texs_condition.as_slice() {
             [] => Doc::Empty,
             [tex] => tex.clone(),
             texs => Doc::numbered(texs.to_vec()),
         };
-        let tex_r = if texs_prem.is_empty() {
+        let tex_r = if texs_condition.is_empty() {
             tex_body.clone()
         } else {
             let tex_if = Doc::Styled(Style::Text, "if".to_owned());
             let tex_condition = Doc::concat_juxtaposed(vec![tex_if, tex_prem.clone()]);
             Doc::concat_spaced(vec![tex_body.clone(), Doc::Quad, tex_condition])
         };
+        let tex_r = Doc::concat_spaced(vec![tex_r, tex_side.clone()]);
         let docs_inline = vec![tex_l.clone(), Doc::Fixed(Symbol::Equal), tex_r];
         let tex_inline = Doc::Aligned(vec![docs_inline.clone()]);
         if width::flat(&tex_inline) <= WIDTH_LAYOUT {
@@ -1975,18 +2019,23 @@ impl LayoutFunc {
         // Resolve the two sides before placing a condition on its own spanning row
         let tex_l = layout::resolve(WIDTH_LAYOUT, &tex_l);
         let tex_body = layout::resolve(WIDTH_LAYOUT, &tex_body);
-        let docs = vec![tex_l, Doc::Fixed(Symbol::Equal), tex_body];
-        if texs_prem.is_empty() {
+        // Without a condition row the notes follow the body
+        if texs_condition.is_empty() {
+            let tex_body = Doc::concat_spaced(vec![tex_body, tex_side]);
+            let docs = vec![tex_l, Doc::Fixed(Symbol::Equal), tex_body];
             return Ok(LayoutFunc::Single(docs));
         }
+        let docs = vec![tex_l, Doc::Fixed(Symbol::Equal), tex_body];
 
-        // Reserve the prefix width when breaking the premise block
+        // Reserve the prefix and note widths when breaking the premise block
         let tex_if = Doc::Styled(Style::Text, "if".to_owned());
         let tex_prefix = Doc::concat(vec![Doc::Quad, tex_if, Doc::ThinSpace]);
-        let width_prem = WIDTH_LAYOUT - width::flat(&tex_prefix);
+        let width_prem =
+            (WIDTH_LAYOUT - width::flat(&tex_prefix)).saturating_sub(width::flat(&tex_side));
         let tex_prem = layout::resolve(width_prem, &tex_prem);
         let tex_condition = Doc::concat(vec![tex_prefix, tex_prem]);
         let tex_condition = Doc::layout_group(tex_condition);
+        let tex_condition = Doc::concat_spaced(vec![tex_condition, tex_side]);
         Ok(LayoutFunc::Multi(docs, tex_condition))
     }
 }

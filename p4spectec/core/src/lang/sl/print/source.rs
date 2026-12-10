@@ -408,6 +408,10 @@ impl Print for DefinedRel {
         self.qid.print(printer)?;
         printer.write_str(": ")?;
         write_relinput(printer, &self.rel_signature, &self.exps_input)?;
+        for var_decl in &self.vars_local {
+            printer.write_str("\n  ")?;
+            var_decl.print(printer)?;
+        }
         printer.write_str("\n\n")?;
         write_block_with(printer, &self.block, 0, 0)?;
         write_elseblock_opt_with(printer, &self.block_else, 0, self.block.instrs.len())
@@ -532,6 +536,10 @@ impl Print for DefinedFunc {
             printer.write_char('>')?;
         }
         self.params.as_slice().print(printer)?;
+        for var_decl in &self.vars_local {
+            printer.write_str("\n  ")?;
+            var_decl.print(printer)?;
+        }
         printer.write_str("\n\n")?;
         write_block_with(printer, &self.block, 0, 0)?;
         write_elseblock_opt_with(printer, &self.block_else, 0, self.block.instrs.len())

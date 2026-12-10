@@ -400,6 +400,15 @@ impl Print for [Hint] {
 
 // - Premises
 
+impl Print for VarPrem {
+    fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
+        printer.write_str("var ")?;
+        self.id.print(printer)?;
+        printer.write_str(" : ")?;
+        self.typ.print(printer)
+    }
+}
+
 impl Print for Prem {
     fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
         match &self.node {
@@ -455,7 +464,7 @@ impl Print for [Prem] {
 }
 
 /// Prints each premise on its own `--` line at the given indent.
-fn write_prems_with(output: &mut Printer<'_>, level: usize, prems: &[Prem]) -> fmt::Result {
+fn write_prems_with<T: Print>(output: &mut Printer<'_>, level: usize, prems: &[T]) -> fmt::Result {
     for prem in prems {
         write!(output, "\n{}-- ", indent(level))?;
         prem.print(output)?;
@@ -512,6 +521,7 @@ impl Print for Rule {
         self.node.id.print(printer)?;
         printer.write_str(": ")?;
         self.node.not_exp.print(printer)?;
+        write_prems_with(printer, 2, &self.node.vars_local)?;
         write_prems_with(printer, 2, &self.node.prems)
     }
 }
@@ -576,6 +586,7 @@ impl Print for Clause {
         self.node.args.print(printer)?;
         printer.write_str(" = ")?;
         self.node.exp.print(printer)?;
+        write_prems_with(printer, 1, &self.node.vars_local)?;
         write_prems_with(printer, 1, &self.node.prems)
     }
 }

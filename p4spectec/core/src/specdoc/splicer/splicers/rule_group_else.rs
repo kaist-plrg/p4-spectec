@@ -23,8 +23,11 @@ use super::super::{
 
 // == Splice initialization
 
-/// Selects relations with a nonempty otherwise block.
-fn init_from_pl(spec_pl: &pl::Spec) -> BTreeMap<String, (&pl::QId, &pl::DispatchBlock)> {
+/// Selects relations with a nonempty otherwise block,
+/// each with the declarations of its relation.
+fn init_from_pl(
+    spec_pl: &pl::Spec,
+) -> BTreeMap<String, (&pl::QId, &[pl::VarDecl], &pl::DispatchBlock)> {
     spec_pl
         .iter()
         .flat_map(|module_pl| &module_pl.defs)
@@ -33,7 +36,7 @@ fn init_from_pl(spec_pl: &pl::Spec) -> BTreeMap<String, (&pl::QId, &pl::Dispatch
                 .block_else_opt
                 .as_ref()
                 .filter(|block| !block.instrs.is_empty())
-                .map(|block| (rel.qid.to_string(), (&rel.qid, block))),
+                .map(|block| (rel.qid.to_string(), (&rel.qid, rel.vars_local.as_slice(), block))),
             _ => None,
         })
         .collect()
@@ -46,7 +49,7 @@ pub(in super::super) struct Prose;
 
 impl<'spec> Kind<'spec> for Prose {
     type Key = String;
-    type Value = (&'spec pl::QId, &'spec pl::DispatchBlock);
+    type Value = (&'spec pl::QId, &'spec [pl::VarDecl], &'spec pl::DispatchBlock);
     const NAME: &'static str = "rulegroup-prose-else";
     const PREFIX: &'static str = PREFIX_PROSE;
     const SUFFIX: &'static str = SUFFIX_PROSE;
@@ -67,9 +70,9 @@ impl<'spec> Kind<'spec> for Prose {
         Ok(values
             .iter()
             .map(|value| {
-                let (qid_rel, block_else) = value;
+                let (qid_rel, vars_local, block_else) = value;
                 let mut renderer = Renderer::new(anchor_ctx, collisions, warnings);
-                renderer.render_rulegroup_else(qid_rel, block_else)
+                renderer.render_rulegroup_else(qid_rel, vars_local, block_else)
             })
             .collect::<Vec<_>>()
             .join("\n\n"))

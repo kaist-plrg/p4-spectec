@@ -43,7 +43,8 @@ enum OverlapFailure {
 /// Overlaps one input against the template, structurally or by a fresh name.
 fn overlap_exp(
     tdenv: &TDEnv,
-    menv: &MEnv,
+    menv_global: &MEnv,
+    menv_local: &MEnv,
     names_free: &mut NameSet,
     names_unifier: &mut NameSet,
     exp_template: &ast::Exp,
@@ -58,7 +59,8 @@ fn overlap_exp(
     let mut names_unifier_structural = names_unifier.clone();
     let exp_kind_template = overlap_exp_kind(
         tdenv,
-        menv,
+        menv_global,
+        menv_local,
         &mut names_free_structural,
         &mut names_unifier_structural,
         exp_template,
@@ -89,7 +91,8 @@ fn overlap_exp(
     if !is_equivalent {
         return Err(OverlapFailure::Mismatch);
     }
-    let var_fresh = fresh::var_from_typ(menv, names_free, exp_template.span, &typ_template);
+    let var_fresh =
+        fresh::var_from_typ(menv_global, menv_local, names_free, exp_template.span, &typ_template);
     names_free.insert(var_fresh.name.clone());
     names_unifier.insert(var_fresh.name.clone());
     let exp_template = var::as_exp(true, &var_fresh);
@@ -99,7 +102,8 @@ fn overlap_exp(
 /// Overlaps two expressions of the same shape node by node.
 fn overlap_exp_kind(
     tdenv: &TDEnv,
-    menv: &MEnv,
+    menv_global: &MEnv,
+    menv_local: &MEnv,
     names_free: &mut NameSet,
     names_unifier: &mut NameSet,
     exp_template: &ast::Exp,
@@ -115,8 +119,15 @@ fn overlap_exp_kind(
             ast::ExpKind::UpCast(typ_template, exp_template_inner),
             ast::ExpKind::UpCast(typ, exp_inner),
         ) if typ_template.syntax_eq(typ) => {
-            let exp_template_inner =
-                overlap_exp(tdenv, menv, names_free, names_unifier, exp_template_inner, exp_inner)?;
+            let exp_template_inner = overlap_exp(
+                tdenv,
+                menv_global,
+                menv_local,
+                names_free,
+                names_unifier,
+                exp_template_inner,
+                exp_inner,
+            )?;
             let exp_template_inner = Box::new(exp_template_inner);
             Ok(ast::ExpKind::UpCast(typ_template.clone(), exp_template_inner))
         }
@@ -124,7 +135,8 @@ fn overlap_exp_kind(
         (ast::ExpKind::Tuple(exps_template), ast::ExpKind::Tuple(exps)) => {
             let exps_template = overlap_exps(
                 tdenv,
-                menv,
+                menv_global,
+                menv_local,
                 names_free,
                 names_unifier,
                 exps_template.iter(),
@@ -136,7 +148,15 @@ fn overlap_exp_kind(
         (ast::ExpKind::Case(not_exp_template), ast::ExpKind::Case(not_exp))
             if not_exp_template.eq_mixop(not_exp) =>
         {
-            overlap_case_exp(tdenv, menv, names_free, names_unifier, not_exp_template, not_exp)
+            overlap_case_exp(
+                tdenv,
+                menv_global,
+                menv_local,
+                names_free,
+                names_unifier,
+                not_exp_template,
+                not_exp,
+            )
         }
         // Structs with the same atoms overlap their fields
         (ast::ExpKind::Str(exp_fields_template), ast::ExpKind::Str(exp_fields))
@@ -147,7 +167,15 @@ fn overlap_exp_kind(
                     },
                 ) =>
         {
-            overlap_str_exp(tdenv, menv, names_free, names_unifier, exp_fields_template, exp_fields)
+            overlap_str_exp(
+                tdenv,
+                menv_global,
+                menv_local,
+                names_free,
+                names_unifier,
+                exp_fields_template,
+                exp_fields,
+            )
         }
         // Different shapes cannot overlap
         _ => Err(OverlapFailure::Mismatch),
@@ -157,7 +185,8 @@ fn overlap_exp_kind(
 /// Overlaps expression lists pairwise, requiring equal length.
 fn overlap_exps<'a>(
     tdenv: &TDEnv,
-    menv: &MEnv,
+    menv_global: &MEnv,
+    menv_local: &MEnv,
     names_free: &mut NameSet,
     names_unifier: &mut NameSet,
     exps_template: impl ExactSizeIterator<Item = &'a ast::Exp>,
@@ -168,8 +197,15 @@ fn overlap_exps<'a>(
     }
     let mut exps_overlapped = Vec::with_capacity(exps_template.len());
     for (exp_template, exp) in exps_template.zip(exps) {
-        let exp_overlapped =
-            overlap_exp(tdenv, menv, names_free, names_unifier, exp_template, exp)?;
+        let exp_overlapped = overlap_exp(
+            tdenv,
+            menv_global,
+            menv_local,
+            names_free,
+            names_unifier,
+            exp_template,
+            exp,
+        )?;
         exps_overlapped.push(exp_overlapped);
     }
     Ok(exps_overlapped)
@@ -180,7 +216,8 @@ fn overlap_exps<'a>(
 /// Overlaps the arguments of two case expressions with the same mixfix.
 fn overlap_case_exp(
     tdenv: &TDEnv,
-    menv: &MEnv,
+    menv_global: &MEnv,
+    menv_local: &MEnv,
     names_free: &mut NameSet,
     names_unifier: &mut NameSet,
     not_exp_template: &ast::NotExp,
@@ -188,7 +225,8 @@ fn overlap_case_exp(
 ) -> Result<ast::ExpKind, OverlapFailure> {
     let exps_template = overlap_exps(
         tdenv,
-        menv,
+        menv_global,
+        menv_local,
         names_free,
         names_unifier,
         not_exp_template.args().iter(),
@@ -206,7 +244,8 @@ fn overlap_case_exp(
 /// Overlaps the fields of two struct expressions with the same atoms.
 fn overlap_str_exp(
     tdenv: &TDEnv,
-    menv: &MEnv,
+    menv_global: &MEnv,
+    menv_local: &MEnv,
     names_free: &mut NameSet,
     names_unifier: &mut NameSet,
     exp_fields_template: &[ast::ExpField],
@@ -216,7 +255,15 @@ fn overlap_str_exp(
         .iter()
         .map(|ast::ExpField { exp, .. }| exp);
     let exps = exp_fields.iter().map(|ast::ExpField { exp, .. }| exp);
-    let exps_template = overlap_exps(tdenv, menv, names_free, names_unifier, exps_template, exps)?;
+    let exps_template = overlap_exps(
+        tdenv,
+        menv_global,
+        menv_local,
+        names_free,
+        names_unifier,
+        exps_template,
+        exps,
+    )?;
     let exp_fields_template = exp_fields_template
         .iter()
         .map(|ast::ExpField { atom, .. }| atom.clone())
@@ -231,7 +278,8 @@ fn overlap_str_exp(
 /// Folds one input position across all rules into a template.
 fn overlap_exp_across_rules<'a>(
     tdenv: &TDEnv,
-    menv: &MEnv,
+    menv_global: &MEnv,
+    menv_local: &MEnv,
     names_free: &mut NameSet,
     exp_template: &ast::Exp,
     exps: impl Iterator<Item = &'a ast::Exp>,
@@ -239,11 +287,19 @@ fn overlap_exp_across_rules<'a>(
     let mut names_unifier = NameSet::new();
     let mut exp_template = exp_template.clone();
     for exp in exps {
-        exp_template = overlap_exp(tdenv, menv, names_free, &mut names_unifier, &exp_template, exp)
-            .map_err(|failure| match failure {
-                OverlapFailure::Mismatch => error::rule::rule_input_mismatch(&exp.span),
-                OverlapFailure::Type(error) => error::typ::type_operation_invalid(error),
-            })?;
+        exp_template = overlap_exp(
+            tdenv,
+            menv_global,
+            menv_local,
+            names_free,
+            &mut names_unifier,
+            &exp_template,
+            exp,
+        )
+        .map_err(|failure| match failure {
+            OverlapFailure::Mismatch => error::rule::rule_input_mismatch(&exp.span),
+            OverlapFailure::Type(error) => error::typ::type_operation_invalid(error),
+        })?;
     }
     Ok((names_unifier, exp_template))
 }
@@ -251,7 +307,8 @@ fn overlap_exp_across_rules<'a>(
 /// Builds the template for every input position across rules.
 fn overlap_exps_across_rules(
     tdenv: &TDEnv,
-    menv: &MEnv,
+    menv_global: &MEnv,
+    menv_local: &MEnv,
     names_free: &mut NameSet,
     exps_by_rule: &[Vec<ast::Exp>],
 ) -> Result<(NameSet, Vec<ast::Exp>), AlgoError> {
@@ -274,8 +331,14 @@ fn overlap_exps_across_rules(
     let mut exps_template = Vec::with_capacity(exps_head.len());
     for (idx, exp_head) in exps_head.iter().enumerate() {
         let exps_at_idx = exps_tail.iter().map(|exps| &exps[idx]);
-        let (names_unifier_exp, exp_template) =
-            overlap_exp_across_rules(tdenv, menv, names_free, exp_head, exps_at_idx)?;
+        let (names_unifier_exp, exp_template) = overlap_exp_across_rules(
+            tdenv,
+            menv_global,
+            menv_local,
+            names_free,
+            exp_head,
+            exps_at_idx,
+        )?;
         names_unifier.append(names_unifier_exp);
         exps_template.push(exp_template);
     }
@@ -383,8 +446,13 @@ pub fn antiunify(
     exps_by_rule: Vec<Vec<ast::Exp>>,
 ) -> Result<(Vec<ast::Exp>, Vec<Vec<ast::Prem>>), AlgoError> {
     let mut names_free = ctx.frees.clone();
-    let (names_unifier, exps_template) =
-        overlap_exps_across_rules(&ctx.tdenv, &ctx.menv, &mut names_free, &exps_by_rule)?;
+    let (names_unifier, exps_template) = overlap_exps_across_rules(
+        &ctx.tdenv,
+        &ctx.menv_global,
+        &ctx.menv_local,
+        &mut names_free,
+        &exps_by_rule,
+    )?;
     let prems_by_rule = populate_exps_by_rule(&names_unifier, &exps_template, &exps_by_rule);
     // Only unifier names from the successful overlap become free
     ctx.add_frees(&names_unifier);

@@ -86,52 +86,57 @@ def $align_parameterListIR(
           argumentIR*)
 
 def $align_parameterListIR_given(
-    `{ (id ':' parameterIR)* `}, eps, eps) = eps
+    params, eps, eps) = eps
+  -- var params : map<id, parameterIR>
 
 def $align_parameterListIR_given(
-    `{ (id ':' parameterIR)* `},
+    params,
     parameterIR_h :: parameterIR_t*,
     argumentIR_h :: argumentIR_t*)
   = parameterIR_h :: parameterIR_aligned*
+  -- var params : map<id, parameterIR>
   -- if argumentIR_h = typedExpressionIR 
   -- if parameterIR_aligned*
       = $align_parameterListIR_given(
-          `{ (id ':' parameterIR)* `},
+          params,
           parameterIR_t*, argumentIR_t*)
 
 def $align_parameterListIR_given(
-    `{ (id ':' parameterIR)* `},
+    params,
     parameterIR_h :: parameterIR_t*,
     argumentIR_h :: argumentIR_t*)
   = parameterIR_h :: parameterIR_aligned*
+  -- var params : map<id, parameterIR>
   -- if argumentIR_h = '_'
   -- if parameterIR_aligned*
       = $align_parameterListIR_given(
-          `{ (id ':'  parameterIR)* `},
+          params,
           parameterIR_t*, argumentIR_t*)
 
 def $align_parameterListIR_given(
-    `{ (id ':' parameterIR)* `},
+    params,
     parameterIR_h :: parameterIR_t*,
     argumentIR_h :: argumentIR_t*)
   = parameterIR_match :: parameterIR_aligned*
+  -- var params : map<id, parameterIR>
   -- if argumentIR_h = nameIR '=' _
   -- if parameterIR_match
-      = $find_map<id, parameterIR>(`{ (id ':' parameterIR)* `}, nameIR)
+      = $find_map<id, parameterIR>(params, nameIR)
   -- if parameterIR_aligned*
       = $align_parameterListIR_given(
-          `{ (id ':'  parameterIR)* `},
+          params,
           parameterIR_t*, argumentIR_t*)
 
 def $align_parameterListIR_given(
-    `{ (id ':' parameterIR)* `},
+    params,
     parameterIR_h :: parameterIR_t*,
     argumentIR_h :: argumentIR_t*)
   = parameterIR_match :: parameterIR_aligned*
+  -- var params : map<id, parameterIR>
   -- if argumentIR_h = nameIR '=' '_'
   -- if parameterIR_match
-      = $find_map<id, parameterIR>(`{ (id ':' parameterIR)* `}, nameIR)
+      = $find_map<id, parameterIR>(params, nameIR)
   -- if parameterIR_aligned*
       = $align_parameterListIR_given(
-          `{ (id ':'  parameterIR)* `},
+          params,
           parameterIR_t*, argumentIR_t*)

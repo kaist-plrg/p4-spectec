@@ -4,7 +4,7 @@
 //! its primary label points at the offending module reference.
 
 use crate::lang::{
-    common::{Id, ModId, QId},
+    common::{Id, ModId, QId, source::Span},
     traits::print::Print,
 };
 
@@ -191,4 +191,18 @@ const FUNC_EXTENSION_UNDECLARED: &str = "resolve/func-extension-undeclared";
 /// Reports clauses or rows for a function the module does not declare.
 pub(super) fn func_extension_undeclared(id: &Id, modid: &ModId) -> ResolveError {
     extension_undeclared(FUNC_EXTENSION_UNDECLARED, "function", id, modid)
+}
+
+// == Variable premises
+
+const VAR_PREM_ITERATED: &str = "resolve/var-iterated";
+
+/// Reports a variable premise under an iteration, as `-- (var x : t)*`.
+pub(super) fn var_prem_iterated(span: &Span) -> ResolveError {
+    cause(
+        VAR_PREM_ITERATED,
+        "cannot iterate a `var` premise",
+        vec![Label::primary(span, "")],
+        vec!["A variable premise declares its variable once for the rule.".to_owned()],
+    )
 }

@@ -7,17 +7,20 @@
 //! AL -> OL -> optimize -> totalize -> prettify -> SL with fallthrough flags
 
 use crate::lang::{
-    common::ds::set::NameSet,
+    common::ds::{map::NameMap, set::NameSet},
     hints::input,
-    traits::{at::At, eq::SyntaxEq, free::FreeNames},
+    traits::{at::At, eq::SyntaxEq, free::FreeNames, print::Print},
 };
+
+use crate::lang::il::var;
 
 use crate::lang::al::{ast as al, fresh};
 
 use crate::lang::sl::ast as sl;
 
 use super::{
-    StructureError, antiunify, context::Context, dangle, ol::ast as ol, opt, pretty, totalize,
+    StructureError, antiunify, context::Context, dangle, error, ol::ast as ol, opt, pretty,
+    totalize,
 };
 
 // == Parameters
@@ -56,7 +59,8 @@ fn struct_params(ctx: &Context, params_al: Vec<al::Param>) -> Vec<sl::Param> {
 
 /// Pairs an expression parameter's type with a fresh input variable.
 fn struct_exp_param(ctx: &Context, frees: &mut NameSet, typ: al::Typ) -> sl::ParamKind {
-    let (frees_next, exp_input) = fresh::exp_from_typ(&ctx.menv, true, frees, &typ);
+    let (frees_next, exp_input) =
+        fresh::exp_from_typ(&ctx.menv, &NameMap::new(), true, frees, &typ);
     *frees = frees_next;
     let exp_input = Box::new(exp_input);
     sl::ParamKind::Exp(typ, exp_input)
@@ -345,7 +349,7 @@ fn struct_rule_group(
     mut prems_unified: Vec<al::Prem>,
     rule_group: al::RuleGroup,
 ) -> ol::Block {
-    let al::RuleGroupKind { id, rule_match, rule_paths } = rule_group.node;
+    let al::RuleGroupKind { id, rule_match, rule_paths, .. } = rule_group.node;
     // Anti-unification premises precede the group's own match premises
     let al::RuleMatch { exps_signature, prems, .. } = rule_match;
     prems_unified.extend(prems);
@@ -413,7 +417,7 @@ fn struct_clause_path((prems, exp): (Vec<al::Prem>, al::Exp)) -> ol::Block {
 /// Splits a table row into its signature patterns and an argument clause.
 fn struct_table_row_clause(table_row_al: al::TableRow) -> (Vec<al::Exp>, al::Clause) {
     let al::TableRowKind { exps_signature, args, ret: exp, prems } = table_row_al.node;
-    let clause_kind = al::ClauseKind { args, ret: exp, prems };
+    let clause_kind = al::ClauseKind { args, vars_local: vec![], ret: exp, prems };
     let clause = crate::phrase! {node: clause_kind, span: table_row_al.span};
     (exps_signature, clause)
 }
@@ -454,7 +458,8 @@ fn struct_rel_exps_input(
     let mut exps_input = vec![];
     for idx in input_hint.indices() {
         let typ = &typs[idx.node];
-        let (frees_next, exp_input) = fresh::exp_from_typ(&ctx.menv, true, &frees, typ);
+        let (frees_next, exp_input) =
+            fresh::exp_from_typ(&ctx.menv, &NameMap::new(), true, &frees, typ);
         frees = frees_next;
         exps_input.push(exp_input);
     }
@@ -481,6 +486,21 @@ fn struct_defined_rel_def(
 ) -> Result<sl::DefinedRel, StructureError> {
     let frees = def_rel_al.free_names();
     let al::DefinedRel { qid, not_typ, input_hint, rule_groups, else_group, hints } = def_rel_al;
+    // The relation is one scope: every rule group, the otherwise group included
+    let vars_local_by_rule_group = rule_groups
+        .iter()
+        .map(|rule_group| &rule_group.node.vars_local)
+        .chain(
+            else_group
+                .iter()
+                .map(|else_group| &else_group.node.vars_local),
+        )
+        .flatten()
+        .cloned();
+    let vars_local = var::merge(vars_local_by_rule_group).map_err(|vars_local| {
+        let scope = format!("the rule groups of relation `{}`", Print::to_string(&qid));
+        error::var_prem_type_mismatch(&scope, &vars_local.0, &vars_local.1)
+    })?;
     // Anti-unify the rule matches into one input template
     let exps_match_by_rule_group = rule_groups
         .iter()
@@ -524,7 +544,8 @@ fn struct_defined_rel_def(
     // Prettify names, then mark fallthrough for SL
     let (exps_input, block, block_else) = pretty::pretty_rel(exps_template, block, block_else);
     let (block, block_else) = dangle::instrument(block, block_else);
-    let def_rel_sl = sl::DefinedRel { qid, rel_signature, exps_input, block, block_else, hints };
+    let def_rel_sl =
+        sl::DefinedRel { qid, rel_signature, exps_input, vars_local, block, block_else, hints };
     Ok(def_rel_sl)
 }
 
@@ -630,6 +651,16 @@ fn struct_func_dec_def(
 ) -> Result<sl::DefinedFunc, StructureError> {
     let al::DefinedFunc { qid, tparams, params: params_al, typ, clauses, else_clause, hints } =
         def_func_al;
+    // The function is one scope: every clause, the otherwise clause included
+    let vars_local_by_clause = clauses
+        .iter()
+        .map(|clause| &clause.node)
+        .chain(else_clause.iter().map(|clause| &clause.node.clause))
+        .flat_map(|clause| clause.vars_local.clone());
+    let vars_local = var::merge(vars_local_by_clause).map_err(|vars_local| {
+        let scope = format!("the clauses of function `${}`", Print::to_string(&qid));
+        error::var_prem_type_mismatch(&scope, &vars_local.0, &vars_local.1)
+    })?;
     // Anti-unify the clause arguments into one parameter template
     let clause_else =
         else_clause.map(|clause| crate::phrase!(node: clause.node.clause, span: clause.span));
@@ -642,6 +673,7 @@ fn struct_func_dec_def(
             tparams,
             params: params_sl,
             typ,
+            vars_local,
             block: sl::Block { instrs: vec![] },
             block_else: None,
             hints,
@@ -665,8 +697,16 @@ fn struct_func_dec_def(
     let (args_input, block, block_else) = pretty::pretty_func(args_template, block, block_else);
     let params_sl = struct_params_from_args(ctx, params_al, args_input);
     let (block, block_else) = dangle::instrument(block, block_else);
-    let def_func_sl =
-        sl::DefinedFunc { qid, tparams, params: params_sl, typ, block, block_else, hints };
+    let def_func_sl = sl::DefinedFunc {
+        qid,
+        tparams,
+        params: params_sl,
+        typ,
+        vars_local,
+        block,
+        block_else,
+        hints,
+    };
     Ok(def_func_sl)
 }
 

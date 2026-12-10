@@ -148,6 +148,32 @@ impl Prose {
     }
 }
 
+// - Local variable declarations
+//
+//   [m : nat]            -> Where ``m`` is of type ``nat``.
+//   [m : nat, k : bool]  -> Where ``m`` is of type ``nat`` and ``k`` is of type ``bool``.
+
+impl Prose {
+    /// Declares the variables local to a relation or function, if any.
+    fn of_var_decls(collisions: &Collisions, var_decls: &[pl::VarDecl]) -> Option<Prose> {
+        if var_decls.is_empty() {
+            return None;
+        }
+        let proses_var = var_decls
+            .iter()
+            .map(|var_decl| {
+                let name_var = pl::Name::Bare(var_decl.id.clone());
+                Prose::seq([
+                    Prose::code(Code::of_varname(collisions, &name_var)),
+                    Prose::text(" is of type "),
+                    Prose::code(Code::of_typ(collisions, &var_decl.typ)),
+                ])
+            })
+            .collect();
+        Some(Prose::seq([Prose::text("Where "), Prose::of_list(proses_var), Prose::text(".")]))
+    }
+}
+
 // - Scripts
 //
 //   adoc_subscript("max")   -> ~max~
@@ -1740,6 +1766,11 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         Self { anchor_ctx, collisions, warnings }
     }
 
+    /// Borrows the renderer with `collisions` in place, as inside a relation or function.
+    fn scoped<'b>(&'b mut self, collisions: &'b Collisions) -> Renderer<'b, 'a> {
+        Renderer { anchor_ctx: &mut *self.anchor_ctx, collisions, warnings: &mut *self.warnings }
+    }
+
     /// Renders a stamped destination as a marker, or nothing for an infallible step.
     fn of_fallthrough(&self, ctx: &Context, fallthrough_opt: Option<&pl::Fallthrough>) -> Prose {
         Prose::of_fallthrough_opt(self.anchor_ctx, ctx, fallthrough_opt)
@@ -3280,8 +3311,12 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         qid_rel: &pl::QId,
         signature: &pl::RelSignature,
         exps: &[pl::Exp],
+        vars_local: &[pl::VarDecl],
         block: &pl::GroupBlock,
     ) -> String {
+        // Local declarations scope over the title and the body
+        let collisions = self.collisions.scoped_pl(vars_local);
+        let mut renderer = self.scoped(&collisions);
         // Select hinted prose or filled relation notation for the title
         let hint_opt = hints
             .node
@@ -3292,11 +3327,11 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             Some(hint) => alternate(
                 hint,
                 &|text_body| reindent_lines(0, text_body),
-                &|exp| Prose::of_exp(self.collisions, exp),
+                &|exp| Prose::of_exp(renderer.collisions, exp),
                 exps,
                 true,
             ),
-            None => Prose::of_rel_title_math(self.collisions, signature, exps),
+            None => Prose::of_rel_title_math(renderer.collisions, signature, exps),
         };
         let span = hint_opt.map_or(&hints.span, |hint| &hint.span);
         let mut qid_link = qid_rel.clone();
@@ -3309,11 +3344,25 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         };
         // Render local arms while keeping relation fragment targets fixed
         let ctx = Context::new(DefKind::Rel, qid_rel);
-        let block_body = self.render_instrs(&ctx, 0, None, Self::render_instr_group, block);
-        // Serialize the title and body as one fragment
-        let text_title = serialize::ser_prose(self.anchor_ctx, self.warnings, &prose_title);
-        let text_body = serialize::ser_block(self.anchor_ctx, self.warnings, &block_body);
-        format!("{text_title}:\n{text_body}")
+        let block_body = renderer.render_instrs(&ctx, 0, None, Renderer::render_instr_group, block);
+        let text_title = serialize::ser_prose(renderer.anchor_ctx, renderer.warnings, &prose_title);
+        match Prose::of_var_decls(renderer.collisions, vars_local) {
+            // Declarations stand between the title and a body of their own
+            Some(prose_vars) => {
+                let text_vars =
+                    serialize::ser_prose(renderer.anchor_ctx, renderer.warnings, &prose_vars);
+                let block_body = block_body.capitalize_first();
+                let text_body =
+                    serialize::ser_block(renderer.anchor_ctx, renderer.warnings, &block_body);
+                format!("{text_title}\n\n{text_vars}\n\n{}", text_body.trim_start())
+            }
+            // The body continues the title
+            None => {
+                let text_body =
+                    serialize::ser_block(renderer.anchor_ctx, renderer.warnings, &block_body);
+                format!("{text_title}:\n{text_body}")
+            }
+        }
     }
 
     // - Otherwise fragments
@@ -3326,15 +3375,28 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     pub fn render_rulegroup_else(
         &mut self,
         qid_rel: &pl::QId,
+        vars_local: &[pl::VarDecl],
         block: &pl::DispatchBlock,
     ) -> String {
-        let text_else = self.render_elseblock(
+        // Relation declarations scope over the otherwise group
+        let collisions = self.collisions.scoped_pl(vars_local);
+        let mut renderer = self.scoped(&collisions);
+        let text_else = renderer.render_elseblock(
             DefKind::Rel,
             qid_rel,
-            Self::render_instr_dispatch_inline,
+            Renderer::render_instr_dispatch_inline,
             Some(block),
         );
-        text_else.trim().to_owned()
+        let text_else = text_else.trim();
+        // Declarations precede a nonempty otherwise list
+        match Prose::of_var_decls(renderer.collisions, vars_local) {
+            Some(prose_vars) if !text_else.is_empty() => {
+                let text_vars =
+                    serialize::ser_prose(renderer.anchor_ctx, renderer.warnings, &prose_vars);
+                format!("{text_vars}\n\n{text_else}")
+            }
+            _ => text_else.to_owned(),
+        }
     }
 
     // - Dispatch fragments
@@ -3380,12 +3442,13 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     fn render_defined_rel_def(&mut self, hints: &Hints, rel: &pl::DefinedRel) -> Block {
         // Allocate dispatch arms, then otherwise arms, before rendering rule groups
         let text_dispatch = self.render_defined_rel_def_dispatch(rel);
-        let text_else = self.render_elseblock(
-            DefKind::Rel,
-            &rel.qid,
-            Self::render_instr_dispatch_inline,
-            rel.block_else_opt.as_ref(),
-        );
+        let text_else = match rel.block_else_opt.as_ref() {
+            Some(block_else) => {
+                let text_else = self.render_rulegroup_else(&rel.qid, &rel.vars_local, block_else);
+                if text_else.is_empty() { text_else } else { format!("\n\n{text_else}") }
+            }
+            None => String::new(),
+        };
         // Extract each rule group from the dispatch tree in document order
         let rule_groups = rule_group::collect_rule_groups(&rel.block);
         let mut texts_group = Vec::with_capacity(rule_groups.len());
@@ -3395,6 +3458,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
                 rule_group.qid_rel,
                 rule_group.rel_signature,
                 rule_group.exps_input,
+                &rel.vars_local,
                 rule_group.block,
             );
             texts_group.push(text_group);
@@ -3564,6 +3628,9 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
 
     /// Builds a function body and its optional otherwise clause.
     fn render_defined_func_def(&mut self, hints: &Hints, func: &pl::DefinedFunc) -> Block {
+        // Local declarations scope over the title and the body
+        let collisions = self.collisions.scoped_pl(&func.vars_local);
+        let mut renderer = self.scoped(&collisions);
         // Choose the compact boolean or general body form
         let block_body = match func.block.instrs.as_slice() {
             [instr]
@@ -3572,7 +3639,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
                     && matches!(return_instr.exp.node.node, ExpKind::Bool(_)) =>
             {
                 // Render a lone boolean return as inline prose
-                let code_exp = Code::of_exp(self.collisions, &return_instr.exp);
+                let code_exp = Code::of_exp(renderer.collisions, &return_instr.exp);
                 let prose_tail =
                     Prose::seq([Prose::text(" return "), Prose::code(code_exp), Prose::text(".")]);
                 Block::inline(prose_tail)
@@ -3584,20 +3651,34 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
                     .block
                     .instrs
                     .iter()
-                    .map(|instr| self.render_instr(&ctx, 0, Self::render_instr_group, instr))
+                    .map(|instr| {
+                        renderer.render_instr(&ctx, 0, Renderer::render_instr_group, instr)
+                    })
                     .collect();
                 Block::seq(blocks_rendered)
             }
         };
         // Append the otherwise clause after the selected body form
-        let block_header =
-            Self::render_func_title(self.collisions, hints, &func.qid, &func.tparams, &func.params);
-        let text_else = self.render_elseblock(
+        let block_header = Self::render_func_title(
+            renderer.collisions,
+            hints,
+            &func.qid,
+            &func.tparams,
+            &func.params,
+        );
+        let text_else = renderer.render_elseblock(
             DefKind::Func,
             &func.qid,
-            Self::render_instr_group,
+            Renderer::render_instr_group,
             func.block_else_opt.as_ref(),
         );
+        // Declarations follow the title as their own sentence
+        let block_header = match Prose::of_var_decls(renderer.collisions, &func.vars_local) {
+            Some(prose_vars) => {
+                Block::concat([block_header, Block::raw("\n\n"), Block::inline(prose_vars)])
+            }
+            None => block_header,
+        };
         Block::concat([block_header, Block::raw("\n\n"), block_body, Block::raw(text_else)])
     }
 }

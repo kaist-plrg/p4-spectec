@@ -1272,13 +1272,13 @@ impl Doc {
 
     // - Variable premises
     //
-    //   var x : nat   -> x : nat
+    //   var x : nat   -> var x : nat
 
     fn of_var_prem(atom_mode: AtomMode, collisions: &Collisions, prem: &VarPrem) -> Doc {
         let VarPrem { id, plain_typ } = prem;
         let doc_id = Doc::of_varid(id);
         let doc_typ = Doc::of_plaintyp(atom_mode, collisions, plain_typ);
-        Doc::concat([doc_id, Doc::text(" : "), doc_typ])
+        Doc::concat([Doc::text("var "), doc_id, Doc::text(" : "), doc_typ])
     }
 
     // - Relation premises
@@ -1441,6 +1441,7 @@ impl Doc {
     //                                    -- if true
 
     fn of_rule(atom_mode: AtomMode, collisions: &Collisions, module: &ModId, rule: &Rule) -> Doc {
+        let collisions = &collisions.scoped_el(&rule.node.prems);
         let doc_id = Doc::of_qid(&QId::new(module.clone(), rule.node.id_rel.clone()));
         let doc_suffix = Doc::of_rule_suffix(&rule.node.id_rule);
         let doc_name = Doc::nest(2, Doc::concat([Doc::break_(" "), doc_id, doc_suffix]));
@@ -1587,6 +1588,7 @@ impl Doc {
 
     fn of_func_def(collisions: &Collisions, module: &ModId, def: &FuncDef) -> Doc {
         let FuncDef { id, tparams, args, exp, prems } = def;
+        let collisions = &collisions.scoped_el(prems);
         let doc_id = Doc::of_defqid(&QId::new(module.clone(), id.clone()));
         let doc_tparams = Doc::of_tparams(tparams);
         let doc_args = Doc::of_args(AtomMode::Source, collisions, args);

@@ -238,7 +238,9 @@ fn expand_defined_rel_def(menv: &MEnv, mut def_rel_sl: sl::DefinedRel) -> sl::De
     if let Some(block_else_sl) = &def_rel_sl.block_else {
         names_used.append(block_else_sl.free_names());
     }
-    let ctx = Context::new(menv, names_used);
+    // Fresh names inside the relation may alias its declarations
+    let mut ctx = Context::new(menv, names_used);
+    ctx.add_metavars_local(&def_rel_sl.vars_local);
 
     // The main and otherwise blocks start from the same names
     def_rel_sl.block = expand_block(&ctx, &mut NameSet::new(), def_rel_sl.block);
@@ -300,7 +302,9 @@ fn expand_defined_func_def(menv: &MEnv, mut def_func_sl: sl::DefinedFunc) -> sl:
     if let Some(block_else_sl) = &def_func_sl.block_else {
         names_used.append(block_else_sl.free_names());
     }
-    let ctx = Context::new(menv, names_used);
+    // Fresh names inside the function may alias its declarations
+    let mut ctx = Context::new(menv, names_used);
+    ctx.add_metavars_local(&def_func_sl.vars_local);
 
     // The main and otherwise blocks start from the same names
     def_func_sl.block = expand_block(&ctx, &mut NameSet::new(), def_func_sl.block);

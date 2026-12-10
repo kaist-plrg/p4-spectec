@@ -366,6 +366,13 @@ pub struct DebugPrem {
     pub exp: Exp,
 }
 
+/// `var x : t`, a meta-variable declared for one rule or clause.
+#[derive(Clone, Debug, PartialEq)]
+pub struct VarPrem {
+    pub id: Id,
+    pub typ: Typ,
+}
+
 /// The forms of a premise.
 #[derive(Clone, Debug, PartialEq)]
 #[allow(clippy::large_enum_variant)]
@@ -413,6 +420,8 @@ pub type Rule = Phrase<RuleKind>;
 #[derive(Clone, Debug, PartialEq)]
 pub struct RuleKind {
     pub id: Id,
+    /// Variables declared by variable premises, scoped over the whole rule.
+    pub vars_local: Vec<VarPrem>,
     pub not_exp: NotExp,
     pub prems: Vec<Prem>,
 }
@@ -448,6 +457,8 @@ pub type Clause = Phrase<ClauseKind>;
 #[derive(Clone, Debug, PartialEq)]
 pub struct ClauseKind {
     pub args: Vec<Arg>,
+    /// Variables declared by variable premises, scoped over the whole clause.
+    pub vars_local: Vec<VarPrem>,
     pub exp: Exp,
     pub prems: Vec<Prem>,
     /// The source keyword, absent in ordinary or synthesized clauses.

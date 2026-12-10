@@ -1,0 +1,136 @@
+---
+source: test-driver/src/harness/fixture.rs
+---
+== adoc-el
+
+var A#n : nat
+
+relation A#Sign:
+  nat |- text
+
+rule A#Sign/zero:
+  0 |- "zero"
+
+rule A#Sign/other:
+  n |- "positive"
+  -- otherwise
+
+relation A#Small:
+  nat |- bool
+
+rule A#Small/yes:
+  n |- true
+  -- if $(n < 10)
+
+rule A#Small/no:
+  n |- false
+  -- debug n
+  -- otherwise
+
+dec $A#sign(nat) : text
+
+def $A#sign(0) = "zero"
+
+def $A#sign(n) = "positive"
+  -- otherwise
+
+dec $A#clamp(nat) : nat
+
+def $A#clamp(n) = n
+  -- if $(n < 10)
+
+def $A#clamp(n) = 10
+  -- debug n
+  -- otherwise
+
+== latex-el
+
+\mathsf{A\#}\mathsf{n} : \mathbb{N}
+
+\mathrm{A\#Sign} : \mathbb{N} \mathrel{\vdash} \mathbb{T}
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{A\#Sign-zero}}} \\
+{\displaystyle \frac{}{0 \mathrel{\vdash} \texttt{"zero"}}}
+\end{array}
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{A\#Sign-other}}} \\
+{\displaystyle \frac{}{\mathsf{n} \mathrel{\vdash} \texttt{"positive"}}} \quad \quad \mathrm{otherwise}
+\end{array}
+
+\mathrm{A\#Small} : \mathbb{N} \mathrel{\vdash} \mathbb{B}
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{A\#Small-yes}}} \\
+{\displaystyle \frac{\mathsf{n} < 10}{\mathsf{n} \mathrel{\vdash} \mathsf{true}}}
+\end{array}
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{A\#Small-no}}} \\
+{\displaystyle \frac{\mathrm{debug} \mathsf{n}}{\mathsf{n} \mathrel{\vdash} \mathsf{false}}} \quad \quad \mathrm{otherwise}
+\end{array}
+
+\mathrm{A\#sign}\left(\mathbb{N}\right) : \mathbb{T}
+
+\begin{aligned}
+\mathrm{A\#sign}\left(0\right) & = & \texttt{"zero"}
+\end{aligned}
+
+\begin{aligned}
+\mathrm{A\#sign}\left(\mathsf{n}\right) & = & \texttt{"positive"} \quad \quad \mathrm{otherwise}
+\end{aligned}
+
+\mathrm{A\#clamp}\left(\mathbb{N}\right) : \mathbb{N}
+
+\begin{aligned}
+\mathrm{A\#clamp}\left(\mathsf{n}\right) & = & \mathsf{n} \quad \text{if}\,\mathsf{n} < 10
+\end{aligned}
+
+\begin{aligned}
+\mathrm{A\#clamp}\left(\mathsf{n}\right) & = & 10 \quad \text{if}\,\mathrm{debug} \mathsf{n} \quad \quad \mathrm{otherwise}
+\end{aligned}
+
+== adoc-pl
+
+xref:#A.Sign[A#Sign: ``n`` ``+|-+`` ``%``]
+
+xref:#A.Sign[``0`` ``+|-+`` ``%``]:
+
+. The result is ``{quot}zero{quot}``.
+
+. +++<span id="rel:A.Sign-else"></span>+++Otherwise:
+ .. xref:#A.Sign[``n`` ``+|-+`` ``%``]:
+  ... The result is ``{quot}positive{quot}``.
+
+xref:#A.Sign[A#Sign] dispatch:
+
+. If ``n`` is equal to ``0``: goto xref:#A.Sign-zero[zero]
+
+xref:#A.Small[A#Small: ``n`` ``+|-+`` ``%``]
+
+xref:#A.Small[``n`` ``+|-+`` ``%``]:
+
+. If ``n`` is less than ``10``: the result is ``true``.
+
+. +++<span id="rel:A.Small-else"></span>+++Otherwise:
+ .. xref:#A.Small[``n`` ``+|-+`` ``%``]:
+  ... (debug: ``n``)
+  ... The result is ``false``.
+
+xref:#A.Small[A#Small] dispatch:
+ Goto xref:#A.Small-yes[yes]
+
+xref:#A.sign[$A#sign(n)]
+
+. If ``n`` is equal to ``0``: return ``{quot}zero{quot}``.
+
+. +++<span id="func:A.sign-else"></span>+++Otherwise: return ``{quot}positive{quot}``.
+
+xref:#A.clamp[$A#clamp(n)]
+
+. If ``n`` is less than ``10``: return ``n``.
+
+. +++<span id="func:A.clamp-else"></span>+++Otherwise:
+ .. (debug: ``n``)
+ .. Return ``10``.
