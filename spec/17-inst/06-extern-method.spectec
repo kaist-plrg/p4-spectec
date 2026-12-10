@@ -14,9 +14,9 @@ use InstCtx
 ;;; annotationList functionPrototypeIR `;
 ;;; annotationList ABSTRACT functionPrototypeIR `;
 
-rulegroup ExternMethod_inst {
+rulegroup ExternMethod {
 
-  rule ExternMethod_inst/non-abstract:
+  rule ExternMethod/non-abstract:
     IC_0 |- annotationList (typeIR nameIR
               `< typeParameterListIR ',' typeParameterListIR_inferred `>
               `( parameterListIR `)) ';'
@@ -27,9 +27,9 @@ rulegroup ExternMethod_inst {
         = EXTERN_METHOD nameIR
           `< typeParameterListIR ++ typeParameterListIR_inferred `>
           `( parameterListIR `) eps
-    -- if IC_1 = $add_callableDef_overload_i(BLOCK, IC_0, callableId, externMethodDef)
+    -- if IC_1 = $add_callableDef_overload(BLOCK, IC_0, callableId, externMethodDef)
 
-  rule ExternMethod_inst/abstract:
+  rule ExternMethod/abstract:
     IC_0 |- annotationList ABSTRACT (typeIR nameIR
               `< typeParameterListIR ',' typeParameterListIR_inferred `>
               `( parameterListIR `)) ';'
@@ -40,7 +40,7 @@ rulegroup ExternMethod_inst {
         = EXTERN_METHOD ABSTRACT nameIR
           `< typeParameterListIR ++ typeParameterListIR_inferred `>
           `( parameterListIR `)
-    -- if IC_1 = $add_callableDef_overload_i(BLOCK, IC_0, callableId, externMethodDef)
+    -- if IC_1 = $add_callableDef_overload(BLOCK, IC_0, callableId, externMethodDef)
 
 }
 
@@ -50,14 +50,14 @@ rulegroup ExternMethod_inst {
 ;; syntax externMethodPrototypeListIR
 ;;
 
-rulegroup ExternMethods_inst {
+rulegroup ExternMethods {
 
-  rule ExternMethods_inst/nil:
+  rule ExternMethods/nil:
     IC |- eps : IC
 
-  rule ExternMethods_inst/cons:
+  rule ExternMethods/cons:
     IC_0 |- externMethodPrototypeIR_h :: externMethodPrototypeIR_t* : IC_2
-    -- ExternMethod_inst: IC_0 |- externMethodPrototypeIR_h : IC_1
-    -- ExternMethods_inst: IC_1 |- externMethodPrototypeIR_t* : IC_2
+    -- ExternMethod: IC_0 |- externMethodPrototypeIR_h : IC_1
+    -- ExternMethods: IC_1 |- externMethodPrototypeIR_t* : IC_2
 
 }

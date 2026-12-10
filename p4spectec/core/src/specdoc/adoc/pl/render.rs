@@ -3,13 +3,13 @@
 //! ```text
 //! def $i_if(n, m) = n
 //!   -- if $(n < m)
-//! -> xref:i_if[$i_if(n, m)]
+//! -> xref:#A.i_if[$i_if(n, m)]
 //!
 //!    . Check that ``n`` is less than ``m``.
 //!    . Return ``n``.
 //!
 //! extern relation Oracle: nat ~> nat
-//! -> xref:Oracle[Oracle: ``nat`` ``+~>+`` ``%``]
+//! -> xref:#A.Oracle[Oracle: ``nat`` ``+~>+`` ``%``]
 //! ```
 
 use std::rc::Rc;
@@ -45,7 +45,10 @@ use crate::lang::pl::{
 
 use crate::diagnostic::Report;
 
-use crate::specdoc::anchor::{AnchorContext, DefKind};
+use crate::specdoc::{
+    anchor::{AnchorContext, DefKind},
+    collisions::Collisions,
+};
 
 use super::{
     doc::{
@@ -59,44 +62,57 @@ use super::{
 
 impl Code {
     /// Renders binding shapes without erasing option or singleton-list wrappers.
-    fn of_binding(exp: &pl::Exp) -> Code {
+    fn of_binding(collisions: &Collisions, exp: &pl::Exp) -> Code {
         match &exp.node.node {
-            ExpKind::Case(not_exp) => Code::of_mixfix(not_exp.as_ref().as_ref(), &Code::of_binding),
+            ExpKind::Case(not_exp) => {
+                Code::of_mixfix(not_exp.as_ref().as_ref(), &|exp| Code::of_binding(collisions, exp))
+            }
             // Space the brackets, as list expressions do, so their passthroughs never abut
             ExpKind::List(exps) => Code::seq([
                 Code::token("+[+ "),
-                Code::join(", ", exps.iter().map(Code::of_binding)),
+                Code::join(", ", exps.iter().map(|exp| Code::of_binding(collisions, exp))),
                 Code::token(" +]+"),
             ]),
             ExpKind::Opt(Some(exp)) => {
-                Code::seq([Code::token("?("), Code::of_binding(exp), Code::token(")")])
+                Code::seq([Code::token("?("), Code::of_binding(collisions, exp), Code::token(")")])
             }
             ExpKind::Opt(None) => Code::token("?()"),
             ExpKind::Cons(exp_head, exp_tail) => Code::seq([
-                Code::of_binding(exp_head),
+                Code::of_binding(collisions, exp_head),
                 Code::token(" {two-colons} "),
-                Code::of_binding(exp_tail),
+                Code::of_binding(collisions, exp_tail),
             ]),
-            _ => Code::of_exp(exp),
+            _ => Code::of_exp(collisions, exp),
         }
     }
 }
 
 impl Prose {
     /// Renders a conditional binding with its subtype text when applicable.
-    fn of_binding(exp_l: &pl::Exp, exp_r: &pl::Exp, prose_typ: Prose) -> Prose {
+    fn of_binding(
+        collisions: &Collisions,
+        exp_l: &pl::Exp,
+        exp_r: &pl::Exp,
+        prose_typ: Prose,
+    ) -> Prose {
         Prose::seq([
             Prose::text("let "),
-            Prose::code(Code::of_binding(exp_l)),
+            Prose::code(Code::of_binding(collisions, exp_l)),
             prose_typ,
             Prose::text(" be "),
-            Prose::code(Code::of_exp(exp_r)),
+            Prose::code(Code::of_exp(collisions, exp_r)),
         ])
     }
 
-    fn of_sub_binding(exp_l: &pl::Exp, exp_r: &pl::Exp, typ: &pl::Typ) -> Prose {
-        let prose_typ = Prose::seq([Prose::text(" of type "), Prose::code(Code::of_typ(typ))]);
-        Self::of_binding(exp_l, exp_r, prose_typ)
+    fn of_sub_binding(
+        collisions: &Collisions,
+        exp_l: &pl::Exp,
+        exp_r: &pl::Exp,
+        typ: &pl::Typ,
+    ) -> Prose {
+        let prose_typ =
+            Prose::seq([Prose::text(" of type "), Prose::code(Code::of_typ(collisions, typ))]);
+        Self::of_binding(collisions, exp_l, exp_r, prose_typ)
     }
 }
 
@@ -302,10 +318,10 @@ impl Code {
         }
     }
 
-    /// Renders a name, its module before the identifier.
-    fn of_name(name: &pl::Name) -> Code {
-        match name {
-            pl::Name::Bare(id) => Code::of_id(id),
+    /// Renders a variable, its module before the identifier on a collision.
+    fn of_varname(collisions: &Collisions, name: &pl::Name) -> Code {
+        match collisions.var(name) {
+            pl::Name::Bare(id) => Code::of_id(&id),
             pl::Name::Qualified(qid) => {
                 let code_module = Code::token(format!("{}#", qid.module.node));
                 Code::seq([code_module, Code::of_id(&qid.id)])
@@ -368,34 +384,34 @@ fn string_of_iter(iter: Iter) -> &'static str {
 //   n in n*   -> ``n`` in ``n^{asterisk}^``
 
 impl Code {
-    fn of_var(var: &pl::Var) -> Code {
-        let code_name = Code::of_name(&var.name);
+    fn of_var(collisions: &Collisions, var: &pl::Var) -> Code {
+        let code_name = Code::of_varname(collisions, &var.name);
         let codes_iter = var.iters.iter().map(|iter| Code::of_iter(*iter));
         Code::seq(std::iter::once(code_name).chain(codes_iter))
     }
 }
 
 impl Prose {
-    fn of_in_itervar(iter: Iter, var: &pl::Var) -> Prose {
-        let code_var = Code::of_var(var);
-        let code_iterated = Code::seq([Code::of_var(var), Code::of_iter(iter)]);
+    fn of_in_itervar(collisions: &Collisions, iter: Iter, var: &pl::Var) -> Prose {
+        let code_var = Code::of_var(collisions, var);
+        let code_iterated = Code::seq([Code::of_var(collisions, var), Code::of_iter(iter)]);
         Prose::seq([Prose::code(code_var), Prose::text(" in "), Prose::code(code_iterated)])
     }
 
-    fn of_in_itervars(iter: Iter, vars: &[pl::Var]) -> Prose {
+    fn of_in_itervars(collisions: &Collisions, iter: Iter, vars: &[pl::Var]) -> Prose {
         let proses = vars
             .iter()
-            .map(|var| Prose::of_in_itervar(iter, var))
+            .map(|var| Prose::of_in_itervar(collisions, iter, var))
             .collect();
         Prose::of_list(proses)
     }
 
-    fn of_out_itervars(iter: Iter, vars: &[&pl::Var]) -> Prose {
+    fn of_out_itervars(collisions: &Collisions, iter: Iter, vars: &[&pl::Var]) -> Prose {
         let proses = vars
             .iter()
             .filter(|var| !var.name.id().node.starts_with('_'))
             .map(|var| {
-                let code_iterated = Code::seq([Code::of_var(var), Code::of_iter(iter)]);
+                let code_iterated = Code::seq([Code::of_var(collisions, var), Code::of_iter(iter)]);
                 Prose::code(code_iterated)
             })
             .collect();
@@ -408,9 +424,9 @@ impl Prose {
 //   datum   -> ``datum``
 
 impl Code {
-    fn of_typ(typ: &pl::Typ) -> Code {
-        // Names print bare until the docs show modules
-        Code::token(crate::lang::data::typ::to_string_bare(typ))
+    fn of_typ(collisions: &Collisions, typ: &pl::Typ) -> Code {
+        let typ_shown = typ.map_names(&|name_typ| collisions.typ(name_typ));
+        Code::token(typ_shown.to_string())
     }
 }
 
@@ -464,47 +480,53 @@ fn is_compound_exp(exp: &pl::Exp) -> bool {
 impl Code {
     // - Expression
     //
-    //   $e_num(n)   -> xref:e_num[``$e_num(n)``]
+    //   $e_num(n)   -> xref:#A.e_num[``$e_num(n)``]
     //   n*[m]       -> ``n^{asterisk}^[m]``
 
     /// Renders an expression in compact code form.
-    fn of_exp(exp: &pl::Exp) -> Code {
+    fn of_exp(collisions: &Collisions, exp: &pl::Exp) -> Code {
         match &exp.node.node {
             ExpKind::Bool(value) => Code::of_bool_exp(*value),
             ExpKind::Num(num) => Code::of_num_exp(num),
             ExpKind::Text(text_value) => Code::of_text_exp(text_value),
-            ExpKind::Name(name) => Code::of_name_exp(name),
-            ExpKind::Un(op, _, exp_inner) => Code::of_un_exp(op, exp_inner),
-            ExpKind::Bin(op, _, exp_l, exp_r) => Code::of_bin_exp(op, exp_l, exp_r),
-            ExpKind::Cmp(op, _, exp_l, exp_r) => Code::of_cmp_exp(op, exp_l, exp_r),
-            ExpKind::UpCast(_, exp_inner) => Code::of_upcast_exp(exp_inner),
-            ExpKind::DownCast(_, exp_inner) => Code::of_downcast_exp(exp_inner),
-            ExpKind::Sub(exp_inner, typ) => Code::of_sub_exp(exp_inner, typ),
-            ExpKind::Match(exp_inner, pattern) => Code::of_match_exp(exp_inner, pattern),
-            ExpKind::Tuple(exps) => Code::of_tuple_exp(exps),
-            ExpKind::Case(not_exp) => Code::of_case_exp(not_exp),
-            ExpKind::Str(fields) => Code::of_str_exp(fields),
-            ExpKind::Opt(exp_opt) => Code::of_opt_exp(exp_opt.as_deref()),
-            ExpKind::List(exps) => Code::of_list_exp(exps),
-            ExpKind::Cons(exp_head, exp_tail) => Code::of_cons_exp(exp_head, exp_tail),
-            ExpKind::Cat(exp_l, exp_r) => Code::of_cat_exp(exp_l, exp_r),
-            ExpKind::Mem(exp_elem, exp_set) => Code::of_mem_exp(exp_elem, exp_set),
-            ExpKind::Len(exp_inner) => Code::of_len_exp(exp_inner),
-            ExpKind::Dot(exp_base, atom) => Code::of_dot_exp(exp_base, atom),
-            ExpKind::Idx(exp_base, exp_idx) => Code::of_idx_exp(exp_base, exp_idx),
+            ExpKind::Name(name) => Code::of_name_exp(collisions, name),
+            ExpKind::Un(op, _, exp_inner) => Code::of_un_exp(collisions, op, exp_inner),
+            ExpKind::Bin(op, _, exp_l, exp_r) => Code::of_bin_exp(collisions, op, exp_l, exp_r),
+            ExpKind::Cmp(op, _, exp_l, exp_r) => Code::of_cmp_exp(collisions, op, exp_l, exp_r),
+            ExpKind::UpCast(_, exp_inner) => Code::of_upcast_exp(collisions, exp_inner),
+            ExpKind::DownCast(_, exp_inner) => Code::of_downcast_exp(collisions, exp_inner),
+            ExpKind::Sub(exp_inner, typ) => Code::of_sub_exp(collisions, exp_inner, typ),
+            ExpKind::Match(exp_inner, pattern) => {
+                Code::of_match_exp(collisions, exp_inner, pattern)
+            }
+            ExpKind::Tuple(exps) => Code::of_tuple_exp(collisions, exps),
+            ExpKind::Case(not_exp) => Code::of_case_exp(collisions, not_exp),
+            ExpKind::Str(fields) => Code::of_str_exp(collisions, fields),
+            ExpKind::Opt(exp_opt) => Code::of_opt_exp(collisions, exp_opt.as_deref()),
+            ExpKind::List(exps) => Code::of_list_exp(collisions, exps),
+            ExpKind::Cons(exp_head, exp_tail) => Code::of_cons_exp(collisions, exp_head, exp_tail),
+            ExpKind::Cat(exp_l, exp_r) => Code::of_cat_exp(collisions, exp_l, exp_r),
+            ExpKind::Mem(exp_elem, exp_set) => Code::of_mem_exp(collisions, exp_elem, exp_set),
+            ExpKind::Len(exp_inner) => Code::of_len_exp(collisions, exp_inner),
+            ExpKind::Dot(exp_base, atom) => Code::of_dot_exp(collisions, exp_base, atom),
+            ExpKind::Idx(exp_base, exp_idx) => Code::of_idx_exp(collisions, exp_base, exp_idx),
             ExpKind::Slice(exp_base, exp_idx, exp_len) => {
-                Code::of_slice_exp(exp_base, exp_idx, exp_len)
+                Code::of_slice_exp(collisions, exp_base, exp_idx, exp_len)
             }
-            ExpKind::Upd(exp_base, path, exp_field) => Code::of_upd_exp(exp_base, path, exp_field),
+            ExpKind::Upd(exp_base, path, exp_field) => {
+                Code::of_upd_exp(collisions, exp_base, path, exp_field)
+            }
             ExpKind::Call(name, targs, args) => {
-                Code::of_call_exp(&exp.hints.span, name, targs, args)
+                Code::of_call_exp(collisions, &exp.hints.span, name, targs, args)
             }
-            ExpKind::Iter(exp_inner, iter_exp) => Code::of_iter_exp(exp_inner, iter_exp),
+            ExpKind::Iter(exp_inner, iter_exp) => {
+                Code::of_iter_exp(collisions, exp_inner, iter_exp)
+            }
         }
     }
 
-    fn of_exps(exps: &[pl::Exp], separator: &str) -> Code {
-        Code::join(separator, exps.iter().map(Code::of_exp))
+    fn of_exps(collisions: &Collisions, exps: &[pl::Exp], separator: &str) -> Code {
+        Code::join(separator, exps.iter().map(|exp| Code::of_exp(collisions, exp)))
     }
 
     // - Boolean expressions
@@ -540,8 +562,8 @@ impl Code {
     //
     //   n_max   -> ``n~max~``
 
-    fn of_name_exp(name: &pl::Name) -> Code {
-        Code::of_name(name)
+    fn of_name_exp(collisions: &Collisions, name: &pl::Name) -> Code {
+        Code::of_varname(collisions, name)
     }
 
     // - Unary expressions
@@ -549,10 +571,10 @@ impl Code {
     //   ~b          -> ``{tilde}b``
     //   ~(b \/ c)   -> ``{tilde}(b`` ``\/`` ``c)``
 
-    fn of_un_exp(op: &pl::UnOp, exp_inner: &pl::Exp) -> Code {
+    fn of_un_exp(collisions: &Collisions, op: &pl::UnOp, exp_inner: &pl::Exp) -> Code {
         // A bare tilde would open an AsciiDoc subscript
         let text_op = Print::to_string(op).replace('~', "{tilde}");
-        let code_inner = Code::of_exp(exp_inner);
+        let code_inner = Code::of_exp(collisions, exp_inner);
         let code_inner = if is_compound_exp(exp_inner) {
             Code::seq([Code::token("("), code_inner, Code::token(")")])
         } else {
@@ -566,10 +588,15 @@ impl Code {
     //   b /\ c     -> ``b`` ``/\`` ``c``
     //   $(n + m)   -> ``n`` ``{plus}`` ``m``
 
-    fn of_bin_exp(op: &pl::BinOp, exp_l: &pl::Exp, exp_r: &pl::Exp) -> Code {
-        let code_l = Code::of_exp(exp_l);
+    fn of_bin_exp(
+        collisions: &Collisions,
+        op: &pl::BinOp,
+        exp_l: &pl::Exp,
+        exp_r: &pl::Exp,
+    ) -> Code {
+        let code_l = Code::of_exp(collisions, exp_l);
         let text_op = Print::to_string(op).replace('+', "{plus}");
-        let code_r = Code::of_exp(exp_r);
+        let code_r = Code::of_exp(collisions, exp_r);
         Code::seq([code_l, Code::token(format!(" {text_op} ")), code_r])
     }
 
@@ -577,10 +604,15 @@ impl Code {
     //
     //   $(n < m)   -> ``n`` ``<`` ``m``
 
-    fn of_cmp_exp(op: &pl::CmpOp, exp_l: &pl::Exp, exp_r: &pl::Exp) -> Code {
-        let code_l = Code::of_exp(exp_l);
+    fn of_cmp_exp(
+        collisions: &Collisions,
+        op: &pl::CmpOp,
+        exp_l: &pl::Exp,
+        exp_r: &pl::Exp,
+    ) -> Code {
+        let code_l = Code::of_exp(collisions, exp_l);
         let text_op = Print::to_string(op);
-        let code_r = Code::of_exp(exp_r);
+        let code_r = Code::of_exp(collisions, exp_r);
         Code::seq([code_l, Code::token(format!(" {text_op} ")), code_r])
     }
 
@@ -588,25 +620,25 @@ impl Code {
     //
     //   UpCast(int, n)   -> ``n``
 
-    fn of_upcast_exp(exp_inner: &pl::Exp) -> Code {
-        Code::of_exp(exp_inner)
+    fn of_upcast_exp(collisions: &Collisions, exp_inner: &pl::Exp) -> Code {
+        Code::of_exp(collisions, exp_inner)
     }
 
     // - Downcast expressions
     //
     //   DownCast(nat, i)   -> ``i``
 
-    fn of_downcast_exp(exp_inner: &pl::Exp) -> Code {
-        Code::of_exp(exp_inner)
+    fn of_downcast_exp(collisions: &Collisions, exp_inner: &pl::Exp) -> Code {
+        Code::of_exp(collisions, exp_inner)
     }
 
     // - Subtype checks
     //
     //   v <: datum   -> ``v`` ``has`` ``type`` ``datum``
 
-    fn of_sub_exp(exp_inner: &pl::Exp, typ: &pl::Typ) -> Code {
-        let code_inner = Code::of_exp(exp_inner);
-        let code_typ = Code::of_typ(typ);
+    fn of_sub_exp(collisions: &Collisions, exp_inner: &pl::Exp, typ: &pl::Typ) -> Code {
+        let code_inner = Code::of_exp(collisions, exp_inner);
+        let code_typ = Code::of_typ(collisions, typ);
         Code::seq([code_inner, Code::token(" has type "), code_typ])
     }
 
@@ -615,8 +647,8 @@ impl Code {
     //   Match(b*, [])      -> ``b^{asterisk}^`` ``is`` ``an`` ``empty`` ``list``
     //   Match(k, _EMPTY)   -> ``k`` ``is`` ``{nbsp}~EMPTY~``
 
-    fn of_match_exp(exp: &pl::Exp, pattern: &pl::Pattern) -> Code {
-        let code_scrut = Code::of_exp(exp);
+    fn of_match_exp(collisions: &Collisions, exp: &pl::Exp, pattern: &pl::Pattern) -> Code {
+        let code_scrut = Code::of_exp(collisions, exp);
         match pattern {
             Pattern::Case(mixop) if mixop.arity() == 0 => {
                 let code_pattern = Code::of_pattern(pattern);
@@ -644,8 +676,8 @@ impl Code {
     //
     //   (n, m)   -> ``(`` ``n,`` ``m`` ``)``
 
-    fn of_tuple_exp(exps: &[pl::Exp]) -> Code {
-        let code_exps = Code::of_exps(exps, ", ");
+    fn of_tuple_exp(collisions: &Collisions, exps: &[pl::Exp]) -> Code {
+        let code_exps = Code::of_exps(collisions, exps, ", ");
         Code::seq([Code::token("( "), code_exps, Code::token(" )")])
     }
 
@@ -653,18 +685,18 @@ impl Code {
     //
     //   INT n   -> ``+INT+`` ``n``
 
-    fn of_case_exp(not_exp: &pl::NotExp) -> Code {
-        Code::of_mixfix(not_exp.as_ref(), &Code::of_exp)
+    fn of_case_exp(collisions: &Collisions, not_exp: &pl::NotExp) -> Code {
+        Code::of_mixfix(not_exp.as_ref(), &|exp| Code::of_exp(collisions, exp))
     }
 
     // - Struct expressions
     //
     //   {LEFT n, RIGHT m}   -> ``{+LEFT+`` ``n,`` ``+RIGHT+`` ``m}``
 
-    fn of_str_exp(fields: &[(pl::Atom, pl::Exp)]) -> Code {
+    fn of_str_exp(collisions: &Collisions, fields: &[(pl::Atom, pl::Exp)]) -> Code {
         let codes_field = fields.iter().map(|(atom, exp_field)| {
             let text_atom = string_of_atom(atom);
-            let code_field = Code::of_exp(exp_field);
+            let code_field = Code::of_exp(collisions, exp_field);
             Code::seq([Code::token(text_atom), Code::token(" "), code_field])
         });
         let code_fields = Code::join(", ", codes_field);
@@ -676,10 +708,10 @@ impl Code {
     //   eps   -> ``·``
     //   n     -> ``n``
 
-    fn of_opt_exp(exp_opt: Option<&pl::Exp>) -> Code {
+    fn of_opt_exp(collisions: &Collisions, exp_opt: Option<&pl::Exp>) -> Code {
         match exp_opt {
             None => Code::token("·"),
-            Some(exp_inner) => Code::of_exp(exp_inner),
+            Some(exp_inner) => Code::of_exp(collisions, exp_inner),
         }
     }
 
@@ -689,12 +721,12 @@ impl Code {
     //   [n]      -> ``n``
     //   [n, m]   -> ``+[+`` ``n,`` ``m`` ``+]+``
 
-    fn of_list_exp(exps: &[pl::Exp]) -> Code {
+    fn of_list_exp(collisions: &Collisions, exps: &[pl::Exp]) -> Code {
         match exps {
             [] => Code::token("·"),
-            [exp] => Code::of_exp(exp),
+            [exp] => Code::of_exp(collisions, exp),
             _ => {
-                let code_exps = Code::of_exps(exps, ", ");
+                let code_exps = Code::of_exps(collisions, exps, ", ");
                 Code::seq([Code::token("+[+ "), code_exps, Code::token(" +]+")])
             }
         }
@@ -704,9 +736,9 @@ impl Code {
     //
     //   n :: n'*   -> ``n`` ``{two-colons}`` ``n'^{asterisk}^``
 
-    fn of_cons_exp(exp_head: &pl::Exp, exp_tail: &pl::Exp) -> Code {
-        let code_head = Code::of_exp(exp_head);
-        let code_tail = Code::of_exp(exp_tail);
+    fn of_cons_exp(collisions: &Collisions, exp_head: &pl::Exp, exp_tail: &pl::Exp) -> Code {
+        let code_head = Code::of_exp(collisions, exp_head);
+        let code_tail = Code::of_exp(collisions, exp_tail);
         Code::seq([code_head, Code::token(" {two-colons} "), code_tail])
     }
 
@@ -714,9 +746,9 @@ impl Code {
     //
     //   n* ++ m*   -> ``n^{asterisk}^`` ``{pp}`` ``m^{asterisk}^``
 
-    fn of_cat_exp(exp_l: &pl::Exp, exp_r: &pl::Exp) -> Code {
-        let code_l = Code::of_exp(exp_l);
-        let code_r = Code::of_exp(exp_r);
+    fn of_cat_exp(collisions: &Collisions, exp_l: &pl::Exp, exp_r: &pl::Exp) -> Code {
+        let code_l = Code::of_exp(collisions, exp_l);
+        let code_r = Code::of_exp(collisions, exp_r);
         Code::seq([code_l, Code::token(" {pp} "), code_r])
     }
 
@@ -724,9 +756,9 @@ impl Code {
     //
     //   n <- m*   -> ``n`` ``is`` ``in`` ``m^{asterisk}^``
 
-    fn of_mem_exp(exp_elem: &pl::Exp, exp_set: &pl::Exp) -> Code {
-        let code_elem = Code::of_exp(exp_elem);
-        let code_set = Code::of_exp(exp_set);
+    fn of_mem_exp(collisions: &Collisions, exp_elem: &pl::Exp, exp_set: &pl::Exp) -> Code {
+        let code_elem = Code::of_exp(collisions, exp_elem);
+        let code_set = Code::of_exp(collisions, exp_set);
         Code::seq([code_elem, Code::token(" is in "), code_set])
     }
 
@@ -734,8 +766,8 @@ impl Code {
     //
     //   |n*|   -> ``the`` ``length`` ``of`` ``n^{asterisk}^``
 
-    fn of_len_exp(exp_inner: &pl::Exp) -> Code {
-        let code_inner = Code::of_exp(exp_inner);
+    fn of_len_exp(collisions: &Collisions, exp_inner: &pl::Exp) -> Code {
+        let code_inner = Code::of_exp(collisions, exp_inner);
         Code::seq([Code::token("the length of "), code_inner])
     }
 
@@ -743,8 +775,8 @@ impl Code {
     //
     //   p.LEFT   -> ``p.+LEFT+``
 
-    fn of_dot_exp(exp_base: &pl::Exp, atom: &pl::Atom) -> Code {
-        let code_base = Code::of_exp(exp_base);
+    fn of_dot_exp(collisions: &Collisions, exp_base: &pl::Exp, atom: &pl::Atom) -> Code {
+        let code_base = Code::of_exp(collisions, exp_base);
         let text_atom = string_of_atom(atom);
         Code::seq([code_base, Code::token("."), Code::token(text_atom)])
     }
@@ -753,9 +785,9 @@ impl Code {
     //
     //   n*[m]   -> ``n^{asterisk}^[m]``
 
-    fn of_idx_exp(exp_base: &pl::Exp, exp_idx: &pl::Exp) -> Code {
-        let code_base = Code::of_exp(exp_base);
-        let code_idx = Code::of_exp(exp_idx);
+    fn of_idx_exp(collisions: &Collisions, exp_base: &pl::Exp, exp_idx: &pl::Exp) -> Code {
+        let code_base = Code::of_exp(collisions, exp_base);
+        let code_idx = Code::of_exp(collisions, exp_idx);
         Code::seq([code_base, Code::token("["), code_idx, Code::token("]")])
     }
 
@@ -763,10 +795,15 @@ impl Code {
     //
     //   n*[m : n']   -> ``n^{asterisk}^[m`` ``:`` ``n']``
 
-    fn of_slice_exp(exp_base: &pl::Exp, exp_idx: &pl::Exp, exp_len: &pl::Exp) -> Code {
-        let code_base = Code::of_exp(exp_base);
-        let code_idx = Code::of_exp(exp_idx);
-        let code_len = Code::of_exp(exp_len);
+    fn of_slice_exp(
+        collisions: &Collisions,
+        exp_base: &pl::Exp,
+        exp_idx: &pl::Exp,
+        exp_len: &pl::Exp,
+    ) -> Code {
+        let code_base = Code::of_exp(collisions, exp_base);
+        let code_idx = Code::of_exp(collisions, exp_idx);
+        let code_len = Code::of_exp(collisions, exp_len);
         Code::seq([
             code_base,
             Code::token("["),
@@ -781,10 +818,15 @@ impl Code {
     //
     //   p[.LEFT = n]   -> ``p[+LEFT+`` ``=`` ``n]``
 
-    fn of_upd_exp(exp_base: &pl::Exp, path: &pl::Path, exp_field: &pl::Exp) -> Code {
-        let code_base = Code::of_exp(exp_base);
-        let code_path = Code::of_path(path);
-        let code_field = Code::of_exp(exp_field);
+    fn of_upd_exp(
+        collisions: &Collisions,
+        exp_base: &pl::Exp,
+        path: &pl::Path,
+        exp_field: &pl::Exp,
+    ) -> Code {
+        let code_base = Code::of_exp(collisions, exp_base);
+        let code_path = Code::of_path(collisions, path);
+        let code_field = Code::of_exp(collisions, exp_field);
         Code::seq([
             code_base,
             Code::token("["),
@@ -797,36 +839,39 @@ impl Code {
 
     // - Function calls
     //
-    //   $e_num(n)   -> xref:e_num[``$e_num(n)``]
+    //   $e_num(n)   -> xref:#A.e_num[``$e_num(n)``]
 
     fn of_call_exp(
+        collisions: &Collisions,
         span_hint: &Span,
         name: &pl::Name,
         targs: &[pl::Targ],
         args: &[pl::Arg],
     ) -> Code {
         let text_name = string_of_defname(name);
-        let text_targs = string_of_targs(targs);
-        let code_args = Code::of_args(args);
+        let text_targs = string_of_targs(collisions, targs);
+        let code_args = Code::of_args(collisions, args);
         let code_call = Code::seq([Code::token(text_name), Code::token(text_targs), code_args]);
-        // Anchors are keyed by the bare identifier
-        let link = Link::Subject(Subject::Function(
-            crate::phrase! { node: name.id().node.clone(), span: *span_hint },
-        ));
-        Code::link(link, code_call)
+        // A local function parameter has no anchor
+        let Some(qid) = name.as_qualified() else {
+            return code_call;
+        };
+        let mut qid_link = qid.clone();
+        qid_link.id.span = *span_hint;
+        Code::link(Link::Subject(Subject::Function(qid_link)), code_call)
     }
 
     // - Iterated expressions
     //
-    //   $e_num(n)*   -> xref:e_num[``$e_num(n)``]``^{asterisk}^``
+    //   $e_num(n)*   -> xref:#A.e_num[``$e_num(n)``]``^{asterisk}^``
 
-    fn of_iter_exp(exp_inner: &pl::Exp, iter_exp: &pl::ExpIter) -> Code {
+    fn of_iter_exp(collisions: &Collisions, exp_inner: &pl::Exp, iter_exp: &pl::ExpIter) -> Code {
         // Iterations without variables render as their body
         if iter_exp.vars.is_empty() {
-            return Code::of_exp(exp_inner);
+            return Code::of_exp(collisions, exp_inner);
         }
 
-        let code_inner = Code::of_exp(exp_inner);
+        let code_inner = Code::of_exp(collisions, exp_inner);
         let code_iter = Code::of_iter(iter_exp.iter);
         // Parenthesize compound bodies whose code contains spaces
         let needs_parens = !matches!(exp_inner.node.node, ExpKind::Name(_) | ExpKind::Tuple(_))
@@ -849,41 +894,52 @@ impl Prose {
     //   n = m    -> ``n`` is equal to ``m``
 
     /// Renders an expression in readable prose form.
-    fn of_exp(exp: &pl::Exp) -> Prose {
+    fn of_exp(collisions: &Collisions, exp: &pl::Exp) -> Prose {
         match &exp.node.node {
             ExpKind::Bool(value) => Prose::of_bool_exp(*value),
             ExpKind::Num(num) => Prose::of_num_exp(num),
             ExpKind::Text(text_value) => Prose::of_text_exp(text_value),
-            ExpKind::Name(name) => Prose::of_name_exp(name),
-            ExpKind::Un(op, _, exp_inner) => Prose::of_un_exp(op, exp_inner),
-            ExpKind::Bin(op, _, exp_l, exp_r) => Prose::of_bin_exp(op, exp_l, exp_r),
-            ExpKind::Cmp(op, _, exp_l, exp_r) => Prose::of_cmp_exp(op, exp_l, exp_r),
-            ExpKind::UpCast(_, exp_inner) => Prose::of_upcast_exp(exp_inner),
-            ExpKind::DownCast(_, exp_inner) => Prose::of_downcast_exp(exp_inner),
-            ExpKind::Sub(exp_inner, typ) => Prose::of_sub_exp(exp_inner, typ),
-            ExpKind::Match(exp_inner, pattern) => Prose::of_match_exp(exp_inner, pattern),
-            ExpKind::Tuple(exps) => Prose::of_tuple_exp(exps),
-            ExpKind::Case(not_exp) => Prose::of_case_exp(exp, not_exp),
-            ExpKind::Str(fields) => Prose::of_str_exp(fields),
-            ExpKind::Opt(exp_opt) => Prose::of_opt_exp(exp_opt.as_deref()),
-            ExpKind::List(exps) => Prose::of_list_exp(exps),
-            ExpKind::Cons(exp_head, exp_tail) => Prose::of_cons_exp(exp_head, exp_tail),
-            ExpKind::Cat(exp_l, exp_r) => Prose::of_cat_exp(exp_l, exp_r),
-            ExpKind::Mem(exp_elem, exp_set) => Prose::of_mem_exp(exp_elem, exp_set),
-            ExpKind::Len(exp_inner) => Prose::of_len_exp(exp_inner),
-            ExpKind::Dot(exp_base, atom) => Prose::of_dot_exp(exp_base, atom),
-            ExpKind::Idx(exp_base, exp_idx) => Prose::of_idx_exp(exp_base, exp_idx),
-            ExpKind::Slice(exp_base, exp_idx, exp_len) => {
-                Prose::of_slice_exp(exp_base, exp_idx, exp_len)
+            ExpKind::Name(name) => Prose::of_name_exp(collisions, name),
+            ExpKind::Un(op, _, exp_inner) => Prose::of_un_exp(collisions, op, exp_inner),
+            ExpKind::Bin(op, _, exp_l, exp_r) => Prose::of_bin_exp(collisions, op, exp_l, exp_r),
+            ExpKind::Cmp(op, _, exp_l, exp_r) => Prose::of_cmp_exp(collisions, op, exp_l, exp_r),
+            ExpKind::UpCast(_, exp_inner) => Prose::of_upcast_exp(collisions, exp_inner),
+            ExpKind::DownCast(_, exp_inner) => Prose::of_downcast_exp(collisions, exp_inner),
+            ExpKind::Sub(exp_inner, typ) => Prose::of_sub_exp(collisions, exp_inner, typ),
+            ExpKind::Match(exp_inner, pattern) => {
+                Prose::of_match_exp(collisions, exp_inner, pattern)
             }
-            ExpKind::Upd(exp_base, path, exp_field) => Prose::of_upd_exp(exp_base, path, exp_field),
-            ExpKind::Call(name, targs, args) => Prose::of_call_exp(exp, name, targs, args),
-            ExpKind::Iter(exp_inner, iter_exp) => Prose::of_iter_exp(exp_inner, iter_exp),
+            ExpKind::Tuple(exps) => Prose::of_tuple_exp(collisions, exps),
+            ExpKind::Case(not_exp) => Prose::of_case_exp(collisions, exp, not_exp),
+            ExpKind::Str(fields) => Prose::of_str_exp(collisions, fields),
+            ExpKind::Opt(exp_opt) => Prose::of_opt_exp(collisions, exp_opt.as_deref()),
+            ExpKind::List(exps) => Prose::of_list_exp(collisions, exps),
+            ExpKind::Cons(exp_head, exp_tail) => Prose::of_cons_exp(collisions, exp_head, exp_tail),
+            ExpKind::Cat(exp_l, exp_r) => Prose::of_cat_exp(collisions, exp_l, exp_r),
+            ExpKind::Mem(exp_elem, exp_set) => Prose::of_mem_exp(collisions, exp_elem, exp_set),
+            ExpKind::Len(exp_inner) => Prose::of_len_exp(collisions, exp_inner),
+            ExpKind::Dot(exp_base, atom) => Prose::of_dot_exp(collisions, exp_base, atom),
+            ExpKind::Idx(exp_base, exp_idx) => Prose::of_idx_exp(collisions, exp_base, exp_idx),
+            ExpKind::Slice(exp_base, exp_idx, exp_len) => {
+                Prose::of_slice_exp(collisions, exp_base, exp_idx, exp_len)
+            }
+            ExpKind::Upd(exp_base, path, exp_field) => {
+                Prose::of_upd_exp(collisions, exp_base, path, exp_field)
+            }
+            ExpKind::Call(name, targs, args) => {
+                Prose::of_call_exp(collisions, exp, name, targs, args)
+            }
+            ExpKind::Iter(exp_inner, iter_exp) => {
+                Prose::of_iter_exp(collisions, exp_inner, iter_exp)
+            }
         }
     }
 
-    fn of_exps(exps: &[pl::Exp]) -> Prose {
-        let proses = exps.iter().map(Prose::of_exp).collect();
+    fn of_exps(collisions: &Collisions, exps: &[pl::Exp]) -> Prose {
+        let proses = exps
+            .iter()
+            .map(|exp| Prose::of_exp(collisions, exp))
+            .collect();
         Prose::of_list(proses)
     }
 
@@ -915,8 +971,8 @@ impl Prose {
     //
     //   n_max   -> ``n~max~``
 
-    fn of_name_exp(name: &pl::Name) -> Prose {
-        Prose::code(Code::of_name_exp(name))
+    fn of_name_exp(collisions: &Collisions, name: &pl::Name) -> Prose {
+        Prose::code(Code::of_name_exp(collisions, name))
     }
 
     // - Negated checks
@@ -929,11 +985,11 @@ impl Prose {
 
     /// Describes the negation of a check, reading it as `not ...` when the check
     /// has no negated form of its own.
-    fn of_negated_exp(exp: &pl::Exp) -> Prose {
+    fn of_negated_exp(collisions: &Collisions, exp: &pl::Exp) -> Prose {
         match (&exp.node.node, &exp.hints.node.prose_false) {
             // Pattern match
             (ExpKind::Match(exp_elem, pattern), _) => {
-                let prose_elem = Prose::of_exp(exp_elem);
+                let prose_elem = Prose::of_exp(collisions, exp_elem);
                 let code_pattern = Code::of_pattern(pattern);
                 let proses = [
                     prose_elem,
@@ -944,8 +1000,8 @@ impl Prose {
             }
             // Subtype check
             (ExpKind::Sub(exp_elem, typ), _) => {
-                let code_elem = Code::of_exp(exp_elem);
-                let code_typ = Code::of_typ(typ);
+                let code_elem = Code::of_exp(collisions, exp_elem);
+                let code_typ = Code::of_typ(collisions, typ);
                 let proses = [
                     Prose::code(code_elem),
                     Prose::text(" does not have type "),
@@ -955,8 +1011,8 @@ impl Prose {
             }
             // Membership
             (ExpKind::Mem(exp_elem, exp_set), _) => {
-                let code_elem = Code::of_exp(exp_elem);
-                let code_set = Code::of_exp(exp_set);
+                let code_elem = Code::of_exp(collisions, exp_elem);
+                let code_set = Code::of_exp(collisions, exp_set);
                 let proses =
                     [Prose::code(code_elem), Prose::text(" is not in "), Prose::code(code_set)];
                 Prose::seq(proses)
@@ -966,18 +1022,23 @@ impl Prose {
                 let prose_call = alternate(
                     hint,
                     &|text_body| reindent_lines(0, text_body),
-                    &Prose::of_arg,
+                    &|arg| Prose::of_arg(collisions, arg),
                     args,
                     false,
                 );
-                let link = Link::Subject(Subject::Function(
-                    crate::phrase! { node: name.id().node.clone(), span: hint.span },
-                ));
-                Prose::link(link, prose_call)
+                // A local function parameter has no anchor
+                let Some(qid) = name.as_qualified() else {
+                    return prose_call;
+                };
+                let mut qid_link = qid.clone();
+                qid_link.id.span = hint.span;
+                let link = Link::Subject(Subject::Function(qid_link));
+                let prose_name = Prose::hint_name(link, string_of_defname(qid));
+                Prose::seq([prose_call, prose_name])
             }
             // Any other check, parenthesized when it reads as a clause
             _ => {
-                let prose_exp = Prose::of_exp(exp);
+                let prose_exp = Prose::of_exp(collisions, exp);
                 let hints = &exp.hints.node;
                 let is_hinted_call = matches!(exp.node.node, ExpKind::Call(..))
                     && (hints.prose_in.is_some() || hints.prose_true.is_some());
@@ -996,13 +1057,13 @@ impl Prose {
     //   ~(nameIR_h <- nameIR'*)   -> ``nameIR~h~`` is not in ``nameIR'^{asterisk}^``
     //   ~b                        -> not ``b``
 
-    fn of_un_exp(op: &pl::UnOp, exp_inner: &pl::Exp) -> Prose {
+    fn of_un_exp(collisions: &Collisions, op: &pl::UnOp, exp_inner: &pl::Exp) -> Prose {
         // Boolean negation prefers the readable negated check
         if let pl::UnOp::Bool(BoolUnOp::Not) = op {
-            return Prose::of_negated_exp(exp_inner);
+            return Prose::of_negated_exp(collisions, exp_inner);
         }
 
-        Prose::code(Code::of_un_exp(op, exp_inner))
+        Prose::code(Code::of_un_exp(collisions, op, exp_inner))
     }
 
     // - Binary expressions
@@ -1011,20 +1072,25 @@ impl Prose {
     //   b => c     -> if ``b``, then ``c``
     //   $(n + m)   -> ``n`` ``{plus}`` ``m``
 
-    fn of_bin_exp(op: &pl::BinOp, exp_l: &pl::Exp, exp_r: &pl::Exp) -> Prose {
+    fn of_bin_exp(
+        collisions: &Collisions,
+        op: &pl::BinOp,
+        exp_l: &pl::Exp,
+        exp_r: &pl::Exp,
+    ) -> Prose {
         match op {
             pl::BinOp::Bool(BoolBinOp::Impl) => {
-                let prose_l = Prose::of_exp(exp_l);
-                let prose_r = Prose::of_exp(exp_r);
+                let prose_l = Prose::of_exp(collisions, exp_l);
+                let prose_r = Prose::of_exp(collisions, exp_r);
                 Prose::seq([Prose::text("if "), prose_l, Prose::text(", then "), prose_r])
             }
             pl::BinOp::Bool(_) => {
-                let prose_l = Prose::of_exp(exp_l);
+                let prose_l = Prose::of_exp(collisions, exp_l);
                 let text_op = string_of_binop(*op);
-                let prose_r = Prose::of_exp(exp_r);
+                let prose_r = Prose::of_exp(collisions, exp_r);
                 Prose::seq([prose_l, Prose::text(format!(" {text_op} ")), prose_r])
             }
-            _ => Prose::code(Code::of_bin_exp(op, exp_l, exp_r)),
+            _ => Prose::code(Code::of_bin_exp(collisions, op, exp_l, exp_r)),
         }
     }
 
@@ -1032,10 +1098,15 @@ impl Prose {
     //
     //   $(n < m)   -> ``n`` is less than ``m``
 
-    fn of_cmp_exp(op: &pl::CmpOp, exp_l: &pl::Exp, exp_r: &pl::Exp) -> Prose {
-        let prose_l = Prose::of_exp(exp_l);
+    fn of_cmp_exp(
+        collisions: &Collisions,
+        op: &pl::CmpOp,
+        exp_l: &pl::Exp,
+        exp_r: &pl::Exp,
+    ) -> Prose {
+        let prose_l = Prose::of_exp(collisions, exp_l);
         let text_op = string_of_cmpop(*op);
-        let prose_r = Prose::of_exp(exp_r);
+        let prose_r = Prose::of_exp(collisions, exp_r);
         Prose::seq([prose_l, Prose::text(format!(" {text_op} ")), prose_r])
     }
 
@@ -1043,25 +1114,25 @@ impl Prose {
     //
     //   UpCast(int, n)   -> ``n``
 
-    fn of_upcast_exp(exp_inner: &pl::Exp) -> Prose {
-        Prose::code(Code::of_exp(exp_inner))
+    fn of_upcast_exp(collisions: &Collisions, exp_inner: &pl::Exp) -> Prose {
+        Prose::code(Code::of_exp(collisions, exp_inner))
     }
 
     // - Downcast expressions
     //
     //   DownCast(nat, i)   -> ``i``
 
-    fn of_downcast_exp(exp_inner: &pl::Exp) -> Prose {
-        Prose::code(Code::of_exp(exp_inner))
+    fn of_downcast_exp(collisions: &Collisions, exp_inner: &pl::Exp) -> Prose {
+        Prose::code(Code::of_exp(collisions, exp_inner))
     }
 
     // - Subtype checks
     //
     //   v <: datum   -> ``v`` has type ``datum``
 
-    fn of_sub_exp(exp_inner: &pl::Exp, typ: &pl::Typ) -> Prose {
-        let code_inner = Code::of_exp(exp_inner);
-        let code_typ = Code::of_typ(typ);
+    fn of_sub_exp(collisions: &Collisions, exp_inner: &pl::Exp, typ: &pl::Typ) -> Prose {
+        let code_inner = Code::of_exp(collisions, exp_inner);
+        let code_typ = Code::of_typ(collisions, typ);
         Prose::seq([Prose::code(code_inner), Prose::text(" has type "), Prose::code(code_typ)])
     }
 
@@ -1071,8 +1142,8 @@ impl Prose {
     //   Match(typeIR?, (_))   -> ``typeIR^?^`` is defined
 
     /// Describes a pattern check using its specialized list and option wording.
-    fn of_match_exp(exp: &pl::Exp, pattern: &pl::Pattern) -> Prose {
-        let prose_scrut = Prose::of_exp(exp);
+    fn of_match_exp(collisions: &Collisions, exp: &pl::Exp, pattern: &pl::Pattern) -> Prose {
+        let prose_scrut = Prose::of_exp(collisions, exp);
         match pattern {
             Pattern::Case(mixop) if mixop.arity() == 0 => {
                 let code_pattern = Code::of_pattern(pattern);
@@ -1104,8 +1175,8 @@ impl Prose {
     //
     //   (n, m)   -> ( ``n``, ``m`` )
 
-    fn of_tuple_exp(exps: &[pl::Exp]) -> Prose {
-        let prose_exps = Prose::join(", ", exps.iter().map(Prose::of_exp));
+    fn of_tuple_exp(collisions: &Collisions, exps: &[pl::Exp]) -> Prose {
+        let prose_exps = Prose::join(", ", exps.iter().map(|exp| Prose::of_exp(collisions, exp)));
         Prose::seq([Prose::text("( "), prose_exps, Prose::text(" )")])
     }
 
@@ -1113,7 +1184,7 @@ impl Prose {
     //
     //   INT n   -> ``+INT+`` ``n``
 
-    fn of_case_exp(exp: &pl::Exp, not_exp: &pl::NotExp) -> Prose {
+    fn of_case_exp(collisions: &Collisions, exp: &pl::Exp, not_exp: &pl::NotExp) -> Prose {
         // Hinted variant values link their prose to the type definition
         if let (Some(hint), pl::TypKind::Var(name_typ, _)) =
             (&exp.hints.node.prose, exp.node.note.as_ref())
@@ -1122,27 +1193,30 @@ impl Prose {
             let prose_case = alternate(
                 hint,
                 &|text_body| reindent_lines(0, text_body),
-                &|&exp| Prose::of_exp(exp),
+                &|&exp| Prose::of_exp(collisions, exp),
                 &exps,
                 false,
             );
-            let link = Link::Subject(Subject::Type(
-                crate::phrase! { node: name_typ.id().node.clone(), span: hint.span },
-            ));
-            return Prose::link(link, prose_case);
+            // A type parameter has no anchor
+            let Some(qid) = name_typ.as_qualified() else {
+                return prose_case;
+            };
+            let mut qid_link = qid.clone();
+            qid_link.id.span = hint.span;
+            return Prose::link(Link::Subject(Subject::Type(qid_link)), prose_case);
         }
 
-        Prose::code(Code::of_case_exp(not_exp))
+        Prose::code(Code::of_case_exp(collisions, not_exp))
     }
 
     // - Struct expressions
     //
     //   {LEFT n, RIGHT m}   -> {+LEFT+ ``n``, +RIGHT+ ``m``}
 
-    fn of_str_exp(fields: &[(pl::Atom, pl::Exp)]) -> Prose {
+    fn of_str_exp(collisions: &Collisions, fields: &[(pl::Atom, pl::Exp)]) -> Prose {
         let proses_field = fields.iter().map(|(atom, exp_field)| {
             let text_atom = string_of_atom(atom);
-            let prose_field = Prose::of_exp(exp_field);
+            let prose_field = Prose::of_exp(collisions, exp_field);
             Prose::seq([Prose::text(text_atom), Prose::text(" "), prose_field])
         });
         let prose_fields = Prose::join(", ", proses_field);
@@ -1154,10 +1228,10 @@ impl Prose {
     //   eps   -> ``·``
     //   n     -> ``n``
 
-    fn of_opt_exp(exp_opt: Option<&pl::Exp>) -> Prose {
+    fn of_opt_exp(collisions: &Collisions, exp_opt: Option<&pl::Exp>) -> Prose {
         match exp_opt {
-            None => Prose::code(Code::of_opt_exp(None)),
-            Some(exp_inner) => Prose::of_exp(exp_inner),
+            None => Prose::code(Code::of_opt_exp(collisions, None)),
+            Some(exp_inner) => Prose::of_exp(collisions, exp_inner),
         }
     }
 
@@ -1165,25 +1239,25 @@ impl Prose {
     //
     //   [n, m]   -> ``+[+`` ``n,`` ``m`` ``+]+``
 
-    fn of_list_exp(exps: &[pl::Exp]) -> Prose {
-        Prose::code(Code::of_list_exp(exps))
+    fn of_list_exp(collisions: &Collisions, exps: &[pl::Exp]) -> Prose {
+        Prose::code(Code::of_list_exp(collisions, exps))
     }
 
     // - Cons expressions
     //
     //   n :: n'*   -> ``n`` ``{two-colons}`` ``n'^{asterisk}^``
 
-    fn of_cons_exp(exp_head: &pl::Exp, exp_tail: &pl::Exp) -> Prose {
-        Prose::code(Code::of_cons_exp(exp_head, exp_tail))
+    fn of_cons_exp(collisions: &Collisions, exp_head: &pl::Exp, exp_tail: &pl::Exp) -> Prose {
+        Prose::code(Code::of_cons_exp(collisions, exp_head, exp_tail))
     }
 
     // - Concatenation expressions
     //
     //   n* ++ m*   -> ``n^{asterisk}^`` concatenated with ``m^{asterisk}^``
 
-    fn of_cat_exp(exp_l: &pl::Exp, exp_r: &pl::Exp) -> Prose {
-        let prose_l = Prose::of_exp(exp_l);
-        let prose_r = Prose::of_exp(exp_r);
+    fn of_cat_exp(collisions: &Collisions, exp_l: &pl::Exp, exp_r: &pl::Exp) -> Prose {
+        let prose_l = Prose::of_exp(collisions, exp_l);
+        let prose_r = Prose::of_exp(collisions, exp_r);
         Prose::seq([prose_l, Prose::text(" concatenated with "), prose_r])
     }
 
@@ -1191,9 +1265,9 @@ impl Prose {
     //
     //   n <- m*   -> ``n`` is in ``m^{asterisk}^``
 
-    fn of_mem_exp(exp_elem: &pl::Exp, exp_set: &pl::Exp) -> Prose {
-        let prose_elem = Prose::of_exp(exp_elem);
-        let prose_set = Prose::of_exp(exp_set);
+    fn of_mem_exp(collisions: &Collisions, exp_elem: &pl::Exp, exp_set: &pl::Exp) -> Prose {
+        let prose_elem = Prose::of_exp(collisions, exp_elem);
+        let prose_set = Prose::of_exp(collisions, exp_set);
         Prose::seq([prose_elem, Prose::text(" is in "), prose_set])
     }
 
@@ -1201,8 +1275,8 @@ impl Prose {
     //
     //   |n*|   -> the length of ``n^{asterisk}^``
 
-    fn of_len_exp(exp_inner: &pl::Exp) -> Prose {
-        let prose_inner = Prose::of_exp(exp_inner);
+    fn of_len_exp(collisions: &Collisions, exp_inner: &pl::Exp) -> Prose {
+        let prose_inner = Prose::of_exp(collisions, exp_inner);
         Prose::seq([Prose::text("the length of "), prose_inner])
     }
 
@@ -1210,34 +1284,44 @@ impl Prose {
     //
     //   p.LEFT   -> ``p.+LEFT+``
 
-    fn of_dot_exp(exp_base: &pl::Exp, atom: &pl::Atom) -> Prose {
-        Prose::code(Code::of_dot_exp(exp_base, atom))
+    fn of_dot_exp(collisions: &Collisions, exp_base: &pl::Exp, atom: &pl::Atom) -> Prose {
+        Prose::code(Code::of_dot_exp(collisions, exp_base, atom))
     }
 
     // - Index expressions
     //
     //   n*[m]   -> ``n^{asterisk}^[m]``
 
-    fn of_idx_exp(exp_base: &pl::Exp, exp_idx: &pl::Exp) -> Prose {
-        Prose::code(Code::of_idx_exp(exp_base, exp_idx))
+    fn of_idx_exp(collisions: &Collisions, exp_base: &pl::Exp, exp_idx: &pl::Exp) -> Prose {
+        Prose::code(Code::of_idx_exp(collisions, exp_base, exp_idx))
     }
 
     // - Slice expressions
     //
     //   n*[m : n']   -> ``n^{asterisk}^[m`` ``:`` ``n']``
 
-    fn of_slice_exp(exp_base: &pl::Exp, exp_idx: &pl::Exp, exp_len: &pl::Exp) -> Prose {
-        Prose::code(Code::of_slice_exp(exp_base, exp_idx, exp_len))
+    fn of_slice_exp(
+        collisions: &Collisions,
+        exp_base: &pl::Exp,
+        exp_idx: &pl::Exp,
+        exp_len: &pl::Exp,
+    ) -> Prose {
+        Prose::code(Code::of_slice_exp(collisions, exp_base, exp_idx, exp_len))
     }
 
     // - Update expressions
     //
     //   p[.LEFT = n]   -> ``p`` with ``+LEFT+`` set to ``n``
 
-    fn of_upd_exp(exp_base: &pl::Exp, path: &pl::Path, exp_field: &pl::Exp) -> Prose {
-        let code_base = Code::of_exp(exp_base);
-        let code_path = Code::of_path(path);
-        let code_field = Code::of_exp(exp_field);
+    fn of_upd_exp(
+        collisions: &Collisions,
+        exp_base: &pl::Exp,
+        path: &pl::Path,
+        exp_field: &pl::Exp,
+    ) -> Prose {
+        let code_base = Code::of_exp(collisions, exp_base);
+        let code_path = Code::of_path(collisions, path);
+        let code_field = Code::of_exp(collisions, exp_field);
         Prose::seq([
             Prose::code(code_base),
             Prose::text(" with "),
@@ -1249,10 +1333,16 @@ impl Prose {
 
     // - Function calls
     //
-    //   $modulo(n, 42), hinted %0 "mod" %1   -> xref:modulo[``n`` mod ``42``]
-    //   $e_num(n), unhinted                  -> xref:e_num[``$e_num(n)``]
+    //   $modulo(n, 42), hinted %0 "mod" %1   -> ``n`` mod ``42``<sup>$A#modulo</sup>
+    //   $e_num(n), unhinted                  -> xref:#A.e_num[``$e_num(n)``]
 
-    fn of_call_exp(exp: &pl::Exp, name: &pl::Name, targs: &[pl::Targ], args: &[pl::Arg]) -> Prose {
+    fn of_call_exp(
+        collisions: &Collisions,
+        exp: &pl::Exp,
+        name: &pl::Name,
+        targs: &[pl::Targ],
+        args: &[pl::Arg],
+    ) -> Prose {
         // Unhinted calls keep their code form
         let Some(hint) = exp
             .hints
@@ -1261,27 +1351,36 @@ impl Prose {
             .as_ref()
             .or(exp.hints.node.prose_true.as_ref())
         else {
-            return Prose::code(Code::of_call_exp(&exp.hints.span, name, targs, args));
+            return Prose::code(Code::of_call_exp(collisions, &exp.hints.span, name, targs, args));
         };
-        let prose_call =
-            alternate(hint, &|text_body| reindent_lines(0, text_body), &Prose::of_arg, args, false);
-        let link = Link::Subject(Subject::Function(
-            crate::phrase! { node: name.id().node.clone(), span: hint.span },
-        ));
-        Prose::link(link, prose_call)
+        let prose_call = alternate(
+            hint,
+            &|text_body| reindent_lines(0, text_body),
+            &|arg| Prose::of_arg(collisions, arg),
+            args,
+            false,
+        );
+        // A local function parameter has no anchor
+        let Some(qid) = name.as_qualified() else {
+            return prose_call;
+        };
+        let mut qid_link = qid.clone();
+        qid_link.id.span = hint.span;
+        let link = Link::Subject(Subject::Function(qid_link));
+        Prose::seq([prose_call, Prose::hint_name(link, string_of_defname(qid))])
     }
 
     // - Iterated expressions
     //
-    //   $e_num(n)*   -> xref:e_num[``$e_num(n)``]``^{asterisk}^``
+    //   $e_num(n)*   -> xref:#A.e_num[``$e_num(n)``]``^{asterisk}^``
 
-    fn of_iter_exp(exp_inner: &pl::Exp, iter_exp: &pl::ExpIter) -> Prose {
+    fn of_iter_exp(collisions: &Collisions, exp_inner: &pl::Exp, iter_exp: &pl::ExpIter) -> Prose {
         // Iterations without variables render as their body
         if iter_exp.vars.is_empty() {
-            return Prose::of_exp(exp_inner);
+            return Prose::of_exp(collisions, exp_inner);
         }
 
-        Prose::code(Code::of_iter_exp(exp_inner, iter_exp))
+        Prose::code(Code::of_iter_exp(collisions, exp_inner, iter_exp))
     }
 }
 
@@ -1321,14 +1420,16 @@ impl Code {
     //   t[ [n_len] = t_new ]   -> ``t`` with ``[n~len~]`` set to ``t~new~``
 
     /// Renders an update path.
-    fn of_path(path: &pl::Path) -> Code {
+    fn of_path(collisions: &Collisions, path: &pl::Path) -> Code {
         match &path.node {
             pl::PathKind::Root => Code::of_root_path(),
-            pl::PathKind::Idx(path_base, exp_idx) => Code::of_idx_path(path_base, exp_idx),
-            pl::PathKind::Slice(path_base, exp_idx, exp_len) => {
-                Code::of_slice_path(path_base, exp_idx, exp_len)
+            pl::PathKind::Idx(path_base, exp_idx) => {
+                Code::of_idx_path(collisions, path_base, exp_idx)
             }
-            pl::PathKind::Dot(path_base, atom) => Code::of_dot_path(path_base, atom),
+            pl::PathKind::Slice(path_base, exp_idx, exp_len) => {
+                Code::of_slice_path(collisions, path_base, exp_idx, exp_len)
+            }
+            pl::PathKind::Dot(path_base, atom) => Code::of_dot_path(collisions, path_base, atom),
         }
     }
 
@@ -1344,9 +1445,9 @@ impl Code {
     //
     //   t[ [n_len] = t_new ]   -> ``t`` with ``[n~len~]`` set to ``t~new~``
 
-    fn of_idx_path(path_base: &pl::Path, exp_idx: &pl::Exp) -> Code {
-        let code_base = Code::of_path(path_base);
-        let code_idx = Code::of_exp(exp_idx);
+    fn of_idx_path(collisions: &Collisions, path_base: &pl::Path, exp_idx: &pl::Exp) -> Code {
+        let code_base = Code::of_path(collisions, path_base);
+        let code_idx = Code::of_exp(collisions, exp_idx);
         Code::seq([code_base, Code::token("["), code_idx, Code::token("]")])
     }
 
@@ -1354,10 +1455,15 @@ impl Code {
     //
     //   p[[i : j] = n]   -> ``p`` with ``[i`` ``:`` ``j]`` set to ``n``
 
-    fn of_slice_path(path_base: &pl::Path, exp_idx: &pl::Exp, exp_len: &pl::Exp) -> Code {
-        let code_base = Code::of_path(path_base);
-        let code_idx = Code::of_exp(exp_idx);
-        let code_len = Code::of_exp(exp_len);
+    fn of_slice_path(
+        collisions: &Collisions,
+        path_base: &pl::Path,
+        exp_idx: &pl::Exp,
+        exp_len: &pl::Exp,
+    ) -> Code {
+        let code_base = Code::of_path(collisions, path_base);
+        let code_idx = Code::of_exp(collisions, exp_idx);
+        let code_len = Code::of_exp(collisions, exp_len);
         Code::seq([
             code_base,
             Code::token("["),
@@ -1372,55 +1478,61 @@ impl Code {
     //
     //   p[.LEFT = n]   -> ``p`` with ``+LEFT+`` set to ``n``
 
-    fn of_dot_path(path_base: &pl::Path, atom: &pl::Atom) -> Code {
+    fn of_dot_path(collisions: &Collisions, path_base: &pl::Path, atom: &pl::Atom) -> Code {
         let text_atom = string_of_atom(atom);
         // The first field in a path has no leading dot
         if matches!(path_base.node, pl::PathKind::Root) {
             return Code::token(text_atom);
         }
 
-        let code_base = Code::of_path(path_base);
+        let code_base = Code::of_path(collisions, path_base);
         Code::seq([code_base, Code::token("."), Code::token(text_atom)])
     }
 }
 
 // == Parameters
 //
-//   $i_if(n, m), unhinted                    -> xref:i_if[$i_if(n, m)]
+//   $i_if(n, m), unhinted                    -> xref:#A.i_if[$i_if(n, m)]
 //   table $is_defaultable_typeIR(typeIR'')   -> | (``typeIR''``) | Result
 
 impl Code {
-    fn of_param(param: &pl::Param) -> Code {
+    fn of_param(collisions: &Collisions, param: &pl::Param) -> Code {
         match &param.node {
-            pl::ParamKind::Exp(_, exp) => Code::of_exp(exp),
+            pl::ParamKind::Exp(_, exp) => Code::of_exp(collisions, exp),
             pl::ParamKind::Def(id, _, _, _) => Code::token(string_of_defname(id)),
         }
     }
 
-    fn of_params(params: &[pl::Param]) -> Code {
+    fn of_params(collisions: &Collisions, params: &[pl::Param]) -> Code {
         if params.is_empty() {
             return Code::Empty;
         }
 
-        let code_params = Code::join(", ", params.iter().map(Code::of_param));
+        let code_params =
+            Code::join(", ", params.iter().map(|param| Code::of_param(collisions, param)));
         Code::seq([Code::token("("), code_params, Code::token(")")])
     }
 }
 
 impl Prose {
-    fn of_param(param: &pl::Param) -> Prose {
+    fn of_param(collisions: &Collisions, param: &pl::Param) -> Prose {
         match &param.node {
-            pl::ParamKind::Exp(_, exp) => Prose::of_exp(exp),
+            pl::ParamKind::Exp(_, exp) => Prose::of_exp(collisions, exp),
             pl::ParamKind::Def(id, _, _, _) => Prose::code(Code::token(string_of_defname(id))),
         }
     }
 
-    fn of_params(params: &[pl::Param]) -> Prose {
+    fn of_params(collisions: &Collisions, params: &[pl::Param]) -> Prose {
         if params.is_empty() {
             return Prose::Empty;
         }
 
-        let prose_params = Prose::join(", ", params.iter().map(Prose::of_param));
+        let prose_params = Prose::join(
+            ", ",
+            params
+                .iter()
+                .map(|param| Prose::of_param(collisions, param)),
+        );
         Prose::seq([Prose::text("("), prose_params, Prose::text(")")])
     }
 }
@@ -1430,14 +1542,17 @@ impl Prose {
 //   <nat, text>   -> <nat, text>
 //   (none)        -> (empty)
 
-fn string_of_targs(targs: &[pl::Targ]) -> String {
+fn string_of_targs(collisions: &Collisions, targs: &[pl::Targ]) -> String {
     if targs.is_empty() {
         return String::new();
     }
 
     let texts_targ: Vec<String> = targs
         .iter()
-        .map(crate::lang::data::typ::to_string_bare)
+        .map(|targ| {
+            targ.map_names(&|name_typ| collisions.typ(name_typ))
+                .to_string()
+        })
         .collect();
     let text_targs = texts_targ.join(", ");
     format!("<{text_targs}>")
@@ -1445,31 +1560,31 @@ fn string_of_targs(targs: &[pl::Targ]) -> String {
 
 // == Arguments
 //
-//   $e_num(n)   -> xref:e_num[``$e_num(n)``]
+//   $e_num(n)   -> xref:#A.e_num[``$e_num(n)``]
 
 impl Code {
-    fn of_arg(arg: &pl::Arg) -> Code {
+    fn of_arg(collisions: &Collisions, arg: &pl::Arg) -> Code {
         match &arg.node {
-            pl::ArgKind::Exp(exp) => Code::of_exp(exp),
+            pl::ArgKind::Exp(exp) => Code::of_exp(collisions, exp),
             pl::ArgKind::Def(name) => Code::token(string_of_defname(name)),
         }
     }
 
     /// Renders a nonempty argument list with parentheses.
-    fn of_args(args: &[pl::Arg]) -> Code {
+    fn of_args(collisions: &Collisions, args: &[pl::Arg]) -> Code {
         if args.is_empty() {
             return Code::Empty;
         }
 
-        let code_args = Code::join(", ", args.iter().map(Code::of_arg));
+        let code_args = Code::join(", ", args.iter().map(|arg| Code::of_arg(collisions, arg)));
         Code::seq([Code::token("("), code_args, Code::token(")")])
     }
 }
 
 impl Prose {
-    fn of_arg(arg: &pl::Arg) -> Prose {
+    fn of_arg(collisions: &Collisions, arg: &pl::Arg) -> Prose {
         match &arg.node {
-            pl::ArgKind::Exp(exp) => Prose::of_exp(exp),
+            pl::ArgKind::Exp(exp) => Prose::of_exp(collisions, exp),
             pl::ArgKind::Def(name) => Prose::code(Code::token(string_of_defname(name))),
         }
     }
@@ -1484,16 +1599,20 @@ impl Prose {
     //   let t_h be t'*   -> let ``t~h~`` be ``t'^{asterisk}^``
 
     /// Describes a case guard against its scrutinee.
-    fn of_guard(exp_scrut: &pl::Exp, guard: &pl::Guard) -> Prose {
+    fn of_guard(collisions: &Collisions, exp_scrut: &pl::Exp, guard: &pl::Guard) -> Prose {
         match guard {
-            pl::Guard::Bool(true) => Prose::of_true_guard(exp_scrut),
-            pl::Guard::Bool(false) => Prose::of_false_guard(exp_scrut),
-            pl::Guard::Cmp(op, _, exp) => Prose::of_cmp_guard(exp_scrut, op, exp),
-            pl::Guard::Sub(typ) => Prose::of_sub_guard(exp_scrut, typ),
-            pl::Guard::LetSub(typ, exp_l) => Prose::of_let_sub_guard(exp_scrut, typ, exp_l),
-            pl::Guard::Match(pattern) => Prose::of_match_guard(exp_scrut, pattern),
-            pl::Guard::LetMatch(_, exp_l) => Prose::of_let_match_guard(exp_scrut, exp_l),
-            pl::Guard::Mem(exp) => Prose::of_mem_guard(exp_scrut, exp),
+            pl::Guard::Bool(true) => Prose::of_true_guard(collisions, exp_scrut),
+            pl::Guard::Bool(false) => Prose::of_false_guard(collisions, exp_scrut),
+            pl::Guard::Cmp(op, _, exp) => Prose::of_cmp_guard(collisions, exp_scrut, op, exp),
+            pl::Guard::Sub(typ) => Prose::of_sub_guard(collisions, exp_scrut, typ),
+            pl::Guard::LetSub(typ, exp_l) => {
+                Prose::of_let_sub_guard(collisions, exp_scrut, typ, exp_l)
+            }
+            pl::Guard::Match(pattern) => Prose::of_match_guard(collisions, exp_scrut, pattern),
+            pl::Guard::LetMatch(_, exp_l) => {
+                Prose::of_let_match_guard(collisions, exp_scrut, exp_l)
+            }
+            pl::Guard::Mem(exp) => Prose::of_mem_guard(collisions, exp_scrut, exp),
         }
     }
 
@@ -1501,26 +1620,31 @@ impl Prose {
     //
     //   b, guarded by true   -> ``b``
 
-    fn of_true_guard(exp_scrut: &pl::Exp) -> Prose {
-        Prose::of_exp(exp_scrut)
+    fn of_true_guard(collisions: &Collisions, exp_scrut: &pl::Exp) -> Prose {
+        Prose::of_exp(collisions, exp_scrut)
     }
 
     // - False guards
     //
     //   n <- m*, guarded by false   -> ``n`` is not in ``m^{asterisk}^``
 
-    fn of_false_guard(exp_scrut: &pl::Exp) -> Prose {
-        Prose::of_negated_exp(exp_scrut)
+    fn of_false_guard(collisions: &Collisions, exp_scrut: &pl::Exp) -> Prose {
+        Prose::of_negated_exp(collisions, exp_scrut)
     }
 
     // - Comparison guards
     //
     //   b, guarded by = true   -> ``b`` is equal to ``true``
 
-    fn of_cmp_guard(exp_scrut: &pl::Exp, op: &pl::CmpOp, exp: &pl::Exp) -> Prose {
-        let prose_scrut = Prose::of_exp(exp_scrut);
+    fn of_cmp_guard(
+        collisions: &Collisions,
+        exp_scrut: &pl::Exp,
+        op: &pl::CmpOp,
+        exp: &pl::Exp,
+    ) -> Prose {
+        let prose_scrut = Prose::of_exp(collisions, exp_scrut);
         let text_op = string_of_cmpop(*op);
-        let prose_exp = Prose::of_exp(exp);
+        let prose_exp = Prose::of_exp(collisions, exp);
         Prose::seq([prose_scrut, Prose::text(format!(" {text_op} ")), prose_exp])
     }
 
@@ -1528,9 +1652,9 @@ impl Prose {
     //
     //   v, guarded by <: datum   -> ``v`` has type ``datum``
 
-    fn of_sub_guard(exp_scrut: &pl::Exp, typ: &pl::Typ) -> Prose {
-        let code_scrut = Code::of_exp(exp_scrut);
-        let code_typ = Code::of_typ(typ);
+    fn of_sub_guard(collisions: &Collisions, exp_scrut: &pl::Exp, typ: &pl::Typ) -> Prose {
+        let code_scrut = Code::of_exp(collisions, exp_scrut);
+        let code_typ = Code::of_typ(collisions, typ);
         Prose::seq([Prose::code(code_scrut), Prose::text(" has type "), Prose::code(code_typ)])
     }
 
@@ -1538,16 +1662,25 @@ impl Prose {
     //
     //   v, guarded by let x <: datum   -> let ``x`` of type ``datum`` be ``v``
 
-    fn of_let_sub_guard(exp_scrut: &pl::Exp, typ: &pl::Typ, exp_l: &pl::Exp) -> Prose {
-        Prose::of_sub_binding(exp_l, exp_scrut, typ)
+    fn of_let_sub_guard(
+        collisions: &Collisions,
+        exp_scrut: &pl::Exp,
+        typ: &pl::Typ,
+        exp_l: &pl::Exp,
+    ) -> Prose {
+        Prose::of_sub_binding(collisions, exp_l, exp_scrut, typ)
     }
 
     // - Pattern guards
     //
     //   t'*, guarded by []   -> ``t'^{asterisk}^`` matches pattern ``[]``
 
-    fn of_match_guard(exp_scrut: &pl::Exp, pattern: &pl::Pattern) -> Prose {
-        let prose_scrut = Prose::of_exp(exp_scrut);
+    fn of_match_guard(
+        collisions: &Collisions,
+        exp_scrut: &pl::Exp,
+        pattern: &pl::Pattern,
+    ) -> Prose {
+        let prose_scrut = Prose::of_exp(collisions, exp_scrut);
         let code_pattern = Code::of_pattern(pattern);
         Prose::seq([prose_scrut, Prose::text(" matches pattern "), Prose::code(code_pattern)])
     }
@@ -1556,17 +1689,17 @@ impl Prose {
     //
     //   v, guarded by let ?()   -> let ``?()`` be ``v``
 
-    fn of_let_match_guard(exp_scrut: &pl::Exp, exp_l: &pl::Exp) -> Prose {
-        Prose::of_binding(exp_l, exp_scrut, Prose::text(""))
+    fn of_let_match_guard(collisions: &Collisions, exp_scrut: &pl::Exp, exp_l: &pl::Exp) -> Prose {
+        Prose::of_binding(collisions, exp_l, exp_scrut, Prose::text(""))
     }
 
     // - Membership guards
     //
     //   n, guarded by <- m*   -> ``n`` is in ``m^{asterisk}^``
 
-    fn of_mem_guard(exp_scrut: &pl::Exp, exp: &pl::Exp) -> Prose {
-        let prose_scrut = Prose::of_exp(exp_scrut);
-        let prose_exp = Prose::of_exp(exp);
+    fn of_mem_guard(collisions: &Collisions, exp_scrut: &pl::Exp, exp: &pl::Exp) -> Prose {
+        let prose_scrut = Prose::of_exp(collisions, exp_scrut);
+        let prose_exp = Prose::of_exp(collisions, exp);
         Prose::seq([prose_scrut, Prose::text(" is in "), prose_exp])
     }
 }
@@ -1579,6 +1712,7 @@ impl Prose {
 /// and stamped fallthrough destinations.
 pub struct Renderer<'ctx, 'a> {
     anchor_ctx: &'ctx mut AnchorContext<'a>,
+    collisions: &'ctx Collisions,
     warnings: &'ctx mut Vec<Report>,
 }
 
@@ -1598,8 +1732,12 @@ type RenderTier<'ctx, 'a, Tier> =
 
 impl<'ctx, 'a> Renderer<'ctx, 'a> {
     /// Starts a renderer sharing the document's link resolution and warnings.
-    pub fn new(anchor_ctx: &'ctx mut AnchorContext<'a>, warnings: &'ctx mut Vec<Report>) -> Self {
-        Self { anchor_ctx, warnings }
+    pub fn new(
+        anchor_ctx: &'ctx mut AnchorContext<'a>,
+        collisions: &'ctx Collisions,
+        warnings: &'ctx mut Vec<Report>,
+    ) -> Self {
+        Self { anchor_ctx, collisions, warnings }
     }
 
     /// Renders a stamped destination as a marker, or nothing for an infallible step.
@@ -1617,7 +1755,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     //   -> . If ``b`` is equal to ``true``: return ``X~t~``.
     //
     //   InlineGoto under ". If ``nat'^{asterisk}^`` matches pattern ``[]``:"
-    //   -> ... matches pattern ``[]``: goto xref:Even-nil[nil]
+    //   -> ... matches pattern ``[]``: goto xref:#A.Even-nil[nil]
     //
     //   Nested under ". Else:"
     //   -> . Else:
@@ -1691,20 +1829,29 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
                 self.render_case_instr(ctx, level, render_tier, instr, case_instr)
             }
             pl::InstrKind::Let(let_instr) => {
-                Self::render_let_instr(level, prose_fallthrough, let_instr)
+                Self::render_let_instr(self.collisions, level, prose_fallthrough, let_instr)
             }
-            pl::InstrKind::LetEach(let_each_instr) => {
-                Self::render_let_each_instr(level, prose_fallthrough, let_each_instr)
-            }
+            pl::InstrKind::LetEach(let_each_instr) => Self::render_let_each_instr(
+                self.collisions,
+                level,
+                prose_fallthrough,
+                let_each_instr,
+            ),
             pl::InstrKind::Debug(debug_instr) => {
-                Self::render_debug_instr(level, prose_fallthrough, debug_instr)
+                Self::render_debug_instr(self.collisions, level, prose_fallthrough, debug_instr)
             }
-            pl::InstrKind::Destruct(destruct_instr) => {
-                Self::render_destruct_instr(level, prose_fallthrough, destruct_instr)
-            }
-            pl::InstrKind::DestructEach(destruct_each_instr) => {
-                Self::render_destruct_each_instr(level, prose_fallthrough, destruct_each_instr)
-            }
+            pl::InstrKind::Destruct(destruct_instr) => Self::render_destruct_instr(
+                self.collisions,
+                level,
+                prose_fallthrough,
+                destruct_instr,
+            ),
+            pl::InstrKind::DestructEach(destruct_each_instr) => Self::render_destruct_each_instr(
+                self.collisions,
+                level,
+                prose_fallthrough,
+                destruct_each_instr,
+            ),
             pl::InstrKind::Tier(tier_instr) => {
                 self.render_tier_instr(ctx, level, render_tier, instr, tier_instr)
             }
@@ -1769,13 +1916,13 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     //
     //   def $starts_with(t, t_prefix) = false
     //     -- otherwise
-    //   -> . +++<span id="func:starts_with-else"></span>+++Otherwise: return ``false``.
+    //   -> . +++<span id="func:A.starts_with-else"></span>+++Otherwise: return ``false``.
 
     /// Serializes an otherwise block with its definition-based destination.
     fn render_elseblock<Tier>(
         &mut self,
         def_kind: DefKind,
-        id_def: &str,
+        qid_def: &pl::QId,
         render_tier: RenderTier<'ctx, 'a, Tier>,
         block_opt: Option<&pl::Block<Tier>>,
     ) -> String {
@@ -1784,14 +1931,14 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             return String::new();
         };
         // Declare each definition's otherwise destination once per document batch
-        let anchor_else = self.anchor_ctx.otherwise(def_kind, id_def);
+        let anchor_else = self.anchor_ctx.otherwise(def_kind, &qid_def.to_string());
         let text_anchor = if self.anchor_ctx.claim_anchor(&anchor_else) {
             format!("+++<span id=\"{anchor_else}\"></span>+++")
         } else {
             String::new()
         };
         // Nothing recovers from a failure inside the otherwise block
-        let ctx = Context::new(def_kind, id_def);
+        let ctx = Context::new(def_kind, qid_def);
         let block_body = self.render_instrs(&ctx, 1, None, render_tier, block);
         let text_body = serialize::ser_block(self.anchor_ctx, self.warnings, &block_body);
         let text_bullet = serialize::adoc_ordered_bullet(0);
@@ -1805,7 +1952,7 @@ impl Prose {
     //   -- if typeIR? matches (_), iterated over typeIR?*
     //   -> Check that ``typeIR^?^`` is defined, for all ``typeIR^?^`` in ``typeIR^?^^{asterisk}^``.
 
-    fn of_iterexp_suffix(iter_exps: &[pl::ExpIter]) -> Prose {
+    fn of_iterexp_suffix(collisions: &Collisions, iter_exps: &[pl::ExpIter]) -> Prose {
         // Collect every expression iterator binding in source order
         let proses: Vec<Prose> = iter_exps
             .iter()
@@ -1814,7 +1961,7 @@ impl Prose {
                 iter_exp
                     .vars
                     .iter()
-                    .map(move |var| Prose::of_in_itervar(iter, var))
+                    .map(move |var| Prose::of_in_itervar(collisions, iter, var))
             })
             .collect();
         // Omit the quantifier when no variables are bound
@@ -1826,7 +1973,7 @@ impl Prose {
         Prose::seq([Prose::text(", for all "), prose_vars])
     }
 
-    fn of_iterinstr_suffix(iter_instrs: &[pl::InstrIter]) -> Prose {
+    fn of_iterinstr_suffix(collisions: &Collisions, iter_instrs: &[pl::InstrIter]) -> Prose {
         // Collect every instruction iterator binding in source order
         let proses: Vec<Prose> = iter_instrs
             .iter()
@@ -1835,7 +1982,7 @@ impl Prose {
                 iter_instr
                     .vars_bound
                     .iter()
-                    .map(move |var| Prose::of_in_itervar(iter, var))
+                    .map(move |var| Prose::of_in_itervar(collisions, iter, var))
             })
             .collect();
         // Omit the quantifier when no variables are bound
@@ -1848,13 +1995,13 @@ impl Prose {
     }
 
     /// Renders the `, for each` suffix of an each-iteration.
-    fn of_eachiter_suffix(each_iter: &pl::EachIter) -> Prose {
+    fn of_eachiter_suffix(collisions: &Collisions, each_iter: &pl::EachIter) -> Prose {
         // Omit the quantifier when no variables are bound
         if each_iter.vars_bound.is_empty() {
             return Prose::Empty;
         }
 
-        let prose_vars = Prose::of_in_itervars(each_iter.iter, &each_iter.vars_bound);
+        let prose_vars = Prose::of_in_itervars(collisions, each_iter.iter, &each_iter.vars_bound);
         Prose::seq([Prose::text(", for each "), prose_vars])
     }
 }
@@ -1872,16 +2019,25 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
 
     /// Wraps a body in nested iteration blocks and binds visible outputs.
     fn render_iterinstrs(
+        collisions: &Collisions,
         level: usize,
         prose_fallthrough: Prose,
         iter_instrs: &[pl::InstrIter],
         render_body: &dyn Fn(usize) -> Block,
     ) -> Block {
-        Self::render_iterinstr_levels(level, true, &prose_fallthrough, iter_instrs, render_body)
+        Self::render_iterinstr_levels(
+            collisions,
+            level,
+            true,
+            &prose_fallthrough,
+            iter_instrs,
+            render_body,
+        )
     }
 
     /// Opens one iteration block per level, marking the outermost one with the fallthrough.
     fn render_iterinstr_levels(
+        collisions: &Collisions,
         level: usize,
         outermost: bool,
         prose_fallthrough: &Prose,
@@ -1900,13 +2056,15 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             .collect();
         // Render inner iteration levels before their enclosing open block
         let block_inner = Self::render_iterinstr_levels(
+            collisions,
             level + 1,
             false,
             prose_fallthrough,
             iter_instrs_tail,
             render_body,
         );
-        let prose_vars_bound = Prose::of_in_itervars(iter_instr.iter, &iter_instr.vars_bound);
+        let prose_vars_bound =
+            Prose::of_in_itervars(collisions, iter_instr.iter, &iter_instr.vars_bound);
         // Only the outermost iteration carries the step's fallthrough
         let prose_label = if outermost { prose_fallthrough.clone() } else { Prose::Empty };
         let prose_head =
@@ -1915,7 +2073,8 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         let block_body = if vars_output.is_empty() {
             Block::concat([Block::raw("+\n--\n"), block_inner, Block::raw("\n--\n")])
         } else {
-            let prose_vars_output = Prose::of_out_itervars(iter_instr.iter, &vars_output);
+            let prose_vars_output =
+                Prose::of_out_itervars(collisions, iter_instr.iter, &vars_output);
             let text_noun = string_of_iter(iter_instr.iter);
             let text_suffix = if vars_output.len() > 1 { "s" } else { "" };
             let prose_binding = Prose::seq([
@@ -1944,8 +2103,8 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         prose_fallthrough: Prose,
         instr_if: &pl::IfInstr<Tier>,
     ) -> Block {
-        let prose_cond = Prose::of_exp(&instr_if.exp);
-        let prose_suffix = Prose::of_iterexp_suffix(&instr_if.iter_exps);
+        let prose_cond = Prose::of_exp(self.collisions, &instr_if.exp);
+        let prose_suffix = Prose::of_iterexp_suffix(self.collisions, &instr_if.iter_exps);
         let prose_head = Prose::seq([
             Prose::text("If "),
             prose_cond,
@@ -1966,7 +2125,8 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         prose_fallthrough: Prose,
         instr: &pl::IfLetSubInstr<Tier>,
     ) -> Block {
-        let prose_binding = Prose::of_sub_binding(&instr.exp_l, &instr.exp_r, &instr.target);
+        let prose_binding =
+            Prose::of_sub_binding(self.collisions, &instr.exp_l, &instr.exp_r, &instr.target);
         let prose_head =
             Prose::seq([Prose::text("If "), prose_binding, Prose::text(":"), prose_fallthrough]);
         let block_head = Block::item_ordered(level, prose_head);
@@ -1986,11 +2146,11 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         let prose_binding = match (&instr.pattern, &instr.exp_l.node.node) {
             (Pattern::Opt(OptPattern::Some), ExpKind::Opt(Some(exp_value))) => Prose::seq([
                 Prose::text("let some "),
-                Prose::of_exp(exp_value),
+                Prose::of_exp(self.collisions, exp_value),
                 Prose::text(" be "),
-                Prose::of_exp(&instr.exp_r),
+                Prose::of_exp(self.collisions, &instr.exp_r),
             ]),
-            _ => Prose::of_binding(&instr.exp_l, &instr.exp_r, Prose::text("")),
+            _ => Prose::of_binding(self.collisions, &instr.exp_l, &instr.exp_r, Prose::text("")),
         };
         let prose_head =
             Prose::seq([Prose::text("If "), prose_binding, Prose::text(":"), prose_fallthrough]);
@@ -2011,11 +2171,11 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         let prose_binding = match (&instr.pattern, &instr.exp_l.node.node) {
             (Pattern::Opt(OptPattern::Some), ExpKind::Opt(Some(exp_value))) => Prose::seq([
                 Prose::text("let some "),
-                Prose::of_exp(exp_value),
+                Prose::of_exp(self.collisions, exp_value),
                 Prose::text(" be "),
-                Prose::of_exp(&instr.exp_r),
+                Prose::of_exp(self.collisions, &instr.exp_r),
             ]),
-            _ => Prose::of_binding(&instr.exp_l, &instr.exp_r, Prose::text("")),
+            _ => Prose::of_binding(self.collisions, &instr.exp_l, &instr.exp_r, Prose::text("")),
         };
         let prose_head =
             Prose::seq([prose_binding, Prose::text("."), prose_fallthrough]).capitalize_first();
@@ -2032,8 +2192,8 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         prose_fallthrough: Prose,
         instr_check: &pl::CheckInstr<Tier>,
     ) -> Block {
-        let prose_cond = Prose::of_exp(&instr_check.exp);
-        let prose_suffix = Prose::of_iterexp_suffix(&instr_check.iter_exps);
+        let prose_cond = Prose::of_exp(self.collisions, &instr_check.exp);
+        let prose_suffix = Prose::of_iterexp_suffix(self.collisions, &instr_check.iter_exps);
         let prose_head = Prose::seq([
             Prose::text("Check that "),
             prose_cond,
@@ -2049,10 +2209,11 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     //
     //   rule Even/cons: |- n_a :: n_b :: n*
     //     -- Even: |- n*
-    //   -> . If xref:Even[``n^{asterisk}^`` has even length]: then, the relation holds.
+    //   -> . If ``n^{asterisk}^`` has even length<sup>A#Even</sup>: then, the relation holds.
 
     /// Builds the heading of a positive or negative relation holding branch.
     fn render_hold_head<Tier>(
+        collisions: &Collisions,
         level: usize,
         instr: &pl::Instr<Tier>,
         prose_fallthrough: Prose,
@@ -2064,9 +2225,9 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         let span = hint_opt
             .as_ref()
             .map_or(&instr.hints.span, |hint| &hint.span);
-        let link = Link::Subject(Subject::Relation(
-            crate::phrase! { node: hold_instr.qid.id.node.clone(), span: *span },
-        ));
+        let mut qid_link = hold_instr.qid.clone();
+        qid_link.id.span = *span;
+        let link = Link::Subject(Subject::Relation(qid_link));
         let prose_cond = match hint_opt {
             // Hinted relations describe the branch condition in prose
             Some(hint) => {
@@ -2074,21 +2235,24 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
                 let prose_hint = alternate(
                     hint,
                     &|text_body| reindent_lines(0, text_body),
-                    &|&exp| Prose::of_exp(exp),
+                    &|&exp| Prose::of_exp(collisions, exp),
                     &exps,
                     false,
                 );
-                Prose::link(link, prose_hint)
+                let prose_name = Prose::hint_name(link, hold_instr.qid.to_string());
+                Prose::seq([prose_hint, prose_name])
             }
             // Unhinted relations show their notation followed by the verdict
             None => {
-                let code_not = Code::of_mixfix(hold_instr.not_exp.as_ref(), &Code::of_exp);
+                let code_not = Code::of_mixfix(hold_instr.not_exp.as_ref(), &|exp| {
+                    Code::of_exp(collisions, exp)
+                });
                 let prose_rel = Prose::link(link, Prose::code(code_not));
                 let text_verdict = if hold { " holds" } else { " does not hold" };
                 Prose::seq([prose_rel, Prose::text(text_verdict)])
             }
         };
-        let prose_suffix = Prose::of_iterexp_suffix(&hold_instr.iter_exps);
+        let prose_suffix = Prose::of_iterexp_suffix(collisions, &hold_instr.iter_exps);
         let prose_head = Prose::seq([
             Prose::text("If "),
             prose_cond,
@@ -2112,18 +2276,36 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         // Render the selected one-sided or two-sided branch structure
         match &hold_instr.hold_case {
             pl::HoldCase::Hold(block, _) => {
-                let block_head =
-                    Self::render_hold_head(level, instr, prose_fallthrough, hold_instr, true);
+                let block_head = Self::render_hold_head(
+                    self.collisions,
+                    level,
+                    instr,
+                    prose_fallthrough,
+                    hold_instr,
+                    true,
+                );
                 self.render_instrs(ctx, level + 1, Some(block_head), render_tier, block)
             }
             pl::HoldCase::NotHold(block, _) => {
-                let block_head =
-                    Self::render_hold_head(level, instr, prose_fallthrough, hold_instr, false);
+                let block_head = Self::render_hold_head(
+                    self.collisions,
+                    level,
+                    instr,
+                    prose_fallthrough,
+                    hold_instr,
+                    false,
+                );
                 self.render_instrs(ctx, level + 1, Some(block_head), render_tier, block)
             }
             pl::HoldCase::Both(block_hold, block_not_hold) => {
-                let block_head_hold =
-                    Self::render_hold_head(level, instr, prose_fallthrough, hold_instr, true);
+                let block_head_hold = Self::render_hold_head(
+                    self.collisions,
+                    level,
+                    instr,
+                    prose_fallthrough,
+                    hold_instr,
+                    true,
+                );
                 let block_branch_hold = self.render_instrs(
                     ctx,
                     level + 1,
@@ -2176,7 +2358,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             let prose_head = if is_else {
                 Prose::seq([Prose::text("Else:"), prose_fallthrough])
             } else {
-                let prose_guard = Prose::of_guard(&case_instr.exp, &case.guard);
+                let prose_guard = Prose::of_guard(self.collisions, &case_instr.exp, &case.guard);
                 Prose::seq([Prose::text(keyword), prose_guard, Prose::text(":"), prose_fallthrough])
             };
             let block_head = Block::item_ordered(level, prose_head);
@@ -2186,9 +2368,9 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             {
                 let prose_binding = Prose::seq([
                     Prose::text("Let "),
-                    Prose::code(Code::of_exp(exp_l)),
+                    Prose::code(Code::of_exp(self.collisions, exp_l)),
                     Prose::text(" be "),
-                    Prose::of_exp(&case_instr.exp),
+                    Prose::of_exp(self.collisions, &case_instr.exp),
                     Prose::text("."),
                 ]);
                 let block_binding = Block::item_ordered(level + 1, prose_binding);
@@ -2212,15 +2394,15 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
 impl Prose {
     // - Group dispatch links
     //
-    //   Even/nil   -> goto xref:Even-nil[nil]
+    //   Even/nil   -> goto xref:#A.Even-nil[nil]
 
     fn of_group_dispatch(
         anchor_ctx: &AnchorContext<'_>,
         span: &Span,
-        id_rel: &pl::Id,
+        qid_rel: &pl::QId,
         id_group: &pl::Id,
     ) -> Prose {
-        let anchor_group = anchor_ctx.group(&id_rel.node, &id_group.node);
+        let anchor_group = anchor_ctx.group(&qid_rel.to_string(), &id_group.node);
         let prose_group = Prose::link(
             Link::Direct(crate::phrase! { node: anchor_group.into(), span: *span }),
             Prose::text(id_group.node.to_string()),
@@ -2232,8 +2414,8 @@ impl Prose {
 impl<'ctx, 'a> Renderer<'ctx, 'a> {
     // - Group dispatch instructions
     //
-    //   lone Even/nil under a check   -> ... goto xref:Even-nil[nil]
-    //   nested Sign/zero              -> . Goto xref:Sign-zero[zero]
+    //   lone Even/nil under a check   -> ... goto xref:#A.Even-nil[nil]
+    //   nested Sign/zero              -> . Goto xref:#A.Sign-zero[zero]
 
     fn render_group_instr_dispatch(
         &self,
@@ -2245,7 +2427,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         let prose_dispatch = Prose::of_group_dispatch(
             self.anchor_ctx,
             span,
-            &group_instr.qid_rel.id,
+            &group_instr.qid_rel,
             &group_instr.id_group,
         );
         // A lone dispatch folds onto its heading
@@ -2262,7 +2444,12 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     //   -- if {LEFT n, RIGHT m} = p   -> . Let ``{+LEFT+`` ``n,`` ``+RIGHT+`` ``m}`` be ``p``.
 
     /// Renders a binding and any instruction iterations around it.
-    fn render_let_instr(level: usize, prose_fallthrough: Prose, let_instr: &pl::LetInstr) -> Block {
+    fn render_let_instr(
+        collisions: &Collisions,
+        level: usize,
+        prose_fallthrough: Prose,
+        let_instr: &pl::LetInstr,
+    ) -> Block {
         // Detect outputs that require explicit iteration blocks
         let has_output = let_instr
             .iter_instrs
@@ -2271,9 +2458,9 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             .any(|var| !var.name.id().node.starts_with('_'));
         // Keep output-free bindings inline with their iterator suffix
         if !has_output {
-            let code_l = Code::of_exp(&let_instr.exp_l);
-            let prose_r = Prose::of_exp(&let_instr.exp_r);
-            let prose_suffix = Prose::of_iterinstr_suffix(&let_instr.iter_instrs);
+            let code_l = Code::of_exp(collisions, &let_instr.exp_l);
+            let prose_r = Prose::of_exp(collisions, &let_instr.exp_r);
+            let prose_suffix = Prose::of_iterinstr_suffix(collisions, &let_instr.iter_instrs);
             let prose_head = Prose::seq([
                 Prose::text("Let "),
                 Prose::code(code_l),
@@ -2287,18 +2474,24 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         }
 
         // Nest output-producing bindings under their iteration scopes
-        Self::render_iterinstrs(level, prose_fallthrough, &let_instr.iter_instrs, &|level| {
-            let code_l = Code::of_exp(&let_instr.exp_l);
-            let prose_r = Prose::of_exp(&let_instr.exp_r);
-            let prose_head = Prose::seq([
-                Prose::text("Let "),
-                Prose::code(code_l),
-                Prose::text(" be "),
-                prose_r,
-                Prose::text("."),
-            ]);
-            Block::item_unordered(level, prose_head)
-        })
+        Self::render_iterinstrs(
+            collisions,
+            level,
+            prose_fallthrough,
+            &let_instr.iter_instrs,
+            &|level| {
+                let code_l = Code::of_exp(collisions, &let_instr.exp_l);
+                let prose_r = Prose::of_exp(collisions, &let_instr.exp_r);
+                let prose_head = Prose::seq([
+                    Prose::text("Let "),
+                    Prose::code(code_l),
+                    Prose::text(" be "),
+                    prose_r,
+                    Prose::text("."),
+                ]);
+                Block::item_unordered(level, prose_head)
+            },
+        )
     }
 
     // - Let-each instructions
@@ -2308,6 +2501,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
 
     /// Renders a let-each as one binding with its iterator suffix.
     fn render_let_each_instr(
+        collisions: &Collisions,
         level: usize,
         prose_fallthrough: Prose,
         let_each_instr: &pl::LetEachInstr,
@@ -2315,10 +2509,10 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         let pl::LetEachInstr { var, exp_r, iter } = let_each_instr;
         let prose_head = Prose::seq([
             Prose::text("Let "),
-            Prose::of_out_itervars(iter.iter, &[var]),
+            Prose::of_out_itervars(collisions, iter.iter, &[var]),
             Prose::text(" be "),
-            Prose::of_exp(exp_r),
-            Prose::of_eachiter_suffix(iter),
+            Prose::of_exp(collisions, exp_r),
+            Prose::of_eachiter_suffix(collisions, iter),
             Prose::text("."),
             prose_fallthrough,
         ]);
@@ -2327,10 +2521,11 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
 
     // - Rule instructions
     //
-    //   -- Double: n_t* ~> m*   -> . Let xref:Double[``n~t~^{asterisk}^`` ``+~>+`` ``m^{asterisk}^``].
+    //   -- Double: n_t* ~> m*   -> . Let xref:#A.Double[``n~t~^{asterisk}^`` ``+~>+`` ``m^{asterisk}^``].
 
     /// Renders a relation application and its bound outputs.
     fn render_rule_instr(
+        collisions: &Collisions,
         level: usize,
         instr: &pl::Instr<pl::GroupInstr>,
         prose_fallthrough: Prose,
@@ -2351,16 +2546,16 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             (Some(hint_input), Some(_)) => &hint_input.span,
             _ => &instr.hints.span,
         };
-        let link = Link::Subject(Subject::Relation(
-            crate::phrase! { node: rule_instr.qid.id.node.clone(), span: *span },
-        ));
+        let mut qid_link = rule_instr.qid.clone();
+        qid_link.id.span = *span;
+        let link = Link::Subject(Subject::Relation(qid_link));
         let prose_rule = if let (Some(hint_input), Some(hint_output)) =
             (&instr.hints.node.prose_in, &instr.hints.node.prose_out)
         {
             let prose_output = alternate(
                 hint_output,
                 &unindent_lines,
-                &|&exp| Prose::of_exp(exp),
+                &|&exp| Prose::of_exp(collisions, exp),
                 &exps_output,
                 false,
             );
@@ -2368,7 +2563,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             let prose_input = alternate(
                 hint_input,
                 &unindent_lines,
-                &|&exp| Prose::of_exp(exp),
+                &|&exp| Prose::of_exp(collisions, exp),
                 &exps_input,
                 false,
             );
@@ -2376,24 +2571,32 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
                 Prose::text("Let "),
                 Prose::text(text_output),
                 Prose::text(" be the result of "),
-                Prose::link(link, prose_input),
+                prose_input,
+                Prose::hint_name(link, rule_instr.qid.to_string()),
             ])
         } else {
-            let code_not = Code::of_mixfix(rule_instr.not_exp.as_ref(), &Code::of_exp);
+            let code_not =
+                Code::of_mixfix(rule_instr.not_exp.as_ref(), &|exp| Code::of_exp(collisions, exp));
             Prose::seq([Prose::text("Let "), Prose::link(link, Prose::code(code_not))])
         };
         // Wrap bindings that produce iterated outputs in open blocks
         if !has_output {
-            let prose_suffix = Prose::of_iterinstr_suffix(&rule_instr.iter_instrs);
+            let prose_suffix = Prose::of_iterinstr_suffix(collisions, &rule_instr.iter_instrs);
             let prose_head =
                 Prose::seq([prose_rule, prose_suffix, Prose::text("."), prose_fallthrough]);
             return Block::item_ordered(level, prose_head);
         }
 
-        Self::render_iterinstrs(level, prose_fallthrough, &rule_instr.iter_instrs, &|level| {
-            let prose_head = Prose::seq([prose_rule.clone(), Prose::text(".")]);
-            Block::item_unordered(level, prose_head)
-        })
+        Self::render_iterinstrs(
+            collisions,
+            level,
+            prose_fallthrough,
+            &rule_instr.iter_instrs,
+            &|level| {
+                let prose_head = Prose::seq([prose_rule.clone(), Prose::text(".")]);
+                Block::item_unordered(level, prose_head)
+            },
+        )
     }
 }
 
@@ -2404,7 +2607,12 @@ impl Prose {
     //   |- eps       -> then, the relation holds.
 
     /// Describes a relation result according to its output shape and hints.
-    fn of_result(hints: &Hints, signature: &pl::RelSignature, exps: &[pl::Exp]) -> Prose {
+    fn of_result(
+        collisions: &Collisions,
+        hints: &Hints,
+        signature: &pl::RelSignature,
+        exps: &[pl::Exp],
+    ) -> Prose {
         let typs = signature.not_typ.node.args();
         let is_conditional = input::is_conditional(&signature.input_hint, typs)
             .expect("validated relation input hint");
@@ -2414,7 +2622,7 @@ impl Prose {
             let prose_output = alternate(
                 hint,
                 &|text_body| reindent_lines(0, text_body),
-                &Prose::of_exp,
+                &|exp| Prose::of_exp(collisions, exp),
                 exps,
                 false,
             );
@@ -2422,7 +2630,7 @@ impl Prose {
         } else if exps.is_empty() {
             Prose::text("the relation holds.")
         } else {
-            let prose_exps = Prose::of_exps(exps);
+            let prose_exps = Prose::of_exps(collisions, exps);
             Prose::seq([Prose::text("the result is "), prose_exps, Prose::text(".")])
         }
     }
@@ -2432,21 +2640,26 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     // - Result instructions
     //
     //   rule Even/nil: |- eps
-    //   -> xref:Even[``·`` has even length]:
+    //   -> ``·`` has even length<sup>A#Even</sup>:
     //       then, the relation holds.
     //
     //   rule Double/cons: n_h :: n_t* ~> n_h :: n_h :: m*
     //   -> . The result is ``n~h~`` ``{two-colons}`` ``n~h~`` ``{two-colons}`` ``m^{asterisk}^``.
 
     fn render_result_instr(
+        collisions: &Collisions,
         level: usize,
         singleton: bool,
         instr: &pl::Instr<pl::GroupInstr>,
         prose_fallthrough: Prose,
         result_instr: &pl::ResultInstr,
     ) -> Rendered {
-        let prose_result =
-            Prose::of_result(&instr.hints, &result_instr.rel_signature, &result_instr.exps_output);
+        let prose_result = Prose::of_result(
+            collisions,
+            &instr.hints,
+            &result_instr.rel_signature,
+            &result_instr.exps_output,
+        );
         // A short lone result folds onto its heading
         if singleton && prose_result.width() <= ADOC_WIDTH_SHORT {
             let prose_tail = Prose::seq([Prose::text(" "), prose_result, prose_fallthrough]);
@@ -2459,18 +2672,19 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
 
     // - Return instructions
     //
-    //   def $e_bool(n) = true                 -> xref:e_bool[$e_bool(n)]
+    //   def $e_bool(n) = true                 -> xref:#A.e_bool[$e_bool(n)]
     //
     //                                             return ``true``.
     //   def $i_if(n, m) = n  -- if $(n < m)   -> . Return ``n``.
 
     fn render_return_instr(
+        collisions: &Collisions,
         level: usize,
         singleton: bool,
         prose_fallthrough: Prose,
         return_instr: &pl::ReturnInstr,
     ) -> Rendered {
-        let prose_exp = Prose::of_exp(&return_instr.exp);
+        let prose_exp = Prose::of_exp(collisions, &return_instr.exp);
         // A short lone return folds onto its heading
         if singleton && prose_exp.width() <= ADOC_WIDTH_SHORT {
             let prose_tail = Prose::seq([
@@ -2492,11 +2706,12 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     //   -- debug n   -> . (debug: ``n``)
 
     fn render_debug_instr(
+        collisions: &Collisions,
         level: usize,
         prose_fallthrough: Prose,
         debug_instr: &pl::DebugInstr,
     ) -> Block {
-        let prose_exp = Prose::of_exp(&debug_instr.exp);
+        let prose_exp = Prose::of_exp(collisions, &debug_instr.exp);
         let prose_head =
             Prose::seq([Prose::text("(debug: "), prose_exp, Prose::text(")"), prose_fallthrough]);
         Block::item_ordered(level, prose_head)
@@ -2510,6 +2725,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
 
     /// Renders named destructuring projections.
     fn render_destruct_instr(
+        collisions: &Collisions,
         level: usize,
         prose_fallthrough: Prose,
         destruct_instr: &pl::DestructInstr,
@@ -2518,14 +2734,18 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         let projections = destruct_instr
             .bindings
             .iter()
-            .filter_map(|(name, exp)| name.as_ref().map(|name| (name, Prose::of_exp(exp))))
+            .filter_map(|(name, exp)| {
+                name.as_ref()
+                    .map(|name| (name, Prose::of_exp(collisions, exp)))
+            })
             .collect();
-        let prose_source = Prose::of_exp(&destruct_instr.exp);
+        let prose_source = Prose::of_exp(collisions, &destruct_instr.exp);
         Self::render_destructure(level, prose_fallthrough, projections, prose_source, Prose::Empty)
     }
 
     /// Renders named projections collected over an each-iteration.
     fn render_destruct_each_instr(
+        collisions: &Collisions,
         level: usize,
         prose_fallthrough: Prose,
         destruct_each_instr: &pl::DestructEachInstr,
@@ -2536,15 +2756,15 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             .iter()
             .filter_map(|(name, var)| {
                 name.as_ref()
-                    .map(|name| (name, Prose::of_out_itervars(iter.iter, &[var])))
+                    .map(|name| (name, Prose::of_out_itervars(collisions, iter.iter, &[var])))
             })
             .collect();
-        let prose_suffix = Prose::of_eachiter_suffix(iter);
+        let prose_suffix = Prose::of_eachiter_suffix(collisions, iter);
         Self::render_destructure(
             level,
             prose_fallthrough,
             projections,
-            Prose::of_exp(exp),
+            Prose::of_exp(collisions, exp),
             prose_suffix,
         )
     }
@@ -2646,9 +2866,16 @@ impl Prose {
     //   Double: nat* ~> nat*, input %0   -> ``nat^{asterisk}^`` ``+~>+`` ``%``
 
     /// Fills relation inputs and leaves output positions as percent holes.
-    fn of_rel_title_math(signature: &pl::RelSignature, exps: &[pl::Exp]) -> Prose {
+    fn of_rel_title_math(
+        collisions: &Collisions,
+        signature: &pl::RelSignature,
+        exps: &[pl::Exp],
+    ) -> Prose {
         let num_outputs = signature.not_typ.node.arity() - exps.len();
-        let codes_input: Vec<Code> = exps.iter().map(Code::of_exp).collect();
+        let codes_input: Vec<Code> = exps
+            .iter()
+            .map(|exp| Code::of_exp(collisions, exp))
+            .collect();
         let codes_output: Vec<Code> = (0..num_outputs).map(|_| Code::token("%")).collect();
         let codes_args = input::combine(&signature.input_hint, codes_input, codes_output)
             .expect("validated relation input hint");
@@ -2663,15 +2890,16 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     // - Relation titles
     //
     //   relation Even: |- nat*, hinted prose_true
-    //   -> xref:Even[Even]:
+    //   -> xref:#A.Even[Even]:
     //
     //      * ``nat'^{asterisk}^`` has even length
     //
     //   relation Double: nat* ~> nat*, unhinted
-    //   -> xref:Double[Double: ``nat^{asterisk}^`` ``+~>+`` ``%``]
+    //   -> xref:#A.Double[Double: ``nat^{asterisk}^`` ``+~>+`` ``%``]
 
     /// Builds a relation title from input, output, truth, or notation prose.
     fn render_rel_title(
+        collisions: &Collisions,
         hints: &Hints,
         qid_rel: &pl::QId,
         signature: &pl::RelSignature,
@@ -2685,10 +2913,9 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         });
         let exps_input = exps_synthesized.as_deref().unwrap_or(exps);
         // Build the shared linked heading before selecting the title form
-        // Anchors are keyed by the bare identifier
-        let link = Link::Subject(Subject::Relation(
-            crate::phrase! { node: qid_rel.id.node.clone(), span: hints.span },
-        ));
+        let mut qid_link = qid_rel.clone();
+        qid_link.id.span = hints.span;
+        let link = Link::Subject(Subject::Relation(qid_link));
         let prose_name = Prose::link(link.clone(), Prose::text(qid_rel.to_string()));
         let prose_header = Prose::seq([prose_name, Prose::text(":")]);
         let block_header = Block::concat([Block::inline(prose_header), Block::raw("\n\n")]);
@@ -2710,14 +2937,14 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
                 let prose_input = alternate(
                     hint_input,
                     &|text_body| reindent_lines(1, text_body),
-                    &Prose::of_exp,
+                    &|exp| Prose::of_exp(collisions, exp),
                     exps_input,
                     true,
                 );
                 let prose_output = alternate(
                     hint_output,
                     &|text_body| reindent_lines(1, text_body),
-                    &Prose::of_exp,
+                    &|exp| Prose::of_exp(collisions, exp),
                     &exps_output,
                     false,
                 );
@@ -2735,7 +2962,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
                 let prose_input = alternate(
                     hint_input,
                     &|text_body| reindent_lines(1, text_body),
-                    &Prose::of_exp,
+                    &|exp| Prose::of_exp(collisions, exp),
                     exps_input,
                     true,
                 );
@@ -2750,7 +2977,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
                 let prose_true = alternate(
                     hint_true,
                     &|text_body| reindent_lines(0, text_body),
-                    &Prose::of_exp,
+                    &|exp| Prose::of_exp(collisions, exp),
                     exps,
                     true,
                 );
@@ -2758,7 +2985,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             }
             // Fall back to the filled relation notation
             _ => {
-                let prose_math = Prose::of_rel_title_math(signature, exps);
+                let prose_math = Prose::of_rel_title_math(collisions, signature, exps);
                 let prose_title =
                     Prose::seq([Prose::text(format!("{}: ", qid_rel.to_string())), prose_math]);
                 Block::inline(Prose::link(link, prose_title))
@@ -2772,10 +2999,10 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
 impl<'ctx, 'a> Renderer<'ctx, 'a> {
     // - External relation definition
     //
-    //   extern relation Oracle: nat ~> nat   -> xref:Oracle[Oracle: ``nat`` ``+~>+`` ``%``]
+    //   extern relation Oracle: nat ~> nat   -> xref:#A.Oracle[Oracle: ``nat`` ``+~>+`` ``%``]
 
-    fn render_extern_rel_def(hints: &Hints, rel: &pl::ExternRel) -> Block {
-        Self::render_rel_title(hints, &rel.qid, &rel.rel_signature, &rel.exps_input)
+    fn render_extern_rel_def(collisions: &Collisions, hints: &Hints, rel: &pl::ExternRel) -> Block {
+        Self::render_rel_title(collisions, hints, &rel.qid, &rel.rel_signature, &rel.exps_input)
     }
 }
 
@@ -2847,13 +3074,23 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     ) -> Rendered {
         let prose_fallthrough = self.of_fallthrough(ctx, instr.node.note.as_ref());
         match tier {
-            pl::GroupInstr::Return(return_instr) => {
-                Self::render_return_instr(level, singleton, prose_fallthrough, return_instr)
-            }
-            pl::GroupInstr::Result(result_instr) => {
-                Self::render_result_instr(level, singleton, instr, prose_fallthrough, result_instr)
-            }
+            pl::GroupInstr::Return(return_instr) => Self::render_return_instr(
+                self.collisions,
+                level,
+                singleton,
+                prose_fallthrough,
+                return_instr,
+            ),
+            pl::GroupInstr::Result(result_instr) => Self::render_result_instr(
+                self.collisions,
+                level,
+                singleton,
+                instr,
+                prose_fallthrough,
+                result_instr,
+            ),
             pl::GroupInstr::Rule(rule_instr) => Rendered::Nested(Self::render_rule_instr(
+                self.collisions,
                 level,
                 instr,
                 prose_fallthrough,
@@ -2897,10 +3134,10 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     // - Dispatch tier
     //
     //   Even dispatch, first group
-    //   -> . If ``nat'^{asterisk}^`` matches pattern ``[]``: goto xref:Even-nil[nil]
+    //   -> . If ``nat'^{asterisk}^`` matches pattern ``[]``: goto xref:#A.Even-nil[nil]
     //
     //   Sign dispatch, last group
-    //   -> . Goto xref:Sign-zero[zero]
+    //   -> . Goto xref:#A.Sign-zero[zero]
 
     /// Renders a dispatch-tier instruction.
     fn render_instr_dispatch(
@@ -2925,9 +3162,9 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     //
     //   Parity/even and Parity/odd
     //   -> . Try:
-    //       .. Goto xref:Parity-even[even]
+    //       .. Goto xref:#A.Parity-even[even]
     //      . Then, try:
-    //       .. Goto xref:Parity-odd[odd]
+    //       .. Goto xref:#A.Parity-odd[odd]
 
     fn render_route_instr(
         &mut self,
@@ -2949,7 +3186,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     // - Inline dispatch tier
     //
     //   rule Sign/other: i ~> "nonzero"  -- otherwise
-    //   -> .. xref:Sign[``i`` ``+~>+`` ``%``]: the result is ``"nonzero"``.
+    //   -> .. xref:#A.Sign[``i`` ``+~>+`` ``%``]: the result is ``"nonzero"``.
 
     /// Renders an otherwise dispatch group with its body inline.
     fn render_instr_dispatch_inline(
@@ -2973,7 +3210,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     // - Inline group instructions
     //
     //   rule Sign/other: i ~> "nonzero"  -- otherwise
-    //   -> .. xref:Sign[``i`` ``+~>+`` ``%``]: the result is ``"nonzero"``.
+    //   -> .. xref:#A.Sign[``i`` ``+~>+`` ``%``]: the result is ``"nonzero"``.
 
     fn render_group_instr_inline(
         &mut self,
@@ -2993,18 +3230,29 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             Some(hint) => alternate(
                 hint,
                 &|text_body| reindent_lines(0, text_body),
-                &Prose::of_exp,
+                &|exp| Prose::of_exp(self.collisions, exp),
                 &group_instr.exps_input,
                 true,
             ),
-            None => Prose::of_rel_title_math(&group_instr.rel_signature, &group_instr.exps_input),
+            None => Prose::of_rel_title_math(
+                self.collisions,
+                &group_instr.rel_signature,
+                &group_instr.exps_input,
+            ),
         };
         let span = hint_opt.map_or(&instr.hints.span, |hint| &hint.span);
-        let link = Link::Subject(Subject::Relation(
-            crate::phrase! { node: group_instr.qid_rel.id.node.clone(), span: *span },
-        ));
-        let prose_title = Prose::link(link, prose_body);
-        // Render the group body below its linked title
+        let mut qid_link = group_instr.qid_rel.clone();
+        qid_link.id.span = *span;
+        let link = Link::Subject(Subject::Relation(qid_link));
+        // Hinted titles read as prose, named after it
+        let prose_title = match hint_opt {
+            Some(_) => {
+                let prose_name = Prose::hint_name(link, group_instr.qid_rel.to_string());
+                Prose::seq([prose_body, prose_name])
+            }
+            None => Prose::link(link, prose_body),
+        };
+        // Render the group body below its title
         let block_head = Block::item_ordered(level, Prose::seq([prose_title, Prose::text(":")]));
         let block_group = self.render_instrs(
             ctx,
@@ -3022,14 +3270,14 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
 impl<'ctx, 'a> Renderer<'ctx, 'a> {
     // - Rule group fragments
     //
-    //   rule Even/nil: |- eps   -> xref:Even[``·`` has even length]:
+    //   rule Even/nil: |- eps   -> ``·`` has even length<sup>A#Even</sup>:
     //                               then, the relation holds.
 
     /// Renders a rule group, reserving arm anchors within this document.
     pub fn render_rulegroup(
         &mut self,
         hints: &Hints,
-        id_rel: &pl::Id,
+        qid_rel: &pl::QId,
         signature: &pl::RelSignature,
         exps: &[pl::Exp],
         block: &pl::GroupBlock,
@@ -3044,21 +3292,25 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             Some(hint) => alternate(
                 hint,
                 &|text_body| reindent_lines(0, text_body),
-                &Prose::of_exp,
+                &|exp| Prose::of_exp(self.collisions, exp),
                 exps,
                 true,
             ),
-            None => Prose::of_rel_title_math(signature, exps),
+            None => Prose::of_rel_title_math(self.collisions, signature, exps),
         };
         let span = hint_opt.map_or(&hints.span, |hint| &hint.span);
-        let link = Link::Subject(Subject::Relation(
-            crate::phrase! { node: id_rel.node.clone(), span: *span },
-        ));
-        let prose_title = Prose::link(link, prose_body);
+        let mut qid_link = qid_rel.clone();
+        qid_link.id.span = *span;
+        let link = Link::Subject(Subject::Relation(qid_link));
+        // Hinted titles read as prose, named after it
+        let prose_title = match hint_opt {
+            Some(_) => Prose::seq([prose_body, Prose::hint_name(link, qid_rel.to_string())]),
+            None => Prose::link(link, prose_body),
+        };
         // Render local arms while keeping relation fragment targets fixed
-        let ctx = Context::new(DefKind::Rel, &id_rel.node);
+        let ctx = Context::new(DefKind::Rel, qid_rel);
         let block_body = self.render_instrs(&ctx, 0, None, Self::render_instr_group, block);
-        // Serialize the linked title and body as one fragment
+        // Serialize the title and body as one fragment
         let text_title = serialize::ser_prose(self.anchor_ctx, self.warnings, &prose_title);
         let text_body = serialize::ser_block(self.anchor_ctx, self.warnings, &block_body);
         format!("{text_title}:\n{text_body}")
@@ -3067,14 +3319,18 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     // - Otherwise fragments
     //
     //   rule Sign/other: i ~> "nonzero"  -- otherwise
-    //   -> . +++<span id="rel:Sign-else"></span>+++Otherwise:
-    //       .. xref:Sign[``i`` ``+~>+`` ``%``]: the result is ``"nonzero"``.
+    //   -> . +++<span id="rel:A.Sign-else"></span>+++Otherwise:
+    //       .. xref:#A.Sign[``i`` ``+~>+`` ``%``]: the result is ``"nonzero"``.
 
     /// Renders a relation otherwise fragment with its shared destination.
-    pub fn render_rulegroup_else(&mut self, id_rel: &pl::Id, block: &pl::DispatchBlock) -> String {
+    pub fn render_rulegroup_else(
+        &mut self,
+        qid_rel: &pl::QId,
+        block: &pl::DispatchBlock,
+    ) -> String {
         let text_else = self.render_elseblock(
             DefKind::Rel,
-            &id_rel.node,
+            qid_rel,
             Self::render_instr_dispatch_inline,
             Some(block),
         );
@@ -3083,18 +3339,22 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
 
     // - Dispatch fragments
     //
-    //   relation Sign   -> Sign dispatch:
+    //   relation Sign   -> xref:#A.Sign[A#Sign] dispatch:
     //
     //                      . Check that ``i`` is equal to ``0``.
-    //                      . Goto xref:Sign-zero[zero]
+    //                      . Goto xref:#A.Sign-zero[zero]
 
     /// Renders relation dispatch with local arms and shared group destinations.
     pub fn render_defined_rel_def_dispatch(&mut self, rel: &pl::DefinedRel) -> String {
-        let ctx = Context::new(DefKind::Rel, &rel.qid.id.node);
+        let ctx = Context::new(DefKind::Rel, &rel.qid);
         let block_dispatch =
             self.render_instrs(&ctx, 0, None, Self::render_instr_dispatch, &rel.block);
-        let text_dispatch = serialize::ser_block(self.anchor_ctx, self.warnings, &block_dispatch);
-        format!("{} dispatch:\n{text_dispatch}", rel.qid.to_string())
+        // Link the relation name as the title does
+        let link = Link::Subject(Subject::Relation(rel.qid.clone()));
+        let prose_name = Prose::link(link, Prose::text(rel.qid.to_string()));
+        let prose_header = Prose::seq([prose_name, Prose::text(" dispatch:")]);
+        let block = Block::concat([Block::inline(prose_header), Block::raw("\n"), block_dispatch]);
+        serialize::ser_block(self.anchor_ctx, self.warnings, &block)
     }
 
     // - Defined relation definition
@@ -3103,18 +3363,18 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     //   rule Sign/zero: 0 ~> "zero"
     //   rule Sign/other: i ~> "nonzero"
     //     -- otherwise
-    //   -> xref:Sign[Sign: ``i`` ``+~>+`` ``%``]
+    //   -> xref:#A.Sign[Sign: ``i`` ``+~>+`` ``%``]
     //
-    //      xref:Sign[``0`` ``+~>+`` ``%``]:
+    //      xref:#A.Sign[``0`` ``+~>+`` ``%``]:
     //       the result is ``"zero"``.
     //
-    //      . +++<span id="rel:Sign-else"></span>+++Otherwise:
-    //       .. xref:Sign[``i`` ``+~>+`` ``%``]: the result is ``"nonzero"``.
+    //      . +++<span id="rel:A.Sign-else"></span>+++Otherwise:
+    //       .. xref:#A.Sign[``i`` ``+~>+`` ``%``]: the result is ``"nonzero"``.
     //
-    //      Sign dispatch:
+    //      xref:#A.Sign[A#Sign] dispatch:
     //
     //      . Check that ``i`` is equal to ``0``.
-    //      . Goto xref:Sign-zero[zero]
+    //      . Goto xref:#A.Sign-zero[zero]
 
     /// Builds a relation body with dispatch arms numbered before group arms.
     fn render_defined_rel_def(&mut self, hints: &Hints, rel: &pl::DefinedRel) -> Block {
@@ -3122,7 +3382,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         let text_dispatch = self.render_defined_rel_def_dispatch(rel);
         let text_else = self.render_elseblock(
             DefKind::Rel,
-            &rel.qid.id.node,
+            &rel.qid,
             Self::render_instr_dispatch_inline,
             rel.block_else_opt.as_ref(),
         );
@@ -3132,7 +3392,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         for rule_group in rule_groups {
             let text_group = self.render_rulegroup(
                 rule_group.hints,
-                &rule_group.qid_rel.id,
+                rule_group.qid_rel,
                 rule_group.rel_signature,
                 rule_group.exps_input,
                 rule_group.block,
@@ -3141,8 +3401,13 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         }
         let text_groups = texts_group.join("\n\n");
         // Assemble fragments in their displayed order
-        let block_title =
-            Self::render_rel_title(hints, &rel.qid, &rel.rel_signature, &rel.exps_input);
+        let block_title = Self::render_rel_title(
+            self.collisions,
+            hints,
+            &rel.qid,
+            &rel.rel_signature,
+            &rel.exps_input,
+        );
         Block::concat([
             block_title,
             Block::raw("\n\n"),
@@ -3158,11 +3423,12 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
 impl<'ctx, 'a> Renderer<'ctx, 'a> {
     // - Function headers
     //
-    //   dec $modulo(nat, nat) : nat?, hinted %0 "mod" %1   -> xref:modulo[``n~a~`` mod ``n~b~``]
-    //   dec $i_if(nat, nat) : nat, unhinted                -> xref:i_if[$i_if(n, m)]
+    //   dec $modulo(nat, nat) : nat?, hinted %0 "mod" %1   -> ``n~a~`` mod ``n~b~``<sup>$A#modulo</sup>
+    //   dec $i_if(nat, nat) : nat, unhinted                -> xref:#A.i_if[$i_if(n, m)]
 
-    /// Builds the linked inline header used before a body or table.
+    /// Builds the inline header used before a body or table.
     fn render_func_title(
+        collisions: &Collisions,
         hints: &Hints,
         qid_func: &pl::QId,
         tparams: &[pl::TParam],
@@ -3178,7 +3444,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             Some(hint) => alternate(
                 hint,
                 &|text_body| reindent_lines(0, text_body),
-                &Prose::of_param,
+                &|param| Prose::of_param(collisions, param),
                 params,
                 true,
             ),
@@ -3192,34 +3458,49 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
                     let text_tparams = texts_tparam.join(", ");
                     format!("<{text_tparams}>")
                 };
-                let code_params = Code::of_params(params);
+                let code_params = Code::of_params(collisions, params);
                 let code_signature =
                     Code::seq([Code::token(text_name), Code::token(text_tparams), code_params]);
                 Prose::PlainCode(code_signature)
             }
         };
         let span = hint_opt.map_or(&hints.span, |hint| &hint.span);
-        // Anchors are keyed by the bare identifier
-        let link = Link::Subject(Subject::Function(
-            crate::phrase! { node: qid_func.id.node.clone(), span: *span },
-        ));
-        Block::inline(Prose::link(link, prose_body))
+        let mut qid_link = qid_func.clone();
+        qid_link.id.span = *span;
+        let link = Link::Subject(Subject::Function(qid_link));
+        // Hinted titles read as prose, named after it
+        let prose_title = match hint_opt {
+            Some(_) => {
+                let prose_name = Prose::hint_name(link, string_of_defname(qid_func));
+                Prose::seq([prose_body, prose_name])
+            }
+            None => Prose::link(link, prose_body),
+        };
+        Block::inline(prose_title)
     }
 
     // - External function definition
     //
-    //   extern $check(x), hinted "checking" %0   -> xref:check[Checking value ``x``]
+    //   extern $check(x), hinted "checking" %0   -> Checking value ``x``<sup>$A#check</sup>
 
-    fn render_extern_func_def(hints: &Hints, func: &pl::ExternFunc) -> Block {
-        Self::render_func_title(hints, &func.qid, &func.tparams, &func.params)
+    fn render_extern_func_def(
+        collisions: &Collisions,
+        hints: &Hints,
+        func: &pl::ExternFunc,
+    ) -> Block {
+        Self::render_func_title(collisions, hints, &func.qid, &func.tparams, &func.params)
     }
 
     // - Builtin function definition
     //
-    //   builtin dec $sum_nat(nat*) : nat   -> xref:sum_nat[Sum``+`(+`` ``nat^{asterisk}^`` ``+`)+``]
+    //   builtin dec $sum_nat(nat*) : nat   -> xref:#A.sum_nat[Sum``+`(+`` ``nat^{asterisk}^`` ``+`)+``]
 
-    fn render_builtin_func_def(hints: &Hints, func: &pl::BuiltinFunc) -> Block {
-        Self::render_func_title(hints, &func.qid, &func.tparams, &func.params)
+    fn render_builtin_func_def(
+        collisions: &Collisions,
+        hints: &Hints,
+        func: &pl::BuiltinFunc,
+    ) -> Block {
+        Self::render_func_title(collisions, hints, &func.qid, &func.tparams, &func.params)
     }
 
     // - Table function definition
@@ -3227,7 +3508,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     //   tbl def $is_defaultable_typeIR =
     //     | BOOL => true
     //     | ERROR => true
-    //   -> xref:is_defaultable_typeIR[``typeIR''`` can be default-initialized]:
+    //   -> ``typeIR''`` can be default-initialized<sup>$A#is_defaultable_typeIR</sup>:
     //      [cols="2", options="header"]
     //      |===
     //      | (``typeIR''``) | Result
@@ -3237,16 +3518,25 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     //      ...
 
     /// Builds a table function with argument and result columns.
-    fn render_table_func_def(hints: &Hints, func: &pl::TableFunc) -> Block {
+    fn render_table_func_def(
+        collisions: &Collisions,
+        hints: &Hints,
+        func: &pl::TableFunc,
+    ) -> Block {
         // Retain code links until the enclosing document resolves its anchors
         let rows_table = func
             .rows
             .iter()
-            .map(|row| vec![Code::of_exps(&row.exps_input, ", "), Code::of_exp(&row.exp)])
+            .map(|row| {
+                vec![
+                    Code::of_exps(collisions, &row.exps_input, ", "),
+                    Code::of_exp(collisions, &row.exp),
+                ]
+            })
             .collect();
         // Assemble the linked header and table with one result column
-        let block_header = Self::render_func_title(hints, &func.qid, &[], &func.params);
-        let prose_params = Prose::of_params(&func.params);
+        let block_header = Self::render_func_title(collisions, hints, &func.qid, &[], &func.params);
+        let prose_params = Prose::of_params(collisions, &func.params);
         let block_table = Block::Table(Table {
             header: vec![prose_params, Prose::text("Result")],
             rows: rows_table,
@@ -3261,7 +3551,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     //     -- if $(i > 0)
     //   def $c_sign(i) = "neg"
     //     -- otherwise
-    //   -> xref:c_sign[$c_sign(i)]
+    //   -> xref:#A.c_sign[$c_sign(i)]
     //
     //      . Try:
     //       .. Check that ``i`` is equal to ``0``.
@@ -3270,7 +3560,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     //       .. Check that ``i`` is greater than ``0``.
     //       .. Return ``"pos"``.
     //
-    //      . +++<span id="func:c_sign-else"></span>+++Otherwise: return ``"neg"``.
+    //      . +++<span id="func:A.c_sign-else"></span>+++Otherwise: return ``"neg"``.
 
     /// Builds a function body and its optional otherwise clause.
     fn render_defined_func_def(&mut self, hints: &Hints, func: &pl::DefinedFunc) -> Block {
@@ -3282,14 +3572,14 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
                     && matches!(return_instr.exp.node.node, ExpKind::Bool(_)) =>
             {
                 // Render a lone boolean return as inline prose
-                let code_exp = Code::of_exp(&return_instr.exp);
+                let code_exp = Code::of_exp(self.collisions, &return_instr.exp);
                 let prose_tail =
                     Prose::seq([Prose::text(" return "), Prose::code(code_exp), Prose::text(".")]);
                 Block::inline(prose_tail)
             }
             _ => {
                 // Render the general instruction sequence
-                let ctx = Context::new(DefKind::Func, &func.qid.id.node);
+                let ctx = Context::new(DefKind::Func, &func.qid);
                 let blocks_rendered: Vec<Block> = func
                     .block
                     .instrs
@@ -3300,10 +3590,11 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             }
         };
         // Append the otherwise clause after the selected body form
-        let block_header = Self::render_func_title(hints, &func.qid, &func.tparams, &func.params);
+        let block_header =
+            Self::render_func_title(self.collisions, hints, &func.qid, &func.tparams, &func.params);
         let text_else = self.render_elseblock(
             DefKind::Func,
-            &func.qid.id.node,
+            &func.qid,
             Self::render_instr_group,
             func.block_else_opt.as_ref(),
         );
@@ -3317,26 +3608,26 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     // - Definition
     //
     //   syntax rec = {LEFT nat, RIGHT nat}   -> None
-    //   extern relation Oracle: nat ~> nat   -> Some("xref:Oracle[Oracle: ``nat`` ``+~>+`` ``%``]")
+    //   extern relation Oracle: nat ~> nat   -> Some("xref:#A.Oracle[Oracle: ``nat`` ``+~>+`` ``%``]")
 
     /// Renders a definition with destinations derived from its identifier.
     pub fn render_def(&mut self, def: &pl::Def) -> Option<String> {
         let block = match &def.node.node {
             pl::DefKind::Typ(_) | pl::DefKind::Var(_) => return None,
             pl::DefKind::Rel(pl::RelDef::Extern(rel)) => {
-                Self::render_extern_rel_def(&def.hints, rel)
+                Self::render_extern_rel_def(self.collisions, &def.hints, rel)
             }
             pl::DefKind::Rel(pl::RelDef::Defined(rel)) => {
                 self.render_defined_rel_def(&def.hints, rel)
             }
             pl::DefKind::MetaFunc(pl::MetaFuncDef::Extern(func)) => {
-                Self::render_extern_func_def(&def.hints, func)
+                Self::render_extern_func_def(self.collisions, &def.hints, func)
             }
             pl::DefKind::MetaFunc(pl::MetaFuncDef::Builtin(func)) => {
-                Self::render_builtin_func_def(&def.hints, func)
+                Self::render_builtin_func_def(self.collisions, &def.hints, func)
             }
             pl::DefKind::MetaFunc(pl::MetaFuncDef::Table(func)) => {
-                Self::render_table_func_def(&def.hints, func)
+                Self::render_table_func_def(self.collisions, &def.hints, func)
             }
             pl::DefKind::MetaFunc(pl::MetaFuncDef::Defined(func)) => {
                 self.render_defined_func_def(&def.hints, func)
@@ -3353,25 +3644,34 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
 /// Renders a function or relation title without its defined body.
 pub fn render_def_title(
     anchor_ctx: &mut AnchorContext<'_>,
+    collisions: &Collisions,
     warnings: &mut Vec<Report>,
     def: &pl::Def,
 ) -> Option<String> {
     let block = match &def.node.node {
         pl::DefKind::Rel(pl::RelDef::Extern(rel)) => {
-            Renderer::render_extern_rel_def(&def.hints, rel)
+            Renderer::render_extern_rel_def(collisions, &def.hints, rel)
         }
-        pl::DefKind::Rel(pl::RelDef::Defined(rel)) => {
-            Renderer::render_rel_title(&def.hints, &rel.qid, &rel.rel_signature, &rel.exps_input)
-        }
+        pl::DefKind::Rel(pl::RelDef::Defined(rel)) => Renderer::render_rel_title(
+            collisions,
+            &def.hints,
+            &rel.qid,
+            &rel.rel_signature,
+            &rel.exps_input,
+        ),
         pl::DefKind::MetaFunc(pl::MetaFuncDef::Extern(func)) => {
-            Renderer::render_extern_func_def(&def.hints, func)
+            Renderer::render_extern_func_def(collisions, &def.hints, func)
         }
         pl::DefKind::MetaFunc(pl::MetaFuncDef::Builtin(func)) => {
-            Renderer::render_builtin_func_def(&def.hints, func)
+            Renderer::render_builtin_func_def(collisions, &def.hints, func)
         }
-        pl::DefKind::MetaFunc(pl::MetaFuncDef::Defined(func)) => {
-            Renderer::render_func_title(&def.hints, &func.qid, &func.tparams, &func.params)
-        }
+        pl::DefKind::MetaFunc(pl::MetaFuncDef::Defined(func)) => Renderer::render_func_title(
+            collisions,
+            &def.hints,
+            &func.qid,
+            &func.tparams,
+            &func.params,
+        ),
         _ => return None,
     };
     Some(serialize::ser_block(anchor_ctx, warnings, &block))
@@ -3382,19 +3682,21 @@ pub fn render_def_title(
 /// Share the anchor context to suppress repeated destination declarations.
 pub fn render_def(
     anchor_ctx: &mut AnchorContext<'_>,
+    collisions: &Collisions,
     warnings: &mut Vec<Report>,
     def: &pl::Def,
 ) -> Option<String> {
-    Renderer::new(anchor_ctx, warnings).render_def(def)
+    Renderer::new(anchor_ctx, collisions, warnings).render_def(def)
 }
 
 /// Renders a complete prose specification and collects markup warnings.
 pub fn render_spec(warnings: &mut Vec<Report>, spec: &pl::Spec) -> String {
     let resolve = |_, id: &str| Some(id.to_owned());
     let mut anchor_ctx = AnchorContext::new(&resolve, &resolve);
+    let collisions = Collisions::of_pl(spec);
     spec.iter()
         .flat_map(|module| &module.defs)
-        .filter_map(|def| render_def(&mut anchor_ctx, warnings, def))
+        .filter_map(|def| render_def(&mut anchor_ctx, &collisions, warnings, def))
         .collect::<Vec<_>>()
         .join("\n\n")
 }

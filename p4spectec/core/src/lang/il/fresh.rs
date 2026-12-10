@@ -34,7 +34,7 @@ pub(crate) fn name(names: &NameSet, name: &Name) -> Name {
 
 /// The unique meta-variable aliasing `typ`, if there is exactly one.
 fn find_alias(menv: &NameMap<Typ>, span: &Span, typ: &Typ) -> Option<Var> {
-    let typ_name = crate::lang::data::typ::to_string_bare(typ);
+    let typ_name = typ.to_string_bare();
     // An alias must have the type and not just be named after it
     let mut matching = menv.iter().filter(|(name_alias, typ_alias)| {
         typ.syntax_eq(typ_alias) && typ_name.as_str() != name_alias.id().node.as_ref()
@@ -72,7 +72,7 @@ fn var_from_typ_inner(menv: &NameMap<Typ>, span: &Span, typ: &Typ) -> Var {
         // Otherwise the printed type is the name
         _ => Var {
             name: Name::Bare(crate::phrase! {
-                node: crate::lang::data::typ::to_string_bare(typ).into(),
+                node: typ.to_string_bare().into(),
                 span: *span,
             }),
             typ: typ.clone(),

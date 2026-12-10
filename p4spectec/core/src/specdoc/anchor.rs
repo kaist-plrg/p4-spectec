@@ -1,9 +1,12 @@
 //! Link resolution and declared destinations for a document batch
 //!
 //! Callers supply function and relation lookups after collecting document titles
-//! Group and otherwise destinations are derived from definition IDs
+//! Group and otherwise destinations are derived from qualified names
 //! One context tracks emitted destinations across all fragments in the batch
 //! and numbers alternative blocks so their arm anchors stay distinct
+//!
+//! Names come printed, `Cast#f`; anchors write them `Cast.f`,
+//! since an AsciiDoc or HTML id holds no `#`.
 
 use std::collections::BTreeSet;
 
@@ -65,30 +68,41 @@ impl<'a> AnchorContext<'a> {
         Self { func, rel, counter_blocks: 0, emitted: BTreeSet::new() }
     }
 
-    /// Resolves a function title without a leading hash.
-    pub fn func(&self, presentation: Presentation, id: &str) -> Option<String> {
-        (self.func)(presentation, id)
+    /// Writes a printed qualified name as an anchor id.
+    /// anchor_id("Cast#f")   -> "Cast.f"
+    fn anchor_id(name: &str) -> String {
+        name.replace('#', ".")
     }
 
-    /// Resolves a relation title without a leading hash.
-    pub fn rel(&self, presentation: Presentation, id: &str) -> Option<String> {
-        (self.rel)(presentation, id)
+    /// Resolves a function title, `Cast#f`, without a leading hash.
+    pub fn func(&self, presentation: Presentation, name: &str) -> Option<String> {
+        (self.func)(presentation, name).map(|anchor| Self::anchor_id(&anchor))
+    }
+
+    /// Resolves a relation title, `Cast#R`, without a leading hash.
+    pub fn rel(&self, presentation: Presentation, name: &str) -> Option<String> {
+        (self.rel)(presentation, name).map(|anchor| Self::anchor_id(&anchor))
+    }
+
+    /// Returns the anchor of a syntax definition, `IR#typeIR` as `IR.typeIR`.
+    pub fn typ(&self, name: &str) -> String {
+        Self::anchor_id(name)
     }
 
     /// Returns a rule-group anchor, sanitizing path separators.
-    pub fn group(&self, id_rel: &str, id_group: &str) -> String {
-        let id_rel_sanitized = id_rel.replace('/', "-");
+    pub fn group(&self, name_rel: &str, id_group: &str) -> String {
+        let id_rel_sanitized = Self::anchor_id(name_rel).replace('/', "-");
         let id_group_sanitized = id_group.replace('/', "-");
         format!("{id_rel_sanitized}-{id_group_sanitized}")
     }
 
     /// Returns the anchor of an otherwise block.
-    pub fn otherwise(&self, def_kind: DefKind, id_def: &str) -> String {
+    pub fn otherwise(&self, def_kind: DefKind, name_def: &str) -> String {
         let prefix = match def_kind {
             DefKind::Func => "func",
             DefKind::Rel => "rel",
         };
-        format!("{prefix}:{id_def}-else")
+        format!("{prefix}:{}-else", Self::anchor_id(name_def))
     }
 
     /// Allocates the anchor prefix of an alternative block, distinct within the batch.

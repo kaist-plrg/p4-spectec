@@ -40,7 +40,7 @@ syntax expressionResult =
   | continueResult<value>
   | abortResult
 
-relation Expr_eval:
+relation Expr:
   cursor evalContext arch |- typedExpressionIR
                            : evalContext arch expressionResult
   hint(input %0 %1 %2 %3)
@@ -51,7 +51,7 @@ syntax expressionListResult =
   | continueResult<value*>
   | abortResult
 
-relation Exprs_eval:
+relation Exprs:
   cursor evalContext arch |- typedExpressionIR*
                            : evalContext arch expressionListResult
   hint(input %0 %1 %2 %3)
@@ -73,7 +73,7 @@ relation Eval_keyset:
 ;;;; Argument evaluation
 ;;
 
-relation Argument_eval:
+relation Argument:
   cursor evalContext arch |- argumentIR
                            : evalContext arch expressionResult
   hint(input %0 %1 %2 %3)
@@ -96,7 +96,7 @@ relation Argument_eval_lvalue:
 ;;;; L-value evaluation
 ;;
 
-relation Lvalue_eval:
+relation Lvalue:
   cursor evalContext arch |- typedLvalueIR
                            : evalContext arch storageReferenceResult
   hint(input %0 %1 %2 %3)
@@ -136,7 +136,7 @@ syntax statementResult =
   | callResult
   | forResult
 
-relation Stmt_eval:
+relation Stmt:
   cursor evalContext arch |- statementIR
                            : evalContext arch statementResult
   hint(input %0 %1 %2 %3)
@@ -144,7 +144,7 @@ relation Stmt_eval:
                 ", under context" %1 "and state" %2 "at" %0)
   hint(prose_out "context" %4@", state" %5@", and" %6)
 
-relation BlockElementStmt_eval:
+relation BlockElementStmt:
   evalContext arch |- blockElementStatementIR
                     : evalContext arch statementResult
   hint(input %0 %1 %2)
@@ -153,7 +153,7 @@ relation BlockElementStmt_eval:
   hint(prose_out "context" %3@
                  ", state" %4@", and" %5)
 
-relation BlockElementStmtList_eval:
+relation BlockElementStmtList:
   evalContext arch |- blockElementStatementListIR
                      : evalContext arch statementResult
   hint(input %0 %1 %2)
@@ -162,7 +162,7 @@ relation BlockElementStmtList_eval:
   hint(prose_out "context" %3@
                  ", state" %4@", and" %5)
 
-relation Block_eval:
+relation Block:
   evalContext arch |- blockStatementIR
                     : evalContext arch statementResult
   hint(input %0 %1 %2)
@@ -179,7 +179,7 @@ syntax parserStatementResult =
   | continueEmptyResult
   | rejectTransitionResult
 
-relation ParserStmt_eval:
+relation ParserStmt:
   evalContext arch |- parserStatementIR
                     : evalContext arch parserStatementResult
   hint(input %0 %1 %2)
@@ -188,7 +188,7 @@ relation ParserStmt_eval:
   hint(prose_out "context" %3@
                  ", state" %4@", and" %5)
 
-relation ParserBlockElementStmt_eval:
+relation ParserBlockElementStmt:
   evalContext arch |- parserBlockElementStatementIR
                     : evalContext arch parserStatementResult
   hint(input %0 %1 %2)
@@ -197,7 +197,7 @@ relation ParserBlockElementStmt_eval:
   hint(prose_out "context" %3@
                  ", state" %4@", and" %5)
 
-relation ParserBlockElementStmtList_eval:
+relation ParserBlockElementStmtList:
   evalContext arch |- parserBlockElementStatementListIR
                      : evalContext arch parserStatementResult
   hint(input %0 %1 %2)
@@ -206,7 +206,7 @@ relation ParserBlockElementStmtList_eval:
   hint(prose_out "context" %3@
                  ", state" %4@", and" %5)
 
-relation ParserBlock_eval:
+relation ParserBlock:
   evalContext arch |- parserBlockStatementIR
                     : evalContext arch parserStatementResult
   hint(input %0 %1 %2)
@@ -220,7 +220,7 @@ syntax transitionResult =
   | rejectTransitionResult
   | stateTransitionResult
 
-relation ParserSelect_eval:
+relation ParserSelect:
   evalContext arch |- selectExpressionIR
                     : evalContext arch transitionResult
   hint(input %0 %1 %2)
@@ -229,7 +229,7 @@ relation ParserSelect_eval:
   hint(prose_out "context" %3@
                  ", state" %4@", and" %5)
 
-relation ParserTransition_eval:
+relation ParserTransition:
   evalContext arch |- transitionStatementIR 
                     : evalContext arch transitionResult
   hint(input %0 %1 %2)
@@ -238,7 +238,7 @@ relation ParserTransition_eval:
   hint(prose_out "context" %3@
                  ", state" %4@", and" %5)
 
-relation ParserState_eval:
+relation ParserState:
   evalContext arch |- parserStateIR
                     : evalContext arch transitionResult
   hint(input %0 %1 %2)
@@ -258,7 +258,7 @@ relation ParserState_trans:
 
 syntax parserDeclarationResult = parserStatementResult
 
-relation ParserLocalDecl_eval:
+relation ParserLocalDecl:
   evalContext arch |- parserLocalDeclarationIR
                     : evalContext arch parserDeclarationResult
   hint(input %0 %1 %2)
@@ -267,7 +267,7 @@ relation ParserLocalDecl_eval:
   hint(prose_out "context" %3@
                  ", state" %4@", and result" %5)
 
-relation ParserLocalDecls_eval:
+relation ParserLocalDecls:
   evalContext arch |- parserLocalDeclarationIR*
                     : evalContext arch parserDeclarationResult
   hint(input %0 %1 %2)
@@ -284,7 +284,7 @@ syntax tableResult =
   | exitResult
   | returnResult
 
-relation Table_eval:
+relation Table:
   evalContext arch |- typeId tableObjectProperty
                     : evalContext arch tableResult
   hint(input %0 %1 %2 %3)
@@ -296,7 +296,7 @@ syntax controlBodyResult =
   | exitResult
   | returnResult
 
-relation ControlBody_eval:
+relation ControlBody:
   evalContext arch |- controlBodyIR
                     : evalContext arch controlBodyResult
   hint(input %0 %1 %2)
@@ -309,7 +309,7 @@ syntax controlLocalDeclarationResult =
   | continueEmptyResult
   | exitResult
 
-relation ControlLocalDecl_eval:
+relation ControlLocalDecl:
   evalContext arch |- controlLocalDeclarationIR
                     : evalContext arch controlLocalDeclarationResult
   hint(input %0 %1 %2)
@@ -317,7 +317,7 @@ relation ControlLocalDecl_eval:
   hint(prose_out "context" %3@
                  ", state" %4@", and result" %5)
 
-relation ControlLocalDecls_eval:
+relation ControlLocalDecls:
   evalContext arch |- controlLocalDeclarationIR*
                     : evalContext arch controlLocalDeclarationResult
   hint(input %0 %1 %2)
@@ -333,14 +333,14 @@ syntax declarationResult =
   | continueEmptyResult
   | abortResult
 
-relation VarDecl_eval:
+relation VarDecl:
   cursor evalContext arch |- variableDeclarationIR
                            : evalContext arch declarationResult
   hint(input %0 %1 %2 %3)
   hint(prose_in "evaluating" %3@", under context" %1 "and state" %2 "at" %0)
   hint(prose_out "context" %4@", state" %5@", and result" %6)
 
-relation ConstDecl_eval:
+relation ConstDecl:
   cursor evalContext |- constantDeclarationIR
                       : evalContext
   hint(input %0 %1 %2)
@@ -355,7 +355,7 @@ syntax calleeResult =
   | continueResult<callee>
   | abortResult
 
-relation Callee_eval:
+relation Callee:
   cursor evalContext arch |- callableTargetIR `< '_' `> `( argumentListIR `)
                            : evalContext arch calleeResult
   hint(input %0 %1 %2 %3 %4)
@@ -433,7 +433,7 @@ relation Copy_out:
                 ", under state" %1 "at shared" %0)
   hint(prose_out %8)
 
-relation Call_eval:
+relation Call:
   cursor evalContext arch |- callee '@' `< typeArgumentListIR `>
                                        `( argumentListIR `)
                            : evalContext arch callResult
@@ -441,14 +441,14 @@ relation Call_eval:
   hint(prose_in "calling" %3 `< %4 `> `( %5 `) @", under context" %1 "and state" %2 "at" %0)
   hint(prose_out "context" %6@", state" %7@", and call result" %8)
 
-extern relation ExternFunctionCall_eval:
+extern relation ExternFunctionCall:
   evalContext arch |- nameIR `( nameIR* `)
                     : evalContext arch callResult
   hint(input %0 %1 %2 %3)
   hint(prose_in "calling an extern function" %2 `( %3 `) @", under context" %0@", and state" %1)
   hint(prose_out "context" %4@", state" %5@", and call result" %6)
 
-extern relation ExternMethodCall_eval:
+extern relation ExternMethodCall:
   evalContext arch |- objectId '.' nameIR `( nameIR* `)
                     : evalContext arch callResult
   hint(input %0 %1 %2 %3 %4)

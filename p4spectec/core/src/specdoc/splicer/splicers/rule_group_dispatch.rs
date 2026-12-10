@@ -9,9 +9,11 @@ use crate::lang::el::ast as el;
 
 use crate::lang::pl::ast as pl;
 
+use crate::lang::traits::print::Print;
+
 use crate::diagnostic::Report;
 
-use super::super::super::{adoc::pl::Renderer, anchor::AnchorContext};
+use super::super::super::{adoc::pl::Renderer, anchor::AnchorContext, collisions::Collisions};
 
 use super::super::{
     config::{PREFIX_PROSE, SUFFIX_PROSE},
@@ -27,7 +29,7 @@ fn init_from_pl(spec_pl: &pl::Spec) -> BTreeMap<String, &pl::DefinedRel> {
         .iter()
         .flat_map(|module_pl| &module_pl.defs)
         .filter_map(|def_pl| match &def_pl.node.node {
-            pl::DefKind::Rel(pl::RelDef::Defined(rel)) => Some((rel.qid.id.node.to_string(), rel)),
+            pl::DefKind::Rel(pl::RelDef::Defined(rel)) => Some((rel.qid.to_string(), rel)),
             _ => None,
         })
         .collect()
@@ -54,13 +56,14 @@ impl<'spec> Kind<'spec> for Prose {
 
     fn render(
         anchor_ctx: &mut AnchorContext<'_>,
+        collisions: &Collisions,
         warnings: &mut Vec<Report>,
         values: &[&Self::Value],
     ) -> Result<String, Error> {
         Ok(values
             .iter()
             .map(|value| {
-                let mut renderer = Renderer::new(anchor_ctx, warnings);
+                let mut renderer = Renderer::new(anchor_ctx, collisions, warnings);
                 renderer.render_defined_rel_def_dispatch(value)
             })
             .collect::<Vec<_>>()

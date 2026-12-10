@@ -20,15 +20,15 @@ use InstCtx
 ;;; syntax constantDeclarationIR =
 ;;;   annotationList CONST typeIR nameIR initializerIR `;
 
-rule ConstDecl_inst:
+rule ConstDecl:
   p IC_0 |- annotationList CONST typeIR nameIR ('=' _VALUE value) ';'
           : IC_1
-  -- if IC_1 = $add_var_i(p, IC_0, nameIR, value)
+  -- if IC_1 = $add_var(p, IC_0, nameIR, value)
 
-rule Decl_inst/constantDeclarationIR:
+rule Decl/constantDeclarationIR:
   IC_0 STO |- constantDeclarationIR
             : IC_1 STO
-  -- ConstDecl_inst:
+  -- ConstDecl:
       GLOBAL IC_0 |- constantDeclarationIR : IC_1 
 
 ;;; instantiationIR
@@ -69,61 +69,61 @@ def $merge_externMethodDefEnvs(
       = $update_map<callableId, externMethodDef>(
           externMethodDefEnv, callableId_h, externMethodDef_h)
 
-relation ObjectDecl_inst:
+relation ObjectDecl:
   instContext store |- objectDeclarationIR : instContext store
   hint(input %0 %1 %2)
   hint(prose_in "loading" %2 "under instantiation context" %0 "and store" %1)
   hint(prose_out "the updated instantiation context" %3 "and store" %4)
 
-rulegroup ObjectDecl_inst {
+rulegroup ObjectDecl {
 
-  rule ObjectDecl_inst/functionDeclarationIR:
+  rule ObjectDecl/functionDeclarationIR:
     IC_0 STO |- functionDeclarationIR : IC_1 STO
-    -- FuncDecl_inst:
+    -- FuncDecl:
         BLOCK IC_0 |- functionDeclarationIR : IC_1
 
-  rule ObjectDecl_inst/instantiationIR:
+  rule ObjectDecl/instantiationIR:
     IC_0 STO_0 |- instantiationIR
                 : IC_1 STO_1
-    -- InstDecl_inst:
+    -- InstDecl:
         BLOCK IC_0 STO_0 |- instantiationIR
                           : IC_1 STO_1 _
 
 }
 
-relation ObjectDecls_inst:
+relation ObjectDecls:
   instContext store |- objectDeclarationListIR : instContext store
   hint(input %0 %1 %2)
   hint(prose_in "loading" %2 "under instantiation context" %0 "and store" %1)
   hint(prose_out "the updated instantiation context" %3 "and store" %4)
 
-rulegroup ObjectDecls_inst {
+rulegroup ObjectDecls {
 
-  rule ObjectDecls_inst/nil:
+  rule ObjectDecls/nil:
     IC STO |- eps : IC STO
 
-  rule ObjectDecls_inst/cons:
+  rule ObjectDecls/cons:
     IC_0 STO_0 |- objectDeclarationIR_h :: objectDeclarationIR_t*
                 : IC_2 STO_2
-    -- ObjectDecl_inst:
+    -- ObjectDecl:
         IC_0 STO_0 |- objectDeclarationIR_h : IC_1 STO_1
-    -- ObjectDecls_inst:
+    -- ObjectDecls:
         IC_1 STO_1 |- objectDeclarationIR_t* : IC_2 STO_2
 
 }
 
-rulegroup InstDecl_inst {
+rulegroup InstDecl {
 
-  rule InstDecl_inst/extern:
+  rule InstDecl/extern:
     p IC_0 STO_0 |- annotationList typeIR constructorTargetIR
                       `( argumentListIR `) nameIR objectInitializerOptIR ';'
                   : IC_1 STO_3 constantDeclarationIR
     ---- ;; find and instantiate constructor
     -- if prefixedNameIR `< typeArgumentListIR `> = constructorTargetIR
-    -- Constructor_inst:
+    -- Constructor:
         p IC_0 |- prefixedNameIR `< typeArgumentListIR `> `( argumentListIR `)
                 : constructorDef `< typeArgumentListIR_inst `> `( '#' id_default* '#' id_optional* `)
-    -- if IC_inner = $enter_path_i(IC_0, nameIR)
+    -- if IC_inner = $enter_path(IC_0, nameIR)
     -- Constructor_call:
         p IC_inner STO_0 |- constructorDef `< typeArgumentListIR_inst `>
                               `( argumentListIR '#' id_default* '#' id_optional* `)
@@ -131,10 +131,10 @@ rulegroup InstDecl_inst {
     ---- ;; if object is an extern
     -- if EXTERN typeId `< theta `> `{ objectState frame externMethodDefEnv `} = object
     ---- ;; initialize context for object declarations
-    -- if IC_decl = $inherit_i(GLOBAL, IC_inner)
+    -- if IC_decl = $inherit(GLOBAL, IC_inner)
     -- if objectDeclarationListIR
         = $flatten_objectInitializerOptIR(objectInitializerOptIR)
-    -- ObjectDecls_inst:
+    -- ObjectDecls:
         IC_decl STO_1 |- objectDeclarationListIR : IC_decl_post STO_2
     ---- ;; merge value environments
     -- if frame_merged
@@ -149,22 +149,22 @@ rulegroup InstDecl_inst {
     -- if objectId = IC_0.PATH ++ nameIR
     -- if STO_3 = $add_store(STO_2, objectId, object_merged)
     ---- ;; add reference to object in value environment
-    -- if IC_1 = $add_var_i(p, IC_0, nameIR, REF objectId)
+    -- if IC_1 = $add_var(p, IC_0, nameIR, REF objectId)
     ---- ;; replace declaration with constant declaration holding the reference
     -- if constantDeclarationIR
         = _EMPTY CONST typeIR nameIR ('=' _VALUE (REF objectId)) ';'
 
-  rule InstDecl_inst/non-extern:
+  rule InstDecl/non-extern:
     p IC_0 STO_0 |- annotationList typeIR constructorTargetIR
                           `( argumentListIR `) nameIR objectInitializerOptIR ';'
                      : IC_1 STO_2 constantDeclarationIR
     ---- ;; find and instantiate constructor
     -- if prefixedNameIR `< typeArgumentListIR `> = constructorTargetIR
-    -- Constructor_inst:
+    -- Constructor:
         p IC_0 |- prefixedNameIR `< typeArgumentListIR `> `( argumentListIR `)
                 : constructorDef `< typeArgumentListIR_inst `> `( '#' id_default* '#' id_optional* `)
     -- if nameIR' = $name_annotation_default(annotationList, nameIR)
-    -- if IC_inner = $enter_path_i(IC_0, nameIR')
+    -- if IC_inner = $enter_path(IC_0, nameIR')
     -- Constructor_call:
         p IC_inner STO_0 |- constructorDef `< typeArgumentListIR_inst `>
                               `( argumentListIR '#' id_default* '#' id_optional* `)
@@ -175,17 +175,17 @@ rulegroup InstDecl_inst {
     -- if objectId = IC_0.PATH ++ nameIR
     -- if STO_2 = $add_store(STO_1, objectId, object)
     ---- ;; add reference to object in value environment
-    -- if IC_1 = $add_var_i(p, IC_0, nameIR, REF objectId)
+    -- if IC_1 = $add_var(p, IC_0, nameIR, REF objectId)
     ---- ;; replace declaration with constant declaration holding the reference
     -- if constantDeclarationIR
         = _EMPTY CONST typeIR nameIR ('=' _VALUE (REF objectId)) ';'
 
 }
 
-rule Decl_inst/instantiationIR:
+rule Decl/instantiationIR:
   IC_0 STO_0 |- instantiationIR
               : IC_1 STO_1
-  -- InstDecl_inst:
+  -- InstDecl:
       GLOBAL IC_0 STO_0 |- instantiationIR
                          : IC_1 STO_1 _
 
@@ -193,7 +193,7 @@ rule Decl_inst/instantiationIR:
 ;;; syntax functionDeclarationIR
 ;;;; annotationList functionPrototypeIR blockStatementIR
 
-rule FuncDecl_inst:
+rule FuncDecl:
   p IC_0 |- annotationList (typeIR nameIR
               (`< typeParameterListIR_expl ',' typeParameterListIR_impl `>)
                `( parameterListIR `))
@@ -206,11 +206,11 @@ rule FuncDecl_inst:
   -- if definedFunctionDef
       = FUNCTION nameIR `< typeParameterListIR `>
           `( parameterListIR `) blockStatementIR
-  -- if IC_1 = $add_callableDef_overload_i(p, IC_0, callableId, definedFunctionDef)
+  -- if IC_1 = $add_callableDef_overload(p, IC_0, callableId, definedFunctionDef)
 
-rule Decl_inst/functionDeclarationIR:
+rule Decl/functionDeclarationIR:
   IC_0 STO |- functionDeclarationIR : IC_1 STO
-  -- FuncDecl_inst:
+  -- FuncDecl:
       GLOBAL IC_0 |- functionDeclarationIR : IC_1
 
 ;;; actionDeclarationIR
@@ -223,7 +223,7 @@ def $controlPlaneName_of_action(objectId, annotationList, nameIR)
   = $join_text($qualify_objectId(objectId, nameIR_local), ".")
   -- if nameIR_local = $name_annotation_default(annotationList, nameIR)
 
-rule ActionDecl_inst:
+rule ActionDecl:
   p IC_0 |- annotationList ACTION nameIR `( parameterListIR `) blockStatementIR
           : IC_1
   ---- ;; determine the control-plane name, using name annotation if exists
@@ -233,31 +233,31 @@ rule ActionDecl_inst:
   -- if callableId = $callableId_IR(nameIR, parameterListIR)
   -- if actionDef
       = annotationList ACTION nameIR nameIR_controlPlane `( parameterListIR `) blockStatementIR
-  -- if IC_1 = $add_callableDef_non_overload_i(p, IC_0, callableId, actionDef)
+  -- if IC_1 = $add_callableDef_non_overload(p, IC_0, callableId, actionDef)
 
-rule Decl_inst/actionDeclarationIR:
+rule Decl/actionDeclarationIR:
   IC_0 STO |- actionDeclarationIR : IC_1 STO
-  -- ActionDecl_inst:
+  -- ActionDecl:
       GLOBAL IC_0 |- actionDeclarationIR : IC_1
 
 ;;; errorDeclarationIR
 ;;; syntax errorDeclarationIR = ERROR `{ nameListIR }
 
-rule Decl_inst/errorDeclarationIR:
+rule Decl/errorDeclarationIR:
   IC_0 STO |- ERROR `{ nameIR* `} : IC_1 STO
   ---- ;; bind errors to value environment
   -- if (nameIR_error = $concat_text([ "error.", nameIR ]))*
   -- if (value_error = ERROR '.' nameIR)*
-  -- if IC_1 = $add_vars_i(GLOBAL, IC_0, nameIR_error*, value_error*)
+  -- if IC_1 = $add_vars(GLOBAL, IC_0, nameIR_error*, value_error*)
 
 ;;; matchKindDeclarationIR
 ;;; syntax matchKindDeclarationIR = MATCH_KIND `{ nameListIR }
 
-rule Decl_inst/matchKindDeclarationIR:
+rule Decl/matchKindDeclarationIR:
   IC_0 STO |- MATCH_KIND `{ nameIR* `} : IC_1 STO
   ---- ;; add match kinds to value environment
   -- if (value_match_kind = MATCH_KIND '.' nameIR)*
-  -- if IC_1 = $add_vars_i(GLOBAL, IC_0, nameIR*, value_match_kind*)
+  -- if IC_1 = $add_vars(GLOBAL, IC_0, nameIR*, value_match_kind*)
 
 ;;; externDeclarationIR
 ;;; syntax externDeclarationIR
@@ -265,7 +265,7 @@ rule Decl_inst/matchKindDeclarationIR:
 ;;;; syntax externFunctionDeclarationIR
 ;;;;; annotationList EXTERN functionPrototypeIR `;
 
-rule Decl_inst/externFunctionDeclarationIR:
+rule Decl/externFunctionDeclarationIR:
   IC_0 STO |- annotationList EXTERN (typeIR nameIR
                 `< typeParameterListIR_expl ',' typeParameterListIR_impl `>
                 `( parameterListIR `)) ';'
@@ -276,7 +276,7 @@ rule Decl_inst/externFunctionDeclarationIR:
       = typeParameterListIR_expl ++ typeParameterListIR_impl
   -- if externFunctionDef
       = EXTERN_FUNCTION nameIR `< typeParameterListIR `> `( parameterListIR `)
-  -- if IC_1 = $add_callableDef_overload_i(GLOBAL, IC_0, callableId, externFunctionDef)
+  -- if IC_1 = $add_callableDef_overload(GLOBAL, IC_0, callableId, externFunctionDef)
 
 ;;;; externObjectDeclarationIR
 
@@ -320,9 +320,9 @@ def $constructor_of_externConstructorPrototypeIR(
       = EXTERN nameIR `< typeParameterListIR `>
           `( parameterIR* `) `{ externMethodPrototypeListIR `}
 
-rulegroup Decl_inst/externObjectDeclarationIR {
+rulegroup Decl/externObjectDeclarationIR {
 
-  rule Decl_inst/non-constructor:
+  rule Decl/non-constructor:
     IC_0 STO |- annotationList EXTERN nameIR
                   `< typeParameterListIR ',' `>
                   `{ eps externMethodPrototypeIR* `}
@@ -337,15 +337,15 @@ rulegroup Decl_inst/externObjectDeclarationIR {
     ---- ;; add extern type definition to environment
     -- if externObjectTypeDefIR
         = EXTERN nameIR `< typeParameterListIR ',' eps `> externMethodTypeDefEnv
-    -- if IC_1 = $add_typeDef_i(GLOBAL, IC_0, nameIR, externObjectTypeDefIR)
+    -- if IC_1 = $add_typeDef(GLOBAL, IC_0, nameIR, externObjectTypeDefIR)
     ---- ;; if no constructor was provided, add a default constructor
     -- if callableId_constructor = $callableId_IR(nameIR, eps)
     -- if constructorDef
         = EXTERN nameIR `< typeParameterListIR `> `( eps `)
             `{ externMethodPrototypeIR* `}
-    -- if IC_2 = $add_constructorDef_i(IC_1, callableId_constructor, constructorDef)
+    -- if IC_2 = $add_constructorDef(IC_1, callableId_constructor, constructorDef)
 
-  rule Decl_inst/constructor:
+  rule Decl/constructor:
     IC_0 STO |- annotationList EXTERN nameIR
                   `< typeParameterListIR ',' `>
                   `{ externConstructorPrototypeIR* externMethodPrototypeIR* `}
@@ -362,7 +362,7 @@ rulegroup Decl_inst/externObjectDeclarationIR {
     ---- ;; add extern type definition to environment
     -- if externObjectTypeDefIR
         = EXTERN nameIR `< typeParameterListIR ',' eps `> externMethodTypeDefEnv
-    -- if IC_1 = $add_typeDef_i(GLOBAL, IC_0, nameIR, externObjectTypeDefIR)
+    -- if IC_1 = $add_typeDef(GLOBAL, IC_0, nameIR, externObjectTypeDefIR)
     ---- ;; bind extern constructors to constructor environment
     -- if (callableId_constructor
         = $callableId_of_externConstructorPrototypeIR(externConstructorPrototypeIR))*
@@ -371,7 +371,7 @@ rulegroup Decl_inst/externObjectDeclarationIR {
             typeParameterListIR,
             externMethodPrototypeIR*,
             externConstructorPrototypeIR))*
-    -- if IC_2 = $add_constructorDefs_i(IC_1, callableId_constructor*, constructorDef*)
+    -- if IC_2 = $add_constructorDefs(IC_1, callableId_constructor*, constructorDef*)
 
 }
 
@@ -382,7 +382,7 @@ rulegroup Decl_inst/externObjectDeclarationIR {
 ;;;   `( parameterListIR ) `( constructorParameterListIR )
 ;;;   `{ parserLocalDeclarationListIR parserStateListIR }`
 
-rule Decl_inst/parserDeclarationIR:
+rule Decl/parserDeclarationIR:
   IC_0 STO |- annotationList PARSER nameIR
                 `< typeParameterListIR_expl ',' typeParameterListIR_impl `>
                 `( parameterListIR `) `( constructorParameterListIR `)
@@ -395,7 +395,7 @@ rule Decl_inst/parserDeclarationIR:
       = PARSER `< typeParameterListIR `>
           `( parameterListIR `) `( constructorParameterListIR `)
           `{ parserLocalDeclarationListIR parserStateListIR `}
-  -- if IC_1 = $add_constructorDef_i(IC_0, callableId, constructorDef)
+  -- if IC_1 = $add_constructorDef(IC_0, callableId, constructorDef)
 
 ;;; controlDeclarationIR
 ;;; syntax controlDeclarationIR =
@@ -404,7 +404,7 @@ rule Decl_inst/parserDeclarationIR:
 ;;;  `( parameterListIR ) `( constructorParameterListIR )
 ;;;  `{ controlLocalDeclarationListIR APPLY controlBodyIR }
 
-rule Decl_inst/controlDeclarationIR:
+rule Decl/controlDeclarationIR:
   IC_0 STO |- annotationList CONTROL nameIR
                 `< typeParameterListIR_expl ',' typeParameterListIR_impl `>
                 `( parameterListIR `) `( constructorParameterListIR `)
@@ -418,7 +418,7 @@ rule Decl_inst/controlDeclarationIR:
       = CONTROL `< typeParameterListIR `>
           `( parameterListIR `) `( constructorParameterListIR `)
           `{ controlLocalDeclarationListIR APPLY controlBodyIR `}
-  -- if IC_1 = $add_constructorDef_i(IC_0, callableId, constructorDef)
+  -- if IC_1 = $add_constructorDef(IC_0, callableId, constructorDef)
 
 ;;; typeDeclarationIR
 ;;; syntax typeDeclarationIR
@@ -431,20 +431,20 @@ rule Decl_inst/controlDeclarationIR:
 
 ;;;;;; annotationList ENUM nameIR `{ nameListIR }
 
-rule Decl_inst/enumTypeDeclarationIR-non-serializable:
+rule Decl/enumTypeDeclarationIR-non-serializable:
   IC_0 STO |- annotationList ENUM nameIR `{ nameIR_field* `}
             : IC_2 STO
   ---- ;; bind fields to value environment
   -- if (nameIR_enum_field = nameIR ++ "." ++ nameIR_field)*
   -- if (value_enum_field = nameIR '.' nameIR_field)*
-  -- if IC_1 = $add_vars_i(GLOBAL, IC_0, nameIR_enum_field*, value_enum_field*)
+  -- if IC_1 = $add_vars(GLOBAL, IC_0, nameIR_enum_field*, value_enum_field*)
   ---- ;; bind enum type to typedef environment
   -- if enumTypeDefIR = ENUM nameIR `{ nameIR_field* `}
-  -- if IC_2 = $add_typeDef_i(GLOBAL, IC_1, nameIR, enumTypeDefIR)
+  -- if IC_2 = $add_typeDef(GLOBAL, IC_1, nameIR, enumTypeDefIR)
 
 ;;;;;; annotationList ENUM typeIR nameIR `{ namedExpressionListIR }
 
-rule Decl_inst/enumTypeDeclarationIR-serializable:
+rule Decl/enumTypeDeclarationIR-serializable:
   IC_0 STO |- annotationList ENUM typeIR nameIR
                 `{ (nameIR_field '=' value_field)* `}
             : IC_2 STO
@@ -452,19 +452,19 @@ rule Decl_inst/enumTypeDeclarationIR-serializable:
   -- if (nameIR_serenum_field = nameIR ++ "." ++ nameIR_field)*
   -- if (value_serenum_field = nameIR '.' nameIR_field '.' value_field)*
   -- if IC_1
-      = $add_vars_i(GLOBAL, IC_0, nameIR_serenum_field*, value_serenum_field*)
+      = $add_vars(GLOBAL, IC_0, nameIR_serenum_field*, value_serenum_field*)
   ---- ;; bind enum type to typedef environment
   -- if enumTypeDefIR
       = ENUM nameIR `< typeIR `> `{ (nameIR_field '=' value_field ';')* `}
   -- if IC_2
-      = $add_typeDef_i(GLOBAL, IC_1, nameIR, enumTypeDefIR)
+      = $add_typeDef(GLOBAL, IC_1, nameIR, enumTypeDefIR)
 
 ;;;;; structTypeDeclarationIR
 ;;;;; syntax structTypeDeclarationIR =
 ;;;;;   annotationList STRUCT nameIR
 ;;;;;     `< typeParameterListIR > `{ typeFieldListIR }
 
-rule Decl_inst/structTypeDeclarationIR:
+rule Decl/structTypeDeclarationIR:
   IC_0 STO |- annotationList STRUCT nameIR
                 `< typeParameterListIR `> `{ typeFieldIR* `}
             : IC_1 STO
@@ -473,14 +473,14 @@ rule Decl_inst/structTypeDeclarationIR:
   -- if structTypeDefIR
       = STRUCT nameIR `< typeParameterListIR `>
           `{ (annotationList_field typeIR_field nameIR_field ';')* `}
-  -- if IC_1 = $add_typeDef_i(GLOBAL, IC_0, nameIR, structTypeDefIR)
+  -- if IC_1 = $add_typeDef(GLOBAL, IC_0, nameIR, structTypeDefIR)
 
 ;;;;; headerTypeDeclarationIR
 ;;;;; syntax headerTypeDeclarationIR =
 ;;;;;   annotationList HEADER nameIR
 ;;;;;     `< typeParameterListIR > `{ typeFieldListIR }
 
-rule Decl_inst/headerTypeDeclarationIR:
+rule Decl/headerTypeDeclarationIR:
   IC_0 STO |- annotationList HEADER nameIR
                 `< typeParameterListIR `> `{ typeFieldIR* `}
             : IC_1 STO
@@ -489,14 +489,14 @@ rule Decl_inst/headerTypeDeclarationIR:
   -- if headerTypeDefIR
       = HEADER nameIR `< typeParameterListIR `>
           `{ (annotationList_field typeIR_field nameIR_field ';')* `}
-  -- if IC_1 = $add_typeDef_i(GLOBAL, IC_0, nameIR, headerTypeDefIR)
+  -- if IC_1 = $add_typeDef(GLOBAL, IC_0, nameIR, headerTypeDefIR)
 
 ;;;;; headerUnionTypeDeclarationIR
 ;;;;; syntax headerUnionTypeDeclarationIR =
 ;;;;;   annotationList HEADER_UNION nameIR
 ;;;;;     `< typeParameterListIR > `{ typeFieldListIR }
 
-rule Decl_inst/headerUnionTypeDeclarationIR:
+rule Decl/headerUnionTypeDeclarationIR:
   IC_0 STO |- annotationList HEADER_UNION nameIR
                  `< typeParameterListIR `> `{ typeFieldIR* `}
              : IC_1 STO
@@ -505,7 +505,7 @@ rule Decl_inst/headerUnionTypeDeclarationIR:
   -- if headerUnionTypeDefIR
       = HEADER_UNION nameIR `< typeParameterListIR `>
           `{ (annotationList_field typeIR_field nameIR_field ';')* `}
-  -- if IC_1 = $add_typeDef_i(GLOBAL, IC_0, nameIR, headerUnionTypeDefIR)
+  -- if IC_1 = $add_typeDef(GLOBAL, IC_0, nameIR, headerUnionTypeDefIR)
 
 ;;;; typedefDeclarationIR
 ;;;; syntax typedefDeclarationIR
@@ -516,20 +516,20 @@ rule Decl_inst/headerUnionTypeDeclarationIR:
 ;;;;;; typeIR
 ;;;;;; derivedTypeDeclarationIR
 
-rulegroup Decl_inst/typedefDeclarationIR-typedef {
+rulegroup Decl/typedefDeclarationIR-typedef {
 
-  rule Decl_inst/typeIR:
+  rule Decl/typeIR:
     IC_0 STO |- annotationList TYPEDEF typeIR nameIR ';'
               : IC_1 STO
     ---- ;; bind type to typedef environment
     -- if aliasTypeDefIR = TYPEDEF nameIR typeIR
-    -- if IC_1 = $add_typeDef_i(GLOBAL, IC_0, nameIR, aliasTypeDefIR)
+    -- if IC_1 = $add_typeDef(GLOBAL, IC_0, nameIR, aliasTypeDefIR)
 
-  rule Decl_inst/derivedTypeDeclarationIR-monomorphic:
+  rule Decl/derivedTypeDeclarationIR-monomorphic:
     IC_0 STO |- annotationList TYPEDEF derivedTypeDeclarationIR nameIR ';'
               : IC_2 STO
     ---- ;; instantiate type declaration
-    -- Decl_inst: IC_0 $empty_store |- derivedTypeDeclarationIR
+    -- Decl: IC_0 $empty_store |- derivedTypeDeclarationIR
                                      : IC_1 _
     ---- ;; diff the local and global context to get the declared type id
     -- if `{ typeId_newtype `}
@@ -538,17 +538,17 @@ rulegroup Decl_inst/typedefDeclarationIR-typedef {
             $dom_map<typeId, typeDefIR>(IC_0.GLOBAL.TYPE))
     ---- ;; find the type definition
     -- if typeDefIR
-        = $find_typeDef_i(GLOBAL, IC_1, '.' typeId_newtype)
+        = $find_typeDef(GLOBAL, IC_1, '.' typeId_newtype)
     -- if $is_monomorphic_typeDefIR(typeDefIR)
     -- if typeIR = $typeIR_of_typeDefIR(typeDefIR)
     -- if aliasTypeDefIR = TYPEDEF nameIR typeIR
-    -- if IC_2 = $add_typeDef_i(GLOBAL, IC_1, nameIR, aliasTypeDefIR)
+    -- if IC_2 = $add_typeDef(GLOBAL, IC_1, nameIR, aliasTypeDefIR)
 
-  rule Decl_inst/derivedTypeDeclaration-poly:
+  rule Decl/derivedTypeDeclaration-poly:
     IC_0 STO |- annotationList TYPEDEF derivedTypeDeclarationIR nameIR ';'
               : IC_2 STO
     ---- ;; instantiate type declaration
-    -- Decl_inst: IC_0 $empty_store |- derivedTypeDeclarationIR
+    -- Decl: IC_0 $empty_store |- derivedTypeDeclarationIR
                                      : IC_1 _
     ---- ;; diff the local and global context to get the declared type id
     -- if `{ typeId_newtype `}
@@ -557,23 +557,23 @@ rulegroup Decl_inst/typedefDeclarationIR-typedef {
             $dom_map<typeId, typeDefIR>(IC_0.GLOBAL.TYPE))
     ---- ;; find the type definition
     -- if typeDefIR
-        = $find_typeDef_i(GLOBAL, IC_1, '.' typeId_newtype)
+        = $find_typeDef(GLOBAL, IC_1, '.' typeId_newtype)
     -- if ~$is_monomorphic_typeDefIR(typeDefIR)
     -- if (eps, eps) = $typeParameterListIR_of_typeDefIR(typeDefIR)
     -- if typeIR = $specialize_typeDefIR(typeDefIR, eps)
     -- if typedefTypeIR = TYPEDEF nameIR typeIR
-    -- if IC_2 = $add_typeDef_i(GLOBAL, IC_1, nameIR, typedefTypeIR)
+    -- if IC_2 = $add_typeDef(GLOBAL, IC_1, nameIR, typedefTypeIR)
 
 }
 
 ;;;;; annotationList TYPE typeIR nameIR `;
 
-rule Decl_inst/typedefDeclarationIR-newtype:
+rule Decl/typedefDeclarationIR-newtype:
   IC_0 STO |- annotationList TYPE typeIR nameIR ';'
             : IC_1 STO
   ---- ;; bind newtype to typedef environment
   -- if aliasTypeDefIR = TYPE nameIR typeIR
-  -- if IC_1 = $add_typeDef_i(GLOBAL, IC_0, nameIR, aliasTypeDefIR)
+  -- if IC_1 = $add_typeDef(GLOBAL, IC_0, nameIR, aliasTypeDefIR)
 
 ;;;; parserTypeDeclarationIR
 ;;;; syntax parserTypeDeclarationIR =
@@ -581,7 +581,7 @@ rule Decl_inst/typedefDeclarationIR-newtype:
 ;;;;     `< typeParameterListIR `, typeParameterListIR >
 ;;;;     `( parameterListIR ) `;
 
-rule Decl_inst/parserTypeDeclarationIR:
+rule Decl/parserTypeDeclarationIR:
   IC_0 STO |- annotationList PARSER nameIR
                  `< typeParameterListIR ',' typeParameterListIR_inferred `>
                  `( parameterIR* `) ';'
@@ -590,7 +590,7 @@ rule Decl_inst/parserTypeDeclarationIR:
   -- if parserObjectTypeDefIR
       = PARSER nameIR `< typeParameterListIR ',' typeParameterListIR_inferred `>
           `( parameterIR* `)
-  -- if IC_1 = $add_typeDef_i(GLOBAL, IC_0, nameIR, parserObjectTypeDefIR)
+  -- if IC_1 = $add_typeDef(GLOBAL, IC_0, nameIR, parserObjectTypeDefIR)
 
 ;;;; controlTypeDeclarationIR
 ;;;; syntax controlTypeDeclarationIR =
@@ -598,7 +598,7 @@ rule Decl_inst/parserTypeDeclarationIR:
 ;;;;     `< typeParameterListIR `, typeParameterListIR >
 ;;;;     `( parameterListIR ) `;
 
-rule Decl_inst/controlTypeDeclarationIR:
+rule Decl/controlTypeDeclarationIR:
   IC_0 STO |- annotationList CONTROL nameIR
                  `< typeParameterListIR ',' typeParameterListIR_inferred `>
                  `( parameterIR* `) ';'
@@ -607,7 +607,7 @@ rule Decl_inst/controlTypeDeclarationIR:
   -- if controlObjectTypeDefIR
       = CONTROL nameIR `< typeParameterListIR ',' typeParameterListIR_inferred `>
           `( parameterIR* `)
-  -- if IC_1 = $add_typeDef_i(GLOBAL, IC_0, nameIR, controlObjectTypeDefIR)
+  -- if IC_1 = $add_typeDef(GLOBAL, IC_0, nameIR, controlObjectTypeDefIR)
 
 ;;;; packageTypeDeclarationIR
 ;;;; syntax packageTypeDeclarationIR =
@@ -615,7 +615,7 @@ rule Decl_inst/controlTypeDeclarationIR:
 ;;;;     `< typeParameterListIR `, typeParameterListIR >
 ;;;;     `( parameterListIR ) `;
 
-rule Decl_inst/packageTypeDeclarationIR:
+rule Decl/packageTypeDeclarationIR:
   IC_0 STO |- annotationList PACKAGE nameIR
                 `< typeParameterListIR ',' typeParameterListIR_inferred `>
                 `( parameterIR* `) ';'
@@ -624,27 +624,27 @@ rule Decl_inst/packageTypeDeclarationIR:
   -- if (_ _ typeIR _ _ = parameterIR)*
   -- if packageObjectTypeDefIR
       = PACKAGE nameIR `< typeParameterListIR ',' typeParameterListIR_inferred `> `{ typeIR* `}
-  -- if IC_1 = $add_typeDef_i(GLOBAL, IC_0, nameIR, packageObjectTypeDefIR)
+  -- if IC_1 = $add_typeDef(GLOBAL, IC_0, nameIR, packageObjectTypeDefIR)
   ---- ;; bind package constructor to constructor environment
   -- if callableId = $callableId_IR(nameIR, parameterIR*)
   -- if constructorDef
       = PACKAGE `< typeParameterListIR ++ typeParameterListIR_inferred `> `( parameterIR* `)
-  -- if IC_2 = $add_constructorDef_i(IC_1, callableId, constructorDef)
+  -- if IC_2 = $add_constructorDef(IC_1, callableId, constructorDef)
 
 ;;
 ;; syntax declarationListIR
 ;;
 
-rulegroup Decls_inst {
+rulegroup Decls {
 
-  rule Decls_inst/nil:
+  rule Decls/nil:
     IC STO |- eps : IC STO
 
-  rule Decls_inst/cons:
+  rule Decls/cons:
     IC_0 STO_0 |- declarationIR_h :: declarationIR_t*
                 : IC_2 STO_2
-    -- Decl_inst: IC_0 STO_0 |- declarationIR_h : IC_1 STO_1
-    -- Decls_inst: IC_1 STO_1 |- declarationIR_t* : IC_2 STO_2
+    -- Decl: IC_0 STO_0 |- declarationIR_h : IC_1 STO_1
+    -- Decls: IC_1 STO_1 |- declarationIR_t* : IC_2 STO_2
 
 }
 
@@ -652,11 +652,11 @@ rulegroup Decls_inst {
 ;; syntax p4programIR
 ;;
 
-rule Program_inst:
+rule Program:
   |- p4program : IC_1.GLOBAL STO_1
   ---- ;; type check the program
-  -- Program_ok: |- p4program : (declarationIR* ';')
+  -- Typing#Program: |- p4program : (declarationIR* ';')
   ---- ;; instantiate the declarations
   -- if IC_0 = $empty_instContext
   -- if STO_0 = $empty_store
-  -- Decls_inst: IC_0 STO_0 |- declarationIR* : IC_1 STO_1
+  -- Decls: IC_0 STO_0 |- declarationIR* : IC_1 STO_1

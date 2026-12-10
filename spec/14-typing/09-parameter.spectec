@@ -21,29 +21,29 @@ use Cast
 ;;;; `EMPTY
 ;;;; initializer
 
-rulegroup Parameter_ok {
+rulegroup Parameter {
 
-  rule Parameter_ok/non-initializer:
+  rule Parameter/non-initializer:
     p TC |- annotationList direction type name _EMPTY
           : parameterIR '#' typeId_fresh*
     ---- ;; check parameter type
-    -- Type_ok: p TC |- type : typeIR '#' typeId_fresh*
+    -- Type: p TC |- type : typeIR '#' typeId_fresh*
     -- if B = $union_set<typeId>($bound(p, TC), `{ typeId_fresh* `})
-    -- Type_wf: B |- typeIR
+    -- Wf#Type: B |- typeIR
     ---- ;; construct parameter IR
     -- if nameIR = $name(name)
     -- if parameterIR
         = annotationList direction typeIR nameIR eps
 
-  rule Parameter_ok/initializer-ctk:
+  rule Parameter/initializer-ctk:
     p TC |- annotationList direction type name ('=' expression_init)
           : parameterIR '#' typeId_fresh*
     ---- ;; check parameter type
-    -- Type_ok: p TC |- type : typeIR '#' typeId_fresh*
+    -- Type: p TC |- type : typeIR '#' typeId_fresh*
     -- if B = $union_set<typeId>($bound(p, TC), `{ typeId_fresh* `})
-    -- Type_wf: B |- typeIR
+    -- Wf#Type: B |- typeIR
     ---- ;; check initializer
-    -- Expr_ok: p TC |- expression_init : typedExpressionIR_init
+    -- Expr: p TC |- expression_init : typedExpressionIR_init
     -- if typeIR_init = $type_of_typedExpressionIR(typedExpressionIR_init)
     -- if CTK = $ctk_of_typedExpressionIR(typedExpressionIR_init)
     ---- ;; check that the initializer type is
@@ -57,15 +57,15 @@ rulegroup Parameter_ok {
     -- if parameterIR
         = annotationList direction typeIR nameIR parameterInitializerIR
 
-  rule Parameter_ok/initializer-lctk:
+  rule Parameter/initializer-lctk:
     p TC |- annotationList direction type name ('=' expression_init)
           : parameterIR '#' typeId_fresh*
     ---- ;; check parameter type
-    -- Type_ok: p TC |- type : typeIR '#' typeId_fresh*
+    -- Type: p TC |- type : typeIR '#' typeId_fresh*
     -- if B = $union_set<typeId>($bound(p, TC), `{ typeId_fresh* `})
-    -- Type_wf: B |- typeIR
+    -- Wf#Type: B |- typeIR
     ---- ;; check initializer
-    -- Expr_ok: p TC |- expression_init : typedExpressionIR_init
+    -- Expr: p TC |- expression_init : typedExpressionIR_init
     -- if typeIR_init = $type_of_typedExpressionIR(typedExpressionIR_init)
     -- if LCTK = $ctk_of_typedExpressionIR(typedExpressionIR_init)
     ---- ;; check that the initializer type is
@@ -75,7 +75,7 @@ rulegroup Parameter_ok {
         = $cast_unary(typedExpressionIR_init, typeIR)
     -- if nameIR = $name(name)
     ---- ;; evaluate the initializer
-    -- Expr_eval_lctk: p TC |- typedExpressionIR_init_cast ~> value_init
+    -- StaticEval#Expr: p TC |- typedExpressionIR_init_cast ~> value_init
     ---- ;; construct parameter IR
     -- if parameterInitializerIR = '=' _VALUE value_init
     -- if parameterIR
@@ -89,27 +89,27 @@ rulegroup Parameter_ok {
 ;; syntax parameterList
 ;;
 
-relation Parameters_ok:
+relation Parameters:
   cursor typingContext |- parameter*
                         : parameterListIR '#' typeId*
   hint(input %0 %1 %2)
   hint(prose_in "typing" %2@", under context" %1 "at" %0)
   hint(prose_out "parameters" %3@", and fresh type variables" %4)
 
-rulegroup Parameters_ok {
+rulegroup Parameters {
 
-  rule Parameters_ok/nil:
+  rule Parameters/nil:
     p TC |- eps : eps '#' eps
 
-  rule Parameters_ok/cons:
+  rule Parameters/cons:
     p TC |- parameter_h :: parameter_t*
           : parameterIR* '#' typeId_fresh*
     ---- ;; every parameter is checked under the same context, so a default
     ---- ;; cannot alias a sibling parameter
-    -- Parameter_ok:
+    -- Parameter:
         p TC |- parameter_h
               : parameterIR_h '#' typeId_fresh_h*
-    -- Parameters_ok:
+    -- Parameters:
         p TC |- parameter_t*
               : parameterIR_t* '#' typeId_fresh_t*
     -- if parameterIR* = parameterIR_h :: parameterIR_t*
@@ -117,14 +117,14 @@ rulegroup Parameters_ok {
 
 }
 
-rule ParameterList_ok:
+rule ParameterList:
   p TC_0 |- parameterList
           : TC_1 parameterIR* '#' typeId_fresh*
   -- if parameter* = $flatten_parameterList(parameterList)
-  -- Parameters_ok:
+  -- Parameters:
       p TC_0 |- parameter*
               : parameterIR* '#' typeId_fresh*
-  -- if TC_1 = $add_parameters_t(p, TC_0, parameterIR*)
+  -- if TC_1 = $add_parameters(p, TC_0, parameterIR*)
 
 ;;
 ;; Constructor list typing
@@ -132,12 +132,12 @@ rule ParameterList_ok:
 ;; syntax constructorParameterList
 ;;
 
-rule ConstructorParameterListOpt_ok:
+rule ConstructorParameterListOpt:
   TC_0 |- constructorParameterListOpt
         : TC_1 constructorParameterIR* '#' typeId_fresh*
   -- if constructorParameter*
       = $flatten_constructorParameterListOpt(constructorParameterListOpt)
-  -- Parameters_ok:
+  -- Parameters:
       BLOCK TC_0 |- constructorParameter*
                   : constructorParameterIR* '#' typeId_fresh*
-  -- if TC_1 = $add_parameters_t(BLOCK, TC_0, constructorParameterIR*)
+  -- if TC_1 = $add_parameters(BLOCK, TC_0, constructorParameterIR*)

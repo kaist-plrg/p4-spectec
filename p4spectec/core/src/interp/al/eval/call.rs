@@ -286,7 +286,7 @@ fn invoke_extern_rel<Iface: Interface, Ext: Extern>(
     values: &[Value],
 ) -> Backtrack<Vec<Value>> {
     // Dispatch by the definition's name, recording effects before the result
-    let result = runner_ctx.call_extern_rel(&rel.qid.id.node, values);
+    let result = runner_ctx.call_extern_rel(&rel.qid, values);
     // Attach the call site to fatal host failures
     let values = unwrap!(result.map_err(|failure| failure.with_span(&qid.id.span)));
     // Check the number of extern outputs before assigning them

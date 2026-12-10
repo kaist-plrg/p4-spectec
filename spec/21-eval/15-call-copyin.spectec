@@ -24,7 +24,7 @@ rulegroup Copy_in_arg/directionless-in {
     ---- ;; check parameter direction
     -- if direction = _EMPTY \/ direction = IN
     ---- ;; evaluate argument
-    -- Argument_eval:
+    -- Argument:
         p_caller EC_caller_0 ARCH_0 |- argumentIR
                                      : EC_caller_1 ARCH_1 abortResult
 
@@ -36,12 +36,12 @@ rulegroup Copy_in_arg/directionless-in {
     ---- ;; check parameter direction
     -- if direction = _EMPTY \/ direction = IN
     ---- ;; evaluate argument
-    -- Argument_eval:
+    -- Argument:
         p_caller EC_caller_0 ARCH_0 |- argumentIR
                                      : EC_caller_1 ARCH_1 (_CONT value)
     ---- ;; update callee context
     -- if EC_callee_1
-        = $add_var_e(p_callee, EC_callee_0, _BARE nameIR, value)
+        = $add_var(p_callee, EC_callee_0, _BARE nameIR, value)
 
 }
 
@@ -73,7 +73,7 @@ rulegroup Copy_in_arg/inout {
         p_caller EC_caller_1 ARCH_1 |- storageReference : value
     ---- ;; update callee context
     -- if EC_callee_1
-        = $add_var_e(p_callee, EC_callee_0, _BARE nameIR, value)
+        = $add_var(p_callee, EC_callee_0, _BARE nameIR, value)
 
 }
 
@@ -101,11 +101,11 @@ rulegroup Copy_in_arg/out {
         p_caller EC_caller_0 ARCH_0 |- argumentIR
                                      : EC_caller_1 ARCH_1 (_CONT storageReference?)
     ---- ;; get initial value
-    -- if typeIR_subst = $subst_type_e(p_callee, EC_callee_0, typeIR)
+    -- if typeIR_subst = $subst_type(p_callee, EC_callee_0, typeIR)
     -- if value_init = $uninit(typeIR_subst)
     ---- ;; update callee context
     -- if EC_callee_1
-        = $add_var_e(p_callee, EC_callee_0, _BARE nameIR, value_init)
+        = $add_var(p_callee, EC_callee_0, _BARE nameIR, value_init)
 
 }
 
@@ -121,7 +121,7 @@ rulegroup Copy_in {
       '@' p_callee EC_callee_0 eps
     ~> ARCH EC_caller EC_callee_1 '#' (_CONT eps)
     ---- ;; propagate shared layer
-    -- if EC_callee_1 = $copy_e(p_shared, EC_caller, EC_callee_0)
+    -- if EC_callee_1 = $copy(p_shared, EC_caller, EC_callee_0)
 
   rule Copy_in/cons-head-abort:
     p_shared ARCH_0 |-
@@ -185,7 +185,7 @@ rule Copy_in_default:
   ----
   -- if (_ _ _ nameIR ('=' _VALUE value) = parameterIR)*
   -- if EC_callee_1
-      = $add_vars_e(p_callee, EC_callee_0, (_BARE nameIR)*, value*)
+      = $add_vars(p_callee, EC_callee_0, (_BARE nameIR)*, value*)
 
 ;;
 ;; Copy-in (optional, multiple argument)
@@ -201,9 +201,9 @@ rulegroup Copy_in_optional {
     ---- ;; bind an omitted output to its default value
     -- if _ direction typeIR nameIR _ = parameterIR_h
     -- if direction = OUT \/ direction = INOUT
-    -- if typeIR_subst = $subst_type_e(p_callee, EC_callee_0, typeIR)
+    -- if typeIR_subst = $subst_type(p_callee, EC_callee_0, typeIR)
     -- if value = $default(typeIR_subst)
-    -- if EC_callee_1 = $add_var_e(p_callee, EC_callee_0, _BARE nameIR, value)
+    -- if EC_callee_1 = $add_var(p_callee, EC_callee_0, _BARE nameIR, value)
     ----
     -- Copy_in_optional:
         parameterIR_t* '@' p_callee EC_callee_1 ~> EC_callee_2

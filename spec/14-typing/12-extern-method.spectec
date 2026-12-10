@@ -16,9 +16,9 @@ use Wf
 ;;; annotationList functionPrototype `;
 ;;; annotationList ABSTRACT functionPrototype `;
 
-rulegroup ExternMethod_ok {
+rulegroup ExternMethod {
 
-  rule ExternMethod_ok/non-abstract:
+  rule ExternMethod/non-abstract:
     TC_0 typeId_extern |- annotationList functionPrototype ';'
                         : externMethodPrototypeIR
     ---- ;; unpack function prototype
@@ -28,27 +28,27 @@ rulegroup ExternMethod_ok {
     -- if nameIR = $name(name)
     -- if nameIR =/= typeId_extern
     ---- ;; check type parameters and add to context
-    -- TypeParameterListOpt_ok:
+    -- TypeParameterListOpt:
         LOCAL TC_0 |- typeParameterListOpt : TC_1 typeId_expl*
     ---- ;; check return type
-    -- Type_ok: LOCAL TC_1 |- typeOrVoid : typeIR_ret '#' eps
+    -- Type: LOCAL TC_1 |- typeOrVoid : typeIR_ret '#' eps
     ---- ;; set local context
     -- if TC_2 = TC_1[ .LOCAL.KIND = EXTERN_METHOD ':' typeIR_ret ]
     ---- ;; check parameters and add them to the context
-    -- ParameterList_ok:
+    -- ParameterList:
         LOCAL TC_2 |- parameterList : TC_3 parameterIR* '#' typeId_impl*
     ---- ;; create method type and add it to the environment
     -- if externMethodTypeDefIR
         = EXTERN_METHOD nameIR
             `< typeId_expl* ',' typeId_impl* `>
             `( parameterIR* `) ':' typeIR_ret
-    -- CallableTypeDef_wf: $bound(BLOCK, TC_0) |- externMethodTypeDefIR
+    -- CallableTypeDef: $bound(BLOCK, TC_0) |- externMethodTypeDefIR
     ---- ;; create IR
     -- if externMethodPrototypeIR
         = annotationList
             (typeIR_ret nameIR `< typeId_expl* ',' typeId_impl* `> `( parameterIR* `)) ';'
 
-  rule ExternMethod_ok/abstract:
+  rule ExternMethod/abstract:
     TC_0 typeId_extern |- annotationList ABSTRACT functionPrototype ';'
                         : externMethodPrototypeIR
     ---- ;; unpack function prototype
@@ -58,21 +58,21 @@ rulegroup ExternMethod_ok {
     -- if nameIR = $name(name)
     -- if nameIR =/= typeId_extern
     ---- ;; check type parameters and add them to the context
-    -- TypeParameterListOpt_ok:
+    -- TypeParameterListOpt:
         LOCAL TC_0 |- typeParameterListOpt : TC_1 typeId_expl*
     ---- ;; check return type
-    -- Type_ok: LOCAL TC_1 |- typeOrVoid : typeIR_ret '#' eps
+    -- Type: LOCAL TC_1 |- typeOrVoid : typeIR_ret '#' eps
     ---- ;; set local context
     -- if TC_2 = TC_1[ .LOCAL.KIND = EXTERN_METHOD ABSTRACT ':' typeIR_ret ]
     ---- ;; check parameters and add them to the context
-    -- ParameterList_ok:
+    -- ParameterList:
         LOCAL TC_2 |- parameterList : TC_3 parameterIR* '#' typeId_impl*
     ---- ;; create method type and add it to the context
     -- if externMethodTypeDefIR
         = EXTERN_METHOD ABSTRACT nameIR
             `< typeId_expl* ',' typeId_impl* `>
             `( parameterIR* `) ':' typeIR_ret
-    -- CallableTypeDef_wf: $bound(BLOCK, TC_0) |- externMethodTypeDefIR
+    -- CallableTypeDef: $bound(BLOCK, TC_0) |- externMethodTypeDefIR
     ---- ;; create IR
     -- if externMethodPrototypeIR
         = annotationList ABSTRACT
@@ -88,19 +88,19 @@ rulegroup ExternMethod_ok {
 
 ;;; annotationList typeIdentifier `( parameterList ) `;
 
-rule ExternConstructor_ok:
+rule ExternConstructor:
   TC_0 typeId_extern |- annotationList typeIdentifier `( parameterList `) ';'
                       : externConstructorPrototypeIR
   ---- ;; check that constructor name is the same as the extern name
   -- if nameIR = $name(typeIdentifier)
   -- if nameIR = typeId_extern
   ---- ;; check constructor parameters
-  -- ConstructorParameterListOpt_ok:
+  -- ConstructorParameterListOpt:
       TC_0 |- `( parameterList `)
             : TC_1 constructorParameterIR* '#' typeId_impl*
   ---- ;; find extern type
   -- if externObjectTypeDefIR
-      = $find_typeDef_t(GLOBAL, TC_0, _BARE typeId_extern)
+      = $find_typeDef(GLOBAL, TC_0, _BARE typeId_extern)
   -- if (typeId_expl*, eps)
       = $typeParameterListIR_of_typeDefIR(externObjectTypeDefIR)
   ---- ;; add implicit type parameters to the constructor
@@ -109,7 +109,7 @@ rule ExternConstructor_ok:
   -- if constructorTypeDefIR
       = CONSTRUCTOR `< typeId_expl* ',' typeId_impl* `>
           `( constructorParameterIR* `) ':' typeIR_extern
-  -- ConstructorTypeDef_wf: $bound(BLOCK, TC_0) |- constructorTypeDefIR
+  -- ConstructorTypeDef: $bound(BLOCK, TC_0) |- constructorTypeDefIR
   ---- ;; create IR
   -- if externConstructorPrototypeIR
       = annotationList nameIR `< ',' typeId_impl* `> `( constructorParameterIR* `) ';'

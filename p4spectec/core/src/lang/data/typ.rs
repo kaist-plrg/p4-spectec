@@ -204,26 +204,30 @@ pub mod make {
 
 // == Printing
 
-/// Prints a type with its names bare: `Stdlib#set<K>` as `set<K>`.
-pub fn to_string_bare(typ: &Typ) -> String {
-    Print::to_string(&strip_modules(typ))
-}
+impl Typ {
+    /// Prints a type with its names bare: `Stdlib#set<K>` as `set<K>`.
+    pub fn to_string_bare(&self) -> String {
+        Print::to_string(&self.map_names(&|name| Name::Bare(name.id().clone())))
+    }
 
-/// Drops the module of every name in a type.
-fn strip_modules(typ: &Typ) -> Typ {
-    let strip_all = |typs: &[Typ]| typs.iter().map(strip_modules).collect();
-    let typ_kind = match &typ.node {
-        TypKind::Bool | TypKind::Num(_) | TypKind::Text => typ.node.clone(),
-        TypKind::Var(name, targs) => TypKind::Var(Name::Bare(name.id().clone()), strip_all(targs)),
-        TypKind::Tuple(typs) => TypKind::Tuple(strip_all(typs)),
-        TypKind::Iter(typ_inner, iter) => TypKind::Iter(Box::new(strip_modules(typ_inner)), *iter),
-        TypKind::Func(func_typ) => TypKind::Func(FuncTyp {
-            tparams: func_typ.tparams.clone(),
-            typs_params: strip_all(&func_typ.typs_params),
-            typ_ret: Box::new(strip_modules(&func_typ.typ_ret)),
-        }),
-    };
-    phrase!(node: typ_kind, span: typ.span)
+    /// Rewrites every name in a type, `Stdlib#set<K>` to `set<K>` when dropping modules.
+    pub fn map_names(&self, map: &impl Fn(&Name) -> Name) -> Typ {
+        let map_all = |typs: &[Typ]| typs.iter().map(|typ| typ.map_names(map)).collect();
+        let typ_kind = match &self.node {
+            TypKind::Bool | TypKind::Num(_) | TypKind::Text => self.node.clone(),
+            TypKind::Var(name, targs) => TypKind::Var(map(name), map_all(targs)),
+            TypKind::Tuple(typs) => TypKind::Tuple(map_all(typs)),
+            TypKind::Iter(typ_inner, iter) => {
+                TypKind::Iter(Box::new(typ_inner.map_names(map)), *iter)
+            }
+            TypKind::Func(func_typ) => TypKind::Func(FuncTyp {
+                tparams: func_typ.tparams.clone(),
+                typs_params: map_all(&func_typ.typs_params),
+                typ_ret: Box::new(func_typ.typ_ret.map_names(map)),
+            }),
+        };
+        phrase!(node: typ_kind, span: self.span)
+    }
 }
 
 impl Print for Typ {

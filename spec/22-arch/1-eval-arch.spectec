@@ -28,7 +28,7 @@ relation Var_init:
 rule Var_init:
   EC_0 |- typeIR nameIR : EC_1
   -- if value = $uninit(typeIR)
-  -- if EC_1 = $add_var_e(GLOBAL, EC_0, _BARE nameIR, value)
+  -- if EC_1 = $add_var(GLOBAL, EC_0, _BARE nameIR, value)
 
 ;;
 ;;;; Extern initialization
@@ -49,7 +49,7 @@ rule Extern_init:
                GLOBAL EC.GLOBAL,
                BLOCK EC.BLOCK,
                LOCAL EC.LOCAL }
-  -- Constructor_inst:
+  -- Constructor:
       GLOBAL IC |- (_BARE nameIR_extern) `< eps `> `( eps `)
                  : constructorDef `< eps `> `( '#' eps '#' eps `)
   -- if STO = ARCH_0.STORE
@@ -58,7 +58,7 @@ rule Extern_init:
                      : STO_1 object
   -- if ARCH_1 = ARCH_0[ .STORE = STO_1 ]
   -- if objectId_object = [ nameIR ]
-  -- if ARCH_2 = $add_object_e(ARCH_1, objectId_object, object)
+  -- if ARCH_2 = $add_object(ARCH_1, objectId_object, object)
 
 ;;
 ;;;; Program initialization
@@ -74,7 +74,7 @@ relation Program_init:
 
 rule Program_init:
   |- p4program : EC STO
-  -- Program_inst:
+  -- Program:
       |- p4program : globalEvalLayer STO
   -- if blockEvalLayer = { TYPE $empty_theta,
                            CALLABLE $empty_callableDefEnv,

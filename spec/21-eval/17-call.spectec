@@ -23,41 +23,41 @@ syntax actionResult =
   | exitResult
   | returnResult
 
-relation ActionBody_eval:
+relation ActionBody:
   evalContext arch |- blockStatementIR
                     : evalContext arch actionResult
   hint(input %0 %1 %2)
   hint(prose_in "evaluating action body" %2@", under context" %0 "and state" %1)
   hint(prose_out "context" %3@", state" %4 "and result" %5)
 
-rulegroup ActionBody_eval {
+rulegroup ActionBody {
 
-  rule ActionBody_eval/cont:
+  rule ActionBody/cont:
     EC_0 ARCH_0 |- blockStatementIR
                  : EC_1 ARCH_1 (RETURN eps)
-    -- Block_eval:
+    -- Block:
         EC_0 ARCH_0 |- blockStatementIR
                      : EC_1 ARCH_1 _EMPTY
 
-  rule ActionBody_eval/exit:
+  rule ActionBody/exit:
     EC_0 ARCH_0 |- blockStatementIR
                  : EC_1 ARCH_1 EXIT
-    -- Block_eval:
+    -- Block:
         EC_0 ARCH_0 |- blockStatementIR
                      : EC_1 ARCH_1 EXIT
 
-  rule ActionBody_eval/return-void:
+  rule ActionBody/return-void:
     EC_0 ARCH_0 |- blockStatementIR
                  : EC_1 ARCH_1 (RETURN eps)
-    -- Block_eval:
+    -- Block:
         EC_0 ARCH_0 |- blockStatementIR
                      : EC_1 ARCH_1 (RETURN eps)
 
 }
 
-rulegroup Call_eval/actionCallee {
+rulegroup Call/actionCallee {
 
-  rule Call_eval/copyin-exit:
+  rule Call/copyin-exit:
     p EC_0 ARCH_0 |- actionCallee
                     '@' `< eps `> `( argumentListIR `)
                    : EC_1 ARCH_1 EXIT
@@ -67,7 +67,7 @@ rulegroup Call_eval/actionCallee {
             `( parameterIR* '#' id_default* `) blockStatementIR
         = actionCallee
     ---- ;; create the callee context
-    -- if EC_callee_0 = $inherit_e(p_shared, EC_0)
+    -- if EC_callee_0 = $inherit(p_shared, EC_0)
     ---- ;; align parameters with arguments
     -- if GIVEN parameterIR_aligned*
           DEFAULT parameterIR_default*
@@ -81,7 +81,7 @@ rulegroup Call_eval/actionCallee {
           '@' LOCAL EC_callee_0 argumentListIR
         ~> ARCH_1 EC_1 EC_callee_1 '#' EXIT
 
-  rule Call_eval/copyin-cont-ActionBody-exit:
+  rule Call/copyin-cont-ActionBody-exit:
     p EC_0 ARCH_0 |- actionCallee
                     '@' `< eps `> `( argumentListIR `)
                    : EC_2 ARCH_2 EXIT
@@ -91,7 +91,7 @@ rulegroup Call_eval/actionCallee {
             `( parameterIR* '#' id_default* `) blockStatementIR
         = actionCallee
     ---- ;; create the callee context
-    -- if EC_callee_0 = $inherit_e(p_shared, EC_0)
+    -- if EC_callee_0 = $inherit(p_shared, EC_0)
     ---- ;; align parameters with arguments
     -- if GIVEN parameterIR_aligned*
           DEFAULT parameterIR_default*
@@ -109,7 +109,7 @@ rulegroup Call_eval/actionCallee {
     -- Copy_in_optional:
         parameterIR_optional* '@' LOCAL EC_callee_2 ~> EC_callee_3
     ---- ;; evaluate action body
-    -- ActionBody_eval:
+    -- ActionBody:
         EC_callee_3 ARCH_1 |- blockStatementIR
                             : EC_callee_4 ARCH_2 EXIT
     ---- ;; copy-out
@@ -119,7 +119,7 @@ rulegroup Call_eval/actionCallee {
           '@' LOCAL EC_callee_4 storageReference?*
         ~> EC_2
 
-  rule Call_eval/return:
+  rule Call/return:
     p EC_0 ARCH_0 |- actionCallee
                     '@' `< eps `> `( argumentListIR `)
                    : EC_2 ARCH_2 (RETURN eps)
@@ -128,7 +128,7 @@ rulegroup Call_eval/actionCallee {
             `( parameterIR* '#' id_default* `) blockStatementIR
         = actionCallee
     ---- ;; create the callee context
-    -- if EC_callee_0 = $inherit_e(p_shared, EC_0)
+    -- if EC_callee_0 = $inherit(p_shared, EC_0)
     ---- ;; align parameters with arguments
     -- if GIVEN parameterIR_aligned*
           DEFAULT parameterIR_default*
@@ -146,7 +146,7 @@ rulegroup Call_eval/actionCallee {
     -- Copy_in_optional:
         parameterIR_optional* '@' LOCAL EC_callee_2 ~> EC_callee_3
     ---- ;; evaluate action body
-    -- ActionBody_eval:
+    -- ActionBody:
         EC_callee_3 ARCH_1 |- blockStatementIR
                             : EC_callee_4 ARCH_2 (RETURN eps)
     ---- ;; copy-out
@@ -162,33 +162,33 @@ syntax definedFunctionResult =
   | exitResult
   | returnResult
 
-relation DefinedFunctionBody_eval:
+relation DefinedFunctionBody:
   evalContext arch |- blockStatementIR
                     : evalContext arch definedFunctionResult
   hint(input %0 %1 %2)
   hint(prose_in "evaluating function body" %2@", under context" %0 "and state" %1)
   hint(prose_out "context" %3@", state" %4 "and result" %5)
 
-rulegroup DefinedFunctionBody_eval {
+rulegroup DefinedFunctionBody {
 
-  rule DefinedFunctionBody_eval/cont:
+  rule DefinedFunctionBody/cont:
     EC_0 ARCH_0 |- blockStatementIR
                  : EC_1 ARCH_1 (RETURN eps)
-    -- Block_eval:
+    -- Block:
         EC_0 ARCH_0 |- blockStatementIR
                      : EC_1 ARCH_1 _EMPTY
 
-  rule DefinedFunctionBody_eval/exit:
+  rule DefinedFunctionBody/exit:
     EC_0 ARCH_0 |- blockStatementIR
                  : EC_1 ARCH_1 EXIT
-    -- Block_eval:
+    -- Block:
         EC_0 ARCH_0 |- blockStatementIR
                      : EC_1 ARCH_1 EXIT
 
-  rule DefinedFunctionBody_eval/return-void:
+  rule DefinedFunctionBody/return-void:
     EC_0 ARCH_0 |- blockStatementIR
                  : EC_1 ARCH_1 returnResult
-    -- Block_eval:
+    -- Block:
         EC_0 ARCH_0 |- blockStatementIR
                      : EC_1 ARCH_1 returnResult
 
@@ -198,9 +198,9 @@ rulegroup DefinedFunctionBody_eval {
 ;;; syntax functionCallee
 ;;;; definedFunctionCallee
 
-rulegroup Call_eval/definedFunctionCallee {
+rulegroup Call/definedFunctionCallee {
 
-  rule Call_eval/definedFunctionCallee-copyin-abort:
+  rule Call/definedFunctionCallee-copyin-abort:
     p EC_0 ARCH_0 |- definedFunctionCallee
                     '@' `< typeArgumentIR* `> `( argumentListIR `)
                    : EC_1 ARCH_1 abortResult
@@ -208,7 +208,7 @@ rulegroup Call_eval/definedFunctionCallee {
             `( parameterIR* '#' id_default* `) blockStatementIR
         = definedFunctionCallee
     ---- ;; create the callee context
-    -- if EC_callee_0 = $inherit_e(GLOBAL, EC_0)
+    -- if EC_callee_0 = $inherit(GLOBAL, EC_0)
     ---- ;; bind type parameters and arguments in callee context
     -- if EC_callee_1
         = EC_callee_0[ .LOCAL.TYPE = `{ (typeParameterIR ':' typeArgumentIR)* `} ]
@@ -226,7 +226,7 @@ rulegroup Call_eval/definedFunctionCallee {
           '@' LOCAL EC_callee_1 argumentListIR
         ~> ARCH_1 EC_1 EC_callee_2 '#' abortResult
 
-  rule Call_eval/definedFunctionCallee-cont:
+  rule Call/definedFunctionCallee-cont:
     p EC_0 ARCH_0 |- definedFunctionCallee
                     '@' `< typeArgumentIR* `> `( argumentListIR `)
                    : EC_2 ARCH_2 definedFunctionResult
@@ -234,7 +234,7 @@ rulegroup Call_eval/definedFunctionCallee {
             `( parameterIR* '#' id_default* `) blockStatementIR
         = definedFunctionCallee
     ---- ;; create the callee context
-    -- if EC_callee_0 = $inherit_e(GLOBAL, EC_0)
+    -- if EC_callee_0 = $inherit(GLOBAL, EC_0)
     ---- ;; bind type parameters and arguments in callee context
     -- if EC_callee_1
         = EC_callee_0[ .LOCAL.TYPE = `{ (typeParameterIR ':' typeArgumentIR)* `} ]
@@ -256,7 +256,7 @@ rulegroup Call_eval/definedFunctionCallee {
     -- Copy_in_optional:
         parameterIR_optional* '@' LOCAL EC_callee_3 ~> EC_callee_4
     ---- ;; evaluate function body
-    -- DefinedFunctionBody_eval:
+    -- DefinedFunctionBody:
         EC_callee_4 ARCH_1 |- blockStatementIR
                             : EC_callee_5 ARCH_2 definedFunctionResult
     ---- ;; copy-out
@@ -273,9 +273,9 @@ rulegroup Call_eval/definedFunctionCallee {
 ;;;;   EXTERN_FUNCTION nameIR
 ;;;;     `< typeParameterListIR > `( parameterListIR `# id* )
 
-rulegroup Call_eval/externFunctionCallee {
+rulegroup Call/externFunctionCallee {
 
-  rule Call_eval/externFunctionCallee-copyin-abort:
+  rule Call/externFunctionCallee-copyin-abort:
     p EC_0 ARCH_0 |- externFunctionCallee
                     '@' `< typeArgumentIR* `> `( argumentIR* `)
                    : EC_1 ARCH_1 abortResult
@@ -284,7 +284,7 @@ rulegroup Call_eval/externFunctionCallee {
             `< typeParameterIR* `> `( parameterIR* '#' id_default* '#' id_optional* `)
         = externFunctionCallee
     ---- ;; create the callee context
-    -- if EC_callee_0 = $inherit_e(GLOBAL, EC_0)
+    -- if EC_callee_0 = $inherit(GLOBAL, EC_0)
     ---- ;; bind type parameters and arguments in callee context
     -- if EC_callee_1
         = EC_callee_0[ .LOCAL.TYPE = `{ (typeParameterIR ':' typeArgumentIR)* `} ]
@@ -301,7 +301,7 @@ rulegroup Call_eval/externFunctionCallee {
           '@' LOCAL EC_callee_1 argumentIR*
         ~> ARCH_1 EC_1 EC_callee_2 '#' abortResult
 
-  rule Call_eval/externFunctionCallee-copyin-cont-call-reject:
+  rule Call/externFunctionCallee-copyin-cont-call-reject:
     p EC_0 ARCH_0 |- externFunctionCallee
                     '@' `< typeArgumentIR* `> `( argumentIR* `)
                    : EC_1 ARCH_2 rejectTransitionResult
@@ -310,7 +310,7 @@ rulegroup Call_eval/externFunctionCallee {
             `< typeParameterIR* `> `( parameterIR* '#' id_default* '#' id_optional* `)
         = externFunctionCallee
     ---- ;; create the callee context
-    -- if EC_callee_0 = $inherit_e(GLOBAL, EC_0)
+    -- if EC_callee_0 = $inherit(GLOBAL, EC_0)
     ---- ;; bind type parameters and arguments in callee context
     -- if EC_callee_1
         = EC_callee_0[ .LOCAL.TYPE = `{ (typeParameterIR ':' typeArgumentIR)* `} ]
@@ -332,11 +332,11 @@ rulegroup Call_eval/externFunctionCallee {
         parameterIR_optional* '@' LOCAL EC_callee_3 ~> EC_callee_4
     ---- ;; evaluate function body
     -- if (_ _ _ nameIR_param _ = parameterIR)*
-    -- ExternFunctionCall_eval:
+    -- ExternFunctionCall:
         EC_callee_4 ARCH_1 |- nameIR `( nameIR_param* `)
                             : EC_callee_5 ARCH_2 rejectTransitionResult
 
-  rule Call_eval/externFunctionCallee-copyin-cont-call-non-reject:
+  rule Call/externFunctionCallee-copyin-cont-call-non-reject:
     p EC_0 ARCH_0 |- externFunctionCallee
                     '@' `< typeArgumentIR* `> `( argumentIR* `)
                    : EC_2 ARCH_2 callResult
@@ -345,7 +345,7 @@ rulegroup Call_eval/externFunctionCallee {
             `< typeParameterIR* `> `( parameterIR* '#' id_default* '#' id_optional* `)
         = externFunctionCallee
     ---- ;; create the callee context
-    -- if EC_callee_0 = $inherit_e(GLOBAL, EC_0)
+    -- if EC_callee_0 = $inherit(GLOBAL, EC_0)
     ---- ;; bind type parameters and arguments in callee context
     -- if EC_callee_1
         = EC_callee_0[ .LOCAL.TYPE = `{ (typeParameterIR ':' typeArgumentIR)* `} ]
@@ -367,7 +367,7 @@ rulegroup Call_eval/externFunctionCallee {
         parameterIR_optional* '@' LOCAL EC_callee_3 ~> EC_callee_4
     ---- ;; evaluate function body
     -- if (_ _ _ nameIR_param _ = parameterIR)*
-    -- ExternFunctionCall_eval:
+    -- ExternFunctionCall:
         EC_callee_4 ARCH_1 |- nameIR `( nameIR_param* `)
                             : EC_callee_5 ARCH_2 callResult
     -- if ~(callResult <: rejectTransitionResult)
@@ -386,9 +386,9 @@ rulegroup Call_eval/externFunctionCallee {
 ;;;; builtinPushFrontMethodCallee
 ;;;; syntax builtinPushFrontMethodCallee = BUILTIN_PUSH_FRONT storageReference
 
-rulegroup Call_eval/builtinPushFrontMethodCallee {
+rulegroup Call/builtinPushFrontMethodCallee {
 
-  rule Call_eval/abort:
+  rule Call/abort:
     p EC_0 ARCH_0 |- builtinPushFrontMethodCallee '@' `< eps `> `( argumentIR `)
                    : EC_1 ARCH_1 abortResult
     ---- ;; unpack the builtin method callee
@@ -400,10 +400,10 @@ rulegroup Call_eval/builtinPushFrontMethodCallee {
     -- if HEADER_STACK `[ value_element* `(n_idx`) `]
         = headerStackValue
     ---- ;; evaluate argument
-    -- Argument_eval:
+    -- Argument:
         p EC_0 ARCH_0 |- argumentIR : EC_1 ARCH_1 abortResult
 
-  rule Call_eval/cont:
+  rule Call/cont:
     p EC_0 ARCH_0 |- builtinPushFrontMethodCallee '@' `< eps `> `( argumentIR `)
                    : EC_2 ARCH_1 (RETURN eps)
     ---- ;; unpack the builtin method callee
@@ -416,7 +416,7 @@ rulegroup Call_eval/builtinPushFrontMethodCallee {
         = headerStackValue
     -- if n_size = |value_element*|
     ---- ;; evaluate argument
-    -- Argument_eval:
+    -- Argument:
         p EC_0 ARCH_0 |- argumentIR
                       : EC_1 ARCH_1 (_CONT integerValue_count)
     -- if n_count = $nat_of_integerValue(integerValue_count)
@@ -435,7 +435,7 @@ rulegroup Call_eval/builtinPushFrontMethodCallee {
         p EC_1 ARCH_1 |- storageReference := headerStackValue_updated
                        : EC_2
 
-  rule Call_eval/cont-overflow:
+  rule Call/cont-overflow:
     p EC_0 ARCH_0 |- builtinPushFrontMethodCallee '@' `< eps `> `( argumentIR `)
                    : EC_2 ARCH_1 (RETURN eps)
     ---- ;; unpack the builtin method callee
@@ -448,7 +448,7 @@ rulegroup Call_eval/builtinPushFrontMethodCallee {
         = headerStackValue
     -- if n_size = |value_element*|
     ---- ;; evaluate argument
-    -- Argument_eval:
+    -- Argument:
         p EC_0 ARCH_0 |- argumentIR
                       : EC_1 ARCH_1 (_CONT integerValue_count)
     -- if n_count = $nat_of_integerValue(integerValue_count)
@@ -468,9 +468,9 @@ rulegroup Call_eval/builtinPushFrontMethodCallee {
 ;;;; builtinPopFrontMethodCallee
 ;;;; syntax builtinPopFrontMethodCallee = BUILTIN_POP_FRONT storageReference
 
-rulegroup Call_eval/builtinPopFrontMethodCallee {
+rulegroup Call/builtinPopFrontMethodCallee {
 
-  rule Call_eval/abort:
+  rule Call/abort:
     p EC_0 ARCH_0 |- builtinPopFrontMethodCallee '@' `< eps `> `( argumentIR `)
                    : EC_1 ARCH_1 abortResult
     ---- ;; unpack the builtin method callee
@@ -482,10 +482,10 @@ rulegroup Call_eval/builtinPopFrontMethodCallee {
     -- if HEADER_STACK `[ value_element* `(n_idx`) `]
         = headerStackValue
     ---- ;; evaluate argument
-    -- Argument_eval:
+    -- Argument:
         p EC_0 ARCH_0 |- argumentIR : EC_1 ARCH_1 abortResult
 
-  rule Call_eval/cont:
+  rule Call/cont:
     p EC_0 ARCH_0 |- builtinPopFrontMethodCallee '@' `< eps `> `( argumentIR `)
                    : EC_2 ARCH_1 (RETURN eps)
     ---- ;; unpack the builtin method callee
@@ -498,7 +498,7 @@ rulegroup Call_eval/builtinPopFrontMethodCallee {
         = headerStackValue
     -- if n_size = |value_element*|
     ---- ;; evaluate argument
-    -- Argument_eval:
+    -- Argument:
         p EC_0 ARCH_0 |- argumentIR
                       : EC_1 ARCH_1 (_CONT integerValue_count)
     -- if n_count = $nat_of_integerValue(integerValue_count)
@@ -517,7 +517,7 @@ rulegroup Call_eval/builtinPopFrontMethodCallee {
         p EC_1 ARCH_1 |- storageReference := headerStackValue_updated
                        : EC_2
 
-  rule Call_eval/cont-overflow:
+  rule Call/cont-overflow:
     p EC_0 ARCH_0 |- builtinPopFrontMethodCallee '@' `< eps `> `( argumentIR `)
                    : EC_2 ARCH_1 (RETURN eps)
     ---- ;; unpack the builtin method callee
@@ -530,7 +530,7 @@ rulegroup Call_eval/builtinPopFrontMethodCallee {
         = headerStackValue
     -- if n_size = |value_element*|
     ---- ;; evaluate argument
-    -- Argument_eval:
+    -- Argument:
         p EC_0 ARCH_0 |- argumentIR
                       : EC_1 ARCH_1 (_CONT integerValue_count)
     -- if n_count = $nat_of_integerValue(integerValue_count)
@@ -550,7 +550,7 @@ rulegroup Call_eval/builtinPopFrontMethodCallee {
 ;;;; builtinIsValidMethodCallee
 ;;;; syntax builtinIsValidMethodCallee = BUILTIN_IS_VALID storageReference
 
-rule Call_eval/builtinIsValidMethodCallee-header:
+rule Call/builtinIsValidMethodCallee-header:
   p EC ARCH |- builtinIsValidMethodCallee '@' `< eps `> `( eps `)
              : EC ARCH returnResult
   ---- ;; unpack the builtin method callee
@@ -565,7 +565,7 @@ rule Call_eval/builtinIsValidMethodCallee-header:
 ;;;; builtinSetValidMethodCallee
 ;;;; syntax builtinSetValidMethodCallee = BUILTIN_SET_VALID storageReference
 
-rule Call_eval/builtinSetValidMethodCallee:
+rule Call/builtinSetValidMethodCallee:
   p EC_0 ARCH |- builtinSetValidMethodCallee '@' `< eps `> `( eps `)
              : EC_1 ARCH returnResult
   ---- ;; unpack the builtin method callee
@@ -583,7 +583,7 @@ rule Call_eval/builtinSetValidMethodCallee:
 ;;;; builtinSetInvalidMethodCallee
 ;;;; syntax builtinSetInvalidMethodCallee = BUILTIN_SET_INVALID storageReference
 
-rule Call_eval/builtinSetInvalidMethodCallee:
+rule Call/builtinSetInvalidMethodCallee:
   p EC_0 ARCH |- builtinSetInvalidMethodCallee '@' `< eps `> `( eps `)
                : EC_1 ARCH returnResult
   ---- ;; unpack the builtin method callee
@@ -598,7 +598,7 @@ rule Call_eval/builtinSetInvalidMethodCallee:
       p EC_0 ARCH |- storageReference := value : EC_1
   -- if returnResult = RETURN eps
 
-rule Call_eval/builtinIsValidMethodCallee-header-union:
+rule Call/builtinIsValidMethodCallee-header-union:
   p EC ARCH |- builtinIsValidMethodCallee '@' `< eps `> `( eps `)
              : EC ARCH returnResult
   ---- ;; unpack the builtin method callee
@@ -616,7 +616,7 @@ rule Call_eval/builtinIsValidMethodCallee-header-union:
 ;;;; builtinSizeMethodCallee
 ;;;; syntax builtinSizeMethodCallee = BUILTIN_SIZE_OF nameIR typeIR
 
-rule Call_eval/builtinSizeMethodCallee:
+rule Call/builtinSizeMethodCallee:
   p EC ARCH |- builtinSizeMethodCallee '@' `< eps `> `( eps `)
              : EC ARCH returnResult
   ---- ;; unpack the builtin method callee
@@ -630,9 +630,9 @@ rule Call_eval/builtinSizeMethodCallee:
 ;;;;     `( parameterListIR `# id* )
 ;;;;     `{ theta `; frame `; blockStatementIR? }
 
-rulegroup Call_eval/externMethodCallee {
+rulegroup Call/externMethodCallee {
 
-  rule Call_eval/copyin-abort-initializer:
+  rule Call/copyin-abort-initializer:
     p EC_0 ARCH_0 |- externMethodCallee
                     '@' `< typeArgumentIR* `> `( argumentIR* `)
                    : EC_1 ARCH_1 abortResult
@@ -643,14 +643,14 @@ rulegroup Call_eval/externMethodCallee {
             `{ theta ';' frame ';' blockStatementIR `}
         = externMethodCallee
     ---- ;; create the callee context
-    -- if EC_callee_0 = $inherit_e(GLOBAL, EC_0)
+    -- if EC_callee_0 = $inherit(GLOBAL, EC_0)
     -- if EC_callee_1 = EC_callee_0[ .BLOCK.TYPE = theta ]
     -- if EC_callee_2 = EC_callee_1[ .BLOCK.FRAME = frame ]
     ---- ;; bind type parameters and arguments in callee context
     -- if EC_callee_3
         = EC_callee_2[ .LOCAL.TYPE = `{ (typeParameterIR ':' typeArgumentIR)* `} ]
     ---- ;; bind the receiver to this
-    -- if EC_callee_4 = $add_var_e(LOCAL, EC_callee_3, _BARE "this", REF objectId)
+    -- if EC_callee_4 = $add_var(LOCAL, EC_callee_3, _BARE "this", REF objectId)
     ---- ;; align parameters with arguments
     -- if GIVEN parameterIR_aligned*
           DEFAULT parameterIR_default*
@@ -665,7 +665,7 @@ rulegroup Call_eval/externMethodCallee {
           '@' LOCAL EC_callee_4 argumentIR*
         ~> ARCH_1 EC_1 EC_callee_5 '#' abortResult
 
-  rule Call_eval/copyin-cont-initializer:
+  rule Call/copyin-cont-initializer:
     p EC_0 ARCH_0 |- externMethodCallee
                     '@' `< typeArgumentIR* `> `( argumentIR* `)
                    : EC_2 ARCH_2 definedFunctionResult
@@ -676,14 +676,14 @@ rulegroup Call_eval/externMethodCallee {
             `{ theta ';' frame ';' blockStatementIR `}
         = externMethodCallee
     ---- ;; create the callee context
-    -- if EC_callee_0 = $inherit_e(GLOBAL, EC_0)
+    -- if EC_callee_0 = $inherit(GLOBAL, EC_0)
     -- if EC_callee_1 = EC_callee_0[ .BLOCK.TYPE = theta ]
     -- if EC_callee_2 = EC_callee_1[ .BLOCK.FRAME = frame ]
     ---- ;; bind type parameters and arguments in callee context
     -- if EC_callee_3
         = EC_callee_2[ .LOCAL.TYPE = `{ (typeParameterIR ':' typeArgumentIR)* `} ]
     ---- ;; bind the receiver to this
-    -- if EC_callee_4 = $add_var_e(LOCAL, EC_callee_3, _BARE "this", REF objectId)
+    -- if EC_callee_4 = $add_var(LOCAL, EC_callee_3, _BARE "this", REF objectId)
     ---- ;; align parameters with arguments
     -- if GIVEN parameterIR_aligned*
           DEFAULT parameterIR_default*
@@ -702,7 +702,7 @@ rulegroup Call_eval/externMethodCallee {
     -- Copy_in_optional:
         parameterIR_optional* '@' LOCAL EC_callee_6 ~> EC_callee_7
     ---- ;; evaluate the initializer-provided body like a function body
-    -- DefinedFunctionBody_eval:
+    -- DefinedFunctionBody:
         EC_callee_7 ARCH_1 |- blockStatementIR
                             : EC_callee_8 ARCH_2 definedFunctionResult
     ---- ;; copy-out
@@ -712,7 +712,7 @@ rulegroup Call_eval/externMethodCallee {
           '@' LOCAL EC_callee_8 storageReference?*
         ~> EC_2
 
-  rule Call_eval/copyin-abort:
+  rule Call/copyin-abort:
     p EC_0 ARCH_0 |- externMethodCallee
                     '@' `< typeArgumentIR* `> `( argumentIR* `)
                    : EC_1 ARCH_1 abortResult
@@ -723,7 +723,7 @@ rulegroup Call_eval/externMethodCallee {
             `{ theta ';' frame ';' eps `}
         = externMethodCallee
     ---- ;; create the callee context
-    -- if EC_callee_0 = $inherit_e(GLOBAL, EC_0)
+    -- if EC_callee_0 = $inherit(GLOBAL, EC_0)
     -- if EC_callee_1 = EC_callee_0[ .BLOCK.TYPE = theta ]
     -- if EC_callee_2 = EC_callee_1[ .BLOCK.FRAME = frame ]
     ---- ;; bind type parameters and arguments in callee context
@@ -743,7 +743,7 @@ rulegroup Call_eval/externMethodCallee {
           '@' LOCAL EC_callee_3 argumentIR*
         ~> ARCH_1 EC_1 EC_callee_4 '#' abortResult
 
-  rule Call_eval/copyin-cont-non-abstract-reject:
+  rule Call/copyin-cont-non-abstract-reject:
     p EC_0 ARCH_0 |- externMethodCallee
                     '@' `< typeArgumentIR* `> `( argumentIR* `)
                    : EC_1 ARCH_2 rejectTransitionResult
@@ -754,7 +754,7 @@ rulegroup Call_eval/externMethodCallee {
             `{ theta ';' frame ';' eps `}
         = externMethodCallee
     ---- ;; create the callee context
-    -- if EC_callee_0 = $inherit_e(GLOBAL, EC_0)
+    -- if EC_callee_0 = $inherit(GLOBAL, EC_0)
     -- if EC_callee_1 = EC_callee_0[ .BLOCK.TYPE = theta ]
     -- if EC_callee_2 = EC_callee_1[ .BLOCK.FRAME = frame ]
     ---- ;; bind type parameters and arguments in callee context
@@ -779,11 +779,11 @@ rulegroup Call_eval/externMethodCallee {
         parameterIR_optional* '@' LOCAL EC_callee_5 ~> EC_callee_6
     ---- ;; evaluate method body
     -- if (_ _ _ nameIR_param _ = parameterIR)*
-    -- ExternMethodCall_eval:
+    -- ExternMethodCall:
         EC_callee_6 ARCH_1 |- objectId '.' nameIR `( nameIR_param* `)
                            : EC_callee_7 ARCH_2 rejectTransitionResult
 
-  rule Call_eval/copyin-cont-non-abstract-non-reject:
+  rule Call/copyin-cont-non-abstract-non-reject:
     p EC_0 ARCH_0 |- externMethodCallee
                     '@' `< typeArgumentIR* `> `( argumentIR* `)
                    : EC_2 ARCH_2 callResult
@@ -794,7 +794,7 @@ rulegroup Call_eval/externMethodCallee {
             `{ theta ';' frame ';' eps `}
         = externMethodCallee
     ---- ;; create the callee context
-    -- if EC_callee_0 = $inherit_e(GLOBAL, EC_0)
+    -- if EC_callee_0 = $inherit(GLOBAL, EC_0)
     -- if EC_callee_1 = EC_callee_0[ .BLOCK.TYPE = theta ]
     -- if EC_callee_2 = EC_callee_1[ .BLOCK.FRAME = frame ]
     ---- ;; bind type parameters and arguments in callee context
@@ -819,7 +819,7 @@ rulegroup Call_eval/externMethodCallee {
         parameterIR_optional* '@' LOCAL EC_callee_5 ~> EC_callee_6
     ---- ;; evaluate method body
     -- if (_ _ _ nameIR_param _ = parameterIR)*
-    -- ExternMethodCall_eval:
+    -- ExternMethodCall:
         EC_callee_6 ARCH_1 |- objectId '.' nameIR `( nameIR_param* `)
                            : EC_callee_7 ARCH_2 callResult
     -- if ~(callResult <: rejectTransitionResult)
@@ -834,9 +834,9 @@ rulegroup Call_eval/externMethodCallee {
 
 ;;;; parserApplyMethodCallee
 
-rulegroup Call_eval/parserApplyMethodCallee {
+rulegroup Call/parserApplyMethodCallee {
 
-  rule Call_eval/copyin-reject:
+  rule Call/copyin-reject:
     p EC_0 ARCH_0 |- parserApplyMethodCallee
                     '@' `< typeArgumentListIR `> `( argumentListIR `)
                    : EC_1 ARCH_1 rejectTransitionResult
@@ -846,7 +846,7 @@ rulegroup Call_eval/parserApplyMethodCallee {
                parserLocalDeclarationListIR ';' stateEnv `}
         = parserApplyMethodCallee
     ---- ;; create the callee context
-    -- if EC_callee_0 = $inherit_e(GLOBAL, EC_0)
+    -- if EC_callee_0 = $inherit(GLOBAL, EC_0)
     -- if EC_callee_1
         = EC_callee_0[ .BLOCK.TYPE = theta ]
                      [ .BLOCK.FRAME = frame ]
@@ -865,7 +865,7 @@ rulegroup Call_eval/parserApplyMethodCallee {
           '@' BLOCK EC_callee_1 argumentListIR
         ~> ARCH_1 EC_1 EC_callee_2 '#' rejectTransitionResult
 
-  rule Call_eval/copyin-cont-parserLocalDeclarationListIR-reject:
+  rule Call/copyin-cont-parserLocalDeclarationListIR-reject:
     p EC_0 ARCH_0 |- parserApplyMethodCallee
                     '@' `< typeArgumentListIR `> `( argumentListIR `)
                    : EC_2 ARCH_2 rejectTransitionResult
@@ -874,7 +874,7 @@ rulegroup Call_eval/parserApplyMethodCallee {
             `{ theta ';' frame ';' parserLocalDeclarationListIR ';' stateEnv `}
         = parserApplyMethodCallee
     ---- ;; create the callee context
-    -- if EC_callee_0 = $inherit_e(GLOBAL, EC_0)
+    -- if EC_callee_0 = $inherit(GLOBAL, EC_0)
     -- if EC_callee_1
         = EC_callee_0[ .BLOCK.TYPE = theta ]
                      [ .BLOCK.FRAME = frame ]
@@ -897,7 +897,7 @@ rulegroup Call_eval/parserApplyMethodCallee {
     -- Copy_in_optional:
         parameterIR_optional* '@' BLOCK EC_callee_3 ~> EC_callee_4
     ---- ;; evaluate local declarations
-    -- ParserLocalDecls_eval:
+    -- ParserLocalDecls:
         EC_callee_4 ARCH_1 |- parserLocalDeclarationListIR
                             : EC_callee_5 ARCH_2 rejectTransitionResult
     ---- ;; copy-out
@@ -907,7 +907,7 @@ rulegroup Call_eval/parserApplyMethodCallee {
           '@' BLOCK EC_callee_5 storageReference?*
         ~> EC_2
 
-  rule Call_eval/copyin-cont-parserLocalDeclarationListIR-cont-transition-reject:
+  rule Call/copyin-cont-parserLocalDeclarationListIR-cont-transition-reject:
     p EC_0 ARCH_0 |- parserApplyMethodCallee
                     '@' `< typeArgumentListIR `> `( argumentListIR `)
                    : EC_2 ARCH_3 rejectTransitionResult
@@ -916,7 +916,7 @@ rulegroup Call_eval/parserApplyMethodCallee {
             `{ theta ';' frame ';' parserLocalDeclarationListIR ';' stateEnv `}
         = parserApplyMethodCallee
     ---- ;; create the callee context
-    -- if EC_callee_0 = $inherit_e(GLOBAL, EC_0)
+    -- if EC_callee_0 = $inherit(GLOBAL, EC_0)
     -- if EC_callee_1
         = EC_callee_0[ .BLOCK.TYPE = theta ]
                      [ .BLOCK.FRAME = frame ]
@@ -939,7 +939,7 @@ rulegroup Call_eval/parserApplyMethodCallee {
     -- Copy_in_optional:
         parameterIR_optional* '@' BLOCK EC_callee_3 ~> EC_callee_4
     ---- ;; evaluate local declarations
-    -- ParserLocalDecls_eval:
+    -- ParserLocalDecls:
         EC_callee_4 ARCH_1 |- parserLocalDeclarationListIR
                             : EC_callee_5 ARCH_2 continueEmptyResult
     ---- ;; execute the parser state machine
@@ -953,7 +953,7 @@ rulegroup Call_eval/parserApplyMethodCallee {
           '@' BLOCK EC_callee_6 storageReference?*
         ~> EC_2
 
-  rule Call_eval/parserLocalDeclarationListIR-cont-transition-accept:
+  rule Call/parserLocalDeclarationListIR-cont-transition-accept:
     p EC_0 ARCH_0 |- parserApplyMethodCallee
                     '@' `< typeArgumentListIR `> `( argumentListIR `)
                    : EC_2 ARCH_3 (RETURN eps)
@@ -962,7 +962,7 @@ rulegroup Call_eval/parserApplyMethodCallee {
             `{ theta ';' frame ';' parserLocalDeclarationListIR ';' stateEnv `}
         = parserApplyMethodCallee
     ---- ;; create the callee context
-    -- if EC_callee_0 = $inherit_e(GLOBAL, EC_0)
+    -- if EC_callee_0 = $inherit(GLOBAL, EC_0)
     -- if EC_callee_1
         = EC_callee_0[ .BLOCK.TYPE = theta ]
                      [ .BLOCK.FRAME = frame ]
@@ -985,7 +985,7 @@ rulegroup Call_eval/parserApplyMethodCallee {
     -- Copy_in_optional:
         parameterIR_optional* '@' BLOCK EC_callee_3 ~> EC_callee_4
     ---- ;; evaluate local declarations
-    -- ParserLocalDecls_eval:
+    -- ParserLocalDecls:
         EC_callee_4 ARCH_1 |- parserLocalDeclarationListIR
                             : EC_callee_5 ARCH_2 continueEmptyResult
     ---- ;; execute the parser state machine
@@ -1003,9 +1003,9 @@ rulegroup Call_eval/parserApplyMethodCallee {
 
 ;;;; controlApplyMethodCallee
 
-rulegroup Call_eval/controlApplyMethodCallee {
+rulegroup Call/controlApplyMethodCallee {
 
-  rule Call_eval/controlApplyMethodCallee-copyin-exit:
+  rule Call/controlApplyMethodCallee-copyin-exit:
     p EC_0 ARCH_0 |- controlApplyMethodCallee
                     '@' `< typeArgumentListIR `> `( argumentListIR `)
                    : EC_1 ARCH_1 EXIT
@@ -1015,7 +1015,7 @@ rulegroup Call_eval/controlApplyMethodCallee {
                actionDefEnv ';' controlBodyIR `}
         = controlApplyMethodCallee
     ---- ;; create the callee context
-    -- if EC_callee_0 = $inherit_e(GLOBAL, EC_0)
+    -- if EC_callee_0 = $inherit(GLOBAL, EC_0)
     -- if `{ (callableId ':' actionDef)* `} = actionDefEnv
     -- if EC_callee_1
         = EC_callee_0[ .BLOCK.TYPE = theta ]
@@ -1035,7 +1035,7 @@ rulegroup Call_eval/controlApplyMethodCallee {
           '@' BLOCK EC_callee_1 argumentListIR
         ~> ARCH_1 EC_1 EC_callee_2 '#' EXIT
 
-  rule Call_eval/controlApplyMethodCallee-localDecl-exit:
+  rule Call/controlApplyMethodCallee-localDecl-exit:
     p EC_0 ARCH_0 |- controlApplyMethodCallee
                     '@' `< typeArgumentListIR `> `( argumentListIR `)
                    : EC_2 ARCH_2 EXIT
@@ -1045,7 +1045,7 @@ rulegroup Call_eval/controlApplyMethodCallee {
                actionDefEnv ';' controlBodyIR `}
         = controlApplyMethodCallee
     ---- ;; create the callee context
-    -- if EC_callee_0 = $inherit_e(GLOBAL, EC_0)
+    -- if EC_callee_0 = $inherit(GLOBAL, EC_0)
     -- if `{ (callableId ':' actionDef)* `} = actionDefEnv
     -- if EC_callee_1
         = EC_callee_0[ .BLOCK.TYPE = theta ]
@@ -1069,7 +1069,7 @@ rulegroup Call_eval/controlApplyMethodCallee {
     -- Copy_in_optional:
         parameterIR_optional* '@' BLOCK EC_callee_3 ~> EC_callee_4
     ---- ;; evaluate local declarations
-    -- ControlLocalDecls_eval:
+    -- ControlLocalDecls:
         EC_callee_4 ARCH_1 |- controlLocalDeclarationListIR
                             : EC_callee_5 ARCH_2 EXIT
     ---- ;; copy-out
@@ -1079,7 +1079,7 @@ rulegroup Call_eval/controlApplyMethodCallee {
           '@' BLOCK EC_callee_5 storageReference?*
         ~> EC_2
 
-  rule Call_eval/controlApplyMethodCallee-controlBodyIR-exit:
+  rule Call/controlApplyMethodCallee-controlBodyIR-exit:
     p EC_0 ARCH_0 |- controlApplyMethodCallee
                     '@' `< typeArgumentListIR `> `( argumentListIR `)
                    : EC_2 ARCH_3 EXIT
@@ -1089,7 +1089,7 @@ rulegroup Call_eval/controlApplyMethodCallee {
                actionDefEnv ';' controlBodyIR `}
         = controlApplyMethodCallee
     ---- ;; create the callee context
-    -- if EC_callee_0 = $inherit_e(GLOBAL, EC_0)
+    -- if EC_callee_0 = $inherit(GLOBAL, EC_0)
     -- if `{ (callableId ':' actionDef)* `} = actionDefEnv
     -- if EC_callee_1
         = EC_callee_0[ .BLOCK.TYPE = theta ]
@@ -1113,11 +1113,11 @@ rulegroup Call_eval/controlApplyMethodCallee {
     -- Copy_in_optional:
         parameterIR_optional* '@' BLOCK EC_callee_3 ~> EC_callee_4
     ---- ;; evaluate local declarations
-    -- ControlLocalDecls_eval:
+    -- ControlLocalDecls:
         EC_callee_4 ARCH_1 |- controlLocalDeclarationListIR
                             : EC_callee_5 ARCH_2 _EMPTY
     ---- ;; execute the control body
-    -- ControlBody_eval:
+    -- ControlBody:
         EC_callee_5 ARCH_2 |- controlBodyIR
                             : EC_callee_6 ARCH_3 EXIT
     ---- ;; copy-out
@@ -1127,7 +1127,7 @@ rulegroup Call_eval/controlApplyMethodCallee {
           '@' BLOCK EC_callee_6 storageReference?*
         ~> EC_2
 
-  rule Call_eval/controlApplyMethodCallee-cont:
+  rule Call/controlApplyMethodCallee-cont:
     p EC_0 ARCH_0 |- controlApplyMethodCallee
                     '@' `< typeArgumentListIR `> `( argumentListIR `)
                    : EC_2 ARCH_3 (RETURN eps)
@@ -1137,7 +1137,7 @@ rulegroup Call_eval/controlApplyMethodCallee {
                actionDefEnv ';' controlBodyIR `}
         = controlApplyMethodCallee
     ---- ;; create the callee context
-    -- if EC_callee_0 = $inherit_e(GLOBAL, EC_0)
+    -- if EC_callee_0 = $inherit(GLOBAL, EC_0)
     -- if `{ (callableId ':' actionDef)* `} = actionDefEnv
     -- if EC_callee_1
         = EC_callee_0[ .BLOCK.TYPE = theta ]
@@ -1161,11 +1161,11 @@ rulegroup Call_eval/controlApplyMethodCallee {
     -- Copy_in_optional:
         parameterIR_optional* '@' BLOCK EC_callee_3 ~> EC_callee_4
     ---- ;; evaluate local declarations
-    -- ControlLocalDecls_eval:
+    -- ControlLocalDecls:
         EC_callee_4 ARCH_1 |- controlLocalDeclarationListIR
                             : EC_callee_5 ARCH_2 _EMPTY
     ---- ;; execute the control body
-    -- ControlBody_eval:
+    -- ControlBody:
         EC_callee_5 ARCH_2 |- controlBodyIR
                             : EC_callee_6 ARCH_3 (RETURN eps)
     ---- ;; copy-out
@@ -1179,9 +1179,9 @@ rulegroup Call_eval/controlApplyMethodCallee {
 
 ;;;; tableApplyMethodCallee
 
-rulegroup Call_eval/tableApplyMethodCallee {
+rulegroup Call/tableApplyMethodCallee {
 
-    rule Call_eval/tableApplyMethodCallee-exit:
+    rule Call/tableApplyMethodCallee-exit:
       p EC_0 ARCH_0 |- tableApplyMethodCallee
                       '@' `< typeArgumentListIR `> `( argumentListIR `)
                      : EC_1 ARCH_1 EXIT
@@ -1189,17 +1189,17 @@ rulegroup Call_eval/tableApplyMethodCallee {
       -- if TABLE objectId '.' APPLY `{ frame ';' TBL `}
           = tableApplyMethodCallee
       ---- ;; create the callee context
-      -- if EC_callee_0 = $inherit_e(BLOCK, EC_0)
+      -- if EC_callee_0 = $inherit(BLOCK, EC_0)
       -- if EC_callee_1 = EC_callee_0[ .LOCAL.FRAMES = [ frame ] ]
       ---- ;; evaluate match-action
       -- if typeId :: _ = $rev_<id>(objectId)
-      -- Table_eval:
+      -- Table:
           EC_callee_1 ARCH_0 |- typeId TBL
                               : EC_callee_2 ARCH_1 EXIT
       ---- ;; propagate shared layers
-      -- if EC_1 = $copy_e(BLOCK, EC_callee_2, EC_0)
+      -- if EC_1 = $copy(BLOCK, EC_callee_2, EC_0)
 
-    rule Call_eval/tableApplyMethodCallee-return:
+    rule Call/tableApplyMethodCallee-return:
       p EC_0 ARCH_0 |- tableApplyMethodCallee
                       '@' `< typeArgumentListIR `> `( argumentListIR `)
                      : EC_1 ARCH_1 returnResult
@@ -1207,14 +1207,14 @@ rulegroup Call_eval/tableApplyMethodCallee {
       -- if TABLE objectId '.' APPLY `{ frame ';' TBL `}
           = tableApplyMethodCallee
       ---- ;; create the callee context
-      -- if EC_callee_0 = $inherit_e(BLOCK, EC_0)
+      -- if EC_callee_0 = $inherit(BLOCK, EC_0)
       -- if EC_callee_1 = EC_callee_0[ .LOCAL.FRAMES = [ frame ] ]
       ---- ;; evaluate match-action
       -- if typeId :: _ = $rev_<id>(objectId)
-      -- Table_eval:
+      -- Table:
           EC_callee_1 ARCH_0 |- typeId TBL
                               : EC_callee_2 ARCH_1 returnResult
       ---- ;; propagate shared layers
-      -- if EC_1 = $copy_e(BLOCK, EC_callee_2, EC_0)
+      -- if EC_1 = $copy(BLOCK, EC_callee_2, EC_0)
 
 }

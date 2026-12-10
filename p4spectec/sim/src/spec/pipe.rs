@@ -1,7 +1,7 @@
 //! An architecture's relations and state, against the specification
 //!
 //! The `Sim` methods here are the ones that read or build specification values:
-//! `sim.run_block(&qualify!(V1model # V1Model_ingress))`
+//! `sim.run_block(&qualify!(V1model # Ingress))`
 //! passes the evaluation context and the architecture state to the relation
 //! and unpacks the ones it returns.
 //! The Rust state of an architecture or an extern object is
@@ -38,7 +38,7 @@ use super::{
 
 // == Programs
 
-/// Instantiates `program` with the relation `qid_rel`, such as `V1model#V1Model_init`,
+/// Instantiates `program` with the relation `qid_rel`, such as `V1model#Init`,
 /// giving the state before the first packet.
 pub fn init_program<Arch: Architecture>(
     host: &mut dyn ArchHost<Arch>,
@@ -53,7 +53,7 @@ pub fn init_program<Arch: Architecture>(
 impl<Arch: Architecture> Sim<'_, Arch> {
     // - Relations
 
-    /// Runs a parser or control block by its relation, such as `V1model#V1Model_ingress`.
+    /// Runs a parser or control block by its relation, such as `V1model#Ingress`.
     pub fn run_block(&mut self, qid_rel: &QId) -> Result<BlockResult, ExternError> {
         let values = self
             .host
@@ -66,7 +66,7 @@ impl<Arch: Architecture> Sim<'_, Arch> {
     }
 
     /// Runs an initialization relation that sets up variables,
-    /// such as `V1model#V1Model_init_globals`, with `args` after the context and the state;
+    /// such as `V1model#Init_globals`, with `args` after the context and the state;
     /// the context it returns becomes the packet's.
     pub fn run_init(&mut self, qid_rel: &QId, args: Vec<RelArg>) -> Result<(), ExternError> {
         let mut values = vec![self.state.value_ctx.0, self.state.value_arch.0];
@@ -79,7 +79,7 @@ impl<Arch: Architecture> Sim<'_, Arch> {
     }
 
     /// Installs a packet extern object, `packet_in` or `packet_out`, with its relation,
-    /// such as `V1model#V1Model_init_packet_in`; the program then reaches it by that name.
+    /// such as `V1model#Init_packet_in`; the program then reaches it by that name.
     pub fn run_init_object(
         &mut self,
         qid_rel: &QId,

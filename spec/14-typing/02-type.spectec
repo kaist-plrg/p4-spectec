@@ -18,48 +18,48 @@ use TypCtx
 
 ;;;;; VOID
 
-rule Type_ok/void:
+rule Type/void:
   p TC |- VOID : VOID '#' eps
 
 ;;;;; BOOL
 
-rule Type_ok/boolean:
+rule Type/boolean:
   p TC |- BOOL : BOOL '#' eps
 
 ;;;;; ERROR
 
-rule Type_ok/error:
+rule Type/error:
   p TC |- ERROR : ERROR '#' eps
 
 ;;;;; MATCH_KIND
 
-rule Type_ok/matchKind:
+rule Type/matchKind:
   p TC |- MATCH_KIND : MATCH_KIND '#' eps
 
 ;;;;; STRING
 
-rule Type_ok/string:
+rule Type/string:
   p TC |- STRING : STRING '#' eps
 
 ;;;;; INT
 
-rule Type_ok/arbitraryInt:
+rule Type/arbitraryInt:
   p TC |- INT : INT '#' eps
 
 ;;;;; INT `< int >
 ;;;;; INT `< `( expression ) >
 
-rulegroup Type_ok/fixedInt {
+rulegroup Type/fixedInt {
 
-  rule Type_ok/integer:
+  rule Type/integer:
     p TC |- INT `< n `> : (INT `< n `>) '#' eps
     -- if $(n > 0)
 
-  rule Type_ok/expression:
+  rule Type/expression:
     p TC |- INT `< `( expression `) `> : (INT `< n `>) '#' eps
-    -- Expr_ok: p TC |- expression : typedExpressionIR
+    -- Expr: p TC |- expression : typedExpressionIR
     -- if LCTK = $ctk_of_typedExpressionIR(typedExpressionIR)
-    -- Expr_eval_lctk: p TC |- typedExpressionIR ~> integerValue
+    -- StaticEval#Expr: p TC |- typedExpressionIR ~> integerValue
     -- if n = $nat_of_integerValue(integerValue)
     -- if $(n > 0)
 
@@ -69,19 +69,19 @@ rulegroup Type_ok/fixedInt {
 ;;;;; BIT `< int >
 ;;;;; BIT `< `( expression ) >
 
-rulegroup Type_ok/fixedBit {
+rulegroup Type/fixedBit {
 
-  rule Type_ok/none:
+  rule Type/none:
     p TC |- BIT : (BIT `< 1 `>) '#' eps
 
-  rule Type_ok/integer:
+  rule Type/integer:
     p TC |- BIT `< n `> : (BIT `< n `>) '#' eps
 
-  rule Type_ok/expression:
+  rule Type/expression:
     p TC |- BIT `< `( expression `) `> : (BIT `< n `>) '#' eps
-    -- Expr_ok: p TC |- expression : typedExpressionIR
+    -- Expr: p TC |- expression : typedExpressionIR
     -- if LCTK = $ctk_of_typedExpressionIR(typedExpressionIR)
-    -- Expr_eval_lctk: p TC |- typedExpressionIR ~> integerValue
+    -- StaticEval#Expr: p TC |- typedExpressionIR ~> integerValue
     -- if n = $nat_of_integerValue(integerValue)
 
 }
@@ -89,16 +89,16 @@ rulegroup Type_ok/fixedBit {
 ;;;;; VARBIT `< int >
 ;;;;; VARBIT `< `( expression ) >
 
-rulegroup Type_ok/variableBit {
+rulegroup Type/variableBit {
 
-  rule Type_ok/integer:
+  rule Type/integer:
     p TC |- VARBIT `< n `> : (VARBIT `< n `>) '#' eps
 
-  rule Type_ok/expression:
+  rule Type/expression:
     p TC |- VARBIT `< `( expression `) `> : (VARBIT `< n `>) '#' eps
-    -- Expr_ok: p TC |- expression : typedExpressionIR
+    -- Expr: p TC |- expression : typedExpressionIR
     -- if LCTK = $ctk_of_typedExpressionIR(typedExpressionIR)
-    -- Expr_eval_lctk: p TC |- typedExpressionIR ~> integerValue
+    -- StaticEval#Expr: p TC |- typedExpressionIR ~> integerValue
     -- if n = $nat_of_integerValue(integerValue)
 
 }
@@ -110,23 +110,23 @@ rulegroup Type_ok/variableBit {
 ;;; identifier
 ;;; syntax identifier = `ID text
 
-rulegroup Type_ok/prefixedTypeName-identifier {
+rulegroup Type/prefixedTypeName-identifier {
 
-  rule Type_ok/identifier:
+  rule Type/identifier:
     p TC |- _ID typeId : typeIR '#' typeId_fresh*
-    -- Type_ok: p TC |- _TID typeId : typeIR '#' typeId_fresh*
+    -- Type: p TC |- _TID typeId : typeIR '#' typeId_fresh*
 
-  rule Type_ok/monomorphic:
+  rule Type/monomorphic:
     p TC |- prefixedTypeName : typeIR '#' eps
     -- if prefixedNameIR = $prefixedTypeName(prefixedTypeName)
-    -- if typeDefIR = $find_typeDef_t(p, TC, prefixedNameIR)
+    -- if typeDefIR = $find_typeDef(p, TC, prefixedNameIR)
     -- if $is_monomorphic_typeDefIR(typeDefIR)
     -- if typeIR = $typeIR_of_typeDefIR(typeDefIR)
 
-  rule Type_ok/polymorphic:
+  rule Type/polymorphic:
     p TC |- prefixedTypeName : typeIR '#' eps
     -- if prefixedNameIR = $prefixedTypeName(prefixedTypeName)
-    -- if typeDefIR = $find_typeDef_t(p, TC, prefixedNameIR)
+    -- if typeDefIR = $find_typeDef(p, TC, prefixedNameIR)
     -- if ~$is_monomorphic_typeDefIR(typeDefIR)
     -- if typeIR = $specialize_typeDefIR(typeDefIR, eps)
 
@@ -135,45 +135,45 @@ rulegroup Type_ok/prefixedTypeName-identifier {
 ;;;;; specializedType
 ;;;;; syntax specializedType = prefixedTypeName `< typeArgumentList >
 
-rule Type_ok/specializedType:
+rule Type/specializedType:
   p TC |- prefixedTypeName `< typeArgumentList `>
         : typeIR '#' typeId_fresh*
   -- if prefixedNameIR = $prefixedTypeName(prefixedTypeName)
-  -- if typeDefIR = $find_typeDef_t(p, TC, prefixedNameIR)
+  -- if typeDefIR = $find_typeDef(p, TC, prefixedNameIR)
   -- if $is_polymorphic_typeDefIR(typeDefIR)
-  -- TypeArgumentList_ok:
+  -- TypeArgumentList:
       p TC |- typeArgumentList : typeIR_arg* '#' typeId_fresh*
   -- if typeIR = $specialize_typeDefIR(typeDefIR, typeIR_arg*)
 
 ;;;; arrayType
 ;;;; syntax arrayType = type `[ expression ]
 
-rule Type_ok/headerStackType:
+rule Type/headerStackType:
   p TC |- type `[ expression_size `]
         : (HEADER_STACK typeIR_base `[ n_size `]) '#' typeId_fresh*
   ---- ;; check base type
-  -- Type_ok: p TC |- type : typeIR_base '#' typeId_fresh*
+  -- Type: p TC |- type : typeIR_base '#' typeId_fresh*
   -- if typeIR_base' = $unroll_typeIR(typeIR_base)
   -- if typeIR_base' <: headerTypeIR \/ typeIR_base' <: headerUnionTypeIR
   ---- ;; check size
-  -- Expr_ok: p TC |- expression_size : typedExpressionIR_size
+  -- Expr: p TC |- expression_size : typedExpressionIR_size
   -- if LCTK = $ctk_of_typedExpressionIR(typedExpressionIR_size)
-  -- Expr_eval_lctk:
+  -- StaticEval#Expr:
       p TC |- typedExpressionIR_size ~> integerValue_size
   -- if n_size = $nat_of_integerValue(integerValue_size)
   -- if $(n_size > 0)
 
-rule Type_ok/arrayType:
+rule Type/arrayType:
   p TC |- type `[ expression_size `]
         : (ARRAY typeIR_base `[ n_size `]) '#' typeId_fresh*
   ---- ;; check base type
-  -- Type_ok: p TC |- type : typeIR_base '#' typeId_fresh*
+  -- Type: p TC |- type : typeIR_base '#' typeId_fresh*
   -- if typeIR_base' = $unroll_typeIR(typeIR_base)
   -- if ~(typeIR_base' <: headerTypeIR \/ typeIR_base' <: headerUnionTypeIR)
   ---- ;; check size
-  -- Expr_ok: p TC |- expression_size : typedExpressionIR_size
+  -- Expr: p TC |- expression_size : typedExpressionIR_size
   -- if LCTK = $ctk_of_typedExpressionIR(typedExpressionIR_size)
-  -- Expr_eval_lctk:
+  -- StaticEval#Expr:
       p TC |- typedExpressionIR_size ~> integerValue_size
   -- if n_size = $nat_of_integerValue(integerValue_size)
   -- if $(n_size > 0)
@@ -181,18 +181,18 @@ rule Type_ok/arrayType:
 ;;;; listType
 ;;;; syntax listType = LIST `< typeArgument >
 
-rule Type_ok/listType:
+rule Type/listType:
   p TC |- LIST `< typeArgument `>
        : (LIST `< typeIR_arg `>) '#' typeId_fresh*
   ---- ;; check type argument
-  -- TypeArgument_ok: p TC |- typeArgument : typeIR_arg '#' typeId_fresh*
+  -- TypeArgument: p TC |- typeArgument : typeIR_arg '#' typeId_fresh*
 
 ;;;; tupleType
 ;;;; syntax tupleType = TUPLE `< typeArgumentList >
 
-rule Type_ok/tupleType:
+rule Type/tupleType:
   p TC |- TUPLE `< typeArgumentList `>
        : (TUPLE `< typeIR_arg* `>) '#' typeId_fresh*
   ---- ;; check type arguments
-  -- TypeArgumentList_ok:
+  -- TypeArgumentList:
       p TC |- typeArgumentList : typeIR_arg* '#' typeId_fresh*

@@ -25,7 +25,10 @@ use crate::lang::traits::print::Print;
 
 use crate::lang::el::ast::*;
 
-use super::super::anchor::{AnchorContext, Presentation};
+use super::super::{
+    anchor::{AnchorContext, Presentation},
+    collisions::Collisions,
+};
 
 use super::{
     error::{self, Result},
@@ -69,8 +72,12 @@ impl Doc {
     //   [i : n]   -> \left[\mathsf{i} : \mathsf{n}\right]
 
     /// Renders an index suffix, `[i]`.
-    fn of_idx_suffix(anchor_ctx: &AnchorContext<'_>, exp_idx: &Exp) -> Result<Doc> {
-        let tex_idx = Doc::of_exp(anchor_ctx, exp_idx)?;
+    fn of_idx_suffix(
+        anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
+        exp_idx: &Exp,
+    ) -> Result<Doc> {
+        let tex_idx = Doc::of_exp(anchor_ctx, collisions, exp_idx)?;
         let tex_suffix = Doc::delimited(Delimiter::Bracket, tex_idx);
         Ok(tex_suffix)
     }
@@ -78,11 +85,12 @@ impl Doc {
     /// Renders a slice suffix, `[i : n]`.
     fn of_slice_suffix(
         anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
         exp_idx: &Exp,
         exp_len: &Exp,
     ) -> Result<Doc> {
-        let tex_idx = Doc::of_exp(anchor_ctx, exp_idx)?;
-        let tex_len = Doc::of_exp(anchor_ctx, exp_len)?;
+        let tex_idx = Doc::of_exp(anchor_ctx, collisions, exp_idx)?;
+        let tex_len = Doc::of_exp(anchor_ctx, collisions, exp_len)?;
         let tex_body = Doc::concat_spaced(vec![tex_idx, Doc::Fixed(Symbol::Colon), tex_len]);
         let tex_suffix = Doc::delimited(Delimiter::Bracket, tex_body);
         Ok(tex_suffix)
@@ -93,14 +101,16 @@ impl Doc {
 //
 //   $g(x), with anchor g   -> \href{#g}{\mathrm{g}}\left(\mathsf{x}\right)
 
-/// Resolves the anchor of a function reference.
-fn anchor_of_func(anchor_ctx: &AnchorContext<'_>, id: &Id) -> Option<String> {
-    anchor_ctx.func(Presentation::Latex, &id.node)
+/// Resolves the anchor of a function reference; a local parameter has none.
+fn anchor_of_func(anchor_ctx: &AnchorContext<'_>, name: &Name) -> Option<String> {
+    let qid = name.as_qualified()?;
+    anchor_ctx.func(Presentation::Latex, &qid.to_string())
 }
 
 /// Resolves the anchor of a relation reference.
-fn anchor_of_rel(anchor_ctx: &AnchorContext<'_>, id: &Id) -> Option<String> {
-    anchor_ctx.rel(Presentation::Latex, &id.node)
+fn anchor_of_rel(anchor_ctx: &AnchorContext<'_>, name: &Name) -> Option<String> {
+    let qid = name.as_qualified()?;
+    anchor_ctx.rel(Presentation::Latex, &qid.to_string())
 }
 
 impl Doc {
@@ -141,14 +151,16 @@ impl Doc {
         Doc::sub(tex_base, tex_sub)
     }
 
-    /// Renders a variable name, its module before the identifier.
+    /// Renders a qualified variable, its module before the identifier.
+    fn of_varqid(qid_var: &QId) -> Doc {
+        let tex_module = Doc::Styled(Style::Mathsf, format!("{}#", qid_var.module.node));
+        Doc::concat(vec![tex_module, Doc::of_varid(&qid_var.id)])
+    }
+
     fn of_varname(name_var: &Name) -> Doc {
         match name_var {
             Name::Bare(id) => Doc::of_varid(id),
-            Name::Qualified(qid) => {
-                let tex_module = Doc::Styled(Style::Mathsf, format!("{}#", qid.module.node));
-                Doc::concat(vec![tex_module, Doc::of_varid(&qid.id)])
-            }
+            Name::Qualified(qid) => Doc::of_varqid(qid),
         }
     }
 
@@ -156,8 +168,16 @@ impl Doc {
         Doc::Styled(Style::Mathsf, id.node.to_string())
     }
 
+    fn of_typqid(qid_typ: &QId) -> Doc {
+        Doc::Styled(Style::Mathsf, qid_typ.to_string())
+    }
+
     fn of_defid(id: &Id) -> Doc {
         Doc::Styled(Style::Mathrm, id.node.to_string())
+    }
+
+    fn of_defqid(qid_def: &QId) -> Doc {
+        Doc::Styled(Style::Mathrm, qid_def.to_string())
     }
 
     fn of_typname(name_typ: &Name) -> Doc {
@@ -286,15 +306,18 @@ impl Doc {
     //
     //   B nat   -> \mathsf{B}\,\mathbb{N}
 
-    fn of_typ(typ: &Typ) -> Doc {
+    fn of_typ(collisions: &Collisions, typ: &Typ) -> Doc {
         match typ {
-            Typ::Plain(plain_typ) => Doc::of_plaintyp(plain_typ),
-            Typ::Notation(not_typ) => Doc::of_nottyp(not_typ),
+            Typ::Plain(plain_typ) => Doc::of_plaintyp(collisions, plain_typ),
+            Typ::Notation(not_typ) => Doc::of_nottyp(collisions, not_typ),
         }
     }
 
-    fn of_typs(typs: &[Typ]) -> Doc {
-        let texs = typs.iter().map(Doc::of_typ).collect();
+    fn of_typs(collisions: &Collisions, typs: &[Typ]) -> Doc {
+        let texs = typs
+            .iter()
+            .map(|item| Doc::of_typ(collisions, item))
+            .collect();
         Doc::concat_juxtaposed(texs)
     }
 
@@ -305,15 +328,15 @@ impl Doc {
     //   (nat, bool)   -> \left(\mathbb{N}, \mathbb{B}\right)
     //   T*            -> {\mathsf{T}}^{\ast}
 
-    fn of_plaintyp(plain_typ: &PlainTyp) -> Doc {
+    fn of_plaintyp(collisions: &Collisions, plain_typ: &PlainTyp) -> Doc {
         match &plain_typ.node {
             PlainTypKind::Bool => Doc::of_bool_typ(),
             PlainTypKind::Num(num_typ) => Doc::of_num_typ(*num_typ),
             PlainTypKind::Text => Doc::of_text_typ(),
-            PlainTypKind::Var(name_typ, targs) => Doc::of_var_typ(name_typ, targs),
-            PlainTypKind::Paren(plain_typ) => Doc::of_paren_typ(plain_typ),
-            PlainTypKind::Tuple(plain_typs) => Doc::of_tuple_typ(plain_typs),
-            PlainTypKind::Iter(plain_typ, iter) => Doc::of_iter_typ(plain_typ, *iter),
+            PlainTypKind::Var(name_typ, targs) => Doc::of_var_typ(collisions, name_typ, targs),
+            PlainTypKind::Paren(plain_typ) => Doc::of_paren_typ(collisions, plain_typ),
+            PlainTypKind::Tuple(plain_typs) => Doc::of_tuple_typ(collisions, plain_typs),
+            PlainTypKind::Iter(plain_typ, iter) => Doc::of_iter_typ(collisions, plain_typ, *iter),
         }
     }
 
@@ -350,9 +373,9 @@ impl Doc {
     //
     //   list<nat>   -> \mathsf{list}\left\langle\mathbb{N}\right\rangle
 
-    fn of_var_typ(name_typ: &Name, targs: &[Targ]) -> Doc {
-        let tex_name = Doc::of_typname(name_typ);
-        let tex_targs = Doc::of_targs(targs);
+    fn of_var_typ(collisions: &Collisions, name_typ: &Name, targs: &[Targ]) -> Doc {
+        let tex_name = Doc::of_typname(&collisions.typ(name_typ));
+        let tex_targs = Doc::of_targs(collisions, targs);
         Doc::concat(vec![tex_name, tex_targs])
     }
 
@@ -360,8 +383,8 @@ impl Doc {
     //
     //   (nat)   -> \left(\mathbb{N}\right)
 
-    fn of_paren_typ(plain_typ: &PlainTyp) -> Doc {
-        let tex_typ = Doc::of_plaintyp(plain_typ);
+    fn of_paren_typ(collisions: &Collisions, plain_typ: &PlainTyp) -> Doc {
+        let tex_typ = Doc::of_plaintyp(collisions, plain_typ);
         Doc::parenthesized(tex_typ)
     }
 
@@ -369,8 +392,11 @@ impl Doc {
     //
     //   (nat, bool)   -> \left(\mathbb{N}, \mathbb{B}\right)
 
-    fn of_tuple_typ(plain_typs: &[PlainTyp]) -> Doc {
-        let texs = plain_typs.iter().map(Doc::of_plaintyp).collect();
+    fn of_tuple_typ(collisions: &Collisions, plain_typs: &[PlainTyp]) -> Doc {
+        let texs = plain_typs
+            .iter()
+            .map(|item| Doc::of_plaintyp(collisions, item))
+            .collect();
         let tex_typs = Doc::layout_group_soft_comma_separated(texs);
         Doc::parenthesized(tex_typs)
     }
@@ -379,8 +405,8 @@ impl Doc {
     //
     //   T*   -> {\mathsf{T}}^{\ast}
 
-    fn of_iter_typ(plain_typ: &PlainTyp, iter: Iter) -> Doc {
-        let tex_typ = Doc::of_plaintyp(plain_typ);
+    fn of_iter_typ(collisions: &Collisions, plain_typ: &PlainTyp, iter: Iter) -> Doc {
+        let tex_typ = Doc::of_plaintyp(collisions, plain_typ);
         let tex_iter = Doc::of_iter(iter);
         Doc::sup(tex_typ, tex_iter)
     }
@@ -390,12 +416,16 @@ impl Doc {
     //   p |- e : nat       -> \mathsf{p} \mathrel{\vdash} \mathsf{e} : \mathbb{N}
     //   nat ->_ nat bool   -> \mathbb{N} {\to}_{\mathbb{N}} \mathbb{B}
 
-    fn of_nottyp(not_typ: &NotTyp) -> Doc {
+    fn of_nottyp(collisions: &Collisions, not_typ: &NotTyp) -> Doc {
         match &not_typ.node {
             NotTypKind::Atom(atom) => Doc::of_atom(atom),
-            NotTypKind::Seq(typs) => Doc::of_typs(typs),
-            NotTypKind::Infix(typ_l, atom, typ_r) => Doc::of_infix_typ(typ_l, atom, typ_r),
-            NotTypKind::Brack(atom_l, typ, atom_r) => Doc::of_brack_typ(atom_l, typ, atom_r),
+            NotTypKind::Seq(typs) => Doc::of_typs(collisions, typs),
+            NotTypKind::Infix(typ_l, atom, typ_r) => {
+                Doc::of_infix_typ(collisions, typ_l, atom, typ_r)
+            }
+            NotTypKind::Brack(atom_l, typ, atom_r) => {
+                Doc::of_brack_typ(collisions, atom_l, typ, atom_r)
+            }
         }
     }
 
@@ -403,8 +433,8 @@ impl Doc {
     //
     //   `[ nat `]   -> \left[\mathbb{N}\right]
 
-    fn of_brack_typ(atom_l: &Atom, typ: &Typ, atom_r: &Atom) -> Doc {
-        let tex_body = Doc::of_typ(typ);
+    fn of_brack_typ(collisions: &Collisions, atom_l: &Atom, typ: &Typ, atom_r: &Atom) -> Doc {
+        let tex_body = Doc::of_typ(collisions, typ);
         Doc::of_bracket(atom_l, tex_body, atom_r)
     }
 
@@ -414,13 +444,13 @@ impl Doc {
     //   nat ->_ nat bool   -> \mathbb{N} {\to}_{\mathbb{N}} \mathbb{B}
 
     /// Consumes the first right-hand type as an arrow subscript when present.
-    fn of_infix_typ(typ_l: &Typ, atom: &Atom, typ_r: &Typ) -> Doc {
-        let tex_l = Doc::of_typ(typ_l);
+    fn of_infix_typ(collisions: &Collisions, typ_l: &Typ, atom: &Atom, typ_r: &Typ) -> Doc {
+        let tex_l = Doc::of_typ(collisions, typ_l);
         let tex_op = Doc::of_atom(atom);
 
         // Plain infix notation retains its complete right operand
         if !matches!(atom.node, AtomKind::ArrowSub | AtomKind::DoubleArrowSub) {
-            let tex_r = Doc::of_typ(typ_r);
+            let tex_r = Doc::of_typ(collisions, typ_r);
             return Doc::concat_spaced(vec![tex_l, tex_op, tex_r]);
         }
 
@@ -431,13 +461,13 @@ impl Doc {
                 let Some((typ_sub, typs)) = typs.split_first() else {
                     return Doc::concat_spaced(vec![tex_l, tex_op]);
                 };
-                let tex_sub = Doc::of_typ(typ_sub);
-                let tex_r = Doc::of_typs(typs);
+                let tex_sub = Doc::of_typ(collisions, typ_sub);
+                let tex_r = Doc::of_typs(collisions, typs);
                 (tex_sub, tex_r)
             }
             // A single operand supplies only the subscript
             typ_sub => {
-                let tex_sub = Doc::of_typ(typ_sub);
+                let tex_sub = Doc::of_typ(collisions, typ_sub);
                 (tex_sub, Doc::Empty)
             }
         };
@@ -450,8 +480,8 @@ impl Doc {
     //   list<T>   -> \mathsf{list}\left\langle\mathsf{T}\right\rangle
 
     /// Renders a type name with its type parameters.
-    fn of_typ_head(id: &Id, tparams: &[TParam]) -> Doc {
-        let tex_name = Doc::of_typid(id);
+    fn of_typ_head(qid: &QId, tparams: &[TParam]) -> Doc {
+        let tex_name = Doc::of_typqid(qid);
         let tex_tparams = Doc::of_tparams(tparams);
         Doc::concat(vec![tex_name, tex_tparams])
     }
@@ -460,11 +490,14 @@ impl Doc {
     //
     //   <nat>   -> \left\langle\mathbb{N}\right\rangle
 
-    fn of_targs(targs: &[Targ]) -> Doc {
+    fn of_targs(collisions: &Collisions, targs: &[Targ]) -> Doc {
         if targs.is_empty() {
             return Doc::Empty;
         }
-        let texs = targs.iter().map(Doc::of_plaintyp).collect();
+        let texs = targs
+            .iter()
+            .map(|item| Doc::of_plaintyp(collisions, item))
+            .collect();
         let tex_targs = Doc::layout_group_soft_comma_separated(texs);
         Doc::delimited(Delimiter::Angle, tex_targs)
     }
@@ -473,11 +506,11 @@ impl Doc {
     //
     //   {A nat, B bool}   -> \left\{\mathsf{A} \mathbb{N}, \mathsf{B} \mathbb{B}\right\}
 
-    fn of_deftyp(def_typ: &DefTyp) -> Doc {
+    fn of_deftyp(collisions: &Collisions, def_typ: &DefTyp) -> Doc {
         match &def_typ.node {
-            DefTypKind::Plain(plain_typ) => Doc::of_plaintyp(plain_typ),
-            DefTypKind::Struct(typ_fields) => Doc::of_struct_typ(typ_fields),
-            DefTypKind::Variant(typ_cases) => Doc::of_variant_typ(typ_cases),
+            DefTypKind::Plain(plain_typ) => Doc::of_plaintyp(collisions, plain_typ),
+            DefTypKind::Struct(typ_fields) => Doc::of_struct_typ(collisions, typ_fields),
+            DefTypKind::Variant(typ_cases) => Doc::of_variant_typ(collisions, typ_cases),
         }
     }
 
@@ -485,14 +518,17 @@ impl Doc {
     //
     //   {A nat, B bool}   -> \left\{\mathsf{A} \mathbb{N}, \mathsf{B} \mathbb{B}\right\}
 
-    fn of_typ_field(typ_field: &TypField) -> Doc {
+    fn of_typ_field(collisions: &Collisions, typ_field: &TypField) -> Doc {
         let tex_atom = Doc::of_atom(&typ_field.atom);
-        let tex_typ = Doc::of_plaintyp(&typ_field.typ);
+        let tex_typ = Doc::of_plaintyp(collisions, &typ_field.typ);
         Doc::concat_spaced(vec![tex_atom, tex_typ])
     }
 
-    fn of_struct_typ(typ_fields: &[TypField]) -> Doc {
-        let texs = typ_fields.iter().map(Doc::of_typ_field).collect();
+    fn of_struct_typ(collisions: &Collisions, typ_fields: &[TypField]) -> Doc {
+        let texs = typ_fields
+            .iter()
+            .map(|item| Doc::of_typ_field(collisions, item))
+            .collect();
         let tex_fields = Doc::layout_group_soft_comma_separated(texs);
         Doc::delimited(Delimiter::Brace, tex_fields)
     }
@@ -501,11 +537,11 @@ impl Doc {
     //
     //   | A | B nat   -> Gathered([Line(\mathsf{A}), Line(\mathsf{B}\,\mathbb{N})])
 
-    fn of_variant_typ(typ_cases: &[TypCase]) -> Doc {
+    fn of_variant_typ(collisions: &Collisions, typ_cases: &[TypCase]) -> Doc {
         let blocks = typ_cases
             .iter()
             .map(|typ_case| {
-                let tex_case = Doc::of_typ(&typ_case.typ);
+                let tex_case = Doc::of_typ(collisions, &typ_case.typ);
                 Block::Line(tex_case)
             })
             .collect();
@@ -601,14 +637,18 @@ impl Doc {
     //   Doc::of_nested_exp(of_binop(Mul), Left, ExpTerm { tex: x + y, category: Additive })
     //   -> \left(x + y\right)
 
-    fn of_exp(anchor_ctx: &AnchorContext<'_>, exp: &Exp) -> Result<Doc> {
-        let term = ExpTerm::of_exp(anchor_ctx, exp)?;
+    fn of_exp(anchor_ctx: &AnchorContext<'_>, collisions: &Collisions, exp: &Exp) -> Result<Doc> {
+        let term = ExpTerm::of_exp(anchor_ctx, collisions, exp)?;
         Ok(term.tex)
     }
 
-    fn of_exps(anchor_ctx: &AnchorContext<'_>, exps: &[Exp]) -> Result<Vec<Doc>> {
+    fn of_exps(
+        anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
+        exps: &[Exp],
+    ) -> Result<Vec<Doc>> {
         exps.iter()
-            .map(|exp| Doc::of_exp(anchor_ctx, exp))
+            .map(|exp| Doc::of_exp(anchor_ctx, collisions, exp))
             .collect()
     }
 
@@ -624,45 +664,61 @@ impl Doc {
 
 impl ExpTerm {
     /// Renders an expression while retaining the category of its outermost operator.
-    fn of_exp(anchor_ctx: &AnchorContext<'_>, exp: &Exp) -> Result<ExpTerm> {
+    fn of_exp(
+        anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
+        exp: &Exp,
+    ) -> Result<ExpTerm> {
         match &exp.node {
             ExpKind::Bool(value) => Ok(ExpTerm::of_bool_exp(*value)),
             ExpKind::Num(op, num) => Ok(ExpTerm::of_num_exp(*op, num)),
             ExpKind::Text(text) => Ok(ExpTerm::of_text_exp(text)),
-            ExpKind::Name(name_var) => Ok(ExpTerm::of_var_exp(name_var)),
-            ExpKind::Un(op, exp) => ExpTerm::of_un_exp(anchor_ctx, *op, exp),
-            ExpKind::Bin(exp_l, op, exp_r) => ExpTerm::of_bin_exp(anchor_ctx, exp_l, *op, exp_r),
-            ExpKind::Cmp(exp_l, op, exp_r) => ExpTerm::of_cmp_exp(anchor_ctx, exp_l, *op, exp_r),
-            ExpKind::Arith(exp) => ExpTerm::of_exp(anchor_ctx, exp),
+            ExpKind::Name(name_var) => Ok(ExpTerm::of_var_exp(collisions, name_var)),
+            ExpKind::Un(op, exp) => ExpTerm::of_un_exp(anchor_ctx, collisions, *op, exp),
+            ExpKind::Bin(exp_l, op, exp_r) => {
+                ExpTerm::of_bin_exp(anchor_ctx, collisions, exp_l, *op, exp_r)
+            }
+            ExpKind::Cmp(exp_l, op, exp_r) => {
+                ExpTerm::of_cmp_exp(anchor_ctx, collisions, exp_l, *op, exp_r)
+            }
+            ExpKind::Arith(exp) => ExpTerm::of_exp(anchor_ctx, collisions, exp),
             ExpKind::Eps => Ok(ExpTerm::of_eps_exp()),
-            ExpKind::List(exps) => ExpTerm::of_list_exp(anchor_ctx, exps),
-            ExpKind::Cons(exp_l, exp_r) => ExpTerm::of_cons_exp(anchor_ctx, exp_l, exp_r),
-            ExpKind::Cat(exp_l, exp_r) => ExpTerm::of_cat_exp(anchor_ctx, exp_l, exp_r),
-            ExpKind::Idx(exp_base, exp_idx) => ExpTerm::of_idx_exp(anchor_ctx, exp_base, exp_idx),
+            ExpKind::List(exps) => ExpTerm::of_list_exp(anchor_ctx, collisions, exps),
+            ExpKind::Cons(exp_l, exp_r) => {
+                ExpTerm::of_cons_exp(anchor_ctx, collisions, exp_l, exp_r)
+            }
+            ExpKind::Cat(exp_l, exp_r) => ExpTerm::of_cat_exp(anchor_ctx, collisions, exp_l, exp_r),
+            ExpKind::Idx(exp_base, exp_idx) => {
+                ExpTerm::of_idx_exp(anchor_ctx, collisions, exp_base, exp_idx)
+            }
             ExpKind::Slice(exp_base, exp_idx, exp_len) => {
-                ExpTerm::of_slice_exp(anchor_ctx, exp_base, exp_idx, exp_len)
+                ExpTerm::of_slice_exp(anchor_ctx, collisions, exp_base, exp_idx, exp_len)
             }
-            ExpKind::Len(exp) => ExpTerm::of_len_exp(anchor_ctx, exp),
-            ExpKind::Mem(exp_l, exp_r) => ExpTerm::of_mem_exp(anchor_ctx, exp_l, exp_r),
-            ExpKind::Str(exp_fields) => ExpTerm::of_str_exp(anchor_ctx, exp_fields),
-            ExpKind::Dot(exp_base, atom) => ExpTerm::of_dot_exp(anchor_ctx, exp_base, atom),
+            ExpKind::Len(exp) => ExpTerm::of_len_exp(anchor_ctx, collisions, exp),
+            ExpKind::Mem(exp_l, exp_r) => ExpTerm::of_mem_exp(anchor_ctx, collisions, exp_l, exp_r),
+            ExpKind::Str(exp_fields) => ExpTerm::of_str_exp(anchor_ctx, collisions, exp_fields),
+            ExpKind::Dot(exp_base, atom) => {
+                ExpTerm::of_dot_exp(anchor_ctx, collisions, exp_base, atom)
+            }
             ExpKind::Upd(exp_base, path, exp_field) => {
-                ExpTerm::of_upd_exp(anchor_ctx, exp_base, path, exp_field)
+                ExpTerm::of_upd_exp(anchor_ctx, collisions, exp_base, path, exp_field)
             }
-            ExpKind::Paren(exp) => ExpTerm::of_paren_exp(anchor_ctx, exp),
-            ExpKind::Tuple(exps) => ExpTerm::of_tuple_exp(anchor_ctx, exps),
+            ExpKind::Paren(exp) => ExpTerm::of_paren_exp(anchor_ctx, collisions, exp),
+            ExpKind::Tuple(exps) => ExpTerm::of_tuple_exp(anchor_ctx, collisions, exps),
             ExpKind::Call(name_def, targs, args) => {
-                ExpTerm::of_call_exp(anchor_ctx, name_def, targs, args)
+                ExpTerm::of_call_exp(anchor_ctx, collisions, name_def, targs, args)
             }
-            ExpKind::Iter(exp, iter) => ExpTerm::of_iter_exp(anchor_ctx, exp, *iter),
-            ExpKind::Sub(exp, plain_typ) => ExpTerm::of_sub_exp(anchor_ctx, exp, plain_typ),
+            ExpKind::Iter(exp, iter) => ExpTerm::of_iter_exp(anchor_ctx, collisions, exp, *iter),
+            ExpKind::Sub(exp, plain_typ) => {
+                ExpTerm::of_sub_exp(anchor_ctx, collisions, exp, plain_typ)
+            }
             ExpKind::Atom(atom) => Ok(ExpTerm::of_atom_exp(atom)),
-            ExpKind::Seq(exps) => ExpTerm::of_seq_exp(anchor_ctx, exps),
+            ExpKind::Seq(exps) => ExpTerm::of_seq_exp(anchor_ctx, collisions, exps),
             ExpKind::Infix(exp_l, atom, exp_r) => {
-                ExpTerm::of_infix_exp(anchor_ctx, exp_l, atom, exp_r)
+                ExpTerm::of_infix_exp(anchor_ctx, collisions, exp_l, atom, exp_r)
             }
             ExpKind::Brack(atom_l, exp, atom_r) => {
-                ExpTerm::of_brack_exp(anchor_ctx, atom_l, exp, atom_r)
+                ExpTerm::of_brack_exp(anchor_ctx, collisions, atom_l, exp, atom_r)
             }
             ExpKind::Hole(_) => Err(error::hole(&exp.span)),
             ExpKind::Fuse(..) => Err(error::fuse(&exp.span)),
@@ -677,13 +733,14 @@ impl ExpTerm {
     /// Preserves operand grouping and adds a break before the infix operator.
     fn of_binary_exp(
         anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
         prec: Prec,
         tex_op: Doc,
         exp_l: &Exp,
         exp_r: &Exp,
     ) -> Result<ExpTerm> {
-        let term_l = ExpTerm::of_exp(anchor_ctx, exp_l)?;
-        let term_r = ExpTerm::of_exp(anchor_ctx, exp_r)?;
+        let term_l = ExpTerm::of_exp(anchor_ctx, collisions, exp_l)?;
+        let term_r = ExpTerm::of_exp(anchor_ctx, collisions, exp_r)?;
         let tex_l = Doc::of_nested_exp(prec, Side::Left, term_l);
         let tex_r = Doc::of_nested_exp(prec, Side::Right, term_r);
         let tex = Doc::of_breakable_infix(tex_l, tex_op, tex_r);
@@ -697,10 +754,11 @@ impl ExpTerm {
     /// Parenthesizes a postfix base before attaching its rendered suffix.
     fn of_postfix_exp(
         anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
         exp_base: &Exp,
         tex_suffix: Doc,
     ) -> Result<ExpTerm> {
-        let term_base = ExpTerm::of_exp(anchor_ctx, exp_base)?;
+        let term_base = ExpTerm::of_exp(anchor_ctx, collisions, exp_base)?;
         let tex_base = Doc::of_nested_exp(precedence::POSTFIX, Side::Left, term_base);
         let tex = Doc::concat(vec![tex_base, tex_suffix]);
         Ok(ExpTerm::new(tex, Category::Postfix))
@@ -738,8 +796,8 @@ impl ExpTerm {
     //   t_sep     -> {\mathsf{t}}_{\mathsf{sep}}
     //   A#t_sep   -> \mathsf{A\#}{\mathsf{t}}_{\mathsf{sep}}
 
-    fn of_var_exp(name_var: &Name) -> ExpTerm {
-        let tex = Doc::of_varname(name_var);
+    fn of_var_exp(collisions: &Collisions, name_var: &Name) -> ExpTerm {
+        let tex = Doc::of_varname(&collisions.var(name_var));
         ExpTerm::atomic(tex)
     }
 
@@ -747,8 +805,13 @@ impl ExpTerm {
     //
     //   ~b   -> \neg \mathsf{b}
 
-    fn of_un_exp(anchor_ctx: &AnchorContext<'_>, op: UnOp, exp: &Exp) -> Result<ExpTerm> {
-        let term = ExpTerm::of_exp(anchor_ctx, exp)?;
+    fn of_un_exp(
+        anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
+        op: UnOp,
+        exp: &Exp,
+    ) -> Result<ExpTerm> {
+        let term = ExpTerm::of_exp(anchor_ctx, collisions, exp)?;
         let tex_op = Doc::of_unop(op);
         let tex_exp = Doc::of_nested_exp(precedence::UNARY, Side::Right, term);
         let tex = Doc::concat_spaced(vec![tex_op, tex_exp]);
@@ -762,6 +825,7 @@ impl ExpTerm {
 
     fn of_bin_exp(
         anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
         exp_l: &Exp,
         op: BinOp,
         exp_r: &Exp,
@@ -769,22 +833,23 @@ impl ExpTerm {
         match BinopTerm::of_binop(op) {
             BinopTerm::Infix(tex_op) => {
                 let prec = precedence::of_binop(op);
-                ExpTerm::of_binary_exp(anchor_ctx, prec, tex_op, exp_l, exp_r)
+                ExpTerm::of_binary_exp(anchor_ctx, collisions, prec, tex_op, exp_l, exp_r)
             }
-            BinopTerm::Exponent => ExpTerm::of_pow_exp(anchor_ctx, op, exp_l, exp_r),
+            BinopTerm::Exponent => ExpTerm::of_pow_exp(anchor_ctx, collisions, op, exp_l, exp_r),
         }
     }
 
     /// Renders exponentiation as a superscript on the base.
     fn of_pow_exp(
         anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
         op: BinOp,
         exp_l: &Exp,
         exp_r: &Exp,
     ) -> Result<ExpTerm> {
         let prec = precedence::of_binop(op);
-        let term_l = ExpTerm::of_exp(anchor_ctx, exp_l)?;
-        let term_r = ExpTerm::of_exp(anchor_ctx, exp_r)?;
+        let term_l = ExpTerm::of_exp(anchor_ctx, collisions, exp_l)?;
+        let term_r = ExpTerm::of_exp(anchor_ctx, collisions, exp_r)?;
         let tex_l = Doc::of_nested_exp(prec, Side::Left, term_l);
         let tex_r = Doc::of_nested_exp(prec, Side::Right, term_r);
         let tex = Doc::sup(tex_l, tex_r);
@@ -797,13 +862,14 @@ impl ExpTerm {
 
     fn of_cmp_exp(
         anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
         exp_l: &Exp,
         op: CmpOp,
         exp_r: &Exp,
     ) -> Result<ExpTerm> {
         let prec = precedence::of_cmpop(op);
         let tex_op = Doc::of_cmpop(op);
-        ExpTerm::of_binary_exp(anchor_ctx, prec, tex_op, exp_l, exp_r)
+        ExpTerm::of_binary_exp(anchor_ctx, collisions, prec, tex_op, exp_l, exp_r)
     }
 
     // - Empty-sequence expressions
@@ -819,8 +885,12 @@ impl ExpTerm {
     //
     //   [x, y]   -> \left[\mathsf{x}, \mathsf{y}\right]
 
-    fn of_list_exp(anchor_ctx: &AnchorContext<'_>, exps: &[Exp]) -> Result<ExpTerm> {
-        let texs = Doc::of_exps(anchor_ctx, exps)?;
+    fn of_list_exp(
+        anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
+        exps: &[Exp],
+    ) -> Result<ExpTerm> {
+        let texs = Doc::of_exps(anchor_ctx, collisions, exps)?;
         let tex_elems = Doc::layout_group_soft_comma_separated(texs);
         let tex = Doc::delimited(Delimiter::Bracket, tex_elems);
         Ok(ExpTerm::atomic(tex))
@@ -830,18 +900,28 @@ impl ExpTerm {
     //
     //   x :: xs   -> \mathsf{x} \mathbin{::} \mathsf{xs}
 
-    fn of_cons_exp(anchor_ctx: &AnchorContext<'_>, exp_l: &Exp, exp_r: &Exp) -> Result<ExpTerm> {
+    fn of_cons_exp(
+        anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
+        exp_l: &Exp,
+        exp_r: &Exp,
+    ) -> Result<ExpTerm> {
         let tex_op = Doc::mathbin(Doc::Fixed(Symbol::DoubleColon));
-        ExpTerm::of_binary_exp(anchor_ctx, precedence::CONS, tex_op, exp_l, exp_r)
+        ExpTerm::of_binary_exp(anchor_ctx, collisions, precedence::CONS, tex_op, exp_l, exp_r)
     }
 
     // - Concatenation expressions
     //
     //   xs ++ ys   -> \mathsf{xs} \mathbin{+\!\!+} \mathsf{ys}
 
-    fn of_cat_exp(anchor_ctx: &AnchorContext<'_>, exp_l: &Exp, exp_r: &Exp) -> Result<ExpTerm> {
+    fn of_cat_exp(
+        anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
+        exp_l: &Exp,
+        exp_r: &Exp,
+    ) -> Result<ExpTerm> {
         let tex_op = Doc::mathbin(Doc::Fixed(Symbol::Cat));
-        ExpTerm::of_binary_exp(anchor_ctx, precedence::CAT, tex_op, exp_l, exp_r)
+        ExpTerm::of_binary_exp(anchor_ctx, collisions, precedence::CAT, tex_op, exp_l, exp_r)
     }
 
     // - Index expressions
@@ -850,11 +930,12 @@ impl ExpTerm {
 
     fn of_idx_exp(
         anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
         exp_base: &Exp,
         exp_idx: &Exp,
     ) -> Result<ExpTerm> {
-        let tex_suffix = Doc::of_idx_suffix(anchor_ctx, exp_idx)?;
-        ExpTerm::of_postfix_exp(anchor_ctx, exp_base, tex_suffix)
+        let tex_suffix = Doc::of_idx_suffix(anchor_ctx, collisions, exp_idx)?;
+        ExpTerm::of_postfix_exp(anchor_ctx, collisions, exp_base, tex_suffix)
     }
 
     // - Slice expressions
@@ -863,20 +944,25 @@ impl ExpTerm {
 
     fn of_slice_exp(
         anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
         exp_base: &Exp,
         exp_idx: &Exp,
         exp_len: &Exp,
     ) -> Result<ExpTerm> {
-        let tex_suffix = Doc::of_slice_suffix(anchor_ctx, exp_idx, exp_len)?;
-        ExpTerm::of_postfix_exp(anchor_ctx, exp_base, tex_suffix)
+        let tex_suffix = Doc::of_slice_suffix(anchor_ctx, collisions, exp_idx, exp_len)?;
+        ExpTerm::of_postfix_exp(anchor_ctx, collisions, exp_base, tex_suffix)
     }
 
     // - Length expressions
     //
     //   |xs|   -> \left|\mathsf{xs}\right|
 
-    fn of_len_exp(anchor_ctx: &AnchorContext<'_>, exp: &Exp) -> Result<ExpTerm> {
-        let tex_exp = Doc::of_exp(anchor_ctx, exp)?;
+    fn of_len_exp(
+        anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
+        exp: &Exp,
+    ) -> Result<ExpTerm> {
+        let tex_exp = Doc::of_exp(anchor_ctx, collisions, exp)?;
         let tex = Doc::delimited(Delimiter::Bar, tex_exp);
         Ok(ExpTerm::new(tex, Category::Unary))
     }
@@ -885,9 +971,14 @@ impl ExpTerm {
     //
     //   x <- xs   -> \mathsf{x} \in \mathsf{xs}
 
-    fn of_mem_exp(anchor_ctx: &AnchorContext<'_>, exp_l: &Exp, exp_r: &Exp) -> Result<ExpTerm> {
+    fn of_mem_exp(
+        anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
+        exp_l: &Exp,
+        exp_r: &Exp,
+    ) -> Result<ExpTerm> {
         let tex_op = Doc::Fixed(Symbol::In);
-        ExpTerm::of_binary_exp(anchor_ctx, precedence::COMPARISON, tex_op, exp_l, exp_r)
+        ExpTerm::of_binary_exp(anchor_ctx, collisions, precedence::COMPARISON, tex_op, exp_l, exp_r)
     }
 }
 
@@ -896,19 +987,28 @@ impl Doc {
     //
     //   {A x, B y}   -> \left\{\mathsf{A} \mathsf{x}, \mathsf{B} \mathsf{y}\right\}
 
-    fn of_exp_field(anchor_ctx: &AnchorContext<'_>, atom: &Atom, exp: &Exp) -> Result<Doc> {
+    fn of_exp_field(
+        anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
+        atom: &Atom,
+        exp: &Exp,
+    ) -> Result<Doc> {
         let tex_atom = Doc::of_atom(atom);
-        let tex_exp = Doc::of_exp(anchor_ctx, exp)?;
+        let tex_exp = Doc::of_exp(anchor_ctx, collisions, exp)?;
         let tex_field = Doc::concat_spaced(vec![tex_atom, tex_exp]);
         Ok(tex_field)
     }
 }
 
 impl ExpTerm {
-    fn of_str_exp(anchor_ctx: &AnchorContext<'_>, exp_fields: &[(Atom, Exp)]) -> Result<ExpTerm> {
+    fn of_str_exp(
+        anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
+        exp_fields: &[(Atom, Exp)],
+    ) -> Result<ExpTerm> {
         let texs = exp_fields
             .iter()
-            .map(|(atom, exp)| Doc::of_exp_field(anchor_ctx, atom, exp))
+            .map(|(atom, exp)| Doc::of_exp_field(anchor_ctx, collisions, atom, exp))
             .collect::<Result<Vec<_>>>()?;
         let tex_fields = Doc::layout_group_soft_comma_separated(texs);
         let tex = Doc::delimited(Delimiter::Brace, tex_fields);
@@ -920,13 +1020,18 @@ impl ExpTerm {
     //   x.A   -> {\mathsf{x}}_{\mathsf{A}}
 
     /// Attaches a visible field as a subscript of its base.
-    fn of_dot_exp(anchor_ctx: &AnchorContext<'_>, exp_base: &Exp, atom: &Atom) -> Result<ExpTerm> {
+    fn of_dot_exp(
+        anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
+        exp_base: &Exp,
+        atom: &Atom,
+    ) -> Result<ExpTerm> {
         let tex_field = Doc::of_atom(atom);
         // An invisible field preserves the preceding path without a dot
         if tex_field.is_empty() {
-            return ExpTerm::of_exp(anchor_ctx, exp_base);
+            return ExpTerm::of_exp(anchor_ctx, collisions, exp_base);
         }
-        let term_base = ExpTerm::of_exp(anchor_ctx, exp_base)?;
+        let term_base = ExpTerm::of_exp(anchor_ctx, collisions, exp_base)?;
         let tex_base = Doc::of_nested_exp(precedence::POSTFIX, Side::Left, term_base);
         let tex = Doc::sub(tex_base, tex_field);
         Ok(ExpTerm::new(tex, Category::Postfix))
@@ -938,23 +1043,28 @@ impl ExpTerm {
 
     fn of_upd_exp(
         anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
         exp_base: &Exp,
         path: &Path,
         exp_field: &Exp,
     ) -> Result<ExpTerm> {
-        let tex_path = Doc::of_path(anchor_ctx, path)?;
-        let tex_field = Doc::of_exp(anchor_ctx, exp_field)?;
+        let tex_path = Doc::of_path(anchor_ctx, collisions, path)?;
+        let tex_field = Doc::of_exp(anchor_ctx, collisions, exp_field)?;
         let tex_body = Doc::concat_spaced(vec![tex_path, Doc::Fixed(Symbol::Equal), tex_field]);
         let tex_suffix = Doc::delimited(Delimiter::Bracket, tex_body);
-        ExpTerm::of_postfix_exp(anchor_ctx, exp_base, tex_suffix)
+        ExpTerm::of_postfix_exp(anchor_ctx, collisions, exp_base, tex_suffix)
     }
 
     // - Parenthesized expressions
     //
     //   (x)   -> \left(\mathsf{x}\right)
 
-    fn of_paren_exp(anchor_ctx: &AnchorContext<'_>, exp: &Exp) -> Result<ExpTerm> {
-        let tex_exp = Doc::of_exp(anchor_ctx, exp)?;
+    fn of_paren_exp(
+        anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
+        exp: &Exp,
+    ) -> Result<ExpTerm> {
+        let tex_exp = Doc::of_exp(anchor_ctx, collisions, exp)?;
         let tex = Doc::parenthesized(tex_exp);
         Ok(ExpTerm::atomic(tex))
     }
@@ -963,8 +1073,12 @@ impl ExpTerm {
     //
     //   (x, y)   -> \left(\mathsf{x}, \mathsf{y}\right)
 
-    fn of_tuple_exp(anchor_ctx: &AnchorContext<'_>, exps: &[Exp]) -> Result<ExpTerm> {
-        let texs = Doc::of_exps(anchor_ctx, exps)?;
+    fn of_tuple_exp(
+        anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
+        exps: &[Exp],
+    ) -> Result<ExpTerm> {
+        let texs = Doc::of_exps(anchor_ctx, collisions, exps)?;
         let tex_elems = Doc::layout_group_soft_comma_separated(texs);
         let tex = Doc::parenthesized(tex_elems);
         Ok(ExpTerm::atomic(tex))
@@ -977,15 +1091,16 @@ impl ExpTerm {
     /// Links the function name when its anchor resolves.
     fn of_call_exp(
         anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
         name_def: &Name,
         targs: &[Targ],
         args: &[Arg],
     ) -> Result<ExpTerm> {
-        let anchor = anchor_of_func(anchor_ctx, name_def.id());
+        let anchor = anchor_of_func(anchor_ctx, name_def);
         let tex_name = Doc::of_defname(name_def);
         let tex_name = Doc::of_link(&name_def.id().span, anchor.as_deref(), tex_name)?;
-        let tex_targs = Doc::of_targs(targs);
-        let tex_args = Doc::of_args(anchor_ctx, args)?;
+        let tex_targs = Doc::of_targs(collisions, targs);
+        let tex_args = Doc::of_args(anchor_ctx, collisions, args)?;
         let tex = Doc::concat(vec![tex_name, tex_targs, tex_args]);
         Ok(ExpTerm::atomic(tex))
     }
@@ -995,8 +1110,13 @@ impl ExpTerm {
     //   x*   -> {\mathsf{x}}^{\ast}
     //   x?   -> {\mathsf{x}}^{?}
 
-    fn of_iter_exp(anchor_ctx: &AnchorContext<'_>, exp: &Exp, iter: Iter) -> Result<ExpTerm> {
-        let term = ExpTerm::of_exp(anchor_ctx, exp)?;
+    fn of_iter_exp(
+        anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
+        exp: &Exp,
+        iter: Iter,
+    ) -> Result<ExpTerm> {
+        let term = ExpTerm::of_exp(anchor_ctx, collisions, exp)?;
         let tex_base = Doc::of_nested_exp(precedence::POSTFIX, Side::Left, term);
         let tex_iter = Doc::of_iter(iter);
         let tex = Doc::sup(tex_base, tex_iter);
@@ -1009,13 +1129,14 @@ impl ExpTerm {
 
     fn of_sub_exp(
         anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
         exp: &Exp,
         plain_typ: &PlainTyp,
     ) -> Result<ExpTerm> {
-        let term = ExpTerm::of_exp(anchor_ctx, exp)?;
+        let term = ExpTerm::of_exp(anchor_ctx, collisions, exp)?;
         let tex_l = Doc::of_nested_exp(precedence::SUBTYPE, Side::Left, term);
         let tex_op = Doc::of_rel_symbols(Symbol::Less, Symbol::Colon);
-        let tex_r = Doc::of_plaintyp(plain_typ);
+        let tex_r = Doc::of_plaintyp(collisions, plain_typ);
         let tex = Doc::of_breakable_infix(tex_l, tex_op, tex_r);
         Ok(ExpTerm::new(tex, Category::Colon))
     }
@@ -1034,11 +1155,15 @@ impl ExpTerm {
     //   A x   -> \mathsf{A}\,\mathsf{x}
 
     /// Packs notation terms with thin spaces and right-operand parenthesization.
-    fn of_seq_exp(anchor_ctx: &AnchorContext<'_>, exps: &[Exp]) -> Result<ExpTerm> {
+    fn of_seq_exp(
+        anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
+        exps: &[Exp],
+    ) -> Result<ExpTerm> {
         let texs = exps
             .iter()
             .map(|exp| {
-                let term = ExpTerm::of_exp(anchor_ctx, exp)?;
+                let term = ExpTerm::of_exp(anchor_ctx, collisions, exp)?;
                 let tex = Doc::of_nested_exp(precedence::SEQUENCE, Side::Right, term);
                 Ok(tex)
             })
@@ -1055,11 +1180,15 @@ impl ExpTerm {
 
 impl ExpTerm {
     /// Keeps the right operand that a subscripted arrow leaves after its subscript.
-    fn of_arrow_operand(anchor_ctx: &AnchorContext<'_>, exp_r: &Exp) -> Result<ExpTerm> {
+    fn of_arrow_operand(
+        anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
+        exp_r: &Exp,
+    ) -> Result<ExpTerm> {
         match &exp_r.node {
             // Preserve the sequence category even when its tail is empty
             ExpKind::Seq(exps) => match exps.split_first() {
-                Some((_, exps_tail)) => ExpTerm::of_seq_exp(anchor_ctx, exps_tail),
+                Some((_, exps_tail)) => ExpTerm::of_seq_exp(anchor_ctx, collisions, exps_tail),
                 None => Ok(ExpTerm::atomic(Doc::Empty)),
             },
             // A singleton right operand becomes only a subscript
@@ -1070,7 +1199,12 @@ impl ExpTerm {
 
 impl Doc {
     /// Moves the first right-hand term of a subscripted arrow into its subscript.
-    fn of_arrow_subscript(anchor_ctx: &AnchorContext<'_>, tex_op: Doc, exp_r: &Exp) -> Result<Doc> {
+    fn of_arrow_subscript(
+        anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
+        tex_op: Doc,
+        exp_r: &Exp,
+    ) -> Result<Doc> {
         let exp_sub = match &exp_r.node {
             ExpKind::Seq(exps) => {
                 // An empty sequence leaves the arrow without a subscript
@@ -1081,7 +1215,7 @@ impl Doc {
             }
             _ => exp_r,
         };
-        let tex_sub = Doc::of_exp(anchor_ctx, exp_sub)?;
+        let tex_sub = Doc::of_exp(anchor_ctx, collisions, exp_sub)?;
         Ok(Doc::sub(tex_op, tex_sub))
     }
 }
@@ -1090,22 +1224,23 @@ impl ExpTerm {
     /// Renders notation infix, with arrow subscripts split from the right operand.
     fn of_infix_exp(
         anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
         exp_l: &Exp,
         atom: &Atom,
         exp_r: &Exp,
     ) -> Result<ExpTerm> {
         let prec = precedence::of_infix(&atom.node);
-        let term_l = ExpTerm::of_exp(anchor_ctx, exp_l)?;
+        let term_l = ExpTerm::of_exp(anchor_ctx, collisions, exp_l)?;
         let tex_atom = Doc::of_atom(atom);
         let is_subscripted = matches!(atom.node, AtomKind::ArrowSub | AtomKind::DoubleArrowSub);
         // Subscripted arrows consume the first right-hand term
         let term_r = if is_subscripted {
-            ExpTerm::of_arrow_operand(anchor_ctx, exp_r)?
+            ExpTerm::of_arrow_operand(anchor_ctx, collisions, exp_r)?
         } else {
-            ExpTerm::of_exp(anchor_ctx, exp_r)?
+            ExpTerm::of_exp(anchor_ctx, collisions, exp_r)?
         };
         let tex_op = if is_subscripted {
-            Doc::of_arrow_subscript(anchor_ctx, tex_atom, exp_r)?
+            Doc::of_arrow_subscript(anchor_ctx, collisions, tex_atom, exp_r)?
         } else {
             tex_atom
         };
@@ -1122,11 +1257,12 @@ impl ExpTerm {
 
     fn of_brack_exp(
         anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
         atom_l: &Atom,
         exp: &Exp,
         atom_r: &Atom,
     ) -> Result<ExpTerm> {
-        let tex_body = Doc::of_exp(anchor_ctx, exp)?;
+        let tex_body = Doc::of_exp(anchor_ctx, collisions, exp)?;
         let tex = Doc::of_bracket(atom_l, tex_body, atom_r);
         Ok(ExpTerm::atomic(tex))
     }
@@ -1140,14 +1276,18 @@ impl Doc {
     //   x[.A[i] = y]   -> \mathsf{x}\left[\mathsf{A}\left[\mathsf{i}\right] = \mathsf{y}\right]
 
     /// Renders update paths, omitting the dot before a root field.
-    fn of_path(anchor_ctx: &AnchorContext<'_>, path: &Path) -> Result<Doc> {
+    fn of_path(
+        anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
+        path: &Path,
+    ) -> Result<Doc> {
         match &path.node {
             PathKind::Root => Ok(Doc::of_root_path()),
-            PathKind::Idx(path, exp_idx) => Doc::of_idx_path(anchor_ctx, path, exp_idx),
+            PathKind::Idx(path, exp_idx) => Doc::of_idx_path(anchor_ctx, collisions, path, exp_idx),
             PathKind::Slice(path, exp_idx, exp_len) => {
-                Doc::of_slice_path(anchor_ctx, path, exp_idx, exp_len)
+                Doc::of_slice_path(anchor_ctx, collisions, path, exp_idx, exp_len)
             }
-            PathKind::Dot(path, atom) => Doc::of_dot_path(anchor_ctx, path, atom),
+            PathKind::Dot(path, atom) => Doc::of_dot_path(anchor_ctx, collisions, path, atom),
         }
     }
 
@@ -1163,9 +1303,14 @@ impl Doc {
     //
     //   .A[i]   -> \mathsf{A}\left[\mathsf{i}\right]
 
-    fn of_idx_path(anchor_ctx: &AnchorContext<'_>, path: &Path, exp_idx: &Exp) -> Result<Doc> {
-        let tex_path = Doc::of_path(anchor_ctx, path)?;
-        let tex_suffix = Doc::of_idx_suffix(anchor_ctx, exp_idx)?;
+    fn of_idx_path(
+        anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
+        path: &Path,
+        exp_idx: &Exp,
+    ) -> Result<Doc> {
+        let tex_path = Doc::of_path(anchor_ctx, collisions, path)?;
+        let tex_suffix = Doc::of_idx_suffix(anchor_ctx, collisions, exp_idx)?;
         let tex = Doc::concat(vec![tex_path, tex_suffix]);
         Ok(tex)
     }
@@ -1176,12 +1321,13 @@ impl Doc {
 
     fn of_slice_path(
         anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
         path: &Path,
         exp_idx: &Exp,
         exp_len: &Exp,
     ) -> Result<Doc> {
-        let tex_path = Doc::of_path(anchor_ctx, path)?;
-        let tex_suffix = Doc::of_slice_suffix(anchor_ctx, exp_idx, exp_len)?;
+        let tex_path = Doc::of_path(anchor_ctx, collisions, path)?;
+        let tex_suffix = Doc::of_slice_suffix(anchor_ctx, collisions, exp_idx, exp_len)?;
         let tex = Doc::concat(vec![tex_path, tex_suffix]);
         Ok(tex)
     }
@@ -1191,13 +1337,18 @@ impl Doc {
     //   .A     -> \mathsf{A}
     //   .A.B   -> \mathsf{A}.\mathsf{B}
 
-    fn of_dot_path(anchor_ctx: &AnchorContext<'_>, path: &Path, atom: &Atom) -> Result<Doc> {
+    fn of_dot_path(
+        anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
+        path: &Path,
+        atom: &Atom,
+    ) -> Result<Doc> {
         let tex_field = Doc::of_atom(atom);
         // A root field has no preceding path to separate
         if matches!(path.node, PathKind::Root) {
             return Ok(tex_field);
         }
-        let tex_path = Doc::of_path(anchor_ctx, path)?;
+        let tex_path = Doc::of_path(anchor_ctx, collisions, path)?;
         // An invisible field preserves the preceding path without a dot
         if tex_field.is_empty() {
             return Ok(tex_path);
@@ -1227,17 +1378,21 @@ impl Doc {
     //
     //   (x, y)   -> \left(\mathsf{x}, \mathsf{y}\right)
 
-    fn of_arg(anchor_ctx: &AnchorContext<'_>, arg: &Arg) -> Result<Doc> {
+    fn of_arg(anchor_ctx: &AnchorContext<'_>, collisions: &Collisions, arg: &Arg) -> Result<Doc> {
         match &arg.node {
-            ArgKind::Exp(exp) => Doc::of_exp(anchor_ctx, exp),
+            ArgKind::Exp(exp) => Doc::of_exp(anchor_ctx, collisions, exp),
             ArgKind::Def(name_def) => Ok(Doc::of_defname(name_def)),
         }
     }
 
-    fn of_args(anchor_ctx: &AnchorContext<'_>, args: &[Arg]) -> Result<Doc> {
+    fn of_args(
+        anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
+        args: &[Arg],
+    ) -> Result<Doc> {
         let texs = args
             .iter()
-            .map(|arg| Doc::of_arg(anchor_ctx, arg))
+            .map(|arg| Doc::of_arg(anchor_ctx, collisions, arg))
             .collect::<Result<Vec<_>>>()?;
         let tex_args = Doc::layout_group_soft_comma_separated(texs);
         let tex = Doc::parenthesized(tex_args);
@@ -1248,17 +1403,25 @@ impl Doc {
     //
     //   (nat, def $h(nat) : nat)   -> \left(\mathbb{N}, \mathrm{h}\left(\mathbb{N}\right) : \mathbb{N}\right)
 
-    fn of_param(param: &Param) -> Doc {
+    fn of_param(collisions: &Collisions, param: &Param) -> Doc {
         match &param.node {
-            ParamKind::Exp(plain_typ) => Doc::of_plaintyp(plain_typ),
-            ParamKind::Def(id, tparams, params, plain_typ) => {
-                Doc::of_func_signature(id, tparams, params, plain_typ, None)
-            }
+            ParamKind::Exp(plain_typ) => Doc::of_plaintyp(collisions, plain_typ),
+            ParamKind::Def(id, tparams, params, plain_typ) => Doc::of_func_signature(
+                collisions,
+                Doc::of_defid(id),
+                tparams,
+                params,
+                plain_typ,
+                None,
+            ),
         }
     }
 
-    fn of_params(params: &[Param]) -> Doc {
-        let texs = params.iter().map(Doc::of_param).collect();
+    fn of_params(collisions: &Collisions, params: &[Param]) -> Doc {
+        let texs = params
+            .iter()
+            .map(|item| Doc::of_param(collisions, item))
+            .collect();
         let tex_params = Doc::layout_group_soft_comma_separated(texs);
         Doc::parenthesized(tex_params)
     }
@@ -1274,25 +1437,39 @@ impl Doc {
     //   -- otherwise     -> \mathrm{otherwise}
 
     /// Renders one premise; relation references link to their anchors.
-    fn of_prem(anchor_ctx: &AnchorContext<'_>, prem: &Prem) -> Result<Doc> {
+    fn of_prem(
+        anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
+        prem: &Prem,
+    ) -> Result<Doc> {
         match &prem.node {
-            PremKind::Var(VarPrem { id, plain_typ }) => Ok(Doc::of_var_prem(id, plain_typ)),
-            PremKind::Rule(RulePrem { name, exp }) => Doc::of_rule_prem(anchor_ctx, name.id(), exp),
-            PremKind::RuleNot(RuleNotPrem { name, exp }) => {
-                Doc::of_rule_not_prem(anchor_ctx, name.id(), exp)
+            PremKind::Var(VarPrem { id, plain_typ }) => {
+                Ok(Doc::of_var_prem(collisions, id, plain_typ))
             }
-            PremKind::If(IfPrem { exp }) => Doc::of_exp(anchor_ctx, exp),
+            PremKind::Rule(RulePrem { name, exp }) => {
+                Doc::of_rule_prem(anchor_ctx, collisions, name, exp)
+            }
+            PremKind::RuleNot(RuleNotPrem { name, exp }) => {
+                Doc::of_rule_not_prem(anchor_ctx, collisions, name, exp)
+            }
+            PremKind::If(IfPrem { exp }) => Doc::of_exp(anchor_ctx, collisions, exp),
             PremKind::Else => Ok(Doc::of_else_prem()),
-            PremKind::Iter(IterPrem { prem, iter }) => Doc::of_iter_prem(anchor_ctx, prem, *iter),
-            PremKind::Debug(DebugPrem { exp }) => Doc::of_debug_prem(anchor_ctx, exp),
+            PremKind::Iter(IterPrem { prem, iter }) => {
+                Doc::of_iter_prem(anchor_ctx, collisions, prem, *iter)
+            }
+            PremKind::Debug(DebugPrem { exp }) => Doc::of_debug_prem(anchor_ctx, collisions, exp),
         }
     }
 
     /// Renders premises, dropping those with no visible content.
-    fn of_prems(anchor_ctx: &AnchorContext<'_>, prems: &[Prem]) -> Result<Vec<Doc>> {
+    fn of_prems(
+        anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
+        prems: &[Prem],
+    ) -> Result<Vec<Doc>> {
         let texs = prems
             .iter()
-            .map(|prem| Doc::of_prem(anchor_ctx, prem))
+            .map(|prem| Doc::of_prem(anchor_ctx, collisions, prem))
             .collect::<Result<Vec<_>>>()?;
         let texs = texs.into_iter().filter(|tex| !tex.is_empty()).collect();
         Ok(texs)
@@ -1302,9 +1479,9 @@ impl Doc {
     //
     //   -- var z : nat   -> \mathsf{z} : \mathbb{N}
 
-    fn of_var_prem(id: &Id, plain_typ: &PlainTyp) -> Doc {
+    fn of_var_prem(collisions: &Collisions, id: &Id, plain_typ: &PlainTyp) -> Doc {
         let tex_var = Doc::of_varid(id);
-        let tex_typ = Doc::of_plaintyp(plain_typ);
+        let tex_typ = Doc::of_plaintyp(collisions, plain_typ);
         Doc::concat_spaced(vec![tex_var, Doc::Fixed(Symbol::Colon), tex_typ])
     }
 
@@ -1312,10 +1489,15 @@ impl Doc {
     //
     //   -- Sub: x <: y, with anchor Sub   -> \href{#Sub}{\mathsf{x} \mathrel{<:} \mathsf{y}}
 
-    fn of_rule_prem(anchor_ctx: &AnchorContext<'_>, id: &Id, exp: &Exp) -> Result<Doc> {
-        let anchor = anchor_of_rel(anchor_ctx, id);
-        let tex_exp = Doc::of_exp(anchor_ctx, exp)?;
-        Doc::of_link(&id.span, anchor.as_deref(), tex_exp)
+    fn of_rule_prem(
+        anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
+        name_rel: &Name,
+        exp: &Exp,
+    ) -> Result<Doc> {
+        let anchor = anchor_of_rel(anchor_ctx, name_rel);
+        let tex_exp = Doc::of_exp(anchor_ctx, collisions, exp)?;
+        Doc::of_link(&name_rel.id().span, anchor.as_deref(), tex_exp)
     }
 
     // - Negated relation premises
@@ -1323,11 +1505,16 @@ impl Doc {
     //   -- Eval:/ p |- e : t, with anchor Eval
     //   -> \neg \href{#Eval}{\left(\mathsf{p} \mathrel{\vdash} \mathsf{e} : \mathsf{t}\right)}
 
-    fn of_rule_not_prem(anchor_ctx: &AnchorContext<'_>, id: &Id, exp: &Exp) -> Result<Doc> {
-        let anchor = anchor_of_rel(anchor_ctx, id);
-        let term = ExpTerm::of_exp(anchor_ctx, exp)?;
+    fn of_rule_not_prem(
+        anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
+        name_rel: &Name,
+        exp: &Exp,
+    ) -> Result<Doc> {
+        let anchor = anchor_of_rel(anchor_ctx, name_rel);
+        let term = ExpTerm::of_exp(anchor_ctx, collisions, exp)?;
         let tex_exp = Doc::of_nested_exp(precedence::UNARY, Side::Right, term);
-        let tex_exp = Doc::of_link(&id.span, anchor.as_deref(), tex_exp)?;
+        let tex_exp = Doc::of_link(&name_rel.id().span, anchor.as_deref(), tex_exp)?;
         let tex = Doc::concat_spaced(vec![Doc::Fixed(Symbol::Neg), tex_exp]);
         Ok(tex)
     }
@@ -1345,8 +1532,13 @@ impl Doc {
     //   -- (if x)*   -> {\left(\mathsf{x}\right)}^{\ast}
 
     /// Parenthesizes a premise before its iteration unless it is already iterated.
-    fn of_iter_prem(anchor_ctx: &AnchorContext<'_>, prem: &Prem, iter: Iter) -> Result<Doc> {
-        let tex_prem = Doc::of_prem(anchor_ctx, prem)?;
+    fn of_iter_prem(
+        anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
+        prem: &Prem,
+        iter: Iter,
+    ) -> Result<Doc> {
+        let tex_prem = Doc::of_prem(anchor_ctx, collisions, prem)?;
         let tex_base = if matches!(prem.node, PremKind::Iter(_)) {
             tex_prem
         } else {
@@ -1361,9 +1553,13 @@ impl Doc {
     //
     //   -- debug x   -> \mathrm{debug} \mathsf{x}
 
-    fn of_debug_prem(anchor_ctx: &AnchorContext<'_>, exp: &Exp) -> Result<Doc> {
+    fn of_debug_prem(
+        anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
+        exp: &Exp,
+    ) -> Result<Doc> {
         let tex_debug = Doc::Styled(Style::Mathrm, "debug".to_owned());
-        let tex_exp = Doc::of_exp(anchor_ctx, exp)?;
+        let tex_exp = Doc::of_exp(anchor_ctx, collisions, exp)?;
         let tex = Doc::concat_spaced(vec![tex_debug, tex_exp]);
         Ok(tex)
     }
@@ -1388,8 +1584,8 @@ impl Doc {
     //
     //   extern syntax t   -> \mathsf{t} \quad \text{external syntax}
 
-    fn of_extern_syntax_def(id: &Id) -> Doc {
-        let tex_name = Doc::of_typid(id);
+    fn of_extern_syntax_def(qid: &QId) -> Doc {
+        let tex_name = Doc::of_typqid(qid);
         Doc::of_annotated(tex_name, "external syntax")
     }
 
@@ -1404,13 +1600,18 @@ impl Doc {
     //      \end{aligned}
 
     /// Aligns variant alternatives beneath their production operator.
-    fn of_syntax_def(id: &Id, tparams: &[TParam], def_typ: &DefTyp) -> Doc {
-        let tex_l = Doc::of_typ_head(id, tparams);
+    fn of_syntax_def(
+        collisions: &Collisions,
+        qid: &QId,
+        tparams: &[TParam],
+        def_typ: &DefTyp,
+    ) -> Doc {
+        let tex_l = Doc::of_typ_head(qid, tparams);
         let tex_production = Doc::mathrel(Doc::Fixed(Symbol::Production));
 
         // Non-variant definitions keep their body on the production line
         let DefTypKind::Variant(typ_cases) = &def_typ.node else {
-            let tex_r = Doc::of_deftyp(def_typ);
+            let tex_r = Doc::of_deftyp(collisions, def_typ);
             return Doc::concat_spaced(vec![tex_l, tex_production, tex_r]);
         };
 
@@ -1420,11 +1621,11 @@ impl Doc {
         };
 
         // Continue each alternative in the operator and body columns
-        let tex_case = Doc::of_typ(&typ_case.typ);
+        let tex_case = Doc::of_typ(collisions, &typ_case.typ);
         let mut rows = vec![vec![tex_l, tex_production, tex_case]];
         for typ_case in typ_cases {
             let tex_alternative = Doc::mathrel(Doc::Fixed(Symbol::VerticalBar));
-            let tex_case = Doc::of_typ(&typ_case.typ);
+            let tex_case = Doc::of_typ(collisions, &typ_case.typ);
             rows.push(vec![Doc::Empty, tex_alternative, tex_case]);
         }
         Doc::Aligned(rows)
@@ -1436,9 +1637,9 @@ impl Doc {
 //   var x : nat   -> \mathsf{x} : \mathbb{N}
 
 impl Doc {
-    fn of_var_def(id: &Id, plain_typ: &PlainTyp) -> Doc {
-        let tex_var = Doc::of_varid(id);
-        let tex_typ = Doc::of_plaintyp(plain_typ);
+    fn of_var_def(collisions: &Collisions, qid: &QId, plain_typ: &PlainTyp) -> Doc {
+        let tex_var = Doc::of_varqid(qid);
+        let tex_typ = Doc::of_plaintyp(collisions, plain_typ);
         Doc::concat_spaced(vec![tex_var, Doc::Fixed(Symbol::Colon), tex_typ])
     }
 }
@@ -1451,9 +1652,14 @@ impl Doc {
     //   relation Eval: p |- e : t          -> \mathrm{Eval} : \mathsf{p} \mathrel{\vdash} \mathsf{e} : \mathsf{t}
     //   extern relation Eval: p |- e : t   -> ... : \mathsf{t} \quad \text{external}
 
-    fn of_rel_signature(id: &Id, not_typ: &NotTyp, annotation: Option<&str>) -> Doc {
-        let tex_name = Doc::of_defid(id);
-        let tex_typ = Doc::of_nottyp(not_typ);
+    fn of_rel_signature(
+        collisions: &Collisions,
+        qid: &QId,
+        not_typ: &NotTyp,
+        annotation: Option<&str>,
+    ) -> Doc {
+        let tex_name = Doc::of_defqid(qid);
+        let tex_typ = Doc::of_nottyp(collisions, not_typ);
         let tex_signature = Doc::concat_spaced(vec![tex_name, Doc::Fixed(Symbol::Colon), tex_typ]);
         match annotation {
             None => tex_signature,
@@ -1465,16 +1671,16 @@ impl Doc {
     //
     //   extern relation Eval: p |- e : t   -> ... : \mathsf{t} \quad \text{external}
 
-    fn of_extern_rel_def(id: &Id, not_typ: &NotTyp) -> Doc {
-        Doc::of_rel_signature(id, not_typ, Some("external"))
+    fn of_extern_rel_def(collisions: &Collisions, qid: &QId, not_typ: &NotTyp) -> Doc {
+        Doc::of_rel_signature(collisions, qid, not_typ, Some("external"))
     }
 
     // - Relation definition
     //
     //   relation Eval: p |- e : t   -> \mathrm{Eval} : \mathsf{p} \mathrel{\vdash} \mathsf{e} : \mathsf{t}
 
-    fn of_rel_def(id: &Id, not_typ: &NotTyp) -> Doc {
-        Doc::of_rel_signature(id, not_typ, None)
+    fn of_rel_def(collisions: &Collisions, qid: &QId, not_typ: &NotTyp) -> Doc {
+        Doc::of_rel_signature(collisions, qid, not_typ, None)
     }
 }
 
@@ -1483,33 +1689,39 @@ impl Doc {
 //   rule Eval/ok: p |- e : t -- if x = y -- Sub: x <: y
 //   -> LeftStack([Badge("Eval-ok"), Displaystyle(Fraction(Numbered([x = y, x <: y]), p |- e : t))])
 
-/// Joins a relation and rule identifier, as in `Eval-ok`.
-fn text_of_rule_id(id_rel: &Id, id_rule: &Id) -> String {
+/// Joins a relation and rule identifier, as in `A#Eval-ok`.
+fn text_of_rule_id(qid_rel: &QId, id_rule: &Id) -> String {
     if id_rule.node.is_empty() {
-        id_rel.node.to_string()
+        qid_rel.to_string()
     } else {
-        format!("{}-{}", id_rel.node, id_rule.node)
+        format!("{}-{}", qid_rel.to_string(), id_rule.node)
     }
 }
 
 impl Doc {
     /// Places a rule label above its inference fraction and numbers multiple premises.
-    fn of_rule(anchor_ctx: &AnchorContext<'_>, rule: &Rule) -> Result<Doc> {
+    fn of_rule(
+        anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
+        module: &ModId,
+        rule: &Rule,
+    ) -> Result<Doc> {
         let RuleKind { id_rel, id_rule, exp, prems } = &rule.node;
 
         // A single premise needs no numbered gutter
-        let mut texs_prem = Doc::of_prems(anchor_ctx, prems)?;
+        let mut texs_prem = Doc::of_prems(anchor_ctx, collisions, prems)?;
         let tex_numerator =
             if texs_prem.len() == 1 { texs_prem.remove(0) } else { Doc::numbered(texs_prem) };
 
         // Resolve the inference fraction at the layout width
-        let tex_conclusion = Doc::of_exp(anchor_ctx, exp)?;
+        let tex_conclusion = Doc::of_exp(anchor_ctx, collisions, exp)?;
         let tex_fraction = Doc::fraction(tex_numerator, tex_conclusion);
         let tex_fraction = Doc::displaystyle(tex_fraction);
         let tex_fraction = layout::resolve(WIDTH_LAYOUT, &tex_fraction);
 
         // Keep the full rule identifier in the badge above the inference rule
-        let text_badge = text_of_rule_id(id_rel, id_rule);
+        let qid_rel = QId::new(module.clone(), id_rel.clone());
+        let text_badge = text_of_rule_id(&qid_rel, id_rule);
         let tex_badge = Doc::badge(text_badge);
         let tex = Doc::left_stack(vec![tex_badge, tex_fraction]);
         Ok(tex)
@@ -1524,14 +1736,15 @@ impl Doc {
     /// Separates multiple inference rules while retaining empty-group annotations.
     fn of_rulegroup(
         anchor_ctx: &AnchorContext<'_>,
-        id_rel: &Id,
+        collisions: &Collisions,
+        qid_rel: &QId,
         id_group: &Id,
         rules: &[Rule],
     ) -> Result<Doc> {
         match rules {
             // An empty rule group remains visible as a named empty set
             [] => {
-                let text_name = text_of_rule_id(id_rel, id_group);
+                let text_name = text_of_rule_id(qid_rel, id_group);
                 let tex_name = Doc::Styled(Style::Mathrm, text_name);
                 let tex_empty = Doc::concat_spaced(vec![
                     tex_name,
@@ -1541,7 +1754,7 @@ impl Doc {
                 Ok(Doc::of_annotated(tex_empty, "rules"))
             }
             // A single rule has no surrounding gathered document
-            [rule] => Doc::of_rule(anchor_ctx, rule),
+            [rule] => Doc::of_rule(anchor_ctx, collisions, &qid_rel.module, rule),
             // Multiple rules receive one gap between their blocks
             rules => {
                 let mut blocks = Vec::new();
@@ -1549,7 +1762,7 @@ impl Doc {
                     if !blocks.is_empty() {
                         blocks.push(Block::Gap);
                     }
-                    let tex_rule = Doc::of_rule(anchor_ctx, rule)?;
+                    let tex_rule = Doc::of_rule(anchor_ctx, collisions, &qid_rel.module, rule)?;
                     blocks.push(Block::Line(tex_rule));
                 }
                 Ok(Doc::gathered(blocks))
@@ -1567,17 +1780,17 @@ impl Doc {
     //   extern dec $g(nat) : nat   -> \mathrm{g}\left(\mathbb{N}\right) : \mathbb{N} \quad \text{external}
 
     fn of_func_signature(
-        id: &Id,
+        collisions: &Collisions,
+        tex_name: Doc,
         tparams: &[TParam],
         params: &[Param],
         plain_typ: &PlainTyp,
         annotation: Option<&str>,
     ) -> Doc {
-        let tex_name = Doc::of_defid(id);
         let tex_tparams = Doc::of_tparams(tparams);
-        let tex_params = Doc::of_params(params);
+        let tex_params = Doc::of_params(collisions, params);
         let tex_head = Doc::concat(vec![tex_name, tex_tparams, tex_params]);
-        let tex_result = Doc::of_plaintyp(plain_typ);
+        let tex_result = Doc::of_plaintyp(collisions, plain_typ);
         let tex_signature =
             Doc::concat_spaced(vec![tex_head, Doc::Fixed(Symbol::Colon), tex_result]);
         match annotation {
@@ -1591,12 +1804,20 @@ impl Doc {
     //   extern dec $g(nat) : nat   -> \mathrm{g}\left(\mathbb{N}\right) : \mathbb{N} \quad \text{external}
 
     fn of_extern_dec_def(
-        id: &Id,
+        collisions: &Collisions,
+        qid: &QId,
         tparams: &[TParam],
         params: &[Param],
         plain_typ: &PlainTyp,
     ) -> Doc {
-        Doc::of_func_signature(id, tparams, params, plain_typ, Some("external"))
+        Doc::of_func_signature(
+            collisions,
+            Doc::of_defqid(qid),
+            tparams,
+            params,
+            plain_typ,
+            Some("external"),
+        )
     }
 
     // - Builtin function declaration
@@ -1604,28 +1825,54 @@ impl Doc {
     //   builtin dec $g(nat) : nat   -> \mathrm{g}\left(\mathbb{N}\right) : \mathbb{N} \quad \text{builtin}
 
     fn of_builtin_dec_def(
-        id: &Id,
+        collisions: &Collisions,
+        qid: &QId,
         tparams: &[TParam],
         params: &[Param],
         plain_typ: &PlainTyp,
     ) -> Doc {
-        Doc::of_func_signature(id, tparams, params, plain_typ, Some("builtin"))
+        Doc::of_func_signature(
+            collisions,
+            Doc::of_defqid(qid),
+            tparams,
+            params,
+            plain_typ,
+            Some("builtin"),
+        )
     }
 
     // - Table function declaration
     //
     //   tbl dec $g(nat) : nat   -> \mathrm{g}\left(\mathbb{N}\right) : \mathbb{N} \quad \text{table}
 
-    fn of_table_dec_def(id: &Id, params: &[Param], plain_typ: &PlainTyp) -> Doc {
-        Doc::of_func_signature(id, &[], params, plain_typ, Some("table"))
+    fn of_table_dec_def(
+        collisions: &Collisions,
+        qid: &QId,
+        params: &[Param],
+        plain_typ: &PlainTyp,
+    ) -> Doc {
+        Doc::of_func_signature(
+            collisions,
+            Doc::of_defqid(qid),
+            &[],
+            params,
+            plain_typ,
+            Some("table"),
+        )
     }
 
     // - Function declaration
     //
     //   dec $g(nat) : nat   -> \mathrm{g}\left(\mathbb{N}\right) : \mathbb{N}
 
-    fn of_func_dec_def(id: &Id, tparams: &[TParam], params: &[Param], plain_typ: &PlainTyp) -> Doc {
-        Doc::of_func_signature(id, tparams, params, plain_typ, None)
+    fn of_func_dec_def(
+        collisions: &Collisions,
+        qid: &QId,
+        tparams: &[TParam],
+        params: &[Param],
+        plain_typ: &PlainTyp,
+    ) -> Doc {
+        Doc::of_func_signature(collisions, Doc::of_defqid(qid), tparams, params, plain_typ, None)
     }
 
     // - Table function definition
@@ -1637,20 +1884,30 @@ impl Doc {
     //      \end{aligned}
 
     /// Renders one table row as a parenthesized pattern mapped to its result.
-    fn of_table_row(anchor_ctx: &AnchorContext<'_>, id: &Id, row: &TableRow) -> Result<Vec<Doc>> {
-        let tex_pattern = Doc::of_exp(anchor_ctx, &row.node.exp_pattern)?;
+    fn of_table_row(
+        anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
+        qid: &QId,
+        row: &TableRow,
+    ) -> Result<Vec<Doc>> {
+        let tex_pattern = Doc::of_exp(anchor_ctx, collisions, &row.node.exp_pattern)?;
         let tex_pattern = Doc::parenthesized(tex_pattern);
-        let tex_name = Doc::of_defid(id);
+        let tex_name = Doc::of_defqid(qid);
         let tex_l = Doc::concat(vec![tex_name, tex_pattern]);
-        let tex_r = Doc::of_exp(anchor_ctx, &row.node.exp_body)?;
+        let tex_r = Doc::of_exp(anchor_ctx, collisions, &row.node.exp_body)?;
         Ok(vec![tex_l, Doc::Fixed(Symbol::Mapsto), tex_r])
     }
 
     /// Renders table rows in aligned mapsto rows.
-    fn of_table(anchor_ctx: &AnchorContext<'_>, id: &Id, rows: &[TableRow]) -> Result<Doc> {
+    fn of_table(
+        anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
+        qid: &QId,
+        rows: &[TableRow],
+    ) -> Result<Doc> {
         // Empty tables retain their name and declaration category
         if rows.is_empty() {
-            let tex_name = Doc::of_defid(id);
+            let tex_name = Doc::of_defqid(qid);
             let tex_empty = Doc::concat_spaced(vec![
                 tex_name,
                 Doc::Fixed(Symbol::Colon),
@@ -1660,7 +1917,7 @@ impl Doc {
         }
         let rows_aligned = rows
             .iter()
-            .map(|row| Doc::of_table_row(anchor_ctx, id, row))
+            .map(|row| Doc::of_table_row(anchor_ctx, collisions, qid, row))
             .collect::<Result<Vec<_>>>()?;
         Ok(Doc::Aligned(rows_aligned))
     }
@@ -1683,13 +1940,18 @@ enum LayoutFunc {
 
 impl LayoutFunc {
     /// Moves a condition below its equation only when the inline form exceeds width 80.
-    fn of_func_def(anchor_ctx: &AnchorContext<'_>, def: &FuncDef) -> Result<LayoutFunc> {
-        let tex_name = Doc::of_defid(&def.id);
+    fn of_func_def(
+        anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
+        module: &ModId,
+        def: &FuncDef,
+    ) -> Result<LayoutFunc> {
+        let tex_name = Doc::of_defqid(&QId::new(module.clone(), def.id.clone()));
         let tex_tparams = Doc::of_tparams(&def.tparams);
-        let tex_args = Doc::of_args(anchor_ctx, &def.args)?;
+        let tex_args = Doc::of_args(anchor_ctx, collisions, &def.args)?;
         let tex_l = Doc::concat(vec![tex_name, tex_tparams, tex_args]);
-        let tex_body = Doc::of_exp(anchor_ctx, &def.exp)?;
-        let texs_prem = Doc::of_prems(anchor_ctx, &def.prems)?;
+        let tex_body = Doc::of_exp(anchor_ctx, collisions, &def.exp)?;
+        let texs_prem = Doc::of_prems(anchor_ctx, collisions, &def.prems)?;
 
         // Measure the full inline equation before choosing a continuation layout
         let tex_prem = match texs_prem.as_slice() {
@@ -1742,10 +2004,15 @@ impl GridRow {
 
 impl Doc {
     /// Aligns clauses together, with wide conditions spanning beneath each clause.
-    fn of_layout_funcs(anchor_ctx: &AnchorContext<'_>, defs_func: &[&FuncDef]) -> Result<Doc> {
+    fn of_layout_funcs(
+        anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
+        module: &ModId,
+        defs_func: &[&FuncDef],
+    ) -> Result<Doc> {
         let layouts_func = defs_func
             .iter()
-            .map(|def_func| LayoutFunc::of_func_def(anchor_ctx, def_func))
+            .map(|def_func| LayoutFunc::of_func_def(anchor_ctx, collisions, module, def_func))
             .collect::<Result<Vec<_>>>()?;
         let has_condition_below = layouts_func
             .iter()
@@ -1782,8 +2049,13 @@ impl Doc {
     }
 
     /// Renders one defined function clause as its own aligned layout.
-    fn of_func_def(anchor_ctx: &AnchorContext<'_>, def_func: &FuncDef) -> Result<Doc> {
-        Doc::of_layout_funcs(anchor_ctx, &[def_func])
+    fn of_func_def(
+        anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
+        module: &ModId,
+        def_func: &FuncDef,
+    ) -> Result<Doc> {
+        Doc::of_layout_funcs(anchor_ctx, collisions, module, &[def_func])
     }
 }
 
@@ -1796,34 +2068,50 @@ impl Doc {
     //   Sep           -> Empty
 
     /// Renders one definition, ignoring presentation hints in canonical output.
-    pub(super) fn of_def(anchor_ctx: &AnchorContext<'_>, def: &Def) -> Result<Doc> {
+    pub(super) fn of_def(
+        anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
+        module: &ModId,
+        def: &Def,
+    ) -> Result<Doc> {
+        let qid = |id: &Id| QId::new(module.clone(), id.clone());
         match &def.node {
-            DefKind::ExternSyntax(ExternSyntaxDef { id, .. }) => Ok(Doc::of_extern_syntax_def(id)),
+            DefKind::ExternSyntax(ExternSyntaxDef { id, .. }) => {
+                Ok(Doc::of_extern_syntax_def(&qid(id)))
+            }
             DefKind::Syntax(SyntaxDef { id, tparams, def_typ, .. }) => {
-                Ok(Doc::of_syntax_def(id, tparams, def_typ))
+                Ok(Doc::of_syntax_def(collisions, &qid(id), tparams, def_typ))
             }
-            DefKind::Var(VarDef { id, plain_typ, .. }) => Ok(Doc::of_var_def(id, plain_typ)),
+            DefKind::Var(VarDef { id, plain_typ, .. }) => {
+                Ok(Doc::of_var_def(collisions, &qid(id), plain_typ))
+            }
             DefKind::ExternRel(ExternRelDef { id, not_typ, .. }) => {
-                Ok(Doc::of_extern_rel_def(id, not_typ))
+                Ok(Doc::of_extern_rel_def(collisions, &qid(id), not_typ))
             }
-            DefKind::Rel(RelDef { id, not_typ, .. }) => Ok(Doc::of_rel_def(id, not_typ)),
+            DefKind::Rel(RelDef { id, not_typ, .. }) => {
+                Ok(Doc::of_rel_def(collisions, &qid(id), not_typ))
+            }
             DefKind::RuleGroup(RuleGroupDef { id_rel, id_group, rules }) => {
-                Doc::of_rulegroup(anchor_ctx, id_rel, id_group, rules)
+                Doc::of_rulegroup(anchor_ctx, collisions, &qid(id_rel), id_group, rules)
             }
             DefKind::ExternDec(ExternDecDef { id, tparams, params, plain_typ, .. }) => {
-                Ok(Doc::of_extern_dec_def(id, tparams, params, plain_typ))
+                Ok(Doc::of_extern_dec_def(collisions, &qid(id), tparams, params, plain_typ))
             }
             DefKind::BuiltinDec(BuiltinDecDef { id, tparams, params, plain_typ, .. }) => {
-                Ok(Doc::of_builtin_dec_def(id, tparams, params, plain_typ))
+                Ok(Doc::of_builtin_dec_def(collisions, &qid(id), tparams, params, plain_typ))
             }
             DefKind::TableDec(TableDecDef { id, params, plain_typ, .. }) => {
-                Ok(Doc::of_table_dec_def(id, params, plain_typ))
+                Ok(Doc::of_table_dec_def(collisions, &qid(id), params, plain_typ))
             }
             DefKind::FuncDec(FuncDecDef { id, tparams, params, plain_typ, .. }) => {
-                Ok(Doc::of_func_dec_def(id, tparams, params, plain_typ))
+                Ok(Doc::of_func_dec_def(collisions, &qid(id), tparams, params, plain_typ))
             }
-            DefKind::TableDef(TableDef { id, rows }) => Doc::of_table(anchor_ctx, id, rows),
-            DefKind::FuncDef(def_func) => Doc::of_func_def(anchor_ctx, def_func),
+            DefKind::TableDef(TableDef { id, rows }) => {
+                Doc::of_table(anchor_ctx, collisions, &qid(id), rows)
+            }
+            DefKind::FuncDef(def_func) => {
+                Doc::of_func_def(anchor_ctx, collisions, module, def_func)
+            }
             DefKind::Sep => Ok(Doc::of_sep_def()),
         }
     }
@@ -1850,8 +2138,12 @@ impl Doc {
 
 impl Block {
     /// Renders one group of adjacent definitions as a gathered block.
-    fn of_defgroup(anchor_ctx: &AnchorContext<'_>, defs_group: &[&Def]) -> Result<Block> {
-        let def_head = defs_group[0];
+    fn of_defgroup(
+        anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
+        defs_group: &[(&ModId, &Def)],
+    ) -> Result<Block> {
+        let (module, def_head) = defs_group[0];
         match &def_head.node {
             // Separators interrupt clause grouping even if they render no text
             DefKind::Sep => Ok(Block::Gap),
@@ -1859,17 +2151,17 @@ impl Block {
             DefKind::FuncDef(_) => {
                 let defs_func: Vec<_> = defs_group
                     .iter()
-                    .filter_map(|def| match &def.node {
+                    .filter_map(|(_, def)| match &def.node {
                         DefKind::FuncDef(def_func) => Some(def_func),
                         _ => None,
                     })
                     .collect();
-                let tex_funcs = Doc::of_layout_funcs(anchor_ctx, &defs_func)?;
+                let tex_funcs = Doc::of_layout_funcs(anchor_ctx, collisions, module, &defs_func)?;
                 Ok(Block::Line(tex_funcs))
             }
             // Every other definition keeps its source position in the document
             _ => {
-                let tex_def = Doc::of_def(anchor_ctx, def_head)?;
+                let tex_def = Doc::of_def(anchor_ctx, collisions, module, def_head)?;
                 Ok(Block::Line(tex_def))
             }
         }
@@ -1878,16 +2170,20 @@ impl Block {
 
 impl Doc {
     /// Groups only adjacent clauses of the same function, preserving separators.
-    pub(super) fn of_defs(anchor_ctx: &AnchorContext<'_>, defs: &[&Def]) -> Result<Doc> {
+    pub(super) fn of_defs(
+        anchor_ctx: &AnchorContext<'_>,
+        collisions: &Collisions,
+        defs: &[(&ModId, &Def)],
+    ) -> Result<Doc> {
         // Clauses of the same function stay in one group
         let blocks = defs
-            .chunk_by(|def_a, def_b| match (&def_a.node, &def_b.node) {
+            .chunk_by(|(module_a, def_a), (module_b, def_b)| match (&def_a.node, &def_b.node) {
                 (DefKind::FuncDef(def_func_a), DefKind::FuncDef(def_func_b)) => {
-                    def_func_a.id.node == def_func_b.id.node
+                    module_a.node == module_b.node && def_func_a.id.node == def_func_b.id.node
                 }
                 _ => false,
             })
-            .map(|defs_group| Block::of_defgroup(anchor_ctx, defs_group))
+            .map(|defs_group| Block::of_defgroup(anchor_ctx, collisions, defs_group))
             .collect::<Result<Vec<_>>>()?;
         // Empty and separator-only specifications produce no gathered wrapper
         if blocks.iter().all(|block| matches!(block, Block::Gap)) {

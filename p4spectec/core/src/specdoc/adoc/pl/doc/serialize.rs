@@ -2,7 +2,7 @@
 //!
 //! ```text
 //! Code(Seq([Token("a "), Link(Direct("f"), Token("b"))]))
-//! -> ``a`` xref:f[``b``]
+//! -> ``a`` xref:#f[``b``]
 //!
 //! Link(Direct("t"), Text("a[b]"))
 //! -> <<t,a[b]>>
@@ -13,7 +13,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::lang::common::source::Span;
+use crate::lang::{common::source::Span, traits::print::Print};
 
 use crate::diagnostic::{Diagnostic, Report};
 
@@ -184,25 +184,21 @@ impl Block {
 
 // == Anchor resolution
 //
-//   subject_name(Function(id_f))   -> Some("f")
-//   Direct("t")                    -> Some("t")
-
-/// Resolves a subject to its unqualified definition name.
-pub fn subject_name(subject: &Subject) -> Option<String> {
-    match subject {
-        Subject::Function(id) | Subject::Relation(id) | Subject::Type(id) => {
-            Some(id.node.to_string())
-        }
-    }
-}
+//   Subject(Function(Cast#f))   -> anchor_ctx.func(Prose, "Cast#f")
+//   Subject(Type(IR#typeIR))    -> Some("IR.typeIR")
+//   Direct("t")                 -> Some("t")
 
 impl Link {
     fn target(&self, anchor_ctx: &AnchorContext<'_>) -> Option<String> {
         match self {
             Link::Direct(id) => Some(id.node.to_string()),
-            Link::Subject(Subject::Type(id)) => Some(id.node.to_string()),
-            Link::Subject(Subject::Function(id)) => anchor_ctx.func(Presentation::Prose, &id.node),
-            Link::Subject(Subject::Relation(id)) => anchor_ctx.rel(Presentation::Prose, &id.node),
+            Link::Subject(Subject::Type(qid)) => Some(anchor_ctx.typ(&qid.to_string())),
+            Link::Subject(Subject::Function(qid)) => {
+                anchor_ctx.func(Presentation::Prose, &qid.to_string())
+            }
+            Link::Subject(Subject::Relation(qid)) => {
+                anchor_ctx.rel(Presentation::Prose, &qid.to_string())
+            }
         }
     }
 }
@@ -246,15 +242,17 @@ impl<'ctx, 'a> Serializer<'ctx, 'a> {
 
     // - Cross-references
     //
-    //   adoc_link(link, "t", "x")      -> xref:t[x]
-    //   adoc_link(link, "t", "a[b]")   -> <<t,a[b]>>
-    //   adoc_link(link, "t", "a<b>")   -> xref:t[a<b>]
+    //   adoc_link(link, "A.t", "x")      -> xref:#A.t[x]
+    //   adoc_link(link, "A.t", "a[b]")   -> <<A.t,a[b]>>
+    //   adoc_link(link, "A.t", "a<b>")   -> xref:#A.t[a<b>]
 
     /// Chooses cross-reference delimiters that do not collide with the label.
+    ///
+    /// The `#` keeps a dotted target like `A.t` from naming another document.
     fn adoc_link(&mut self, link: &Link, target: &str, text: &str) -> String {
         // Brackets require the alternate cross-reference syntax
         if !text.contains(['[', ']']) {
-            format!("xref:{target}[{text}]")
+            format!("xref:#{target}[{text}]")
         } else if !text.contains(['<', '>']) {
             format!("<<{target},{text}>>")
         } else {
@@ -268,7 +266,7 @@ impl<'ctx, 'a> Serializer<'ctx, 'a> {
     // - Warnings
     //
     //   Link(Direct("a"), Link(Direct("b"), Text("x")))
-    //   -> xref:a[x], warning that "b" is dropped inside "a"
+    //   -> xref:#A.a[x], warning that "b" is dropped inside "a"
     //
     //   Link(Direct(""), Text("x"))
     //   -> xref:[x], warning about the empty target
@@ -294,10 +292,10 @@ impl<'ctx, 'a> Serializer<'ctx, 'a> {
     // - Code
     //
     //   Seq([Token("a "), Link(Direct("f"), Token("b")), Token(" c")]) in Mono
-    //   -> ``a`` xref:f[``b``] ``c``
+    //   -> ``a`` xref:#A.f[``b``] ``c``
     //
     //   Seq([Link(Direct("f"), Token("a")), Link(Direct("f"), Token("b"))])
-    //   -> xref:f[``a``]xref:f[``b``]
+    //   -> xref:#A.f[``a``]xref:#A.f[``b``]
 
     /// Collects adjacent tokens while serializing each resolved link separately.
     fn collect_code(
@@ -418,6 +416,7 @@ impl<'ctx, 'a> Serializer<'ctx, 'a> {
                 self.ser_link_prose(link_ctx, lint, link, prose_inner)
             }
             Prose::Fallthrough(target, label) => self.ser_fallthrough_prose(target, label),
+            Prose::HintName(link, name) => self.ser_hint_name_prose(link_ctx, link, name),
             Prose::Seq(proses) => self.ser_seq_prose(link_ctx, lint, proses),
             Prose::Empty => Serializer::ser_empty_prose(),
         }
@@ -433,9 +432,9 @@ impl<'ctx, 'a> Serializer<'ctx, 'a> {
 
     // - Linked prose
     //
-    //   Link(Direct("t"), Text("x"))                             -> xref:t[x]
+    //   Link(Direct("t"), Text("x"))                             -> xref:#A.t[x]
     //   Link(Direct("t"), Text("a[b]"))                          -> <<t,a[b]>>
-    //   Link(Direct("a"), Code(Link(Direct("b"), Token("x"))))   -> xref:a[``x``]
+    //   Link(Direct("a"), Code(Link(Direct("b"), Token("x"))))   -> xref:#A.a[``x``]
 
     fn ser_link_prose(
         &mut self,
@@ -481,6 +480,25 @@ impl<'ctx, 'a> Serializer<'ctx, 'a> {
             FallthroughLabel::Explicit(text) => text,
         };
         format!("+++<sub class=\"bk-mark\">[<a href=\"#{target}\">→ {text}</a>]</sub>+++")
+    }
+
+    // - Hint names
+    //
+    //   HintName(Subject(Function(A#f)), "$A#f")
+    //   -> +++&#8201;<sup class="hint-name"><a href="#A.f">$A#f</a></sup>+++
+    //
+    //   ... unresolved, or inside an outer link
+    //   -> +++&#8201;<sup class="hint-name">$A#f</sup>+++
+
+    fn ser_hint_name_prose(&self, link_ctx: Option<&Link>, link: &Link, name: &str) -> String {
+        // An outer link cannot hold another anchor
+        let target_opt = link_ctx.map_or_else(|| link.target(self.anchor_ctx), |_| None);
+        let text = match target_opt {
+            Some(target) => format!("<a href=\"#{target}\">{name}</a>"),
+            None => name.to_owned(),
+        };
+        // A thin space keeps `t^*` from reading into the name
+        format!("+++&#8201;<sup class=\"hint-name\">{text}</sup>+++")
     }
 
     // - Prose sequences
@@ -631,14 +649,14 @@ impl<'ctx, 'a> Serializer<'ctx, 'a> {
 
 // - Entry points
 //
-//   ser_prose(&subject_name, Link(Subject(Function("f")), Text("x")))
-//   -> xref:f[x]
+//   ser_prose(anchor_ctx, Link(Subject(Function(A#f)), Text("x")))
+//   -> xref:#A.f[x]
 //
 //   ser_prose_in_link(Link(Direct("t"), Code(Token("x"))))
 //   -> ``x``
 //
-//   ser_code(&subject_name, Seq([Token("a "), Link(Direct("f"), Token("b"))]))
-//   -> a xref:f[b]
+//   ser_code(anchor_ctx, Seq([Token("a "), Link(Direct("f"), Token("b"))]))
+//   -> a xref:#f[b]
 
 /// Serializes prose and collects warnings at each link's source span.
 pub fn ser_prose(

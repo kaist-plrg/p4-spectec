@@ -17,7 +17,7 @@ use crate::lang::{
     data::value::{ValueError, flat::Value, host::HostTyp},
 };
 
-use crate::lang::il::ast::Typ;
+use crate::lang::il::ast::{QId, Typ};
 
 use crate::diagnostic::{Diagnostic, Report, Severity};
 
@@ -122,7 +122,7 @@ pub trait Extern: Sized {
     /// Evaluates a host relation; retains effects on success and failure.
     fn eval_rel<Interp, Iface>(
         ctx: &mut RunnerContext<'_, Interp, Iface, Self>,
-        name: &str,
+        qid: &QId,
         values: &[Value],
     ) -> Eval<Vec<Value>, ExternError>
     where
@@ -152,7 +152,7 @@ pub struct NullExtern;
 impl Extern for NullExtern {
     fn eval_rel<Interp, Iface>(
         _ctx: &mut RunnerContext<'_, Interp, Iface, Self>,
-        _name: &str,
+        _qid: &QId,
         _values: &[Value],
     ) -> Eval<Vec<Value>, ExternError>
     where

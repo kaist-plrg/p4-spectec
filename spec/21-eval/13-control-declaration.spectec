@@ -11,10 +11,10 @@ use EvalCtx
 
 ;;; constantDeclarationIR
 
-rule ControlLocalDecl_eval/constantDeclarationIR:
+rule ControlLocalDecl/constantDeclarationIR:
   EC_0 ARCH |- constantDeclarationIR
              : EC_1 ARCH _EMPTY
-  -- ConstDecl_eval:
+  -- ConstDecl:
       BLOCK EC_0 |- constantDeclarationIR : EC_1
 
 ;;; instantiationIR
@@ -22,19 +22,19 @@ rule ControlLocalDecl_eval/constantDeclarationIR:
 
 ;;; variableDeclarationIR
 
-rulegroup ControlLocalDecl_eval/variableDeclarationIR {
+rulegroup ControlLocalDecl/variableDeclarationIR {
 
-  rule ControlLocalDecl_eval/exit:
+  rule ControlLocalDecl/exit:
     EC_0 ARCH_0 |- variableDeclarationIR
                  : EC_1 ARCH_1 EXIT
-    -- VarDecl_eval:
+    -- VarDecl:
         BLOCK EC_0 ARCH_0 |- variableDeclarationIR
                            : EC_1 ARCH_1 EXIT
 
-  rule ControlLocalDecl_eval/cont:
+  rule ControlLocalDecl/cont:
     EC_0 ARCH_0 |- variableDeclarationIR
                  : EC_1 ARCH_1 _EMPTY
-    -- VarDecl_eval:
+    -- VarDecl:
         BLOCK EC_0 ARCH_0 |- variableDeclarationIR
                            : EC_1 ARCH_1 _EMPTY
 
@@ -52,25 +52,25 @@ rulegroup ControlLocalDecl_eval/variableDeclarationIR {
 ;; syntax controlLocalDeclarationListIR
 ;;
 
-rulegroup ControlLocalDecls_eval {
+rulegroup ControlLocalDecls {
 
-  rule ControlLocalDecls_eval/nil:
+  rule ControlLocalDecls/nil:
     EC ARCH |- eps : EC ARCH _EMPTY
 
-   rule ControlLocalDecls_eval/cons-head-exit:
+   rule ControlLocalDecls/cons-head-exit:
     EC_0 ARCH_0 |- controlLocalDeclarationIR_h :: controlLocalDeclarationListIR_t
                  : EC_1 ARCH_1 EXIT
-    -- ControlLocalDecl_eval:
+    -- ControlLocalDecl:
         EC_0 ARCH_0 |- controlLocalDeclarationIR_h
                      : EC_1 ARCH_1 EXIT
 
-   rule ControlLocalDecls_eval/cons-head-cont:
+   rule ControlLocalDecls/cons-head-cont:
     EC_0 ARCH_0 |- controlLocalDeclarationIR_h :: controlLocalDeclarationListIR_t
                  : EC_2 ARCH_2 controlLocalDeclarationResult
-    -- ControlLocalDecl_eval:
+    -- ControlLocalDecl:
         EC_0 ARCH_0 |- controlLocalDeclarationIR_h
                      : EC_1 ARCH_1 _EMPTY
-    -- ControlLocalDecls_eval:
+    -- ControlLocalDecls:
         EC_1 ARCH_1 |- controlLocalDeclarationListIR_t
                      : EC_2 ARCH_2 controlLocalDeclarationResult
 
