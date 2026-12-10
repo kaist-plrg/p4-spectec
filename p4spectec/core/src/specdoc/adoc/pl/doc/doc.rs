@@ -37,6 +37,7 @@ pub enum Prose {
 //
 //   Seq([Token("a"), Token("b")])       -> ``ab``
 //   Link(Direct("f"), Token("f(x)"))   -> xref:f[``f(x)``]
+//   Role(Metavar, "n~max~")            -> ``[.spectec-metavar]##n~max~##``
 
 /// Code tokens with optional cross-references.
 #[derive(Clone, Debug, PartialEq)]
@@ -45,10 +46,41 @@ pub enum Code {
     Token(String),
     /// Links the enclosed code unless an outer link already owns the span.
     Link(Link, Box<Code>),
+    /// Tags pre-escaped code text with a style role, outside its measured width.
+    Role(Role, String),
     /// Concatenates code without inserting separators or span boundaries.
     Seq(Vec<Code>),
     /// Emits no tokens and does not split a code span.
     Empty,
+}
+
+// - Roles
+//
+//   Role::Metavar.name()   -> spectec-metavar
+
+/// A style role of prose code, defined by the docs stylesheet and PDF theme.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Role {
+    /// Every word of prose code.
+    Code,
+    /// A metavariable with its subscript.
+    Metavar,
+    /// An atom of case notation.
+    Atom,
+    /// An iteration marker, `*` or `?`.
+    Iter,
+}
+
+impl Role {
+    /// Names the role as AsciiDoc, CSS, and the PDF theme spell it.
+    pub fn name(self) -> &'static str {
+        match self {
+            Role::Code => "spectec-code",
+            Role::Metavar => "spectec-metavar",
+            Role::Atom => "spectec-atom",
+            Role::Iter => "spectec-iter",
+        }
+    }
 }
 
 // - Links
@@ -227,10 +259,15 @@ impl Code {
     // - Code constructors
     //
     //   Code::token("x")           -> Token("x")
+    //   Code::role(Atom, "+L+")    -> Role(Atom, "+L+")
     //   Code::join(", ", [x, y])   -> Seq([x, Token(", "), y])
 
     pub fn token(text: impl Into<String>) -> Code {
         Code::Token(text.into())
+    }
+
+    pub fn role(role: Role, text: impl Into<String>) -> Code {
+        Code::Role(role, text.into())
     }
 
     pub fn link(link: Link, code: Code) -> Code {
@@ -258,7 +295,7 @@ impl Code {
     /// Tests whether the code emits no tokens.
     pub(super) fn is_empty(&self) -> bool {
         match self {
-            Code::Token(text) => text.is_empty(),
+            Code::Token(text) | Code::Role(_, text) => text.is_empty(),
             Code::Link(_, code) => code.is_empty(),
             Code::Seq(codes) => codes.iter().all(Code::is_empty),
             Code::Empty => true,

@@ -22,18 +22,30 @@ use crate::specdoc::{
     anchor::{AnchorContext, Presentation},
 };
 
-use super::doc::{Block, Code, FallthroughLabel, Item, ItemKind, Link, Prose, Subject, Table};
+use super::doc::{
+    Block, Code, FallthroughLabel, Item, ItemKind, Link, Prose, Role, Subject, Table,
+};
 
 // == Markup
 
 // - Monospace
 //
-//   "a b"             -> ``a`` ``b``
-//   "a  b"            -> ``a``  ``b``
-//   "\"a b\""         -> ``"a`` ``b"``
-//   "a \"b\" \"c\""   -> ``a`` ``{quot}b{quot}`` ``{quot}c{quot}``
+//   "a b"             -> [.spectec-code]``a`` [.spectec-code]``b``
+//   "a  b"            -> [.spectec-code]``a``  [.spectec-code]``b``
+//   "\"a b\""         -> [.spectec-code]``"a`` [.spectec-code]``b"``
+//   "a \"b\" \"c\""   -> [.spectec-code]``a`` [.spectec-code]``{quot}b{quot}`` [.spectec-code]``{quot}c{quot}``
+
+// - Roles
+//
+//   adoc_role(Metavar, "n~max~")   -> [.spectec-metavar]##n~max~##
+
+/// Tags text with a role inside a code span.
+fn adoc_role(role: Role, text: &str) -> String {
+    format!("[.{}]##{text}##", role.name())
+}
 
 /// Formats each nonempty word separately so code can wrap at spaces.
+/// The `spectec-code` role styles prose code apart from P4 code.
 fn adoc_mono_chopped(text: &str) -> String {
     // Quotes spanning several phrases could start AsciiDoc quotation markup
     let text_escaped =
@@ -42,7 +54,7 @@ fn adoc_mono_chopped(text: &str) -> String {
         .split(' ')
         .map(|text_word| match text_word {
             "" => String::new(),
-            _ => format!("``{text_word}``"),
+            _ => format!("[.{}]``{text_word}``", Role::Code.name()),
         })
         .collect();
     texts_word.join(" ")
@@ -246,16 +258,20 @@ impl<'ctx, 'a> Serializer<'ctx, 'a> {
 
     // - Cross-references
     //
-    //   adoc_link(link, "t", "x")      -> xref:t[x]
-    //   adoc_link(link, "t", "a[b]")   -> <<t,a[b]>>
-    //   adoc_link(link, "t", "a<b>")   -> xref:t[a<b>]
+    //   adoc_link(link, "t", "x")           -> xref:t[x]
+    //   adoc_link(link, "t", "a[b] < c")    -> <<t,a[b] < c>>
+    //   adoc_link(link, "t", "a<b>")        -> xref:t[a<b>]
+    //   adoc_link(link, "t", "a[b] +>>+")   -> <<t,a[b] +>>+>>
+    //   adoc_link(link, "t", "a[b] >> c")   -> a[b] >> c, with a warning
 
     /// Chooses cross-reference delimiters that do not collide with the label.
     fn adoc_link(&mut self, link: &Link, target: &str, text: &str) -> String {
+        // Passthroughs such as `+>>+` are hidden from the cross-reference parser
+        let text_parsed: String = text.split('+').step_by(2).collect();
         // Brackets require the alternate cross-reference syntax
         if !text.contains(['[', ']']) {
             format!("xref:{target}[{text}]")
-        } else if !text.contains(['<', '>']) {
+        } else if !text_parsed.contains(">>") && !text_parsed.ends_with('>') {
             format!("<<{target},{text}>>")
         } else {
             // Neither delimiter can represent this label
@@ -311,6 +327,7 @@ impl<'ctx, 'a> Serializer<'ctx, 'a> {
     ) {
         match code {
             Code::Token(text_token) => text_pending.push_str(text_token),
+            Code::Role(role, text_role) => text_pending.push_str(&adoc_role(*role, text_role)),
             Code::Link(link, code_inner) => {
                 // Unresolved and suppressed links leave the token run intact
                 let Some(text_link) = self.ser_link_code(link_ctx, lint, style, link, code_inner)
@@ -339,6 +356,7 @@ impl<'ctx, 'a> Serializer<'ctx, 'a> {
     fn collect_code_text(&mut self, link_outer: &Link, lint: bool, code: &Code, text: &mut String) {
         match code {
             Code::Token(text_token) => text.push_str(text_token),
+            Code::Role(role, text_role) => text.push_str(&adoc_role(*role, text_role)),
             Code::Link(link, code_inner) => {
                 // Only resolved references conflict with the enclosing link
                 if let Some(target) = link.target(self.anchor_ctx) {
@@ -406,13 +424,22 @@ impl<'ctx, 'a> Serializer<'ctx, 'a> {
     // - Prose
     //
     //   Seq([Text("the "), Code(Token("x"))])   -> the ``x``
+    //   Code(Token("x y"))                      -> «``x`` ``y``»
     //   PlainCode(Token("x y"))                 -> x y
 
     /// Serializes inline prose with the enclosing cross-reference context.
     fn ser_prose(&mut self, link_ctx: Option<&Link>, lint: bool, prose: &Prose) -> String {
         match prose {
             Prose::Text(text) => Serializer::ser_text_prose(text),
-            Prose::Code(code) => self.ser_code(link_ctx, lint, CodeStyle::Mono, code),
+            Prose::Code(code) => {
+                // Brackets delimit a code phrase of several words from the prose
+                let text_code = self.ser_code(link_ctx, lint, CodeStyle::Mono, code);
+                if text_code.trim().contains(' ') {
+                    format!("\u{ab}{text_code}\u{bb}")
+                } else {
+                    text_code
+                }
+            }
             Prose::PlainCode(code) => self.ser_code(link_ctx, lint, CodeStyle::Plain, code),
             Prose::Link(link, prose_inner) => {
                 self.ser_link_prose(link_ctx, lint, link, prose_inner)

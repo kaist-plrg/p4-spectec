@@ -49,7 +49,7 @@ use crate::specdoc::anchor::{AnchorContext, DefKind};
 
 use super::{
     doc::{
-        doc::{Block, Code, ItemKind, Link, Prose, Subject, Table},
+        doc::{Block, Code, ItemKind, Link, Prose, Role, Subject, Table},
         serialize,
     },
     fallthrough::Context,
@@ -83,20 +83,47 @@ impl Code {
 }
 
 impl Prose {
-    /// Renders a conditional binding with its subtype text when applicable.
-    fn of_binding(exp_l: &pl::Exp, exp_r: &pl::Exp, prose_typ: Prose) -> Prose {
+    /// Renders an unconditional binding.
+    fn of_binding(exp_l: &pl::Exp, exp_r: &pl::Exp) -> Prose {
         Prose::seq([
             Prose::text("let "),
             Prose::code(Code::of_binding(exp_l)),
-            prose_typ,
             Prose::text(" be "),
             Prose::code(Code::of_exp(exp_r)),
         ])
     }
 
+    // - Conditional bindings, read from the scrutinee
+    //
+    //   let P = v        -> ``v`` has the form ``P``
+    //   let P <: T = v   -> ``v`` is a ``T`` of the form ``P``
+    //   let x <: T = v   -> ``v`` is a ``T``, call it ``x``
+
+    fn of_form_binding(exp_l: &pl::Exp, exp_r: &pl::Exp) -> Prose {
+        Prose::seq([
+            Prose::code(Code::of_exp(exp_r)),
+            Prose::text(" has the form "),
+            Prose::code(Code::of_binding(exp_l)),
+        ])
+    }
+
+    /// Renders a subtype binding as a test on the scrutinee.
     fn of_sub_binding(exp_l: &pl::Exp, exp_r: &pl::Exp, typ: &pl::Typ) -> Prose {
-        let prose_typ = Prose::seq([Prose::text(" of type "), Prose::code(Code::of_typ(typ))]);
-        Self::of_binding(exp_l, exp_r, prose_typ)
+        // Choose the article by the first letter of the type name
+        let text_typ = Print::to_string(typ);
+        let text_article = if text_typ.starts_with(['a', 'e', 'i', 'o', 'u']) { "an" } else { "a" };
+        let prose_is = Prose::seq([
+            Prose::code(Code::of_exp(exp_r)),
+            Prose::text(format!(" is {text_article} ")),
+            Prose::code(Code::of_typ(typ)),
+        ]);
+        // Name a variable binding, or show the pattern it destructures
+        let prose_binding = if matches!(exp_l.node.node, ExpKind::Id(_)) {
+            Prose::seq([Prose::text(", call it "), Prose::of_exp(exp_l)])
+        } else {
+            Prose::seq([Prose::text(" of the form "), Prose::code(Code::of_binding(exp_l))])
+        };
+        Prose::seq([prose_is, prose_binding])
     }
 }
 
@@ -185,12 +212,26 @@ impl<Item> alter::Renderer<Item> for AlterRenderer<'_, Item> {
     }
 
     fn atom(&self, atom: &pl::Atom) -> Self::Output {
-        let text_atom = string_of_atom(atom);
-        Prose::code(Code::token(text_atom))
+        Prose::code(Code::of_atom(atom))
     }
 
     fn join(&self, proses: Vec<Self::Output>) -> Self::Output {
-        Prose::join(" ", proses)
+        // Adjacent code reads as one code phrase, e.g. %0 `( %1 `)
+        let mut proses_merged: Vec<Prose> = Vec::new();
+        for prose in proses {
+            match (proses_merged.last_mut(), prose) {
+                (Some(Prose::Code(code_l)), Prose::Code(code_r)) => {
+                    let code_l_taken = std::mem::replace(code_l, Code::Empty);
+                    *code_l = Code::join(" ", [code_l_taken, code_r]);
+                }
+                (_, prose) => proses_merged.push(prose),
+            }
+        }
+        // A lone phrase stays bare so an enclosing join can merge it too
+        if proses_merged.len() == 1 {
+            return proses_merged.remove(0);
+        }
+        Prose::join(" ", proses_merged)
     }
 
     fn fuse(&self, output_l: Self::Output, output_r: Self::Output) -> Self::Output {
@@ -222,41 +263,26 @@ fn alternate<Item>(
 
 // == Mixfix
 //
-//   INT n     -> ``+INT+`` ``n``
-//   n* ~> %   -> ``n^{asterisk}^`` ``+~>+`` ``%``
+//   INT n     -> ``[.spectec-atom]##+INT+##`` ``[.spectec-metavar]##n##``
+//   n* ~> %   -> ``[.spectec-metavar]##n##[.spectec-iter]##\u{200a}{asterisk}##`` ``[.spectec-atom]##+~>+##`` ``%``
 
 impl Code {
     /// Renders a mixfix tree with caller-rendered arguments.
     fn of_mixfix<T>(mixfix: MixfixRef<'_, T>, render_arg: &dyn Fn(&T) -> Code) -> Code {
         match mixfix.view() {
             MixfixView::Arg(arg) => render_arg(arg),
-            MixfixView::Atom(atom) => {
-                let text_atom = string_of_atom(atom);
-                Code::token(text_atom)
-            }
+            MixfixView::Atom(atom) => Code::of_atom(atom),
             MixfixView::Brack(atom_l, mixfix_inner, atom_r) => {
-                let text_l = string_of_atom(atom_l);
+                let code_l = Code::of_atom(atom_l);
                 let code_inner = Code::of_mixfix(mixfix_inner, render_arg);
-                let text_r = string_of_atom(atom_r);
-                Code::seq([
-                    Code::token(text_l),
-                    Code::token(" "),
-                    code_inner,
-                    Code::token(" "),
-                    Code::token(text_r),
-                ])
+                let code_r = Code::of_atom(atom_r);
+                Code::seq([code_l, Code::token(" "), code_inner, Code::token(" "), code_r])
             }
             MixfixView::Infix(mixfix_l, atom, mixfix_r) => {
                 let code_l = Code::of_mixfix(mixfix_l, render_arg);
-                let text_atom = string_of_atom(atom);
+                let code_atom = Code::of_atom(atom);
                 let code_r = Code::of_mixfix(mixfix_r, render_arg);
-                Code::seq([
-                    code_l,
-                    Code::token(" "),
-                    Code::token(text_atom),
-                    Code::token(" "),
-                    code_r,
-                ])
+                Code::seq([code_l, Code::token(" "), code_atom, Code::token(" "), code_r])
             }
             MixfixView::Seq(mixfixes) => {
                 let codes = mixfixes
@@ -280,7 +306,9 @@ fn string_of_defid(id: &pl::Id) -> String {
 }
 
 impl Code {
-    /// Renders an identifier with its suffix as a subscript.
+    /// Renders a variable name with its suffix as a subscript.
+    ///
+    /// The metavariable role sets the name apart from the code around it, e.g. `TC~3~[`.
     fn of_id(id: &pl::Id) -> Code {
         // Preserve the anonymous identifier literally
         if id.node.starts_with('_') {
@@ -292,52 +320,58 @@ impl Code {
         let base = parts.next().unwrap_or_default();
         let subscript = parts.collect::<Vec<_>>().join("_");
         if subscript.is_empty() {
-            Code::token(base)
+            Code::role(Role::Metavar, base)
         } else {
             let text_subscript = adoc_subscript(&subscript);
-            Code::token(format!("{base}{text_subscript}"))
+            Code::role(Role::Metavar, format!("{base}{text_subscript}"))
         }
     }
 }
 
 // == Atoms
 //
-//   LEFT     -> +LEFT+
-//   _EMPTY   -> {nbsp}~EMPTY~
-//   '++'     -> {apos}{plus}{plus}{apos}
-//   ->       -> +->+
+//   LEFT     -> [.spectec-atom]##+LEFT+##
+//   _EMPTY   -> [.spectec-atom]##{nbsp}~EMPTY~##
+//   '++'     -> [.spectec-atom]##{plus}{plus}##
+//   `{       -> [.spectec-atom]##+{+##
 
-/// Escapes an atom for an AsciiDoc code span.
-fn string_of_atom(atom: &pl::Atom) -> String {
-    match &atom.node {
-        Atom::Tag(id) => {
+impl Code {
+    /// Escapes an atom for an AsciiDoc code span, tagged with the atom role.
+    fn of_atom(atom: &pl::Atom) -> Code {
+        if let Atom::Tag(id) = &atom.node {
             let text_subscript = adoc_subscript(id);
-            format!("{{nbsp}}{text_subscript}")
+            return Code::role(Role::Atom, format!("{{nbsp}}{text_subscript}"));
         }
-        atom_kind => {
-            let text_atom = Print::to_string(atom_kind);
-            if text_atom.contains('+') {
-                text_atom.replace('+', "{plus}").replace('\'', "{apos}")
-            } else {
-                format!("+{text_atom}+")
-            }
-        }
+
+        // The role marks atoms, so drop the quotes and backticks of the source
+        let text_bare = match &atom.node {
+            Atom::Operator(op) => op.clone(),
+            atom_kind => Print::to_string(atom_kind)
+                .trim_start_matches('`')
+                .to_owned(),
+        };
+        let text_atom = if text_bare.contains('+') {
+            text_bare.replace('+', "{plus}")
+        } else {
+            format!("+{text_bare}+")
+        };
+        Code::role(Role::Atom, text_atom)
     }
 }
 
 // == Iterators
 //
-//   *   -> ^{asterisk}^, list
-//   ?   -> ^?^, option
+//   *   -> [.spectec-iter]##\u{200a}{asterisk}##, list
+//   ?   -> [.spectec-iter]##^?^##, option
 
 impl Code {
     fn of_iter(iter: Iter) -> Code {
-        let text_iter = match iter {
-            Iter::List => "{asterisk}",
-            Iter::Opt => "?",
-        };
-        let text_superscript = adoc_superscript(text_iter);
-        Code::token(text_superscript)
+        match iter {
+            // The star sits high already; a hair space keeps it off the name
+            Iter::List => Code::role(Role::Iter, "\u{200a}{asterisk}"),
+            // A question mark on the line would read as punctuation
+            Iter::Opt => Code::role(Role::Iter, adoc_superscript("?")),
+        }
     }
 }
 
@@ -350,8 +384,8 @@ fn string_of_iter(iter: Iter) -> &'static str {
 
 // == Variables
 //
-//   n*        -> ``n^{asterisk}^``
-//   n in n*   -> ``n`` in ``n^{asterisk}^``
+//   n*        -> ``[.spectec-metavar]##n##[.spectec-iter]##\u{200a}{asterisk}##``
+//   n in n*   -> ``[.spectec-metavar]##n##`` in ``[.spectec-metavar]##n##[.spectec-iter]##\u{200a}{asterisk}##``
 
 impl Code {
     fn of_var(var: &pl::Var) -> Code {
@@ -521,7 +555,7 @@ impl Code {
 
     // - Variable expressions
     //
-    //   n_max   -> ``n~max~``
+    //   n_max   -> ``[.spectec-metavar]##n~max~##``
 
     fn of_var_exp(id: &pl::Id) -> Code {
         Code::of_id(id)
@@ -646,9 +680,9 @@ impl Code {
 
     fn of_str_exp(fields: &[(pl::Atom, pl::Exp)]) -> Code {
         let codes_field = fields.iter().map(|(atom, exp_field)| {
-            let text_atom = string_of_atom(atom);
+            let code_atom = Code::of_atom(atom);
             let code_field = Code::of_exp(exp_field);
-            Code::seq([Code::token(text_atom), Code::token(" "), code_field])
+            Code::seq([code_atom, Code::token(" "), code_field])
         });
         let code_fields = Code::join(", ", codes_field);
         Code::seq([Code::token("{"), code_fields, Code::token("}")])
@@ -728,8 +762,8 @@ impl Code {
 
     fn of_dot_exp(exp_base: &pl::Exp, atom: &pl::Atom) -> Code {
         let code_base = Code::of_exp(exp_base);
-        let text_atom = string_of_atom(atom);
-        Code::seq([code_base, Code::token("."), Code::token(text_atom)])
+        let code_atom = Code::of_atom(atom);
+        Code::seq([code_base, Code::token("."), code_atom])
     }
 
     // - Index expressions
@@ -739,7 +773,7 @@ impl Code {
     fn of_idx_exp(exp_base: &pl::Exp, exp_idx: &pl::Exp) -> Code {
         let code_base = Code::of_exp(exp_base);
         let code_idx = Code::of_exp(exp_idx);
-        Code::seq([code_base, Code::token("["), code_idx, Code::token("]")])
+        Code::seq([code_base, Code::token("{startsb}"), code_idx, Code::token("]")])
     }
 
     // - Slice expressions
@@ -752,7 +786,7 @@ impl Code {
         let code_len = Code::of_exp(exp_len);
         Code::seq([
             code_base,
-            Code::token("["),
+            Code::token("{startsb}"),
             code_idx,
             Code::token(" : "),
             code_len,
@@ -770,7 +804,7 @@ impl Code {
         let code_field = Code::of_exp(exp_field);
         Code::seq([
             code_base,
-            Code::token("["),
+            Code::token("{startsb}"),
             code_path,
             Code::token(" = "),
             code_field,
@@ -890,7 +924,7 @@ impl Prose {
 
     // - Variable expressions
     //
-    //   n_max   -> ``n~max~``
+    //   n_max   -> ``[.spectec-metavar]##n~max~##``
 
     fn of_var_exp(id: &pl::Id) -> Prose {
         Prose::code(Code::of_var_exp(id))
@@ -1118,9 +1152,9 @@ impl Prose {
 
     fn of_str_exp(fields: &[(pl::Atom, pl::Exp)]) -> Prose {
         let proses_field = fields.iter().map(|(atom, exp_field)| {
-            let text_atom = string_of_atom(atom);
+            let prose_atom = Prose::PlainCode(Code::of_atom(atom));
             let prose_field = Prose::of_exp(exp_field);
-            Prose::seq([Prose::text(text_atom), Prose::text(" "), prose_field])
+            Prose::seq([prose_atom, Prose::text(" "), prose_field])
         });
         let prose_fields = Prose::join(", ", proses_field);
         Prose::seq([Prose::text("{"), prose_fields, Prose::text("}")])
@@ -1324,7 +1358,7 @@ impl Code {
     fn of_idx_path(path_base: &pl::Path, exp_idx: &pl::Exp) -> Code {
         let code_base = Code::of_path(path_base);
         let code_idx = Code::of_exp(exp_idx);
-        Code::seq([code_base, Code::token("["), code_idx, Code::token("]")])
+        Code::seq([code_base, Code::token("{startsb}"), code_idx, Code::token("]")])
     }
 
     // - Slice paths
@@ -1337,7 +1371,7 @@ impl Code {
         let code_len = Code::of_exp(exp_len);
         Code::seq([
             code_base,
-            Code::token("["),
+            Code::token("{startsb}"),
             code_idx,
             Code::token(" : "),
             code_len,
@@ -1350,14 +1384,14 @@ impl Code {
     //   p[.LEFT = n]   -> ``p`` with ``+LEFT+`` set to ``n``
 
     fn of_dot_path(path_base: &pl::Path, atom: &pl::Atom) -> Code {
-        let text_atom = string_of_atom(atom);
+        let code_atom = Code::of_atom(atom);
         // The first field in a path has no leading dot
         if matches!(path_base.node, pl::PathKind::Root) {
-            return Code::token(text_atom);
+            return code_atom;
         }
 
         let code_base = Code::of_path(path_base);
-        Code::seq([code_base, Code::token("."), Code::token(text_atom)])
+        Code::seq([code_base, Code::token("."), code_atom])
     }
 }
 
@@ -1510,7 +1544,7 @@ impl Prose {
 
     // - Subtype binding guards
     //
-    //   v, guarded by let x <: datum   -> let ``x`` of type ``datum`` be ``v``
+    //   v, guarded by let x <: datum   -> ``v`` is a ``datum``, call it ``x``
 
     fn of_let_sub_guard(exp_scrut: &pl::Exp, typ: &pl::Typ, exp_l: &pl::Exp) -> Prose {
         Prose::of_sub_binding(exp_l, exp_scrut, typ)
@@ -1518,20 +1552,20 @@ impl Prose {
 
     // - Pattern guards
     //
-    //   t'*, guarded by []   -> ``t'^{asterisk}^`` matches pattern ``[]``
+    //   t'*, guarded by []   -> ``t'^{asterisk}^`` has the form ``[]``
 
     fn of_match_guard(exp_scrut: &pl::Exp, pattern: &pl::Pattern) -> Prose {
         let prose_scrut = Prose::of_exp(exp_scrut);
         let code_pattern = Code::of_pattern(pattern);
-        Prose::seq([prose_scrut, Prose::text(" matches pattern "), Prose::code(code_pattern)])
+        Prose::seq([prose_scrut, Prose::text(" has the form "), Prose::code(code_pattern)])
     }
 
     // - Pattern binding guards
     //
-    //   v, guarded by let ?()   -> let ``?()`` be ``v``
+    //   v, guarded by let ?()   -> ``v`` has the form ``?()``
 
     fn of_let_match_guard(exp_scrut: &pl::Exp, exp_l: &pl::Exp) -> Prose {
-        Prose::of_binding(exp_l, exp_scrut, Prose::text(""))
+        Prose::of_form_binding(exp_l, exp_scrut)
     }
 
     // - Membership guards
@@ -1956,15 +1990,14 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         prose_fallthrough: Prose,
         instr: &pl::IfLetMatchInstr<Tier>,
     ) -> Block {
-        // Read an option unwrap as "let some y be e"
+        // Read an option unwrap as "e is some y"
         let prose_binding = match (&instr.pattern, &instr.exp_l.node.node) {
             (Pattern::Opt(OptPattern::Some), ExpKind::Opt(Some(exp_value))) => Prose::seq([
-                Prose::text("let some "),
-                Prose::of_exp(exp_value),
-                Prose::text(" be "),
                 Prose::of_exp(&instr.exp_r),
+                Prose::text(" is some "),
+                Prose::of_exp(exp_value),
             ]),
-            _ => Prose::of_binding(&instr.exp_l, &instr.exp_r, Prose::text("")),
+            _ => Prose::of_form_binding(&instr.exp_l, &instr.exp_r),
         };
         let prose_head =
             Prose::seq([Prose::text("If "), prose_binding, Prose::text(":"), prose_fallthrough]);
@@ -1989,7 +2022,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
                 Prose::text(" be "),
                 Prose::of_exp(&instr.exp_r),
             ]),
-            _ => Prose::of_binding(&instr.exp_l, &instr.exp_r, Prose::text("")),
+            _ => Prose::of_binding(&instr.exp_l, &instr.exp_r),
         };
         let prose_head =
             Prose::seq([prose_binding, Prose::text("."), prose_fallthrough]).capitalize_first();
