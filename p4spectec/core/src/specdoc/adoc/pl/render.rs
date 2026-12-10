@@ -331,7 +331,7 @@ impl Code {
 // == Atoms
 //
 //   LEFT     -> [.spectec-atom]##+LEFT+##
-//   _EMPTY   -> {nbsp}~EMPTY~
+//   _EMPTY   -> [.spectec-atom]##{nbsp}~EMPTY~##
 //   '++'     -> [.spectec-atom]##{plus}{plus}##
 //   `{       -> [.spectec-atom]##+{+##
 
@@ -340,7 +340,7 @@ impl Code {
     fn of_atom(atom: &pl::Atom) -> Code {
         if let Atom::Tag(id) = &atom.node {
             let text_subscript = adoc_subscript(id);
-            return Code::token(format!("{{nbsp}}{text_subscript}"));
+            return Code::role(Role::Atom, format!("{{nbsp}}{text_subscript}"));
         }
 
         // The role marks atoms, so drop the quotes and backticks of the source
