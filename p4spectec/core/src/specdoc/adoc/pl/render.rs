@@ -222,8 +222,8 @@ fn alternate<Item>(
 
 // == Mixfix
 //
-//   INT n     -> ``+INT+`` ``n``
-//   n* ~> %   -> ``n^{asterisk}^`` ``+~>+`` ``%``
+//   INT n     -> ``[.atom]##+INT+##`` ``[.var]##n##``
+//   n* ~> %   -> ``[.var]##n##^{asterisk}^`` ``[.atom]##+~>+##`` ``%``
 
 impl Code {
     /// Renders a mixfix tree with caller-rendered arguments.
@@ -280,7 +280,9 @@ fn string_of_defid(id: &pl::Id) -> String {
 }
 
 impl Code {
-    /// Renders an identifier with its suffix as a subscript.
+    /// Renders a variable name with its suffix as a subscript.
+    ///
+    /// The `var` role sets the name apart from the code around it, e.g. `TC~3~[`.
     fn of_id(id: &pl::Id) -> Code {
         // Preserve the anonymous identifier literally
         if id.node.starts_with('_') {
@@ -292,37 +294,41 @@ impl Code {
         let base = parts.next().unwrap_or_default();
         let subscript = parts.collect::<Vec<_>>().join("_");
         if subscript.is_empty() {
-            Code::token(base)
+            Code::token(format!("[.var]##{base}##"))
         } else {
             let text_subscript = adoc_subscript(&subscript);
-            Code::token(format!("{base}{text_subscript}"))
+            Code::token(format!("[.var]##{base}{text_subscript}##"))
         }
     }
 }
 
 // == Atoms
 //
-//   LEFT     -> +LEFT+
+//   LEFT     -> [.atom]##+LEFT+##
 //   _EMPTY   -> {nbsp}~EMPTY~
-//   '++'     -> {apos}{plus}{plus}{apos}
-//   ->       -> +->+
+//   '++'     -> [.atom]##{plus}{plus}##
+//   `{       -> [.atom]##+{+##
 
-/// Escapes an atom for an AsciiDoc code span.
+/// Escapes an atom for an AsciiDoc code span, tagged with the `atom` role.
 fn string_of_atom(atom: &pl::Atom) -> String {
-    match &atom.node {
-        Atom::Tag(id) => {
-            let text_subscript = adoc_subscript(id);
-            format!("{{nbsp}}{text_subscript}")
-        }
-        atom_kind => {
-            let text_atom = Print::to_string(atom_kind);
-            if text_atom.contains('+') {
-                text_atom.replace('+', "{plus}").replace('\'', "{apos}")
-            } else {
-                format!("+{text_atom}+")
-            }
-        }
+    if let Atom::Tag(id) = &atom.node {
+        let text_subscript = adoc_subscript(id);
+        return format!("{{nbsp}}{text_subscript}");
     }
+
+    // The role marks atoms, so drop the quotes and backticks of the source
+    let text_bare = match &atom.node {
+        Atom::Operator(op) => op.clone(),
+        atom_kind => Print::to_string(atom_kind)
+            .trim_start_matches('`')
+            .to_owned(),
+    };
+    let text_atom = if text_bare.contains('+') {
+        text_bare.replace('+', "{plus}")
+    } else {
+        format!("+{text_bare}+")
+    };
+    format!("[.atom]##{text_atom}##")
 }
 
 // == Iterators
@@ -350,8 +356,8 @@ fn string_of_iter(iter: Iter) -> &'static str {
 
 // == Variables
 //
-//   n*        -> ``n^{asterisk}^``
-//   n in n*   -> ``n`` in ``n^{asterisk}^``
+//   n*        -> ``[.var]##n##^{asterisk}^``
+//   n in n*   -> ``[.var]##n##`` in ``[.var]##n##^{asterisk}^``
 
 impl Code {
     fn of_var(var: &pl::Var) -> Code {
@@ -521,7 +527,7 @@ impl Code {
 
     // - Variable expressions
     //
-    //   n_max   -> ``n~max~``
+    //   n_max   -> ``[.var]##n~max~##``
 
     fn of_var_exp(id: &pl::Id) -> Code {
         Code::of_id(id)
@@ -739,7 +745,7 @@ impl Code {
     fn of_idx_exp(exp_base: &pl::Exp, exp_idx: &pl::Exp) -> Code {
         let code_base = Code::of_exp(exp_base);
         let code_idx = Code::of_exp(exp_idx);
-        Code::seq([code_base, Code::token("["), code_idx, Code::token("]")])
+        Code::seq([code_base, Code::token("{startsb}"), code_idx, Code::token("]")])
     }
 
     // - Slice expressions
@@ -752,7 +758,7 @@ impl Code {
         let code_len = Code::of_exp(exp_len);
         Code::seq([
             code_base,
-            Code::token("["),
+            Code::token("{startsb}"),
             code_idx,
             Code::token(" : "),
             code_len,
@@ -770,7 +776,7 @@ impl Code {
         let code_field = Code::of_exp(exp_field);
         Code::seq([
             code_base,
-            Code::token("["),
+            Code::token("{startsb}"),
             code_path,
             Code::token(" = "),
             code_field,
@@ -890,7 +896,7 @@ impl Prose {
 
     // - Variable expressions
     //
-    //   n_max   -> ``n~max~``
+    //   n_max   -> ``[.var]##n~max~##``
 
     fn of_var_exp(id: &pl::Id) -> Prose {
         Prose::code(Code::of_var_exp(id))
@@ -1324,7 +1330,7 @@ impl Code {
     fn of_idx_path(path_base: &pl::Path, exp_idx: &pl::Exp) -> Code {
         let code_base = Code::of_path(path_base);
         let code_idx = Code::of_exp(exp_idx);
-        Code::seq([code_base, Code::token("["), code_idx, Code::token("]")])
+        Code::seq([code_base, Code::token("{startsb}"), code_idx, Code::token("]")])
     }
 
     // - Slice paths
@@ -1337,7 +1343,7 @@ impl Code {
         let code_len = Code::of_exp(exp_len);
         Code::seq([
             code_base,
-            Code::token("["),
+            Code::token("{startsb}"),
             code_idx,
             Code::token(" : "),
             code_len,

@@ -28,12 +28,13 @@ use super::doc::{Block, Code, FallthroughLabel, Item, ItemKind, Link, Prose, Sub
 
 // - Monospace
 //
-//   "a b"             -> ``a`` ``b``
-//   "a  b"            -> ``a``  ``b``
-//   "\"a b\""         -> ``"a`` ``b"``
-//   "a \"b\" \"c\""   -> ``a`` ``{quot}b{quot}`` ``{quot}c{quot}``
+//   "a b"             -> [.pl]``a`` [.pl]``b``
+//   "a  b"            -> [.pl]``a``  [.pl]``b``
+//   "\"a b\""         -> [.pl]``"a`` [.pl]``b"``
+//   "a \"b\" \"c\""   -> [.pl]``a`` [.pl]``{quot}b{quot}`` [.pl]``{quot}c{quot}``
 
 /// Formats each nonempty word separately so code can wrap at spaces.
+/// The `pl` role styles prose code apart from P4 code.
 fn adoc_mono_chopped(text: &str) -> String {
     // Quotes spanning several phrases could start AsciiDoc quotation markup
     let text_escaped =
@@ -42,7 +43,7 @@ fn adoc_mono_chopped(text: &str) -> String {
         .split(' ')
         .map(|text_word| match text_word {
             "" => String::new(),
-            _ => format!("``{text_word}``"),
+            _ => format!("[.pl]``{text_word}``"),
         })
         .collect();
     texts_word.join(" ")
