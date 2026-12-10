@@ -10,6 +10,7 @@ use super::doc::{Code, FallthroughLabel, Prose};
 // == Visible widths
 //
 //   Seq([Text("a "), Code(Token("bc"))]).width()   -> 4
+//   Code(Role(Metavar, "bc")).width()              -> 2, without the role markup
 //   Fallthrough("t", Explicit("else")).width()     -> 8, counting the arrow label
 //   Fallthrough("t", Derived).width()              -> 0
 
@@ -31,7 +32,7 @@ impl Code {
     /// Measures code before adding monospace and link markup.
     pub fn width(&self) -> usize {
         match self {
-            Code::Token(text) => text.len(),
+            Code::Token(text) | Code::Role(_, text) => text.len(),
             Code::Link(_, code) => code.width(),
             Code::Seq(codes) => codes.iter().map(Code::width).sum(),
             Code::Empty => 0,

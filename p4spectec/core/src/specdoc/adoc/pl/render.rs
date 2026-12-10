@@ -49,7 +49,7 @@ use crate::specdoc::anchor::{AnchorContext, DefKind};
 
 use super::{
     doc::{
-        doc::{Block, Code, ItemKind, Link, Prose, Subject, Table},
+        doc::{Block, Code, ItemKind, Link, Prose, Role, Subject, Table},
         serialize,
     },
     fallthrough::Context,
@@ -212,8 +212,7 @@ impl<Item> alter::Renderer<Item> for AlterRenderer<'_, Item> {
     }
 
     fn atom(&self, atom: &pl::Atom) -> Self::Output {
-        let text_atom = string_of_atom(atom);
-        Prose::code(Code::token(text_atom))
+        Prose::code(Code::of_atom(atom))
     }
 
     fn join(&self, proses: Vec<Self::Output>) -> Self::Output {
@@ -272,33 +271,18 @@ impl Code {
     fn of_mixfix<T>(mixfix: MixfixRef<'_, T>, render_arg: &dyn Fn(&T) -> Code) -> Code {
         match mixfix.view() {
             MixfixView::Arg(arg) => render_arg(arg),
-            MixfixView::Atom(atom) => {
-                let text_atom = string_of_atom(atom);
-                Code::token(text_atom)
-            }
+            MixfixView::Atom(atom) => Code::of_atom(atom),
             MixfixView::Brack(atom_l, mixfix_inner, atom_r) => {
-                let text_l = string_of_atom(atom_l);
+                let code_l = Code::of_atom(atom_l);
                 let code_inner = Code::of_mixfix(mixfix_inner, render_arg);
-                let text_r = string_of_atom(atom_r);
-                Code::seq([
-                    Code::token(text_l),
-                    Code::token(" "),
-                    code_inner,
-                    Code::token(" "),
-                    Code::token(text_r),
-                ])
+                let code_r = Code::of_atom(atom_r);
+                Code::seq([code_l, Code::token(" "), code_inner, Code::token(" "), code_r])
             }
             MixfixView::Infix(mixfix_l, atom, mixfix_r) => {
                 let code_l = Code::of_mixfix(mixfix_l, render_arg);
-                let text_atom = string_of_atom(atom);
+                let code_atom = Code::of_atom(atom);
                 let code_r = Code::of_mixfix(mixfix_r, render_arg);
-                Code::seq([
-                    code_l,
-                    Code::token(" "),
-                    Code::token(text_atom),
-                    Code::token(" "),
-                    code_r,
-                ])
+                Code::seq([code_l, Code::token(" "), code_atom, Code::token(" "), code_r])
             }
             MixfixView::Seq(mixfixes) => {
                 let codes = mixfixes
@@ -324,7 +308,7 @@ fn string_of_defid(id: &pl::Id) -> String {
 impl Code {
     /// Renders a variable name with its suffix as a subscript.
     ///
-    /// The `var` role sets the name apart from the code around it, e.g. `TC~3~[`.
+    /// The metavariable role sets the name apart from the code around it, e.g. `TC~3~[`.
     fn of_id(id: &pl::Id) -> Code {
         // Preserve the anonymous identifier literally
         if id.node.starts_with('_') {
@@ -336,10 +320,10 @@ impl Code {
         let base = parts.next().unwrap_or_default();
         let subscript = parts.collect::<Vec<_>>().join("_");
         if subscript.is_empty() {
-            Code::token(format!("[.var]##{base}##"))
+            Code::role(Role::Metavar, base)
         } else {
             let text_subscript = adoc_subscript(&subscript);
-            Code::token(format!("[.var]##{base}{text_subscript}##"))
+            Code::role(Role::Metavar, format!("{base}{text_subscript}"))
         }
     }
 }
@@ -351,26 +335,28 @@ impl Code {
 //   '++'     -> [.atom]##{plus}{plus}##
 //   `{       -> [.atom]##+{+##
 
-/// Escapes an atom for an AsciiDoc code span, tagged with the `atom` role.
-fn string_of_atom(atom: &pl::Atom) -> String {
-    if let Atom::Tag(id) = &atom.node {
-        let text_subscript = adoc_subscript(id);
-        return format!("{{nbsp}}{text_subscript}");
-    }
+impl Code {
+    /// Escapes an atom for an AsciiDoc code span, tagged with the atom role.
+    fn of_atom(atom: &pl::Atom) -> Code {
+        if let Atom::Tag(id) = &atom.node {
+            let text_subscript = adoc_subscript(id);
+            return Code::token(format!("{{nbsp}}{text_subscript}"));
+        }
 
-    // The role marks atoms, so drop the quotes and backticks of the source
-    let text_bare = match &atom.node {
-        Atom::Operator(op) => op.clone(),
-        atom_kind => Print::to_string(atom_kind)
-            .trim_start_matches('`')
-            .to_owned(),
-    };
-    let text_atom = if text_bare.contains('+') {
-        text_bare.replace('+', "{plus}")
-    } else {
-        format!("+{text_bare}+")
-    };
-    format!("[.atom]##{text_atom}##")
+        // The role marks atoms, so drop the quotes and backticks of the source
+        let text_bare = match &atom.node {
+            Atom::Operator(op) => op.clone(),
+            atom_kind => Print::to_string(atom_kind)
+                .trim_start_matches('`')
+                .to_owned(),
+        };
+        let text_atom = if text_bare.contains('+') {
+            text_bare.replace('+', "{plus}")
+        } else {
+            format!("+{text_bare}+")
+        };
+        Code::role(Role::Atom, text_atom)
+    }
 }
 
 // == Iterators
@@ -382,9 +368,9 @@ impl Code {
     fn of_iter(iter: Iter) -> Code {
         match iter {
             // The star sits high already; a hair space keeps it off the name
-            Iter::List => Code::token("[.iter]##\u{200a}{asterisk}##"),
+            Iter::List => Code::role(Role::Iter, "\u{200a}{asterisk}"),
             // A question mark on the line would read as punctuation
-            Iter::Opt => Code::token(format!("[.iter]##{}##", adoc_superscript("?"))),
+            Iter::Opt => Code::role(Role::Iter, adoc_superscript("?")),
         }
     }
 }
@@ -694,9 +680,9 @@ impl Code {
 
     fn of_str_exp(fields: &[(pl::Atom, pl::Exp)]) -> Code {
         let codes_field = fields.iter().map(|(atom, exp_field)| {
-            let text_atom = string_of_atom(atom);
+            let code_atom = Code::of_atom(atom);
             let code_field = Code::of_exp(exp_field);
-            Code::seq([Code::token(text_atom), Code::token(" "), code_field])
+            Code::seq([code_atom, Code::token(" "), code_field])
         });
         let code_fields = Code::join(", ", codes_field);
         Code::seq([Code::token("{"), code_fields, Code::token("}")])
@@ -776,8 +762,8 @@ impl Code {
 
     fn of_dot_exp(exp_base: &pl::Exp, atom: &pl::Atom) -> Code {
         let code_base = Code::of_exp(exp_base);
-        let text_atom = string_of_atom(atom);
-        Code::seq([code_base, Code::token("."), Code::token(text_atom)])
+        let code_atom = Code::of_atom(atom);
+        Code::seq([code_base, Code::token("."), code_atom])
     }
 
     // - Index expressions
@@ -1166,9 +1152,9 @@ impl Prose {
 
     fn of_str_exp(fields: &[(pl::Atom, pl::Exp)]) -> Prose {
         let proses_field = fields.iter().map(|(atom, exp_field)| {
-            let text_atom = string_of_atom(atom);
+            let prose_atom = Prose::PlainCode(Code::of_atom(atom));
             let prose_field = Prose::of_exp(exp_field);
-            Prose::seq([Prose::text(text_atom), Prose::text(" "), prose_field])
+            Prose::seq([prose_atom, Prose::text(" "), prose_field])
         });
         let prose_fields = Prose::join(", ", proses_field);
         Prose::seq([Prose::text("{"), prose_fields, Prose::text("}")])
@@ -1398,14 +1384,14 @@ impl Code {
     //   p[.LEFT = n]   -> ``p`` with ``+LEFT+`` set to ``n``
 
     fn of_dot_path(path_base: &pl::Path, atom: &pl::Atom) -> Code {
-        let text_atom = string_of_atom(atom);
+        let code_atom = Code::of_atom(atom);
         // The first field in a path has no leading dot
         if matches!(path_base.node, pl::PathKind::Root) {
-            return Code::token(text_atom);
+            return code_atom;
         }
 
         let code_base = Code::of_path(path_base);
-        Code::seq([code_base, Code::token("."), Code::token(text_atom)])
+        Code::seq([code_base, Code::token("."), code_atom])
     }
 }
 

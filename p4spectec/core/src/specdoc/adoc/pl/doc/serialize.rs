@@ -22,7 +22,9 @@ use crate::specdoc::{
     anchor::{AnchorContext, Presentation},
 };
 
-use super::doc::{Block, Code, FallthroughLabel, Item, ItemKind, Link, Prose, Subject, Table};
+use super::doc::{
+    Block, Code, FallthroughLabel, Item, ItemKind, Link, Prose, Role, Subject, Table,
+};
 
 // == Markup
 
@@ -32,6 +34,15 @@ use super::doc::{Block, Code, FallthroughLabel, Item, ItemKind, Link, Prose, Sub
 //   "a  b"            -> [.pl]``a``  [.pl]``b``
 //   "\"a b\""         -> [.pl]``"a`` [.pl]``b"``
 //   "a \"b\" \"c\""   -> [.pl]``a`` [.pl]``{quot}b{quot}`` [.pl]``{quot}c{quot}``
+
+// - Roles
+//
+//   adoc_role(Metavar, "n~max~")   -> [.var]##n~max~##
+
+/// Tags text with a role inside a code span.
+fn adoc_role(role: Role, text: &str) -> String {
+    format!("[.{}]##{text}##", role.name())
+}
 
 /// Formats each nonempty word separately so code can wrap at spaces.
 /// The `pl` role styles prose code apart from P4 code.
@@ -43,7 +54,7 @@ fn adoc_mono_chopped(text: &str) -> String {
         .split(' ')
         .map(|text_word| match text_word {
             "" => String::new(),
-            _ => format!("[.pl]``{text_word}``"),
+            _ => format!("[.{}]``{text_word}``", Role::Code.name()),
         })
         .collect();
     texts_word.join(" ")
@@ -316,6 +327,7 @@ impl<'ctx, 'a> Serializer<'ctx, 'a> {
     ) {
         match code {
             Code::Token(text_token) => text_pending.push_str(text_token),
+            Code::Role(role, text_role) => text_pending.push_str(&adoc_role(*role, text_role)),
             Code::Link(link, code_inner) => {
                 // Unresolved and suppressed links leave the token run intact
                 let Some(text_link) = self.ser_link_code(link_ctx, lint, style, link, code_inner)
@@ -344,6 +356,7 @@ impl<'ctx, 'a> Serializer<'ctx, 'a> {
     fn collect_code_text(&mut self, link_outer: &Link, lint: bool, code: &Code, text: &mut String) {
         match code {
             Code::Token(text_token) => text.push_str(text_token),
+            Code::Role(role, text_role) => text.push_str(&adoc_role(*role, text_role)),
             Code::Link(link, code_inner) => {
                 // Only resolved references conflict with the enclosing link
                 if let Some(target) = link.target(self.anchor_ctx) {
