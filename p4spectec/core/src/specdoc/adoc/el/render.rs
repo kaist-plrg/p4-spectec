@@ -1272,13 +1272,13 @@ impl Doc {
 
     // - Variable premises
     //
-    //   var x : nat   -> x : nat
+    //   var x : nat   -> var x : nat
 
     fn of_var_prem(atom_mode: AtomMode, collisions: &Collisions, prem: &VarPrem) -> Doc {
         let VarPrem { id, plain_typ } = prem;
         let doc_id = Doc::of_varid(id);
         let doc_typ = Doc::of_plaintyp(atom_mode, collisions, plain_typ);
-        Doc::concat([doc_id, Doc::text(" : "), doc_typ])
+        Doc::concat([Doc::text("var "), doc_id, Doc::text(" : "), doc_typ])
     }
 
     // - Relation premises

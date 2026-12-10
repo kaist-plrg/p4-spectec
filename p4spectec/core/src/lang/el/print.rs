@@ -446,6 +446,7 @@ impl Print for Prem {
     fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
         match &self.node {
             PremKind::Var(VarPrem { id, plain_typ }) => {
+                printer.write_str("var ")?;
                 id.print(printer)?;
                 printer.write_str(" : ")?;
                 plain_typ.print(printer)
