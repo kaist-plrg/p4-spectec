@@ -18055,7 +18055,7 @@ syntax Cast#castResult =
    | OK IR#typeIR* (from Cast#castResult)
    | FAIL (from Cast#castResult)
 
-relation Cast#Cast_expl: IR#typeIR_a -> IR#typeIR_b : %
+relation Cast#Expl: IR#typeIR_a -> IR#typeIR_b : %
 
 1. Group : IR#typeIR_a -> IR#typeIR_b : %
 
@@ -18069,11 +18069,11 @@ relation Cast#Cast_expl: IR#typeIR_a -> IR#typeIR_b : %
 
   3. Else,
 
-    1. (Cast#Cast_expl_neq: IR#typeIR_a_unroll -> IR#typeIR_b_unroll : Cast#castResult) [FAIL]
+    1. (Cast#Expl_neq: IR#typeIR_a_unroll -> IR#typeIR_b_unroll : Cast#castResult) [FAIL]
 
     2. Result in: % -> % : Cast#castResult
 
-relation Cast#Cast_expl_neq: IR#typeIR -> IR#typeIR' : %
+relation Cast#Expl_neq: IR#typeIR -> IR#typeIR' : %
 
 1. Block (4 arms)
 
@@ -18185,7 +18185,7 @@ Arm 2:
 
           1. (Let (TYPE IR#_typeId IR#typeIR_a) be IR#newTypeIR_a)
 
-          2. (Cast#Cast_impl: IR#typeIR_a -> IR#typeIR' : Cast#castResult) [→ next]
+          2. (Cast#Impl: IR#typeIR_a -> IR#typeIR' : Cast#castResult) [→ next]
 
           3. If let (OK (IR#typeIR_cast)*{IR#typeIR_cast <- IR#typeIR_cast*}) be Cast#castResult matching pattern OK %, then
 
@@ -18201,11 +18201,11 @@ Arm 2:
 
             2. (Let (TYPE IR#_typeId' IR#typeIR_b) be IR#newTypeIR_b)
 
-            3. (Cast#Cast_impl: IR#typeIR_a -> (IR#newTypeIR_b as IR#typeIR) : Cast#castResult) [→ next]
+            3. (Cast#Impl: IR#typeIR_a -> (IR#newTypeIR_b as IR#typeIR) : Cast#castResult) [→ next]
 
             4. If ((Cast#castResult matches pattern FAIL)), then
 
-              1. (Cast#Cast_impl: (IR#newTypeIR_a as IR#typeIR) -> IR#typeIR_b : Cast#castResult') [→ next]
+              1. (Cast#Impl: (IR#newTypeIR_a as IR#typeIR) -> IR#typeIR_b : Cast#castResult') [→ next]
 
               2. If let (OK (IR#typeIR_cast)*{IR#typeIR_cast <- IR#typeIR_cast*}) be Cast#castResult' matching pattern OK %, then
 
@@ -18221,7 +18221,7 @@ Arm 2:
 
           1. (Let (TYPE IR#_typeId IR#typeIR_b) be IR#newTypeIR_b)
 
-          2. (Cast#Cast_impl: IR#typeIR -> IR#typeIR_b : Cast#castResult) [→ group enumTypeIR-serializable]
+          2. (Cast#Impl: IR#typeIR -> IR#typeIR_b : Cast#castResult) [→ group enumTypeIR-serializable]
 
           3. If let (OK (IR#typeIR_cast)*{IR#typeIR_cast <- IR#typeIR_cast*}) be Cast#castResult matching pattern OK %, then
 
@@ -18245,7 +18245,7 @@ Arm 3:
 
           1. (Let (ENUM IR#_typeId `< IR#typeIR_a `> `{ (IR#_valueFieldIR)*{IR#_valueFieldIR <- IR#_valueFieldIR*} `}) be IR#serializableEnumTypeIR_a)
 
-          2. (Cast#Cast_impl: IR#typeIR_a -> IR#typeIR' : Cast#castResult) [→ next]
+          2. (Cast#Impl: IR#typeIR_a -> IR#typeIR' : Cast#castResult) [→ next]
 
           3. If let (OK (IR#typeIR_cast)*{IR#typeIR_cast <- IR#typeIR_cast*}) be Cast#castResult matching pattern OK %, then
 
@@ -18261,11 +18261,11 @@ Arm 3:
 
             2. (Let (ENUM IR#_typeId' `< IR#typeIR_b `> `{ (IR#_valueFieldIR')*{IR#_valueFieldIR' <- IR#_valueFieldIR'*} `}) be IR#serializableEnumTypeIR_b)
 
-            3. (Cast#Cast_impl: IR#typeIR_a -> (IR#serializableEnumTypeIR_b as IR#typeIR) : Cast#castResult) [→ next]
+            3. (Cast#Impl: IR#typeIR_a -> (IR#serializableEnumTypeIR_b as IR#typeIR) : Cast#castResult) [→ next]
 
             4. If ((Cast#castResult matches pattern FAIL)), then
 
-              1. (Cast#Cast_impl: (IR#serializableEnumTypeIR_a as IR#typeIR) -> IR#typeIR_b : Cast#castResult') [→ next]
+              1. (Cast#Impl: (IR#serializableEnumTypeIR_a as IR#typeIR) -> IR#typeIR_b : Cast#castResult') [→ next]
 
               2. If let (OK (IR#typeIR_cast)*{IR#typeIR_cast <- IR#typeIR_cast*}) be Cast#castResult' matching pattern OK %, then
 
@@ -18281,7 +18281,7 @@ Arm 3:
 
           1. (Let (ENUM IR#_typeId `< IR#typeIR_b `> `{ (IR#_valueFieldIR)*{IR#_valueFieldIR <- IR#_valueFieldIR*} `}) be IR#serializableEnumTypeIR_b)
 
-          2. (Cast#Cast_impl: IR#typeIR -> IR#typeIR_b : Cast#castResult) [→ group defaultTypeIR]
+          2. (Cast#Impl: IR#typeIR -> IR#typeIR_b : Cast#castResult) [→ group defaultTypeIR]
 
           3. If let (OK (IR#typeIR_cast)*{IR#typeIR_cast <- IR#typeIR_cast*}) be Cast#castResult matching pattern OK %, then
 
@@ -18329,7 +18329,7 @@ Arm 4:
 
                 1. (Let (LIST `< IR#typeIR_b `>) be IR#listTypeIR)
 
-                2. (Cast#Cast_expl: IR#typeIR_a -> IR#typeIR_b : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, Cast#castResult -> Cast#castResult*} [→ otherwise]
+                2. (Cast#Expl: IR#typeIR_a -> IR#typeIR_b : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, Cast#castResult -> Cast#castResult*} [→ otherwise]
 
                 3. If ((Cast#castResult matches pattern OK %))*{Cast#castResult <- Cast#castResult*}, then
 
@@ -18345,7 +18345,7 @@ Arm 4:
 
                 2. If ((|(IR#typeIR_a)*{IR#typeIR_a <- IR#typeIR_a*}| = |(IR#typeIR_b)*{IR#typeIR_b <- IR#typeIR_b*}|)), then
 
-                  1. (Cast#Cast_expl: IR#typeIR_a -> IR#typeIR_b : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, IR#typeIR_b <- IR#typeIR_b*, Cast#castResult -> Cast#castResult*} [→ otherwise]
+                  1. (Cast#Expl: IR#typeIR_a -> IR#typeIR_b : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, IR#typeIR_b <- IR#typeIR_b*, Cast#castResult -> Cast#castResult*} [→ otherwise]
 
                   2. If ((Cast#castResult matches pattern OK %))*{Cast#castResult <- Cast#castResult*}, then
 
@@ -18361,7 +18361,7 @@ Arm 4:
 
                 2. If ((|(IR#typeIR_a)*{IR#typeIR_a <- IR#typeIR_a*}| = Stdlib#n_size)), then
 
-                  1. (Cast#Cast_expl: IR#typeIR_a -> IR#typeIR_b : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, Cast#castResult -> Cast#castResult*} [→ otherwise]
+                  1. (Cast#Expl: IR#typeIR_a -> IR#typeIR_b : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, Cast#castResult -> Cast#castResult*} [→ otherwise]
 
                   2. If ((Cast#castResult matches pattern OK %))*{Cast#castResult <- Cast#castResult*}, then
 
@@ -18377,7 +18377,7 @@ Arm 4:
 
                 2. If ((|(IR#typeIR_a)*{IR#typeIR_a <- IR#typeIR_a*}| = Stdlib#n_size)), then
 
-                  1. (Cast#Cast_expl: IR#typeIR_a -> IR#typeIR_b : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, Cast#castResult -> Cast#castResult*} [→ otherwise]
+                  1. (Cast#Expl: IR#typeIR_a -> IR#typeIR_b : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, Cast#castResult -> Cast#castResult*} [→ otherwise]
 
                   2. If ((Cast#castResult matches pattern OK %))*{Cast#castResult <- Cast#castResult*}, then
 
@@ -18393,7 +18393,7 @@ Arm 4:
 
                 2. If ((|(IR#typeIR_a)*{IR#typeIR_a <- IR#typeIR_a*}| = |(IR#typeIR_field_b)*{IR#typeIR_field_b <- IR#typeIR_field_b*}|)), then
 
-                  1. (Cast#Cast_expl: IR#typeIR_a -> IR#typeIR_field_b : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, IR#typeIR_field_b <- IR#typeIR_field_b*, Cast#castResult -> Cast#castResult*} [→ otherwise]
+                  1. (Cast#Expl: IR#typeIR_a -> IR#typeIR_field_b : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, IR#typeIR_field_b <- IR#typeIR_field_b*, Cast#castResult -> Cast#castResult*} [→ otherwise]
 
                   2. If ((Cast#castResult matches pattern OK %))*{Cast#castResult <- Cast#castResult*}, then
 
@@ -18409,7 +18409,7 @@ Arm 4:
 
                 2. If ((|(IR#typeIR_a)*{IR#typeIR_a <- IR#typeIR_a*}| = |(IR#typeIR_field_b)*{IR#typeIR_field_b <- IR#typeIR_field_b*}|)), then
 
-                  1. (Cast#Cast_expl: IR#typeIR_a -> IR#typeIR_field_b : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, IR#typeIR_field_b <- IR#typeIR_field_b*, Cast#castResult -> Cast#castResult*} [→ otherwise]
+                  1. (Cast#Expl: IR#typeIR_a -> IR#typeIR_field_b : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, IR#typeIR_field_b <- IR#typeIR_field_b*, Cast#castResult -> Cast#castResult*} [→ otherwise]
 
                   2. If ((Cast#castResult matches pattern OK %))*{Cast#castResult <- Cast#castResult*}, then
 
@@ -18435,7 +18435,7 @@ Arm 4:
 
                   2. If ((|(IR#typeIR_a)*{IR#typeIR_a <- IR#typeIR_a*}| = |(IR#typeIR_b_non_default)*{IR#typeIR_b_non_default <- IR#typeIR_b_non_default*}|)), then
 
-                    1. (Cast#Cast_expl: IR#typeIR_a -> IR#typeIR_b_non_default : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, IR#typeIR_b_non_default <- IR#typeIR_b_non_default*, Cast#castResult -> Cast#castResult*} [→ otherwise]
+                    1. (Cast#Expl: IR#typeIR_a -> IR#typeIR_b_non_default : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, IR#typeIR_b_non_default <- IR#typeIR_b_non_default*, Cast#castResult -> Cast#castResult*} [→ otherwise]
 
                     2. If ((Cast#castResult matches pattern OK %))*{Cast#castResult <- Cast#castResult*}, then
 
@@ -18453,7 +18453,7 @@ Arm 4:
 
                 2. If ((|(IR#typeIR_a)*{IR#typeIR_a <- IR#typeIR_a*}| < Stdlib#n_size)), then
 
-                  1. (Cast#Cast_expl: IR#typeIR_a -> IR#typeIR_b : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, Cast#castResult -> Cast#castResult*} [→ otherwise]
+                  1. (Cast#Expl: IR#typeIR_a -> IR#typeIR_b : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, Cast#castResult -> Cast#castResult*} [→ otherwise]
 
                   2. If ((Cast#castResult matches pattern OK %))*{Cast#castResult <- Cast#castResult*}, then
 
@@ -18471,7 +18471,7 @@ Arm 4:
 
                 2. If ((|(IR#typeIR_a)*{IR#typeIR_a <- IR#typeIR_a*}| < Stdlib#n_size)), then
 
-                  1. (Cast#Cast_expl: IR#typeIR_a -> IR#typeIR_b : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, Cast#castResult -> Cast#castResult*} [→ otherwise]
+                  1. (Cast#Expl: IR#typeIR_a -> IR#typeIR_b : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, Cast#castResult -> Cast#castResult*} [→ otherwise]
 
                   2. If ((Cast#castResult matches pattern OK %))*{Cast#castResult <- Cast#castResult*}, then
 
@@ -18493,7 +18493,7 @@ Arm 4:
 
                   2. If ((|(IR#typeIR_a)*{IR#typeIR_a <- IR#typeIR_a*}| = |(IR#typeIR_field_b_non_default)*{IR#typeIR_field_b_non_default <- IR#typeIR_field_b_non_default*}|)), then
 
-                    1. (Cast#Cast_expl: IR#typeIR_a -> IR#typeIR_field_b_non_default : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, IR#typeIR_field_b_non_default <- IR#typeIR_field_b_non_default*, Cast#castResult -> Cast#castResult*} [→ otherwise]
+                    1. (Cast#Expl: IR#typeIR_a -> IR#typeIR_field_b_non_default : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, IR#typeIR_field_b_non_default <- IR#typeIR_field_b_non_default*, Cast#castResult -> Cast#castResult*} [→ otherwise]
 
                     2. If ((Cast#castResult matches pattern OK %))*{Cast#castResult <- Cast#castResult*}, then
 
@@ -18515,7 +18515,7 @@ Arm 4:
 
                   2. If ((|(IR#typeIR_a)*{IR#typeIR_a <- IR#typeIR_a*}| = |(IR#typeIR_field_b_non_default)*{IR#typeIR_field_b_non_default <- IR#typeIR_field_b_non_default*}|)), then
 
-                    1. (Cast#Cast_expl: IR#typeIR_a -> IR#typeIR_field_b_non_default : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, IR#typeIR_field_b_non_default <- IR#typeIR_field_b_non_default*, Cast#castResult -> Cast#castResult*} [→ otherwise]
+                    1. (Cast#Expl: IR#typeIR_a -> IR#typeIR_field_b_non_default : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, IR#typeIR_field_b_non_default <- IR#typeIR_field_b_non_default*, Cast#castResult -> Cast#castResult*} [→ otherwise]
 
                     2. If ((Cast#castResult matches pattern OK %))*{Cast#castResult <- Cast#castResult*}, then
 
@@ -18561,7 +18561,7 @@ Arm 4:
 
                           1. (Let ?(IR#typeIR_field_b_aligned) be (IR#typeIR''')?{IR#typeIR''' <- IR#typeIR'''?})*{IR#typeIR'''? <- IR#typeIR'''?*, IR#typeIR_field_b_aligned -> IR#typeIR_field_b_aligned*}
 
-                          2. (Cast#Cast_expl: IR#typeIR_field_a_aligned -> IR#typeIR_field_b_aligned : Cast#castResult)*{IR#typeIR_field_a_aligned <- IR#typeIR_field_a_aligned*, IR#typeIR_field_b_aligned <- IR#typeIR_field_b_aligned*, Cast#castResult -> Cast#castResult*} [→ otherwise]
+                          2. (Cast#Expl: IR#typeIR_field_a_aligned -> IR#typeIR_field_b_aligned : Cast#castResult)*{IR#typeIR_field_a_aligned <- IR#typeIR_field_a_aligned*, IR#typeIR_field_b_aligned <- IR#typeIR_field_b_aligned*, Cast#castResult -> Cast#castResult*} [→ otherwise]
 
                           3. If ((Cast#castResult matches pattern OK %))*{Cast#castResult <- Cast#castResult*}, then
 
@@ -18595,7 +18595,7 @@ Arm 4:
 
                           1. (Let ?(IR#typeIR_field_b_aligned) be (IR#typeIR''')?{IR#typeIR''' <- IR#typeIR'''?})*{IR#typeIR'''? <- IR#typeIR'''?*, IR#typeIR_field_b_aligned -> IR#typeIR_field_b_aligned*}
 
-                          2. (Cast#Cast_expl: IR#typeIR_field_a_aligned -> IR#typeIR_field_b_aligned : Cast#castResult)*{IR#typeIR_field_a_aligned <- IR#typeIR_field_a_aligned*, IR#typeIR_field_b_aligned <- IR#typeIR_field_b_aligned*, Cast#castResult -> Cast#castResult*} [→ otherwise]
+                          2. (Cast#Expl: IR#typeIR_field_a_aligned -> IR#typeIR_field_b_aligned : Cast#castResult)*{IR#typeIR_field_a_aligned <- IR#typeIR_field_a_aligned*, IR#typeIR_field_b_aligned <- IR#typeIR_field_b_aligned*, Cast#castResult -> Cast#castResult*} [→ otherwise]
 
                           3. If ((Cast#castResult matches pattern OK %))*{Cast#castResult <- Cast#castResult*}, then
 
@@ -18635,7 +18635,7 @@ Arm 4:
 
                           1. (Let ?(IR#typeIR_field_b_non_default_aligned) be (IR#typeIR''')?{IR#typeIR''' <- IR#typeIR'''?})*{IR#typeIR'''? <- IR#typeIR'''?*, IR#typeIR_field_b_non_default_aligned -> IR#typeIR_field_b_non_default_aligned*}
 
-                          2. (Cast#Cast_expl: IR#typeIR_field_a_aligned -> IR#typeIR_field_b_non_default_aligned : Cast#castResult)*{IR#typeIR_field_a_aligned <- IR#typeIR_field_a_aligned*, IR#typeIR_field_b_non_default_aligned <- IR#typeIR_field_b_non_default_aligned*, Cast#castResult -> Cast#castResult*} [→ otherwise]
+                          2. (Cast#Expl: IR#typeIR_field_a_aligned -> IR#typeIR_field_b_non_default_aligned : Cast#castResult)*{IR#typeIR_field_a_aligned <- IR#typeIR_field_a_aligned*, IR#typeIR_field_b_non_default_aligned <- IR#typeIR_field_b_non_default_aligned*, Cast#castResult -> Cast#castResult*} [→ otherwise]
 
                           3. If ((Cast#castResult matches pattern OK %))*{Cast#castResult <- Cast#castResult*}, then
 
@@ -18681,7 +18681,7 @@ Arm 4:
 
                           1. (Let ?(IR#typeIR_field_b_non_default_aligned) be (IR#typeIR''')?{IR#typeIR''' <- IR#typeIR'''?})*{IR#typeIR'''? <- IR#typeIR'''?*, IR#typeIR_field_b_non_default_aligned -> IR#typeIR_field_b_non_default_aligned*}
 
-                          2. (Cast#Cast_expl: IR#typeIR_field_a_aligned -> IR#typeIR_field_b_non_default_aligned : Cast#castResult)*{IR#typeIR_field_a_aligned <- IR#typeIR_field_a_aligned*, IR#typeIR_field_b_non_default_aligned <- IR#typeIR_field_b_non_default_aligned*, Cast#castResult -> Cast#castResult*} [→ otherwise]
+                          2. (Cast#Expl: IR#typeIR_field_a_aligned -> IR#typeIR_field_b_non_default_aligned : Cast#castResult)*{IR#typeIR_field_a_aligned <- IR#typeIR_field_a_aligned*, IR#typeIR_field_b_non_default_aligned <- IR#typeIR_field_b_non_default_aligned*, Cast#castResult -> Cast#castResult*} [→ otherwise]
 
                           3. If ((Cast#castResult matches pattern OK %))*{Cast#castResult <- Cast#castResult*}, then
 
@@ -18709,7 +18709,7 @@ Arm 4:
 
     1. Result in: % -> % : (FAIL)
 
-relation Cast#Cast_impl: IR#typeIR_a -> IR#typeIR_b : %
+relation Cast#Impl: IR#typeIR_a -> IR#typeIR_b : %
 
 1. Group : IR#typeIR_a -> IR#typeIR_b : %
 
@@ -18723,11 +18723,11 @@ relation Cast#Cast_impl: IR#typeIR_a -> IR#typeIR_b : %
 
   3. Else,
 
-    1. (Cast#Cast_impl_neq: IR#typeIR_a_unroll -> IR#typeIR_b_unroll : Cast#castResult) [FAIL]
+    1. (Cast#Impl_neq: IR#typeIR_a_unroll -> IR#typeIR_b_unroll : Cast#castResult) [FAIL]
 
     2. Result in: % -> % : Cast#castResult
 
-relation Cast#Cast_impl_neq: IR#typeIR -> IR#typeIR' : %
+relation Cast#Impl_neq: IR#typeIR -> IR#typeIR' : %
 
 1. Case analysis on IR#typeIR
 
@@ -18749,7 +18749,7 @@ relation Cast#Cast_impl_neq: IR#typeIR -> IR#typeIR' : %
 
     1. Group enumTypeIR-serializable: ((ENUM IR#typeId `< IR#typeIR_a `> `{ (IR#valueFieldIR)*{IR#valueFieldIR <- IR#valueFieldIR*} `}) as IR#typeIR) -> IR#typeIR' : %
 
-      1. (Cast#Cast_impl: IR#typeIR_a -> IR#typeIR' : Cast#castResult) [→ otherwise]
+      1. (Cast#Impl: IR#typeIR_a -> IR#typeIR' : Cast#castResult) [→ otherwise]
 
       2. If let (OK (IR#typeIR_cast)*{IR#typeIR_cast <- IR#typeIR_cast*}) be Cast#castResult matching pattern OK %, then
 
@@ -18791,7 +18791,7 @@ relation Cast#Cast_impl_neq: IR#typeIR -> IR#typeIR' : %
 
               1. (Let (LIST `< IR#typeIR_b `>) be IR#listTypeIR)
 
-              2. (Cast#Cast_impl: IR#typeIR_a -> IR#typeIR_b : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, Cast#castResult -> Cast#castResult*} [→ otherwise]
+              2. (Cast#Impl: IR#typeIR_a -> IR#typeIR_b : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, Cast#castResult -> Cast#castResult*} [→ otherwise]
 
               3. If ((Cast#castResult matches pattern OK %))*{Cast#castResult <- Cast#castResult*}, then
 
@@ -18807,7 +18807,7 @@ relation Cast#Cast_impl_neq: IR#typeIR -> IR#typeIR' : %
 
               2. If ((|(IR#typeIR_a)*{IR#typeIR_a <- IR#typeIR_a*}| = |(IR#typeIR_b)*{IR#typeIR_b <- IR#typeIR_b*}|)), then
 
-                1. (Cast#Cast_impl: IR#typeIR_a -> IR#typeIR_b : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, IR#typeIR_b <- IR#typeIR_b*, Cast#castResult -> Cast#castResult*} [→ otherwise]
+                1. (Cast#Impl: IR#typeIR_a -> IR#typeIR_b : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, IR#typeIR_b <- IR#typeIR_b*, Cast#castResult -> Cast#castResult*} [→ otherwise]
 
                 2. If ((Cast#castResult matches pattern OK %))*{Cast#castResult <- Cast#castResult*}, then
 
@@ -18823,7 +18823,7 @@ relation Cast#Cast_impl_neq: IR#typeIR -> IR#typeIR' : %
 
               2. If ((|(IR#typeIR_a)*{IR#typeIR_a <- IR#typeIR_a*}| = Stdlib#n_size)), then
 
-                1. (Cast#Cast_impl: IR#typeIR_a -> IR#typeIR_b : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, Cast#castResult -> Cast#castResult*} [→ otherwise]
+                1. (Cast#Impl: IR#typeIR_a -> IR#typeIR_b : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, Cast#castResult -> Cast#castResult*} [→ otherwise]
 
                 2. If ((Cast#castResult matches pattern OK %))*{Cast#castResult <- Cast#castResult*}, then
 
@@ -18839,7 +18839,7 @@ relation Cast#Cast_impl_neq: IR#typeIR -> IR#typeIR' : %
 
               2. If ((|(IR#typeIR_a)*{IR#typeIR_a <- IR#typeIR_a*}| = Stdlib#n_size)), then
 
-                1. (Cast#Cast_impl: IR#typeIR_a -> IR#typeIR_b : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, Cast#castResult -> Cast#castResult*} [→ otherwise]
+                1. (Cast#Impl: IR#typeIR_a -> IR#typeIR_b : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, Cast#castResult -> Cast#castResult*} [→ otherwise]
 
                 2. If ((Cast#castResult matches pattern OK %))*{Cast#castResult <- Cast#castResult*}, then
 
@@ -18855,7 +18855,7 @@ relation Cast#Cast_impl_neq: IR#typeIR -> IR#typeIR' : %
 
               2. If ((|(IR#typeIR_a)*{IR#typeIR_a <- IR#typeIR_a*}| = |(IR#typeIR_field_b)*{IR#typeIR_field_b <- IR#typeIR_field_b*}|)), then
 
-                1. (Cast#Cast_impl: IR#typeIR_a -> IR#typeIR_field_b : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, IR#typeIR_field_b <- IR#typeIR_field_b*, Cast#castResult -> Cast#castResult*} [→ otherwise]
+                1. (Cast#Impl: IR#typeIR_a -> IR#typeIR_field_b : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, IR#typeIR_field_b <- IR#typeIR_field_b*, Cast#castResult -> Cast#castResult*} [→ otherwise]
 
                 2. If ((Cast#castResult matches pattern OK %))*{Cast#castResult <- Cast#castResult*}, then
 
@@ -18871,7 +18871,7 @@ relation Cast#Cast_impl_neq: IR#typeIR -> IR#typeIR' : %
 
               2. If ((|(IR#typeIR_a)*{IR#typeIR_a <- IR#typeIR_a*}| = |(IR#typeIR_field_b)*{IR#typeIR_field_b <- IR#typeIR_field_b*}|)), then
 
-                1. (Cast#Cast_impl: IR#typeIR_a -> IR#typeIR_field_b : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, IR#typeIR_field_b <- IR#typeIR_field_b*, Cast#castResult -> Cast#castResult*} [→ otherwise]
+                1. (Cast#Impl: IR#typeIR_a -> IR#typeIR_field_b : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, IR#typeIR_field_b <- IR#typeIR_field_b*, Cast#castResult -> Cast#castResult*} [→ otherwise]
 
                 2. If ((Cast#castResult matches pattern OK %))*{Cast#castResult <- Cast#castResult*}, then
 
@@ -18887,7 +18887,7 @@ relation Cast#Cast_impl_neq: IR#typeIR -> IR#typeIR' : %
 
                 1. If ((|(IR#typeIR_a)*{IR#typeIR_a <- IR#typeIR_a*}| = |(IR#typeIR_b)*{IR#typeIR_b <- IR#typeIR_b*}|)), then
 
-                  1. (Cast#Cast_impl: IR#typeIR_a -> IR#typeIR_b : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, IR#typeIR_b <- IR#typeIR_b*, Cast#castResult -> Cast#castResult*} [→ otherwise]
+                  1. (Cast#Impl: IR#typeIR_a -> IR#typeIR_b : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, IR#typeIR_b <- IR#typeIR_b*, Cast#castResult -> Cast#castResult*} [→ otherwise]
 
                   2. If ((Cast#castResult matches pattern OK %))*{Cast#castResult <- Cast#castResult*}, then
 
@@ -18913,7 +18913,7 @@ relation Cast#Cast_impl_neq: IR#typeIR -> IR#typeIR' : %
 
                 2. If ((|(IR#typeIR_a)*{IR#typeIR_a <- IR#typeIR_a*}| = |(IR#typeIR_b_non_default)*{IR#typeIR_b_non_default <- IR#typeIR_b_non_default*}|)), then
 
-                  1. (Cast#Cast_impl: IR#typeIR_a -> IR#typeIR_b_non_default : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, IR#typeIR_b_non_default <- IR#typeIR_b_non_default*, Cast#castResult -> Cast#castResult*} [→ otherwise]
+                  1. (Cast#Impl: IR#typeIR_a -> IR#typeIR_b_non_default : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, IR#typeIR_b_non_default <- IR#typeIR_b_non_default*, Cast#castResult -> Cast#castResult*} [→ otherwise]
 
                   2. If ((Cast#castResult matches pattern OK %))*{Cast#castResult <- Cast#castResult*}, then
 
@@ -18931,7 +18931,7 @@ relation Cast#Cast_impl_neq: IR#typeIR -> IR#typeIR' : %
 
               2. If ((|(IR#typeIR_a)*{IR#typeIR_a <- IR#typeIR_a*}| < Stdlib#n_size)), then
 
-                1. (Cast#Cast_impl: IR#typeIR_a -> IR#typeIR_b : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, Cast#castResult -> Cast#castResult*} [→ otherwise]
+                1. (Cast#Impl: IR#typeIR_a -> IR#typeIR_b : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, Cast#castResult -> Cast#castResult*} [→ otherwise]
 
                 2. If ((Cast#castResult matches pattern OK %))*{Cast#castResult <- Cast#castResult*}, then
 
@@ -18949,7 +18949,7 @@ relation Cast#Cast_impl_neq: IR#typeIR -> IR#typeIR' : %
 
               2. If ((|(IR#typeIR_a)*{IR#typeIR_a <- IR#typeIR_a*}| < Stdlib#n_size)), then
 
-                1. (Cast#Cast_impl: IR#typeIR_a -> IR#typeIR_b : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, Cast#castResult -> Cast#castResult*} [→ otherwise]
+                1. (Cast#Impl: IR#typeIR_a -> IR#typeIR_b : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, Cast#castResult -> Cast#castResult*} [→ otherwise]
 
                 2. If ((Cast#castResult matches pattern OK %))*{Cast#castResult <- Cast#castResult*}, then
 
@@ -18971,7 +18971,7 @@ relation Cast#Cast_impl_neq: IR#typeIR -> IR#typeIR' : %
 
                 2. If ((|(IR#typeIR_a)*{IR#typeIR_a <- IR#typeIR_a*}| = |(IR#typeIR_field_b_non_default)*{IR#typeIR_field_b_non_default <- IR#typeIR_field_b_non_default*}|)), then
 
-                  1. (Cast#Cast_impl: IR#typeIR_a -> IR#typeIR_field_b_non_default : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, IR#typeIR_field_b_non_default <- IR#typeIR_field_b_non_default*, Cast#castResult -> Cast#castResult*} [→ otherwise]
+                  1. (Cast#Impl: IR#typeIR_a -> IR#typeIR_field_b_non_default : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, IR#typeIR_field_b_non_default <- IR#typeIR_field_b_non_default*, Cast#castResult -> Cast#castResult*} [→ otherwise]
 
                   2. If ((Cast#castResult matches pattern OK %))*{Cast#castResult <- Cast#castResult*}, then
 
@@ -18993,7 +18993,7 @@ relation Cast#Cast_impl_neq: IR#typeIR -> IR#typeIR' : %
 
                 2. If ((|(IR#typeIR_a)*{IR#typeIR_a <- IR#typeIR_a*}| = |(IR#typeIR_field_b_non_default)*{IR#typeIR_field_b_non_default <- IR#typeIR_field_b_non_default*}|)), then
 
-                  1. (Cast#Cast_impl: IR#typeIR_a -> IR#typeIR_field_b_non_default : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, IR#typeIR_field_b_non_default <- IR#typeIR_field_b_non_default*, Cast#castResult -> Cast#castResult*} [→ otherwise]
+                  1. (Cast#Impl: IR#typeIR_a -> IR#typeIR_field_b_non_default : Cast#castResult)*{IR#typeIR_a <- IR#typeIR_a*, IR#typeIR_field_b_non_default <- IR#typeIR_field_b_non_default*, Cast#castResult -> Cast#castResult*} [→ otherwise]
 
                   2. If ((Cast#castResult matches pattern OK %))*{Cast#castResult <- Cast#castResult*}, then
 
@@ -19039,7 +19039,7 @@ relation Cast#Cast_impl_neq: IR#typeIR -> IR#typeIR' : %
 
                         1. (Let ?(IR#typeIR_field_b_aligned) be (IR#typeIR''')?{IR#typeIR''' <- IR#typeIR'''?})*{IR#typeIR'''? <- IR#typeIR'''?*, IR#typeIR_field_b_aligned -> IR#typeIR_field_b_aligned*}
 
-                        2. (Cast#Cast_impl: IR#typeIR_field_a_aligned -> IR#typeIR_field_b_aligned : Cast#castResult)*{IR#typeIR_field_a_aligned <- IR#typeIR_field_a_aligned*, IR#typeIR_field_b_aligned <- IR#typeIR_field_b_aligned*, Cast#castResult -> Cast#castResult*} [→ otherwise]
+                        2. (Cast#Impl: IR#typeIR_field_a_aligned -> IR#typeIR_field_b_aligned : Cast#castResult)*{IR#typeIR_field_a_aligned <- IR#typeIR_field_a_aligned*, IR#typeIR_field_b_aligned <- IR#typeIR_field_b_aligned*, Cast#castResult -> Cast#castResult*} [→ otherwise]
 
                         3. If ((Cast#castResult matches pattern OK %))*{Cast#castResult <- Cast#castResult*}, then
 
@@ -19073,7 +19073,7 @@ relation Cast#Cast_impl_neq: IR#typeIR -> IR#typeIR' : %
 
                         1. (Let ?(IR#typeIR_field_b_aligned) be (IR#typeIR''')?{IR#typeIR''' <- IR#typeIR'''?})*{IR#typeIR'''? <- IR#typeIR'''?*, IR#typeIR_field_b_aligned -> IR#typeIR_field_b_aligned*}
 
-                        2. (Cast#Cast_impl: IR#typeIR_field_a_aligned -> IR#typeIR_field_b_aligned : Cast#castResult)*{IR#typeIR_field_a_aligned <- IR#typeIR_field_a_aligned*, IR#typeIR_field_b_aligned <- IR#typeIR_field_b_aligned*, Cast#castResult -> Cast#castResult*} [→ otherwise]
+                        2. (Cast#Impl: IR#typeIR_field_a_aligned -> IR#typeIR_field_b_aligned : Cast#castResult)*{IR#typeIR_field_a_aligned <- IR#typeIR_field_a_aligned*, IR#typeIR_field_b_aligned <- IR#typeIR_field_b_aligned*, Cast#castResult -> Cast#castResult*} [→ otherwise]
 
                         3. If ((Cast#castResult matches pattern OK %))*{Cast#castResult <- Cast#castResult*}, then
 
@@ -19113,7 +19113,7 @@ relation Cast#Cast_impl_neq: IR#typeIR -> IR#typeIR' : %
 
                         1. (Let ?(IR#typeIR_field_b_non_default_aligned) be (IR#typeIR''')?{IR#typeIR''' <- IR#typeIR'''?})*{IR#typeIR'''? <- IR#typeIR'''?*, IR#typeIR_field_b_non_default_aligned -> IR#typeIR_field_b_non_default_aligned*}
 
-                        2. (Cast#Cast_impl: IR#typeIR_field_a_aligned -> IR#typeIR_field_b_non_default_aligned : Cast#castResult)*{IR#typeIR_field_a_aligned <- IR#typeIR_field_a_aligned*, IR#typeIR_field_b_non_default_aligned <- IR#typeIR_field_b_non_default_aligned*, Cast#castResult -> Cast#castResult*} [→ otherwise]
+                        2. (Cast#Impl: IR#typeIR_field_a_aligned -> IR#typeIR_field_b_non_default_aligned : Cast#castResult)*{IR#typeIR_field_a_aligned <- IR#typeIR_field_a_aligned*, IR#typeIR_field_b_non_default_aligned <- IR#typeIR_field_b_non_default_aligned*, Cast#castResult -> Cast#castResult*} [→ otherwise]
 
                         3. If ((Cast#castResult matches pattern OK %))*{Cast#castResult <- Cast#castResult*}, then
 
@@ -19159,7 +19159,7 @@ relation Cast#Cast_impl_neq: IR#typeIR -> IR#typeIR' : %
 
                         1. (Let ?(IR#typeIR_field_b_non_default_aligned) be (IR#typeIR''')?{IR#typeIR''' <- IR#typeIR'''?})*{IR#typeIR'''? <- IR#typeIR'''?*, IR#typeIR_field_b_non_default_aligned -> IR#typeIR_field_b_non_default_aligned*}
 
-                        2. (Cast#Cast_impl: IR#typeIR_field_a_aligned -> IR#typeIR_field_b_non_default_aligned : Cast#castResult)*{IR#typeIR_field_a_aligned <- IR#typeIR_field_a_aligned*, IR#typeIR_field_b_non_default_aligned <- IR#typeIR_field_b_non_default_aligned*, Cast#castResult -> Cast#castResult*} [→ otherwise]
+                        2. (Cast#Impl: IR#typeIR_field_a_aligned -> IR#typeIR_field_b_non_default_aligned : Cast#castResult)*{IR#typeIR_field_a_aligned <- IR#typeIR_field_a_aligned*, IR#typeIR_field_b_non_default_aligned <- IR#typeIR_field_b_non_default_aligned*, Cast#castResult -> Cast#castResult*} [→ otherwise]
 
                         3. If ((Cast#castResult matches pattern OK %))*{Cast#castResult <- Cast#castResult*}, then
 
@@ -19361,7 +19361,7 @@ def $Cast#cast_unary(IR#typedExpressionIR, IR#typeIR_to)
 
 1. (Destruct (IR#_expressionIR, (`( IR#typeIR IR#_ctk `))) = IR#typedExpressionIR)
 
-2. (Cast#Cast_impl: IR#typeIR -> IR#typeIR_to : Cast#castResult) [→ otherwise]
+2. (Cast#Impl: IR#typeIR -> IR#typeIR_to : Cast#castResult) [→ otherwise]
 
 3. If let (OK (IR#typeIR_cast)*{IR#typeIR_cast <- IR#typeIR_cast*}) be Cast#castResult matching pattern OK %, then
 
@@ -19379,7 +19379,7 @@ def $Cast#cast_binary(IR#typedExpressionIR_l, IR#typedExpressionIR_r)
 
 2. (Destruct (IR#_expressionIR', (`( IR#typeIR_r IR#_ctk' `))) = IR#typedExpressionIR_r)
 
-3. (Cast#Cast_impl: IR#typeIR_l -> IR#typeIR_r : Cast#castResult) [→ otherwise]
+3. (Cast#Impl: IR#typeIR_l -> IR#typeIR_r : Cast#castResult) [→ otherwise]
 
 4. Case analysis on Cast#castResult (total)
 
@@ -19391,7 +19391,7 @@ def $Cast#cast_binary(IR#typedExpressionIR_l, IR#typedExpressionIR_r)
 
   2. Case (% matches pattern FAIL)
 
-    1. (Cast#Cast_impl: IR#typeIR_r -> IR#typeIR_l : Cast#castResult') [→ otherwise]
+    1. (Cast#Impl: IR#typeIR_r -> IR#typeIR_l : Cast#castResult') [→ otherwise]
 
     2. Case analysis on Cast#castResult' (total)
 
@@ -19763,7 +19763,7 @@ def $ChoiceInfer#merge_constraint'(ChoiceInfer#constraint_pre, ChoiceInfer#const
 
                 1. (Let (KNOWN AS IR#typeIR_post) be ChoiceInfer#infer'')
 
-                2. (Cast#Cast_impl: IR#typeIR_pre -> IR#typeIR_post : Cast#castResult) [FAIL]
+                2. (Cast#Impl: IR#typeIR_pre -> IR#typeIR_post : Cast#castResult) [FAIL]
 
                 3. Case analysis on Cast#castResult (total)
 
@@ -19775,7 +19775,7 @@ def $ChoiceInfer#merge_constraint'(ChoiceInfer#constraint_pre, ChoiceInfer#const
 
                   2. Case (% matches pattern FAIL)
 
-                    1. (Cast#Cast_impl: IR#typeIR_post -> IR#typeIR_pre : Cast#castResult') [FAIL]
+                    1. (Cast#Impl: IR#typeIR_post -> IR#typeIR_pre : Cast#castResult') [FAIL]
 
                     2. Check ((Cast#castResult' matches pattern OK %))
 
@@ -21327,7 +21327,7 @@ Arm 3:
 
             4. Check ($TypOps#is_castable_typeIR(IR#typeIR_t)) [FAIL]
 
-              1. (Cast#Cast_expl: IR#typeIR -> IR#typeIR_t : Cast#castResult) [FAIL]
+              1. (Cast#Expl: IR#typeIR -> IR#typeIR_t : Cast#castResult) [FAIL]
 
               2. Check ((Cast#castResult matches pattern OK %))
 
@@ -27027,7 +27027,7 @@ relation Typing#ForCollectionExpr_ok: TypCtx#TC IR#typeIR_var |- P4#forCollectio
 
         1. Case (% has type IR#listTypeIR, let (LIST `< IR#typeIR_e `>) = %)
 
-          1. (Cast#Cast_impl: IR#typeIR_e -> IR#typeIR_var : Cast#castResult) [FAIL]
+          1. (Cast#Impl: IR#typeIR_e -> IR#typeIR_var : Cast#castResult) [FAIL]
 
           2. Check ((Cast#castResult matches pattern OK %))
 
@@ -27710,7 +27710,7 @@ relation Typing#SelectCase_keyset_simple_ok: TypCtx#TC IR#typeIR_key |- P4#simpl
 
           2. Else,
 
-            1. (Cast#Cast_impl: IR#typeIR_base -> IR#typeIR_key : Cast#castResult) [FAIL]
+            1. (Cast#Impl: IR#typeIR_base -> IR#typeIR_key : Cast#castResult) [FAIL]
 
             2. Check ((Cast#castResult matches pattern OK %))
 
@@ -27722,7 +27722,7 @@ relation Typing#SelectCase_keyset_simple_ok: TypCtx#TC IR#typeIR_key |- P4#simpl
 
         2. Case false
 
-          1. (Cast#Cast_impl: IR#typeIR -> IR#typeIR_key : Cast#castResult) [FAIL]
+          1. (Cast#Impl: IR#typeIR -> IR#typeIR_key : Cast#castResult) [FAIL]
 
           2. Check ((Cast#castResult matches pattern OK %))
 
@@ -28288,7 +28288,7 @@ Arm 1:
 
               3. (Let IR#ctk be $IR#ctk_of_typedExpressionIR(IR#typedExpressionIR)) [→ group range]
 
-              4. (Cast#Cast_impl: IR#typeIR -> IR#typeIR_key : Cast#castResult) [→ group range]
+              4. (Cast#Impl: IR#typeIR -> IR#typeIR_key : Cast#castResult) [→ group range]
 
               5. If ((Cast#castResult matches pattern OK %)), then
 
@@ -28320,7 +28320,7 @@ Arm 1:
 
                       3. (Let IR#ctk be $IR#ctk_of_typedExpressionIR(IR#typedExpressionIR)) [→ group range]
 
-                      4. (Cast#Cast_impl: IR#typeIR -> IR#typeIR_key : Cast#castResult) [→ group range]
+                      4. (Cast#Impl: IR#typeIR -> IR#typeIR_key : Cast#castResult) [→ group range]
 
                       5. If ((Cast#castResult matches pattern OK %)), then
 
@@ -28346,7 +28346,7 @@ Arm 1:
 
                 3. (Let IR#ctk be $IR#ctk_of_typedExpressionIR(IR#typedExpressionIR)) [→ group range]
 
-                4. (Cast#Cast_impl: IR#typeIR -> IR#typeIR_key : Cast#castResult) [→ group range]
+                4. (Cast#Impl: IR#typeIR -> IR#typeIR_key : Cast#castResult) [→ group range]
 
                 5. If ((Cast#castResult matches pattern OK %)), then
 
@@ -38816,7 +38816,7 @@ relation Arch#TableObject_add_default_action: EvalCtx#EC |- (TABLE IR#typeId `{ 
 
 mod V1model
 
-relation V1model#V1Model_init: |- P4#p4program : % %
+relation V1model#Init: |- P4#p4program : % %
 
 1. Group : |- P4#p4program : % %
 
@@ -38826,7 +38826,7 @@ relation V1model#V1Model_init: |- P4#p4program : % %
 
   3. Result in: |- % : EvalCtx#EC EvalCtx#ARCH
 
-relation V1model#V1Model_init_packet_in: EvalCtx#EC_0 EvalCtx#ARCH_0 |- Dynamic#objectState_packet_in : % %
+relation V1model#Init_packet_in: EvalCtx#EC_0 EvalCtx#ARCH_0 |- Dynamic#objectState_packet_in : % %
 
 1. Group : EvalCtx#EC_0 EvalCtx#ARCH_0 |- Dynamic#objectState_packet_in : % %
 
@@ -38848,7 +38848,7 @@ relation V1model#V1Model_init_packet_in: EvalCtx#EC_0 EvalCtx#ARCH_0 |- Dynamic#
 
       5. Result in: % % |- % : EvalCtx#EC_1 EvalCtx#ARCH_2
 
-relation V1model#V1Model_init_packet_out: EvalCtx#EC_0 EvalCtx#ARCH_0 |- Dynamic#objectState_packet_out : % %
+relation V1model#Init_packet_out: EvalCtx#EC_0 EvalCtx#ARCH_0 |- Dynamic#objectState_packet_out : % %
 
 1. Group : EvalCtx#EC_0 EvalCtx#ARCH_0 |- Dynamic#objectState_packet_out : % %
 
@@ -38870,7 +38870,7 @@ relation V1model#V1Model_init_packet_out: EvalCtx#EC_0 EvalCtx#ARCH_0 |- Dynamic
 
       5. Result in: % % |- % : EvalCtx#EC_1 EvalCtx#ARCH_2
 
-relation V1model#V1Model_init_globals: EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port : %
+relation V1model#Init_globals: EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port : %
 
 1. Group : EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port : %
 
@@ -38904,7 +38904,7 @@ relation V1model#V1Model_init_globals: EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_por
 
             7. Result in: % % |- % : EvalCtx#EC_4
 
-def $V1model#V1Model_setup_packet_in_argument(EvalCtx#EC)
+def $V1model#setup_packet_in_argument(EvalCtx#EC)
 
 1. Check let ?(Static#typeDefIR_packet_in) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "packet_in")) matching pattern (_) [FAIL]
 
@@ -38914,7 +38914,7 @@ def $V1model#V1Model_setup_packet_in_argument(EvalCtx#EC)
 
   3. Return IR#argumentIR_packet_in
 
-def $V1model#V1Model_setup_packet_out_argument(EvalCtx#EC)
+def $V1model#setup_packet_out_argument(EvalCtx#EC)
 
 1. Check let ?(Static#typeDefIR_packet_out) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "packet_out")) matching pattern (_) [FAIL]
 
@@ -38924,7 +38924,7 @@ def $V1model#V1Model_setup_packet_out_argument(EvalCtx#EC)
 
   3. Return IR#argumentIR_packet_out
 
-def $V1model#V1Model_setup_hdr_argument(EvalCtx#ARCH)
+def $V1model#setup_hdr_argument(EvalCtx#ARCH)
 
 1. Check let ?(Dynamic#object) be $EvalCtx#find_object(EvalCtx#ARCH, ["main"]) matching pattern (_) [FAIL]
 
@@ -38938,7 +38938,7 @@ def $V1model#V1Model_setup_hdr_argument(EvalCtx#ARCH)
 
       2. Return IR#argumentIR_hdr
 
-def $V1model#V1Model_setup_meta_argument(EvalCtx#ARCH)
+def $V1model#setup_meta_argument(EvalCtx#ARCH)
 
 1. Check let ?(Dynamic#object) be $EvalCtx#find_object(EvalCtx#ARCH, ["main"]) matching pattern (_) [FAIL]
 
@@ -38952,7 +38952,7 @@ def $V1model#V1Model_setup_meta_argument(EvalCtx#ARCH)
 
       2. Return IR#argumentIR_meta
 
-def $V1model#V1Model_setup_standard_metadata_argument(EvalCtx#EC)
+def $V1model#setup_standard_metadata_argument(EvalCtx#EC)
 
 1. Check let ?(Static#typeDefIR_standard_metadata) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "standard_metadata_t")) matching pattern (_) [FAIL]
 
@@ -38962,7 +38962,7 @@ def $V1model#V1Model_setup_standard_metadata_argument(EvalCtx#EC)
 
   3. Return IR#argumentIR_standard_metadata
 
-def $V1model#V1Model_setup_main_callee(EvalCtx#EC, EvalCtx#ARCH)
+def $V1model#setup_main_callee(EvalCtx#EC, EvalCtx#ARCH)
 
 1. Check let ?(Static#typeDefIR_package) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "V1Switch")) matching pattern (_) [FAIL]
 
@@ -38982,7 +38982,7 @@ def $V1model#V1Model_setup_main_callee(EvalCtx#EC, EvalCtx#ARCH)
 
           3. Return IR#typedExpressionIR_main
 
-def $V1model#V1Model_setup_parser_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main)
+def $V1model#setup_parser_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main)
 
 1. Check let ?(Static#typeDefIR_parser) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "Parser")) matching pattern (_) [FAIL]
 
@@ -39002,7 +39002,7 @@ def $V1model#V1Model_setup_parser_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpre
 
           3. Return IR#typedExpressionIR_parser
 
-def $V1model#V1Model_setup_verify_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main)
+def $V1model#setup_verify_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main)
 
 1. Check let ?(Static#typeDefIR_verify) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "VerifyChecksum")) matching pattern (_) [FAIL]
 
@@ -39022,7 +39022,7 @@ def $V1model#V1Model_setup_verify_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpre
 
           3. Return IR#typedExpressionIR_verify
 
-def $V1model#V1Model_setup_ingress_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main)
+def $V1model#setup_ingress_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main)
 
 1. Check let ?(Static#typeDefIR_ingress) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "Ingress")) matching pattern (_) [FAIL]
 
@@ -39042,7 +39042,7 @@ def $V1model#V1Model_setup_ingress_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpr
 
           3. Return IR#typedExpressionIR_ingress
 
-def $V1model#V1Model_setup_egress_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main)
+def $V1model#setup_egress_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main)
 
 1. Check let ?(Static#typeDefIR_egress) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "Egress")) matching pattern (_) [FAIL]
 
@@ -39062,7 +39062,7 @@ def $V1model#V1Model_setup_egress_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpre
 
           3. Return IR#typedExpressionIR_egress
 
-def $V1model#V1Model_setup_check_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main)
+def $V1model#setup_check_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main)
 
 1. Check let ?(Static#typeDefIR_check) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "ComputeChecksum")) matching pattern (_) [FAIL]
 
@@ -39082,7 +39082,7 @@ def $V1model#V1Model_setup_check_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpres
 
           3. Return IR#typedExpressionIR_check
 
-def $V1model#V1Model_setup_deparse_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main)
+def $V1model#setup_deparse_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main)
 
 1. Check let ?(Static#typeDefIR_deparse) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "Deparser")) matching pattern (_) [FAIL]
 
@@ -39100,23 +39100,23 @@ def $V1model#V1Model_setup_deparse_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpr
 
         3. Return IR#typedExpressionIR_deparse
 
-relation V1model#V1Model_parser: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
+relation V1model#Parser: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
 1. Group : EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
-  1. (Let IR#argumentIR_packet_in be $V1model#V1Model_setup_packet_in_argument(EvalCtx#EC_0)) [FAIL]
+  1. (Let IR#argumentIR_packet_in be $V1model#setup_packet_in_argument(EvalCtx#EC_0)) [FAIL]
 
-  2. (Let IR#argumentIR_hdr be $V1model#V1Model_setup_hdr_argument(EvalCtx#ARCH_0)) [FAIL]
+  2. (Let IR#argumentIR_hdr be $V1model#setup_hdr_argument(EvalCtx#ARCH_0)) [FAIL]
 
-  3. (Let IR#argumentIR_meta be $V1model#V1Model_setup_meta_argument(EvalCtx#ARCH_0)) [FAIL]
+  3. (Let IR#argumentIR_meta be $V1model#setup_meta_argument(EvalCtx#ARCH_0)) [FAIL]
 
-  4. (Let IR#argumentIR_standard_metadata be $V1model#V1Model_setup_standard_metadata_argument(EvalCtx#EC_0)) [FAIL]
+  4. (Let IR#argumentIR_standard_metadata be $V1model#setup_standard_metadata_argument(EvalCtx#EC_0)) [FAIL]
 
   5. (Let (IR#argumentIR)*{IR#argumentIR <- IR#argumentIR*} be [IR#argumentIR_packet_in, IR#argumentIR_hdr, IR#argumentIR_meta, IR#argumentIR_standard_metadata])
 
-  6. (Let IR#typedExpressionIR_main be $V1model#V1Model_setup_main_callee(EvalCtx#EC_0, EvalCtx#ARCH_0)) [FAIL]
+  6. (Let IR#typedExpressionIR_main be $V1model#setup_main_callee(EvalCtx#EC_0, EvalCtx#ARCH_0)) [FAIL]
 
-  7. (Let IR#typedExpressionIR_p be $V1model#V1Model_setup_parser_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_main)) [FAIL]
+  7. (Let IR#typedExpressionIR_p be $V1model#setup_parser_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_main)) [FAIL]
 
   8. (Let IR#callableTargetIR be (IR#typedExpressionIR_p '.' "apply"))
 
@@ -39134,19 +39134,19 @@ relation V1model#V1Model_parser: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
   10. Else Dangling
 
-relation V1model#V1Model_verify: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
+relation V1model#Verify: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
 1. Group : EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
-  1. (Let IR#argumentIR_hdr be $V1model#V1Model_setup_hdr_argument(EvalCtx#ARCH_0)) [FAIL]
+  1. (Let IR#argumentIR_hdr be $V1model#setup_hdr_argument(EvalCtx#ARCH_0)) [FAIL]
 
-  2. (Let IR#argumentIR_meta be $V1model#V1Model_setup_meta_argument(EvalCtx#ARCH_0)) [FAIL]
+  2. (Let IR#argumentIR_meta be $V1model#setup_meta_argument(EvalCtx#ARCH_0)) [FAIL]
 
   3. (Let (IR#argumentIR)*{IR#argumentIR <- IR#argumentIR*} be [IR#argumentIR_hdr, IR#argumentIR_meta])
 
-  4. (Let IR#typedExpressionIR_main be $V1model#V1Model_setup_main_callee(EvalCtx#EC_0, EvalCtx#ARCH_0)) [FAIL]
+  4. (Let IR#typedExpressionIR_main be $V1model#setup_main_callee(EvalCtx#EC_0, EvalCtx#ARCH_0)) [FAIL]
 
-  5. (Let IR#typedExpressionIR_vr be $V1model#V1Model_setup_verify_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_main)) [FAIL]
+  5. (Let IR#typedExpressionIR_vr be $V1model#setup_verify_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_main)) [FAIL]
 
   6. (Let IR#callableTargetIR be (IR#typedExpressionIR_vr '.' "apply"))
 
@@ -39164,21 +39164,21 @@ relation V1model#V1Model_verify: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
   8. Else Dangling
 
-relation V1model#V1Model_ingress: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
+relation V1model#Ingress: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
 1. Group : EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
-  1. (Let IR#argumentIR_hdr be $V1model#V1Model_setup_hdr_argument(EvalCtx#ARCH_0)) [FAIL]
+  1. (Let IR#argumentIR_hdr be $V1model#setup_hdr_argument(EvalCtx#ARCH_0)) [FAIL]
 
-  2. (Let IR#argumentIR_meta be $V1model#V1Model_setup_meta_argument(EvalCtx#ARCH_0)) [FAIL]
+  2. (Let IR#argumentIR_meta be $V1model#setup_meta_argument(EvalCtx#ARCH_0)) [FAIL]
 
-  3. (Let IR#argumentIR_standard_metadata be $V1model#V1Model_setup_standard_metadata_argument(EvalCtx#EC_0)) [FAIL]
+  3. (Let IR#argumentIR_standard_metadata be $V1model#setup_standard_metadata_argument(EvalCtx#EC_0)) [FAIL]
 
   4. (Let (IR#argumentIR)*{IR#argumentIR <- IR#argumentIR*} be [IR#argumentIR_hdr, IR#argumentIR_meta, IR#argumentIR_standard_metadata])
 
-  5. (Let IR#typedExpressionIR_main be $V1model#V1Model_setup_main_callee(EvalCtx#EC_0, EvalCtx#ARCH_0)) [FAIL]
+  5. (Let IR#typedExpressionIR_main be $V1model#setup_main_callee(EvalCtx#EC_0, EvalCtx#ARCH_0)) [FAIL]
 
-  6. (Let IR#typedExpressionIR_ig be $V1model#V1Model_setup_ingress_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_main)) [FAIL]
+  6. (Let IR#typedExpressionIR_ig be $V1model#setup_ingress_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_main)) [FAIL]
 
   7. (Let IR#callableTargetIR be (IR#typedExpressionIR_ig '.' "apply"))
 
@@ -39196,21 +39196,21 @@ relation V1model#V1Model_ingress: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
   9. Else Dangling
 
-relation V1model#V1Model_egress: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
+relation V1model#Egress: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
 1. Group : EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
-  1. (Let IR#argumentIR_hdr be $V1model#V1Model_setup_hdr_argument(EvalCtx#ARCH_0)) [FAIL]
+  1. (Let IR#argumentIR_hdr be $V1model#setup_hdr_argument(EvalCtx#ARCH_0)) [FAIL]
 
-  2. (Let IR#argumentIR_meta be $V1model#V1Model_setup_meta_argument(EvalCtx#ARCH_0)) [FAIL]
+  2. (Let IR#argumentIR_meta be $V1model#setup_meta_argument(EvalCtx#ARCH_0)) [FAIL]
 
-  3. (Let IR#argumentIR_standard_metadata be $V1model#V1Model_setup_standard_metadata_argument(EvalCtx#EC_0)) [FAIL]
+  3. (Let IR#argumentIR_standard_metadata be $V1model#setup_standard_metadata_argument(EvalCtx#EC_0)) [FAIL]
 
   4. (Let (IR#argumentIR)*{IR#argumentIR <- IR#argumentIR*} be [IR#argumentIR_hdr, IR#argumentIR_meta, IR#argumentIR_standard_metadata])
 
-  5. (Let IR#typedExpressionIR_main be $V1model#V1Model_setup_main_callee(EvalCtx#EC_0, EvalCtx#ARCH_0)) [FAIL]
+  5. (Let IR#typedExpressionIR_main be $V1model#setup_main_callee(EvalCtx#EC_0, EvalCtx#ARCH_0)) [FAIL]
 
-  6. (Let IR#typedExpressionIR_eg be $V1model#V1Model_setup_egress_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_main)) [FAIL]
+  6. (Let IR#typedExpressionIR_eg be $V1model#setup_egress_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_main)) [FAIL]
 
   7. (Let IR#callableTargetIR be (IR#typedExpressionIR_eg '.' "apply"))
 
@@ -39228,19 +39228,19 @@ relation V1model#V1Model_egress: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
   9. Else Dangling
 
-relation V1model#V1Model_check: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
+relation V1model#Check: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
 1. Group : EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
-  1. (Let IR#argumentIR_hdr be $V1model#V1Model_setup_hdr_argument(EvalCtx#ARCH_0)) [FAIL]
+  1. (Let IR#argumentIR_hdr be $V1model#setup_hdr_argument(EvalCtx#ARCH_0)) [FAIL]
 
-  2. (Let IR#argumentIR_meta be $V1model#V1Model_setup_meta_argument(EvalCtx#ARCH_0)) [FAIL]
+  2. (Let IR#argumentIR_meta be $V1model#setup_meta_argument(EvalCtx#ARCH_0)) [FAIL]
 
   3. (Let (IR#argumentIR)*{IR#argumentIR <- IR#argumentIR*} be [IR#argumentIR_hdr, IR#argumentIR_meta])
 
-  4. (Let IR#typedExpressionIR_main be $V1model#V1Model_setup_main_callee(EvalCtx#EC_0, EvalCtx#ARCH_0)) [FAIL]
+  4. (Let IR#typedExpressionIR_main be $V1model#setup_main_callee(EvalCtx#EC_0, EvalCtx#ARCH_0)) [FAIL]
 
-  5. (Let IR#typedExpressionIR_ck be $V1model#V1Model_setup_check_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_main)) [FAIL]
+  5. (Let IR#typedExpressionIR_ck be $V1model#setup_check_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_main)) [FAIL]
 
   6. (Let IR#callableTargetIR be (IR#typedExpressionIR_ck '.' "apply"))
 
@@ -39258,19 +39258,19 @@ relation V1model#V1Model_check: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
   8. Else Dangling
 
-relation V1model#V1Model_deparse: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
+relation V1model#Deparse: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
 1. Group : EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
-  1. (Let IR#argumentIR_packet_out be $V1model#V1Model_setup_packet_out_argument(EvalCtx#EC_0)) [FAIL]
+  1. (Let IR#argumentIR_packet_out be $V1model#setup_packet_out_argument(EvalCtx#EC_0)) [FAIL]
 
-  2. (Let IR#argumentIR_hdr be $V1model#V1Model_setup_hdr_argument(EvalCtx#ARCH_0)) [FAIL]
+  2. (Let IR#argumentIR_hdr be $V1model#setup_hdr_argument(EvalCtx#ARCH_0)) [FAIL]
 
   3. (Let (IR#argumentIR)*{IR#argumentIR <- IR#argumentIR*} be [IR#argumentIR_packet_out, IR#argumentIR_hdr])
 
-  4. (Let IR#typedExpressionIR_main be $V1model#V1Model_setup_main_callee(EvalCtx#EC_0, EvalCtx#ARCH_0)) [FAIL]
+  4. (Let IR#typedExpressionIR_main be $V1model#setup_main_callee(EvalCtx#EC_0, EvalCtx#ARCH_0)) [FAIL]
 
-  5. (Let IR#typedExpressionIR_dep be $V1model#V1Model_setup_deparse_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_main)) [FAIL]
+  5. (Let IR#typedExpressionIR_dep be $V1model#setup_deparse_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_main)) [FAIL]
 
   6. (Let IR#callableTargetIR be (IR#typedExpressionIR_dep '.' "apply"))
 
@@ -39372,7 +39372,7 @@ def $V1model#field_has_field_list_index(IR#fieldTypeIR, P4#integerLiteral)
 
   1. Return false
 
-def $V1model#V1Model_meta_fields_of_index(EvalCtx#ARCH, P4#integerLiteral_index)
+def $V1model#meta_fields_of_index(EvalCtx#ARCH, P4#integerLiteral_index)
 
 1. Check let ?(Dynamic#object) be $EvalCtx#find_object(EvalCtx#ARCH, ["main"]) matching pattern (_) [FAIL]
 
@@ -39390,7 +39390,7 @@ def $V1model#V1Model_meta_fields_of_index(EvalCtx#ARCH, P4#integerLiteral_index)
 
         3. Return (IR#nameIR_field)*{IR#nameIR_field <- IR#nameIR_field*}
 
-relation V1model#V1Model_copy_meta_fields: EvalCtx#EC_capture EvalCtx#EC_0 EvalCtx#ARCH |- (IR#nameIR)*{IR#nameIR <- IR#nameIR*} : %
+relation V1model#Copy_meta_fields: EvalCtx#EC_capture EvalCtx#EC_0 EvalCtx#ARCH |- (IR#nameIR)*{IR#nameIR <- IR#nameIR*} : %
 
 1. Group : EvalCtx#EC_capture EvalCtx#EC_0 EvalCtx#ARCH |- (IR#nameIR)*{IR#nameIR <- IR#nameIR*} : %
 
@@ -39410,11 +39410,11 @@ relation V1model#V1Model_copy_meta_fields: EvalCtx#EC_capture EvalCtx#EC_0 EvalC
 
       4. (Eval#Lvalue_write: (GLOBAL) EvalCtx#EC_0 EvalCtx#ARCH |- Dynamic#storageReference_h := IR#value_h : EvalCtx#EC_1) [FAIL]
 
-      5. (V1model#V1Model_copy_meta_fields: EvalCtx#EC_capture EvalCtx#EC_1 EvalCtx#ARCH |- (IR#nameIR_t)*{IR#nameIR_t <- IR#nameIR_t*} : EvalCtx#EC_2) [FAIL]
+      5. (V1model#Copy_meta_fields: EvalCtx#EC_capture EvalCtx#EC_1 EvalCtx#ARCH |- (IR#nameIR_t)*{IR#nameIR_t <- IR#nameIR_t*} : EvalCtx#EC_2) [FAIL]
 
       6. Result in: % % % |- % : EvalCtx#EC_2
 
-relation V1model#V1Model_setup_preserved_meta_fields: EvalCtx#EC_0 EvalCtx#ARCH |- P4#integerLiteral_index : %
+relation V1model#Setup_preserved_meta_fields: EvalCtx#EC_0 EvalCtx#ARCH |- P4#integerLiteral_index : %
 
 1. Group : EvalCtx#EC_0 EvalCtx#ARCH |- P4#integerLiteral_index : %
 
@@ -39428,15 +39428,15 @@ relation V1model#V1Model_setup_preserved_meta_fields: EvalCtx#EC_0 EvalCtx#ARCH 
 
         1. (Arch#Var_init: EvalCtx#EC_0 |- IR#typeIR_meta "$meta" : EvalCtx#EC_1) [FAIL]
 
-        2. (Let (IR#nameIR_field)*{IR#nameIR_field <- IR#nameIR_field*} be $V1model#V1Model_meta_fields_of_index(EvalCtx#ARCH, P4#integerLiteral_index)) [FAIL]
+        2. (Let (IR#nameIR_field)*{IR#nameIR_field <- IR#nameIR_field*} be $V1model#meta_fields_of_index(EvalCtx#ARCH, P4#integerLiteral_index)) [FAIL]
 
-        3. (V1model#V1Model_copy_meta_fields: EvalCtx#EC_0 EvalCtx#EC_1 EvalCtx#ARCH |- (IR#nameIR_field)*{IR#nameIR_field <- IR#nameIR_field*} : EvalCtx#EC_2) [FAIL]
+        3. (V1model#Copy_meta_fields: EvalCtx#EC_0 EvalCtx#EC_1 EvalCtx#ARCH |- (IR#nameIR_field)*{IR#nameIR_field <- IR#nameIR_field*} : EvalCtx#EC_2) [FAIL]
 
         4. Result in: % % |- % : EvalCtx#EC_2
 
 mod Ebpf
 
-relation Ebpf#EBPF_init: |- P4#p4program : % %
+relation Ebpf#Init: |- P4#p4program : % %
 
 1. Group : |- P4#p4program : % %
 
@@ -39446,7 +39446,7 @@ relation Ebpf#EBPF_init: |- P4#p4program : % %
 
   3. Result in: |- % : EvalCtx#EC EvalCtx#ARCH
 
-relation Ebpf#EBPF_init_packet_in: EvalCtx#EC_0 EvalCtx#ARCH_0 |- Dynamic#objectState_packet_in : % %
+relation Ebpf#Init_packet_in: EvalCtx#EC_0 EvalCtx#ARCH_0 |- Dynamic#objectState_packet_in : % %
 
 1. Group : EvalCtx#EC_0 EvalCtx#ARCH_0 |- Dynamic#objectState_packet_in : % %
 
@@ -39468,7 +39468,7 @@ relation Ebpf#EBPF_init_packet_in: EvalCtx#EC_0 EvalCtx#ARCH_0 |- Dynamic#object
 
       5. Result in: % % |- % : EvalCtx#EC_1 EvalCtx#ARCH_2
 
-relation Ebpf#EBPF_init_globals: EvalCtx#EC_0 EvalCtx#ARCH |- %
+relation Ebpf#Init_globals: EvalCtx#EC_0 EvalCtx#ARCH |- %
 
 1. Group : EvalCtx#EC_0 EvalCtx#ARCH |- %
 
@@ -39486,7 +39486,7 @@ relation Ebpf#EBPF_init_globals: EvalCtx#EC_0 EvalCtx#ARCH |- %
 
         3. Result in: % % |- EvalCtx#EC_2
 
-def $Ebpf#eBPF_setup_packet_in_argument(EvalCtx#EC)
+def $Ebpf#setup_packet_in_argument(EvalCtx#EC)
 
 1. Check let ?(Static#typeDefIR_packet_in) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "packet_in")) matching pattern (_) [FAIL]
 
@@ -39496,7 +39496,7 @@ def $Ebpf#eBPF_setup_packet_in_argument(EvalCtx#EC)
 
   3. Return IR#argumentIR_packet_in
 
-def $Ebpf#eBPF_setup_headers_argument(EvalCtx#ARCH)
+def $Ebpf#setup_headers_argument(EvalCtx#ARCH)
 
 1. Check let ?(Dynamic#object) be $EvalCtx#find_object(EvalCtx#ARCH, ["main"]) matching pattern (_) [FAIL]
 
@@ -39510,7 +39510,7 @@ def $Ebpf#eBPF_setup_headers_argument(EvalCtx#ARCH)
 
       2. Return IR#argumentIR_headers
 
-def $Ebpf#eBPF_setup_main_callee(EvalCtx#EC, EvalCtx#ARCH)
+def $Ebpf#setup_main_callee(EvalCtx#EC, EvalCtx#ARCH)
 
 1. Check let ?(Static#typeDefIR_package) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "ebpfFilter")) matching pattern (_) [FAIL]
 
@@ -39528,7 +39528,7 @@ def $Ebpf#eBPF_setup_main_callee(EvalCtx#EC, EvalCtx#ARCH)
 
         3. Return IR#typedExpressionIR_main
 
-def $Ebpf#eBPF_setup_parse_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main)
+def $Ebpf#setup_parse_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main)
 
 1. Check let ?(Static#typeDefIR_parse) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "parse")) matching pattern (_) [FAIL]
 
@@ -39546,7 +39546,7 @@ def $Ebpf#eBPF_setup_parse_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR
 
         3. Return IR#typedExpressionIR_parse
 
-def $Ebpf#eBPF_setup_filter_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main)
+def $Ebpf#setup_filter_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main)
 
 1. Check let ?(Static#typeDefIR_filter) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "filter")) matching pattern (_) [FAIL]
 
@@ -39564,19 +39564,19 @@ def $Ebpf#eBPF_setup_filter_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionI
 
         3. Return IR#typedExpressionIR_filter
 
-relation Ebpf#EBPF_parse: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
+relation Ebpf#Parse: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
 1. Group : EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
-  1. (Let IR#argumentIR_packet_in be $Ebpf#eBPF_setup_packet_in_argument(EvalCtx#EC_0)) [FAIL]
+  1. (Let IR#argumentIR_packet_in be $Ebpf#setup_packet_in_argument(EvalCtx#EC_0)) [FAIL]
 
-  2. (Let IR#argumentIR_headers be $Ebpf#eBPF_setup_headers_argument(EvalCtx#ARCH_0)) [FAIL]
+  2. (Let IR#argumentIR_headers be $Ebpf#setup_headers_argument(EvalCtx#ARCH_0)) [FAIL]
 
   3. (Let (IR#argumentIR)*{IR#argumentIR <- IR#argumentIR*} be [IR#argumentIR_packet_in, IR#argumentIR_headers])
 
-  4. (Let IR#typedExpressionIR_main be $Ebpf#eBPF_setup_main_callee(EvalCtx#EC_0, EvalCtx#ARCH_0)) [FAIL]
+  4. (Let IR#typedExpressionIR_main be $Ebpf#setup_main_callee(EvalCtx#EC_0, EvalCtx#ARCH_0)) [FAIL]
 
-  5. (Let IR#typedExpressionIR_prs be $Ebpf#eBPF_setup_parse_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_main)) [FAIL]
+  5. (Let IR#typedExpressionIR_prs be $Ebpf#setup_parse_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_main)) [FAIL]
 
   6. (Let IR#callableTargetIR be (IR#typedExpressionIR_prs '.' "apply"))
 
@@ -39594,19 +39594,19 @@ relation Ebpf#EBPF_parse: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
   8. Else Dangling
 
-relation Ebpf#EBPF_filter: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
+relation Ebpf#Filter: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
 1. Group : EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
-  1. (Let IR#argumentIR_headers be $Ebpf#eBPF_setup_headers_argument(EvalCtx#ARCH_0)) [FAIL]
+  1. (Let IR#argumentIR_headers be $Ebpf#setup_headers_argument(EvalCtx#ARCH_0)) [FAIL]
 
   2. (Let IR#argumentIR_accept be (((('.' "$accept") as IR#expressionIR) '#' (`( ((BOOL) as IR#typeIR) (DYN) `))) as IR#argumentIR))
 
   3. (Let (IR#argumentIR)*{IR#argumentIR <- IR#argumentIR*} be [IR#argumentIR_headers, IR#argumentIR_accept])
 
-  4. (Let IR#typedExpressionIR_main be $Ebpf#eBPF_setup_main_callee(EvalCtx#EC_0, EvalCtx#ARCH_0)) [FAIL]
+  4. (Let IR#typedExpressionIR_main be $Ebpf#setup_main_callee(EvalCtx#EC_0, EvalCtx#ARCH_0)) [FAIL]
 
-  5. (Let IR#typedExpressionIR_filt be $Ebpf#eBPF_setup_filter_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_main)) [FAIL]
+  5. (Let IR#typedExpressionIR_filt be $Ebpf#setup_filter_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_main)) [FAIL]
 
   6. (Let IR#callableTargetIR be (IR#typedExpressionIR_filt '.' "apply"))
 
@@ -39626,7 +39626,7 @@ relation Ebpf#EBPF_filter: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
 mod Psa
 
-relation Psa#PSA_init: |- P4#p4program : % %
+relation Psa#Init: |- P4#p4program : % %
 
 1. Group : |- P4#p4program : % %
 
@@ -39636,7 +39636,7 @@ relation Psa#PSA_init: |- P4#p4program : % %
 
   3. Result in: |- % : EvalCtx#EC EvalCtx#ARCH
 
-def $Psa#PSA_setup_normal_meta_argument(EvalCtx#ARCH)
+def $Psa#setup_normal_meta_argument(EvalCtx#ARCH)
 
 1. Check let ?(Dynamic#object) be $EvalCtx#find_object(EvalCtx#ARCH, ["main"]) matching pattern (_) [FAIL]
 
@@ -39650,7 +39650,7 @@ def $Psa#PSA_setup_normal_meta_argument(EvalCtx#ARCH)
 
       2. Return IR#argumentIR_normal_meta
 
-def $Psa#PSA_setup_clone_i2e_meta_argument(EvalCtx#ARCH)
+def $Psa#setup_clone_i2e_meta_argument(EvalCtx#ARCH)
 
 1. Check let ?(Dynamic#object) be $EvalCtx#find_object(EvalCtx#ARCH, ["main"]) matching pattern (_) [FAIL]
 
@@ -39664,7 +39664,7 @@ def $Psa#PSA_setup_clone_i2e_meta_argument(EvalCtx#ARCH)
 
       2. Return IR#argumentIR_clone_i2e_meta
 
-def $Psa#PSA_setup_clone_e2e_meta_argument(EvalCtx#ARCH)
+def $Psa#setup_clone_e2e_meta_argument(EvalCtx#ARCH)
 
 1. Check let ?(Dynamic#object) be $EvalCtx#find_object(EvalCtx#ARCH, ["main"]) matching pattern (_) [FAIL]
 
@@ -39678,7 +39678,7 @@ def $Psa#PSA_setup_clone_e2e_meta_argument(EvalCtx#ARCH)
 
       2. Return IR#argumentIR_clone_e2e_meta
 
-def $Psa#PSA_setup_resubmit_meta_argument(EvalCtx#ARCH)
+def $Psa#setup_resubmit_meta_argument(EvalCtx#ARCH)
 
 1. Check let ?(Dynamic#object) be $EvalCtx#find_object(EvalCtx#ARCH, ["main"]) matching pattern (_) [FAIL]
 
@@ -39692,7 +39692,7 @@ def $Psa#PSA_setup_resubmit_meta_argument(EvalCtx#ARCH)
 
       2. Return IR#argumentIR_resubmit_meta
 
-def $Psa#PSA_setup_recirculate_meta_argument(EvalCtx#ARCH)
+def $Psa#setup_recirculate_meta_argument(EvalCtx#ARCH)
 
 1. Check let ?(Dynamic#object) be $EvalCtx#find_object(EvalCtx#ARCH, ["main"]) matching pattern (_) [FAIL]
 
@@ -39706,7 +39706,7 @@ def $Psa#PSA_setup_recirculate_meta_argument(EvalCtx#ARCH)
 
       2. Return IR#argumentIR_recirculate_meta
 
-def $Psa#PSA_setup_main_callee(EvalCtx#EC, EvalCtx#ARCH)
+def $Psa#setup_main_callee(EvalCtx#EC, EvalCtx#ARCH)
 
 1. Check let ?(Static#typeDefIR_package) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "PSA_Switch")) matching pattern (_) [FAIL]
 
@@ -39742,7 +39742,7 @@ def $Psa#PSA_setup_main_callee(EvalCtx#EC, EvalCtx#ARCH)
 
                         4. Return IR#typedExpressionIR_main
 
-relation Psa#PSA_ingress_init_packet_in: EvalCtx#EC_0 EvalCtx#ARCH_0 |- Dynamic#objectState_packet_in : % %
+relation Psa#Ingress_init_packet_in: EvalCtx#EC_0 EvalCtx#ARCH_0 |- Dynamic#objectState_packet_in : % %
 
 1. Group : EvalCtx#EC_0 EvalCtx#ARCH_0 |- Dynamic#objectState_packet_in : % %
 
@@ -39764,7 +39764,7 @@ relation Psa#PSA_ingress_init_packet_in: EvalCtx#EC_0 EvalCtx#ARCH_0 |- Dynamic#
 
       5. Result in: % % |- % : EvalCtx#EC_1 EvalCtx#ARCH_2
 
-relation Psa#PSA_ingress_init_packet_out: EvalCtx#EC_0 EvalCtx#ARCH_0 |- Dynamic#objectState_packet_out : % %
+relation Psa#Ingress_init_packet_out: EvalCtx#EC_0 EvalCtx#ARCH_0 |- Dynamic#objectState_packet_out : % %
 
 1. Group : EvalCtx#EC_0 EvalCtx#ARCH_0 |- Dynamic#objectState_packet_out : % %
 
@@ -39786,7 +39786,7 @@ relation Psa#PSA_ingress_init_packet_out: EvalCtx#EC_0 EvalCtx#ARCH_0 |- Dynamic
 
       5. Result in: % % |- % : EvalCtx#EC_1 EvalCtx#ARCH_2
 
-relation Psa#PSA_ingress_init_parser_input_metadata: EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port Stdlib#t_path : %
+relation Psa#Ingress_init_parser_input_metadata: EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port Stdlib#t_path : %
 
 1. Group : EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port Stdlib#t_path : %
 
@@ -39806,7 +39806,7 @@ relation Psa#PSA_ingress_init_parser_input_metadata: EvalCtx#EC_0 EvalCtx#ARCH |
 
   8. Result in: % % |- % % : EvalCtx#EC_2
 
-relation Psa#PSA_ingress_init_input_metadata: EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port Stdlib#t_path : %
+relation Psa#Ingress_init_input_metadata: EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port Stdlib#t_path : %
 
 1. Group : EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port Stdlib#t_path : %
 
@@ -39832,7 +39832,7 @@ relation Psa#PSA_ingress_init_input_metadata: EvalCtx#EC_0 EvalCtx#ARCH |- Stdli
 
   11. Result in: % % |- % % : EvalCtx#EC_3
 
-relation Psa#PSA_ingress_init_output_metadata: EvalCtx#EC_0 EvalCtx#ARCH |- %
+relation Psa#Ingress_init_output_metadata: EvalCtx#EC_0 EvalCtx#ARCH |- %
 
 1. Group : EvalCtx#EC_0 EvalCtx#ARCH |- %
 
@@ -39868,19 +39868,19 @@ relation Psa#PSA_ingress_init_output_metadata: EvalCtx#EC_0 EvalCtx#ARCH |- %
 
   16. Result in: % % |- EvalCtx#EC_4
 
-relation Psa#PSA_ingress_init_metadata: EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port Stdlib#t_path : %
+relation Psa#Ingress_init_metadata: EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port Stdlib#t_path : %
 
 1. Group : EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port Stdlib#t_path : %
 
-  1. (Psa#PSA_ingress_init_parser_input_metadata: EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port Stdlib#t_path : EvalCtx#EC_1) [FAIL]
+  1. (Psa#Ingress_init_parser_input_metadata: EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port Stdlib#t_path : EvalCtx#EC_1) [FAIL]
 
-  2. (Psa#PSA_ingress_init_input_metadata: EvalCtx#EC_1 EvalCtx#ARCH |- Stdlib#i_port Stdlib#t_path : EvalCtx#EC_2) [FAIL]
+  2. (Psa#Ingress_init_input_metadata: EvalCtx#EC_1 EvalCtx#ARCH |- Stdlib#i_port Stdlib#t_path : EvalCtx#EC_2) [FAIL]
 
-  3. (Psa#PSA_ingress_init_output_metadata: EvalCtx#EC_2 EvalCtx#ARCH |- EvalCtx#EC_3) [FAIL]
+  3. (Psa#Ingress_init_output_metadata: EvalCtx#EC_2 EvalCtx#ARCH |- EvalCtx#EC_3) [FAIL]
 
   4. Result in: % % |- % % : EvalCtx#EC_3
 
-relation Psa#PSA_ingress_init_globals: EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port : %
+relation Psa#Ingress_init_globals: EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port : %
 
 1. Group : EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port : %
 
@@ -39916,7 +39916,7 @@ relation Psa#PSA_ingress_init_globals: EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_por
 
                 2. (Arch#Var_init: EvalCtx#EC_4 |- IR#typeIR_psa_ingress_output_metadata "$ingress_output_metadata" : EvalCtx#EC_5) [FAIL]
 
-                3. (Psa#PSA_ingress_init_metadata: EvalCtx#EC_5 EvalCtx#ARCH |- Stdlib#i_port "NORMAL" : EvalCtx#EC_6) [FAIL]
+                3. (Psa#Ingress_init_metadata: EvalCtx#EC_5 EvalCtx#ARCH |- Stdlib#i_port "NORMAL" : EvalCtx#EC_6) [FAIL]
 
                 4. Check let ?(IR#typeIR_normal_meta) be $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, "NM") matching pattern (_) [FAIL]
 
@@ -39936,7 +39936,7 @@ relation Psa#PSA_ingress_init_globals: EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_por
 
                         5. Result in: % % |- % : EvalCtx#EC_10
 
-def $Psa#PSA_setup_ingress_packet_in_argument(EvalCtx#EC)
+def $Psa#setup_ingress_packet_in_argument(EvalCtx#EC)
 
 1. Check let ?(Static#typeDefIR_packet_in) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "packet_in")) matching pattern (_) [FAIL]
 
@@ -39946,7 +39946,7 @@ def $Psa#PSA_setup_ingress_packet_in_argument(EvalCtx#EC)
 
   3. Return IR#argumentIR_packet_in
 
-def $Psa#PSA_setup_ingress_packet_out_argument(EvalCtx#EC)
+def $Psa#setup_ingress_packet_out_argument(EvalCtx#EC)
 
 1. Check let ?(Static#typeDefIR_packet_out) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "packet_out")) matching pattern (_) [FAIL]
 
@@ -39956,7 +39956,7 @@ def $Psa#PSA_setup_ingress_packet_out_argument(EvalCtx#EC)
 
   3. Return IR#argumentIR_packet_out
 
-def $Psa#PSA_setup_ingress_hdr_argument(EvalCtx#ARCH)
+def $Psa#setup_ingress_hdr_argument(EvalCtx#ARCH)
 
 1. Check let ?(Dynamic#object) be $EvalCtx#find_object(EvalCtx#ARCH, ["main"]) matching pattern (_) [FAIL]
 
@@ -39970,7 +39970,7 @@ def $Psa#PSA_setup_ingress_hdr_argument(EvalCtx#ARCH)
 
       2. Return IR#argumentIR_hdr
 
-def $Psa#PSA_setup_ingress_user_meta_argument(EvalCtx#ARCH)
+def $Psa#setup_ingress_user_meta_argument(EvalCtx#ARCH)
 
 1. Check let ?(Dynamic#object) be $EvalCtx#find_object(EvalCtx#ARCH, ["main"]) matching pattern (_) [FAIL]
 
@@ -39984,7 +39984,7 @@ def $Psa#PSA_setup_ingress_user_meta_argument(EvalCtx#ARCH)
 
       2. Return IR#argumentIR_user_meta
 
-def $Psa#PSA_setup_ingress_parser_input_metadata_argument(EvalCtx#EC)
+def $Psa#setup_ingress_parser_input_metadata_argument(EvalCtx#EC)
 
 1. Check let ?(Static#typeDefIR_parser_input_metadata) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "psa_ingress_parser_input_metadata_t")) matching pattern (_) [FAIL]
 
@@ -39994,7 +39994,7 @@ def $Psa#PSA_setup_ingress_parser_input_metadata_argument(EvalCtx#EC)
 
   3. Return IR#argumentIR_parser_input_metadata
 
-def $Psa#PSA_setup_ingress_input_metadata_argument(EvalCtx#EC)
+def $Psa#setup_ingress_input_metadata_argument(EvalCtx#EC)
 
 1. Check let ?(Static#typeDefIR_input_metadata) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "psa_ingress_input_metadata_t")) matching pattern (_) [FAIL]
 
@@ -40004,7 +40004,7 @@ def $Psa#PSA_setup_ingress_input_metadata_argument(EvalCtx#EC)
 
   3. Return IR#argumentIR_input_metadata
 
-def $Psa#PSA_setup_ingress_output_metadata_argument(EvalCtx#EC)
+def $Psa#setup_ingress_output_metadata_argument(EvalCtx#EC)
 
 1. Check let ?(Static#typeDefIR_output_metadata) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "psa_ingress_output_metadata_t")) matching pattern (_) [FAIL]
 
@@ -40014,7 +40014,7 @@ def $Psa#PSA_setup_ingress_output_metadata_argument(EvalCtx#EC)
 
   3. Return IR#argumentIR_output_metadata
 
-def $Psa#PSA_setup_ingress_pipeline_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main)
+def $Psa#setup_ingress_pipeline_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main)
 
 1. Check let ?(Static#typeDefIR_package) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "IngressPipeline")) matching pattern (_) [FAIL]
 
@@ -40044,7 +40044,7 @@ def $Psa#PSA_setup_ingress_pipeline_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExp
 
                   4. Return IR#typedExpressionIR_ingress_pipeline
 
-def $Psa#PSA_setup_ingress_parser_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_ingress_pipeline)
+def $Psa#setup_ingress_parser_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_ingress_pipeline)
 
 1. Check let ?(Static#typeDefIR_ingress_parser) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "IngressParser")) matching pattern (_) [FAIL]
 
@@ -40070,7 +40070,7 @@ def $Psa#PSA_setup_ingress_parser_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpre
 
               4. Return IR#typedExpressionIR_ingress_parser
 
-def $Psa#PSA_setup_ingress_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_ingress_pipeline)
+def $Psa#setup_ingress_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_ingress_pipeline)
 
 1. Check let ?(Static#typeDefIR_ingress) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "Ingress")) matching pattern (_) [FAIL]
 
@@ -40092,7 +40092,7 @@ def $Psa#PSA_setup_ingress_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR
 
           4. Return IR#typedExpressionIR_ingress
 
-def $Psa#PSA_setup_ingress_deparser_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_ingress_pipeline)
+def $Psa#setup_ingress_deparser_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_ingress_pipeline)
 
 1. Check let ?(Static#typeDefIR_ingress_deparser) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "IngressDeparser")) matching pattern (_) [FAIL]
 
@@ -40120,29 +40120,29 @@ def $Psa#PSA_setup_ingress_deparser_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExp
 
                 4. Return IR#typedExpressionIR_ingress_deparser
 
-relation Psa#PSA_ingress_parser: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
+relation Psa#Ingress_parser: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
 1. Group : EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
-  1. (Let IR#argumentIR_packet_in be $Psa#PSA_setup_ingress_packet_in_argument(EvalCtx#EC_0)) [FAIL]
+  1. (Let IR#argumentIR_packet_in be $Psa#setup_ingress_packet_in_argument(EvalCtx#EC_0)) [FAIL]
 
-  2. (Let IR#argumentIR_hdr be $Psa#PSA_setup_ingress_hdr_argument(EvalCtx#ARCH_0)) [FAIL]
+  2. (Let IR#argumentIR_hdr be $Psa#setup_ingress_hdr_argument(EvalCtx#ARCH_0)) [FAIL]
 
-  3. (Let IR#argumentIR_user_meta be $Psa#PSA_setup_ingress_user_meta_argument(EvalCtx#ARCH_0)) [FAIL]
+  3. (Let IR#argumentIR_user_meta be $Psa#setup_ingress_user_meta_argument(EvalCtx#ARCH_0)) [FAIL]
 
-  4. (Let IR#argumentIR_parser_input_metadata be $Psa#PSA_setup_ingress_parser_input_metadata_argument(EvalCtx#EC_0)) [FAIL]
+  4. (Let IR#argumentIR_parser_input_metadata be $Psa#setup_ingress_parser_input_metadata_argument(EvalCtx#EC_0)) [FAIL]
 
-  5. (Let IR#argumentIR_resubmit_meta be $Psa#PSA_setup_resubmit_meta_argument(EvalCtx#ARCH_0)) [FAIL]
+  5. (Let IR#argumentIR_resubmit_meta be $Psa#setup_resubmit_meta_argument(EvalCtx#ARCH_0)) [FAIL]
 
-  6. (Let IR#argumentIR_recirculate_meta be $Psa#PSA_setup_recirculate_meta_argument(EvalCtx#ARCH_0)) [FAIL]
+  6. (Let IR#argumentIR_recirculate_meta be $Psa#setup_recirculate_meta_argument(EvalCtx#ARCH_0)) [FAIL]
 
   7. (Let (IR#argumentIR)*{IR#argumentIR <- IR#argumentIR*} be [IR#argumentIR_packet_in, IR#argumentIR_hdr, IR#argumentIR_user_meta, IR#argumentIR_parser_input_metadata, IR#argumentIR_resubmit_meta, IR#argumentIR_recirculate_meta])
 
-  8. (Let IR#typedExpressionIR_main be $Psa#PSA_setup_main_callee(EvalCtx#EC_0, EvalCtx#ARCH_0)) [FAIL]
+  8. (Let IR#typedExpressionIR_main be $Psa#setup_main_callee(EvalCtx#EC_0, EvalCtx#ARCH_0)) [FAIL]
 
-  9. (Let IR#typedExpressionIR_ingress_pipeline be $Psa#PSA_setup_ingress_pipeline_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_main)) [FAIL]
+  9. (Let IR#typedExpressionIR_ingress_pipeline be $Psa#setup_ingress_pipeline_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_main)) [FAIL]
 
-  10. (Let IR#typedExpressionIR_ip be $Psa#PSA_setup_ingress_parser_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_ingress_pipeline)) [FAIL]
+  10. (Let IR#typedExpressionIR_ip be $Psa#setup_ingress_parser_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_ingress_pipeline)) [FAIL]
 
   11. (Let IR#callableTargetIR be (IR#typedExpressionIR_ip '.' "apply"))
 
@@ -40160,25 +40160,25 @@ relation Psa#PSA_ingress_parser: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
   13. Else Dangling
 
-relation Psa#PSA_ingress: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
+relation Psa#Ingress: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
 1. Group : EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
-  1. (Let IR#argumentIR_hdr be $Psa#PSA_setup_ingress_hdr_argument(EvalCtx#ARCH_0)) [FAIL]
+  1. (Let IR#argumentIR_hdr be $Psa#setup_ingress_hdr_argument(EvalCtx#ARCH_0)) [FAIL]
 
-  2. (Let IR#argumentIR_user_meta be $Psa#PSA_setup_ingress_user_meta_argument(EvalCtx#ARCH_0)) [FAIL]
+  2. (Let IR#argumentIR_user_meta be $Psa#setup_ingress_user_meta_argument(EvalCtx#ARCH_0)) [FAIL]
 
-  3. (Let IR#argumentIR_input_metadata be $Psa#PSA_setup_ingress_input_metadata_argument(EvalCtx#EC_0)) [FAIL]
+  3. (Let IR#argumentIR_input_metadata be $Psa#setup_ingress_input_metadata_argument(EvalCtx#EC_0)) [FAIL]
 
-  4. (Let IR#argumentIR_output_metadata be $Psa#PSA_setup_ingress_output_metadata_argument(EvalCtx#EC_0)) [FAIL]
+  4. (Let IR#argumentIR_output_metadata be $Psa#setup_ingress_output_metadata_argument(EvalCtx#EC_0)) [FAIL]
 
   5. (Let (IR#argumentIR)*{IR#argumentIR <- IR#argumentIR*} be [IR#argumentIR_hdr, IR#argumentIR_user_meta, IR#argumentIR_input_metadata, IR#argumentIR_output_metadata])
 
-  6. (Let IR#typedExpressionIR_main be $Psa#PSA_setup_main_callee(EvalCtx#EC_0, EvalCtx#ARCH_0)) [FAIL]
+  6. (Let IR#typedExpressionIR_main be $Psa#setup_main_callee(EvalCtx#EC_0, EvalCtx#ARCH_0)) [FAIL]
 
-  7. (Let IR#typedExpressionIR_ingress_pipeline be $Psa#PSA_setup_ingress_pipeline_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_main)) [FAIL]
+  7. (Let IR#typedExpressionIR_ingress_pipeline be $Psa#setup_ingress_pipeline_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_main)) [FAIL]
 
-  8. (Let IR#typedExpressionIR_ig be $Psa#PSA_setup_ingress_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_ingress_pipeline)) [FAIL]
+  8. (Let IR#typedExpressionIR_ig be $Psa#setup_ingress_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_ingress_pipeline)) [FAIL]
 
   9. (Let IR#callableTargetIR be (IR#typedExpressionIR_ig '.' "apply"))
 
@@ -40196,31 +40196,31 @@ relation Psa#PSA_ingress: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
   11. Else Dangling
 
-relation Psa#PSA_ingress_deparser: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
+relation Psa#Ingress_deparser: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
 1. Group : EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
-  1. (Let IR#argumentIR_packet_out be $Psa#PSA_setup_ingress_packet_out_argument(EvalCtx#EC_0)) [FAIL]
+  1. (Let IR#argumentIR_packet_out be $Psa#setup_ingress_packet_out_argument(EvalCtx#EC_0)) [FAIL]
 
-  2. (Let IR#argumentIR_clone_i2e_meta be $Psa#PSA_setup_clone_i2e_meta_argument(EvalCtx#ARCH_0)) [FAIL]
+  2. (Let IR#argumentIR_clone_i2e_meta be $Psa#setup_clone_i2e_meta_argument(EvalCtx#ARCH_0)) [FAIL]
 
-  3. (Let IR#argumentIR_resubmit_meta be $Psa#PSA_setup_resubmit_meta_argument(EvalCtx#ARCH_0)) [FAIL]
+  3. (Let IR#argumentIR_resubmit_meta be $Psa#setup_resubmit_meta_argument(EvalCtx#ARCH_0)) [FAIL]
 
-  4. (Let IR#argumentIR_normal_meta be $Psa#PSA_setup_normal_meta_argument(EvalCtx#ARCH_0)) [FAIL]
+  4. (Let IR#argumentIR_normal_meta be $Psa#setup_normal_meta_argument(EvalCtx#ARCH_0)) [FAIL]
 
-  5. (Let IR#argumentIR_hdr be $Psa#PSA_setup_ingress_hdr_argument(EvalCtx#ARCH_0)) [FAIL]
+  5. (Let IR#argumentIR_hdr be $Psa#setup_ingress_hdr_argument(EvalCtx#ARCH_0)) [FAIL]
 
-  6. (Let IR#argumentIR_user_meta be $Psa#PSA_setup_ingress_user_meta_argument(EvalCtx#ARCH_0)) [FAIL]
+  6. (Let IR#argumentIR_user_meta be $Psa#setup_ingress_user_meta_argument(EvalCtx#ARCH_0)) [FAIL]
 
-  7. (Let IR#argumentIR_output_metadata be $Psa#PSA_setup_ingress_output_metadata_argument(EvalCtx#EC_0)) [FAIL]
+  7. (Let IR#argumentIR_output_metadata be $Psa#setup_ingress_output_metadata_argument(EvalCtx#EC_0)) [FAIL]
 
   8. (Let (IR#argumentIR)*{IR#argumentIR <- IR#argumentIR*} be [IR#argumentIR_packet_out, IR#argumentIR_clone_i2e_meta, IR#argumentIR_resubmit_meta, IR#argumentIR_normal_meta, IR#argumentIR_hdr, IR#argumentIR_user_meta, IR#argumentIR_output_metadata])
 
-  9. (Let IR#typedExpressionIR_main be $Psa#PSA_setup_main_callee(EvalCtx#EC_0, EvalCtx#ARCH_0)) [FAIL]
+  9. (Let IR#typedExpressionIR_main be $Psa#setup_main_callee(EvalCtx#EC_0, EvalCtx#ARCH_0)) [FAIL]
 
-  10. (Let IR#typedExpressionIR_ingress_pipeline be $Psa#PSA_setup_ingress_pipeline_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_main)) [FAIL]
+  10. (Let IR#typedExpressionIR_ingress_pipeline be $Psa#setup_ingress_pipeline_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_main)) [FAIL]
 
-  11. (Let IR#typedExpressionIR_id be $Psa#PSA_setup_ingress_deparser_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_ingress_pipeline)) [FAIL]
+  11. (Let IR#typedExpressionIR_id be $Psa#setup_ingress_deparser_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_ingress_pipeline)) [FAIL]
 
   12. (Let IR#callableTargetIR be (IR#typedExpressionIR_id '.' "apply"))
 
@@ -40238,7 +40238,7 @@ relation Psa#PSA_ingress_deparser: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
   14. Else Dangling
 
-relation Psa#PSA_egress_init_packet_in: EvalCtx#EC_0 EvalCtx#ARCH_0 |- Dynamic#objectState_packet_in : % %
+relation Psa#Egress_init_packet_in: EvalCtx#EC_0 EvalCtx#ARCH_0 |- Dynamic#objectState_packet_in : % %
 
 1. Group : EvalCtx#EC_0 EvalCtx#ARCH_0 |- Dynamic#objectState_packet_in : % %
 
@@ -40260,7 +40260,7 @@ relation Psa#PSA_egress_init_packet_in: EvalCtx#EC_0 EvalCtx#ARCH_0 |- Dynamic#o
 
       5. Result in: % % |- % : EvalCtx#EC_1 EvalCtx#ARCH_2
 
-relation Psa#PSA_egress_init_packet_out: EvalCtx#EC_0 EvalCtx#ARCH_0 |- Dynamic#objectState_packet_out : % %
+relation Psa#Egress_init_packet_out: EvalCtx#EC_0 EvalCtx#ARCH_0 |- Dynamic#objectState_packet_out : % %
 
 1. Group : EvalCtx#EC_0 EvalCtx#ARCH_0 |- Dynamic#objectState_packet_out : % %
 
@@ -40282,7 +40282,7 @@ relation Psa#PSA_egress_init_packet_out: EvalCtx#EC_0 EvalCtx#ARCH_0 |- Dynamic#
 
       5. Result in: % % |- % : EvalCtx#EC_1 EvalCtx#ARCH_2
 
-relation Psa#PSA_egress_init_parser_input_metadata: EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port Stdlib#t_path : %
+relation Psa#Egress_init_parser_input_metadata: EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port Stdlib#t_path : %
 
 1. Group : EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port Stdlib#t_path : %
 
@@ -40302,7 +40302,7 @@ relation Psa#PSA_egress_init_parser_input_metadata: EvalCtx#EC_0 EvalCtx#ARCH |-
 
   8. Result in: % % |- % % : EvalCtx#EC_2
 
-relation Psa#PSA_egress_init_input_metadata: EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port Stdlib#t_path Stdlib#i_cos Stdlib#i_inst : %
+relation Psa#Egress_init_input_metadata: EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port Stdlib#t_path Stdlib#i_cos Stdlib#i_inst : %
 
 1. Group : EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port Stdlib#t_path Stdlib#i_cos Stdlib#i_inst : %
 
@@ -40344,7 +40344,7 @@ relation Psa#PSA_egress_init_input_metadata: EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib
 
   19. Result in: % % |- % % % % : EvalCtx#EC_5
 
-relation Psa#PSA_egress_init_output_metadata: EvalCtx#EC_0 EvalCtx#ARCH |- %
+relation Psa#Egress_init_output_metadata: EvalCtx#EC_0 EvalCtx#ARCH |- %
 
 1. Group : EvalCtx#EC_0 EvalCtx#ARCH |- %
 
@@ -40362,7 +40362,7 @@ relation Psa#PSA_egress_init_output_metadata: EvalCtx#EC_0 EvalCtx#ARCH |- %
 
   7. Result in: % % |- EvalCtx#EC_2
 
-relation Psa#PSA_egress_init_deparser_input_metadata: EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port : %
+relation Psa#Egress_init_deparser_input_metadata: EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port : %
 
 1. Group : EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port : %
 
@@ -40376,21 +40376,21 @@ relation Psa#PSA_egress_init_deparser_input_metadata: EvalCtx#EC_0 EvalCtx#ARCH 
 
   5. Result in: % % |- % : EvalCtx#EC_1
 
-relation Psa#PSA_egress_init_metadata: EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port Stdlib#t_path Stdlib#i_cos Stdlib#i_inst : %
+relation Psa#Egress_init_metadata: EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port Stdlib#t_path Stdlib#i_cos Stdlib#i_inst : %
 
 1. Group : EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port Stdlib#t_path Stdlib#i_cos Stdlib#i_inst : %
 
-  1. (Psa#PSA_egress_init_parser_input_metadata: EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port Stdlib#t_path : EvalCtx#EC_1) [FAIL]
+  1. (Psa#Egress_init_parser_input_metadata: EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port Stdlib#t_path : EvalCtx#EC_1) [FAIL]
 
-  2. (Psa#PSA_egress_init_input_metadata: EvalCtx#EC_1 EvalCtx#ARCH |- Stdlib#i_port Stdlib#t_path Stdlib#i_cos Stdlib#i_inst : EvalCtx#EC_2) [FAIL]
+  2. (Psa#Egress_init_input_metadata: EvalCtx#EC_1 EvalCtx#ARCH |- Stdlib#i_port Stdlib#t_path Stdlib#i_cos Stdlib#i_inst : EvalCtx#EC_2) [FAIL]
 
-  3. (Psa#PSA_egress_init_output_metadata: EvalCtx#EC_2 EvalCtx#ARCH |- EvalCtx#EC_3) [FAIL]
+  3. (Psa#Egress_init_output_metadata: EvalCtx#EC_2 EvalCtx#ARCH |- EvalCtx#EC_3) [FAIL]
 
-  4. (Psa#PSA_egress_init_deparser_input_metadata: EvalCtx#EC_3 EvalCtx#ARCH |- Stdlib#i_port : EvalCtx#EC_4) [FAIL]
+  4. (Psa#Egress_init_deparser_input_metadata: EvalCtx#EC_3 EvalCtx#ARCH |- Stdlib#i_port : EvalCtx#EC_4) [FAIL]
 
   5. Result in: % % |- % % % % : EvalCtx#EC_4
 
-relation Psa#PSA_egress_init_globals: EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port : %
+relation Psa#Egress_init_globals: EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port : %
 
 1. Group : EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port : %
 
@@ -40442,7 +40442,7 @@ relation Psa#PSA_egress_init_globals: EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port
 
                     2. (Let Stdlib#i_cos be $ValOps#int_of_integerValue(IR#integerValue_cos)) [FAIL]
 
-                    3. (Psa#PSA_egress_init_metadata: EvalCtx#EC_6 EvalCtx#ARCH |- Stdlib#i_port "NORMAL_UNICAST" Stdlib#i_cos (0 as int) : EvalCtx#EC_7) [FAIL]
+                    3. (Psa#Egress_init_metadata: EvalCtx#EC_6 EvalCtx#ARCH |- Stdlib#i_port "NORMAL_UNICAST" Stdlib#i_cos (0 as int) : EvalCtx#EC_7) [FAIL]
 
                     4. Check let ?(IR#typeIR_clone_e2e_meta) be $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, "CE2EM") matching pattern (_) [FAIL]
 
@@ -40450,7 +40450,7 @@ relation Psa#PSA_egress_init_globals: EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port
 
                       2. Result in: % % |- % : EvalCtx#EC_8
 
-def $Psa#PSA_setup_egress_packet_in_argument(EvalCtx#EC)
+def $Psa#setup_egress_packet_in_argument(EvalCtx#EC)
 
 1. Check let ?(Static#typeDefIR_packet_in) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "packet_in")) matching pattern (_) [FAIL]
 
@@ -40460,7 +40460,7 @@ def $Psa#PSA_setup_egress_packet_in_argument(EvalCtx#EC)
 
   3. Return IR#argumentIR_packet_in
 
-def $Psa#PSA_setup_egress_packet_out_argument(EvalCtx#EC)
+def $Psa#setup_egress_packet_out_argument(EvalCtx#EC)
 
 1. Check let ?(Static#typeDefIR_packet_out) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "packet_out")) matching pattern (_) [FAIL]
 
@@ -40470,7 +40470,7 @@ def $Psa#PSA_setup_egress_packet_out_argument(EvalCtx#EC)
 
   3. Return IR#argumentIR_packet_out
 
-def $Psa#PSA_setup_egress_hdr_argument(EvalCtx#ARCH)
+def $Psa#setup_egress_hdr_argument(EvalCtx#ARCH)
 
 1. Check let ?(Dynamic#object) be $EvalCtx#find_object(EvalCtx#ARCH, ["main"]) matching pattern (_) [FAIL]
 
@@ -40484,7 +40484,7 @@ def $Psa#PSA_setup_egress_hdr_argument(EvalCtx#ARCH)
 
       2. Return IR#argumentIR_hdr
 
-def $Psa#PSA_setup_egress_user_meta_argument(EvalCtx#ARCH)
+def $Psa#setup_egress_user_meta_argument(EvalCtx#ARCH)
 
 1. Check let ?(Dynamic#object) be $EvalCtx#find_object(EvalCtx#ARCH, ["main"]) matching pattern (_) [FAIL]
 
@@ -40498,7 +40498,7 @@ def $Psa#PSA_setup_egress_user_meta_argument(EvalCtx#ARCH)
 
       2. Return IR#argumentIR_user_meta
 
-def $Psa#PSA_setup_egress_parser_input_metadata_argument(EvalCtx#EC)
+def $Psa#setup_egress_parser_input_metadata_argument(EvalCtx#EC)
 
 1. Check let ?(Static#typeDefIR_parser_input_metadata) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "psa_egress_parser_input_metadata_t")) matching pattern (_) [FAIL]
 
@@ -40508,7 +40508,7 @@ def $Psa#PSA_setup_egress_parser_input_metadata_argument(EvalCtx#EC)
 
   3. Return IR#argumentIR_parser_input_metadata
 
-def $Psa#PSA_setup_egress_input_metadata_argument(EvalCtx#EC)
+def $Psa#setup_egress_input_metadata_argument(EvalCtx#EC)
 
 1. Check let ?(Static#typeDefIR_input_metadata) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "psa_egress_input_metadata_t")) matching pattern (_) [FAIL]
 
@@ -40518,7 +40518,7 @@ def $Psa#PSA_setup_egress_input_metadata_argument(EvalCtx#EC)
 
   3. Return IR#argumentIR_input_metadata
 
-def $Psa#PSA_setup_egress_output_metadata_argument(EvalCtx#EC)
+def $Psa#setup_egress_output_metadata_argument(EvalCtx#EC)
 
 1. Check let ?(Static#typeDefIR_output_metadata) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "psa_egress_output_metadata_t")) matching pattern (_) [FAIL]
 
@@ -40528,7 +40528,7 @@ def $Psa#PSA_setup_egress_output_metadata_argument(EvalCtx#EC)
 
   3. Return IR#argumentIR_output_metadata
 
-def $Psa#PSA_setup_egress_deparser_input_metadata_argument(EvalCtx#EC)
+def $Psa#setup_egress_deparser_input_metadata_argument(EvalCtx#EC)
 
 1. Check let ?(Static#typeDefIR_deparser_input_metadata) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "psa_egress_deparser_input_metadata_t")) matching pattern (_) [FAIL]
 
@@ -40538,7 +40538,7 @@ def $Psa#PSA_setup_egress_deparser_input_metadata_argument(EvalCtx#EC)
 
   3. Return IR#argumentIR_deparser_input_metadata
 
-def $Psa#PSA_setup_egress_pipeline_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main)
+def $Psa#setup_egress_pipeline_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main)
 
 1. Check let ?(Static#typeDefIR_package) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "EgressPipeline")) matching pattern (_) [FAIL]
 
@@ -40568,7 +40568,7 @@ def $Psa#PSA_setup_egress_pipeline_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpr
 
                   4. Return IR#typedExpressionIR_egress_pipeline
 
-def $Psa#PSA_setup_egress_parser_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_egress_pipeline)
+def $Psa#setup_egress_parser_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_egress_pipeline)
 
 1. Check let ?(Static#typeDefIR_egress_parser) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "EgressParser")) matching pattern (_) [FAIL]
 
@@ -40596,7 +40596,7 @@ def $Psa#PSA_setup_egress_parser_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpres
 
                 4. Return IR#typedExpressionIR_egress_parser
 
-def $Psa#PSA_setup_egress_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_egress_pipeline)
+def $Psa#setup_egress_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_egress_pipeline)
 
 1. Check let ?(Static#typeDefIR_egress) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "Egress")) matching pattern (_) [FAIL]
 
@@ -40618,7 +40618,7 @@ def $Psa#PSA_setup_egress_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_
 
           4. Return IR#typedExpressionIR_egress
 
-def $Psa#PSA_setup_egress_deparser_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_egress_pipeline)
+def $Psa#setup_egress_deparser_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_egress_pipeline)
 
 1. Check let ?(Static#typeDefIR_egress_deparser) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "EgressDeparser")) matching pattern (_) [FAIL]
 
@@ -40644,31 +40644,31 @@ def $Psa#PSA_setup_egress_deparser_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpr
 
               4. Return IR#typedExpressionIR_egress_deparser
 
-relation Psa#PSA_egress_parser: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
+relation Psa#Egress_parser: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
 1. Group : EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
-  1. (Let IR#argumentIR_packet_in be $Psa#PSA_setup_egress_packet_in_argument(EvalCtx#EC_0)) [FAIL]
+  1. (Let IR#argumentIR_packet_in be $Psa#setup_egress_packet_in_argument(EvalCtx#EC_0)) [FAIL]
 
-  2. (Let IR#argumentIR_hdr be $Psa#PSA_setup_egress_hdr_argument(EvalCtx#ARCH_0)) [FAIL]
+  2. (Let IR#argumentIR_hdr be $Psa#setup_egress_hdr_argument(EvalCtx#ARCH_0)) [FAIL]
 
-  3. (Let IR#argumentIR_user_meta be $Psa#PSA_setup_egress_user_meta_argument(EvalCtx#ARCH_0)) [FAIL]
+  3. (Let IR#argumentIR_user_meta be $Psa#setup_egress_user_meta_argument(EvalCtx#ARCH_0)) [FAIL]
 
-  4. (Let IR#argumentIR_parser_input_metadata be $Psa#PSA_setup_egress_parser_input_metadata_argument(EvalCtx#EC_0)) [FAIL]
+  4. (Let IR#argumentIR_parser_input_metadata be $Psa#setup_egress_parser_input_metadata_argument(EvalCtx#EC_0)) [FAIL]
 
-  5. (Let IR#argumentIR_normal_meta be $Psa#PSA_setup_normal_meta_argument(EvalCtx#ARCH_0)) [FAIL]
+  5. (Let IR#argumentIR_normal_meta be $Psa#setup_normal_meta_argument(EvalCtx#ARCH_0)) [FAIL]
 
-  6. (Let IR#argumentIR_clone_i2e_meta be $Psa#PSA_setup_clone_i2e_meta_argument(EvalCtx#ARCH_0)) [FAIL]
+  6. (Let IR#argumentIR_clone_i2e_meta be $Psa#setup_clone_i2e_meta_argument(EvalCtx#ARCH_0)) [FAIL]
 
-  7. (Let IR#argumentIR_clone_e2e_meta be $Psa#PSA_setup_clone_e2e_meta_argument(EvalCtx#ARCH_0)) [FAIL]
+  7. (Let IR#argumentIR_clone_e2e_meta be $Psa#setup_clone_e2e_meta_argument(EvalCtx#ARCH_0)) [FAIL]
 
   8. (Let (IR#argumentIR)*{IR#argumentIR <- IR#argumentIR*} be [IR#argumentIR_packet_in, IR#argumentIR_hdr, IR#argumentIR_user_meta, IR#argumentIR_parser_input_metadata, IR#argumentIR_normal_meta, IR#argumentIR_clone_i2e_meta, IR#argumentIR_clone_e2e_meta])
 
-  9. (Let IR#typedExpressionIR_main be $Psa#PSA_setup_main_callee(EvalCtx#EC_0, EvalCtx#ARCH_0)) [FAIL]
+  9. (Let IR#typedExpressionIR_main be $Psa#setup_main_callee(EvalCtx#EC_0, EvalCtx#ARCH_0)) [FAIL]
 
-  10. (Let IR#typedExpressionIR_egress_pipeline be $Psa#PSA_setup_egress_pipeline_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_main)) [FAIL]
+  10. (Let IR#typedExpressionIR_egress_pipeline be $Psa#setup_egress_pipeline_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_main)) [FAIL]
 
-  11. (Let IR#typedExpressionIR_ep be $Psa#PSA_setup_egress_parser_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_egress_pipeline)) [FAIL]
+  11. (Let IR#typedExpressionIR_ep be $Psa#setup_egress_parser_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_egress_pipeline)) [FAIL]
 
   12. (Let IR#callableTargetIR be (IR#typedExpressionIR_ep '.' "apply"))
 
@@ -40686,25 +40686,25 @@ relation Psa#PSA_egress_parser: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
   14. Else Dangling
 
-relation Psa#PSA_egress: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
+relation Psa#Egress: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
 1. Group : EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
-  1. (Let IR#argumentIR_hdr be $Psa#PSA_setup_egress_hdr_argument(EvalCtx#ARCH_0)) [FAIL]
+  1. (Let IR#argumentIR_hdr be $Psa#setup_egress_hdr_argument(EvalCtx#ARCH_0)) [FAIL]
 
-  2. (Let IR#argumentIR_user_meta be $Psa#PSA_setup_egress_user_meta_argument(EvalCtx#ARCH_0)) [FAIL]
+  2. (Let IR#argumentIR_user_meta be $Psa#setup_egress_user_meta_argument(EvalCtx#ARCH_0)) [FAIL]
 
-  3. (Let IR#argumentIR_input_metadata be $Psa#PSA_setup_egress_input_metadata_argument(EvalCtx#EC_0)) [FAIL]
+  3. (Let IR#argumentIR_input_metadata be $Psa#setup_egress_input_metadata_argument(EvalCtx#EC_0)) [FAIL]
 
-  4. (Let IR#argumentIR_output_metadata be $Psa#PSA_setup_egress_output_metadata_argument(EvalCtx#EC_0)) [FAIL]
+  4. (Let IR#argumentIR_output_metadata be $Psa#setup_egress_output_metadata_argument(EvalCtx#EC_0)) [FAIL]
 
   5. (Let (IR#argumentIR)*{IR#argumentIR <- IR#argumentIR*} be [IR#argumentIR_hdr, IR#argumentIR_user_meta, IR#argumentIR_input_metadata, IR#argumentIR_output_metadata])
 
-  6. (Let IR#typedExpressionIR_main be $Psa#PSA_setup_main_callee(EvalCtx#EC_0, EvalCtx#ARCH_0)) [FAIL]
+  6. (Let IR#typedExpressionIR_main be $Psa#setup_main_callee(EvalCtx#EC_0, EvalCtx#ARCH_0)) [FAIL]
 
-  7. (Let IR#typedExpressionIR_egress_pipeline be $Psa#PSA_setup_egress_pipeline_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_main)) [FAIL]
+  7. (Let IR#typedExpressionIR_egress_pipeline be $Psa#setup_egress_pipeline_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_main)) [FAIL]
 
-  8. (Let IR#typedExpressionIR_eg be $Psa#PSA_setup_egress_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_egress_pipeline)) [FAIL]
+  8. (Let IR#typedExpressionIR_eg be $Psa#setup_egress_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_egress_pipeline)) [FAIL]
 
   9. (Let IR#callableTargetIR be (IR#typedExpressionIR_eg '.' "apply"))
 
@@ -40722,31 +40722,31 @@ relation Psa#PSA_egress: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
   11. Else Dangling
 
-relation Psa#PSA_egress_deparser: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
+relation Psa#Egress_deparser: EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
 1. Group : EvalCtx#EC_0 EvalCtx#ARCH_0 |- % % %
 
-  1. (Let IR#argumentIR_packet_out be $Psa#PSA_setup_egress_packet_out_argument(EvalCtx#EC_0)) [FAIL]
+  1. (Let IR#argumentIR_packet_out be $Psa#setup_egress_packet_out_argument(EvalCtx#EC_0)) [FAIL]
 
-  2. (Let IR#argumentIR_clone_e2e_meta be $Psa#PSA_setup_clone_e2e_meta_argument(EvalCtx#ARCH_0)) [FAIL]
+  2. (Let IR#argumentIR_clone_e2e_meta be $Psa#setup_clone_e2e_meta_argument(EvalCtx#ARCH_0)) [FAIL]
 
-  3. (Let IR#argumentIR_recirculate_meta be $Psa#PSA_setup_recirculate_meta_argument(EvalCtx#ARCH_0)) [FAIL]
+  3. (Let IR#argumentIR_recirculate_meta be $Psa#setup_recirculate_meta_argument(EvalCtx#ARCH_0)) [FAIL]
 
-  4. (Let IR#argumentIR_hdr be $Psa#PSA_setup_egress_hdr_argument(EvalCtx#ARCH_0)) [FAIL]
+  4. (Let IR#argumentIR_hdr be $Psa#setup_egress_hdr_argument(EvalCtx#ARCH_0)) [FAIL]
 
-  5. (Let IR#argumentIR_user_meta be $Psa#PSA_setup_egress_user_meta_argument(EvalCtx#ARCH_0)) [FAIL]
+  5. (Let IR#argumentIR_user_meta be $Psa#setup_egress_user_meta_argument(EvalCtx#ARCH_0)) [FAIL]
 
-  6. (Let IR#argumentIR_output_metadata be $Psa#PSA_setup_egress_output_metadata_argument(EvalCtx#EC_0)) [FAIL]
+  6. (Let IR#argumentIR_output_metadata be $Psa#setup_egress_output_metadata_argument(EvalCtx#EC_0)) [FAIL]
 
-  7. (Let IR#argumentIR_deparser_input_metadata be $Psa#PSA_setup_egress_deparser_input_metadata_argument(EvalCtx#EC_0)) [FAIL]
+  7. (Let IR#argumentIR_deparser_input_metadata be $Psa#setup_egress_deparser_input_metadata_argument(EvalCtx#EC_0)) [FAIL]
 
   8. (Let (IR#argumentIR)*{IR#argumentIR <- IR#argumentIR*} be [IR#argumentIR_packet_out, IR#argumentIR_clone_e2e_meta, IR#argumentIR_recirculate_meta, IR#argumentIR_hdr, IR#argumentIR_user_meta, IR#argumentIR_output_metadata, IR#argumentIR_deparser_input_metadata])
 
-  9. (Let IR#typedExpressionIR_main be $Psa#PSA_setup_main_callee(EvalCtx#EC_0, EvalCtx#ARCH_0)) [FAIL]
+  9. (Let IR#typedExpressionIR_main be $Psa#setup_main_callee(EvalCtx#EC_0, EvalCtx#ARCH_0)) [FAIL]
 
-  10. (Let IR#typedExpressionIR_egress_pipeline be $Psa#PSA_setup_egress_pipeline_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_main)) [FAIL]
+  10. (Let IR#typedExpressionIR_egress_pipeline be $Psa#setup_egress_pipeline_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_main)) [FAIL]
 
-  11. (Let IR#typedExpressionIR_ed be $Psa#PSA_setup_egress_deparser_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_egress_pipeline)) [FAIL]
+  11. (Let IR#typedExpressionIR_ed be $Psa#setup_egress_deparser_callee(EvalCtx#EC_0, EvalCtx#ARCH_0, IR#typedExpressionIR_egress_pipeline)) [FAIL]
 
   12. (Let IR#callableTargetIR be (IR#typedExpressionIR_ed '.' "apply"))
 

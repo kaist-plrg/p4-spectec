@@ -13,11 +13,11 @@ use Arch
 ;; PSA egress pipeline packet setup
 ;;
 
-relation PSA_egress_init_packet_in:
+relation Egress_init_packet_in:
   evalContext arch |- objectState : evalContext arch
   hint(input %0 %1 %2)
 
-rule PSA_egress_init_packet_in:
+rule Egress_init_packet_in:
   EC_0 ARCH_0 |- objectState_packet_in : EC_1 ARCH_2
   ---- ;; initialize packet_in extern
   -- Extern_init: EC_0 ARCH_0 |- "packet_in" "$egress_packet_in" : ARCH_1
@@ -31,11 +31,11 @@ rule PSA_egress_init_packet_in:
       = EXTERN typeId `< theta `> `{ objectState_packet_in frame externMethodDefEnv `}
   -- if ARCH_2 = $add_object(ARCH_1, [ "$egress_packet_in" ], externObject_packet_in_init)
 
-relation PSA_egress_init_packet_out:
+relation Egress_init_packet_out:
   evalContext arch |- objectState : evalContext arch
   hint(input %0 %1 %2)
 
-rule PSA_egress_init_packet_out:
+rule Egress_init_packet_out:
   EC_0 ARCH_0 |- objectState_packet_out : EC_1 ARCH_2
   ---- ;; initialize packet_out extern
   -- Extern_init: EC_0 ARCH_0 |- "packet_out" "$egress_packet_out" : ARCH_1
@@ -53,11 +53,11 @@ rule PSA_egress_init_packet_out:
 ;; PSA egress initialization
 ;;
 
-relation PSA_egress_init_parser_input_metadata:
+relation Egress_init_parser_input_metadata:
   evalContext arch |- int text : evalContext
   hint(input %0 %1 %2 %3)
 
-rule PSA_egress_init_parser_input_metadata:
+rule Egress_init_parser_input_metadata:
   EC_0 ARCH |- i_port t_path : EC_2
   ---- ;; setup port
   -- if storageReference_parser_input_port
@@ -72,11 +72,11 @@ rule PSA_egress_init_parser_input_metadata:
   -- Lvalue_write:
       GLOBAL EC_1 ARCH |- storageReference_parser_input_path := value_path : EC_2
 
-relation PSA_egress_init_input_metadata:
+relation Egress_init_input_metadata:
   evalContext arch |- int text int int : evalContext
   hint(input %0 %1 %2 %3 %4 %5)
 
-rule PSA_egress_init_input_metadata:
+rule Egress_init_input_metadata:
   EC_0 ARCH |- i_port t_path i_cos i_inst : EC_5
   ---- ;; setup class of service
   -- if storageReference_input_cos
@@ -110,11 +110,11 @@ rule PSA_egress_init_input_metadata:
   -- Lvalue_write:
       GLOBAL EC_4 ARCH |- storageReference_input_parser_error := value_parser_error : EC_5
 
-relation PSA_egress_init_output_metadata:
+relation Egress_init_output_metadata:
   evalContext arch |- evalContext
   hint(input %0 %1)
 
-rule PSA_egress_init_output_metadata:
+rule Egress_init_output_metadata:
   EC_0 ARCH |- EC_2
   ---- ;; setup clone
   -- if storageReference_output_clone
@@ -129,11 +129,11 @@ rule PSA_egress_init_output_metadata:
   -- Lvalue_write:
       GLOBAL EC_1 ARCH |- storageReference_output_drop := value_drop : EC_2
 
-relation PSA_egress_init_deparser_input_metadata:
+relation Egress_init_deparser_input_metadata:
   evalContext arch |- int : evalContext
   hint(input %0 %1 %2)
 
-rule PSA_egress_init_deparser_input_metadata:
+rule Egress_init_deparser_input_metadata:
   EC_0 ARCH |- i_port : EC_1
   ---- ;; setup port
   -- if storageReference_deparser_input_port
@@ -142,26 +142,26 @@ rule PSA_egress_init_deparser_input_metadata:
   -- Lvalue_write:
       GLOBAL EC_0 ARCH |- storageReference_deparser_input_port := value_port : EC_1
 
-relation PSA_egress_init_metadata:
+relation Egress_init_metadata:
   evalContext arch |- int text int int : evalContext
   hint(input %0 %1 %2 %3 %4 %5)
 
-rule PSA_egress_init_metadata:
+rule Egress_init_metadata:
   EC_0 ARCH |- i_port t_path i_cos i_inst : EC_4
   ---- ;; parser input metadata
-  -- PSA_egress_init_parser_input_metadata: EC_0 ARCH |- i_port t_path : EC_1
+  -- Egress_init_parser_input_metadata: EC_0 ARCH |- i_port t_path : EC_1
   ---- ;; input metadata
-  -- PSA_egress_init_input_metadata: EC_1 ARCH |- i_port t_path i_cos i_inst : EC_2
+  -- Egress_init_input_metadata: EC_1 ARCH |- i_port t_path i_cos i_inst : EC_2
   ---- ;; output metadata
-  -- PSA_egress_init_output_metadata: EC_2 ARCH |- EC_3
+  -- Egress_init_output_metadata: EC_2 ARCH |- EC_3
   ---- ;; deparser input metadata
-  -- PSA_egress_init_deparser_input_metadata: EC_3 ARCH |- i_port : EC_4
+  -- Egress_init_deparser_input_metadata: EC_3 ARCH |- i_port : EC_4
 
-relation PSA_egress_init_globals:
+relation Egress_init_globals:
   evalContext arch |- int : evalContext
   hint(input %0 %1 %2)
 
-rule PSA_egress_init_globals:
+rule Egress_init_globals:
   EC_0 ARCH |- i_port : EC_8
   -- if PACKAGE `< theta `> `{ _ `}
       = $find_object(ARCH, [ "main" ])
@@ -211,7 +211,7 @@ rule PSA_egress_init_globals:
       = (_BARE "$ingress_output_metadata") '.' "class_of_service"
   -- Lvalue_read: GLOBAL EC_6 ARCH |- storageReference_cos : integerValue_cos
   -- if i_cos = $int_of_integerValue(integerValue_cos)
-  -- PSA_egress_init_metadata: EC_6 ARCH |- i_port "NORMAL_UNICAST" i_cos 0 : EC_7
+  -- Egress_init_metadata: EC_6 ARCH |- i_port "NORMAL_UNICAST" i_cos 0 : EC_7
   ---- ;; packet path related metadata
   -- if typeIR_clone_e2e_meta = $find_map<typeId, typeIR>(theta, "CE2EM")
   -- Var_init: EC_7 |- typeIR_clone_e2e_meta "$clone_e2e_meta" : EC_8
@@ -220,8 +220,8 @@ rule PSA_egress_init_globals:
 ;; Setup helpers
 ;;
 
-dec $PSA_setup_egress_packet_in_argument(evalContext) : argumentIR
-def $PSA_setup_egress_packet_in_argument(EC) = argumentIR_packet_in
+dec $setup_egress_packet_in_argument(evalContext) : argumentIR
+def $setup_egress_packet_in_argument(EC) = argumentIR_packet_in
   -- if typeDefIR_packet_in
       = $find_typeDef(GLOBAL, EC, _BARE "packet_in")
   -- if typeIR_packet_in
@@ -229,8 +229,8 @@ def $PSA_setup_egress_packet_in_argument(EC) = argumentIR_packet_in
   -- if argumentIR_packet_in
       = ('.' "$egress_packet_in") '#' `( typeIR_packet_in CTK `)
 
-dec $PSA_setup_egress_packet_out_argument(evalContext) : argumentIR
-def $PSA_setup_egress_packet_out_argument(EC) = argumentIR_packet_out
+dec $setup_egress_packet_out_argument(evalContext) : argumentIR
+def $setup_egress_packet_out_argument(EC) = argumentIR_packet_out
   -- if typeDefIR_packet_out
       = $find_typeDef(GLOBAL, EC, _BARE "packet_out")
   -- if typeIR_packet_out
@@ -238,24 +238,24 @@ def $PSA_setup_egress_packet_out_argument(EC) = argumentIR_packet_out
   -- if argumentIR_packet_out
       = ('.' "$egress_packet_out") '#' `( typeIR_packet_out CTK `)
 
-dec $PSA_setup_egress_hdr_argument(arch) : argumentIR
-def $PSA_setup_egress_hdr_argument(ARCH) = argumentIR_hdr
+dec $setup_egress_hdr_argument(arch) : argumentIR
+def $setup_egress_hdr_argument(ARCH) = argumentIR_hdr
   -- if PACKAGE `< theta `> `{ _ `}
       = $find_object(ARCH, [ "main" ])
   -- if typeIR_hdr = $find_map<typeId, typeIR>(theta, "EH") 
   -- if argumentIR_hdr
       = ('.' "$egress_hdr") '#' `( typeIR_hdr DYN `)
 
-dec $PSA_setup_egress_user_meta_argument(arch) : argumentIR
-def $PSA_setup_egress_user_meta_argument(ARCH) = argumentIR_user_meta
+dec $setup_egress_user_meta_argument(arch) : argumentIR
+def $setup_egress_user_meta_argument(ARCH) = argumentIR_user_meta
   -- if PACKAGE `< theta `> `{ _ `}
       = $find_object(ARCH, [ "main" ])
   -- if typeIR_user_meta = $find_map<typeId, typeIR>(theta, "EM") 
   -- if argumentIR_user_meta
       = ('.' "$egress_user_meta") '#' `( typeIR_user_meta DYN `)
 
-dec $PSA_setup_egress_parser_input_metadata_argument(evalContext) : argumentIR
-def $PSA_setup_egress_parser_input_metadata_argument(EC)
+dec $setup_egress_parser_input_metadata_argument(evalContext) : argumentIR
+def $setup_egress_parser_input_metadata_argument(EC)
   = argumentIR_parser_input_metadata
   -- if typeDefIR_parser_input_metadata
       = $find_typeDef(GLOBAL, EC, _BARE "psa_egress_parser_input_metadata_t")
@@ -264,8 +264,8 @@ def $PSA_setup_egress_parser_input_metadata_argument(EC)
   -- if argumentIR_parser_input_metadata
       = ('.' "$egress_parser_input_metadata") '#' `( typeIR_parser_input_metadata DYN `)
 
-dec $PSA_setup_egress_input_metadata_argument(evalContext) : argumentIR
-def $PSA_setup_egress_input_metadata_argument(EC)
+dec $setup_egress_input_metadata_argument(evalContext) : argumentIR
+def $setup_egress_input_metadata_argument(EC)
   = argumentIR_input_metadata
   -- if typeDefIR_input_metadata
       = $find_typeDef(GLOBAL, EC, _BARE "psa_egress_input_metadata_t")
@@ -274,8 +274,8 @@ def $PSA_setup_egress_input_metadata_argument(EC)
   -- if argumentIR_input_metadata
       = ('.' "$egress_input_metadata") '#' `( typeIR_input_metadata DYN `)
 
-dec $PSA_setup_egress_output_metadata_argument(evalContext) : argumentIR
-def $PSA_setup_egress_output_metadata_argument(EC)
+dec $setup_egress_output_metadata_argument(evalContext) : argumentIR
+def $setup_egress_output_metadata_argument(EC)
   = argumentIR_output_metadata
   -- if typeDefIR_output_metadata
       = $find_typeDef(GLOBAL, EC, _BARE "psa_egress_output_metadata_t")
@@ -284,8 +284,8 @@ def $PSA_setup_egress_output_metadata_argument(EC)
   -- if argumentIR_output_metadata
       = ('.' "$egress_output_metadata") '#' `( typeIR_output_metadata DYN `)
 
-dec $PSA_setup_egress_deparser_input_metadata_argument(evalContext) : argumentIR
-def $PSA_setup_egress_deparser_input_metadata_argument(EC)
+dec $setup_egress_deparser_input_metadata_argument(evalContext) : argumentIR
+def $setup_egress_deparser_input_metadata_argument(EC)
   = argumentIR_deparser_input_metadata
   -- if typeDefIR_deparser_input_metadata
       = $find_typeDef(GLOBAL, EC, _BARE "psa_egress_deparser_input_metadata_t")
@@ -294,11 +294,11 @@ def $PSA_setup_egress_deparser_input_metadata_argument(EC)
   -- if argumentIR_deparser_input_metadata
       = ('.' "$egress_deparser_input_metadata") '#' `( typeIR_deparser_input_metadata DYN `)
 
-dec $PSA_setup_egress_pipeline_callee(
+dec $setup_egress_pipeline_callee(
     evalContext, arch, typedExpressionIR
   )
   : typedExpressionIR
-def $PSA_setup_egress_pipeline_callee(
+def $setup_egress_pipeline_callee(
     EC, ARCH, typedExpressionIR_main
   )
   = typedExpressionIR_egress_pipeline
@@ -323,11 +323,11 @@ def $PSA_setup_egress_pipeline_callee(
   -- if typedExpressionIR_egress_pipeline
       = (typedExpressionIR_main '.' "egress") '#' `( typeIR_package CTK `)
 
-dec $PSA_setup_egress_parser_callee(
+dec $setup_egress_parser_callee(
     evalContext, arch, typedExpressionIR
   )
   : typedExpressionIR
-def $PSA_setup_egress_parser_callee(
+def $setup_egress_parser_callee(
     EC, ARCH, typedExpressionIR_egress_pipeline
   )
   = typedExpressionIR_egress_parser
@@ -352,11 +352,11 @@ def $PSA_setup_egress_parser_callee(
       = (typedExpressionIR_egress_pipeline '.' "ep")
           '#' `( typeIR_egress_parser CTK `)
 
-dec $PSA_setup_egress_callee(
+dec $setup_egress_callee(
     evalContext, arch, typedExpressionIR
   )
   : typedExpressionIR
-def $PSA_setup_egress_callee(
+def $setup_egress_callee(
     EC, ARCH, typedExpressionIR_egress_pipeline
   )
   = typedExpressionIR_egress
@@ -375,11 +375,11 @@ def $PSA_setup_egress_callee(
       = (typedExpressionIR_egress_pipeline '.' "eg")
           '#' `( typeIR_egress CTK `)
 
-dec $PSA_setup_egress_deparser_callee(
+dec $setup_egress_deparser_callee(
     evalContext, arch, typedExpressionIR
   )
   : typedExpressionIR
-def $PSA_setup_egress_deparser_callee(
+def $setup_egress_deparser_callee(
     EC, ARCH, typedExpressionIR_egress_pipeline
   )
   = typedExpressionIR_egress_deparser
@@ -406,42 +406,42 @@ def $PSA_setup_egress_deparser_callee(
 ;; PSA egress parser invocation
 ;;
 
-relation PSA_egress_parser:
+relation Egress_parser:
   evalContext arch |- evalContext arch transitionResult
   hint(input %0 %1)
 
-rulegroup PSA_egress_parser {
+rulegroup Egress_parser {
 
-  rule PSA_egress_parser/cont:
+  rule Egress_parser/cont:
     EC_0 ARCH_0 |- EC_1 ARCH_1 ACCEPT
     ---- ;; prepare the arguments
     -- if argumentIR_packet_in
-        = $PSA_setup_egress_packet_in_argument(EC_0)
+        = $setup_egress_packet_in_argument(EC_0)
     -- if argumentIR_hdr
-        = $PSA_setup_egress_hdr_argument(ARCH_0)
+        = $setup_egress_hdr_argument(ARCH_0)
     -- if argumentIR_user_meta
-        = $PSA_setup_egress_user_meta_argument(ARCH_0)
+        = $setup_egress_user_meta_argument(ARCH_0)
     -- if argumentIR_parser_input_metadata
-        = $PSA_setup_egress_parser_input_metadata_argument(EC_0)
+        = $setup_egress_parser_input_metadata_argument(EC_0)
     -- if argumentIR_normal_meta
-        = $PSA_setup_normal_meta_argument(ARCH_0)
+        = $setup_normal_meta_argument(ARCH_0)
     -- if argumentIR_clone_i2e_meta
-        = $PSA_setup_clone_i2e_meta_argument(ARCH_0)
+        = $setup_clone_i2e_meta_argument(ARCH_0)
     -- if argumentIR_clone_e2e_meta
-        = $PSA_setup_clone_e2e_meta_argument(ARCH_0)
+        = $setup_clone_e2e_meta_argument(ARCH_0)
     -- if argumentIR*
         = [ argumentIR_packet_in, argumentIR_hdr,
             argumentIR_user_meta, argumentIR_parser_input_metadata,
             argumentIR_normal_meta, argumentIR_clone_i2e_meta,
             argumentIR_clone_e2e_meta ]
     ---- ;; invoke the parser object (main.egress.ep)
-    -- if typedExpressionIR_main = $PSA_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_egress_pipeline
-        = $PSA_setup_egress_pipeline_callee(
+        = $setup_egress_pipeline_callee(
               EC_0, ARCH_0, typedExpressionIR_main
           )
     -- if typedExpressionIR_ep
-        = $PSA_setup_egress_parser_callee(
+        = $setup_egress_parser_callee(
               EC_0, ARCH_0, typedExpressionIR_egress_pipeline
           )
     -- if callableTargetIR = typedExpressionIR_ep '.' "apply"
@@ -449,36 +449,36 @@ rulegroup PSA_egress_parser {
         GLOBAL EC_0 ARCH_0 |- callableTargetIR `< eps `> `( argumentIR* `) ';'
                            : EC_1 ARCH_1 _EMPTY
 
-  rule PSA_egress_parser/reject:
+  rule Egress_parser/reject:
     EC_0 ARCH_0 |- EC_1 ARCH_1 rejectTransitionResult
     ---- ;; prepare the arguments
     -- if argumentIR_packet_in
-        = $PSA_setup_egress_packet_in_argument(EC_0)
+        = $setup_egress_packet_in_argument(EC_0)
     -- if argumentIR_hdr
-        = $PSA_setup_egress_hdr_argument(ARCH_0)
+        = $setup_egress_hdr_argument(ARCH_0)
     -- if argumentIR_user_meta
-        = $PSA_setup_egress_user_meta_argument(ARCH_0)
+        = $setup_egress_user_meta_argument(ARCH_0)
     -- if argumentIR_parser_input_metadata
-        = $PSA_setup_egress_parser_input_metadata_argument(EC_0)
+        = $setup_egress_parser_input_metadata_argument(EC_0)
     -- if argumentIR_normal_meta
-        = $PSA_setup_normal_meta_argument(ARCH_0)
+        = $setup_normal_meta_argument(ARCH_0)
     -- if argumentIR_clone_i2e_meta
-        = $PSA_setup_clone_i2e_meta_argument(ARCH_0)
+        = $setup_clone_i2e_meta_argument(ARCH_0)
     -- if argumentIR_clone_e2e_meta
-        = $PSA_setup_clone_e2e_meta_argument(ARCH_0)
+        = $setup_clone_e2e_meta_argument(ARCH_0)
     -- if argumentIR*
         = [ argumentIR_packet_in, argumentIR_hdr,
             argumentIR_user_meta, argumentIR_parser_input_metadata,
             argumentIR_normal_meta, argumentIR_clone_i2e_meta,
             argumentIR_clone_e2e_meta ]
     ---- ;; invoke the parser object (main.egress.ep)
-    -- if typedExpressionIR_main = $PSA_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_egress_pipeline
-        = $PSA_setup_egress_pipeline_callee(
+        = $setup_egress_pipeline_callee(
               EC_0, ARCH_0, typedExpressionIR_main
           )
     -- if typedExpressionIR_ep
-        = $PSA_setup_egress_parser_callee(
+        = $setup_egress_parser_callee(
               EC_0, ARCH_0, typedExpressionIR_egress_pipeline
           )
     -- if callableTargetIR = typedExpressionIR_ep '.' "apply"
@@ -492,34 +492,34 @@ rulegroup PSA_egress_parser {
 ;; PSA egress invocation
 ;;
 
-relation PSA_egress:
+relation Egress:
   evalContext arch |- evalContext arch callResult
   hint(input %0 %1)
 
-rulegroup PSA_egress {
+rulegroup Egress {
 
-  rule PSA_egress/exit:
+  rule Egress/exit:
     EC_0 ARCH_0 |- EC_1 ARCH_1 EXIT
     ---- ;; prepare the arguments
     -- if argumentIR_hdr
-        = $PSA_setup_egress_hdr_argument(ARCH_0)
+        = $setup_egress_hdr_argument(ARCH_0)
     -- if argumentIR_user_meta
-        = $PSA_setup_egress_user_meta_argument(ARCH_0)
+        = $setup_egress_user_meta_argument(ARCH_0)
     -- if argumentIR_input_metadata
-        = $PSA_setup_egress_input_metadata_argument(EC_0)
+        = $setup_egress_input_metadata_argument(EC_0)
     -- if argumentIR_output_metadata
-        = $PSA_setup_egress_output_metadata_argument(EC_0)
+        = $setup_egress_output_metadata_argument(EC_0)
     -- if argumentIR*
         = [ argumentIR_hdr, argumentIR_user_meta,
             argumentIR_input_metadata, argumentIR_output_metadata ]
     ---- ;; invoke the egress object (main.egress.eg)
-    -- if typedExpressionIR_main = $PSA_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_egress_pipeline
-        = $PSA_setup_egress_pipeline_callee(
+        = $setup_egress_pipeline_callee(
               EC_0, ARCH_0, typedExpressionIR_main
           )
     -- if typedExpressionIR_eg
-        = $PSA_setup_egress_callee(
+        = $setup_egress_callee(
               EC_0, ARCH_0, typedExpressionIR_egress_pipeline
           )
     -- if callableTargetIR = typedExpressionIR_eg '.' "apply"
@@ -527,28 +527,28 @@ rulegroup PSA_egress {
         GLOBAL EC_0 ARCH_0 |- callableTargetIR `< eps `> `( argumentIR* `) ';'
                            : EC_1 ARCH_1 EXIT
 
-  rule PSA_egress/cont:
+  rule Egress/cont:
     EC_0 ARCH_0 |- EC_1 ARCH_1 (RETURN eps)
     ---- ;; prepare the arguments
     -- if argumentIR_hdr
-        = $PSA_setup_egress_hdr_argument(ARCH_0)
+        = $setup_egress_hdr_argument(ARCH_0)
     -- if argumentIR_user_meta
-        = $PSA_setup_egress_user_meta_argument(ARCH_0)
+        = $setup_egress_user_meta_argument(ARCH_0)
     -- if argumentIR_input_metadata
-        = $PSA_setup_egress_input_metadata_argument(EC_0)
+        = $setup_egress_input_metadata_argument(EC_0)
     -- if argumentIR_output_metadata
-        = $PSA_setup_egress_output_metadata_argument(EC_0)
+        = $setup_egress_output_metadata_argument(EC_0)
     -- if argumentIR*
         = [ argumentIR_hdr, argumentIR_user_meta,
             argumentIR_input_metadata, argumentIR_output_metadata ]
     ---- ;; invoke the egress object (main.egress.eg)
-    -- if typedExpressionIR_main = $PSA_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_egress_pipeline
-        = $PSA_setup_egress_pipeline_callee(
+        = $setup_egress_pipeline_callee(
               EC_0, ARCH_0, typedExpressionIR_main
           )
     -- if typedExpressionIR_eg
-        = $PSA_setup_egress_callee(
+        = $setup_egress_callee(
               EC_0, ARCH_0, typedExpressionIR_egress_pipeline
           )
     -- if callableTargetIR = typedExpressionIR_eg '.' "apply"
@@ -561,42 +561,42 @@ rulegroup PSA_egress {
 ;; PSA egress deparser invocation
 ;;
 
-relation PSA_egress_deparser:
+relation Egress_deparser:
   evalContext arch |- evalContext arch callResult
   hint(input %0 %1)
 
-rulegroup PSA_egress_deparser {
+rulegroup Egress_deparser {
 
-  rule PSA_egress_deparser/continueEmptyResult:
+  rule Egress_deparser/continueEmptyResult:
     EC_0 ARCH_0 |- EC_1 ARCH_1 (RETURN eps)
     ---- ;; prepare the arguments
     -- if argumentIR_packet_out
-        = $PSA_setup_egress_packet_out_argument(EC_0)
+        = $setup_egress_packet_out_argument(EC_0)
     -- if argumentIR_clone_e2e_meta
-        = $PSA_setup_clone_e2e_meta_argument(ARCH_0)
+        = $setup_clone_e2e_meta_argument(ARCH_0)
     -- if argumentIR_recirculate_meta
-        = $PSA_setup_recirculate_meta_argument(ARCH_0)
+        = $setup_recirculate_meta_argument(ARCH_0)
     -- if argumentIR_hdr
-        = $PSA_setup_egress_hdr_argument(ARCH_0)
+        = $setup_egress_hdr_argument(ARCH_0)
     -- if argumentIR_user_meta
-        = $PSA_setup_egress_user_meta_argument(ARCH_0)
+        = $setup_egress_user_meta_argument(ARCH_0)
     -- if argumentIR_output_metadata
-        = $PSA_setup_egress_output_metadata_argument(EC_0)
+        = $setup_egress_output_metadata_argument(EC_0)
     -- if argumentIR_deparser_input_metadata
-        = $PSA_setup_egress_deparser_input_metadata_argument(EC_0)
+        = $setup_egress_deparser_input_metadata_argument(EC_0)
     -- if argumentIR*
         = [ argumentIR_packet_out, argumentIR_clone_e2e_meta,
             argumentIR_recirculate_meta, argumentIR_hdr,
             argumentIR_user_meta, argumentIR_output_metadata,
             argumentIR_deparser_input_metadata ]
     ---- ;; invoke the deparser object (main.egress.ed)
-    -- if typedExpressionIR_main = $PSA_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_egress_pipeline
-        = $PSA_setup_egress_pipeline_callee(
+        = $setup_egress_pipeline_callee(
               EC_0, ARCH_0, typedExpressionIR_main
           )
     -- if typedExpressionIR_ed
-        = $PSA_setup_egress_deparser_callee(
+        = $setup_egress_deparser_callee(
               EC_0, ARCH_0, typedExpressionIR_egress_pipeline
           )
     -- if callableTargetIR = typedExpressionIR_ed '.' "apply"
@@ -604,36 +604,36 @@ rulegroup PSA_egress_deparser {
         GLOBAL EC_0 ARCH_0 |- callableTargetIR `< eps `> `( argumentIR* `) ';'
                            : EC_1 ARCH_1 _EMPTY
 
-  rule PSA_egress_deparser/exit:
+  rule Egress_deparser/exit:
     EC_0 ARCH_0 |- EC_1 ARCH_1 EXIT
     ---- ;; prepare the arguments
     -- if argumentIR_packet_out
-        = $PSA_setup_egress_packet_out_argument(EC_0)
+        = $setup_egress_packet_out_argument(EC_0)
     -- if argumentIR_clone_e2e_meta
-        = $PSA_setup_clone_e2e_meta_argument(ARCH_0)
+        = $setup_clone_e2e_meta_argument(ARCH_0)
     -- if argumentIR_recirculate_meta
-        = $PSA_setup_recirculate_meta_argument(ARCH_0)
+        = $setup_recirculate_meta_argument(ARCH_0)
     -- if argumentIR_hdr
-        = $PSA_setup_egress_hdr_argument(ARCH_0)
+        = $setup_egress_hdr_argument(ARCH_0)
     -- if argumentIR_user_meta
-        = $PSA_setup_egress_user_meta_argument(ARCH_0)
+        = $setup_egress_user_meta_argument(ARCH_0)
     -- if argumentIR_output_metadata
-        = $PSA_setup_egress_output_metadata_argument(EC_0)
+        = $setup_egress_output_metadata_argument(EC_0)
     -- if argumentIR_deparser_input_metadata
-        = $PSA_setup_egress_deparser_input_metadata_argument(EC_0)
+        = $setup_egress_deparser_input_metadata_argument(EC_0)
     -- if argumentIR*
         = [ argumentIR_packet_out, argumentIR_clone_e2e_meta,
             argumentIR_recirculate_meta, argumentIR_hdr,
             argumentIR_user_meta, argumentIR_output_metadata,
             argumentIR_deparser_input_metadata ]
     ---- ;; invoke the deparser object (main.egress.ed)
-    -- if typedExpressionIR_main = $PSA_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_egress_pipeline
-        = $PSA_setup_egress_pipeline_callee(
+        = $setup_egress_pipeline_callee(
               EC_0, ARCH_0, typedExpressionIR_main
           )
     -- if typedExpressionIR_ed
-        = $PSA_setup_egress_deparser_callee(
+        = $setup_egress_deparser_callee(
               EC_0, ARCH_0, typedExpressionIR_egress_pipeline
           )
     -- if callableTargetIR = typedExpressionIR_ed '.' "apply"

@@ -12418,16 +12418,16 @@ Cast#castResult
     : OK typeIR* | FAIL
     ;
 
-relation Cast#Cast_expl:
+relation Cast#Expl:
   typeIR -> typeIR : castResult
 
-relation Cast#Cast_expl_neq:
+relation Cast#Expl_neq:
   typeIR -> typeIR : castResult
 
-relation Cast#Cast_impl:
+relation Cast#Impl:
   typeIR -> typeIR : castResult
 
-relation Cast#Cast_impl_neq:
+relation Cast#Impl_neq:
   typeIR -> typeIR : castResult
 
 
@@ -12501,20 +12501,20 @@ def $Cast#chain_casts_recordTypeIR_default(
 
 
 
-rulegroup Cast#Cast_expl {
+rulegroup Cast#Expl {
 
-  rule Cast#Cast_expl/equals:
+  rule Cast#Expl/equals:
     typeIR_a -> typeIR_b : OK ([typeIR_b])
     -- if typeIR_a_unroll = $TypOps#unroll_typeIR(typeIR_a)
     -- if typeIR_b_unroll = $TypOps#unroll_typeIR(typeIR_b)
     -- TypOps#Type_alpha: typeIR_a_unroll ~~ typeIR_b_unroll
 
-  rule Cast#Cast_expl/not-equals:
+  rule Cast#Expl/not-equals:
     typeIR_a -> typeIR_b : castResult
     -- if typeIR_a_unroll = $TypOps#unroll_typeIR(typeIR_a)
     -- if typeIR_b_unroll = $TypOps#unroll_typeIR(typeIR_b)
     -- TypOps#Type_alpha:/ typeIR_a_unroll ~~ typeIR_b_unroll
-    -- Cast#Cast_expl_neq: typeIR_a_unroll -> typeIR_b_unroll : castResult
+    -- Cast#Expl_neq: typeIR_a_unroll -> typeIR_b_unroll : castResult
 
 }
 
@@ -12522,170 +12522,170 @@ rulegroup Cast#Cast_expl {
 
 
 
-rule Cast#Cast_expl_neq/boolean-fixBit:
+rule Cast#Expl_neq/boolean-fixBit:
   BOOL -> BIT `< 1 `> : OK ([BIT `< 1 `>])
 
-rulegroup Cast#Cast_expl_neq/arbitraryInt {
+rulegroup Cast#Expl_neq/arbitraryInt {
 
-  rule Cast#Cast_expl_neq/boolean:
+  rule Cast#Expl_neq/boolean:
     INT -> BOOL : OK ([BOOL])
 
-  rule Cast#Cast_expl_neq/fixInt:
+  rule Cast#Expl_neq/fixInt:
     INT -> INT `< w `> : OK ([INT `< w `>])
 
-  rule Cast#Cast_expl_neq/fixBit:
+  rule Cast#Expl_neq/fixBit:
     INT -> BIT `< w `> : OK ([BIT `< w `>])
 
 }
 
-rulegroup Cast#Cast_expl_neq/fixInt {
+rulegroup Cast#Expl_neq/fixInt {
 
-  rule Cast#Cast_expl_neq/arbitraryInt:
+  rule Cast#Expl_neq/arbitraryInt:
     INT `< _ `> -> INT : OK ([INT])
 
-  rule Cast#Cast_expl_neq/fixInt:
+  rule Cast#Expl_neq/fixInt:
     INT `< w_a `> -> INT `< w_b `> : OK ([INT `< w_b `>])
 
-  rule Cast#Cast_expl_neq/fixBit:
+  rule Cast#Expl_neq/fixBit:
     INT `< w `> -> BIT `< w `> : OK ([BIT `< w `>])
 
 }
 
-rulegroup Cast#Cast_expl_neq/fixBit {
+rulegroup Cast#Expl_neq/fixBit {
 
-  rule Cast#Cast_expl_neq/boolean:
+  rule Cast#Expl_neq/boolean:
     BIT `< 1 `> -> BOOL : OK ([BOOL])
 
-  rule Cast#Cast_expl_neq/arbitraryInt:
+  rule Cast#Expl_neq/arbitraryInt:
     BIT `< _ `> -> INT : OK ([INT])
 
-  rule Cast#Cast_expl_neq/fixInt:
+  rule Cast#Expl_neq/fixInt:
     BIT `< w `> -> INT `< w `> : OK ([INT `< w `>])
 
-  rule Cast#Cast_expl_neq/fixBit:
+  rule Cast#Expl_neq/fixBit:
     BIT `< w_a `> -> BIT `< w_b `> : OK ([BIT `< w_b `>])
 
 }
 
-rulegroup Cast#Cast_expl_neq/newTypeIR {
+rulegroup Cast#Expl_neq/newTypeIR {
 
-  rule Cast#Cast_expl_neq/left:
+  rule Cast#Expl_neq/left:
     newTypeIR_a -> typeIR_b : OK typeIR_cast'*
     -- if TYPE _ typeIR_a = newTypeIR_a
-    -- Cast#Cast_impl: typeIR_a -> typeIR_b : OK typeIR_cast*
+    -- Cast#Impl: typeIR_a -> typeIR_b : OK typeIR_cast*
     -- if typeIR_cast'* = typeIR_a :: typeIR_cast*
 
-  rule Cast#Cast_expl_neq/both:
+  rule Cast#Expl_neq/both:
     newTypeIR_a -> newTypeIR_b : OK typeIR_cast'*
     -- if TYPE _ typeIR_a = newTypeIR_a
     -- if TYPE _ typeIR_b = newTypeIR_b
-    -- Cast#Cast_impl: typeIR_a -> newTypeIR_b : FAIL
-    -- Cast#Cast_impl: newTypeIR_a -> typeIR_b : OK typeIR_cast*
+    -- Cast#Impl: typeIR_a -> newTypeIR_b : FAIL
+    -- Cast#Impl: newTypeIR_a -> typeIR_b : OK typeIR_cast*
     -- if typeIR_cast'* = typeIR_cast* ++ [newTypeIR_b]
 
-  rule Cast#Cast_expl_neq/right:
+  rule Cast#Expl_neq/right:
     typeIR_a -> newTypeIR_b : OK typeIR_cast'*
     -- if ~(typeIR_a <: newTypeIR)
     -- if TYPE _ typeIR_b = newTypeIR_b
-    -- Cast#Cast_impl: typeIR_a -> typeIR_b : OK typeIR_cast*
+    -- Cast#Impl: typeIR_a -> typeIR_b : OK typeIR_cast*
     -- if typeIR_cast'* = typeIR_cast* ++ [newTypeIR_b]
 
 }
 
-rulegroup Cast#Cast_expl_neq/enumTypeIR-serializable {
+rulegroup Cast#Expl_neq/enumTypeIR-serializable {
 
-  rule Cast#Cast_expl_neq/left:
+  rule Cast#Expl_neq/left:
     serializableEnumTypeIR_a -> typeIR_b : OK typeIR_cast'*
     -- if ENUM _ `< typeIR_a `> `{ _ `} = serializableEnumTypeIR_a
-    -- Cast#Cast_impl: typeIR_a -> typeIR_b : OK typeIR_cast*
+    -- Cast#Impl: typeIR_a -> typeIR_b : OK typeIR_cast*
     -- if typeIR_cast'* = typeIR_a :: typeIR_cast*
 
-  rule Cast#Cast_expl_neq/both:
+  rule Cast#Expl_neq/both:
     serializableEnumTypeIR_a -> serializableEnumTypeIR_b : OK typeIR_cast'*
     -- if ENUM _ `< typeIR_a `> `{ _ `} = serializableEnumTypeIR_a
     -- if ENUM _ `< typeIR_b `> `{ _ `} = serializableEnumTypeIR_b
-    -- Cast#Cast_impl: typeIR_a -> serializableEnumTypeIR_b : FAIL
-    -- Cast#Cast_impl: serializableEnumTypeIR_a -> typeIR_b : OK typeIR_cast*
+    -- Cast#Impl: typeIR_a -> serializableEnumTypeIR_b : FAIL
+    -- Cast#Impl: serializableEnumTypeIR_a -> typeIR_b : OK typeIR_cast*
     -- if typeIR_cast'* = typeIR_cast* ++ [serializableEnumTypeIR_b]
 
-  rule Cast#Cast_expl_neq/right:
+  rule Cast#Expl_neq/right:
     typeIR_a -> serializableEnumTypeIR_b : OK typeIR_cast'*
     -- if ~(typeIR_a <: serializableEnumTypeIR)
     -- if ENUM _ `< typeIR_b `> `{ _ `} = serializableEnumTypeIR_b
-    -- Cast#Cast_impl: typeIR_a -> typeIR_b : OK typeIR_cast*
+    -- Cast#Impl: typeIR_a -> typeIR_b : OK typeIR_cast*
     -- if typeIR_cast'* = typeIR_cast* ++ [serializableEnumTypeIR_b]
 
 }
 
-rule Cast#Cast_expl_neq/defaultTypeIR:
+rule Cast#Expl_neq/defaultTypeIR:
   DEFAULT -> typeIR_b : OK ([typeIR_b])
   -- if $TypOps#is_defaultable_typeIR(typeIR_b)
 
-rulegroup Cast#Cast_expl_neq/invalidHeaderTypeIR {
+rulegroup Cast#Expl_neq/invalidHeaderTypeIR {
 
-  rule Cast#Cast_expl_neq/headerTypeIR:
+  rule Cast#Expl_neq/headerTypeIR:
     HEADER_INVALID -> headerTypeIR : OK ([headerTypeIR])
 
-  rule Cast#Cast_expl_neq/headerUnionTypeIR:
+  rule Cast#Expl_neq/headerUnionTypeIR:
     HEADER_INVALID -> headerUnionTypeIR : OK ([headerUnionTypeIR])
 
 }
 
-rulegroup Cast#Cast_expl_neq/sequenceTypeIR-non-default {
+rulegroup Cast#Expl_neq/sequenceTypeIR-non-default {
 
-  rule Cast#Cast_expl_neq/listTypeIR:
+  rule Cast#Expl_neq/listTypeIR:
     SEQ `< typeIR_a* `> -> listTypeIR : OK typeIR_cast_agg*
     -- if LIST `< typeIR_b `> = listTypeIR
-    -- (Cast#Cast_expl: typeIR_a -> typeIR_b : OK typeIR_cast*)*
+    -- (Cast#Expl: typeIR_a -> typeIR_b : OK typeIR_cast*)*
     -- if typeIR_cast_agg*
         = $Cast#chain_casts_sequenceTypeIR(typeIR_a*, typeIR_cast**, listTypeIR)
 
-  rule Cast#Cast_expl_neq/tupleTypeIR:
+  rule Cast#Expl_neq/tupleTypeIR:
     SEQ `< typeIR_a* `> -> tupleTypeIR : OK typeIR_cast_agg*
     -- if TUPLE `< typeIR_b* `> = tupleTypeIR
-    -- (Cast#Cast_expl: typeIR_a -> typeIR_b : OK typeIR_cast*)*
+    -- (Cast#Expl: typeIR_a -> typeIR_b : OK typeIR_cast*)*
     -- if typeIR_cast_agg*
         = $Cast#chain_casts_sequenceTypeIR(
             typeIR_a*,
             typeIR_cast**,
             tupleTypeIR)
 
-  rule Cast#Cast_expl_neq/arrayTypeIR:
+  rule Cast#Expl_neq/arrayTypeIR:
     SEQ `< typeIR_a* `> -> arrayTypeIR : OK typeIR_cast_agg*
     -- if ARRAY typeIR_b `[ n_size `] = arrayTypeIR
     -- if $(|typeIR_a*| = n_size)
-    -- (Cast#Cast_expl: typeIR_a -> typeIR_b : OK typeIR_cast*)*
+    -- (Cast#Expl: typeIR_a -> typeIR_b : OK typeIR_cast*)*
     -- if typeIR_cast_agg*
         = $Cast#chain_casts_sequenceTypeIR(
             typeIR_a*,
             typeIR_cast**,
             arrayTypeIR)
 
-  rule Cast#Cast_expl_neq/headerStackTypeIR:
+  rule Cast#Expl_neq/headerStackTypeIR:
     SEQ `< typeIR_a* `> -> headerStackTypeIR : OK typeIR_cast_agg*
     -- if HEADER_STACK typeIR_b `[ n_size `] = headerStackTypeIR
     -- if $(|typeIR_a*| = n_size)
-    -- (Cast#Cast_expl: typeIR_a -> typeIR_b : OK typeIR_cast*)*
+    -- (Cast#Expl: typeIR_a -> typeIR_b : OK typeIR_cast*)*
     -- if typeIR_cast_agg*
         = $Cast#chain_casts_sequenceTypeIR(
             typeIR_a*,
             typeIR_cast**,
             headerStackTypeIR)
 
-  rule Cast#Cast_expl_neq/structTypeIR:
+  rule Cast#Expl_neq/structTypeIR:
     SEQ `< typeIR_a* `> -> structTypeIR : OK typeIR_cast_agg*
     -- if STRUCT _ `< _ `> `{ (_ typeIR_field_b _ ';')* `} = structTypeIR
-    -- (Cast#Cast_expl: typeIR_a -> typeIR_field_b : OK typeIR_cast*)*
+    -- (Cast#Expl: typeIR_a -> typeIR_field_b : OK typeIR_cast*)*
     -- if typeIR_cast_agg*
         = $Cast#chain_casts_sequenceTypeIR(
             typeIR_a*,
             typeIR_cast**,
             structTypeIR)
 
-  rule Cast#Cast_expl_neq/headerTypeIR:
+  rule Cast#Expl_neq/headerTypeIR:
     SEQ `< typeIR_a* `> -> headerTypeIR : OK typeIR_cast_agg*
     -- if HEADER _ `< _ `> `{ (_ typeIR_field_b _ ';')* `} = headerTypeIR
-    -- (Cast#Cast_expl: typeIR_a -> typeIR_field_b : OK typeIR_cast*)*
+    -- (Cast#Expl: typeIR_a -> typeIR_field_b : OK typeIR_cast*)*
     -- if typeIR_cast_agg*
         = $Cast#chain_casts_sequenceTypeIR(
             typeIR_a*,
@@ -12694,15 +12694,15 @@ rulegroup Cast#Cast_expl_neq/sequenceTypeIR-non-default {
 
 }
 
-rulegroup Cast#Cast_expl_neq/sequenceTypeIR-default {
+rulegroup Cast#Expl_neq/sequenceTypeIR-default {
 
-  rule Cast#Cast_expl_neq/tupleTypeIR:
+  rule Cast#Expl_neq/tupleTypeIR:
     SEQ `< typeIR_a* ',' '...' `> -> tupleTypeIR : OK typeIR_cast_agg*
     -- if TUPLE `< typeIR_b* `> = tupleTypeIR
     -- if $(|typeIR_a*| < |typeIR_b*|)
     -- if (typeIR_b_non_default*, typeIR_b_default*)
         = $Stdlib#partition_<typeIR>(typeIR_b*, |typeIR_a*|)
-    -- (Cast#Cast_expl: typeIR_a -> typeIR_b_non_default : OK typeIR_cast*)*
+    -- (Cast#Expl: typeIR_a -> typeIR_b_non_default : OK typeIR_cast*)*
     -- (if $TypOps#is_defaultable_typeIR(typeIR_b_default))*
     -- if typeIR_cast_agg*
         = $Cast#chain_casts_sequenceTypeIR_default(
@@ -12710,11 +12710,11 @@ rulegroup Cast#Cast_expl_neq/sequenceTypeIR-default {
             typeIR_cast**,
             tupleTypeIR)
 
-  rule Cast#Cast_expl_neq/arrayTypeIR:
+  rule Cast#Expl_neq/arrayTypeIR:
     SEQ `< typeIR_a* ',' '...' `> -> arrayTypeIR : OK typeIR_cast_agg*
     -- if ARRAY typeIR_b `[ n_size `] = arrayTypeIR
     -- if $(|typeIR_a*| < n_size)
-    -- (Cast#Cast_expl: typeIR_a -> typeIR_b : OK typeIR_cast*)*
+    -- (Cast#Expl: typeIR_a -> typeIR_b : OK typeIR_cast*)*
     -- if $TypOps#is_defaultable_typeIR(typeIR_b)
     -- if typeIR_cast_agg*
         = $Cast#chain_casts_sequenceTypeIR_default(
@@ -12722,11 +12722,11 @@ rulegroup Cast#Cast_expl_neq/sequenceTypeIR-default {
             typeIR_cast**,
             arrayTypeIR)
 
-  rule Cast#Cast_expl_neq/headerStackTypeIR:
+  rule Cast#Expl_neq/headerStackTypeIR:
     SEQ `< typeIR_a* ',' '...' `> -> headerStackTypeIR : OK typeIR_cast_agg*
     -- if HEADER_STACK typeIR_b `[ n_size `] = headerStackTypeIR
     -- if $(|typeIR_a*| < n_size)
-    -- (Cast#Cast_expl: typeIR_a -> typeIR_b : OK typeIR_cast*)*
+    -- (Cast#Expl: typeIR_a -> typeIR_b : OK typeIR_cast*)*
     -- if $TypOps#is_defaultable_typeIR(typeIR_b)
     -- if typeIR_cast_agg*
         = $Cast#chain_casts_sequenceTypeIR_default(
@@ -12734,14 +12734,13 @@ rulegroup Cast#Cast_expl_neq/sequenceTypeIR-default {
             typeIR_cast**,
             headerStackTypeIR)
 
-  rule Cast#Cast_expl_neq/structTypeIR:
+  rule Cast#Expl_neq/structTypeIR:
     SEQ `< typeIR_a* ',' '...' `> -> structTypeIR : OK typeIR_cast_agg*
     -- if STRUCT _ `< _ `> `{ (_ typeIR_field_b _ ';')* `} = structTypeIR
     -- if $(|typeIR_a*| < |typeIR_field_b*|)
     -- if (typeIR_field_b_non_default*, typeIR_field_b_default*)
         = $Stdlib#partition_<typeIR>(typeIR_field_b*, |typeIR_a*|)
-    -- (Cast#Cast_expl:
-        typeIR_a -> typeIR_field_b_non_default : OK typeIR_cast*)*
+    -- (Cast#Expl: typeIR_a -> typeIR_field_b_non_default : OK typeIR_cast*)*
     -- (if $TypOps#is_defaultable_typeIR(typeIR_field_b_default))*
     -- if typeIR_cast_agg*
         = $Cast#chain_casts_sequenceTypeIR_default(
@@ -12749,14 +12748,13 @@ rulegroup Cast#Cast_expl_neq/sequenceTypeIR-default {
             typeIR_cast**,
             structTypeIR)
 
-  rule Cast#Cast_expl_neq/headerTypeIR:
+  rule Cast#Expl_neq/headerTypeIR:
     SEQ `< typeIR_a* ',' '...' `> -> headerTypeIR : OK typeIR_cast_agg*
     -- if HEADER _ `< _ `> `{ (_ typeIR_field_b _ ';')* `} = headerTypeIR
     -- if $(|typeIR_a*| < |typeIR_field_b*|)
     -- if (typeIR_field_b_non_default*, typeIR_field_b_default*)
         = $Stdlib#partition_<typeIR>(typeIR_field_b*, |typeIR_a*|)
-    -- (Cast#Cast_expl:
-        typeIR_a -> typeIR_field_b_non_default : OK typeIR_cast*)*
+    -- (Cast#Expl: typeIR_a -> typeIR_field_b_non_default : OK typeIR_cast*)*
     -- (if $TypOps#is_defaultable_typeIR(typeIR_field_b_default))*
     -- if typeIR_cast_agg*
         = $Cast#chain_casts_sequenceTypeIR_default(
@@ -12766,9 +12764,9 @@ rulegroup Cast#Cast_expl_neq/sequenceTypeIR-default {
 
 }
 
-rulegroup Cast#Cast_expl_neq/recordTypeIR-non-default {
+rulegroup Cast#Expl_neq/recordTypeIR-non-default {
 
-  rule Cast#Cast_expl_neq/structTypeIR:
+  rule Cast#Expl_neq/structTypeIR:
     RECORD `{ fieldTypeIR_a* `} -> structTypeIR : OK typeIR_cast_agg*
     -- if (_ typeIR_field_a id_field_a ';')* = fieldTypeIR_a*
     -- if STRUCT _ `< _ `> `{ (_ typeIR_field_b id_field_b ';')* `}
@@ -12784,7 +12782,7 @@ rulegroup Cast#Cast_expl_neq/recordTypeIR-non-default {
           = $Stdlib#find_map<id, typeIR>(
               `{ (id_field_b ':' typeIR_field_b)* `},
               id_field_a)))*
-    -- (Cast#Cast_expl:
+    -- (Cast#Expl:
         typeIR_field_a_aligned -> typeIR_field_b_aligned : OK typeIR_cast*)*
     -- if typeIR_cast_agg*
         = $Cast#chain_casts_recordTypeIR(
@@ -12792,7 +12790,7 @@ rulegroup Cast#Cast_expl_neq/recordTypeIR-non-default {
             typeIR_cast**,
             structTypeIR)
 
-  rule Cast#Cast_expl_neq/headerTypeIR:
+  rule Cast#Expl_neq/headerTypeIR:
     RECORD `{ fieldTypeIR_a* `} -> headerTypeIR : OK typeIR_cast_agg*
     -- if (_ typeIR_field_a id_field_a ';')* = fieldTypeIR_a*
     -- if HEADER _ `< _ `> `{ (_ typeIR_field_b id_field_b ';')* `}
@@ -12808,7 +12806,7 @@ rulegroup Cast#Cast_expl_neq/recordTypeIR-non-default {
           = $Stdlib#find_map<id, typeIR>(
               `{ (id_field_b ':' typeIR_field_b)* `},
               id_field_a)))*
-    -- (Cast#Cast_expl:
+    -- (Cast#Expl:
         typeIR_field_a_aligned -> typeIR_field_b_aligned : OK typeIR_cast*)*
     -- if typeIR_cast_agg*
         = $Cast#chain_casts_recordTypeIR(
@@ -12818,9 +12816,9 @@ rulegroup Cast#Cast_expl_neq/recordTypeIR-non-default {
 
 }
 
-rulegroup Cast#Cast_expl_neq/recordTypeIR-default {
+rulegroup Cast#Expl_neq/recordTypeIR-default {
 
-  rule Cast#Cast_expl_neq/structTypeIR:
+  rule Cast#Expl_neq/structTypeIR:
     RECORD `{ fieldTypeIR_a* ',' '...' `} -> structTypeIR : OK typeIR_cast_agg*
     -- if (_ typeIR_field_a id_field_a ';')* = fieldTypeIR_a*
     -- if STRUCT _ `< _ `> `{ (_ typeIR_field_b id_field_b ';')* `}
@@ -12836,7 +12834,7 @@ rulegroup Cast#Cast_expl_neq/recordTypeIR-default {
           = $Stdlib#find_map<id, typeIR>(
               `{ (id_field_b ':' typeIR_field_b)* `},
               id_field_a)))*
-    -- (Cast#Cast_expl:
+    -- (Cast#Expl:
         typeIR_field_a_aligned -> typeIR_field_b_non_default_aligned
             : OK typeIR_cast*)*
     -- if `{ id_default* `}
@@ -12853,7 +12851,7 @@ rulegroup Cast#Cast_expl_neq/recordTypeIR-default {
             typeIR_cast**,
             structTypeIR)
 
-  rule Cast#Cast_expl_neq/headerTypeIR:
+  rule Cast#Expl_neq/headerTypeIR:
     RECORD `{ fieldTypeIR_a* ',' '...' `} -> headerTypeIR : OK typeIR_cast_agg*
     -- if (_ typeIR_field_a id_field_a ';')* = fieldTypeIR_a*
     -- if HEADER _ `< _ `> `{ (_ typeIR_field_b id_field_b ';')* `}
@@ -12869,7 +12867,7 @@ rulegroup Cast#Cast_expl_neq/recordTypeIR-default {
           = $Stdlib#find_map<id, typeIR>(
               `{ (id_field_b ':' typeIR_field_b)* `},
               id_field_a)))*
-    -- (Cast#Cast_expl:
+    -- (Cast#Expl:
         typeIR_field_a_aligned -> typeIR_field_b_non_default_aligned
             : OK typeIR_cast*)*
     -- if `{ id_default* `}
@@ -12888,7 +12886,7 @@ rulegroup Cast#Cast_expl_neq/recordTypeIR-default {
 
 }
 
-rule Cast#Cast_expl_neq/fail:
+rule Cast#Expl_neq/fail:
   typeIR_a -> typeIR_b : FAIL
   -- otherwise
 
@@ -12896,20 +12894,20 @@ rule Cast#Cast_expl_neq/fail:
 
 
 
-rulegroup Cast#Cast_impl {
+rulegroup Cast#Impl {
 
-  rule Cast#Cast_impl/equals:
+  rule Cast#Impl/equals:
     typeIR_a -> typeIR_b : OK eps
     -- if typeIR_a_unroll = $TypOps#unroll_typeIR(typeIR_a)
     -- if typeIR_b_unroll = $TypOps#unroll_typeIR(typeIR_b)
     -- TypOps#Type_alpha: typeIR_a_unroll ~~ typeIR_b_unroll
 
-  rule Cast#Cast_impl/not-equals:
+  rule Cast#Impl/not-equals:
     typeIR_a -> typeIR_b : castResult
     -- if typeIR_a_unroll = $TypOps#unroll_typeIR(typeIR_a)
     -- if typeIR_b_unroll = $TypOps#unroll_typeIR(typeIR_b)
     -- TypOps#Type_alpha:/ typeIR_a_unroll ~~ typeIR_b_unroll
-    -- Cast#Cast_impl_neq: typeIR_a_unroll -> typeIR_b_unroll : castResult
+    -- Cast#Impl_neq: typeIR_a_unroll -> typeIR_b_unroll : castResult
 
 }
 
@@ -12917,100 +12915,100 @@ rulegroup Cast#Cast_impl {
 
 
 
-rulegroup Cast#Cast_impl_neq/arbitraryInt {
+rulegroup Cast#Impl_neq/arbitraryInt {
 
-  rule Cast#Cast_impl_neq/fixInt:
+  rule Cast#Impl_neq/fixInt:
     INT -> INT `< w `> : OK ([INT `< w `>])
 
-  rule Cast#Cast_impl_neq/fixBit:
+  rule Cast#Impl_neq/fixBit:
     INT -> BIT `< w `> : OK ([BIT `< w `>])
 
 }
 
-rule Cast#Cast_impl_neq/enumTypeIR-serializable:
+rule Cast#Impl_neq/enumTypeIR-serializable:
   ENUM _ `< typeIR_a `> `{ _ `} -> typeIR_b : OK (typeIR_a :: typeIR_cast*)
-  -- Cast#Cast_impl: typeIR_a -> typeIR_b : OK typeIR_cast*
+  -- Cast#Impl: typeIR_a -> typeIR_b : OK typeIR_cast*
 
-rule Cast#Cast_impl_neq/defaultTypeIR:
+rule Cast#Impl_neq/defaultTypeIR:
   DEFAULT -> typeIR_b : OK ([typeIR_b])
   -- if $TypOps#is_defaultable_typeIR(typeIR_b)
 
-rulegroup Cast#Cast_impl_neq/invalidHeaderTypeIR {
+rulegroup Cast#Impl_neq/invalidHeaderTypeIR {
 
-  rule Cast#Cast_impl_neq/headerTypeIR:
+  rule Cast#Impl_neq/headerTypeIR:
     HEADER_INVALID -> headerTypeIR : OK ([headerTypeIR])
 
-  rule Cast#Cast_impl_neq/headerUnionTypeIR:
+  rule Cast#Impl_neq/headerUnionTypeIR:
     HEADER_INVALID -> headerUnionTypeIR : OK ([headerUnionTypeIR])
 
 }
 
-rulegroup Cast#Cast_impl_neq/sequenceTypeIR-non-default {
+rulegroup Cast#Impl_neq/sequenceTypeIR-non-default {
 
-  rule Cast#Cast_impl_neq/listTypeIR:
+  rule Cast#Impl_neq/listTypeIR:
     SEQ `< typeIR_a* `> -> listTypeIR : OK typeIR_cast_agg*
     -- if LIST `< typeIR_b `> = listTypeIR
-    -- (Cast#Cast_impl: typeIR_a -> typeIR_b : OK typeIR_cast*)*
+    -- (Cast#Impl: typeIR_a -> typeIR_b : OK typeIR_cast*)*
     -- if typeIR_cast_agg*
         = $Cast#chain_casts_sequenceTypeIR(typeIR_a*, typeIR_cast**, listTypeIR)
 
-  rule Cast#Cast_impl_neq/tupleTypeIR:
+  rule Cast#Impl_neq/tupleTypeIR:
     SEQ `< typeIR_a* `> -> tupleTypeIR : OK typeIR_cast_agg*
     -- if TUPLE `< typeIR_b* `> = tupleTypeIR
-    -- (Cast#Cast_impl: typeIR_a -> typeIR_b : OK typeIR_cast*)*
+    -- (Cast#Impl: typeIR_a -> typeIR_b : OK typeIR_cast*)*
     -- if typeIR_cast_agg*
         = $Cast#chain_casts_sequenceTypeIR(
             typeIR_a*,
             typeIR_cast**,
             tupleTypeIR)
 
-  rule Cast#Cast_impl_neq/arrayTypeIR:
+  rule Cast#Impl_neq/arrayTypeIR:
     SEQ `< typeIR_a* `> -> arrayTypeIR : OK typeIR_cast_agg*
     -- if ARRAY typeIR_b `[ n_size `] = arrayTypeIR
     -- if $(|typeIR_a*| = n_size)
-    -- (Cast#Cast_impl: typeIR_a -> typeIR_b : OK typeIR_cast*)*
+    -- (Cast#Impl: typeIR_a -> typeIR_b : OK typeIR_cast*)*
     -- if typeIR_cast_agg*
         = $Cast#chain_casts_sequenceTypeIR(
             typeIR_a*,
             typeIR_cast**,
             arrayTypeIR)
 
-  rule Cast#Cast_impl_neq/headerStackTypeIR:
+  rule Cast#Impl_neq/headerStackTypeIR:
     SEQ `< typeIR_a* `> -> headerStackTypeIR : OK typeIR_cast_agg*
     -- if HEADER_STACK typeIR_b `[ n_size `] = headerStackTypeIR
     -- if $(|typeIR_a*| = n_size)
-    -- (Cast#Cast_impl: typeIR_a -> typeIR_b : OK typeIR_cast*)*
+    -- (Cast#Impl: typeIR_a -> typeIR_b : OK typeIR_cast*)*
     -- if typeIR_cast_agg*
         = $Cast#chain_casts_sequenceTypeIR(
             typeIR_a*,
             typeIR_cast**,
             headerStackTypeIR)
 
-  rule Cast#Cast_impl_neq/structTypeIR:
+  rule Cast#Impl_neq/structTypeIR:
     SEQ `< typeIR_a* `> -> structTypeIR : OK typeIR_cast_agg*
     -- if STRUCT _ `< _ `> `{ (_ typeIR_field_b _ ';')* `} = structTypeIR
-    -- (Cast#Cast_impl: typeIR_a -> typeIR_field_b : OK typeIR_cast*)*
+    -- (Cast#Impl: typeIR_a -> typeIR_field_b : OK typeIR_cast*)*
     -- if typeIR_cast_agg*
         = $Cast#chain_casts_sequenceTypeIR(
             typeIR_a*,
             typeIR_cast**,
             structTypeIR)
 
-  rule Cast#Cast_impl_neq/headerTypeIR:
+  rule Cast#Impl_neq/headerTypeIR:
     SEQ `< typeIR_a* `> -> headerTypeIR : OK typeIR_cast_agg*
     -- if HEADER _ `< _ `> `{ (_ typeIR_field_b _ ';')* `} = headerTypeIR
-    -- (Cast#Cast_impl: typeIR_a -> typeIR_field_b : OK typeIR_cast*)*
+    -- (Cast#Impl: typeIR_a -> typeIR_field_b : OK typeIR_cast*)*
     -- if typeIR_cast_agg*
         = $Cast#chain_casts_sequenceTypeIR(
             typeIR_a*,
             typeIR_cast**,
             headerTypeIR)
 
-  rule Cast#Cast_impl_neq/sequenceTypeIR:
+  rule Cast#Impl_neq/sequenceTypeIR:
     SEQ `< typeIR_a* `> -> sequenceTypeIR_b : OK typeIR_cast_agg*
     -- if sequenceTypeIR_a = SEQ `< typeIR_a* `>
     -- if SEQ `< typeIR_b* `> = sequenceTypeIR_b
-    -- (Cast#Cast_impl: typeIR_a -> typeIR_b : OK typeIR_cast*)*
+    -- (Cast#Impl: typeIR_a -> typeIR_b : OK typeIR_cast*)*
     -- if typeIR_cast_agg*
         = $Cast#chain_casts_sequenceTypeIR(
             typeIR_a*,
@@ -13019,15 +13017,15 @@ rulegroup Cast#Cast_impl_neq/sequenceTypeIR-non-default {
 
 }
 
-rulegroup Cast#Cast_impl_neq/sequenceTypeIR-default {
+rulegroup Cast#Impl_neq/sequenceTypeIR-default {
 
-  rule Cast#Cast_impl_neq/tupleTypeIR:
+  rule Cast#Impl_neq/tupleTypeIR:
     SEQ `< typeIR_a* ',' '...' `> -> tupleTypeIR : OK typeIR_cast_agg*
     -- if TUPLE `< typeIR_b* `> = tupleTypeIR
     -- if $(|typeIR_a*| < |typeIR_b*|)
     -- if (typeIR_b_non_default*, typeIR_b_default*)
         = $Stdlib#partition_<typeIR>(typeIR_b*, |typeIR_a*|)
-    -- (Cast#Cast_impl: typeIR_a -> typeIR_b_non_default : OK typeIR_cast*)*
+    -- (Cast#Impl: typeIR_a -> typeIR_b_non_default : OK typeIR_cast*)*
     -- (if $TypOps#is_defaultable_typeIR(typeIR_b_default))*
     -- if typeIR_cast_agg*
         = $Cast#chain_casts_sequenceTypeIR_default(
@@ -13035,11 +13033,11 @@ rulegroup Cast#Cast_impl_neq/sequenceTypeIR-default {
             typeIR_cast**,
             tupleTypeIR)
 
-  rule Cast#Cast_impl_neq/arrayTypeIR:
+  rule Cast#Impl_neq/arrayTypeIR:
     SEQ `< typeIR_a* ',' '...' `> -> arrayTypeIR : OK typeIR_cast_agg*
     -- if ARRAY typeIR_b `[ n_size `] = arrayTypeIR
     -- if $(|typeIR_a*| < n_size)
-    -- (Cast#Cast_impl: typeIR_a -> typeIR_b : OK typeIR_cast*)*
+    -- (Cast#Impl: typeIR_a -> typeIR_b : OK typeIR_cast*)*
     -- if $TypOps#is_defaultable_typeIR(typeIR_b)
     -- if typeIR_cast_agg*
         = $Cast#chain_casts_sequenceTypeIR_default(
@@ -13047,11 +13045,11 @@ rulegroup Cast#Cast_impl_neq/sequenceTypeIR-default {
             typeIR_cast**,
             arrayTypeIR)
 
-  rule Cast#Cast_impl_neq/headerStackTypeIR:
+  rule Cast#Impl_neq/headerStackTypeIR:
     SEQ `< typeIR_a* ',' '...' `> -> headerStackTypeIR : OK typeIR_cast_agg*
     -- if HEADER_STACK typeIR_b `[ n_size `] = headerStackTypeIR
     -- if $(|typeIR_a*| < n_size)
-    -- (Cast#Cast_impl: typeIR_a -> typeIR_b : OK typeIR_cast*)*
+    -- (Cast#Impl: typeIR_a -> typeIR_b : OK typeIR_cast*)*
     -- if $TypOps#is_defaultable_typeIR(typeIR_b)
     -- if typeIR_cast_agg*
         = $Cast#chain_casts_sequenceTypeIR_default(
@@ -13059,14 +13057,13 @@ rulegroup Cast#Cast_impl_neq/sequenceTypeIR-default {
             typeIR_cast**,
             headerStackTypeIR)
 
-  rule Cast#Cast_impl_neq/structTypeIR:
+  rule Cast#Impl_neq/structTypeIR:
     SEQ `< typeIR_a* ',' '...' `> -> structTypeIR : OK typeIR_cast_agg*
     -- if STRUCT _ `< _ `> `{ (_ typeIR_field_b _ ';')* `} = structTypeIR
     -- if $(|typeIR_a*| < |typeIR_field_b*|)
     -- if (typeIR_field_b_non_default*, typeIR_field_b_default*)
         = $Stdlib#partition_<typeIR>(typeIR_field_b*, |typeIR_a*|)
-    -- (Cast#Cast_impl:
-        typeIR_a -> typeIR_field_b_non_default : OK typeIR_cast*)*
+    -- (Cast#Impl: typeIR_a -> typeIR_field_b_non_default : OK typeIR_cast*)*
     -- (if $TypOps#is_defaultable_typeIR(typeIR_field_b_default))*
     -- if typeIR_cast_agg*
         = $Cast#chain_casts_sequenceTypeIR_default(
@@ -13074,14 +13071,13 @@ rulegroup Cast#Cast_impl_neq/sequenceTypeIR-default {
             typeIR_cast**,
             structTypeIR)
 
-  rule Cast#Cast_impl_neq/headerTypeIR:
+  rule Cast#Impl_neq/headerTypeIR:
     SEQ `< typeIR_a* ',' '...' `> -> headerTypeIR : OK typeIR_cast_agg*
     -- if HEADER _ `< _ `> `{ (_ typeIR_field_b _ ';')* `} = headerTypeIR
     -- if $(|typeIR_a*| < |typeIR_field_b*|)
     -- if (typeIR_field_b_non_default*, typeIR_field_b_default*)
         = $Stdlib#partition_<typeIR>(typeIR_field_b*, |typeIR_a*|)
-    -- (Cast#Cast_impl:
-        typeIR_a -> typeIR_field_b_non_default : OK typeIR_cast*)*
+    -- (Cast#Impl: typeIR_a -> typeIR_field_b_non_default : OK typeIR_cast*)*
     -- (if $TypOps#is_defaultable_typeIR(typeIR_field_b_default))*
     -- if typeIR_cast_agg*
         = $Cast#chain_casts_sequenceTypeIR_default(
@@ -13091,9 +13087,9 @@ rulegroup Cast#Cast_impl_neq/sequenceTypeIR-default {
 
 }
 
-rulegroup Cast#Cast_impl_neq/recordTypeIR-non-default {
+rulegroup Cast#Impl_neq/recordTypeIR-non-default {
 
-  rule Cast#Cast_impl_neq/structTypeIR:
+  rule Cast#Impl_neq/structTypeIR:
     RECORD `{ fieldTypeIR_a* `} -> structTypeIR : OK typeIR_cast_agg*
     -- if (annotationList_a typeIR_field_a id_field_a ';')* = fieldTypeIR_a*
     -- if STRUCT _ `< _ `> `{ (_ typeIR_field_b id_field_b ';')* `}
@@ -13109,7 +13105,7 @@ rulegroup Cast#Cast_impl_neq/recordTypeIR-non-default {
           = $Stdlib#find_map<id, typeIR>(
               `{ (id_field_b ':' typeIR_field_b)* `},
               id_field_a)))*
-    -- (Cast#Cast_impl:
+    -- (Cast#Impl:
         typeIR_field_a_aligned -> typeIR_field_b_aligned : OK typeIR_cast*)*
     -- if typeIR_cast_agg*
         = $Cast#chain_casts_recordTypeIR(
@@ -13117,7 +13113,7 @@ rulegroup Cast#Cast_impl_neq/recordTypeIR-non-default {
             typeIR_cast**,
             structTypeIR)
 
-  rule Cast#Cast_impl_neq/headerTypeIR:
+  rule Cast#Impl_neq/headerTypeIR:
     RECORD `{ fieldTypeIR_a* `} -> headerTypeIR : OK typeIR_cast_agg*
     -- if (annotationList_a typeIR_field_a id_field_a ';')* = fieldTypeIR_a*
     -- if HEADER _ `< _ `> `{ (_ typeIR_field_b id_field_b ';')* `}
@@ -13133,7 +13129,7 @@ rulegroup Cast#Cast_impl_neq/recordTypeIR-non-default {
           = $Stdlib#find_map<id, typeIR>(
               `{ (id_field_b ':' typeIR_field_b)* `},
               id_field_a)))*
-    -- (Cast#Cast_impl:
+    -- (Cast#Impl:
         typeIR_field_a_aligned -> typeIR_field_b_aligned : OK typeIR_cast*)*
     -- if typeIR_cast_agg*
         = $Cast#chain_casts_recordTypeIR(
@@ -13143,9 +13139,9 @@ rulegroup Cast#Cast_impl_neq/recordTypeIR-non-default {
 
 }
 
-rulegroup Cast#Cast_impl_neq/recordTypeIR-default {
+rulegroup Cast#Impl_neq/recordTypeIR-default {
 
-  rule Cast#Cast_impl_neq/structTypeIR:
+  rule Cast#Impl_neq/structTypeIR:
     RECORD `{ fieldTypeIR_a* ',' '...' `} -> structTypeIR : OK typeIR_cast_agg*
     -- if (annotationList_a typeIR_field_a id_field_a ';')* = fieldTypeIR_a*
     -- if STRUCT _ `< _ `> `{ (_ typeIR_field_b id_field_b ';')* `}
@@ -13161,7 +13157,7 @@ rulegroup Cast#Cast_impl_neq/recordTypeIR-default {
           = $Stdlib#find_map<id, typeIR>(
               `{ (id_field_b ':' typeIR_field_b)* `},
               id_field_a)))*
-    -- (Cast#Cast_impl:
+    -- (Cast#Impl:
         typeIR_field_a_aligned -> typeIR_field_b_non_default_aligned
             : OK typeIR_cast*)*
     -- if `{ id_default* `}
@@ -13178,7 +13174,7 @@ rulegroup Cast#Cast_impl_neq/recordTypeIR-default {
             typeIR_cast**,
             structTypeIR)
 
-  rule Cast#Cast_impl_neq/headerTypeIR:
+  rule Cast#Impl_neq/headerTypeIR:
     RECORD `{ fieldTypeIR_a* ',' '...' `} -> headerTypeIR : OK typeIR_cast_agg*
     -- if (annotationList_a typeIR_field_a id_field_a ';')* = fieldTypeIR_a*
     -- if HEADER _ `< _ `> `{ (_ typeIR_field_b id_field_b ';')* `}
@@ -13194,7 +13190,7 @@ rulegroup Cast#Cast_impl_neq/recordTypeIR-default {
           = $Stdlib#find_map<id, typeIR>(
               `{ (id_field_b ':' typeIR_field_b)* `},
               id_field_a)))*
-    -- (Cast#Cast_impl:
+    -- (Cast#Impl:
         typeIR_field_a_aligned -> typeIR_field_b_non_default_aligned
             : OK typeIR_cast*)*
     -- if `{ id_default* `}
@@ -13213,7 +13209,7 @@ rulegroup Cast#Cast_impl_neq/recordTypeIR-default {
 
 }
 
-rule Cast#Cast_impl_neq/fail:
+rule Cast#Impl_neq/fail:
   typeIR_a -> typeIR_b : FAIL
   -- otherwise
 
@@ -13343,7 +13339,7 @@ dec $Cast#cast_unary(typedExpressionIR, typeIR) : typedExpressionIR?
 
 def $Cast#cast_unary(typedExpressionIR, typeIR_to) = typedExpressionIR_cast
   -- if _ '#' `( typeIR _ `) = typedExpressionIR
-  -- Cast#Cast_impl: typeIR -> typeIR_to : OK typeIR_cast*
+  -- Cast#Impl: typeIR -> typeIR_to : OK typeIR_cast*
   -- if typedExpressionIR_cast
       = $Cast#apply_cast(typedExpressionIR, typeIR_cast*)
 
@@ -13361,7 +13357,7 @@ def $Cast#cast_binary(typedExpressionIR_l, typedExpressionIR_r)
   = (typedExpressionIR_l_cast, typedExpressionIR_r)
   -- if _ '#' `( typeIR_l _ `) = typedExpressionIR_l
   -- if _ '#' `( typeIR_r _ `) = typedExpressionIR_r
-  -- Cast#Cast_impl: typeIR_l -> typeIR_r : OK typeIR_cast*
+  -- Cast#Impl: typeIR_l -> typeIR_r : OK typeIR_cast*
   -- if typedExpressionIR_l_cast
       = $Cast#apply_cast(typedExpressionIR_l, typeIR_cast*)
 
@@ -13369,8 +13365,8 @@ def $Cast#cast_binary(typedExpressionIR_l, typedExpressionIR_r)
   = (typedExpressionIR_l, typedExpressionIR_r_cast)
   -- if _ '#' `( typeIR_l _ `) = typedExpressionIR_l
   -- if _ '#' `( typeIR_r _ `) = typedExpressionIR_r
-  -- Cast#Cast_impl: typeIR_l -> typeIR_r : FAIL
-  -- Cast#Cast_impl: typeIR_r -> typeIR_l : OK typeIR_cast*
+  -- Cast#Impl: typeIR_l -> typeIR_r : FAIL
+  -- Cast#Impl: typeIR_r -> typeIR_l : OK typeIR_cast*
   -- if typedExpressionIR_r_cast
       = $Cast#apply_cast(typedExpressionIR_r, typeIR_cast*)
 
@@ -13378,8 +13374,8 @@ def $Cast#cast_binary(typedExpressionIR_l, typedExpressionIR_r)
   = $Cast#cast_binary(typedExpressionIR_l_cast, typedExpressionIR_r)
   -- if _ '#' `( typeIR_l _ `) = typedExpressionIR_l
   -- if _ '#' `( typeIR_r _ `) = typedExpressionIR_r
-  -- Cast#Cast_impl: typeIR_l -> typeIR_r : FAIL
-  -- Cast#Cast_impl: typeIR_r -> typeIR_l : FAIL
+  -- Cast#Impl: typeIR_l -> typeIR_r : FAIL
+  -- Cast#Impl: typeIR_r -> typeIR_l : FAIL
   -- if typedExpressionIR_l_cast = $Cast#reduce_serenum(typedExpressionIR_l)
   -- if typedExpressionIR_l =/= typedExpressionIR_l_cast
 
@@ -13387,8 +13383,8 @@ def $Cast#cast_binary(typedExpressionIR_l, typedExpressionIR_r)
   = $Cast#cast_binary(typedExpressionIR_l, typedExpressionIR_r_cast)
   -- if _ '#' `( typeIR_l _ `) = typedExpressionIR_l
   -- if _ '#' `( typeIR_r _ `) = typedExpressionIR_r
-  -- Cast#Cast_impl: typeIR_l -> typeIR_r : FAIL
-  -- Cast#Cast_impl: typeIR_r -> typeIR_l : FAIL
+  -- Cast#Impl: typeIR_l -> typeIR_r : FAIL
+  -- Cast#Impl: typeIR_r -> typeIR_l : FAIL
   -- if typedExpressionIR_l_cast = $Cast#reduce_serenum(typedExpressionIR_l)
   -- if typedExpressionIR_l = typedExpressionIR_l_cast
   -- if typedExpressionIR_r_cast = $Cast#reduce_serenum(typedExpressionIR_r)
@@ -13733,7 +13729,7 @@ def $ChoiceInfer#merge_constraint'(
       = $Stdlib#find_map<typeId, infer>(constraint_pre, typeId_h)
   -- if KNOWN AS typeIR_post
       = $Stdlib#find_map<typeId, infer>(constraint_post, typeId_h)
-  -- Cast#Cast_impl: typeIR_pre -> typeIR_post : OK _
+  -- Cast#Impl: typeIR_pre -> typeIR_post : OK _
   -- if constraint_updated
       = $Stdlib#update_map<typeId, infer>(
           constraint,
@@ -13754,8 +13750,8 @@ def $ChoiceInfer#merge_constraint'(
       = $Stdlib#find_map<typeId, infer>(constraint_pre, typeId_h)
   -- if KNOWN AS typeIR_post
       = $Stdlib#find_map<typeId, infer>(constraint_post, typeId_h)
-  -- Cast#Cast_impl: typeIR_pre -> typeIR_post : FAIL
-  -- Cast#Cast_impl: typeIR_post -> typeIR_pre : OK _
+  -- Cast#Impl: typeIR_pre -> typeIR_post : FAIL
+  -- Cast#Impl: typeIR_post -> typeIR_pre : OK _
   -- if constraint_updated
       = $Stdlib#update_map<typeId, infer>(
           constraint,
@@ -15076,7 +15072,7 @@ rule Typing#Expr_ok/castExpression:
   -- if typeIR = $IR#type_of_typedExpressionIR(typedExpressionIR)
   -- if ctk = $IR#ctk_of_typedExpressionIR(typedExpressionIR)
   -- if $TypOps#is_castable_typeIR(typeIR_t)
-  -- Cast#Cast_expl: typeIR -> typeIR_t : OK typeIR_cast*
+  -- Cast#Expl: typeIR -> typeIR_t : OK typeIR_cast*
   -- if expressionIR_cast '#' _
       = $Cast#apply_cast(typedExpressionIR, typeIR_cast*)
   -- if expressionNoteIR = `( typeIR_t ctk `)
@@ -17091,7 +17087,7 @@ rulegroup Typing#ForCollectionExpr_ok/expression {
     -- Typing#Expr_ok: LOCAL TC |- expression : typedExpressionIR
     -- if typeIR_expression = $IR#type_of_typedExpressionIR(typedExpressionIR)
     -- if LIST `< typeIR_e `> = $TypOps#unroll_typeIR(typeIR_expression)
-    -- Cast#Cast_impl: typeIR_e -> typeIR_var : OK typeIR_cast*
+    -- Cast#Impl: typeIR_e -> typeIR_var : OK typeIR_cast*
     -- (if (typeIR_cast_list = LIST `< typeIR_cast `>))*
     -- if typedExpressionIR_cast
         = $Cast#apply_cast(typedExpressionIR, typeIR_cast_list*)
@@ -18639,7 +18635,7 @@ rulegroup Typing#SelectCase_keyset_simple_ok/expression {
     -- if typeIR = $IR#type_of_typedExpressionIR(typedExpressionIR)
     -- if SET `< typeIR_base `> = $TypOps#unroll_typeIR(typeIR)
     -- TypOps#Type_alpha:/ typeIR_base ~~ typeIR_key
-    -- Cast#Cast_impl: typeIR_base -> typeIR_key : OK _
+    -- Cast#Impl: typeIR_base -> typeIR_key : OK _
     -- if typeIR_cast = SET `< typeIR_key `>
     -- if typedExpressionIR_cast
         = (`( typeIR_cast `) typedExpressionIR) '#' `( typeIR_cast DYN `)
@@ -18650,7 +18646,7 @@ rulegroup Typing#SelectCase_keyset_simple_ok/expression {
     -- if typeIR = $IR#type_of_typedExpressionIR(typedExpressionIR)
     -- if typeIR_unroll = $TypOps#unroll_typeIR(typeIR)
     -- if ~(typeIR_unroll <: setTypeIR)
-    -- Cast#Cast_impl: typeIR -> typeIR_key : OK _
+    -- Cast#Impl: typeIR -> typeIR_key : OK _
     -- if typeIR_cast = SET `< typeIR_key `>
     -- if typedExpressionIR_cast
         = (`( typeIR_cast `) typedExpressionIR) '#' `( typeIR_cast DYN `)
@@ -19478,7 +19474,7 @@ rulegroup Typing#TableEntry_keyset_simple_ok/expression {
     -- Typing#Expr_ok: LOCAL TC |- expression : typedExpressionIR
     -- if typeIR = $IR#type_of_typedExpressionIR(typedExpressionIR)
     -- if ctk = $IR#ctk_of_typedExpressionIR(typedExpressionIR)
-    -- Cast#Cast_impl: typeIR -> typeIR_key : OK _
+    -- Cast#Impl: typeIR -> typeIR_key : OK _
     -- if typeIR_set = SET `< typeIR_key `>
     -- if typedExpressionIR_set
         = (`( typeIR_set `) typedExpressionIR) '#' `( typeIR_set ctk `)
@@ -19493,7 +19489,7 @@ rulegroup Typing#TableEntry_keyset_simple_ok/expression {
     -- Typing#Expr_ok: LOCAL TC |- expression_elem : typedExpressionIR
     -- if typeIR = $IR#type_of_typedExpressionIR(typedExpressionIR)
     -- if ctk = $IR#ctk_of_typedExpressionIR(typedExpressionIR)
-    -- Cast#Cast_impl: typeIR -> typeIR_key : OK _
+    -- Cast#Impl: typeIR -> typeIR_key : OK _
     -- if typeIR_set = SET `< typeIR_key `>
     -- if typedExpressionIR_set
         = (`( typeIR_set `) typedExpressionIR) '#' `( typeIR_set ctk `)
@@ -19507,7 +19503,7 @@ rulegroup Typing#TableEntry_keyset_simple_ok/expression {
     -- Typing#Expr_ok: LOCAL TC |- expression : typedExpressionIR
     -- if typeIR = $IR#type_of_typedExpressionIR(typedExpressionIR)
     -- if ctk = $IR#ctk_of_typedExpressionIR(typedExpressionIR)
-    -- Cast#Cast_impl: typeIR -> typeIR_key : OK _
+    -- Cast#Impl: typeIR -> typeIR_key : OK _
     -- if typeIR_set = SET `< typeIR_key `>
     -- if typedExpressionIR_set
         = (`( typeIR_set `) typedExpressionIR) '#' `( typeIR_set ctk `)
@@ -30784,10 +30780,10 @@ rule Arch#TableObject_add_default_action:
 
 
 
-relation V1model#V1Model_init:
+relation V1model#Init:
    |- p4program : evalContext arch
 
-rule V1model#V1Model_init:
+rule V1model#Init:
    |- p4program : EC ARCH
   -- Arch#Program_init:  |- p4program : EC STO
   -- if ARCH = {STATE $EvalCtx#init_archState(), STORE STO}
@@ -30796,10 +30792,10 @@ rule V1model#V1Model_init:
 
 
 
-relation V1model#V1Model_init_packet_in:
+relation V1model#Init_packet_in:
   evalContext arch |- objectState : evalContext arch
 
-rule V1model#V1Model_init_packet_in:
+rule V1model#Init_packet_in:
   EC_0 ARCH_0 |- objectState_packet_in : EC_1 ARCH_2
   -- Arch#Extern_init: EC_0 ARCH_0 |- "packet_in" "$packet_in" : ARCH_1
   -- if EC_1
@@ -30813,10 +30809,10 @@ rule V1model#V1Model_init_packet_in:
   -- if ARCH_2
       = $EvalCtx#add_object(ARCH_1, ["$packet_in"], externObject_packet_in_init)
 
-relation V1model#V1Model_init_packet_out:
+relation V1model#Init_packet_out:
   evalContext arch |- objectState : evalContext arch
 
-rule V1model#V1Model_init_packet_out:
+rule V1model#Init_packet_out:
   EC_0 ARCH_0 |- objectState_packet_out : EC_1 ARCH_2
   -- Arch#Extern_init: EC_0 ARCH_0 |- "packet_out" "$packet_out" : ARCH_1
   -- if EC_1
@@ -30833,10 +30829,10 @@ rule V1model#V1Model_init_packet_out:
           ["$packet_out"],
           externObject_packet_out_init)
 
-relation V1model#V1Model_init_globals:
+relation V1model#Init_globals:
   evalContext arch |- int : evalContext
 
-rule V1model#V1Model_init_globals:
+rule V1model#Init_globals:
   EC_0 ARCH |- i_port : EC_4
   -- if PACKAGE `< theta `> `{ _ `} = $EvalCtx#find_object(ARCH, ["main"])
   -- if typeIR_hdr = $Stdlib#find_map<typeId, typeIR>(theta, "H")
@@ -30857,18 +30853,18 @@ rule V1model#V1Model_init_globals:
 
 
 
-dec $V1model#V1Model_setup_packet_in_argument(evalContext) : argumentIR
+dec $V1model#setup_packet_in_argument(evalContext) : argumentIR
 
-def $V1model#V1Model_setup_packet_in_argument(EC) = argumentIR_packet_in
+def $V1model#setup_packet_in_argument(EC) = argumentIR_packet_in
   -- if typeDefIR_packet_in
       = $EvalCtx#find_typeDef(GLOBAL, EC, _BARE "packet_in")
   -- if typeIR_packet_in
       = $TypOps#specialize_typeDefIR(typeDefIR_packet_in, eps)
   -- if argumentIR_packet_in = ('.' "$packet_in") '#' `( typeIR_packet_in CTK `)
 
-dec $V1model#V1Model_setup_packet_out_argument(evalContext) : argumentIR
+dec $V1model#setup_packet_out_argument(evalContext) : argumentIR
 
-def $V1model#V1Model_setup_packet_out_argument(EC) = argumentIR_packet_out
+def $V1model#setup_packet_out_argument(EC) = argumentIR_packet_out
   -- if typeDefIR_packet_out
       = $EvalCtx#find_typeDef(GLOBAL, EC, _BARE "packet_out")
   -- if typeIR_packet_out
@@ -30876,24 +30872,23 @@ def $V1model#V1Model_setup_packet_out_argument(EC) = argumentIR_packet_out
   -- if argumentIR_packet_out
       = ('.' "$packet_out") '#' `( typeIR_packet_out CTK `)
 
-dec $V1model#V1Model_setup_hdr_argument(arch) : argumentIR
+dec $V1model#setup_hdr_argument(arch) : argumentIR
 
-def $V1model#V1Model_setup_hdr_argument(ARCH) = argumentIR_hdr
+def $V1model#setup_hdr_argument(ARCH) = argumentIR_hdr
   -- if PACKAGE `< theta `> `{ _ `} = $EvalCtx#find_object(ARCH, ["main"])
   -- if typeIR_hdr = $Stdlib#find_map<typeId, typeIR>(theta, "H")
   -- if argumentIR_hdr = ('.' "$hdr") '#' `( typeIR_hdr DYN `)
 
-dec $V1model#V1Model_setup_meta_argument(arch) : argumentIR
+dec $V1model#setup_meta_argument(arch) : argumentIR
 
-def $V1model#V1Model_setup_meta_argument(ARCH) = argumentIR_meta
+def $V1model#setup_meta_argument(ARCH) = argumentIR_meta
   -- if PACKAGE `< theta `> `{ _ `} = $EvalCtx#find_object(ARCH, ["main"])
   -- if typeIR_meta = $Stdlib#find_map<typeId, typeIR>(theta, "M")
   -- if argumentIR_meta = ('.' "$meta") '#' `( typeIR_meta DYN `)
 
-dec $V1model#V1Model_setup_standard_metadata_argument(evalContext) : argumentIR
+dec $V1model#setup_standard_metadata_argument(evalContext) : argumentIR
 
-def $V1model#V1Model_setup_standard_metadata_argument(EC)
-  = argumentIR_standard_metadata
+def $V1model#setup_standard_metadata_argument(EC) = argumentIR_standard_metadata
   -- if typeDefIR_standard_metadata
       = $EvalCtx#find_typeDef(GLOBAL, EC, _BARE "standard_metadata_t")
   -- if typeIR_std_meta
@@ -30901,9 +30896,9 @@ def $V1model#V1Model_setup_standard_metadata_argument(EC)
   -- if argumentIR_standard_metadata
       = ('.' "$standard_metadata") '#' `( typeIR_std_meta DYN `)
 
-dec $V1model#V1Model_setup_main_callee(evalContext, arch) : typedExpressionIR
+dec $V1model#setup_main_callee(evalContext, arch) : typedExpressionIR
 
-def $V1model#V1Model_setup_main_callee(EC, ARCH) = typedExpressionIR_main
+def $V1model#setup_main_callee(EC, ARCH) = typedExpressionIR_main
   -- if typeDefIR_package = $EvalCtx#find_typeDef(GLOBAL, EC, _BARE "V1Switch")
   -- if PACKAGE `< theta `> `{ _ `} = $EvalCtx#find_object(ARCH, ["main"])
   -- if typeIR_hdr = $Stdlib#find_map<typeId, typeIR>(theta, "H")
@@ -30914,10 +30909,10 @@ def $V1model#V1Model_setup_main_callee(EC, ARCH) = typedExpressionIR_main
           [typeIR_hdr, typeIR_meta])
   -- if typedExpressionIR_main = (_BARE "main") '#' `( typeIR_package CTK `)
 
-dec $V1model#V1Model_setup_parser_callee(evalContext, arch, typedExpressionIR)
+dec $V1model#setup_parser_callee(evalContext, arch, typedExpressionIR)
   : typedExpressionIR
 
-def $V1model#V1Model_setup_parser_callee(EC, ARCH, typedExpressionIR_main)
+def $V1model#setup_parser_callee(EC, ARCH, typedExpressionIR_main)
   = typedExpressionIR_parser
   -- if typeDefIR_parser = $EvalCtx#find_typeDef(GLOBAL, EC, _BARE "Parser")
   -- if PACKAGE `< theta `> `{ _ `} = $EvalCtx#find_object(ARCH, ["main"])
@@ -30930,10 +30925,10 @@ def $V1model#V1Model_setup_parser_callee(EC, ARCH, typedExpressionIR_main)
   -- if typedExpressionIR_parser
       = (typedExpressionIR_main '.' "p") '#' `( typeIR_parser CTK `)
 
-dec $V1model#V1Model_setup_verify_callee(evalContext, arch, typedExpressionIR)
+dec $V1model#setup_verify_callee(evalContext, arch, typedExpressionIR)
   : typedExpressionIR
 
-def $V1model#V1Model_setup_verify_callee(EC, ARCH, typedExpressionIR_main)
+def $V1model#setup_verify_callee(EC, ARCH, typedExpressionIR_main)
   = typedExpressionIR_verify
   -- if typeDefIR_verify
       = $EvalCtx#find_typeDef(GLOBAL, EC, _BARE "VerifyChecksum")
@@ -30947,10 +30942,10 @@ def $V1model#V1Model_setup_verify_callee(EC, ARCH, typedExpressionIR_main)
   -- if typedExpressionIR_verify
       = (typedExpressionIR_main '.' "vr") '#' `( typeIR_verify CTK `)
 
-dec $V1model#V1Model_setup_ingress_callee(evalContext, arch, typedExpressionIR)
+dec $V1model#setup_ingress_callee(evalContext, arch, typedExpressionIR)
   : typedExpressionIR
 
-def $V1model#V1Model_setup_ingress_callee(EC, ARCH, typedExpressionIR_main)
+def $V1model#setup_ingress_callee(EC, ARCH, typedExpressionIR_main)
   = typedExpressionIR_ingress
   -- if typeDefIR_ingress = $EvalCtx#find_typeDef(GLOBAL, EC, _BARE "Ingress")
   -- if PACKAGE `< theta `> `{ _ `} = $EvalCtx#find_object(ARCH, ["main"])
@@ -30963,10 +30958,10 @@ def $V1model#V1Model_setup_ingress_callee(EC, ARCH, typedExpressionIR_main)
   -- if typedExpressionIR_ingress
       = (typedExpressionIR_main '.' "ig") '#' `( typeIR_ingress CTK `)
 
-dec $V1model#V1Model_setup_egress_callee(evalContext, arch, typedExpressionIR)
+dec $V1model#setup_egress_callee(evalContext, arch, typedExpressionIR)
   : typedExpressionIR
 
-def $V1model#V1Model_setup_egress_callee(EC, ARCH, typedExpressionIR_main)
+def $V1model#setup_egress_callee(EC, ARCH, typedExpressionIR_main)
   = typedExpressionIR_egress
   -- if typeDefIR_egress = $EvalCtx#find_typeDef(GLOBAL, EC, _BARE "Egress")
   -- if PACKAGE `< theta `> `{ _ `} = $EvalCtx#find_object(ARCH, ["main"])
@@ -30979,10 +30974,10 @@ def $V1model#V1Model_setup_egress_callee(EC, ARCH, typedExpressionIR_main)
   -- if typedExpressionIR_egress
       = (typedExpressionIR_main '.' "eg") '#' `( typeIR_egress CTK `)
 
-dec $V1model#V1Model_setup_check_callee(evalContext, arch, typedExpressionIR)
+dec $V1model#setup_check_callee(evalContext, arch, typedExpressionIR)
   : typedExpressionIR
 
-def $V1model#V1Model_setup_check_callee(EC, ARCH, typedExpressionIR_main)
+def $V1model#setup_check_callee(EC, ARCH, typedExpressionIR_main)
   = typedExpressionIR_check
   -- if typeDefIR_check
       = $EvalCtx#find_typeDef(GLOBAL, EC, _BARE "ComputeChecksum")
@@ -30994,10 +30989,10 @@ def $V1model#V1Model_setup_check_callee(EC, ARCH, typedExpressionIR_main)
   -- if typedExpressionIR_check
       = (typedExpressionIR_main '.' "ck") '#' `( typeIR_check CTK `)
 
-dec $V1model#V1Model_setup_deparse_callee(evalContext, arch, typedExpressionIR)
+dec $V1model#setup_deparse_callee(evalContext, arch, typedExpressionIR)
   : typedExpressionIR
 
-def $V1model#V1Model_setup_deparse_callee(EC, ARCH, typedExpressionIR_main)
+def $V1model#setup_deparse_callee(EC, ARCH, typedExpressionIR_main)
   = typedExpressionIR_deparse
   -- if typeDefIR_deparse = $EvalCtx#find_typeDef(GLOBAL, EC, _BARE "Deparser")
   -- if PACKAGE `< theta `> `{ _ `} = $EvalCtx#find_object(ARCH, ["main"])
@@ -31011,57 +31006,49 @@ def $V1model#V1Model_setup_deparse_callee(EC, ARCH, typedExpressionIR_main)
 
 
 
-relation V1model#V1Model_parser:
+relation V1model#Parser:
   evalContext arch |- evalContext arch transitionResult
 
-rulegroup V1model#V1Model_parser {
+rulegroup V1model#Parser {
 
-  rule V1model#V1Model_parser/cont:
+  rule V1model#Parser/cont:
     EC_0 ARCH_0 |- EC_1 ARCH_1 ACCEPT
-    -- if argumentIR_packet_in = $V1model#V1Model_setup_packet_in_argument(EC_0)
-    -- if argumentIR_hdr = $V1model#V1Model_setup_hdr_argument(ARCH_0)
-    -- if argumentIR_meta = $V1model#V1Model_setup_meta_argument(ARCH_0)
+    -- if argumentIR_packet_in = $V1model#setup_packet_in_argument(EC_0)
+    -- if argumentIR_hdr = $V1model#setup_hdr_argument(ARCH_0)
+    -- if argumentIR_meta = $V1model#setup_meta_argument(ARCH_0)
     -- if argumentIR_standard_metadata
-        = $V1model#V1Model_setup_standard_metadata_argument(EC_0)
+        = $V1model#setup_standard_metadata_argument(EC_0)
     -- if argumentIR*
         = [
           argumentIR_packet_in,
           argumentIR_hdr,
           argumentIR_meta,
           argumentIR_standard_metadata]
-    -- if typedExpressionIR_main
-        = $V1model#V1Model_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $V1model#setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_p
-        = $V1model#V1Model_setup_parser_callee(
-            EC_0,
-            ARCH_0,
-            typedExpressionIR_main)
+        = $V1model#setup_parser_callee(EC_0, ARCH_0, typedExpressionIR_main)
     -- if callableTargetIR = typedExpressionIR_p '.' "apply"
     -- Eval#Stmt_eval:
         GLOBAL EC_0 ARCH_0
             |- callableTargetIR `< eps `> `( argumentIR* `) ';'
                 : EC_1 ARCH_1 _EMPTY
 
-  rule V1model#V1Model_parser/reject:
+  rule V1model#Parser/reject:
     EC_0 ARCH_0 |- EC_1 ARCH_1 rejectTransitionResult
-    -- if argumentIR_packet_in = $V1model#V1Model_setup_packet_in_argument(EC_0)
-    -- if argumentIR_hdr = $V1model#V1Model_setup_hdr_argument(ARCH_0)
-    -- if argumentIR_meta = $V1model#V1Model_setup_meta_argument(ARCH_0)
+    -- if argumentIR_packet_in = $V1model#setup_packet_in_argument(EC_0)
+    -- if argumentIR_hdr = $V1model#setup_hdr_argument(ARCH_0)
+    -- if argumentIR_meta = $V1model#setup_meta_argument(ARCH_0)
     -- if argumentIR_standard_metadata
-        = $V1model#V1Model_setup_standard_metadata_argument(EC_0)
+        = $V1model#setup_standard_metadata_argument(EC_0)
     -- if argumentIR*
         = [
           argumentIR_packet_in,
           argumentIR_hdr,
           argumentIR_meta,
           argumentIR_standard_metadata]
-    -- if typedExpressionIR_main
-        = $V1model#V1Model_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $V1model#setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_p
-        = $V1model#V1Model_setup_parser_callee(
-            EC_0,
-            ARCH_0,
-            typedExpressionIR_main)
+        = $V1model#setup_parser_callee(EC_0, ARCH_0, typedExpressionIR_main)
     -- if callableTargetIR = typedExpressionIR_p '.' "apply"
     -- Eval#Stmt_eval:
         GLOBAL EC_0 ARCH_0
@@ -31074,41 +31061,33 @@ rulegroup V1model#V1Model_parser {
 
 
 
-relation V1model#V1Model_verify:
+relation V1model#Verify:
   evalContext arch |- evalContext arch callResult
 
-rulegroup V1model#V1Model_verify {
+rulegroup V1model#Verify {
 
-  rule V1model#V1Model_verify/continueEmptyResult:
+  rule V1model#Verify/continueEmptyResult:
     EC_0 ARCH_0 |- EC_1 ARCH_1 (RETURN eps)
-    -- if argumentIR_hdr = $V1model#V1Model_setup_hdr_argument(ARCH_0)
-    -- if argumentIR_meta = $V1model#V1Model_setup_meta_argument(ARCH_0)
+    -- if argumentIR_hdr = $V1model#setup_hdr_argument(ARCH_0)
+    -- if argumentIR_meta = $V1model#setup_meta_argument(ARCH_0)
     -- if argumentIR* = [argumentIR_hdr, argumentIR_meta]
-    -- if typedExpressionIR_main
-        = $V1model#V1Model_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $V1model#setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_vr
-        = $V1model#V1Model_setup_verify_callee(
-            EC_0,
-            ARCH_0,
-            typedExpressionIR_main)
+        = $V1model#setup_verify_callee(EC_0, ARCH_0, typedExpressionIR_main)
     -- if callableTargetIR = typedExpressionIR_vr '.' "apply"
     -- Eval#Stmt_eval:
         GLOBAL EC_0 ARCH_0
             |- callableTargetIR `< eps `> `( argumentIR* `) ';'
                 : EC_1 ARCH_1 _EMPTY
 
-  rule V1model#V1Model_verify/exit:
+  rule V1model#Verify/exit:
     EC_0 ARCH_0 |- EC_1 ARCH_1 EXIT
-    -- if argumentIR_hdr = $V1model#V1Model_setup_hdr_argument(ARCH_0)
-    -- if argumentIR_meta = $V1model#V1Model_setup_meta_argument(ARCH_0)
+    -- if argumentIR_hdr = $V1model#setup_hdr_argument(ARCH_0)
+    -- if argumentIR_meta = $V1model#setup_meta_argument(ARCH_0)
     -- if argumentIR* = [argumentIR_hdr, argumentIR_meta]
-    -- if typedExpressionIR_main
-        = $V1model#V1Model_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $V1model#setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_vr
-        = $V1model#V1Model_setup_verify_callee(
-            EC_0,
-            ARCH_0,
-            typedExpressionIR_main)
+        = $V1model#setup_verify_callee(EC_0, ARCH_0, typedExpressionIR_main)
     -- if callableTargetIR = typedExpressionIR_vr '.' "apply"
     -- Eval#Stmt_eval:
         GLOBAL EC_0 ARCH_0
@@ -31121,47 +31100,39 @@ rulegroup V1model#V1Model_verify {
 
 
 
-relation V1model#V1Model_ingress:
+relation V1model#Ingress:
   evalContext arch |- evalContext arch callResult
 
-rulegroup V1model#V1Model_ingress {
+rulegroup V1model#Ingress {
 
-  rule V1model#V1Model_ingress/exit:
+  rule V1model#Ingress/exit:
     EC_0 ARCH_0 |- EC_1 ARCH_1 EXIT
-    -- if argumentIR_hdr = $V1model#V1Model_setup_hdr_argument(ARCH_0)
-    -- if argumentIR_meta = $V1model#V1Model_setup_meta_argument(ARCH_0)
+    -- if argumentIR_hdr = $V1model#setup_hdr_argument(ARCH_0)
+    -- if argumentIR_meta = $V1model#setup_meta_argument(ARCH_0)
     -- if argumentIR_standard_metadata
-        = $V1model#V1Model_setup_standard_metadata_argument(EC_0)
+        = $V1model#setup_standard_metadata_argument(EC_0)
     -- if argumentIR*
         = [argumentIR_hdr, argumentIR_meta, argumentIR_standard_metadata]
-    -- if typedExpressionIR_main
-        = $V1model#V1Model_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $V1model#setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_ig
-        = $V1model#V1Model_setup_ingress_callee(
-            EC_0,
-            ARCH_0,
-            typedExpressionIR_main)
+        = $V1model#setup_ingress_callee(EC_0, ARCH_0, typedExpressionIR_main)
     -- if callableTargetIR = typedExpressionIR_ig '.' "apply"
     -- Eval#Stmt_eval:
         GLOBAL EC_0 ARCH_0
             |- callableTargetIR `< eps `> `( argumentIR* `) ';'
                 : EC_1 ARCH_1 EXIT
 
-  rule V1model#V1Model_ingress/cont:
+  rule V1model#Ingress/cont:
     EC_0 ARCH_0 |- EC_1 ARCH_1 (RETURN eps)
-    -- if argumentIR_hdr = $V1model#V1Model_setup_hdr_argument(ARCH_0)
-    -- if argumentIR_meta = $V1model#V1Model_setup_meta_argument(ARCH_0)
+    -- if argumentIR_hdr = $V1model#setup_hdr_argument(ARCH_0)
+    -- if argumentIR_meta = $V1model#setup_meta_argument(ARCH_0)
     -- if argumentIR_standard_metadata
-        = $V1model#V1Model_setup_standard_metadata_argument(EC_0)
+        = $V1model#setup_standard_metadata_argument(EC_0)
     -- if argumentIR*
         = [argumentIR_hdr, argumentIR_meta, argumentIR_standard_metadata]
-    -- if typedExpressionIR_main
-        = $V1model#V1Model_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $V1model#setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_ig
-        = $V1model#V1Model_setup_ingress_callee(
-            EC_0,
-            ARCH_0,
-            typedExpressionIR_main)
+        = $V1model#setup_ingress_callee(EC_0, ARCH_0, typedExpressionIR_main)
     -- if callableTargetIR = typedExpressionIR_ig '.' "apply"
     -- Eval#Stmt_eval:
         GLOBAL EC_0 ARCH_0
@@ -31174,47 +31145,39 @@ rulegroup V1model#V1Model_ingress {
 
 
 
-relation V1model#V1Model_egress:
+relation V1model#Egress:
   evalContext arch |- evalContext arch callResult
 
-rulegroup V1model#V1Model_egress {
+rulegroup V1model#Egress {
 
-  rule V1model#V1Model_egress/continueEmptyResult:
+  rule V1model#Egress/continueEmptyResult:
     EC_0 ARCH_0 |- EC_1 ARCH_1 (RETURN eps)
-    -- if argumentIR_hdr = $V1model#V1Model_setup_hdr_argument(ARCH_0)
-    -- if argumentIR_meta = $V1model#V1Model_setup_meta_argument(ARCH_0)
+    -- if argumentIR_hdr = $V1model#setup_hdr_argument(ARCH_0)
+    -- if argumentIR_meta = $V1model#setup_meta_argument(ARCH_0)
     -- if argumentIR_standard_metadata
-        = $V1model#V1Model_setup_standard_metadata_argument(EC_0)
+        = $V1model#setup_standard_metadata_argument(EC_0)
     -- if argumentIR*
         = [argumentIR_hdr, argumentIR_meta, argumentIR_standard_metadata]
-    -- if typedExpressionIR_main
-        = $V1model#V1Model_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $V1model#setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_eg
-        = $V1model#V1Model_setup_egress_callee(
-            EC_0,
-            ARCH_0,
-            typedExpressionIR_main)
+        = $V1model#setup_egress_callee(EC_0, ARCH_0, typedExpressionIR_main)
     -- if callableTargetIR = typedExpressionIR_eg '.' "apply"
     -- Eval#Stmt_eval:
         GLOBAL EC_0 ARCH_0
             |- callableTargetIR `< eps `> `( argumentIR* `) ';'
                 : EC_1 ARCH_1 _EMPTY
 
-  rule V1model#V1Model_egress/exit:
+  rule V1model#Egress/exit:
     EC_0 ARCH_0 |- EC_1 ARCH_1 EXIT
-    -- if argumentIR_hdr = $V1model#V1Model_setup_hdr_argument(ARCH_0)
-    -- if argumentIR_meta = $V1model#V1Model_setup_meta_argument(ARCH_0)
+    -- if argumentIR_hdr = $V1model#setup_hdr_argument(ARCH_0)
+    -- if argumentIR_meta = $V1model#setup_meta_argument(ARCH_0)
     -- if argumentIR_standard_metadata
-        = $V1model#V1Model_setup_standard_metadata_argument(EC_0)
+        = $V1model#setup_standard_metadata_argument(EC_0)
     -- if argumentIR*
         = [argumentIR_hdr, argumentIR_meta, argumentIR_standard_metadata]
-    -- if typedExpressionIR_main
-        = $V1model#V1Model_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $V1model#setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_eg
-        = $V1model#V1Model_setup_egress_callee(
-            EC_0,
-            ARCH_0,
-            typedExpressionIR_main)
+        = $V1model#setup_egress_callee(EC_0, ARCH_0, typedExpressionIR_main)
     -- if callableTargetIR = typedExpressionIR_eg '.' "apply"
     -- Eval#Stmt_eval:
         GLOBAL EC_0 ARCH_0
@@ -31227,41 +31190,33 @@ rulegroup V1model#V1Model_egress {
 
 
 
-relation V1model#V1Model_check:
+relation V1model#Check:
   evalContext arch |- evalContext arch callResult
 
-rulegroup V1model#V1Model_check {
+rulegroup V1model#Check {
 
-  rule V1model#V1Model_check/continueEmptyResult:
+  rule V1model#Check/continueEmptyResult:
     EC_0 ARCH_0 |- EC_1 ARCH_1 (RETURN eps)
-    -- if argumentIR_hdr = $V1model#V1Model_setup_hdr_argument(ARCH_0)
-    -- if argumentIR_meta = $V1model#V1Model_setup_meta_argument(ARCH_0)
+    -- if argumentIR_hdr = $V1model#setup_hdr_argument(ARCH_0)
+    -- if argumentIR_meta = $V1model#setup_meta_argument(ARCH_0)
     -- if argumentIR* = [argumentIR_hdr, argumentIR_meta]
-    -- if typedExpressionIR_main
-        = $V1model#V1Model_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $V1model#setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_ck
-        = $V1model#V1Model_setup_check_callee(
-            EC_0,
-            ARCH_0,
-            typedExpressionIR_main)
+        = $V1model#setup_check_callee(EC_0, ARCH_0, typedExpressionIR_main)
     -- if callableTargetIR = typedExpressionIR_ck '.' "apply"
     -- Eval#Stmt_eval:
         GLOBAL EC_0 ARCH_0
             |- callableTargetIR `< eps `> `( argumentIR* `) ';'
                 : EC_1 ARCH_1 _EMPTY
 
-  rule V1model#V1Model_check/exit:
+  rule V1model#Check/exit:
     EC_0 ARCH_0 |- EC_1 ARCH_1 EXIT
-    -- if argumentIR_hdr = $V1model#V1Model_setup_hdr_argument(ARCH_0)
-    -- if argumentIR_meta = $V1model#V1Model_setup_meta_argument(ARCH_0)
+    -- if argumentIR_hdr = $V1model#setup_hdr_argument(ARCH_0)
+    -- if argumentIR_meta = $V1model#setup_meta_argument(ARCH_0)
     -- if argumentIR* = [argumentIR_hdr, argumentIR_meta]
-    -- if typedExpressionIR_main
-        = $V1model#V1Model_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $V1model#setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_ck
-        = $V1model#V1Model_setup_check_callee(
-            EC_0,
-            ARCH_0,
-            typedExpressionIR_main)
+        = $V1model#setup_check_callee(EC_0, ARCH_0, typedExpressionIR_main)
     -- if callableTargetIR = typedExpressionIR_ck '.' "apply"
     -- Eval#Stmt_eval:
         GLOBAL EC_0 ARCH_0
@@ -31274,43 +31229,33 @@ rulegroup V1model#V1Model_check {
 
 
 
-relation V1model#V1Model_deparse:
+relation V1model#Deparse:
   evalContext arch |- evalContext arch callResult
 
-rulegroup V1model#V1Model_deparse {
+rulegroup V1model#Deparse {
 
-  rule V1model#V1Model_deparse/continueEmptyResult:
+  rule V1model#Deparse/continueEmptyResult:
     EC_0 ARCH_0 |- EC_1 ARCH_1 (RETURN eps)
-    -- if argumentIR_packet_out
-        = $V1model#V1Model_setup_packet_out_argument(EC_0)
-    -- if argumentIR_hdr = $V1model#V1Model_setup_hdr_argument(ARCH_0)
+    -- if argumentIR_packet_out = $V1model#setup_packet_out_argument(EC_0)
+    -- if argumentIR_hdr = $V1model#setup_hdr_argument(ARCH_0)
     -- if argumentIR* = [argumentIR_packet_out, argumentIR_hdr]
-    -- if typedExpressionIR_main
-        = $V1model#V1Model_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $V1model#setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_dep
-        = $V1model#V1Model_setup_deparse_callee(
-            EC_0,
-            ARCH_0,
-            typedExpressionIR_main)
+        = $V1model#setup_deparse_callee(EC_0, ARCH_0, typedExpressionIR_main)
     -- if callableTargetIR = typedExpressionIR_dep '.' "apply"
     -- Eval#Stmt_eval:
         GLOBAL EC_0 ARCH_0
             |- callableTargetIR `< eps `> `( argumentIR* `) ';'
                 : EC_1 ARCH_1 _EMPTY
 
-  rule V1model#V1Model_deparse/exit:
+  rule V1model#Deparse/exit:
     EC_0 ARCH_0 |- EC_1 ARCH_1 EXIT
-    -- if argumentIR_packet_out
-        = $V1model#V1Model_setup_packet_out_argument(EC_0)
-    -- if argumentIR_hdr = $V1model#V1Model_setup_hdr_argument(ARCH_0)
+    -- if argumentIR_packet_out = $V1model#setup_packet_out_argument(EC_0)
+    -- if argumentIR_hdr = $V1model#setup_hdr_argument(ARCH_0)
     -- if argumentIR* = [argumentIR_packet_out, argumentIR_hdr]
-    -- if typedExpressionIR_main
-        = $V1model#V1Model_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $V1model#setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_dep
-        = $V1model#V1Model_setup_deparse_callee(
-            EC_0,
-            ARCH_0,
-            typedExpressionIR_main)
+        = $V1model#setup_deparse_callee(EC_0, ARCH_0, typedExpressionIR_main)
     -- if callableTargetIR = typedExpressionIR_dep '.' "apply"
     -- Eval#Stmt_eval:
         GLOBAL EC_0 ARCH_0
@@ -31385,10 +31330,9 @@ def $V1model#field_has_field_list_index(_, _) = false
 
 
 
-dec $V1model#V1Model_meta_fields_of_index(arch, integerLiteral) : nameIR*
+dec $V1model#meta_fields_of_index(arch, integerLiteral) : nameIR*
 
-def $V1model#V1Model_meta_fields_of_index(ARCH, integerLiteral_index)
-  = nameIR_field*
+def $V1model#meta_fields_of_index(ARCH, integerLiteral_index) = nameIR_field*
   -- if PACKAGE `< theta `> `{ _ `} = $EvalCtx#find_object(ARCH, ["main"])
   -- if typeIR_meta = $Stdlib#find_map<typeId, typeIR>(theta, "M")
   -- if STRUCT _ `< _ `> `{ fieldTypeIR* `} = typeIR_meta
@@ -31398,45 +31342,44 @@ def $V1model#V1Model_meta_fields_of_index(ARCH, integerLiteral_index)
           fieldTypeIR*,
           integerLiteral_index)
 
-relation V1model#V1Model_copy_meta_fields:
+relation V1model#Copy_meta_fields:
   evalContext evalContext arch |- nameIR* : evalContext
 
-rulegroup V1model#V1Model_copy_meta_fields {
+rulegroup V1model#Copy_meta_fields {
 
-  rule V1model#V1Model_copy_meta_fields/nil:
+  rule V1model#Copy_meta_fields/nil:
     EC_capture EC_0 ARCH |- eps : EC_0
 
-  rule V1model#V1Model_copy_meta_fields/cons:
+  rule V1model#Copy_meta_fields/cons:
     EC_capture EC_0 ARCH |- (nameIR_h :: nameIR_t*) : EC_2
     -- if storageReference_h = (_BARE "$meta") '.' nameIR_h
     -- Eval#Lvalue_read: GLOBAL EC_capture ARCH |- storageReference_h : value_h
     -- Eval#Lvalue_write:
         GLOBAL EC_0 ARCH |- storageReference_h := value_h : EC_1
-    -- V1model#V1Model_copy_meta_fields:
-        EC_capture EC_1 ARCH |- nameIR_t* : EC_2
+    -- V1model#Copy_meta_fields: EC_capture EC_1 ARCH |- nameIR_t* : EC_2
 
 }
 
-relation V1model#V1Model_setup_preserved_meta_fields:
+relation V1model#Setup_preserved_meta_fields:
   evalContext arch |- integerLiteral : evalContext
 
-rule V1model#V1Model_setup_preserved_meta_fields:
+rule V1model#Setup_preserved_meta_fields:
   EC_0 ARCH |- integerLiteral_index : EC_2
   -- if PACKAGE `< theta `> `{ _ `} = $EvalCtx#find_object(ARCH, ["main"])
   -- if typeIR_meta = $Stdlib#find_map<typeId, typeIR>(theta, "M")
   -- Arch#Var_init: EC_0 |- typeIR_meta "$meta" : EC_1
   -- if nameIR_field*
-      = $V1model#V1Model_meta_fields_of_index(ARCH, integerLiteral_index)
-  -- V1model#V1Model_copy_meta_fields: EC_0 EC_1 ARCH |- nameIR_field* : EC_2
+      = $V1model#meta_fields_of_index(ARCH, integerLiteral_index)
+  -- V1model#Copy_meta_fields: EC_0 EC_1 ARCH |- nameIR_field* : EC_2
 
 
 
 
 
-relation Ebpf#EBPF_init:
+relation Ebpf#Init:
    |- p4program : evalContext arch
 
-rule Ebpf#EBPF_init:
+rule Ebpf#Init:
    |- p4program : EC ARCH
   -- Arch#Program_init:  |- p4program : EC STO
   -- if ARCH = {STATE $EvalCtx#init_archState(), STORE STO}
@@ -31445,10 +31388,10 @@ rule Ebpf#EBPF_init:
 
 
 
-relation Ebpf#EBPF_init_packet_in:
+relation Ebpf#Init_packet_in:
   evalContext arch |- objectState : evalContext arch
 
-rule Ebpf#EBPF_init_packet_in:
+rule Ebpf#Init_packet_in:
   EC_0 ARCH_0 |- objectState_packet_in : EC_1 ARCH_2
   -- Arch#Extern_init: EC_0 ARCH_0 |- "packet_in" "$packet_in" : ARCH_1
   -- if EC_1
@@ -31462,10 +31405,10 @@ rule Ebpf#EBPF_init_packet_in:
   -- if ARCH_2
       = $EvalCtx#add_object(ARCH_1, ["$packet_in"], externObject_packet_in_init)
 
-relation Ebpf#EBPF_init_globals:
+relation Ebpf#Init_globals:
   evalContext arch |- evalContext
 
-rule Ebpf#EBPF_init_globals:
+rule Ebpf#Init_globals:
   EC_0 ARCH |- EC_2
   -- if PACKAGE `< theta `> `{ _ `} = $EvalCtx#find_object(ARCH, ["main"])
   -- if typeIR_headers = $Stdlib#find_map<typeId, typeIR>(theta, "H")
@@ -31476,25 +31419,25 @@ rule Ebpf#EBPF_init_globals:
 
 
 
-dec $Ebpf#eBPF_setup_packet_in_argument(evalContext) : argumentIR
+dec $Ebpf#setup_packet_in_argument(evalContext) : argumentIR
 
-def $Ebpf#eBPF_setup_packet_in_argument(EC) = argumentIR_packet_in
+def $Ebpf#setup_packet_in_argument(EC) = argumentIR_packet_in
   -- if typeDefIR_packet_in
       = $EvalCtx#find_typeDef(GLOBAL, EC, _BARE "packet_in")
   -- if typeIR_packet_in
       = $TypOps#specialize_typeDefIR(typeDefIR_packet_in, eps)
   -- if argumentIR_packet_in = ('.' "$packet_in") '#' `( typeIR_packet_in CTK `)
 
-dec $Ebpf#eBPF_setup_headers_argument(arch) : argumentIR
+dec $Ebpf#setup_headers_argument(arch) : argumentIR
 
-def $Ebpf#eBPF_setup_headers_argument(ARCH) = argumentIR_headers
+def $Ebpf#setup_headers_argument(ARCH) = argumentIR_headers
   -- if PACKAGE `< theta `> `{ _ `} = $EvalCtx#find_object(ARCH, ["main"])
   -- if typeIR_headers = $Stdlib#find_map<typeId, typeIR>(theta, "H")
   -- if argumentIR_headers = ('.' "$headers") '#' `( typeIR_headers DYN `)
 
-dec $Ebpf#eBPF_setup_main_callee(evalContext, arch) : typedExpressionIR
+dec $Ebpf#setup_main_callee(evalContext, arch) : typedExpressionIR
 
-def $Ebpf#eBPF_setup_main_callee(EC, ARCH) = typedExpressionIR_main
+def $Ebpf#setup_main_callee(EC, ARCH) = typedExpressionIR_main
   -- if typeDefIR_package
       = $EvalCtx#find_typeDef(GLOBAL, EC, _BARE "ebpfFilter")
   -- if PACKAGE `< theta `> `{ _ `} = $EvalCtx#find_object(ARCH, ["main"])
@@ -31503,10 +31446,10 @@ def $Ebpf#eBPF_setup_main_callee(EC, ARCH) = typedExpressionIR_main
       = $TypOps#specialize_typeDefIR(typeDefIR_package, typeIR_headers)
   -- if typedExpressionIR_main = (_BARE "main") '#' `( typeIR_package CTK `)
 
-dec $Ebpf#eBPF_setup_parse_callee(evalContext, arch, typedExpressionIR)
+dec $Ebpf#setup_parse_callee(evalContext, arch, typedExpressionIR)
   : typedExpressionIR
 
-def $Ebpf#eBPF_setup_parse_callee(EC, ARCH, typedExpressionIR_main)
+def $Ebpf#setup_parse_callee(EC, ARCH, typedExpressionIR_main)
   = typedExpressionIR_parse
   -- if typeDefIR_parse = $EvalCtx#find_typeDef(GLOBAL, EC, _BARE "parse")
   -- if PACKAGE `< theta `> `{ _ `} = $EvalCtx#find_object(ARCH, ["main"])
@@ -31516,10 +31459,10 @@ def $Ebpf#eBPF_setup_parse_callee(EC, ARCH, typedExpressionIR_main)
   -- if typedExpressionIR_parse
       = (typedExpressionIR_main '.' "prs") '#' `( typeIR_parse CTK `)
 
-dec $Ebpf#eBPF_setup_filter_callee(evalContext, arch, typedExpressionIR)
+dec $Ebpf#setup_filter_callee(evalContext, arch, typedExpressionIR)
   : typedExpressionIR
 
-def $Ebpf#eBPF_setup_filter_callee(EC, ARCH, typedExpressionIR_main)
+def $Ebpf#setup_filter_callee(EC, ARCH, typedExpressionIR_main)
   = typedExpressionIR_filter
   -- if typeDefIR_filter = $EvalCtx#find_typeDef(GLOBAL, EC, _BARE "filter")
   -- if PACKAGE `< theta `> `{ _ `} = $EvalCtx#find_object(ARCH, ["main"])
@@ -31533,33 +31476,33 @@ def $Ebpf#eBPF_setup_filter_callee(EC, ARCH, typedExpressionIR_main)
 
 
 
-relation Ebpf#EBPF_parse:
+relation Ebpf#Parse:
   evalContext arch |- evalContext arch transitionResult
 
-rulegroup Ebpf#EBPF_parse {
+rulegroup Ebpf#Parse {
 
-  rule Ebpf#EBPF_parse/cont:
+  rule Ebpf#Parse/cont:
     EC_0 ARCH_0 |- EC_1 ARCH_1 ACCEPT
-    -- if argumentIR_packet_in = $Ebpf#eBPF_setup_packet_in_argument(EC_0)
-    -- if argumentIR_headers = $Ebpf#eBPF_setup_headers_argument(ARCH_0)
+    -- if argumentIR_packet_in = $Ebpf#setup_packet_in_argument(EC_0)
+    -- if argumentIR_headers = $Ebpf#setup_headers_argument(ARCH_0)
     -- if argumentIR* = [argumentIR_packet_in, argumentIR_headers]
-    -- if typedExpressionIR_main = $Ebpf#eBPF_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $Ebpf#setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_prs
-        = $Ebpf#eBPF_setup_parse_callee(EC_0, ARCH_0, typedExpressionIR_main)
+        = $Ebpf#setup_parse_callee(EC_0, ARCH_0, typedExpressionIR_main)
     -- if callableTargetIR = typedExpressionIR_prs '.' "apply"
     -- Eval#Stmt_eval:
         GLOBAL EC_0 ARCH_0
             |- callableTargetIR `< eps `> `( argumentIR* `) ';'
                 : EC_1 ARCH_1 _EMPTY
 
-  rule Ebpf#EBPF_parse/reject:
+  rule Ebpf#Parse/reject:
     EC_0 ARCH_0 |- EC_1 ARCH_1 rejectTransitionResult
-    -- if argumentIR_packet_in = $Ebpf#eBPF_setup_packet_in_argument(EC_0)
-    -- if argumentIR_headers = $Ebpf#eBPF_setup_headers_argument(ARCH_0)
+    -- if argumentIR_packet_in = $Ebpf#setup_packet_in_argument(EC_0)
+    -- if argumentIR_headers = $Ebpf#setup_headers_argument(ARCH_0)
     -- if argumentIR* = [argumentIR_packet_in, argumentIR_headers]
-    -- if typedExpressionIR_main = $Ebpf#eBPF_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $Ebpf#setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_prs
-        = $Ebpf#eBPF_setup_parse_callee(EC_0, ARCH_0, typedExpressionIR_main)
+        = $Ebpf#setup_parse_callee(EC_0, ARCH_0, typedExpressionIR_main)
     -- if callableTargetIR = typedExpressionIR_prs '.' "apply"
     -- Eval#Stmt_eval:
         GLOBAL EC_0 ARCH_0
@@ -31572,33 +31515,33 @@ rulegroup Ebpf#EBPF_parse {
 
 
 
-relation Ebpf#EBPF_filter:
+relation Ebpf#Filter:
   evalContext arch |- evalContext arch callResult
 
-rulegroup Ebpf#EBPF_filter {
+rulegroup Ebpf#Filter {
 
-  rule Ebpf#EBPF_filter/continueEmptyResult:
+  rule Ebpf#Filter/continueEmptyResult:
     EC_0 ARCH_0 |- EC_1 ARCH_1 (RETURN eps)
-    -- if argumentIR_headers = $Ebpf#eBPF_setup_headers_argument(ARCH_0)
+    -- if argumentIR_headers = $Ebpf#setup_headers_argument(ARCH_0)
     -- if argumentIR_accept = ('.' "$accept") '#' `( BOOL DYN `)
     -- if argumentIR* = [argumentIR_headers, argumentIR_accept]
-    -- if typedExpressionIR_main = $Ebpf#eBPF_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $Ebpf#setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_filt
-        = $Ebpf#eBPF_setup_filter_callee(EC_0, ARCH_0, typedExpressionIR_main)
+        = $Ebpf#setup_filter_callee(EC_0, ARCH_0, typedExpressionIR_main)
     -- if callableTargetIR = typedExpressionIR_filt '.' "apply"
     -- Eval#Stmt_eval:
         GLOBAL EC_0 ARCH_0
             |- callableTargetIR `< eps `> `( argumentIR* `) ';'
                 : EC_1 ARCH_1 _EMPTY
 
-  rule Ebpf#EBPF_filter/exit:
+  rule Ebpf#Filter/exit:
     EC_0 ARCH_0 |- EC_1 ARCH_1 EXIT
-    -- if argumentIR_headers = $Ebpf#eBPF_setup_headers_argument(ARCH_0)
+    -- if argumentIR_headers = $Ebpf#setup_headers_argument(ARCH_0)
     -- if argumentIR_accept = ('.' "$accept") '#' `( BOOL DYN `)
     -- if argumentIR* = [argumentIR_headers, argumentIR_accept]
-    -- if typedExpressionIR_main = $Ebpf#eBPF_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $Ebpf#setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_filt
-        = $Ebpf#eBPF_setup_filter_callee(EC_0, ARCH_0, typedExpressionIR_main)
+        = $Ebpf#setup_filter_callee(EC_0, ARCH_0, typedExpressionIR_main)
     -- if callableTargetIR = typedExpressionIR_filt '.' "apply"
     -- Eval#Stmt_eval:
         GLOBAL EC_0 ARCH_0
@@ -31611,10 +31554,10 @@ rulegroup Ebpf#EBPF_filter {
 
 
 
-relation Psa#PSA_init:
+relation Psa#Init:
    |- p4program : evalContext arch
 
-rule Psa#PSA_init:
+rule Psa#Init:
    |- p4program : EC ARCH
   -- Arch#Program_init:  |- p4program : EC STO
   -- if ARCH = {STATE $EvalCtx#init_archState(), STORE STO}
@@ -31623,50 +31566,50 @@ rule Psa#PSA_init:
 
 
 
-dec $Psa#PSA_setup_normal_meta_argument(arch) : argumentIR
+dec $Psa#setup_normal_meta_argument(arch) : argumentIR
 
-def $Psa#PSA_setup_normal_meta_argument(ARCH) = argumentIR_normal_meta
+def $Psa#setup_normal_meta_argument(ARCH) = argumentIR_normal_meta
   -- if PACKAGE `< theta `> `{ _ `} = $EvalCtx#find_object(ARCH, ["main"])
   -- if typeIR_normal_meta = $Stdlib#find_map<typeId, typeIR>(theta, "NM")
   -- if argumentIR_normal_meta
       = ('.' "$normal_meta") '#' `( typeIR_normal_meta DYN `)
 
-dec $Psa#PSA_setup_clone_i2e_meta_argument(arch) : argumentIR
+dec $Psa#setup_clone_i2e_meta_argument(arch) : argumentIR
 
-def $Psa#PSA_setup_clone_i2e_meta_argument(ARCH) = argumentIR_clone_i2e_meta
+def $Psa#setup_clone_i2e_meta_argument(ARCH) = argumentIR_clone_i2e_meta
   -- if PACKAGE `< theta `> `{ _ `} = $EvalCtx#find_object(ARCH, ["main"])
   -- if typeIR_clone_i2e_meta = $Stdlib#find_map<typeId, typeIR>(theta, "CI2EM")
   -- if argumentIR_clone_i2e_meta
       = ('.' "$clone_i2e_meta") '#' `( typeIR_clone_i2e_meta DYN `)
 
-dec $Psa#PSA_setup_clone_e2e_meta_argument(arch) : argumentIR
+dec $Psa#setup_clone_e2e_meta_argument(arch) : argumentIR
 
-def $Psa#PSA_setup_clone_e2e_meta_argument(ARCH) = argumentIR_clone_e2e_meta
+def $Psa#setup_clone_e2e_meta_argument(ARCH) = argumentIR_clone_e2e_meta
   -- if PACKAGE `< theta `> `{ _ `} = $EvalCtx#find_object(ARCH, ["main"])
   -- if typeIR_clone_e2e_meta = $Stdlib#find_map<typeId, typeIR>(theta, "CE2EM")
   -- if argumentIR_clone_e2e_meta
       = ('.' "$clone_e2e_meta") '#' `( typeIR_clone_e2e_meta DYN `)
 
-dec $Psa#PSA_setup_resubmit_meta_argument(arch) : argumentIR
+dec $Psa#setup_resubmit_meta_argument(arch) : argumentIR
 
-def $Psa#PSA_setup_resubmit_meta_argument(ARCH) = argumentIR_resubmit_meta
+def $Psa#setup_resubmit_meta_argument(ARCH) = argumentIR_resubmit_meta
   -- if PACKAGE `< theta `> `{ _ `} = $EvalCtx#find_object(ARCH, ["main"])
   -- if typeIR_resubmit_meta = $Stdlib#find_map<typeId, typeIR>(theta, "RESUBM")
   -- if argumentIR_resubmit_meta
       = ('.' "$resubmit_meta") '#' `( typeIR_resubmit_meta DYN `)
 
-dec $Psa#PSA_setup_recirculate_meta_argument(arch) : argumentIR
+dec $Psa#setup_recirculate_meta_argument(arch) : argumentIR
 
-def $Psa#PSA_setup_recirculate_meta_argument(ARCH) = argumentIR_recirculate_meta
+def $Psa#setup_recirculate_meta_argument(ARCH) = argumentIR_recirculate_meta
   -- if PACKAGE `< theta `> `{ _ `} = $EvalCtx#find_object(ARCH, ["main"])
   -- if typeIR_recirculate_meta
       = $Stdlib#find_map<typeId, typeIR>(theta, "RECIRCM")
   -- if argumentIR_recirculate_meta
       = ('.' "$recirculate_meta") '#' `( typeIR_recirculate_meta DYN `)
 
-dec $Psa#PSA_setup_main_callee(evalContext, arch) : typedExpressionIR
+dec $Psa#setup_main_callee(evalContext, arch) : typedExpressionIR
 
-def $Psa#PSA_setup_main_callee(EC, ARCH) = typedExpressionIR_main
+def $Psa#setup_main_callee(EC, ARCH) = typedExpressionIR_main
   -- if typeDefIR_package
       = $EvalCtx#find_typeDef(GLOBAL, EC, _BARE "PSA_Switch")
   -- if PACKAGE `< theta `> `{ _ `} = $EvalCtx#find_object(ARCH, ["main"])
@@ -31699,10 +31642,10 @@ def $Psa#PSA_setup_main_callee(EC, ARCH) = typedExpressionIR_main
 
 
 
-relation Psa#PSA_ingress_init_packet_in:
+relation Psa#Ingress_init_packet_in:
   evalContext arch |- objectState : evalContext arch
 
-rule Psa#PSA_ingress_init_packet_in:
+rule Psa#Ingress_init_packet_in:
   EC_0 ARCH_0 |- objectState_packet_in : EC_1 ARCH_2
   -- Arch#Extern_init: EC_0 ARCH_0 |- "packet_in" "$ingress_packet_in" : ARCH_1
   -- if EC_1
@@ -31724,10 +31667,10 @@ rule Psa#PSA_ingress_init_packet_in:
           ["$ingress_packet_in"],
           externObject_packet_in_init)
 
-relation Psa#PSA_ingress_init_packet_out:
+relation Psa#Ingress_init_packet_out:
   evalContext arch |- objectState : evalContext arch
 
-rule Psa#PSA_ingress_init_packet_out:
+rule Psa#Ingress_init_packet_out:
   EC_0 ARCH_0 |- objectState_packet_out : EC_1 ARCH_2
   -- Arch#Extern_init:
       EC_0 ARCH_0 |- "packet_out" "$ingress_packet_out" : ARCH_1
@@ -31754,10 +31697,10 @@ rule Psa#PSA_ingress_init_packet_out:
 
 
 
-relation Psa#PSA_ingress_init_parser_input_metadata:
+relation Psa#Ingress_init_parser_input_metadata:
   evalContext arch |- int text : evalContext
 
-rule Psa#PSA_ingress_init_parser_input_metadata:
+rule Psa#Ingress_init_parser_input_metadata:
   EC_0 ARCH |- i_port t_path : EC_2
   -- if storageReference_parser_input_port
       = (_BARE "$ingress_parser_input_metadata") '.' "ingress_port"
@@ -31772,10 +31715,10 @@ rule Psa#PSA_ingress_init_parser_input_metadata:
       GLOBAL EC_1 ARCH
           |- storageReference_parser_input_path := value_path : EC_2
 
-relation Psa#PSA_ingress_init_input_metadata:
+relation Psa#Ingress_init_input_metadata:
   evalContext arch |- int text : evalContext
 
-rule Psa#PSA_ingress_init_input_metadata:
+rule Psa#Ingress_init_input_metadata:
   EC_0 ARCH |- i_port t_path : EC_3
   -- if storageReference_input_port
       = (_BARE "$ingress_input_metadata") '.' "ingress_port"
@@ -31794,10 +31737,10 @@ rule Psa#PSA_ingress_init_input_metadata:
       GLOBAL EC_2 ARCH
           |- storageReference_input_parser_error := value_parser_error : EC_3
 
-relation Psa#PSA_ingress_init_output_metadata:
+relation Psa#Ingress_init_output_metadata:
   evalContext arch |- evalContext
 
-rule Psa#PSA_ingress_init_output_metadata:
+rule Psa#Ingress_init_output_metadata:
   EC_0 ARCH |- EC_4
   -- if storageReference_output_cos
       = (_BARE "$ingress_output_metadata") '.' "class_of_service"
@@ -31826,20 +31769,19 @@ rule Psa#PSA_ingress_init_output_metadata:
   -- Eval#Lvalue_write:
       GLOBAL EC_4 ARCH |- storageReference_output_mc_grp := value_mc_grp : EC_5
 
-relation Psa#PSA_ingress_init_metadata:
+relation Psa#Ingress_init_metadata:
   evalContext arch |- int text : evalContext
 
-rule Psa#PSA_ingress_init_metadata:
+rule Psa#Ingress_init_metadata:
   EC_0 ARCH |- i_port t_path : EC_3
-  -- Psa#PSA_ingress_init_parser_input_metadata:
-      EC_0 ARCH |- i_port t_path : EC_1
-  -- Psa#PSA_ingress_init_input_metadata: EC_1 ARCH |- i_port t_path : EC_2
-  -- Psa#PSA_ingress_init_output_metadata: EC_2 ARCH |- EC_3
+  -- Psa#Ingress_init_parser_input_metadata: EC_0 ARCH |- i_port t_path : EC_1
+  -- Psa#Ingress_init_input_metadata: EC_1 ARCH |- i_port t_path : EC_2
+  -- Psa#Ingress_init_output_metadata: EC_2 ARCH |- EC_3
 
-relation Psa#PSA_ingress_init_globals:
+relation Psa#Ingress_init_globals:
   evalContext arch |- int : evalContext
 
-rule Psa#PSA_ingress_init_globals:
+rule Psa#Ingress_init_globals:
   EC_0 ARCH |- i_port : EC_10
   -- if PACKAGE `< theta `> `{ _ `} = $EvalCtx#find_object(ARCH, ["main"])
   -- if typeIR_hdr = $Stdlib#find_map<typeId, typeIR>(theta, "IH")
@@ -31880,7 +31822,7 @@ rule Psa#PSA_ingress_init_globals:
       EC_4
           |- typeIR_psa_ingress_output_metadata "$ingress_output_metadata"
               : EC_5
-  -- Psa#PSA_ingress_init_metadata: EC_5 ARCH |- i_port "NORMAL" : EC_6
+  -- Psa#Ingress_init_metadata: EC_5 ARCH |- i_port "NORMAL" : EC_6
   -- if typeIR_normal_meta = $Stdlib#find_map<typeId, typeIR>(theta, "NM")
   -- if typeIR_clone_i2e_meta = $Stdlib#find_map<typeId, typeIR>(theta, "CI2EM")
   -- if typeIR_resubmit_meta = $Stdlib#find_map<typeId, typeIR>(theta, "RESUBM")
@@ -31895,9 +31837,9 @@ rule Psa#PSA_ingress_init_globals:
 
 
 
-dec $Psa#PSA_setup_ingress_packet_in_argument(evalContext) : argumentIR
+dec $Psa#setup_ingress_packet_in_argument(evalContext) : argumentIR
 
-def $Psa#PSA_setup_ingress_packet_in_argument(EC) = argumentIR_packet_in
+def $Psa#setup_ingress_packet_in_argument(EC) = argumentIR_packet_in
   -- if typeDefIR_packet_in
       = $EvalCtx#find_typeDef(GLOBAL, EC, _BARE "packet_in")
   -- if typeIR_packet_in
@@ -31905,9 +31847,9 @@ def $Psa#PSA_setup_ingress_packet_in_argument(EC) = argumentIR_packet_in
   -- if argumentIR_packet_in
       = ('.' "$ingress_packet_in") '#' `( typeIR_packet_in CTK `)
 
-dec $Psa#PSA_setup_ingress_packet_out_argument(evalContext) : argumentIR
+dec $Psa#setup_ingress_packet_out_argument(evalContext) : argumentIR
 
-def $Psa#PSA_setup_ingress_packet_out_argument(EC) = argumentIR_packet_out
+def $Psa#setup_ingress_packet_out_argument(EC) = argumentIR_packet_out
   -- if typeDefIR_packet_out
       = $EvalCtx#find_typeDef(GLOBAL, EC, _BARE "packet_out")
   -- if typeIR_packet_out
@@ -31915,25 +31857,24 @@ def $Psa#PSA_setup_ingress_packet_out_argument(EC) = argumentIR_packet_out
   -- if argumentIR_packet_out
       = ('.' "$ingress_packet_out") '#' `( typeIR_packet_out CTK `)
 
-dec $Psa#PSA_setup_ingress_hdr_argument(arch) : argumentIR
+dec $Psa#setup_ingress_hdr_argument(arch) : argumentIR
 
-def $Psa#PSA_setup_ingress_hdr_argument(ARCH) = argumentIR_hdr
+def $Psa#setup_ingress_hdr_argument(ARCH) = argumentIR_hdr
   -- if PACKAGE `< theta `> `{ _ `} = $EvalCtx#find_object(ARCH, ["main"])
   -- if typeIR_hdr = $Stdlib#find_map<typeId, typeIR>(theta, "IH")
   -- if argumentIR_hdr = ('.' "$ingress_hdr") '#' `( typeIR_hdr DYN `)
 
-dec $Psa#PSA_setup_ingress_user_meta_argument(arch) : argumentIR
+dec $Psa#setup_ingress_user_meta_argument(arch) : argumentIR
 
-def $Psa#PSA_setup_ingress_user_meta_argument(ARCH) = argumentIR_user_meta
+def $Psa#setup_ingress_user_meta_argument(ARCH) = argumentIR_user_meta
   -- if PACKAGE `< theta `> `{ _ `} = $EvalCtx#find_object(ARCH, ["main"])
   -- if typeIR_user_meta = $Stdlib#find_map<typeId, typeIR>(theta, "IM")
   -- if argumentIR_user_meta
       = ('.' "$ingress_user_meta") '#' `( typeIR_user_meta DYN `)
 
-dec $Psa#PSA_setup_ingress_parser_input_metadata_argument(evalContext)
-  : argumentIR
+dec $Psa#setup_ingress_parser_input_metadata_argument(evalContext) : argumentIR
 
-def $Psa#PSA_setup_ingress_parser_input_metadata_argument(EC)
+def $Psa#setup_ingress_parser_input_metadata_argument(EC)
   = argumentIR_parser_input_metadata
   -- if typeDefIR_parser_input_metadata
       = $EvalCtx#find_typeDef(
@@ -31946,10 +31887,9 @@ def $Psa#PSA_setup_ingress_parser_input_metadata_argument(EC)
       = ('.' "$ingress_parser_input_metadata") '#'
       `( typeIR_parser_input_metadata DYN `)
 
-dec $Psa#PSA_setup_ingress_input_metadata_argument(evalContext) : argumentIR
+dec $Psa#setup_ingress_input_metadata_argument(evalContext) : argumentIR
 
-def $Psa#PSA_setup_ingress_input_metadata_argument(EC)
-  = argumentIR_input_metadata
+def $Psa#setup_ingress_input_metadata_argument(EC) = argumentIR_input_metadata
   -- if typeDefIR_input_metadata
       = $EvalCtx#find_typeDef(GLOBAL, EC, _BARE "psa_ingress_input_metadata_t")
   -- if typeIR_input_metadata
@@ -31957,10 +31897,9 @@ def $Psa#PSA_setup_ingress_input_metadata_argument(EC)
   -- if argumentIR_input_metadata
       = ('.' "$ingress_input_metadata") '#' `( typeIR_input_metadata DYN `)
 
-dec $Psa#PSA_setup_ingress_output_metadata_argument(evalContext) : argumentIR
+dec $Psa#setup_ingress_output_metadata_argument(evalContext) : argumentIR
 
-def $Psa#PSA_setup_ingress_output_metadata_argument(EC)
-  = argumentIR_output_metadata
+def $Psa#setup_ingress_output_metadata_argument(EC) = argumentIR_output_metadata
   -- if typeDefIR_output_metadata
       = $EvalCtx#find_typeDef(GLOBAL, EC, _BARE "psa_ingress_output_metadata_t")
   -- if typeIR_output_metadata
@@ -31968,10 +31907,10 @@ def $Psa#PSA_setup_ingress_output_metadata_argument(EC)
   -- if argumentIR_output_metadata
       = ('.' "$ingress_output_metadata") '#' `( typeIR_output_metadata DYN `)
 
-dec $Psa#PSA_setup_ingress_pipeline_callee(evalContext, arch, typedExpressionIR)
+dec $Psa#setup_ingress_pipeline_callee(evalContext, arch, typedExpressionIR)
   : typedExpressionIR
 
-def $Psa#PSA_setup_ingress_pipeline_callee(EC, ARCH, typedExpressionIR_main)
+def $Psa#setup_ingress_pipeline_callee(EC, ARCH, typedExpressionIR_main)
   = typedExpressionIR_ingress_pipeline
   -- if typeDefIR_package
       = $EvalCtx#find_typeDef(GLOBAL, EC, _BARE "IngressPipeline")
@@ -31996,10 +31935,10 @@ def $Psa#PSA_setup_ingress_pipeline_callee(EC, ARCH, typedExpressionIR_main)
   -- if typedExpressionIR_ingress_pipeline
       = (typedExpressionIR_main '.' "ingress") '#' `( typeIR_package CTK `)
 
-dec $Psa#PSA_setup_ingress_parser_callee(evalContext, arch, typedExpressionIR)
+dec $Psa#setup_ingress_parser_callee(evalContext, arch, typedExpressionIR)
   : typedExpressionIR
 
-def $Psa#PSA_setup_ingress_parser_callee(
+def $Psa#setup_ingress_parser_callee(
     EC,
     ARCH,
     typedExpressionIR_ingress_pipeline)
@@ -32024,10 +31963,10 @@ def $Psa#PSA_setup_ingress_parser_callee(
       = (typedExpressionIR_ingress_pipeline '.' "ip") '#'
       `( typeIR_ingress_parser CTK `)
 
-dec $Psa#PSA_setup_ingress_callee(evalContext, arch, typedExpressionIR)
+dec $Psa#setup_ingress_callee(evalContext, arch, typedExpressionIR)
   : typedExpressionIR
 
-def $Psa#PSA_setup_ingress_callee(EC, ARCH, typedExpressionIR_ingress_pipeline)
+def $Psa#setup_ingress_callee(EC, ARCH, typedExpressionIR_ingress_pipeline)
   = typedExpressionIR_ingress
   -- if typeDefIR_ingress = $EvalCtx#find_typeDef(GLOBAL, EC, _BARE "Ingress")
   -- if PACKAGE `< theta `> `{ _ `} = $EvalCtx#find_object(ARCH, ["main"])
@@ -32040,10 +31979,10 @@ def $Psa#PSA_setup_ingress_callee(EC, ARCH, typedExpressionIR_ingress_pipeline)
       = (typedExpressionIR_ingress_pipeline '.' "ig") '#'
       `( typeIR_ingress CTK `)
 
-dec $Psa#PSA_setup_ingress_deparser_callee(evalContext, arch, typedExpressionIR)
+dec $Psa#setup_ingress_deparser_callee(evalContext, arch, typedExpressionIR)
   : typedExpressionIR
 
-def $Psa#PSA_setup_ingress_deparser_callee(
+def $Psa#setup_ingress_deparser_callee(
     EC,
     ARCH,
     typedExpressionIR_ingress_pipeline)
@@ -32073,23 +32012,21 @@ def $Psa#PSA_setup_ingress_deparser_callee(
 
 
 
-relation Psa#PSA_ingress_parser:
+relation Psa#Ingress_parser:
   evalContext arch |- evalContext arch transitionResult
 
-rulegroup Psa#PSA_ingress_parser {
+rulegroup Psa#Ingress_parser {
 
-  rule Psa#PSA_ingress_parser/cont:
+  rule Psa#Ingress_parser/cont:
     EC_0 ARCH_0 |- EC_1 ARCH_1 ACCEPT
-    -- if argumentIR_packet_in = $Psa#PSA_setup_ingress_packet_in_argument(EC_0)
-    -- if argumentIR_hdr = $Psa#PSA_setup_ingress_hdr_argument(ARCH_0)
-    -- if argumentIR_user_meta
-        = $Psa#PSA_setup_ingress_user_meta_argument(ARCH_0)
+    -- if argumentIR_packet_in = $Psa#setup_ingress_packet_in_argument(EC_0)
+    -- if argumentIR_hdr = $Psa#setup_ingress_hdr_argument(ARCH_0)
+    -- if argumentIR_user_meta = $Psa#setup_ingress_user_meta_argument(ARCH_0)
     -- if argumentIR_parser_input_metadata
-        = $Psa#PSA_setup_ingress_parser_input_metadata_argument(EC_0)
-    -- if argumentIR_resubmit_meta
-        = $Psa#PSA_setup_resubmit_meta_argument(ARCH_0)
+        = $Psa#setup_ingress_parser_input_metadata_argument(EC_0)
+    -- if argumentIR_resubmit_meta = $Psa#setup_resubmit_meta_argument(ARCH_0)
     -- if argumentIR_recirculate_meta
-        = $Psa#PSA_setup_recirculate_meta_argument(ARCH_0)
+        = $Psa#setup_recirculate_meta_argument(ARCH_0)
     -- if argumentIR*
         = [
           argumentIR_packet_in,
@@ -32098,14 +32035,14 @@ rulegroup Psa#PSA_ingress_parser {
           argumentIR_parser_input_metadata,
           argumentIR_resubmit_meta,
           argumentIR_recirculate_meta]
-    -- if typedExpressionIR_main = $Psa#PSA_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $Psa#setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_ingress_pipeline
-        = $Psa#PSA_setup_ingress_pipeline_callee(
+        = $Psa#setup_ingress_pipeline_callee(
             EC_0,
             ARCH_0,
             typedExpressionIR_main)
     -- if typedExpressionIR_ip
-        = $Psa#PSA_setup_ingress_parser_callee(
+        = $Psa#setup_ingress_parser_callee(
             EC_0,
             ARCH_0,
             typedExpressionIR_ingress_pipeline)
@@ -32115,18 +32052,16 @@ rulegroup Psa#PSA_ingress_parser {
             |- callableTargetIR `< eps `> `( argumentIR* `) ';'
                 : EC_1 ARCH_1 _EMPTY
 
-  rule Psa#PSA_ingress_parser/reject:
+  rule Psa#Ingress_parser/reject:
     EC_0 ARCH_0 |- EC_1 ARCH_1 rejectTransitionResult
-    -- if argumentIR_packet_in = $Psa#PSA_setup_ingress_packet_in_argument(EC_0)
-    -- if argumentIR_hdr = $Psa#PSA_setup_ingress_hdr_argument(ARCH_0)
-    -- if argumentIR_user_meta
-        = $Psa#PSA_setup_ingress_user_meta_argument(ARCH_0)
+    -- if argumentIR_packet_in = $Psa#setup_ingress_packet_in_argument(EC_0)
+    -- if argumentIR_hdr = $Psa#setup_ingress_hdr_argument(ARCH_0)
+    -- if argumentIR_user_meta = $Psa#setup_ingress_user_meta_argument(ARCH_0)
     -- if argumentIR_parser_input_metadata
-        = $Psa#PSA_setup_ingress_parser_input_metadata_argument(EC_0)
-    -- if argumentIR_resubmit_meta
-        = $Psa#PSA_setup_resubmit_meta_argument(ARCH_0)
+        = $Psa#setup_ingress_parser_input_metadata_argument(EC_0)
+    -- if argumentIR_resubmit_meta = $Psa#setup_resubmit_meta_argument(ARCH_0)
     -- if argumentIR_recirculate_meta
-        = $Psa#PSA_setup_recirculate_meta_argument(ARCH_0)
+        = $Psa#setup_recirculate_meta_argument(ARCH_0)
     -- if argumentIR*
         = [
           argumentIR_packet_in,
@@ -32135,14 +32070,14 @@ rulegroup Psa#PSA_ingress_parser {
           argumentIR_parser_input_metadata,
           argumentIR_resubmit_meta,
           argumentIR_recirculate_meta]
-    -- if typedExpressionIR_main = $Psa#PSA_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $Psa#setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_ingress_pipeline
-        = $Psa#PSA_setup_ingress_pipeline_callee(
+        = $Psa#setup_ingress_pipeline_callee(
             EC_0,
             ARCH_0,
             typedExpressionIR_main)
     -- if typedExpressionIR_ip
-        = $Psa#PSA_setup_ingress_parser_callee(
+        = $Psa#setup_ingress_parser_callee(
             EC_0,
             ARCH_0,
             typedExpressionIR_ingress_pipeline)
@@ -32158,34 +32093,33 @@ rulegroup Psa#PSA_ingress_parser {
 
 
 
-relation Psa#PSA_ingress:
+relation Psa#Ingress:
   evalContext arch |- evalContext arch callResult
 
-rulegroup Psa#PSA_ingress {
+rulegroup Psa#Ingress {
 
-  rule Psa#PSA_ingress/exit:
+  rule Psa#Ingress/exit:
     EC_0 ARCH_0 |- EC_1 ARCH_1 EXIT
-    -- if argumentIR_hdr = $Psa#PSA_setup_ingress_hdr_argument(ARCH_0)
-    -- if argumentIR_user_meta
-        = $Psa#PSA_setup_ingress_user_meta_argument(ARCH_0)
+    -- if argumentIR_hdr = $Psa#setup_ingress_hdr_argument(ARCH_0)
+    -- if argumentIR_user_meta = $Psa#setup_ingress_user_meta_argument(ARCH_0)
     -- if argumentIR_input_metadata
-        = $Psa#PSA_setup_ingress_input_metadata_argument(EC_0)
+        = $Psa#setup_ingress_input_metadata_argument(EC_0)
     -- if argumentIR_output_metadata
-        = $Psa#PSA_setup_ingress_output_metadata_argument(EC_0)
+        = $Psa#setup_ingress_output_metadata_argument(EC_0)
     -- if argumentIR*
         = [
           argumentIR_hdr,
           argumentIR_user_meta,
           argumentIR_input_metadata,
           argumentIR_output_metadata]
-    -- if typedExpressionIR_main = $Psa#PSA_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $Psa#setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_ingress_pipeline
-        = $Psa#PSA_setup_ingress_pipeline_callee(
+        = $Psa#setup_ingress_pipeline_callee(
             EC_0,
             ARCH_0,
             typedExpressionIR_main)
     -- if typedExpressionIR_ig
-        = $Psa#PSA_setup_ingress_callee(
+        = $Psa#setup_ingress_callee(
             EC_0,
             ARCH_0,
             typedExpressionIR_ingress_pipeline)
@@ -32195,29 +32129,28 @@ rulegroup Psa#PSA_ingress {
             |- callableTargetIR `< eps `> `( argumentIR* `) ';'
                 : EC_1 ARCH_1 EXIT
 
-  rule Psa#PSA_ingress/cont:
+  rule Psa#Ingress/cont:
     EC_0 ARCH_0 |- EC_1 ARCH_1 (RETURN eps)
-    -- if argumentIR_hdr = $Psa#PSA_setup_ingress_hdr_argument(ARCH_0)
-    -- if argumentIR_user_meta
-        = $Psa#PSA_setup_ingress_user_meta_argument(ARCH_0)
+    -- if argumentIR_hdr = $Psa#setup_ingress_hdr_argument(ARCH_0)
+    -- if argumentIR_user_meta = $Psa#setup_ingress_user_meta_argument(ARCH_0)
     -- if argumentIR_input_metadata
-        = $Psa#PSA_setup_ingress_input_metadata_argument(EC_0)
+        = $Psa#setup_ingress_input_metadata_argument(EC_0)
     -- if argumentIR_output_metadata
-        = $Psa#PSA_setup_ingress_output_metadata_argument(EC_0)
+        = $Psa#setup_ingress_output_metadata_argument(EC_0)
     -- if argumentIR*
         = [
           argumentIR_hdr,
           argumentIR_user_meta,
           argumentIR_input_metadata,
           argumentIR_output_metadata]
-    -- if typedExpressionIR_main = $Psa#PSA_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $Psa#setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_ingress_pipeline
-        = $Psa#PSA_setup_ingress_pipeline_callee(
+        = $Psa#setup_ingress_pipeline_callee(
             EC_0,
             ARCH_0,
             typedExpressionIR_main)
     -- if typedExpressionIR_ig
-        = $Psa#PSA_setup_ingress_callee(
+        = $Psa#setup_ingress_callee(
             EC_0,
             ARCH_0,
             typedExpressionIR_ingress_pipeline)
@@ -32233,25 +32166,21 @@ rulegroup Psa#PSA_ingress {
 
 
 
-relation Psa#PSA_ingress_deparser:
+relation Psa#Ingress_deparser:
   evalContext arch |- evalContext arch callResult
 
-rulegroup Psa#PSA_ingress_deparser {
+rulegroup Psa#Ingress_deparser {
 
-  rule Psa#PSA_ingress_deparser/continueEmptyResult:
+  rule Psa#Ingress_deparser/continueEmptyResult:
     EC_0 ARCH_0 |- EC_1 ARCH_1 (RETURN eps)
-    -- if argumentIR_packet_out
-        = $Psa#PSA_setup_ingress_packet_out_argument(EC_0)
-    -- if argumentIR_clone_i2e_meta
-        = $Psa#PSA_setup_clone_i2e_meta_argument(ARCH_0)
-    -- if argumentIR_resubmit_meta
-        = $Psa#PSA_setup_resubmit_meta_argument(ARCH_0)
-    -- if argumentIR_normal_meta = $Psa#PSA_setup_normal_meta_argument(ARCH_0)
-    -- if argumentIR_hdr = $Psa#PSA_setup_ingress_hdr_argument(ARCH_0)
-    -- if argumentIR_user_meta
-        = $Psa#PSA_setup_ingress_user_meta_argument(ARCH_0)
+    -- if argumentIR_packet_out = $Psa#setup_ingress_packet_out_argument(EC_0)
+    -- if argumentIR_clone_i2e_meta = $Psa#setup_clone_i2e_meta_argument(ARCH_0)
+    -- if argumentIR_resubmit_meta = $Psa#setup_resubmit_meta_argument(ARCH_0)
+    -- if argumentIR_normal_meta = $Psa#setup_normal_meta_argument(ARCH_0)
+    -- if argumentIR_hdr = $Psa#setup_ingress_hdr_argument(ARCH_0)
+    -- if argumentIR_user_meta = $Psa#setup_ingress_user_meta_argument(ARCH_0)
     -- if argumentIR_output_metadata
-        = $Psa#PSA_setup_ingress_output_metadata_argument(EC_0)
+        = $Psa#setup_ingress_output_metadata_argument(EC_0)
     -- if argumentIR*
         = [
           argumentIR_packet_out,
@@ -32261,14 +32190,14 @@ rulegroup Psa#PSA_ingress_deparser {
           argumentIR_hdr,
           argumentIR_user_meta,
           argumentIR_output_metadata]
-    -- if typedExpressionIR_main = $Psa#PSA_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $Psa#setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_ingress_pipeline
-        = $Psa#PSA_setup_ingress_pipeline_callee(
+        = $Psa#setup_ingress_pipeline_callee(
             EC_0,
             ARCH_0,
             typedExpressionIR_main)
     -- if typedExpressionIR_id
-        = $Psa#PSA_setup_ingress_deparser_callee(
+        = $Psa#setup_ingress_deparser_callee(
             EC_0,
             ARCH_0,
             typedExpressionIR_ingress_pipeline)
@@ -32278,20 +32207,16 @@ rulegroup Psa#PSA_ingress_deparser {
             |- callableTargetIR `< eps `> `( argumentIR* `) ';'
                 : EC_1 ARCH_1 _EMPTY
 
-  rule Psa#PSA_ingress_deparser/exit:
+  rule Psa#Ingress_deparser/exit:
     EC_0 ARCH_0 |- EC_1 ARCH_1 EXIT
-    -- if argumentIR_packet_out
-        = $Psa#PSA_setup_ingress_packet_out_argument(EC_0)
-    -- if argumentIR_clone_i2e_meta
-        = $Psa#PSA_setup_clone_i2e_meta_argument(ARCH_0)
-    -- if argumentIR_resubmit_meta
-        = $Psa#PSA_setup_resubmit_meta_argument(ARCH_0)
-    -- if argumentIR_normal_meta = $Psa#PSA_setup_normal_meta_argument(ARCH_0)
-    -- if argumentIR_hdr = $Psa#PSA_setup_ingress_hdr_argument(ARCH_0)
-    -- if argumentIR_user_meta
-        = $Psa#PSA_setup_ingress_user_meta_argument(ARCH_0)
+    -- if argumentIR_packet_out = $Psa#setup_ingress_packet_out_argument(EC_0)
+    -- if argumentIR_clone_i2e_meta = $Psa#setup_clone_i2e_meta_argument(ARCH_0)
+    -- if argumentIR_resubmit_meta = $Psa#setup_resubmit_meta_argument(ARCH_0)
+    -- if argumentIR_normal_meta = $Psa#setup_normal_meta_argument(ARCH_0)
+    -- if argumentIR_hdr = $Psa#setup_ingress_hdr_argument(ARCH_0)
+    -- if argumentIR_user_meta = $Psa#setup_ingress_user_meta_argument(ARCH_0)
     -- if argumentIR_output_metadata
-        = $Psa#PSA_setup_ingress_output_metadata_argument(EC_0)
+        = $Psa#setup_ingress_output_metadata_argument(EC_0)
     -- if argumentIR*
         = [
           argumentIR_packet_out,
@@ -32301,14 +32226,14 @@ rulegroup Psa#PSA_ingress_deparser {
           argumentIR_hdr,
           argumentIR_user_meta,
           argumentIR_output_metadata]
-    -- if typedExpressionIR_main = $Psa#PSA_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $Psa#setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_ingress_pipeline
-        = $Psa#PSA_setup_ingress_pipeline_callee(
+        = $Psa#setup_ingress_pipeline_callee(
             EC_0,
             ARCH_0,
             typedExpressionIR_main)
     -- if typedExpressionIR_id
-        = $Psa#PSA_setup_ingress_deparser_callee(
+        = $Psa#setup_ingress_deparser_callee(
             EC_0,
             ARCH_0,
             typedExpressionIR_ingress_pipeline)
@@ -32324,10 +32249,10 @@ rulegroup Psa#PSA_ingress_deparser {
 
 
 
-relation Psa#PSA_egress_init_packet_in:
+relation Psa#Egress_init_packet_in:
   evalContext arch |- objectState : evalContext arch
 
-rule Psa#PSA_egress_init_packet_in:
+rule Psa#Egress_init_packet_in:
   EC_0 ARCH_0 |- objectState_packet_in : EC_1 ARCH_2
   -- Arch#Extern_init: EC_0 ARCH_0 |- "packet_in" "$egress_packet_in" : ARCH_1
   -- if EC_1
@@ -32349,10 +32274,10 @@ rule Psa#PSA_egress_init_packet_in:
           ["$egress_packet_in"],
           externObject_packet_in_init)
 
-relation Psa#PSA_egress_init_packet_out:
+relation Psa#Egress_init_packet_out:
   evalContext arch |- objectState : evalContext arch
 
-rule Psa#PSA_egress_init_packet_out:
+rule Psa#Egress_init_packet_out:
   EC_0 ARCH_0 |- objectState_packet_out : EC_1 ARCH_2
   -- Arch#Extern_init: EC_0 ARCH_0 |- "packet_out" "$egress_packet_out" : ARCH_1
   -- if EC_1
@@ -32378,10 +32303,10 @@ rule Psa#PSA_egress_init_packet_out:
 
 
 
-relation Psa#PSA_egress_init_parser_input_metadata:
+relation Psa#Egress_init_parser_input_metadata:
   evalContext arch |- int text : evalContext
 
-rule Psa#PSA_egress_init_parser_input_metadata:
+rule Psa#Egress_init_parser_input_metadata:
   EC_0 ARCH |- i_port t_path : EC_2
   -- if storageReference_parser_input_port
       = (_BARE "$egress_parser_input_metadata") '.' "egress_port"
@@ -32396,10 +32321,10 @@ rule Psa#PSA_egress_init_parser_input_metadata:
       GLOBAL EC_1 ARCH
           |- storageReference_parser_input_path := value_path : EC_2
 
-relation Psa#PSA_egress_init_input_metadata:
+relation Psa#Egress_init_input_metadata:
   evalContext arch |- int text int int : evalContext
 
-rule Psa#PSA_egress_init_input_metadata:
+rule Psa#Egress_init_input_metadata:
   EC_0 ARCH |- i_port t_path i_cos i_inst : EC_5
   -- if storageReference_input_cos
       = (_BARE "$egress_input_metadata") '.' "class_of_service"
@@ -32429,10 +32354,10 @@ rule Psa#PSA_egress_init_input_metadata:
       GLOBAL EC_4 ARCH
           |- storageReference_input_parser_error := value_parser_error : EC_5
 
-relation Psa#PSA_egress_init_output_metadata:
+relation Psa#Egress_init_output_metadata:
   evalContext arch |- evalContext
 
-rule Psa#PSA_egress_init_output_metadata:
+rule Psa#Egress_init_output_metadata:
   EC_0 ARCH |- EC_2
   -- if storageReference_output_clone
       = (_BARE "$egress_output_metadata") '.' "clone"
@@ -32445,10 +32370,10 @@ rule Psa#PSA_egress_init_output_metadata:
   -- Eval#Lvalue_write:
       GLOBAL EC_1 ARCH |- storageReference_output_drop := value_drop : EC_2
 
-relation Psa#PSA_egress_init_deparser_input_metadata:
+relation Psa#Egress_init_deparser_input_metadata:
   evalContext arch |- int : evalContext
 
-rule Psa#PSA_egress_init_deparser_input_metadata:
+rule Psa#Egress_init_deparser_input_metadata:
   EC_0 ARCH |- i_port : EC_1
   -- if storageReference_deparser_input_port
       = (_BARE "$egress_deparser_input_metadata") '.' "egress_port"
@@ -32457,22 +32382,21 @@ rule Psa#PSA_egress_init_deparser_input_metadata:
       GLOBAL EC_0 ARCH
           |- storageReference_deparser_input_port := value_port : EC_1
 
-relation Psa#PSA_egress_init_metadata:
+relation Psa#Egress_init_metadata:
   evalContext arch |- int text int int : evalContext
 
-rule Psa#PSA_egress_init_metadata:
+rule Psa#Egress_init_metadata:
   EC_0 ARCH |- i_port t_path i_cos i_inst : EC_4
-  -- Psa#PSA_egress_init_parser_input_metadata:
-      EC_0 ARCH |- i_port t_path : EC_1
-  -- Psa#PSA_egress_init_input_metadata:
+  -- Psa#Egress_init_parser_input_metadata: EC_0 ARCH |- i_port t_path : EC_1
+  -- Psa#Egress_init_input_metadata:
       EC_1 ARCH |- i_port t_path i_cos i_inst : EC_2
-  -- Psa#PSA_egress_init_output_metadata: EC_2 ARCH |- EC_3
-  -- Psa#PSA_egress_init_deparser_input_metadata: EC_3 ARCH |- i_port : EC_4
+  -- Psa#Egress_init_output_metadata: EC_2 ARCH |- EC_3
+  -- Psa#Egress_init_deparser_input_metadata: EC_3 ARCH |- i_port : EC_4
 
-relation Psa#PSA_egress_init_globals:
+relation Psa#Egress_init_globals:
   evalContext arch |- int : evalContext
 
-rule Psa#PSA_egress_init_globals:
+rule Psa#Egress_init_globals:
   EC_0 ARCH |- i_port : EC_8
   -- if PACKAGE `< theta `> `{ _ `} = $EvalCtx#find_object(ARCH, ["main"])
   -- if typeIR_hdr = $Stdlib#find_map<typeId, typeIR>(theta, "EH")
@@ -32527,7 +32451,7 @@ rule Psa#PSA_egress_init_globals:
   -- Eval#Lvalue_read:
       GLOBAL EC_6 ARCH |- storageReference_cos : integerValue_cos
   -- if i_cos = $ValOps#int_of_integerValue(integerValue_cos)
-  -- Psa#PSA_egress_init_metadata:
+  -- Psa#Egress_init_metadata:
       EC_6 ARCH |- i_port "NORMAL_UNICAST" i_cos 0 : EC_7
   -- if typeIR_clone_e2e_meta = $Stdlib#find_map<typeId, typeIR>(theta, "CE2EM")
   -- Arch#Var_init: EC_7 |- typeIR_clone_e2e_meta "$clone_e2e_meta" : EC_8
@@ -32536,9 +32460,9 @@ rule Psa#PSA_egress_init_globals:
 
 
 
-dec $Psa#PSA_setup_egress_packet_in_argument(evalContext) : argumentIR
+dec $Psa#setup_egress_packet_in_argument(evalContext) : argumentIR
 
-def $Psa#PSA_setup_egress_packet_in_argument(EC) = argumentIR_packet_in
+def $Psa#setup_egress_packet_in_argument(EC) = argumentIR_packet_in
   -- if typeDefIR_packet_in
       = $EvalCtx#find_typeDef(GLOBAL, EC, _BARE "packet_in")
   -- if typeIR_packet_in
@@ -32546,9 +32470,9 @@ def $Psa#PSA_setup_egress_packet_in_argument(EC) = argumentIR_packet_in
   -- if argumentIR_packet_in
       = ('.' "$egress_packet_in") '#' `( typeIR_packet_in CTK `)
 
-dec $Psa#PSA_setup_egress_packet_out_argument(evalContext) : argumentIR
+dec $Psa#setup_egress_packet_out_argument(evalContext) : argumentIR
 
-def $Psa#PSA_setup_egress_packet_out_argument(EC) = argumentIR_packet_out
+def $Psa#setup_egress_packet_out_argument(EC) = argumentIR_packet_out
   -- if typeDefIR_packet_out
       = $EvalCtx#find_typeDef(GLOBAL, EC, _BARE "packet_out")
   -- if typeIR_packet_out
@@ -32556,25 +32480,24 @@ def $Psa#PSA_setup_egress_packet_out_argument(EC) = argumentIR_packet_out
   -- if argumentIR_packet_out
       = ('.' "$egress_packet_out") '#' `( typeIR_packet_out CTK `)
 
-dec $Psa#PSA_setup_egress_hdr_argument(arch) : argumentIR
+dec $Psa#setup_egress_hdr_argument(arch) : argumentIR
 
-def $Psa#PSA_setup_egress_hdr_argument(ARCH) = argumentIR_hdr
+def $Psa#setup_egress_hdr_argument(ARCH) = argumentIR_hdr
   -- if PACKAGE `< theta `> `{ _ `} = $EvalCtx#find_object(ARCH, ["main"])
   -- if typeIR_hdr = $Stdlib#find_map<typeId, typeIR>(theta, "EH")
   -- if argumentIR_hdr = ('.' "$egress_hdr") '#' `( typeIR_hdr DYN `)
 
-dec $Psa#PSA_setup_egress_user_meta_argument(arch) : argumentIR
+dec $Psa#setup_egress_user_meta_argument(arch) : argumentIR
 
-def $Psa#PSA_setup_egress_user_meta_argument(ARCH) = argumentIR_user_meta
+def $Psa#setup_egress_user_meta_argument(ARCH) = argumentIR_user_meta
   -- if PACKAGE `< theta `> `{ _ `} = $EvalCtx#find_object(ARCH, ["main"])
   -- if typeIR_user_meta = $Stdlib#find_map<typeId, typeIR>(theta, "EM")
   -- if argumentIR_user_meta
       = ('.' "$egress_user_meta") '#' `( typeIR_user_meta DYN `)
 
-dec $Psa#PSA_setup_egress_parser_input_metadata_argument(evalContext)
-  : argumentIR
+dec $Psa#setup_egress_parser_input_metadata_argument(evalContext) : argumentIR
 
-def $Psa#PSA_setup_egress_parser_input_metadata_argument(EC)
+def $Psa#setup_egress_parser_input_metadata_argument(EC)
   = argumentIR_parser_input_metadata
   -- if typeDefIR_parser_input_metadata
       = $EvalCtx#find_typeDef(
@@ -32587,10 +32510,9 @@ def $Psa#PSA_setup_egress_parser_input_metadata_argument(EC)
       = ('.' "$egress_parser_input_metadata") '#'
       `( typeIR_parser_input_metadata DYN `)
 
-dec $Psa#PSA_setup_egress_input_metadata_argument(evalContext) : argumentIR
+dec $Psa#setup_egress_input_metadata_argument(evalContext) : argumentIR
 
-def $Psa#PSA_setup_egress_input_metadata_argument(EC)
-  = argumentIR_input_metadata
+def $Psa#setup_egress_input_metadata_argument(EC) = argumentIR_input_metadata
   -- if typeDefIR_input_metadata
       = $EvalCtx#find_typeDef(GLOBAL, EC, _BARE "psa_egress_input_metadata_t")
   -- if typeIR_input_metadata
@@ -32598,10 +32520,9 @@ def $Psa#PSA_setup_egress_input_metadata_argument(EC)
   -- if argumentIR_input_metadata
       = ('.' "$egress_input_metadata") '#' `( typeIR_input_metadata DYN `)
 
-dec $Psa#PSA_setup_egress_output_metadata_argument(evalContext) : argumentIR
+dec $Psa#setup_egress_output_metadata_argument(evalContext) : argumentIR
 
-def $Psa#PSA_setup_egress_output_metadata_argument(EC)
-  = argumentIR_output_metadata
+def $Psa#setup_egress_output_metadata_argument(EC) = argumentIR_output_metadata
   -- if typeDefIR_output_metadata
       = $EvalCtx#find_typeDef(GLOBAL, EC, _BARE "psa_egress_output_metadata_t")
   -- if typeIR_output_metadata
@@ -32609,10 +32530,9 @@ def $Psa#PSA_setup_egress_output_metadata_argument(EC)
   -- if argumentIR_output_metadata
       = ('.' "$egress_output_metadata") '#' `( typeIR_output_metadata DYN `)
 
-dec $Psa#PSA_setup_egress_deparser_input_metadata_argument(evalContext)
-  : argumentIR
+dec $Psa#setup_egress_deparser_input_metadata_argument(evalContext) : argumentIR
 
-def $Psa#PSA_setup_egress_deparser_input_metadata_argument(EC)
+def $Psa#setup_egress_deparser_input_metadata_argument(EC)
   = argumentIR_deparser_input_metadata
   -- if typeDefIR_deparser_input_metadata
       = $EvalCtx#find_typeDef(
@@ -32625,10 +32545,10 @@ def $Psa#PSA_setup_egress_deparser_input_metadata_argument(EC)
       = ('.' "$egress_deparser_input_metadata") '#'
       `( typeIR_deparser_input_metadata DYN `)
 
-dec $Psa#PSA_setup_egress_pipeline_callee(evalContext, arch, typedExpressionIR)
+dec $Psa#setup_egress_pipeline_callee(evalContext, arch, typedExpressionIR)
   : typedExpressionIR
 
-def $Psa#PSA_setup_egress_pipeline_callee(EC, ARCH, typedExpressionIR_main)
+def $Psa#setup_egress_pipeline_callee(EC, ARCH, typedExpressionIR_main)
   = typedExpressionIR_egress_pipeline
   -- if typeDefIR_package
       = $EvalCtx#find_typeDef(GLOBAL, EC, _BARE "EgressPipeline")
@@ -32653,13 +32573,10 @@ def $Psa#PSA_setup_egress_pipeline_callee(EC, ARCH, typedExpressionIR_main)
   -- if typedExpressionIR_egress_pipeline
       = (typedExpressionIR_main '.' "egress") '#' `( typeIR_package CTK `)
 
-dec $Psa#PSA_setup_egress_parser_callee(evalContext, arch, typedExpressionIR)
+dec $Psa#setup_egress_parser_callee(evalContext, arch, typedExpressionIR)
   : typedExpressionIR
 
-def $Psa#PSA_setup_egress_parser_callee(
-    EC,
-    ARCH,
-    typedExpressionIR_egress_pipeline)
+def $Psa#setup_egress_parser_callee(EC, ARCH, typedExpressionIR_egress_pipeline)
   = typedExpressionIR_egress_parser
   -- if typeDefIR_egress_parser
       = $EvalCtx#find_typeDef(GLOBAL, EC, _BARE "EgressParser")
@@ -32682,10 +32599,10 @@ def $Psa#PSA_setup_egress_parser_callee(
       = (typedExpressionIR_egress_pipeline '.' "ep") '#'
       `( typeIR_egress_parser CTK `)
 
-dec $Psa#PSA_setup_egress_callee(evalContext, arch, typedExpressionIR)
+dec $Psa#setup_egress_callee(evalContext, arch, typedExpressionIR)
   : typedExpressionIR
 
-def $Psa#PSA_setup_egress_callee(EC, ARCH, typedExpressionIR_egress_pipeline)
+def $Psa#setup_egress_callee(EC, ARCH, typedExpressionIR_egress_pipeline)
   = typedExpressionIR_egress
   -- if typeDefIR_egress = $EvalCtx#find_typeDef(GLOBAL, EC, _BARE "Egress")
   -- if PACKAGE `< theta `> `{ _ `} = $EvalCtx#find_object(ARCH, ["main"])
@@ -32697,10 +32614,10 @@ def $Psa#PSA_setup_egress_callee(EC, ARCH, typedExpressionIR_egress_pipeline)
   -- if typedExpressionIR_egress
       = (typedExpressionIR_egress_pipeline '.' "eg") '#' `( typeIR_egress CTK `)
 
-dec $Psa#PSA_setup_egress_deparser_callee(evalContext, arch, typedExpressionIR)
+dec $Psa#setup_egress_deparser_callee(evalContext, arch, typedExpressionIR)
   : typedExpressionIR
 
-def $Psa#PSA_setup_egress_deparser_callee(
+def $Psa#setup_egress_deparser_callee(
     EC,
     ARCH,
     typedExpressionIR_egress_pipeline)
@@ -32729,24 +32646,21 @@ def $Psa#PSA_setup_egress_deparser_callee(
 
 
 
-relation Psa#PSA_egress_parser:
+relation Psa#Egress_parser:
   evalContext arch |- evalContext arch transitionResult
 
-rulegroup Psa#PSA_egress_parser {
+rulegroup Psa#Egress_parser {
 
-  rule Psa#PSA_egress_parser/cont:
+  rule Psa#Egress_parser/cont:
     EC_0 ARCH_0 |- EC_1 ARCH_1 ACCEPT
-    -- if argumentIR_packet_in = $Psa#PSA_setup_egress_packet_in_argument(EC_0)
-    -- if argumentIR_hdr = $Psa#PSA_setup_egress_hdr_argument(ARCH_0)
-    -- if argumentIR_user_meta
-        = $Psa#PSA_setup_egress_user_meta_argument(ARCH_0)
+    -- if argumentIR_packet_in = $Psa#setup_egress_packet_in_argument(EC_0)
+    -- if argumentIR_hdr = $Psa#setup_egress_hdr_argument(ARCH_0)
+    -- if argumentIR_user_meta = $Psa#setup_egress_user_meta_argument(ARCH_0)
     -- if argumentIR_parser_input_metadata
-        = $Psa#PSA_setup_egress_parser_input_metadata_argument(EC_0)
-    -- if argumentIR_normal_meta = $Psa#PSA_setup_normal_meta_argument(ARCH_0)
-    -- if argumentIR_clone_i2e_meta
-        = $Psa#PSA_setup_clone_i2e_meta_argument(ARCH_0)
-    -- if argumentIR_clone_e2e_meta
-        = $Psa#PSA_setup_clone_e2e_meta_argument(ARCH_0)
+        = $Psa#setup_egress_parser_input_metadata_argument(EC_0)
+    -- if argumentIR_normal_meta = $Psa#setup_normal_meta_argument(ARCH_0)
+    -- if argumentIR_clone_i2e_meta = $Psa#setup_clone_i2e_meta_argument(ARCH_0)
+    -- if argumentIR_clone_e2e_meta = $Psa#setup_clone_e2e_meta_argument(ARCH_0)
     -- if argumentIR*
         = [
           argumentIR_packet_in,
@@ -32756,14 +32670,14 @@ rulegroup Psa#PSA_egress_parser {
           argumentIR_normal_meta,
           argumentIR_clone_i2e_meta,
           argumentIR_clone_e2e_meta]
-    -- if typedExpressionIR_main = $Psa#PSA_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $Psa#setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_egress_pipeline
-        = $Psa#PSA_setup_egress_pipeline_callee(
+        = $Psa#setup_egress_pipeline_callee(
             EC_0,
             ARCH_0,
             typedExpressionIR_main)
     -- if typedExpressionIR_ep
-        = $Psa#PSA_setup_egress_parser_callee(
+        = $Psa#setup_egress_parser_callee(
             EC_0,
             ARCH_0,
             typedExpressionIR_egress_pipeline)
@@ -32773,19 +32687,16 @@ rulegroup Psa#PSA_egress_parser {
             |- callableTargetIR `< eps `> `( argumentIR* `) ';'
                 : EC_1 ARCH_1 _EMPTY
 
-  rule Psa#PSA_egress_parser/reject:
+  rule Psa#Egress_parser/reject:
     EC_0 ARCH_0 |- EC_1 ARCH_1 rejectTransitionResult
-    -- if argumentIR_packet_in = $Psa#PSA_setup_egress_packet_in_argument(EC_0)
-    -- if argumentIR_hdr = $Psa#PSA_setup_egress_hdr_argument(ARCH_0)
-    -- if argumentIR_user_meta
-        = $Psa#PSA_setup_egress_user_meta_argument(ARCH_0)
+    -- if argumentIR_packet_in = $Psa#setup_egress_packet_in_argument(EC_0)
+    -- if argumentIR_hdr = $Psa#setup_egress_hdr_argument(ARCH_0)
+    -- if argumentIR_user_meta = $Psa#setup_egress_user_meta_argument(ARCH_0)
     -- if argumentIR_parser_input_metadata
-        = $Psa#PSA_setup_egress_parser_input_metadata_argument(EC_0)
-    -- if argumentIR_normal_meta = $Psa#PSA_setup_normal_meta_argument(ARCH_0)
-    -- if argumentIR_clone_i2e_meta
-        = $Psa#PSA_setup_clone_i2e_meta_argument(ARCH_0)
-    -- if argumentIR_clone_e2e_meta
-        = $Psa#PSA_setup_clone_e2e_meta_argument(ARCH_0)
+        = $Psa#setup_egress_parser_input_metadata_argument(EC_0)
+    -- if argumentIR_normal_meta = $Psa#setup_normal_meta_argument(ARCH_0)
+    -- if argumentIR_clone_i2e_meta = $Psa#setup_clone_i2e_meta_argument(ARCH_0)
+    -- if argumentIR_clone_e2e_meta = $Psa#setup_clone_e2e_meta_argument(ARCH_0)
     -- if argumentIR*
         = [
           argumentIR_packet_in,
@@ -32795,14 +32706,14 @@ rulegroup Psa#PSA_egress_parser {
           argumentIR_normal_meta,
           argumentIR_clone_i2e_meta,
           argumentIR_clone_e2e_meta]
-    -- if typedExpressionIR_main = $Psa#PSA_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $Psa#setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_egress_pipeline
-        = $Psa#PSA_setup_egress_pipeline_callee(
+        = $Psa#setup_egress_pipeline_callee(
             EC_0,
             ARCH_0,
             typedExpressionIR_main)
     -- if typedExpressionIR_ep
-        = $Psa#PSA_setup_egress_parser_callee(
+        = $Psa#setup_egress_parser_callee(
             EC_0,
             ARCH_0,
             typedExpressionIR_egress_pipeline)
@@ -32818,34 +32729,33 @@ rulegroup Psa#PSA_egress_parser {
 
 
 
-relation Psa#PSA_egress:
+relation Psa#Egress:
   evalContext arch |- evalContext arch callResult
 
-rulegroup Psa#PSA_egress {
+rulegroup Psa#Egress {
 
-  rule Psa#PSA_egress/exit:
+  rule Psa#Egress/exit:
     EC_0 ARCH_0 |- EC_1 ARCH_1 EXIT
-    -- if argumentIR_hdr = $Psa#PSA_setup_egress_hdr_argument(ARCH_0)
-    -- if argumentIR_user_meta
-        = $Psa#PSA_setup_egress_user_meta_argument(ARCH_0)
+    -- if argumentIR_hdr = $Psa#setup_egress_hdr_argument(ARCH_0)
+    -- if argumentIR_user_meta = $Psa#setup_egress_user_meta_argument(ARCH_0)
     -- if argumentIR_input_metadata
-        = $Psa#PSA_setup_egress_input_metadata_argument(EC_0)
+        = $Psa#setup_egress_input_metadata_argument(EC_0)
     -- if argumentIR_output_metadata
-        = $Psa#PSA_setup_egress_output_metadata_argument(EC_0)
+        = $Psa#setup_egress_output_metadata_argument(EC_0)
     -- if argumentIR*
         = [
           argumentIR_hdr,
           argumentIR_user_meta,
           argumentIR_input_metadata,
           argumentIR_output_metadata]
-    -- if typedExpressionIR_main = $Psa#PSA_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $Psa#setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_egress_pipeline
-        = $Psa#PSA_setup_egress_pipeline_callee(
+        = $Psa#setup_egress_pipeline_callee(
             EC_0,
             ARCH_0,
             typedExpressionIR_main)
     -- if typedExpressionIR_eg
-        = $Psa#PSA_setup_egress_callee(
+        = $Psa#setup_egress_callee(
             EC_0,
             ARCH_0,
             typedExpressionIR_egress_pipeline)
@@ -32855,29 +32765,28 @@ rulegroup Psa#PSA_egress {
             |- callableTargetIR `< eps `> `( argumentIR* `) ';'
                 : EC_1 ARCH_1 EXIT
 
-  rule Psa#PSA_egress/cont:
+  rule Psa#Egress/cont:
     EC_0 ARCH_0 |- EC_1 ARCH_1 (RETURN eps)
-    -- if argumentIR_hdr = $Psa#PSA_setup_egress_hdr_argument(ARCH_0)
-    -- if argumentIR_user_meta
-        = $Psa#PSA_setup_egress_user_meta_argument(ARCH_0)
+    -- if argumentIR_hdr = $Psa#setup_egress_hdr_argument(ARCH_0)
+    -- if argumentIR_user_meta = $Psa#setup_egress_user_meta_argument(ARCH_0)
     -- if argumentIR_input_metadata
-        = $Psa#PSA_setup_egress_input_metadata_argument(EC_0)
+        = $Psa#setup_egress_input_metadata_argument(EC_0)
     -- if argumentIR_output_metadata
-        = $Psa#PSA_setup_egress_output_metadata_argument(EC_0)
+        = $Psa#setup_egress_output_metadata_argument(EC_0)
     -- if argumentIR*
         = [
           argumentIR_hdr,
           argumentIR_user_meta,
           argumentIR_input_metadata,
           argumentIR_output_metadata]
-    -- if typedExpressionIR_main = $Psa#PSA_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $Psa#setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_egress_pipeline
-        = $Psa#PSA_setup_egress_pipeline_callee(
+        = $Psa#setup_egress_pipeline_callee(
             EC_0,
             ARCH_0,
             typedExpressionIR_main)
     -- if typedExpressionIR_eg
-        = $Psa#PSA_setup_egress_callee(
+        = $Psa#setup_egress_callee(
             EC_0,
             ARCH_0,
             typedExpressionIR_egress_pipeline)
@@ -32893,26 +32802,23 @@ rulegroup Psa#PSA_egress {
 
 
 
-relation Psa#PSA_egress_deparser:
+relation Psa#Egress_deparser:
   evalContext arch |- evalContext arch callResult
 
-rulegroup Psa#PSA_egress_deparser {
+rulegroup Psa#Egress_deparser {
 
-  rule Psa#PSA_egress_deparser/continueEmptyResult:
+  rule Psa#Egress_deparser/continueEmptyResult:
     EC_0 ARCH_0 |- EC_1 ARCH_1 (RETURN eps)
-    -- if argumentIR_packet_out
-        = $Psa#PSA_setup_egress_packet_out_argument(EC_0)
-    -- if argumentIR_clone_e2e_meta
-        = $Psa#PSA_setup_clone_e2e_meta_argument(ARCH_0)
+    -- if argumentIR_packet_out = $Psa#setup_egress_packet_out_argument(EC_0)
+    -- if argumentIR_clone_e2e_meta = $Psa#setup_clone_e2e_meta_argument(ARCH_0)
     -- if argumentIR_recirculate_meta
-        = $Psa#PSA_setup_recirculate_meta_argument(ARCH_0)
-    -- if argumentIR_hdr = $Psa#PSA_setup_egress_hdr_argument(ARCH_0)
-    -- if argumentIR_user_meta
-        = $Psa#PSA_setup_egress_user_meta_argument(ARCH_0)
+        = $Psa#setup_recirculate_meta_argument(ARCH_0)
+    -- if argumentIR_hdr = $Psa#setup_egress_hdr_argument(ARCH_0)
+    -- if argumentIR_user_meta = $Psa#setup_egress_user_meta_argument(ARCH_0)
     -- if argumentIR_output_metadata
-        = $Psa#PSA_setup_egress_output_metadata_argument(EC_0)
+        = $Psa#setup_egress_output_metadata_argument(EC_0)
     -- if argumentIR_deparser_input_metadata
-        = $Psa#PSA_setup_egress_deparser_input_metadata_argument(EC_0)
+        = $Psa#setup_egress_deparser_input_metadata_argument(EC_0)
     -- if argumentIR*
         = [
           argumentIR_packet_out,
@@ -32922,14 +32828,14 @@ rulegroup Psa#PSA_egress_deparser {
           argumentIR_user_meta,
           argumentIR_output_metadata,
           argumentIR_deparser_input_metadata]
-    -- if typedExpressionIR_main = $Psa#PSA_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $Psa#setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_egress_pipeline
-        = $Psa#PSA_setup_egress_pipeline_callee(
+        = $Psa#setup_egress_pipeline_callee(
             EC_0,
             ARCH_0,
             typedExpressionIR_main)
     -- if typedExpressionIR_ed
-        = $Psa#PSA_setup_egress_deparser_callee(
+        = $Psa#setup_egress_deparser_callee(
             EC_0,
             ARCH_0,
             typedExpressionIR_egress_pipeline)
@@ -32939,21 +32845,18 @@ rulegroup Psa#PSA_egress_deparser {
             |- callableTargetIR `< eps `> `( argumentIR* `) ';'
                 : EC_1 ARCH_1 _EMPTY
 
-  rule Psa#PSA_egress_deparser/exit:
+  rule Psa#Egress_deparser/exit:
     EC_0 ARCH_0 |- EC_1 ARCH_1 EXIT
-    -- if argumentIR_packet_out
-        = $Psa#PSA_setup_egress_packet_out_argument(EC_0)
-    -- if argumentIR_clone_e2e_meta
-        = $Psa#PSA_setup_clone_e2e_meta_argument(ARCH_0)
+    -- if argumentIR_packet_out = $Psa#setup_egress_packet_out_argument(EC_0)
+    -- if argumentIR_clone_e2e_meta = $Psa#setup_clone_e2e_meta_argument(ARCH_0)
     -- if argumentIR_recirculate_meta
-        = $Psa#PSA_setup_recirculate_meta_argument(ARCH_0)
-    -- if argumentIR_hdr = $Psa#PSA_setup_egress_hdr_argument(ARCH_0)
-    -- if argumentIR_user_meta
-        = $Psa#PSA_setup_egress_user_meta_argument(ARCH_0)
+        = $Psa#setup_recirculate_meta_argument(ARCH_0)
+    -- if argumentIR_hdr = $Psa#setup_egress_hdr_argument(ARCH_0)
+    -- if argumentIR_user_meta = $Psa#setup_egress_user_meta_argument(ARCH_0)
     -- if argumentIR_output_metadata
-        = $Psa#PSA_setup_egress_output_metadata_argument(EC_0)
+        = $Psa#setup_egress_output_metadata_argument(EC_0)
     -- if argumentIR_deparser_input_metadata
-        = $Psa#PSA_setup_egress_deparser_input_metadata_argument(EC_0)
+        = $Psa#setup_egress_deparser_input_metadata_argument(EC_0)
     -- if argumentIR*
         = [
           argumentIR_packet_out,
@@ -32963,14 +32866,14 @@ rulegroup Psa#PSA_egress_deparser {
           argumentIR_user_meta,
           argumentIR_output_metadata,
           argumentIR_deparser_input_metadata]
-    -- if typedExpressionIR_main = $Psa#PSA_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $Psa#setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_egress_pipeline
-        = $Psa#PSA_setup_egress_pipeline_callee(
+        = $Psa#setup_egress_pipeline_callee(
             EC_0,
             ARCH_0,
             typedExpressionIR_main)
     -- if typedExpressionIR_ed
-        = $Psa#PSA_setup_egress_deparser_callee(
+        = $Psa#setup_egress_deparser_callee(
             EC_0,
             ARCH_0,
             typedExpressionIR_egress_pipeline)

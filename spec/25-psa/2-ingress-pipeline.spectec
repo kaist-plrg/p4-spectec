@@ -13,11 +13,11 @@ use Arch
 ;; PSA ingress pipeline packet setup
 ;;
 
-relation PSA_ingress_init_packet_in:
+relation Ingress_init_packet_in:
   evalContext arch |- objectState : evalContext arch
   hint(input %0 %1 %2)
 
-rule PSA_ingress_init_packet_in:
+rule Ingress_init_packet_in:
   EC_0 ARCH_0 |- objectState_packet_in : EC_1 ARCH_2
   ---- ;; initialize packet_in extern
   -- Extern_init: EC_0 ARCH_0 |- "packet_in" "$ingress_packet_in" : ARCH_1
@@ -31,11 +31,11 @@ rule PSA_ingress_init_packet_in:
       = EXTERN typeId `< theta `> `{ objectState_packet_in frame externMethodDefEnv `}
   -- if ARCH_2 = $add_object(ARCH_1, [ "$ingress_packet_in" ], externObject_packet_in_init)
 
-relation PSA_ingress_init_packet_out:
+relation Ingress_init_packet_out:
   evalContext arch |- objectState : evalContext arch
   hint(input %0 %1 %2)
 
-rule PSA_ingress_init_packet_out:
+rule Ingress_init_packet_out:
   EC_0 ARCH_0 |- objectState_packet_out : EC_1 ARCH_2
   ---- ;; initialize packet_out extern
   -- Extern_init: EC_0 ARCH_0 |- "packet_out" "$ingress_packet_out" : ARCH_1
@@ -54,11 +54,11 @@ rule PSA_ingress_init_packet_out:
 ;; PSA ingress initialization
 ;;
 
-relation PSA_ingress_init_parser_input_metadata:
+relation Ingress_init_parser_input_metadata:
   evalContext arch |- int text : evalContext
   hint(input %0 %1 %2 %3)
 
-rule PSA_ingress_init_parser_input_metadata:
+rule Ingress_init_parser_input_metadata:
   EC_0 ARCH |- i_port t_path : EC_2
   ---- ;; setup port
   -- if storageReference_parser_input_port
@@ -73,11 +73,11 @@ rule PSA_ingress_init_parser_input_metadata:
   -- Lvalue_write:
       GLOBAL EC_1 ARCH |- storageReference_parser_input_path := value_path : EC_2
 
-relation PSA_ingress_init_input_metadata:
+relation Ingress_init_input_metadata:
   evalContext arch |- int text : evalContext
   hint(input %0 %1 %2 %3)
 
-rule PSA_ingress_init_input_metadata:
+rule Ingress_init_input_metadata:
   EC_0 ARCH |- i_port t_path : EC_3
   ---- ;; setup port
   -- if storageReference_input_port
@@ -100,11 +100,11 @@ rule PSA_ingress_init_input_metadata:
       GLOBAL EC_2 ARCH |- storageReference_input_parser_error := value_parser_error
                         : EC_3
 
-relation PSA_ingress_init_output_metadata:
+relation Ingress_init_output_metadata:
   evalContext arch |- evalContext
   hint(input %0 %1)
 
-rule PSA_ingress_init_output_metadata:
+rule Ingress_init_output_metadata:
   EC_0 ARCH |- EC_4
   ---- ;; setup class of service
   -- if storageReference_output_cos
@@ -137,24 +137,24 @@ rule PSA_ingress_init_output_metadata:
   -- Lvalue_write:
       GLOBAL EC_4 ARCH |- storageReference_output_mc_grp := value_mc_grp : EC_5
 
-relation PSA_ingress_init_metadata:
+relation Ingress_init_metadata:
   evalContext arch |- int text : evalContext
   hint(input %0 %1 %2 %3)
 
-rule PSA_ingress_init_metadata:
+rule Ingress_init_metadata:
   EC_0 ARCH |- i_port t_path : EC_3
   ---- ;; parser input metadata
-  -- PSA_ingress_init_parser_input_metadata: EC_0 ARCH |- i_port t_path : EC_1
+  -- Ingress_init_parser_input_metadata: EC_0 ARCH |- i_port t_path : EC_1
   ---- ;; input metadata
-  -- PSA_ingress_init_input_metadata: EC_1 ARCH |- i_port t_path : EC_2
+  -- Ingress_init_input_metadata: EC_1 ARCH |- i_port t_path : EC_2
   ---- ;; output metadata
-  -- PSA_ingress_init_output_metadata: EC_2 ARCH |- EC_3
+  -- Ingress_init_output_metadata: EC_2 ARCH |- EC_3
 
-relation PSA_ingress_init_globals:
+relation Ingress_init_globals:
   evalContext arch |- int : evalContext
   hint(input %0 %1 %2)
 
-rule PSA_ingress_init_globals:
+rule Ingress_init_globals:
   EC_0 ARCH |- i_port : EC_10
   -- if PACKAGE `< theta `> `{ _ `}
       = $find_object(ARCH, [ "main" ])
@@ -191,7 +191,7 @@ rule PSA_ingress_init_globals:
               "$ingress_output_metadata"
             : EC_5
   ---- ;; psa ingress metadata
-  -- PSA_ingress_init_metadata: EC_5 ARCH |- i_port "NORMAL" : EC_6
+  -- Ingress_init_metadata: EC_5 ARCH |- i_port "NORMAL" : EC_6
   ---- ;; packet path related metadata
   -- if typeIR_normal_meta = $find_map<typeId, typeIR>(theta, "NM")
   -- if typeIR_clone_i2e_meta = $find_map<typeId, typeIR>(theta, "CI2EM")
@@ -206,8 +206,8 @@ rule PSA_ingress_init_globals:
 ;; Setup helpers
 ;;
 
-dec $PSA_setup_ingress_packet_in_argument(evalContext) : argumentIR
-def $PSA_setup_ingress_packet_in_argument(EC) = argumentIR_packet_in
+dec $setup_ingress_packet_in_argument(evalContext) : argumentIR
+def $setup_ingress_packet_in_argument(EC) = argumentIR_packet_in
   -- if typeDefIR_packet_in
       = $find_typeDef(GLOBAL, EC, _BARE "packet_in")
   -- if typeIR_packet_in
@@ -215,8 +215,8 @@ def $PSA_setup_ingress_packet_in_argument(EC) = argumentIR_packet_in
   -- if argumentIR_packet_in
       = ('.' "$ingress_packet_in") '#' `( typeIR_packet_in CTK `)
 
-dec $PSA_setup_ingress_packet_out_argument(evalContext) : argumentIR
-def $PSA_setup_ingress_packet_out_argument(EC) = argumentIR_packet_out
+dec $setup_ingress_packet_out_argument(evalContext) : argumentIR
+def $setup_ingress_packet_out_argument(EC) = argumentIR_packet_out
   -- if typeDefIR_packet_out
       = $find_typeDef(GLOBAL, EC, _BARE "packet_out")
   -- if typeIR_packet_out
@@ -224,24 +224,24 @@ def $PSA_setup_ingress_packet_out_argument(EC) = argumentIR_packet_out
   -- if argumentIR_packet_out
       = ('.' "$ingress_packet_out") '#' `( typeIR_packet_out CTK `)
 
-dec $PSA_setup_ingress_hdr_argument(arch) : argumentIR
-def $PSA_setup_ingress_hdr_argument(ARCH) = argumentIR_hdr
+dec $setup_ingress_hdr_argument(arch) : argumentIR
+def $setup_ingress_hdr_argument(ARCH) = argumentIR_hdr
   -- if PACKAGE `< theta `> `{ _ `}
       = $find_object(ARCH, [ "main" ])
   -- if typeIR_hdr = $find_map<typeId, typeIR>(theta, "IH") 
   -- if argumentIR_hdr
       = ('.' "$ingress_hdr") '#' `( typeIR_hdr DYN `)
 
-dec $PSA_setup_ingress_user_meta_argument(arch) : argumentIR
-def $PSA_setup_ingress_user_meta_argument(ARCH) = argumentIR_user_meta
+dec $setup_ingress_user_meta_argument(arch) : argumentIR
+def $setup_ingress_user_meta_argument(ARCH) = argumentIR_user_meta
   -- if PACKAGE `< theta `> `{ _ `}
       = $find_object(ARCH, [ "main" ])
   -- if typeIR_user_meta = $find_map<typeId, typeIR>(theta, "IM") 
   -- if argumentIR_user_meta
       = ('.' "$ingress_user_meta") '#' `( typeIR_user_meta DYN `)
 
-dec $PSA_setup_ingress_parser_input_metadata_argument(evalContext) : argumentIR
-def $PSA_setup_ingress_parser_input_metadata_argument(EC)
+dec $setup_ingress_parser_input_metadata_argument(evalContext) : argumentIR
+def $setup_ingress_parser_input_metadata_argument(EC)
   = argumentIR_parser_input_metadata
   -- if typeDefIR_parser_input_metadata
       = $find_typeDef(GLOBAL, EC, _BARE "psa_ingress_parser_input_metadata_t")
@@ -250,8 +250,8 @@ def $PSA_setup_ingress_parser_input_metadata_argument(EC)
   -- if argumentIR_parser_input_metadata
       = ('.' "$ingress_parser_input_metadata") '#' `( typeIR_parser_input_metadata DYN `)
 
-dec $PSA_setup_ingress_input_metadata_argument(evalContext) : argumentIR
-def $PSA_setup_ingress_input_metadata_argument(EC)
+dec $setup_ingress_input_metadata_argument(evalContext) : argumentIR
+def $setup_ingress_input_metadata_argument(EC)
   = argumentIR_input_metadata
   -- if typeDefIR_input_metadata
       = $find_typeDef(GLOBAL, EC, _BARE "psa_ingress_input_metadata_t")
@@ -260,8 +260,8 @@ def $PSA_setup_ingress_input_metadata_argument(EC)
   -- if argumentIR_input_metadata
       = ('.' "$ingress_input_metadata") '#' `( typeIR_input_metadata DYN `)
 
-dec $PSA_setup_ingress_output_metadata_argument(evalContext) : argumentIR
-def $PSA_setup_ingress_output_metadata_argument(EC)
+dec $setup_ingress_output_metadata_argument(evalContext) : argumentIR
+def $setup_ingress_output_metadata_argument(EC)
   = argumentIR_output_metadata
   -- if typeDefIR_output_metadata
       = $find_typeDef(GLOBAL, EC, _BARE "psa_ingress_output_metadata_t")
@@ -270,11 +270,11 @@ def $PSA_setup_ingress_output_metadata_argument(EC)
   -- if argumentIR_output_metadata
       = ('.' "$ingress_output_metadata") '#' `( typeIR_output_metadata DYN `)
 
-dec $PSA_setup_ingress_pipeline_callee(
+dec $setup_ingress_pipeline_callee(
     evalContext, arch, typedExpressionIR
   )
   : typedExpressionIR
-def $PSA_setup_ingress_pipeline_callee(
+def $setup_ingress_pipeline_callee(
     EC, ARCH, typedExpressionIR_main
   )
   = typedExpressionIR_ingress_pipeline
@@ -299,11 +299,11 @@ def $PSA_setup_ingress_pipeline_callee(
   -- if typedExpressionIR_ingress_pipeline
       = (typedExpressionIR_main '.' "ingress") '#' `( typeIR_package CTK `)
 
-dec $PSA_setup_ingress_parser_callee(
+dec $setup_ingress_parser_callee(
     evalContext, arch, typedExpressionIR
   )
   : typedExpressionIR
-def $PSA_setup_ingress_parser_callee(
+def $setup_ingress_parser_callee(
     EC, ARCH, typedExpressionIR_ingress_pipeline
   )
   = typedExpressionIR_ingress_parser
@@ -326,11 +326,11 @@ def $PSA_setup_ingress_parser_callee(
       = (typedExpressionIR_ingress_pipeline '.' "ip")
           '#' `( typeIR_ingress_parser CTK `)
 
-dec $PSA_setup_ingress_callee(
+dec $setup_ingress_callee(
     evalContext, arch, typedExpressionIR
   )
   : typedExpressionIR
-def $PSA_setup_ingress_callee(
+def $setup_ingress_callee(
     EC, ARCH, typedExpressionIR_ingress_pipeline
   )
   = typedExpressionIR_ingress
@@ -349,11 +349,11 @@ def $PSA_setup_ingress_callee(
       = (typedExpressionIR_ingress_pipeline '.' "ig")
           '#' `( typeIR_ingress CTK `)
 
-dec $PSA_setup_ingress_deparser_callee(
+dec $setup_ingress_deparser_callee(
     evalContext, arch, typedExpressionIR
   )
   : typedExpressionIR
-def $PSA_setup_ingress_deparser_callee(
+def $setup_ingress_deparser_callee(
     EC, ARCH, typedExpressionIR_ingress_pipeline
   )
   = typedExpressionIR_ingress_deparser
@@ -381,39 +381,39 @@ def $PSA_setup_ingress_deparser_callee(
 ;; PSA ingress parser invocation
 ;;
 
-relation PSA_ingress_parser:
+relation Ingress_parser:
   evalContext arch |- evalContext arch transitionResult
   hint(input %0 %1)
 
-rulegroup PSA_ingress_parser {
+rulegroup Ingress_parser {
 
-  rule PSA_ingress_parser/cont:
+  rule Ingress_parser/cont:
     EC_0 ARCH_0 |- EC_1 ARCH_1 ACCEPT
     ---- ;; prepare the arguments
     -- if argumentIR_packet_in
-        = $PSA_setup_ingress_packet_in_argument(EC_0)
+        = $setup_ingress_packet_in_argument(EC_0)
     -- if argumentIR_hdr
-        = $PSA_setup_ingress_hdr_argument(ARCH_0)
+        = $setup_ingress_hdr_argument(ARCH_0)
     -- if argumentIR_user_meta
-        = $PSA_setup_ingress_user_meta_argument(ARCH_0)
+        = $setup_ingress_user_meta_argument(ARCH_0)
     -- if argumentIR_parser_input_metadata
-        = $PSA_setup_ingress_parser_input_metadata_argument(EC_0)
+        = $setup_ingress_parser_input_metadata_argument(EC_0)
     -- if argumentIR_resubmit_meta
-        = $PSA_setup_resubmit_meta_argument(ARCH_0)
+        = $setup_resubmit_meta_argument(ARCH_0)
     -- if argumentIR_recirculate_meta
-        = $PSA_setup_recirculate_meta_argument(ARCH_0)
+        = $setup_recirculate_meta_argument(ARCH_0)
     -- if argumentIR*
         = [ argumentIR_packet_in, argumentIR_hdr,
             argumentIR_user_meta, argumentIR_parser_input_metadata,
             argumentIR_resubmit_meta, argumentIR_recirculate_meta ]
     ---- ;; invoke the parser object (main.ingress.ip)
-    -- if typedExpressionIR_main = $PSA_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_ingress_pipeline
-        = $PSA_setup_ingress_pipeline_callee(
+        = $setup_ingress_pipeline_callee(
               EC_0, ARCH_0, typedExpressionIR_main
           )
     -- if typedExpressionIR_ip
-        = $PSA_setup_ingress_parser_callee(
+        = $setup_ingress_parser_callee(
               EC_0, ARCH_0, typedExpressionIR_ingress_pipeline
           )
     -- if callableTargetIR = typedExpressionIR_ip '.' "apply"
@@ -421,33 +421,33 @@ rulegroup PSA_ingress_parser {
         GLOBAL EC_0 ARCH_0 |- callableTargetIR `< eps `> `( argumentIR* `) ';'
                            : EC_1 ARCH_1 _EMPTY
 
-  rule PSA_ingress_parser/reject:
+  rule Ingress_parser/reject:
     EC_0 ARCH_0 |- EC_1 ARCH_1 rejectTransitionResult
     ---- ;; prepare the arguments
     -- if argumentIR_packet_in
-        = $PSA_setup_ingress_packet_in_argument(EC_0)
+        = $setup_ingress_packet_in_argument(EC_0)
     -- if argumentIR_hdr
-        = $PSA_setup_ingress_hdr_argument(ARCH_0)
+        = $setup_ingress_hdr_argument(ARCH_0)
     -- if argumentIR_user_meta
-        = $PSA_setup_ingress_user_meta_argument(ARCH_0)
+        = $setup_ingress_user_meta_argument(ARCH_0)
     -- if argumentIR_parser_input_metadata
-        = $PSA_setup_ingress_parser_input_metadata_argument(EC_0)
+        = $setup_ingress_parser_input_metadata_argument(EC_0)
     -- if argumentIR_resubmit_meta
-        = $PSA_setup_resubmit_meta_argument(ARCH_0)
+        = $setup_resubmit_meta_argument(ARCH_0)
     -- if argumentIR_recirculate_meta
-        = $PSA_setup_recirculate_meta_argument(ARCH_0)
+        = $setup_recirculate_meta_argument(ARCH_0)
     -- if argumentIR*
         = [ argumentIR_packet_in, argumentIR_hdr,
             argumentIR_user_meta, argumentIR_parser_input_metadata,
             argumentIR_resubmit_meta, argumentIR_recirculate_meta ]
     ---- ;; invoke the parser object (main.ingress.ip)
-    -- if typedExpressionIR_main = $PSA_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_ingress_pipeline
-        = $PSA_setup_ingress_pipeline_callee(
+        = $setup_ingress_pipeline_callee(
               EC_0, ARCH_0, typedExpressionIR_main
           )
     -- if typedExpressionIR_ip
-        = $PSA_setup_ingress_parser_callee(
+        = $setup_ingress_parser_callee(
               EC_0, ARCH_0, typedExpressionIR_ingress_pipeline
           )
     -- if callableTargetIR = typedExpressionIR_ip '.' "apply"
@@ -461,34 +461,34 @@ rulegroup PSA_ingress_parser {
 ;; PSA ingress invocation
 ;;
 
-relation PSA_ingress:
+relation Ingress:
   evalContext arch |- evalContext arch callResult
   hint(input %0 %1)
 
-rulegroup PSA_ingress {
+rulegroup Ingress {
 
-  rule PSA_ingress/exit:
+  rule Ingress/exit:
     EC_0 ARCH_0 |- EC_1 ARCH_1 EXIT
     ---- ;; prepare the arguments
     -- if argumentIR_hdr
-        = $PSA_setup_ingress_hdr_argument(ARCH_0)
+        = $setup_ingress_hdr_argument(ARCH_0)
     -- if argumentIR_user_meta
-        = $PSA_setup_ingress_user_meta_argument(ARCH_0)
+        = $setup_ingress_user_meta_argument(ARCH_0)
     -- if argumentIR_input_metadata
-        = $PSA_setup_ingress_input_metadata_argument(EC_0)
+        = $setup_ingress_input_metadata_argument(EC_0)
     -- if argumentIR_output_metadata
-        = $PSA_setup_ingress_output_metadata_argument(EC_0)
+        = $setup_ingress_output_metadata_argument(EC_0)
     -- if argumentIR*
         = [ argumentIR_hdr, argumentIR_user_meta,
             argumentIR_input_metadata, argumentIR_output_metadata ]
     ---- ;; invoke the ingress object (main.ingress.ig)
-    -- if typedExpressionIR_main = $PSA_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_ingress_pipeline
-        = $PSA_setup_ingress_pipeline_callee(
+        = $setup_ingress_pipeline_callee(
               EC_0, ARCH_0, typedExpressionIR_main
           )
     -- if typedExpressionIR_ig
-        = $PSA_setup_ingress_callee(
+        = $setup_ingress_callee(
               EC_0, ARCH_0, typedExpressionIR_ingress_pipeline
           )
     -- if callableTargetIR = typedExpressionIR_ig '.' "apply"
@@ -496,28 +496,28 @@ rulegroup PSA_ingress {
         GLOBAL EC_0 ARCH_0 |- callableTargetIR `< eps `> `( argumentIR* `) ';'
                            : EC_1 ARCH_1 EXIT
 
-  rule PSA_ingress/cont:
+  rule Ingress/cont:
     EC_0 ARCH_0 |- EC_1 ARCH_1 (RETURN eps)
     ---- ;; prepare the arguments
     -- if argumentIR_hdr
-        = $PSA_setup_ingress_hdr_argument(ARCH_0)
+        = $setup_ingress_hdr_argument(ARCH_0)
     -- if argumentIR_user_meta
-        = $PSA_setup_ingress_user_meta_argument(ARCH_0)
+        = $setup_ingress_user_meta_argument(ARCH_0)
     -- if argumentIR_input_metadata
-        = $PSA_setup_ingress_input_metadata_argument(EC_0)
+        = $setup_ingress_input_metadata_argument(EC_0)
     -- if argumentIR_output_metadata
-        = $PSA_setup_ingress_output_metadata_argument(EC_0)
+        = $setup_ingress_output_metadata_argument(EC_0)
     -- if argumentIR*
         = [ argumentIR_hdr, argumentIR_user_meta,
             argumentIR_input_metadata, argumentIR_output_metadata ]
     ---- ;; invoke the ingress object (main.ingress.ig)
-    -- if typedExpressionIR_main = $PSA_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_ingress_pipeline
-        = $PSA_setup_ingress_pipeline_callee(
+        = $setup_ingress_pipeline_callee(
               EC_0, ARCH_0, typedExpressionIR_main
           )
     -- if typedExpressionIR_ig
-        = $PSA_setup_ingress_callee(
+        = $setup_ingress_callee(
               EC_0, ARCH_0, typedExpressionIR_ingress_pipeline
           )
     -- if callableTargetIR = typedExpressionIR_ig '.' "apply"
@@ -530,42 +530,42 @@ rulegroup PSA_ingress {
 ;; PSA ingress deparser invocation
 ;;
 
-relation PSA_ingress_deparser:
+relation Ingress_deparser:
   evalContext arch |- evalContext arch callResult
   hint(input %0 %1)
 
-rulegroup PSA_ingress_deparser {
+rulegroup Ingress_deparser {
 
-  rule PSA_ingress_deparser/continueEmptyResult:
+  rule Ingress_deparser/continueEmptyResult:
     EC_0 ARCH_0 |- EC_1 ARCH_1 (RETURN eps)
     ---- ;; prepare the arguments
     -- if argumentIR_packet_out
-        = $PSA_setup_ingress_packet_out_argument(EC_0)
+        = $setup_ingress_packet_out_argument(EC_0)
     -- if argumentIR_clone_i2e_meta
-        = $PSA_setup_clone_i2e_meta_argument(ARCH_0)
+        = $setup_clone_i2e_meta_argument(ARCH_0)
     -- if argumentIR_resubmit_meta
-        = $PSA_setup_resubmit_meta_argument(ARCH_0)
+        = $setup_resubmit_meta_argument(ARCH_0)
     -- if argumentIR_normal_meta
-        = $PSA_setup_normal_meta_argument(ARCH_0)
+        = $setup_normal_meta_argument(ARCH_0)
     -- if argumentIR_hdr
-        = $PSA_setup_ingress_hdr_argument(ARCH_0)
+        = $setup_ingress_hdr_argument(ARCH_0)
     -- if argumentIR_user_meta
-        = $PSA_setup_ingress_user_meta_argument(ARCH_0)
+        = $setup_ingress_user_meta_argument(ARCH_0)
     -- if argumentIR_output_metadata
-        = $PSA_setup_ingress_output_metadata_argument(EC_0)
+        = $setup_ingress_output_metadata_argument(EC_0)
     -- if argumentIR*
         = [ argumentIR_packet_out, argumentIR_clone_i2e_meta,
             argumentIR_resubmit_meta, argumentIR_normal_meta,
             argumentIR_hdr, argumentIR_user_meta,
             argumentIR_output_metadata ]
     ---- ;; invoke the deparser object (main.ingress.id)
-    -- if typedExpressionIR_main = $PSA_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_ingress_pipeline
-        = $PSA_setup_ingress_pipeline_callee(
+        = $setup_ingress_pipeline_callee(
               EC_0, ARCH_0, typedExpressionIR_main
           )
     -- if typedExpressionIR_id
-        = $PSA_setup_ingress_deparser_callee(
+        = $setup_ingress_deparser_callee(
               EC_0, ARCH_0, typedExpressionIR_ingress_pipeline
           )
     -- if callableTargetIR = typedExpressionIR_id '.' "apply"
@@ -573,36 +573,36 @@ rulegroup PSA_ingress_deparser {
         GLOBAL EC_0 ARCH_0 |- callableTargetIR `< eps `> `( argumentIR* `) ';'
                            : EC_1 ARCH_1 _EMPTY
 
-  rule PSA_ingress_deparser/exit:
+  rule Ingress_deparser/exit:
     EC_0 ARCH_0 |- EC_1 ARCH_1 EXIT
     ---- ;; prepare the arguments
     -- if argumentIR_packet_out
-        = $PSA_setup_ingress_packet_out_argument(EC_0)
+        = $setup_ingress_packet_out_argument(EC_0)
     -- if argumentIR_clone_i2e_meta
-        = $PSA_setup_clone_i2e_meta_argument(ARCH_0)
+        = $setup_clone_i2e_meta_argument(ARCH_0)
     -- if argumentIR_resubmit_meta
-        = $PSA_setup_resubmit_meta_argument(ARCH_0)
+        = $setup_resubmit_meta_argument(ARCH_0)
     -- if argumentIR_normal_meta
-        = $PSA_setup_normal_meta_argument(ARCH_0)
+        = $setup_normal_meta_argument(ARCH_0)
     -- if argumentIR_hdr
-        = $PSA_setup_ingress_hdr_argument(ARCH_0)
+        = $setup_ingress_hdr_argument(ARCH_0)
     -- if argumentIR_user_meta
-        = $PSA_setup_ingress_user_meta_argument(ARCH_0)
+        = $setup_ingress_user_meta_argument(ARCH_0)
     -- if argumentIR_output_metadata
-        = $PSA_setup_ingress_output_metadata_argument(EC_0)
+        = $setup_ingress_output_metadata_argument(EC_0)
     -- if argumentIR*
         = [ argumentIR_packet_out, argumentIR_clone_i2e_meta,
             argumentIR_resubmit_meta, argumentIR_normal_meta,
             argumentIR_hdr, argumentIR_user_meta,
             argumentIR_output_metadata ]
     ---- ;; invoke the deparser object (main.ingress.id)
-    -- if typedExpressionIR_main = $PSA_setup_main_callee(EC_0, ARCH_0)
+    -- if typedExpressionIR_main = $setup_main_callee(EC_0, ARCH_0)
     -- if typedExpressionIR_ingress_pipeline
-        = $PSA_setup_ingress_pipeline_callee(
+        = $setup_ingress_pipeline_callee(
               EC_0, ARCH_0, typedExpressionIR_main
           )
     -- if typedExpressionIR_id
-        = $PSA_setup_ingress_deparser_callee(
+        = $setup_ingress_deparser_callee(
               EC_0, ARCH_0, typedExpressionIR_ingress_pipeline
           )
     -- if callableTargetIR = typedExpressionIR_id '.' "apply"
