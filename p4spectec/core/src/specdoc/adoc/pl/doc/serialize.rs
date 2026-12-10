@@ -411,13 +411,22 @@ impl<'ctx, 'a> Serializer<'ctx, 'a> {
     // - Prose
     //
     //   Seq([Text("the "), Code(Token("x"))])   -> the ``x``
+    //   Code(Token("x y"))                      -> «``x`` ``y``»
     //   PlainCode(Token("x y"))                 -> x y
 
     /// Serializes inline prose with the enclosing cross-reference context.
     fn ser_prose(&mut self, link_ctx: Option<&Link>, lint: bool, prose: &Prose) -> String {
         match prose {
             Prose::Text(text) => Serializer::ser_text_prose(text),
-            Prose::Code(code) => self.ser_code(link_ctx, lint, CodeStyle::Mono, code),
+            Prose::Code(code) => {
+                // Brackets delimit a code phrase of several words from the prose
+                let text_code = self.ser_code(link_ctx, lint, CodeStyle::Mono, code);
+                if text_code.trim().contains(' ') {
+                    format!("\u{ab}{text_code}\u{bb}")
+                } else {
+                    text_code
+                }
+            }
             Prose::PlainCode(code) => self.ser_code(link_ctx, lint, CodeStyle::Plain, code),
             Prose::Link(link, prose_inner) => {
                 self.ser_link_prose(link_ctx, lint, link, prose_inner)

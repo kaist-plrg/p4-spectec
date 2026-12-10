@@ -217,7 +217,22 @@ impl<Item> alter::Renderer<Item> for AlterRenderer<'_, Item> {
     }
 
     fn join(&self, proses: Vec<Self::Output>) -> Self::Output {
-        Prose::join(" ", proses)
+        // Adjacent code reads as one code phrase, e.g. %0 `( %1 `)
+        let mut proses_merged: Vec<Prose> = Vec::new();
+        for prose in proses {
+            match (proses_merged.last_mut(), prose) {
+                (Some(Prose::Code(code_l)), Prose::Code(code_r)) => {
+                    let code_l_taken = std::mem::replace(code_l, Code::Empty);
+                    *code_l = Code::join(" ", [code_l_taken, code_r]);
+                }
+                (_, prose) => proses_merged.push(prose),
+            }
+        }
+        // A lone phrase stays bare so an enclosing join can merge it too
+        if proses_merged.len() == 1 {
+            return proses_merged.remove(0);
+        }
+        Prose::join(" ", proses_merged)
     }
 
     fn fuse(&self, output_l: Self::Output, output_r: Self::Output) -> Self::Output {
