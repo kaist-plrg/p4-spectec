@@ -117,10 +117,10 @@ pub(super) fn link_text_invalid(link: &Link, text: &str) -> Diagnostic {
         .notes
         .push(format!("Generated link text: {text:?}"));
     diagnostic.notes.push(
-        "The renderer uses `xref:target[text]` only without `[` or `]` in the text, and `<<target,text>>` only without `<` or `>`. Neither form can represent this text.".into(),
+        "The renderer uses `xref:target[text]` only without `[` or `]` in the text, and `<<target,text>>` only without `>>` in or `>` at the end of the text. Neither form can represent this text.".into(),
     );
     diagnostic.notes.push(
-        "The text is emitted without a link. Reword the displayed text to avoid combining square and angle brackets.".into(),
+        "The text is emitted without a link. Reword the displayed text to avoid combining square brackets with `>>` or a trailing `>`.".into(),
     );
     diagnostic
 }
