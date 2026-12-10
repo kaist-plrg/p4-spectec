@@ -30,14 +30,14 @@ use super::doc::{
 
 // - Monospace
 //
-//   "a b"             -> [.pl]``a`` [.pl]``b``
-//   "a  b"            -> [.pl]``a``  [.pl]``b``
-//   "\"a b\""         -> [.pl]``"a`` [.pl]``b"``
-//   "a \"b\" \"c\""   -> [.pl]``a`` [.pl]``{quot}b{quot}`` [.pl]``{quot}c{quot}``
+//   "a b"             -> [.spectec-code]``a`` [.spectec-code]``b``
+//   "a  b"            -> [.spectec-code]``a``  [.spectec-code]``b``
+//   "\"a b\""         -> [.spectec-code]``"a`` [.spectec-code]``b"``
+//   "a \"b\" \"c\""   -> [.spectec-code]``a`` [.spectec-code]``{quot}b{quot}`` [.spectec-code]``{quot}c{quot}``
 
 // - Roles
 //
-//   adoc_role(Metavar, "n~max~")   -> [.var]##n~max~##
+//   adoc_role(Metavar, "n~max~")   -> [.spectec-metavar]##n~max~##
 
 /// Tags text with a role inside a code span.
 fn adoc_role(role: Role, text: &str) -> String {
@@ -45,7 +45,7 @@ fn adoc_role(role: Role, text: &str) -> String {
 }
 
 /// Formats each nonempty word separately so code can wrap at spaces.
-/// The `pl` role styles prose code apart from P4 code.
+/// The `spectec-code` role styles prose code apart from P4 code.
 fn adoc_mono_chopped(text: &str) -> String {
     // Quotes spanning several phrases could start AsciiDoc quotation markup
     let text_escaped =

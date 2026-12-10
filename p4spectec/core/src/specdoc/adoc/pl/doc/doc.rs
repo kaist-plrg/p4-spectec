@@ -37,7 +37,7 @@ pub enum Prose {
 //
 //   Seq([Token("a"), Token("b")])       -> ``ab``
 //   Link(Direct("f"), Token("f(x)"))   -> xref:f[``f(x)``]
-//   Role(Metavar, "n~max~")            -> ``[.var]##n~max~##``
+//   Role(Metavar, "n~max~")            -> ``[.spectec-metavar]##n~max~##``
 
 /// Code tokens with optional cross-references.
 #[derive(Clone, Debug, PartialEq)]
@@ -56,7 +56,7 @@ pub enum Code {
 
 // - Roles
 //
-//   Role::Metavar.name()   -> var
+//   Role::Metavar.name()   -> spectec-metavar
 
 /// A style role of prose code, defined by the docs stylesheet and PDF theme.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -75,10 +75,10 @@ impl Role {
     /// Names the role as AsciiDoc, CSS, and the PDF theme spell it.
     pub fn name(self) -> &'static str {
         match self {
-            Role::Code => "pl",
-            Role::Metavar => "var",
-            Role::Atom => "atom",
-            Role::Iter => "iter",
+            Role::Code => "spectec-code",
+            Role::Metavar => "spectec-metavar",
+            Role::Atom => "spectec-atom",
+            Role::Iter => "spectec-iter",
         }
     }
 }

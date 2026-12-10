@@ -263,8 +263,8 @@ fn alternate<Item>(
 
 // == Mixfix
 //
-//   INT n     -> ``[.atom]##+INT+##`` ``[.var]##n##``
-//   n* ~> %   -> ``[.var]##n##[.iter]##\u{200a}{asterisk}##`` ``[.atom]##+~>+##`` ``%``
+//   INT n     -> ``[.spectec-atom]##+INT+##`` ``[.spectec-metavar]##n##``
+//   n* ~> %   -> ``[.spectec-metavar]##n##[.spectec-iter]##\u{200a}{asterisk}##`` ``[.spectec-atom]##+~>+##`` ``%``
 
 impl Code {
     /// Renders a mixfix tree with caller-rendered arguments.
@@ -330,10 +330,10 @@ impl Code {
 
 // == Atoms
 //
-//   LEFT     -> [.atom]##+LEFT+##
+//   LEFT     -> [.spectec-atom]##+LEFT+##
 //   _EMPTY   -> {nbsp}~EMPTY~
-//   '++'     -> [.atom]##{plus}{plus}##
-//   `{       -> [.atom]##+{+##
+//   '++'     -> [.spectec-atom]##{plus}{plus}##
+//   `{       -> [.spectec-atom]##+{+##
 
 impl Code {
     /// Escapes an atom for an AsciiDoc code span, tagged with the atom role.
@@ -361,8 +361,8 @@ impl Code {
 
 // == Iterators
 //
-//   *   -> [.iter]##\u{200a}{asterisk}##, list
-//   ?   -> [.iter]##^?^##, option
+//   *   -> [.spectec-iter]##\u{200a}{asterisk}##, list
+//   ?   -> [.spectec-iter]##^?^##, option
 
 impl Code {
     fn of_iter(iter: Iter) -> Code {
@@ -384,8 +384,8 @@ fn string_of_iter(iter: Iter) -> &'static str {
 
 // == Variables
 //
-//   n*        -> ``[.var]##n##[.iter]##\u{200a}{asterisk}##``
-//   n in n*   -> ``[.var]##n##`` in ``[.var]##n##[.iter]##\u{200a}{asterisk}##``
+//   n*        -> ``[.spectec-metavar]##n##[.spectec-iter]##\u{200a}{asterisk}##``
+//   n in n*   -> ``[.spectec-metavar]##n##`` in ``[.spectec-metavar]##n##[.spectec-iter]##\u{200a}{asterisk}##``
 
 impl Code {
     fn of_var(var: &pl::Var) -> Code {
@@ -555,7 +555,7 @@ impl Code {
 
     // - Variable expressions
     //
-    //   n_max   -> ``[.var]##n~max~##``
+    //   n_max   -> ``[.spectec-metavar]##n~max~##``
 
     fn of_var_exp(id: &pl::Id) -> Code {
         Code::of_id(id)
@@ -924,7 +924,7 @@ impl Prose {
 
     // - Variable expressions
     //
-    //   n_max   -> ``[.var]##n~max~##``
+    //   n_max   -> ``[.spectec-metavar]##n~max~##``
 
     fn of_var_exp(id: &pl::Id) -> Prose {
         Prose::code(Code::of_var_exp(id))
