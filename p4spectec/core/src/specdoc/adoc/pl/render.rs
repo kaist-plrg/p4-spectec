@@ -265,7 +265,7 @@ fn alternate<Item>(
 // == Mixfix
 //
 //   INT n     -> ``[.atom]##+INT+##`` ``[.var]##n##``
-//   n* ~> %   -> ``[.var]##n##^{asterisk}^`` ``[.atom]##+~>+##`` ``%``
+//   n* ~> %   -> ``[.var]##n##[.iter]##\u{200a}{asterisk}##`` ``[.atom]##+~>+##`` ``%``
 
 impl Code {
     /// Renders a mixfix tree with caller-rendered arguments.
@@ -375,17 +375,17 @@ fn string_of_atom(atom: &pl::Atom) -> String {
 
 // == Iterators
 //
-//   *   -> ^{asterisk}^, list
-//   ?   -> ^?^, option
+//   *   -> [.iter]##\u{200a}{asterisk}##, list
+//   ?   -> [.iter]##^?^##, option
 
 impl Code {
     fn of_iter(iter: Iter) -> Code {
-        let text_iter = match iter {
-            Iter::List => "{asterisk}",
-            Iter::Opt => "?",
-        };
-        let text_superscript = adoc_superscript(text_iter);
-        Code::token(text_superscript)
+        match iter {
+            // The star sits high already; a hair space keeps it off the name
+            Iter::List => Code::token("[.iter]##\u{200a}{asterisk}##"),
+            // A question mark on the line would read as punctuation
+            Iter::Opt => Code::token(format!("[.iter]##{}##", adoc_superscript("?"))),
+        }
     }
 }
 
@@ -398,8 +398,8 @@ fn string_of_iter(iter: Iter) -> &'static str {
 
 // == Variables
 //
-//   n*        -> ``[.var]##n##^{asterisk}^``
-//   n in n*   -> ``[.var]##n##`` in ``[.var]##n##^{asterisk}^``
+//   n*        -> ``[.var]##n##[.iter]##\u{200a}{asterisk}##``
+//   n in n*   -> ``[.var]##n##`` in ``[.var]##n##[.iter]##\u{200a}{asterisk}##``
 
 impl Code {
     fn of_var(var: &pl::Var) -> Code {
