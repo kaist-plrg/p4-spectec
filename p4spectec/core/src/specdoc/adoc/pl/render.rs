@@ -338,7 +338,7 @@ impl Code {
 // == Identifiers
 //
 //   n       -> ``n``
-//   n_max   -> ``n~max~``
+//   n_max   -> ``n\u{200a}~max~``
 //   _       -> ``++_++``
 //   A#n     -> ``A#n``
 //   $f      -> $f
@@ -366,8 +366,9 @@ impl Code {
         if subscript.is_empty() {
             Code::role(Role::Metavar, base)
         } else {
+            // A hair space keeps the italic base off the upright subscript
             let text_subscript = adoc_subscript(&subscript);
-            Code::role(Role::Metavar, format!("{base}{text_subscript}"))
+            Code::role(Role::Metavar, format!("{base}\u{200a}{text_subscript}"))
         }
     }
 
