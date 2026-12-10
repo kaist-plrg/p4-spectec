@@ -13800,14 +13800,438 @@ def $ChoiceInfer#resolve_constraint(
 
 
 
-extern relation Typing#ExternFunctionCall_eval_lctk:
+extern relation StaticEval#ExternFunctionCall:
   typingContext |- nameIR `( nameIR* `) ~> value
 
-relation Typing#Expr_eval_lctk:
+relation StaticEval#Expr:
   cursor typingContext |- typedExpressionIR ~> value
 
-relation Typing#Argument_eval_lctk:
+relation StaticEval#Argument:
   cursor typingContext |- argumentIR ~> value
+
+
+
+
+
+
+
+
+
+rulegroup StaticEval#Expr/literalExpressionIR {
+
+  rule StaticEval#Expr/booleanLiteral:
+    p TC |- booleanLiteral '#' _ ~> boolValue
+    -- if boolValue
+        = $Stdlib#ite<boolValue>(booleanLiteral = TRUE, _B true, _B false)
+
+  rule StaticEval#Expr/integerLiteral:
+    p TC |- integerLiteral '#' _ ~> integerLiteral
+
+  rule StaticEval#Expr/stringLiteral:
+    p TC |- stringLiteral '#' _ ~> stringLiteral
+
+}
+
+
+
+
+
+rule StaticEval#Expr/referenceExpressionIR:
+  p TC |- prefixedNameIR '#' _ ~> value
+  -- if value = $TypCtx#find_var_value(prefixedNameIR, p, TC)
+
+
+
+
+
+rule StaticEval#Expr/defaultExpressionIR:
+  p TC |- '...' '#' _ ~> DEFAULT
+
+
+
+
+
+rule StaticEval#Expr/unaryExpressionIR:
+  p TC |- (unop typedExpressionIR) '#' _ ~> $ValOps#un_op(unop, value)
+  -- StaticEval#Expr: p TC |- typedExpressionIR ~> value
+
+
+
+
+
+rulegroup StaticEval#Expr/binaryExpressionIR {
+
+  rule StaticEval#Expr/non-short-circuit:
+    p TC
+        |- (typedExpressionIR_l binop typedExpressionIR_r) '#' _
+            ~> $ValOps#bin_op(binop, value_l, value_r)
+    -- if ~(binop <- ['&&', '||'])
+    -- StaticEval#Expr: p TC |- typedExpressionIR_l ~> value_l
+    -- StaticEval#Expr: p TC |- typedExpressionIR_r ~> value_r
+
+  rule StaticEval#Expr/land-false:
+    p TC |- (typedExpressionIR_l '&&' typedExpressionIR_r) '#' _ ~> (_B false)
+    -- StaticEval#Expr: p TC |- typedExpressionIR_l ~> (_B false)
+
+  rule StaticEval#Expr/land-true:
+    p TC |- (typedExpressionIR_l '&&' typedExpressionIR_r) '#' _ ~> value_r
+    -- StaticEval#Expr: p TC |- typedExpressionIR_l ~> (_B true)
+    -- StaticEval#Expr: p TC |- typedExpressionIR_r ~> value_r
+
+  rule StaticEval#Expr/lor-true:
+    p TC |- (typedExpressionIR_l '||' typedExpressionIR_r) '#' _ ~> (_B true)
+    -- StaticEval#Expr: p TC |- typedExpressionIR_l ~> (_B true)
+
+  rule StaticEval#Expr/lor-false:
+    p TC |- (typedExpressionIR_l '||' typedExpressionIR_r) '#' _ ~> value_r
+    -- StaticEval#Expr: p TC |- typedExpressionIR_l ~> (_B false)
+    -- StaticEval#Expr: p TC |- typedExpressionIR_r ~> value_r
+
+}
+
+
+
+
+
+rulegroup StaticEval#Expr/ternaryExpressionIR {
+
+  rule StaticEval#Expr/true:
+    p TC
+        |- (
+          typedExpressionIR_cond '?' typedExpressionIR_true ':'
+          typedExpressionIR_false) '#' _
+            ~> value_true
+    -- StaticEval#Expr: p TC |- typedExpressionIR_cond ~> (_B true)
+    -- StaticEval#Expr: p TC |- typedExpressionIR_true ~> value_true
+
+  rule StaticEval#Expr/false:
+    p TC
+        |- (
+          typedExpressionIR_cond '?' typedExpressionIR_true ':'
+          typedExpressionIR_false) '#' _
+            ~> value_false
+    -- StaticEval#Expr: p TC |- typedExpressionIR_cond ~> (_B false)
+    -- StaticEval#Expr: p TC |- typedExpressionIR_false ~> value_false
+
+}
+
+
+
+
+
+rule StaticEval#Expr/castExpressionIR:
+  p TC |- (`( typeIR `) typedExpressionIR) '#' _ ~> value_cast
+  -- StaticEval#Expr: p TC |- typedExpressionIR ~> value
+  -- if value_cast = $ValOps#cast_op(typeIR, value)
+
+
+
+
+
+rule StaticEval#Expr/invalidHeaderExpressionIR:
+  p TC |- '{#}' '#' _ ~> '{#}'
+
+
+
+
+
+rulegroup StaticEval#Expr/sequenceExpressionIR {
+
+  rule StaticEval#Expr/non-default:
+    p TC |- (SEQ `{ typedExpressionIR* `}) '#' _ ~> SEQ `( value* `)
+    -- (StaticEval#Expr: p TC |- typedExpressionIR ~> value)*
+
+  rule StaticEval#Expr/default:
+    p TC
+        |- (SEQ `{ typedExpressionIR* ',' '...' `}) '#' _
+            ~> SEQ `( value* ',' '...' `)
+    -- (StaticEval#Expr: p TC |- typedExpressionIR ~> value)*
+
+}
+
+
+
+
+
+rulegroup StaticEval#Expr/recordExpressionIR {
+
+  rule StaticEval#Expr/non-default:
+    p TC
+        |- (RECORD `{ (nameIR '=' typedExpressionIR)* `}) '#' _
+            ~> RECORD `{ (value nameIR ';')* `}
+    -- (StaticEval#Expr: p TC |- typedExpressionIR ~> value)*
+
+  rule StaticEval#Expr/default:
+    p TC
+        |- (RECORD `{ (nameIR '=' typedExpressionIR)* ',' '...' `}) '#' _
+            ~> RECORD `{ (value nameIR ';')* ',' '...' `}
+    -- (StaticEval#Expr: p TC |- typedExpressionIR ~> value)*
+
+}
+
+
+
+
+
+rule StaticEval#Expr/errorAccessExpressionIR:
+  p TC |- (ERROR '.' nameIR) '#' `( _ _ `) ~> value_error
+  -- if nameIR_error = "error." ++ nameIR
+  -- if value_error = $TypCtx#find_var_value(_BARE nameIR_error, p, TC)
+
+
+
+
+
+rulegroup StaticEval#Expr/memberAccessExpressionIR-type {
+
+  rule StaticEval#Expr/enum:
+    p TC |- ((TYPE prefixedNameIR_base) '.' nameIR) '#' _ ~> typeId '.' nameIR
+    -- if typeDefIR_base = $TypCtx#find_typeDef(p, TC, prefixedNameIR_base)
+    -- if $TypOps#is_monomorphic_typeDefIR(typeDefIR_base)
+    -- if typeIR_base = $TypOps#typeIR_of_typeDefIR(typeDefIR_base)
+    -- if ENUM typeId `{ nameIR_field* `} = $TypOps#unroll_typeIR(typeIR_base)
+    -- if nameIR <- nameIR_field*
+
+  rule StaticEval#Expr/serenum:
+    p TC
+        |- ((TYPE prefixedNameIR_base) '.' nameIR) '#' _
+            ~> typeId '.' nameIR '.' value
+    -- if typeDefIR_base = $TypCtx#find_typeDef(p, TC, prefixedNameIR_base)
+    -- if $TypOps#is_monomorphic_typeDefIR(typeDefIR_base)
+    -- if typeIR_base = $TypOps#typeIR_of_typeDefIR(typeDefIR_base)
+    -- if ENUM typeId `< typeIR `> `{ (nameIR_field '=' value_field ';')* `}
+        = $TypOps#unroll_typeIR(typeIR_base)
+    -- if value
+        = $Stdlib#assoc_<nameIR, value>(nameIR, (nameIR_field, value_field)*)
+
+}
+
+
+
+
+
+rulegroup StaticEval#Expr/memberAccessExpressionIR-typedExpressionIR {
+
+  rule StaticEval#Expr/header-stack-size:
+    p TC |- (typedExpressionIR_base '.' nameIR) '#' _ ~> 32 W n_size
+    -- if typeIR_base = $IR#type_of_typedExpressionIR(typedExpressionIR_base)
+    -- if HEADER_STACK _ `[ n_size `] = $TypOps#unroll_typeIR(typeIR_base)
+    -- if nameIR = "size"
+
+  rule StaticEval#Expr/struct:
+    p TC |- (typedExpressionIR_base '.' nameIR) '#' _ ~> value
+    -- StaticEval#Expr: p TC |- typedExpressionIR_base ~> structValue
+    -- if STRUCT _ `{ (value_field nameIR_field ';')* `} = structValue
+    -- if value
+        = $Stdlib#assoc_<nameIR, value>(nameIR, (nameIR_field, value_field)*)
+
+  rule StaticEval#Expr/header:
+    p TC |- (typedExpressionIR_base '.' nameIR) '#' _ ~> value
+    -- StaticEval#Expr: p TC |- typedExpressionIR_base ~> headerValue
+    -- if HEADER _ `{ _ ';' (value_field nameIR_field ';')* `} = headerValue
+    -- if value
+        = $Stdlib#assoc_<nameIR, value>(nameIR, (nameIR_field, value_field)*)
+
+  rule StaticEval#Expr/header-union:
+    p TC |- (typedExpressionIR_base '.' nameIR) '#' _ ~> value
+    -- StaticEval#Expr: p TC |- typedExpressionIR_base ~> headerUnionValue
+    -- if HEADER_UNION _ `{ (value_field nameIR_field ';')* `}
+        = headerUnionValue
+    -- if value
+        = $Stdlib#assoc_<nameIR, value>(nameIR, (nameIR_field, value_field)*)
+
+}
+
+
+
+
+
+rulegroup StaticEval#Expr/indexAccessExpressionIR {
+
+  rule StaticEval#Expr/tuple:
+    p TC
+        |- (typedExpressionIR_base `[ typedExpressionIR_index `]) '#' _ ~> value
+    -- StaticEval#Expr: p TC |- typedExpressionIR_base ~> value_base
+    -- StaticEval#Expr: p TC |- typedExpressionIR_index ~> integerValue_index
+    -- if TUPLE `( value_e* `) = value_base
+    -- if n_index = $ValOps#nat_of_integerValue(integerValue_index)
+    -- if value = value_e*[n_index]
+
+  rule StaticEval#Expr/array:
+    p TC
+        |- (typedExpressionIR_base `[ typedExpressionIR_index `]) '#' _ ~> value
+    -- StaticEval#Expr: p TC |- typedExpressionIR_base ~> value_base
+    -- StaticEval#Expr: p TC |- typedExpressionIR_index ~> integerValue_index
+    -- if ARRAY `[ value_e* `] = value_base
+    -- if n_index = $ValOps#nat_of_integerValue(integerValue_index)
+    -- if value = value_e*[n_index]
+
+  rule StaticEval#Expr/stack:
+    p TC
+        |- (typedExpressionIR_base `[ typedExpressionIR_index `]) '#' _ ~> value
+    -- StaticEval#Expr: p TC |- typedExpressionIR_base ~> value_base
+    -- StaticEval#Expr: p TC |- typedExpressionIR_index ~> integerValue_index
+    -- if HEADER_STACK `[ value_e* `( _ `) `] = value_base
+    -- if n_index = $ValOps#nat_of_integerValue(integerValue_index)
+    -- if value = value_e*[n_index]
+
+}
+
+
+
+
+
+rulegroup StaticEval#Expr/sliceAccessExpressionIR {
+
+  rule StaticEval#Expr/range:
+    p TC
+        |- (
+          typedExpressionIR_base
+          `[ typedExpressionIR_hi ':' typedExpressionIR_lo `]) '#' _
+            ~> $ValOps#bitacc_range_op(value_base, value_hi, value_lo)
+    -- StaticEval#Expr: p TC |- typedExpressionIR_base ~> value_base
+    -- StaticEval#Expr: p TC |- typedExpressionIR_hi ~> value_hi
+    -- StaticEval#Expr: p TC |- typedExpressionIR_lo ~> value_lo
+
+  rule StaticEval#Expr/offset:
+    p TC
+        |- (
+          typedExpressionIR_base
+          `[ typedExpressionIR_l '+:' typedExpressionIR_w `]) '#' _
+            ~> $ValOps#bitacc_offset_op(value_base, value_l, value_w)
+    -- StaticEval#Expr: p TC |- typedExpressionIR_base ~> value_base
+    -- StaticEval#Expr: p TC |- typedExpressionIR_l ~> value_l
+    -- StaticEval#Expr: p TC |- typedExpressionIR_w ~> value_w
+
+}
+
+
+
+
+
+
+
+
+
+rulegroup StaticEval#Expr/callExpressionIR {
+
+  rule StaticEval#Expr/static_assert:
+    p TC
+        |- (prefixedNameIR `< typeArgumentIR* `> `( argumentIR* `)) '#' _
+            ~> boolValue
+    -- if _ ':' functionTypeDefIR '#' id_default* '#' id_optional*
+        = $TypCtx#find_callableDef_overloaded(
+            p,
+            TC,
+            prefixedNameIR,
+            argumentIR*)
+    -- if (externFunctionTypeIR, _)
+        = $TypOps#specialize_callableTypeDefIR(
+            functionTypeDefIR,
+            typeArgumentIR*)
+    -- if EXTERN_FUNCTION "static_assert" `( parameterIR* `) ':' BOOL
+        = externFunctionTypeIR
+    -- (if _ _ _ nameIR_param _ = parameterIR)*
+    -- if TC_callee_0 = $TypCtx#empty_typingContext()
+    -- if GIVEN parameterIR_aligned* DEFAULT eps OPTIONAL _
+        = $Overload#align_parameterListIR(
+            parameterIR*,
+            argumentIR*,
+            id_default*,
+            id_optional*)
+    -- (StaticEval#Argument: p TC |- argumentIR ~> value_argument)*
+    -- (if _ direction_param_aligned typeIR_param_aligned nameIR_param_aligned _
+        = parameterIR_aligned)*
+    -- (if (
+      varTypeIR
+          = direction_param_aligned typeIR_param_aligned LCTK value_argument))*
+    -- if TC_callee_1
+        = $TypCtx#add_vars(
+            LOCAL,
+            TC_callee_0,
+            nameIR_param_aligned*,
+            varTypeIR*)
+    -- StaticEval#ExternFunctionCall:
+        TC_callee_1 |- "static_assert" `( nameIR_param* `) ~> boolValue
+    -- if _B true = boolValue
+
+  rule StaticEval#Expr/size-expression:
+    p TC
+        |- ((typedExpressionIR_base '.' nameIR) `< _ `> `( _ `)) '#' _
+            ~> $ValOps#sizeof(typeIR_base, nameIR)
+    -- if _ '#' `( typeIR_base _ `) = typedExpressionIR_base
+    -- if nameIR
+        <- [
+          "minSizeInBits",
+          "minSizeInBytes",
+          "maxSizeInBits",
+          "maxSizeInBytes"]
+
+  rule StaticEval#Expr/size-type-monomorphic:
+    p TC
+        |- ((TYPE prefixedNameIR '.' nameIR) `< _ `> `( _ `)) '#' _
+            ~> $ValOps#sizeof(typeIR_base, nameIR)
+    -- if typeDefIR_base = $TypCtx#find_typeDef(p, TC, prefixedNameIR)
+    -- if $TypOps#is_monomorphic_typeDefIR(typeDefIR_base)
+    -- if typeIR_base = $TypOps#typeIR_of_typeDefIR(typeDefIR_base)
+    -- if nameIR
+        <- [
+          "minSizeInBits",
+          "minSizeInBytes",
+          "maxSizeInBits",
+          "maxSizeInBytes"]
+
+  rule StaticEval#Expr/size-type-polymorphic:
+    p TC
+        |- ((TYPE prefixedNameIR '.' nameIR) `< _ `> `( _ `)) '#' _
+            ~> $ValOps#sizeof(typeIR_base, nameIR)
+    -- if typeDefIR_base = $TypCtx#find_typeDef(p, TC, prefixedNameIR)
+    -- if ~$TypOps#is_monomorphic_typeDefIR(typeDefIR_base)
+    -- if (eps, eps) = $TypOps#typeParameterListIR_of_typeDefIR(typeDefIR_base)
+    -- if typeIR_base = $TypOps#typeIR_of_typeDefIR(typeDefIR_base)
+    -- if nameIR
+        <- [
+          "minSizeInBits",
+          "minSizeInBytes",
+          "maxSizeInBits",
+          "maxSizeInBytes"]
+
+  rule StaticEval#Expr/callExpressionIR-parenthesized:
+    p TC
+        |- ((`( callableTargetIR `)) `< typeArgumentIR* `> `( argumentIR* `))
+        '#' `( typeIR ctk `)
+            ~> value
+    -- StaticEval#Expr:
+        p TC
+            |- (callableTargetIR `< typeArgumentIR* `> `( argumentIR* `)) '#'
+            `( typeIR ctk `)
+                ~> value
+
+}
+
+
+
+
+
+rule StaticEval#Expr/parenthesizedExpressionIR:
+  p TC |- (`( typedExpressionIR `)) '#' _ ~> value
+  -- StaticEval#Expr: p TC |- typedExpressionIR ~> value
+
+
+
+
+
+rulegroup StaticEval#Argument {
+
+  rule StaticEval#Argument/typedExpressionIR:
+    p TC |- typedExpressionIR ~> value
+    -- StaticEval#Expr: p TC |- typedExpressionIR ~> value
+
+  rule StaticEval#Argument/namedArgumentIR:
+    p TC |- nameIR '=' typedExpressionIR ~> value
+    -- StaticEval#Expr: p TC |- typedExpressionIR ~> value
+
+}
 
 
 
@@ -14223,7 +14647,7 @@ rulegroup Typing#Type/fixedInt {
     p TC |- INT `< `( expression `) `> : (INT `< n `>) '#' eps
     -- Typing#Expr: p TC |- expression : typedExpressionIR
     -- if LCTK = $IR#ctk_of_typedExpressionIR(typedExpressionIR)
-    -- Typing#Expr_eval_lctk: p TC |- typedExpressionIR ~> integerValue
+    -- StaticEval#Expr: p TC |- typedExpressionIR ~> integerValue
     -- if n = $ValOps#nat_of_integerValue(integerValue)
     -- if $(n > 0)
 
@@ -14245,7 +14669,7 @@ rulegroup Typing#Type/fixedBit {
     p TC |- BIT `< `( expression `) `> : (BIT `< n `>) '#' eps
     -- Typing#Expr: p TC |- expression : typedExpressionIR
     -- if LCTK = $IR#ctk_of_typedExpressionIR(typedExpressionIR)
-    -- Typing#Expr_eval_lctk: p TC |- typedExpressionIR ~> integerValue
+    -- StaticEval#Expr: p TC |- typedExpressionIR ~> integerValue
     -- if n = $ValOps#nat_of_integerValue(integerValue)
 
 }
@@ -14263,7 +14687,7 @@ rulegroup Typing#Type/variableBit {
     p TC |- VARBIT `< `( expression `) `> : (VARBIT `< n `>) '#' eps
     -- Typing#Expr: p TC |- expression : typedExpressionIR
     -- if LCTK = $IR#ctk_of_typedExpressionIR(typedExpressionIR)
-    -- Typing#Expr_eval_lctk: p TC |- typedExpressionIR ~> integerValue
+    -- StaticEval#Expr: p TC |- typedExpressionIR ~> integerValue
     -- if n = $ValOps#nat_of_integerValue(integerValue)
 
 }
@@ -14320,7 +14744,7 @@ rule Typing#Type/headerStackType:
   -- if typeIR_base' <: headerTypeIR \/ typeIR_base' <: headerUnionTypeIR
   -- Typing#Expr: p TC |- expression_size : typedExpressionIR_size
   -- if LCTK = $IR#ctk_of_typedExpressionIR(typedExpressionIR_size)
-  -- Typing#Expr_eval_lctk: p TC |- typedExpressionIR_size ~> integerValue_size
+  -- StaticEval#Expr: p TC |- typedExpressionIR_size ~> integerValue_size
   -- if n_size = $ValOps#nat_of_integerValue(integerValue_size)
   -- if $(n_size > 0)
 
@@ -14333,7 +14757,7 @@ rule Typing#Type/arrayType:
   -- if ~(typeIR_base' <: headerTypeIR \/ typeIR_base' <: headerUnionTypeIR)
   -- Typing#Expr: p TC |- expression_size : typedExpressionIR_size
   -- if LCTK = $IR#ctk_of_typedExpressionIR(typedExpressionIR_size)
-  -- Typing#Expr_eval_lctk: p TC |- typedExpressionIR_size ~> integerValue_size
+  -- StaticEval#Expr: p TC |- typedExpressionIR_size ~> integerValue_size
   -- if n_size = $ValOps#nat_of_integerValue(integerValue_size)
   -- if $(n_size > 0)
 
@@ -14680,8 +15104,7 @@ rulegroup Typing#Expr/binaryExpression-divmod {
     -- if ctk_r_reduced
         = $IR#ctk_of_typedExpressionIR(typedExpressionIR_r_reduced)
     -- if ctk_r_reduced = LCTK
-    -- Typing#Expr_eval_lctk:
-        p TC |- typedExpressionIR_r_reduced ~> integerValue_r
+    -- StaticEval#Expr: p TC |- typedExpressionIR_r_reduced ~> integerValue_r
     -- if n_r = $ValOps#nat_of_integerValue(integerValue_r)
     -- if $(n_r > 0)
     -- if ctk_reduced = $IR#join_ctk(ctk_l_reduced, ctk_r_reduced)
@@ -14799,8 +15222,7 @@ rulegroup Typing#Expr/binaryExpression-shift {
         = $IR#ctk_of_typedExpressionIR(typedExpressionIR_r_reduced)
     -- if ~($TypOps#unroll_typeIR(typeIR_r_reduced) <: fixedBitTypeIR)
     -- if ctk_r_reduced = LCTK
-    -- Typing#Expr_eval_lctk:
-        p TC |- typedExpressionIR_r_reduced ~> integerValue_r
+    -- StaticEval#Expr: p TC |- typedExpressionIR_r_reduced ~> integerValue_r
     -- if i_r = $ValOps#int_of_integerValue(integerValue_r)
     -- if $(i_r >= 0)
     -- if ctk_reduced = $IR#join_ctk(ctk_l_reduced, ctk_r_reduced)
@@ -15400,7 +15822,7 @@ rulegroup Typing#Expr/indexAccessExpression {
             def $Typing#compat_array_index)
     -- if TUPLE `< typeIR_e* `> = $TypOps#unroll_typeIR(typeIR_base)
     -- if ctk_index = LCTK
-    -- Typing#Expr_eval_lctk:
+    -- StaticEval#Expr:
         p TC |- typedExpressionIR_index_reduced ~> integerValue_index
     -- if n_index = $ValOps#nat_of_integerValue(integerValue_index)
     -- if expressionNoteIR = `( typeIR_e*[n_index] ctk_base `)
@@ -15422,7 +15844,7 @@ rulegroup Typing#Expr/indexAccessExpression {
             def $Typing#compat_array_index)
     -- if ARRAY typeIR `[ n_size `] = $TypOps#unroll_typeIR(typeIR_base)
     -- if ctk_index = LCTK
-    -- Typing#Expr_eval_lctk:
+    -- StaticEval#Expr:
         p TC |- typedExpressionIR_index_reduced ~> integerValue_index
     -- if n_index = $ValOps#nat_of_integerValue(integerValue_index)
     -- if $(n_index < n_size)
@@ -15465,7 +15887,7 @@ rulegroup Typing#Expr/indexAccessExpression {
             def $Typing#compat_array_index)
     -- if HEADER_STACK typeIR `[ n_size `] = $TypOps#unroll_typeIR(typeIR_base)
     -- if ctk_index = LCTK
-    -- Typing#Expr_eval_lctk:
+    -- StaticEval#Expr:
         p TC |- typedExpressionIR_index_reduced ~> integerValue_index
     -- if n_index = $ValOps#nat_of_integerValue(integerValue_index)
     -- if $(n_index < n_size)
@@ -15589,12 +16011,10 @@ rulegroup Typing#Expr/sliceAccessExpression {
     -- if ctk_lo_reduced
         = $IR#ctk_of_typedExpressionIR(typedExpressionIR_lo_reduced)
     -- if ctk_hi_reduced = LCTK
-    -- Typing#Expr_eval_lctk:
-        p TC |- typedExpressionIR_hi_reduced ~> integerValue_hi
+    -- StaticEval#Expr: p TC |- typedExpressionIR_hi_reduced ~> integerValue_hi
     -- if n_hi = $ValOps#nat_of_integerValue(integerValue_hi)
     -- if ctk_lo_reduced = LCTK
-    -- Typing#Expr_eval_lctk:
-        p TC |- typedExpressionIR_lo_reduced ~> integerValue_lo
+    -- StaticEval#Expr: p TC |- typedExpressionIR_lo_reduced ~> integerValue_lo
     -- if n_lo = $ValOps#nat_of_integerValue(integerValue_lo)
     -- if $Typing#is_valid_bitslice(typeIR_base_reduced, n_lo, n_hi)
     -- if n_slice = $(n_hi - n_lo + 1)
@@ -15637,12 +16057,10 @@ rulegroup Typing#Expr/sliceAccessExpression {
     -- if ctk_w_reduced
         = $IR#ctk_of_typedExpressionIR(typedExpressionIR_w_reduced)
     -- if ctk_l_reduced = LCTK
-    -- Typing#Expr_eval_lctk:
-        p TC |- typedExpressionIR_l_reduced ~> integerValue_l
+    -- StaticEval#Expr: p TC |- typedExpressionIR_l_reduced ~> integerValue_l
     -- if n_l = $ValOps#nat_of_integerValue(integerValue_l)
     -- if ctk_w_reduced = LCTK
-    -- Typing#Expr_eval_lctk:
-        p TC |- typedExpressionIR_w_reduced ~> integerValue_w
+    -- StaticEval#Expr: p TC |- typedExpressionIR_w_reduced ~> integerValue_w
     -- if n_w = $ValOps#nat_of_integerValue(integerValue_w)
     -- if n_h = $Stdlib#ite<int>(n_w = 0, n_l, $(n_w + n_l - 1))
     -- if $Typing#is_valid_bitslice(typeIR_base_reduced, n_l, n_h)
@@ -15687,8 +16105,7 @@ rulegroup Typing#Expr/sliceAccessExpression {
     -- if ctk_l_reduced =/= LCTK
     -- if BIT `< _ `> = $TypOps#unroll_typeIR(typeIR_l_reduced)
     -- if ctk_w_reduced = LCTK
-    -- Typing#Expr_eval_lctk:
-        p TC |- typedExpressionIR_w_reduced ~> integerValue_w
+    -- StaticEval#Expr: p TC |- typedExpressionIR_w_reduced ~> integerValue_w
     -- if n_w = $ValOps#nat_of_integerValue(integerValue_w)
     -- if typeIR = BIT `< n_w `>
     -- if ctk = $IR#joins_ctk([ctk_base_reduced, ctk_l_reduced, ctk_w_reduced])
@@ -15726,7 +16143,7 @@ rulegroup Typing#Expr/callExpression-callable {
     -- if callExpressionIR
         = callableTargetIR `< typeArgumentIR_inferred* `> `( argumentIR_cast* `)
     -- if expressionNoteIR = `( typeIR_ret ctk `)
-    -- Typing#Expr_eval_lctk:
+    -- StaticEval#Expr:
         p TC |- (callExpressionIR '#' expressionNoteIR) ~> (_B true)
     -- if literalExpressionIR = TRUE
 
@@ -15891,428 +16308,6 @@ rule Typing#Expr/parenthesizedExpression:
 
 
 
-
-
-
-
-rulegroup Typing#Expr_eval_lctk/literalExpressionIR {
-
-  rule Typing#Expr_eval_lctk/booleanLiteral:
-    p TC |- booleanLiteral '#' _ ~> boolValue
-    -- if boolValue
-        = $Stdlib#ite<boolValue>(booleanLiteral = TRUE, _B true, _B false)
-
-  rule Typing#Expr_eval_lctk/integerLiteral:
-    p TC |- integerLiteral '#' _ ~> integerLiteral
-
-  rule Typing#Expr_eval_lctk/stringLiteral:
-    p TC |- stringLiteral '#' _ ~> stringLiteral
-
-}
-
-
-
-
-
-rule Typing#Expr_eval_lctk/referenceExpressionIR:
-  p TC |- prefixedNameIR '#' _ ~> value
-  -- if value = $TypCtx#find_var_value(prefixedNameIR, p, TC)
-
-
-
-
-
-rule Typing#Expr_eval_lctk/defaultExpressionIR:
-  p TC |- '...' '#' _ ~> DEFAULT
-
-
-
-
-
-rule Typing#Expr_eval_lctk/unaryExpressionIR:
-  p TC |- (unop typedExpressionIR) '#' _ ~> $ValOps#un_op(unop, value)
-  -- Typing#Expr_eval_lctk: p TC |- typedExpressionIR ~> value
-
-
-
-
-
-rulegroup Typing#Expr_eval_lctk/binaryExpressionIR {
-
-  rule Typing#Expr_eval_lctk/non-short-circuit:
-    p TC
-        |- (typedExpressionIR_l binop typedExpressionIR_r) '#' _
-            ~> $ValOps#bin_op(binop, value_l, value_r)
-    -- if ~(binop <- ['&&', '||'])
-    -- Typing#Expr_eval_lctk: p TC |- typedExpressionIR_l ~> value_l
-    -- Typing#Expr_eval_lctk: p TC |- typedExpressionIR_r ~> value_r
-
-  rule Typing#Expr_eval_lctk/land-false:
-    p TC |- (typedExpressionIR_l '&&' typedExpressionIR_r) '#' _ ~> (_B false)
-    -- Typing#Expr_eval_lctk: p TC |- typedExpressionIR_l ~> (_B false)
-
-  rule Typing#Expr_eval_lctk/land-true:
-    p TC |- (typedExpressionIR_l '&&' typedExpressionIR_r) '#' _ ~> value_r
-    -- Typing#Expr_eval_lctk: p TC |- typedExpressionIR_l ~> (_B true)
-    -- Typing#Expr_eval_lctk: p TC |- typedExpressionIR_r ~> value_r
-
-  rule Typing#Expr_eval_lctk/lor-true:
-    p TC |- (typedExpressionIR_l '||' typedExpressionIR_r) '#' _ ~> (_B true)
-    -- Typing#Expr_eval_lctk: p TC |- typedExpressionIR_l ~> (_B true)
-
-  rule Typing#Expr_eval_lctk/lor-false:
-    p TC |- (typedExpressionIR_l '||' typedExpressionIR_r) '#' _ ~> value_r
-    -- Typing#Expr_eval_lctk: p TC |- typedExpressionIR_l ~> (_B false)
-    -- Typing#Expr_eval_lctk: p TC |- typedExpressionIR_r ~> value_r
-
-}
-
-
-
-
-
-rulegroup Typing#Expr_eval_lctk/ternaryExpressionIR {
-
-  rule Typing#Expr_eval_lctk/true:
-    p TC
-        |- (
-          typedExpressionIR_cond '?' typedExpressionIR_true ':'
-          typedExpressionIR_false) '#' _
-            ~> value_true
-    -- Typing#Expr_eval_lctk: p TC |- typedExpressionIR_cond ~> (_B true)
-    -- Typing#Expr_eval_lctk: p TC |- typedExpressionIR_true ~> value_true
-
-  rule Typing#Expr_eval_lctk/false:
-    p TC
-        |- (
-          typedExpressionIR_cond '?' typedExpressionIR_true ':'
-          typedExpressionIR_false) '#' _
-            ~> value_false
-    -- Typing#Expr_eval_lctk: p TC |- typedExpressionIR_cond ~> (_B false)
-    -- Typing#Expr_eval_lctk: p TC |- typedExpressionIR_false ~> value_false
-
-}
-
-
-
-
-
-rule Typing#Expr_eval_lctk/castExpressionIR:
-  p TC |- (`( typeIR `) typedExpressionIR) '#' _ ~> value_cast
-  -- Typing#Expr_eval_lctk: p TC |- typedExpressionIR ~> value
-  -- if value_cast = $ValOps#cast_op(typeIR, value)
-
-
-
-
-
-rule Typing#Expr_eval_lctk/invalidHeaderExpressionIR:
-  p TC |- '{#}' '#' _ ~> '{#}'
-
-
-
-
-
-rulegroup Typing#Expr_eval_lctk/sequenceExpressionIR {
-
-  rule Typing#Expr_eval_lctk/non-default:
-    p TC |- (SEQ `{ typedExpressionIR* `}) '#' _ ~> SEQ `( value* `)
-    -- (Typing#Expr_eval_lctk: p TC |- typedExpressionIR ~> value)*
-
-  rule Typing#Expr_eval_lctk/default:
-    p TC
-        |- (SEQ `{ typedExpressionIR* ',' '...' `}) '#' _
-            ~> SEQ `( value* ',' '...' `)
-    -- (Typing#Expr_eval_lctk: p TC |- typedExpressionIR ~> value)*
-
-}
-
-
-
-
-
-rulegroup Typing#Expr_eval_lctk/recordExpressionIR {
-
-  rule Typing#Expr_eval_lctk/non-default:
-    p TC
-        |- (RECORD `{ (nameIR '=' typedExpressionIR)* `}) '#' _
-            ~> RECORD `{ (value nameIR ';')* `}
-    -- (Typing#Expr_eval_lctk: p TC |- typedExpressionIR ~> value)*
-
-  rule Typing#Expr_eval_lctk/default:
-    p TC
-        |- (RECORD `{ (nameIR '=' typedExpressionIR)* ',' '...' `}) '#' _
-            ~> RECORD `{ (value nameIR ';')* ',' '...' `}
-    -- (Typing#Expr_eval_lctk: p TC |- typedExpressionIR ~> value)*
-
-}
-
-
-
-
-
-rule Typing#Expr_eval_lctk/errorAccessExpressionIR:
-  p TC |- (ERROR '.' nameIR) '#' `( _ _ `) ~> value_error
-  -- if nameIR_error = "error." ++ nameIR
-  -- if value_error = $TypCtx#find_var_value(_BARE nameIR_error, p, TC)
-
-
-
-
-
-rulegroup Typing#Expr_eval_lctk/memberAccessExpressionIR-type {
-
-  rule Typing#Expr_eval_lctk/enum:
-    p TC |- ((TYPE prefixedNameIR_base) '.' nameIR) '#' _ ~> typeId '.' nameIR
-    -- if typeDefIR_base = $TypCtx#find_typeDef(p, TC, prefixedNameIR_base)
-    -- if $TypOps#is_monomorphic_typeDefIR(typeDefIR_base)
-    -- if typeIR_base = $TypOps#typeIR_of_typeDefIR(typeDefIR_base)
-    -- if ENUM typeId `{ nameIR_field* `} = $TypOps#unroll_typeIR(typeIR_base)
-    -- if nameIR <- nameIR_field*
-
-  rule Typing#Expr_eval_lctk/serenum:
-    p TC
-        |- ((TYPE prefixedNameIR_base) '.' nameIR) '#' _
-            ~> typeId '.' nameIR '.' value
-    -- if typeDefIR_base = $TypCtx#find_typeDef(p, TC, prefixedNameIR_base)
-    -- if $TypOps#is_monomorphic_typeDefIR(typeDefIR_base)
-    -- if typeIR_base = $TypOps#typeIR_of_typeDefIR(typeDefIR_base)
-    -- if ENUM typeId `< typeIR `> `{ (nameIR_field '=' value_field ';')* `}
-        = $TypOps#unroll_typeIR(typeIR_base)
-    -- if value
-        = $Stdlib#assoc_<nameIR, value>(nameIR, (nameIR_field, value_field)*)
-
-}
-
-
-
-
-
-rulegroup Typing#Expr_eval_lctk/memberAccessExpressionIR-typedExpressionIR {
-
-  rule Typing#Expr_eval_lctk/header-stack-size:
-    p TC |- (typedExpressionIR_base '.' nameIR) '#' _ ~> 32 W n_size
-    -- if typeIR_base = $IR#type_of_typedExpressionIR(typedExpressionIR_base)
-    -- if HEADER_STACK _ `[ n_size `] = $TypOps#unroll_typeIR(typeIR_base)
-    -- if nameIR = "size"
-
-  rule Typing#Expr_eval_lctk/struct:
-    p TC |- (typedExpressionIR_base '.' nameIR) '#' _ ~> value
-    -- Typing#Expr_eval_lctk: p TC |- typedExpressionIR_base ~> structValue
-    -- if STRUCT _ `{ (value_field nameIR_field ';')* `} = structValue
-    -- if value
-        = $Stdlib#assoc_<nameIR, value>(nameIR, (nameIR_field, value_field)*)
-
-  rule Typing#Expr_eval_lctk/header:
-    p TC |- (typedExpressionIR_base '.' nameIR) '#' _ ~> value
-    -- Typing#Expr_eval_lctk: p TC |- typedExpressionIR_base ~> headerValue
-    -- if HEADER _ `{ _ ';' (value_field nameIR_field ';')* `} = headerValue
-    -- if value
-        = $Stdlib#assoc_<nameIR, value>(nameIR, (nameIR_field, value_field)*)
-
-  rule Typing#Expr_eval_lctk/header-union:
-    p TC |- (typedExpressionIR_base '.' nameIR) '#' _ ~> value
-    -- Typing#Expr_eval_lctk: p TC |- typedExpressionIR_base ~> headerUnionValue
-    -- if HEADER_UNION _ `{ (value_field nameIR_field ';')* `}
-        = headerUnionValue
-    -- if value
-        = $Stdlib#assoc_<nameIR, value>(nameIR, (nameIR_field, value_field)*)
-
-}
-
-
-
-
-
-rulegroup Typing#Expr_eval_lctk/indexAccessExpressionIR {
-
-  rule Typing#Expr_eval_lctk/tuple:
-    p TC
-        |- (typedExpressionIR_base `[ typedExpressionIR_index `]) '#' _ ~> value
-    -- Typing#Expr_eval_lctk: p TC |- typedExpressionIR_base ~> value_base
-    -- Typing#Expr_eval_lctk:
-        p TC |- typedExpressionIR_index ~> integerValue_index
-    -- if TUPLE `( value_e* `) = value_base
-    -- if n_index = $ValOps#nat_of_integerValue(integerValue_index)
-    -- if value = value_e*[n_index]
-
-  rule Typing#Expr_eval_lctk/array:
-    p TC
-        |- (typedExpressionIR_base `[ typedExpressionIR_index `]) '#' _ ~> value
-    -- Typing#Expr_eval_lctk: p TC |- typedExpressionIR_base ~> value_base
-    -- Typing#Expr_eval_lctk:
-        p TC |- typedExpressionIR_index ~> integerValue_index
-    -- if ARRAY `[ value_e* `] = value_base
-    -- if n_index = $ValOps#nat_of_integerValue(integerValue_index)
-    -- if value = value_e*[n_index]
-
-  rule Typing#Expr_eval_lctk/stack:
-    p TC
-        |- (typedExpressionIR_base `[ typedExpressionIR_index `]) '#' _ ~> value
-    -- Typing#Expr_eval_lctk: p TC |- typedExpressionIR_base ~> value_base
-    -- Typing#Expr_eval_lctk:
-        p TC |- typedExpressionIR_index ~> integerValue_index
-    -- if HEADER_STACK `[ value_e* `( _ `) `] = value_base
-    -- if n_index = $ValOps#nat_of_integerValue(integerValue_index)
-    -- if value = value_e*[n_index]
-
-}
-
-
-
-
-
-rulegroup Typing#Expr_eval_lctk/sliceAccessExpressionIR {
-
-  rule Typing#Expr_eval_lctk/range:
-    p TC
-        |- (
-          typedExpressionIR_base
-          `[ typedExpressionIR_hi ':' typedExpressionIR_lo `]) '#' _
-            ~> $ValOps#bitacc_range_op(value_base, value_hi, value_lo)
-    -- Typing#Expr_eval_lctk: p TC |- typedExpressionIR_base ~> value_base
-    -- Typing#Expr_eval_lctk: p TC |- typedExpressionIR_hi ~> value_hi
-    -- Typing#Expr_eval_lctk: p TC |- typedExpressionIR_lo ~> value_lo
-
-  rule Typing#Expr_eval_lctk/offset:
-    p TC
-        |- (
-          typedExpressionIR_base
-          `[ typedExpressionIR_l '+:' typedExpressionIR_w `]) '#' _
-            ~> $ValOps#bitacc_offset_op(value_base, value_l, value_w)
-    -- Typing#Expr_eval_lctk: p TC |- typedExpressionIR_base ~> value_base
-    -- Typing#Expr_eval_lctk: p TC |- typedExpressionIR_l ~> value_l
-    -- Typing#Expr_eval_lctk: p TC |- typedExpressionIR_w ~> value_w
-
-}
-
-
-
-
-
-
-
-
-
-rulegroup Typing#Expr_eval_lctk/callExpressionIR {
-
-  rule Typing#Expr_eval_lctk/static_assert:
-    p TC
-        |- (prefixedNameIR `< typeArgumentIR* `> `( argumentIR* `)) '#' _
-            ~> boolValue
-    -- Typing#CallableType:
-        p TC
-            |- prefixedNameIR `< typeArgumentIR* `> `( argumentIR* `)
-                : externFunctionTypeIR `< '#' _ `>
-                `( '#' id_default* '#' id_optional* `)
-    -- if EXTERN_FUNCTION "static_assert" `( parameterIR* `) ':' BOOL
-        = externFunctionTypeIR
-    -- (if _ _ _ nameIR_param _ = parameterIR)*
-    -- if TC_callee_0 = $TypCtx#empty_typingContext()
-    -- if GIVEN parameterIR_aligned* DEFAULT eps OPTIONAL _
-        = $Overload#align_parameterListIR(
-            parameterIR*,
-            argumentIR*,
-            id_default*,
-            id_optional*)
-    -- (Typing#Argument_eval_lctk: p TC |- argumentIR ~> value_argument)*
-    -- (if _ direction_param_aligned typeIR_param_aligned nameIR_param_aligned _
-        = parameterIR_aligned)*
-    -- (if (
-      varTypeIR
-          = direction_param_aligned typeIR_param_aligned LCTK value_argument))*
-    -- if TC_callee_1
-        = $TypCtx#add_vars(
-            LOCAL,
-            TC_callee_0,
-            nameIR_param_aligned*,
-            varTypeIR*)
-    -- Typing#ExternFunctionCall_eval_lctk:
-        TC_callee_1 |- "static_assert" `( nameIR_param* `) ~> boolValue
-    -- if _B true = boolValue
-
-  rule Typing#Expr_eval_lctk/size-expression:
-    p TC
-        |- ((typedExpressionIR_base '.' nameIR) `< _ `> `( _ `)) '#' _
-            ~> $ValOps#sizeof(typeIR_base, nameIR)
-    -- if _ '#' `( typeIR_base _ `) = typedExpressionIR_base
-    -- if nameIR
-        <- [
-          "minSizeInBits",
-          "minSizeInBytes",
-          "maxSizeInBits",
-          "maxSizeInBytes"]
-
-  rule Typing#Expr_eval_lctk/size-type-monomorphic:
-    p TC
-        |- ((TYPE prefixedNameIR '.' nameIR) `< _ `> `( _ `)) '#' _
-            ~> $ValOps#sizeof(typeIR_base, nameIR)
-    -- if typeDefIR_base = $TypCtx#find_typeDef(p, TC, prefixedNameIR)
-    -- if $TypOps#is_monomorphic_typeDefIR(typeDefIR_base)
-    -- if typeIR_base = $TypOps#typeIR_of_typeDefIR(typeDefIR_base)
-    -- if nameIR
-        <- [
-          "minSizeInBits",
-          "minSizeInBytes",
-          "maxSizeInBits",
-          "maxSizeInBytes"]
-
-  rule Typing#Expr_eval_lctk/size-type-polymorphic:
-    p TC
-        |- ((TYPE prefixedNameIR '.' nameIR) `< _ `> `( _ `)) '#' _
-            ~> $ValOps#sizeof(typeIR_base, nameIR)
-    -- if typeDefIR_base = $TypCtx#find_typeDef(p, TC, prefixedNameIR)
-    -- if ~$TypOps#is_monomorphic_typeDefIR(typeDefIR_base)
-    -- if (eps, eps) = $TypOps#typeParameterListIR_of_typeDefIR(typeDefIR_base)
-    -- if typeIR_base = $TypOps#typeIR_of_typeDefIR(typeDefIR_base)
-    -- if nameIR
-        <- [
-          "minSizeInBits",
-          "minSizeInBytes",
-          "maxSizeInBits",
-          "maxSizeInBytes"]
-
-  rule Typing#Expr_eval_lctk/callExpressionIR-parenthesized:
-    p TC
-        |- ((`( callableTargetIR `)) `< typeArgumentIR* `> `( argumentIR* `))
-        '#' `( typeIR ctk `)
-            ~> value
-    -- Typing#Expr_eval_lctk:
-        p TC
-            |- (callableTargetIR `< typeArgumentIR* `> `( argumentIR* `)) '#'
-            `( typeIR ctk `)
-                ~> value
-
-}
-
-
-
-
-
-rule Typing#Expr_eval_lctk/parenthesizedExpressionIR:
-  p TC |- (`( typedExpressionIR `)) '#' _ ~> value
-  -- Typing#Expr_eval_lctk: p TC |- typedExpressionIR ~> value
-
-
-
-
-
-rulegroup Typing#Argument_eval_lctk {
-
-  rule Typing#Argument_eval_lctk/typedExpressionIR:
-    p TC |- typedExpressionIR ~> value
-    -- Typing#Expr_eval_lctk: p TC |- typedExpressionIR ~> value
-
-  rule Typing#Argument_eval_lctk/namedArgumentIR:
-    p TC |- nameIR '=' typedExpressionIR ~> value
-    -- Typing#Expr_eval_lctk: p TC |- typedExpressionIR ~> value
-
-}
-
-
-
-
-
 rulegroup Typing#Argument {
 
   rule Typing#Argument/expression:
@@ -16426,7 +16421,7 @@ rulegroup Typing#Lvalue/indexAccess {
             typedExpressionIR_index,
             def $Typing#compat_array_index)
     -- if ctk_index = LCTK
-    -- Typing#Expr_eval_lctk:
+    -- StaticEval#Expr:
         p TC |- typedExpressionIR_index_reduced ~> integerValue_index
     -- if n_index = $ValOps#nat_of_integerValue(integerValue_index)
     -- if $(n_index < n_size)
@@ -16462,7 +16457,7 @@ rulegroup Typing#Lvalue/indexAccess {
             typedExpressionIR_index,
             def $Typing#compat_array_index)
     -- if ctk_index = LCTK
-    -- Typing#Expr_eval_lctk:
+    -- StaticEval#Expr:
         p TC |- typedExpressionIR_index_reduced ~> integerValue_index
     -- if n_index = $ValOps#nat_of_integerValue(integerValue_index)
     -- if $(n_index < n_size)
@@ -16514,12 +16509,10 @@ rulegroup Typing#Lvalue/sliceAccess {
     -- if _ '#' `( typeIR_lo_reduced ctk_lo_reduced `)
         = typedExpressionIR_lo_reduced
     -- if ctk_hi_reduced = LCTK
-    -- Typing#Expr_eval_lctk:
-        p TC |- typedExpressionIR_hi_reduced ~> integerValue_hi
+    -- StaticEval#Expr: p TC |- typedExpressionIR_hi_reduced ~> integerValue_hi
     -- if n_hi = $ValOps#nat_of_integerValue(integerValue_hi)
     -- if ctk_lo_reduced = LCTK
-    -- Typing#Expr_eval_lctk:
-        p TC |- typedExpressionIR_lo_reduced ~> integerValue_lo
+    -- StaticEval#Expr: p TC |- typedExpressionIR_lo_reduced ~> integerValue_lo
     -- if n_lo = $ValOps#nat_of_integerValue(integerValue_lo)
     -- if $Typing#is_valid_bitslice(typeIR_base, n_lo, n_hi)
     -- if n_slice = $(n_hi - n_lo + 1)
@@ -16550,8 +16543,7 @@ rulegroup Typing#Lvalue/sliceAccess {
     -- if _ '#' `( typeIR_w_reduced ctk_w_reduced `)
         = typedExpressionIR_w_reduced
     -- if ctk_w_reduced = LCTK
-    -- Typing#Expr_eval_lctk:
-        p TC |- typedExpressionIR_w_reduced ~> integerValue_w
+    -- StaticEval#Expr: p TC |- typedExpressionIR_w_reduced ~> integerValue_w
     -- if n_w = $ValOps#nat_of_integerValue(integerValue_w)
     -- if typeIR = BIT `< n_w `>
     -- if typedLvalueIR
@@ -16625,7 +16617,7 @@ rulegroup Typing#Parameter {
     -- if typedExpressionIR_init_cast
         = $Cast#cast_unary(typedExpressionIR_init, typeIR)
     -- if nameIR = $IR#name(name)
-    -- Typing#Expr_eval_lctk: p TC |- typedExpressionIR_init_cast ~> value_init
+    -- StaticEval#Expr: p TC |- typedExpressionIR_init_cast ~> value_init
     -- if parameterInitializerIR = '=' _VALUE value_init
     -- if parameterIR
         = annotationList direction typeIR nameIR parameterInitializerIR
@@ -16740,7 +16732,7 @@ rulegroup Typing#Stmt/callStatement {
     -- if callExpressionIR
         = callableTargetIR `< typeArgumentIR_inferred* `> `( argumentIR_cast* `)
     -- if expressionNoteIR = `( typeIR_ret LCTK `)
-    -- Typing#Expr_eval_lctk:
+    -- StaticEval#Expr:
         p TC |- (callExpressionIR '#' expressionNoteIR) ~> (_B true)
     -- if emptyStatementIR = ';'
 
@@ -17560,7 +17552,7 @@ rule Typing#ConstDecl:
   -- if LCTK = $IR#ctk_of_typedExpressionIR(typedExpressionIR_value)
   -- if typedExpressionIR_value_cast
       = $Cast#cast_unary(typedExpressionIR_value, typeIR)
-  -- Typing#Expr_eval_lctk: p TC_0 |- typedExpressionIR_value_cast ~> value
+  -- StaticEval#Expr: p TC_0 |- typedExpressionIR_value_cast ~> value
   -- if nameIR = $IR#name(name)
   -- if TC_1 = $TypCtx#add_var(p, TC_0, nameIR, _EMPTY typeIR LCTK value)
   -- if constantDeclarationIR
@@ -18197,7 +18189,7 @@ rule Typing#Enum_serializable_field:
   -- Typing#Expr: BLOCK TC_0 |- expression : typedExpressionIR
   -- if typedExpressionIR_cast = $Cast#cast_unary(typedExpressionIR, typeIR)
   -- if LCTK = $IR#ctk_of_typedExpressionIR(typedExpressionIR_cast)
-  -- Typing#Expr_eval_lctk: BLOCK TC_0 |- typedExpressionIR_cast ~> value
+  -- StaticEval#Expr: BLOCK TC_0 |- typedExpressionIR_cast ~> value
   -- if nameIR = $IR#name(name)
   -- if varTypeIR = _EMPTY typeIR LCTK value
   -- if TC_1 = $TypCtx#add_var(BLOCK, TC_0, nameIR, varTypeIR)
@@ -19520,7 +19512,7 @@ rulegroup Typing#TableEntry_keyset_simple/mask {
     -- if ctk_r_reduced
         = $IR#ctk_of_typedExpressionIR(typedExpressionIR_r_reduced)
     -- if ctk_r_reduced = LCTK
-    -- Typing#Expr_eval_lctk:
+    -- StaticEval#Expr:
         LOCAL TC |- typedExpressionIR_r_reduced ~> integerValue_r
     -- if n_r = $ValOps#nat_of_integerValue(integerValue_r)
     -- if n_prefix
@@ -19813,7 +19805,7 @@ rulegroup Typing#TableEntry_priority {
     TC |- PRIORITY '=' `( expression `) ':' : PRIORITY '=' (D n) ':'
     -- Typing#Expr: LOCAL TC |- expression : typedExpressionIR
     -- if LCTK = $IR#ctk_of_typedExpressionIR(typedExpressionIR)
-    -- Typing#Expr_eval_lctk: LOCAL TC |- typedExpressionIR ~> integerValue
+    -- StaticEval#Expr: LOCAL TC |- typedExpressionIR ~> integerValue
     -- if n = $ValOps#nat_of_integerValue(integerValue)
 
 }
@@ -19920,7 +19912,7 @@ rulegroup Typing#TableProperty/priority {
     -- if typeIR = $IR#type_of_typedExpressionIR(typedExpressionIR)
     -- if LCTK = $IR#ctk_of_typedExpressionIR(typedExpressionIR)
     -- if BOOL = $TypOps#unroll_typeIR(typeIR)
-    -- Typing#Expr_eval_lctk: LOCAL TC |- typedExpressionIR ~> _B b_lw
+    -- StaticEval#Expr: LOCAL TC |- typedExpressionIR ~> _B b_lw
     -- if TBLC_1 = TBLC_0[PRIORITIES.LARGEST_WINS = b_lw]
     -- if constOptIR = $P4#flatten_constOpt(constOpt)
     -- if tablePropertyIR
@@ -19937,7 +19929,7 @@ rulegroup Typing#TableProperty/priority {
     -- if LCTK = $IR#ctk_of_typedExpressionIR(typedExpressionIR)
     -- if typeIR_unroll = $TypOps#unroll_typeIR(typeIR)
     -- if (typeIR_unroll <: integerTypeIR) /\ ~(typeIR_unroll <: varBitTypeIR)
-    -- Typing#Expr_eval_lctk: LOCAL TC |- typedExpressionIR ~> integerValue
+    -- StaticEval#Expr: LOCAL TC |- typedExpressionIR ~> integerValue
     -- if n_delta = $ValOps#nat_of_integerValue(integerValue)
     -- if $(n_delta > 0)
     -- if TBLC_1 = TBLC_0[PRIORITIES.DELTA = n_delta]

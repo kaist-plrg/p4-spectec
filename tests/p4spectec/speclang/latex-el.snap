@@ -22992,11 +22992,434 @@ source: test-driver/tests/speclang.rs
 
 
 
-\mathrm{Typing\#ExternFunctionCall\_eval\_lctk} : \mathsf{typingContext} \mathrel{\vdash} \mathsf{nameIR}\,\left({\mathsf{nameIR}}^{\ast}\right) \hookrightarrow \mathsf{value} \quad \text{external}
+\mathrm{StaticEval\#ExternFunctionCall} : \mathsf{typingContext} \mathrel{\vdash} \mathsf{nameIR}\,\left({\mathsf{nameIR}}^{\ast}\right) \hookrightarrow \mathsf{value} \quad \text{external}
 
-\mathrm{Typing\#Expr\_eval\_lctk} : \mathsf{cursor}\,\mathsf{typingContext} \mathrel{\vdash} \mathsf{typedExpressionIR} \hookrightarrow \mathsf{value}
+\mathrm{StaticEval\#Expr} : \mathsf{cursor}\,\mathsf{typingContext} \mathrel{\vdash} \mathsf{typedExpressionIR} \hookrightarrow \mathsf{value}
 
-\mathrm{Typing\#Argument\_eval\_lctk} : \mathsf{cursor}\,\mathsf{typingContext} \mathrel{\vdash} \mathsf{argumentIR} \hookrightarrow \mathsf{value}
+\mathrm{StaticEval\#Argument} : \mathsf{cursor}\,\mathsf{typingContext} \mathrel{\vdash} \mathsf{argumentIR} \hookrightarrow \mathsf{value}
+
+
+
+
+
+\begin{gathered}
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{StaticEval\#Expr-booleanLiteral}}} \\
+{\displaystyle \frac{\mathsf{boolValue} = \mathrm{Stdlib\#ite}\left\langle\mathsf{boolValue}\right\rangle\left(\mathsf{booleanLiteral} = \mathsf{TRUE}, {\,}_{\mathsf{B}}\,\mathsf{true}, {\,}_{\mathsf{B}}\,\mathsf{false}\right)}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{booleanLiteral}\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \mathsf{boolValue}}}
+\end{array} \\[1ex]
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{StaticEval\#Expr-integerLiteral}}} \\
+{\displaystyle \frac{}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{integerLiteral}\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \mathsf{integerLiteral}}}
+\end{array} \\[1ex]
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{StaticEval\#Expr-stringLiteral}}} \\
+{\displaystyle \frac{}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{stringLiteral}\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \mathsf{stringLiteral}}}
+\end{array}
+\end{gathered}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{StaticEval\#Expr-referenceExpressionIR}}} \\
+{\displaystyle \frac{\mathsf{value} = \mathrm{TypCtx\#find\_var\_value}\left(\mathsf{prefixedNameIR}, \mathsf{p}, \mathsf{TC}\right)}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{prefixedNameIR}\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \mathsf{value}}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{StaticEval\#Expr-defaultExpressionIR}}} \\
+{\displaystyle \frac{}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathbin{\mathtt{...}}\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \mathsf{DEFAULT}}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{StaticEval\#Expr-unaryExpressionIR}}} \\
+{\displaystyle \frac{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{typedExpressionIR} \hookrightarrow \mathsf{value}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left(\mathsf{unop}\,\mathsf{typedExpressionIR}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \mathrm{ValOps\#un\_op}\left(\mathsf{unop}, \mathsf{value}\right)}}
+\end{array}
+
+
+
+\begin{gathered}
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{StaticEval\#Expr-non-short-circuit}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \neg \left(\mathsf{binop} \in \left[\mathbin{\mathtt{\&\&}}, \mathbin{\mathtt{||}}\right]\right) \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{l}} \hookrightarrow {\mathsf{value}}_{\mathsf{l}} \\
+{\scriptstyle\mathtt{(3)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{r}} \hookrightarrow {\mathsf{value}}_{\mathsf{r}}
+\end{array}}{\begin{array}{l}
+\mathsf{p}\,\mathsf{TC} \\
+\quad\quad\mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{l}}\,\mathsf{binop}\,{\mathsf{typedExpressionIR}}_{\mathsf{r}}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \\
+\quad\quad\quad\quad\hookrightarrow \mathrm{ValOps\#bin\_op}\left(\mathsf{binop}, {\mathsf{value}}_{\mathsf{l}}, {\mathsf{value}}_{\mathsf{r}}\right)
+\end{array}}}
+\end{array} \\[1ex]
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{StaticEval\#Expr-land-false}}} \\
+{\displaystyle \frac{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{l}} \hookrightarrow \left({\,}_{\mathsf{B}}\,\mathsf{false}\right)}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{l}}\,\mathbin{\mathtt{\&\&}}\,{\mathsf{typedExpressionIR}}_{\mathsf{r}}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \left({\,}_{\mathsf{B}}\,\mathsf{false}\right)}}
+\end{array} \\[1ex]
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{StaticEval\#Expr-land-true}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{l}} \hookrightarrow \left({\,}_{\mathsf{B}}\,\mathsf{true}\right) \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{r}} \hookrightarrow {\mathsf{value}}_{\mathsf{r}}
+\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{l}}\,\mathbin{\mathtt{\&\&}}\,{\mathsf{typedExpressionIR}}_{\mathsf{r}}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow {\mathsf{value}}_{\mathsf{r}}}}
+\end{array} \\[1ex]
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{StaticEval\#Expr-lor-true}}} \\
+{\displaystyle \frac{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{l}} \hookrightarrow \left({\,}_{\mathsf{B}}\,\mathsf{true}\right)}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{l}}\,\mathbin{\mathtt{||}}\,{\mathsf{typedExpressionIR}}_{\mathsf{r}}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \left({\,}_{\mathsf{B}}\,\mathsf{true}\right)}}
+\end{array} \\[1ex]
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{StaticEval\#Expr-lor-false}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{l}} \hookrightarrow \left({\,}_{\mathsf{B}}\,\mathsf{false}\right) \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{r}} \hookrightarrow {\mathsf{value}}_{\mathsf{r}}
+\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{l}}\,\mathbin{\mathtt{||}}\,{\mathsf{typedExpressionIR}}_{\mathsf{r}}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow {\mathsf{value}}_{\mathsf{r}}}}
+\end{array}
+\end{gathered}
+
+
+
+\begin{gathered}
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{StaticEval\#Expr-true}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{cond}} \hookrightarrow \left({\,}_{\mathsf{B}}\,\mathsf{true}\right) \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{true}} \hookrightarrow {\mathsf{value}}_{\mathsf{true}}
+\end{array}}{\begin{array}{l}
+\mathsf{p}\,\mathsf{TC} \\
+\quad\quad\mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{cond}}\,\mathbin{\mathtt{?}}\,{\mathsf{typedExpressionIR}}_{\mathsf{true}}\,\mathbin{\mathtt{:}}\,{\mathsf{typedExpressionIR}}_{\mathsf{false}}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \\
+\quad\quad\quad\quad\hookrightarrow {\mathsf{value}}_{\mathsf{true}}
+\end{array}}}
+\end{array} \\[1ex]
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{StaticEval\#Expr-false}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{cond}} \hookrightarrow \left({\,}_{\mathsf{B}}\,\mathsf{false}\right) \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{false}} \hookrightarrow {\mathsf{value}}_{\mathsf{false}}
+\end{array}}{\begin{array}{l}
+\mathsf{p}\,\mathsf{TC} \\
+\quad\quad\mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{cond}}\,\mathbin{\mathtt{?}}\,{\mathsf{typedExpressionIR}}_{\mathsf{true}}\,\mathbin{\mathtt{:}}\,{\mathsf{typedExpressionIR}}_{\mathsf{false}}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \\
+\quad\quad\quad\quad\hookrightarrow {\mathsf{value}}_{\mathsf{false}}
+\end{array}}}
+\end{array}
+\end{gathered}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{StaticEval\#Expr-castExpressionIR}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{typedExpressionIR} \hookrightarrow \mathsf{value} \\
+{\scriptstyle\mathtt{(2)}} & {\mathsf{value}}_{\mathsf{cast}} = \mathrm{ValOps\#cast\_op}\left(\mathsf{typeIR}, \mathsf{value}\right)
+\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left(\left(\mathsf{typeIR}\right)\,\mathsf{typedExpressionIR}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow {\mathsf{value}}_{\mathsf{cast}}}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{StaticEval\#Expr-invalidHeaderExpressionIR}}} \\
+{\displaystyle \frac{}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathbin{\mathtt{\{\#\}}}\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \mathbin{\mathtt{\{\#\}}}}}
+\end{array}
+
+
+
+\begin{gathered}
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{StaticEval\#Expr-non-default}}} \\
+{\displaystyle \frac{{\left(\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{typedExpressionIR} \hookrightarrow \mathsf{value}\right)}^{\ast}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left(\mathsf{SEQ}\,\left\{{\mathsf{typedExpressionIR}}^{\ast}\right\}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \mathsf{SEQ}\,\left({\mathsf{value}}^{\ast}\right)}}
+\end{array} \\[1ex]
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{StaticEval\#Expr-default}}} \\
+{\displaystyle \frac{{\left(\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{typedExpressionIR} \hookrightarrow \mathsf{value}\right)}^{\ast}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left(\mathsf{SEQ}\,\left\{{\mathsf{typedExpressionIR}}^{\ast}\,\mathbin{\mathtt{,}}\,\mathbin{\mathtt{...}}\right\}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \mathsf{SEQ}\,\left({\mathsf{value}}^{\ast}\,\mathbin{\mathtt{,}}\,\mathbin{\mathtt{...}}\right)}}
+\end{array}
+\end{gathered}
+
+
+
+\begin{gathered}
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{StaticEval\#Expr-non-default}}} \\
+{\displaystyle \frac{{\left(\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{typedExpressionIR} \hookrightarrow \mathsf{value}\right)}^{\ast}}{\begin{array}{l}
+\mathsf{p}\,\mathsf{TC} \\
+\quad\quad\mathrel{\vdash} \left(\mathsf{RECORD}\,\left\{{\left(\mathsf{nameIR}\,\mathbin{\mathtt{=}}\,\mathsf{typedExpressionIR}\right)}^{\ast}\right\}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \\
+\quad\quad\quad\quad\hookrightarrow \mathsf{RECORD}\,\left\{{\left(\mathsf{value}\,\mathsf{nameIR}\,\mathbin{\mathtt{;}}\right)}^{\ast}\right\}
+\end{array}}}
+\end{array} \\[1ex]
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{StaticEval\#Expr-default}}} \\
+{\displaystyle \frac{{\left(\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{typedExpressionIR} \hookrightarrow \mathsf{value}\right)}^{\ast}}{\begin{array}{l}
+\mathsf{p}\,\mathsf{TC} \\
+\quad\quad\mathrel{\vdash} \left(\mathsf{RECORD}\,\left\{{\left(\mathsf{nameIR}\,\mathbin{\mathtt{=}}\,\mathsf{typedExpressionIR}\right)}^{\ast}\,\mathbin{\mathtt{,}}\,\mathbin{\mathtt{...}}\right\}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \\
+\quad\quad\quad\quad\hookrightarrow \mathsf{RECORD}\,\left\{{\left(\mathsf{value}\,\mathsf{nameIR}\,\mathbin{\mathtt{;}}\right)}^{\ast}\,\mathbin{\mathtt{,}}\,\mathbin{\mathtt{...}}\right\}
+\end{array}}}
+\end{array}
+\end{gathered}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{StaticEval\#Expr-errorAccessExpressionIR}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & {\mathsf{nameIR}}_{\mathsf{error}} = \texttt{"error."} \mathbin{+\!\!+} \mathsf{nameIR} \\
+{\scriptstyle\mathtt{(2)}} & {\mathsf{value}}_{\mathsf{error}} = \mathrm{TypCtx\#find\_var\_value}\left({\,}_{\mathsf{BARE}}\,{\mathsf{nameIR}}_{\mathsf{error}}, \mathsf{p}, \mathsf{TC}\right)
+\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left(\mathsf{ERROR}\,\mathbin{\mathtt{.}}\,\mathsf{nameIR}\right)\,\mathbin{\mathtt{\#}}\,\left(\mathsf{\_}\,\mathsf{\_}\right) \hookrightarrow {\mathsf{value}}_{\mathsf{error}}}}
+\end{array}
+
+
+
+\begin{gathered}
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{StaticEval\#Expr-enum}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & {\mathsf{typeDefIR}}_{\mathsf{base}} = \mathrm{TypCtx\#find\_typeDef}\left(\mathsf{p}, \mathsf{TC}, {\mathsf{prefixedNameIR}}_{\mathsf{base}}\right) \\
+{\scriptstyle\mathtt{(2)}} & \mathrm{TypOps\#is\_monomorphic\_typeDefIR}\left({\mathsf{typeDefIR}}_{\mathsf{base}}\right) \\
+{\scriptstyle\mathtt{(3)}} & {\mathsf{typeIR}}_{\mathsf{base}} = \mathrm{TypOps\#typeIR\_of\_typeDefIR}\left({\mathsf{typeDefIR}}_{\mathsf{base}}\right) \\
+{\scriptstyle\mathtt{(4)}} & \mathsf{ENUM}\,\mathsf{typeId}\,\left\{{{\mathsf{nameIR}}_{\mathsf{field}}}^{\ast}\right\} = \mathrm{TypOps\#unroll\_typeIR}\left({\mathsf{typeIR}}_{\mathsf{base}}\right) \\
+{\scriptstyle\mathtt{(5)}} & \mathsf{nameIR} \in {{\mathsf{nameIR}}_{\mathsf{field}}}^{\ast}
+\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left(\left(\mathsf{TYPE}\,{\mathsf{prefixedNameIR}}_{\mathsf{base}}\right)\,\mathbin{\mathtt{.}}\,\mathsf{nameIR}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \mathsf{typeId}\,\mathbin{\mathtt{.}}\,\mathsf{nameIR}}}
+\end{array} \\[1ex]
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{StaticEval\#Expr-serenum}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & {\mathsf{typeDefIR}}_{\mathsf{base}} = \mathrm{TypCtx\#find\_typeDef}\left(\mathsf{p}, \mathsf{TC}, {\mathsf{prefixedNameIR}}_{\mathsf{base}}\right) \\
+{\scriptstyle\mathtt{(2)}} & \mathrm{TypOps\#is\_monomorphic\_typeDefIR}\left({\mathsf{typeDefIR}}_{\mathsf{base}}\right) \\
+{\scriptstyle\mathtt{(3)}} & {\mathsf{typeIR}}_{\mathsf{base}} = \mathrm{TypOps\#typeIR\_of\_typeDefIR}\left({\mathsf{typeDefIR}}_{\mathsf{base}}\right) \\
+{\scriptstyle\mathtt{(4)}} & \mathsf{ENUM}\,\mathsf{typeId}\,\left\langle\mathsf{typeIR}\right\rangle\,\left\{{\left({\mathsf{nameIR}}_{\mathsf{field}}\,\mathbin{\mathtt{=}}\,{\mathsf{value}}_{\mathsf{field}}\,\mathbin{\mathtt{;}}\right)}^{\ast}\right\} \\
+ & \quad\quad= \mathrm{TypOps\#unroll\_typeIR}\left({\mathsf{typeIR}}_{\mathsf{base}}\right) \\
+{\scriptstyle\mathtt{(5)}} & \mathsf{value} = \mathrm{Stdlib\#assoc\_}\left\langle\mathsf{nameIR}, \mathsf{value}\right\rangle\left(\mathsf{nameIR}, {\left({\mathsf{nameIR}}_{\mathsf{field}}, {\mathsf{value}}_{\mathsf{field}}\right)}^{\ast}\right)
+\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left(\left(\mathsf{TYPE}\,{\mathsf{prefixedNameIR}}_{\mathsf{base}}\right)\,\mathbin{\mathtt{.}}\,\mathsf{nameIR}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \mathsf{typeId}\,\mathbin{\mathtt{.}}\,\mathsf{nameIR}\,\mathbin{\mathtt{.}}\,\mathsf{value}}}
+\end{array}
+\end{gathered}
+
+
+
+\begin{gathered}
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{StaticEval\#Expr-header-stack-size}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & {\mathsf{typeIR}}_{\mathsf{base}} = \mathrm{IR\#type\_of\_typedExpressionIR}\left({\mathsf{typedExpressionIR}}_{\mathsf{base}}\right) \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{HEADER\_STACK}\,\mathsf{\_}\,\left[{\mathsf{n}}_{\mathsf{size}}\right] = \mathrm{TypOps\#unroll\_typeIR}\left({\mathsf{typeIR}}_{\mathsf{base}}\right) \\
+{\scriptstyle\mathtt{(3)}} & \mathsf{nameIR} = \texttt{"size"}
+\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{base}}\,\mathbin{\mathtt{.}}\,\mathsf{nameIR}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow 32\,\mathsf{W}\,{\mathsf{n}}_{\mathsf{size}}}}
+\end{array} \\[1ex]
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{StaticEval\#Expr-struct}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{base}} \hookrightarrow \mathsf{structValue} \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{STRUCT}\,\mathsf{\_}\,\left\{{\left({\mathsf{value}}_{\mathsf{field}}\,{\mathsf{nameIR}}_{\mathsf{field}}\,\mathbin{\mathtt{;}}\right)}^{\ast}\right\} = \mathsf{structValue} \\
+{\scriptstyle\mathtt{(3)}} & \mathsf{value} = \mathrm{Stdlib\#assoc\_}\left\langle\mathsf{nameIR}, \mathsf{value}\right\rangle\left(\mathsf{nameIR}, {\left({\mathsf{nameIR}}_{\mathsf{field}}, {\mathsf{value}}_{\mathsf{field}}\right)}^{\ast}\right)
+\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{base}}\,\mathbin{\mathtt{.}}\,\mathsf{nameIR}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \mathsf{value}}}
+\end{array} \\[1ex]
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{StaticEval\#Expr-header}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{base}} \hookrightarrow \mathsf{headerValue} \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{HEADER}\,\mathsf{\_}\,\left\{\mathsf{\_}\,\mathbin{\mathtt{;}}\,{\left({\mathsf{value}}_{\mathsf{field}}\,{\mathsf{nameIR}}_{\mathsf{field}}\,\mathbin{\mathtt{;}}\right)}^{\ast}\right\} = \mathsf{headerValue} \\
+{\scriptstyle\mathtt{(3)}} & \mathsf{value} = \mathrm{Stdlib\#assoc\_}\left\langle\mathsf{nameIR}, \mathsf{value}\right\rangle\left(\mathsf{nameIR}, {\left({\mathsf{nameIR}}_{\mathsf{field}}, {\mathsf{value}}_{\mathsf{field}}\right)}^{\ast}\right)
+\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{base}}\,\mathbin{\mathtt{.}}\,\mathsf{nameIR}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \mathsf{value}}}
+\end{array} \\[1ex]
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{StaticEval\#Expr-header-union}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{base}} \hookrightarrow \mathsf{headerUnionValue} \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{HEADER\_UNION}\,\mathsf{\_}\,\left\{{\left({\mathsf{value}}_{\mathsf{field}}\,{\mathsf{nameIR}}_{\mathsf{field}}\,\mathbin{\mathtt{;}}\right)}^{\ast}\right\} = \mathsf{headerUnionValue} \\
+{\scriptstyle\mathtt{(3)}} & \mathsf{value} = \mathrm{Stdlib\#assoc\_}\left\langle\mathsf{nameIR}, \mathsf{value}\right\rangle\left(\mathsf{nameIR}, {\left({\mathsf{nameIR}}_{\mathsf{field}}, {\mathsf{value}}_{\mathsf{field}}\right)}^{\ast}\right)
+\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{base}}\,\mathbin{\mathtt{.}}\,\mathsf{nameIR}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \mathsf{value}}}
+\end{array}
+\end{gathered}
+
+
+
+\begin{gathered}
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{StaticEval\#Expr-tuple}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{base}} \hookrightarrow {\mathsf{value}}_{\mathsf{base}} \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{index}} \hookrightarrow {\mathsf{integerValue}}_{\mathsf{index}} \\
+{\scriptstyle\mathtt{(3)}} & \mathsf{TUPLE}\,\left({{\mathsf{value}}_{\mathsf{e}}}^{\ast}\right) = {\mathsf{value}}_{\mathsf{base}} \\
+{\scriptstyle\mathtt{(4)}} & {\mathsf{n}}_{\mathsf{index}} = \mathrm{ValOps\#nat\_of\_integerValue}\left({\mathsf{integerValue}}_{\mathsf{index}}\right) \\
+{\scriptstyle\mathtt{(5)}} & \mathsf{value} = {{\mathsf{value}}_{\mathsf{e}}}^{\ast}\left[{\mathsf{n}}_{\mathsf{index}}\right]
+\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{base}}\,\left[{\mathsf{typedExpressionIR}}_{\mathsf{index}}\right]\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \mathsf{value}}}
+\end{array} \\[1ex]
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{StaticEval\#Expr-array}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{base}} \hookrightarrow {\mathsf{value}}_{\mathsf{base}} \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{index}} \hookrightarrow {\mathsf{integerValue}}_{\mathsf{index}} \\
+{\scriptstyle\mathtt{(3)}} & \mathsf{ARRAY}\,\left[{{\mathsf{value}}_{\mathsf{e}}}^{\ast}\right] = {\mathsf{value}}_{\mathsf{base}} \\
+{\scriptstyle\mathtt{(4)}} & {\mathsf{n}}_{\mathsf{index}} = \mathrm{ValOps\#nat\_of\_integerValue}\left({\mathsf{integerValue}}_{\mathsf{index}}\right) \\
+{\scriptstyle\mathtt{(5)}} & \mathsf{value} = {{\mathsf{value}}_{\mathsf{e}}}^{\ast}\left[{\mathsf{n}}_{\mathsf{index}}\right]
+\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{base}}\,\left[{\mathsf{typedExpressionIR}}_{\mathsf{index}}\right]\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \mathsf{value}}}
+\end{array} \\[1ex]
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{StaticEval\#Expr-stack}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{base}} \hookrightarrow {\mathsf{value}}_{\mathsf{base}} \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{index}} \hookrightarrow {\mathsf{integerValue}}_{\mathsf{index}} \\
+{\scriptstyle\mathtt{(3)}} & \mathsf{HEADER\_STACK}\,\left[{{\mathsf{value}}_{\mathsf{e}}}^{\ast}\,\left(\mathsf{\_}\right)\right] = {\mathsf{value}}_{\mathsf{base}} \\
+{\scriptstyle\mathtt{(4)}} & {\mathsf{n}}_{\mathsf{index}} = \mathrm{ValOps\#nat\_of\_integerValue}\left({\mathsf{integerValue}}_{\mathsf{index}}\right) \\
+{\scriptstyle\mathtt{(5)}} & \mathsf{value} = {{\mathsf{value}}_{\mathsf{e}}}^{\ast}\left[{\mathsf{n}}_{\mathsf{index}}\right]
+\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{base}}\,\left[{\mathsf{typedExpressionIR}}_{\mathsf{index}}\right]\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \mathsf{value}}}
+\end{array}
+\end{gathered}
+
+
+
+\begin{gathered}
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{StaticEval\#Expr-range}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{base}} \hookrightarrow {\mathsf{value}}_{\mathsf{base}} \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{hi}} \hookrightarrow {\mathsf{value}}_{\mathsf{hi}} \\
+{\scriptstyle\mathtt{(3)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{lo}} \hookrightarrow {\mathsf{value}}_{\mathsf{lo}}
+\end{array}}{\begin{array}{l}
+\mathsf{p}\,\mathsf{TC} \\
+\quad\quad\mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{base}}\,\left[{\mathsf{typedExpressionIR}}_{\mathsf{hi}}\,\mathbin{\mathtt{:}}\,{\mathsf{typedExpressionIR}}_{\mathsf{lo}}\right]\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \\
+\quad\quad\quad\quad\hookrightarrow \mathrm{ValOps\#bitacc\_range\_op}\left({\mathsf{value}}_{\mathsf{base}}, {\mathsf{value}}_{\mathsf{hi}}, {\mathsf{value}}_{\mathsf{lo}}\right)
+\end{array}}}
+\end{array} \\[1ex]
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{StaticEval\#Expr-offset}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{base}} \hookrightarrow {\mathsf{value}}_{\mathsf{base}} \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{l}} \hookrightarrow {\mathsf{value}}_{\mathsf{l}} \\
+{\scriptstyle\mathtt{(3)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{w}} \hookrightarrow {\mathsf{value}}_{\mathsf{w}}
+\end{array}}{\begin{array}{l}
+\mathsf{p}\,\mathsf{TC} \\
+\quad\quad\mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{base}}\,\left[{\mathsf{typedExpressionIR}}_{\mathsf{l}}\,\mathbin{\mathtt{+:}}\,{\mathsf{typedExpressionIR}}_{\mathsf{w}}\right]\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \\
+\quad\quad\quad\quad\hookrightarrow \mathrm{ValOps\#bitacc\_offset\_op}\left({\mathsf{value}}_{\mathsf{base}}, {\mathsf{value}}_{\mathsf{l}}, {\mathsf{value}}_{\mathsf{w}}\right)
+\end{array}}}
+\end{array}
+\end{gathered}
+
+
+
+
+
+\begin{gathered}
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{StaticEval\#Expr-static\_assert}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{\_}\,\mathbin{\mathtt{:}}\,\mathsf{functionTypeDefIR}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast} \\
+ & \quad\quad= \mathrm{TypCtx\#find\_callableDef\_overloaded}\left(\begin{array}{l}
+\mathsf{p}, \\
+\quad\quad\mathsf{TC}, \\
+\quad\quad\mathsf{prefixedNameIR}, \\
+\quad\quad{\mathsf{argumentIR}}^{\ast}
+\end{array}\right) \\
+{\scriptstyle\mathtt{(2)}} & \left(\mathsf{externFunctionTypeIR}, \mathsf{\_}\right) \\
+ & \quad\quad= \mathrm{TypOps\#specialize\_callableTypeDefIR}\left(\begin{array}{l}
+\mathsf{functionTypeDefIR}, \\
+\quad\quad{\mathsf{typeArgumentIR}}^{\ast}
+\end{array}\right) \\
+{\scriptstyle\mathtt{(3)}} & \mathsf{EXTERN\_FUNCTION}\,\texttt{"static\_assert"}\,\left({\mathsf{parameterIR}}^{\ast}\right)\,\mathbin{\mathtt{:}}\,\mathsf{BOOL} \\
+ & \quad\quad= \mathsf{externFunctionTypeIR} \\
+{\scriptstyle\mathtt{(4)}} & {\left(\mathsf{\_}\,\mathsf{\_}\,\mathsf{\_}\,{\mathsf{nameIR}}_{\mathsf{param}}\,\mathsf{\_} = \mathsf{parameterIR}\right)}^{\ast} \\
+{\scriptstyle\mathtt{(5)}} & {\mathsf{TC}}_{\mathsf{callee\_0}} = \mathrm{TypCtx\#empty\_typingContext}\left(\right) \\
+{\scriptstyle\mathtt{(6)}} & \mathsf{GIVEN}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathsf{DEFAULT}\,\epsilon\,\mathsf{OPTIONAL}\,\mathsf{\_} \\
+ & \quad\quad= \mathrm{Overload\#align\_parameterListIR}\left(\begin{array}{l}
+{\mathsf{parameterIR}}^{\ast}, \\
+\quad\quad{\mathsf{argumentIR}}^{\ast}, \\
+\quad\quad{{\mathsf{id}}_{\mathsf{default}}}^{\ast}, \\
+\quad\quad{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}
+\end{array}\right) \\
+{\scriptstyle\mathtt{(7)}} & {\left(\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{argumentIR} \hookrightarrow {\mathsf{value}}_{\mathsf{argument}}\right)}^{\ast} \\
+{\scriptstyle\mathtt{(8)}} & {\left(\mathsf{\_}\,{\mathsf{direction}}_{\mathsf{param\_aligned}}\,{\mathsf{typeIR}}_{\mathsf{param\_aligned}}\,{\mathsf{nameIR}}_{\mathsf{param\_aligned}}\,\mathsf{\_} = {\mathsf{parameterIR}}_{\mathsf{aligned}}\right)}^{\ast} \\
+{\scriptstyle\mathtt{(9)}} & {\left(\left(\mathsf{varTypeIR} = {\mathsf{direction}}_{\mathsf{param\_aligned}}\,{\mathsf{typeIR}}_{\mathsf{param\_aligned}}\,\mathsf{LCTK}\,{\mathsf{value}}_{\mathsf{argument}}\right)\right)}^{\ast} \\
+{\scriptstyle\mathtt{(10)}} & {\mathsf{TC}}_{\mathsf{callee\_1}} = \mathrm{TypCtx\#add\_vars}\left(\mathsf{LOCAL}, {\mathsf{TC}}_{\mathsf{callee\_0}}, {{\mathsf{nameIR}}_{\mathsf{param\_aligned}}}^{\ast}, {\mathsf{varTypeIR}}^{\ast}\right) \\
+{\scriptstyle\mathtt{(11)}} & {\mathsf{TC}}_{\mathsf{callee\_1}} \mathrel{\vdash} \texttt{"static\_assert"}\,\left({{\mathsf{nameIR}}_{\mathsf{param}}}^{\ast}\right) \hookrightarrow \mathsf{boolValue} \\
+{\scriptstyle\mathtt{(12)}} & {\,}_{\mathsf{B}}\,\mathsf{true} = \mathsf{boolValue}
+\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left(\mathsf{prefixedNameIR}\,\left\langle{\mathsf{typeArgumentIR}}^{\ast}\right\rangle\,\left({\mathsf{argumentIR}}^{\ast}\right)\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \mathsf{boolValue}}}
+\end{array} \\[1ex]
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{StaticEval\#Expr-size-expression}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{\_}\,\mathbin{\mathtt{\#}}\,\left({\mathsf{typeIR}}_{\mathsf{base}}\,\mathsf{\_}\right) = {\mathsf{typedExpressionIR}}_{\mathsf{base}} \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{nameIR} \\
+ & \quad\quad\in \left[\begin{array}{l}
+\texttt{"minSizeInBits"}, \\
+\quad\quad\texttt{"minSizeInBytes"}, \\
+\quad\quad\texttt{"maxSizeInBits"}, \\
+\quad\quad\texttt{"maxSizeInBytes"}
+\end{array}\right]
+\end{array}}{\begin{array}{l}
+\mathsf{p}\,\mathsf{TC} \\
+\quad\quad\mathrel{\vdash} \left(\left({\mathsf{typedExpressionIR}}_{\mathsf{base}}\,\mathbin{\mathtt{.}}\,\mathsf{nameIR}\right)\,\left\langle\mathsf{\_}\right\rangle\,\left(\mathsf{\_}\right)\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \\
+\quad\quad\quad\quad\hookrightarrow \mathrm{ValOps\#sizeof}\left({\mathsf{typeIR}}_{\mathsf{base}}, \mathsf{nameIR}\right)
+\end{array}}}
+\end{array} \\[1ex]
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{StaticEval\#Expr-size-type-monomorphic}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & {\mathsf{typeDefIR}}_{\mathsf{base}} = \mathrm{TypCtx\#find\_typeDef}\left(\mathsf{p}, \mathsf{TC}, \mathsf{prefixedNameIR}\right) \\
+{\scriptstyle\mathtt{(2)}} & \mathrm{TypOps\#is\_monomorphic\_typeDefIR}\left({\mathsf{typeDefIR}}_{\mathsf{base}}\right) \\
+{\scriptstyle\mathtt{(3)}} & {\mathsf{typeIR}}_{\mathsf{base}} = \mathrm{TypOps\#typeIR\_of\_typeDefIR}\left({\mathsf{typeDefIR}}_{\mathsf{base}}\right) \\
+{\scriptstyle\mathtt{(4)}} & \mathsf{nameIR} \\
+ & \quad\quad\in \left[\begin{array}{l}
+\texttt{"minSizeInBits"}, \\
+\quad\quad\texttt{"minSizeInBytes"}, \\
+\quad\quad\texttt{"maxSizeInBits"}, \\
+\quad\quad\texttt{"maxSizeInBytes"}
+\end{array}\right]
+\end{array}}{\begin{array}{l}
+\mathsf{p}\,\mathsf{TC} \\
+\quad\quad\mathrel{\vdash} \left(\left(\mathsf{TYPE}\,\mathsf{prefixedNameIR}\,\mathbin{\mathtt{.}}\,\mathsf{nameIR}\right)\,\left\langle\mathsf{\_}\right\rangle\,\left(\mathsf{\_}\right)\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \\
+\quad\quad\quad\quad\hookrightarrow \mathrm{ValOps\#sizeof}\left({\mathsf{typeIR}}_{\mathsf{base}}, \mathsf{nameIR}\right)
+\end{array}}}
+\end{array} \\[1ex]
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{StaticEval\#Expr-size-type-polymorphic}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & {\mathsf{typeDefIR}}_{\mathsf{base}} = \mathrm{TypCtx\#find\_typeDef}\left(\mathsf{p}, \mathsf{TC}, \mathsf{prefixedNameIR}\right) \\
+{\scriptstyle\mathtt{(2)}} & \neg \mathrm{TypOps\#is\_monomorphic\_typeDefIR}\left({\mathsf{typeDefIR}}_{\mathsf{base}}\right) \\
+{\scriptstyle\mathtt{(3)}} & \left(\epsilon, \epsilon\right) = \mathrm{TypOps\#typeParameterListIR\_of\_typeDefIR}\left({\mathsf{typeDefIR}}_{\mathsf{base}}\right) \\
+{\scriptstyle\mathtt{(4)}} & {\mathsf{typeIR}}_{\mathsf{base}} = \mathrm{TypOps\#typeIR\_of\_typeDefIR}\left({\mathsf{typeDefIR}}_{\mathsf{base}}\right) \\
+{\scriptstyle\mathtt{(5)}} & \mathsf{nameIR} \\
+ & \quad\quad\in \left[\begin{array}{l}
+\texttt{"minSizeInBits"}, \\
+\quad\quad\texttt{"minSizeInBytes"}, \\
+\quad\quad\texttt{"maxSizeInBits"}, \\
+\quad\quad\texttt{"maxSizeInBytes"}
+\end{array}\right]
+\end{array}}{\begin{array}{l}
+\mathsf{p}\,\mathsf{TC} \\
+\quad\quad\mathrel{\vdash} \left(\left(\mathsf{TYPE}\,\mathsf{prefixedNameIR}\,\mathbin{\mathtt{.}}\,\mathsf{nameIR}\right)\,\left\langle\mathsf{\_}\right\rangle\,\left(\mathsf{\_}\right)\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \\
+\quad\quad\quad\quad\hookrightarrow \mathrm{ValOps\#sizeof}\left({\mathsf{typeIR}}_{\mathsf{base}}, \mathsf{nameIR}\right)
+\end{array}}}
+\end{array} \\[1ex]
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{StaticEval\#Expr-callExpressionIR-parenthesized}}} \\
+{\displaystyle \frac{\begin{array}{l}
+\mathsf{p}\,\mathsf{TC} \\
+\quad\quad\mathrel{\vdash} \left(\mathsf{callableTargetIR}\,\left\langle{\mathsf{typeArgumentIR}}^{\ast}\right\rangle\,\left({\mathsf{argumentIR}}^{\ast}\right)\right)\,\mathbin{\mathtt{\#}}\,\left(\mathsf{typeIR}\,\mathsf{ctk}\right) \\
+\quad\quad\quad\quad\hookrightarrow \mathsf{value}
+\end{array}}{\begin{array}{l}
+\mathsf{p}\,\mathsf{TC} \\
+\quad\quad\mathrel{\vdash} \left(\left(\left(\mathsf{callableTargetIR}\right)\right)\,\left\langle{\mathsf{typeArgumentIR}}^{\ast}\right\rangle\,\left({\mathsf{argumentIR}}^{\ast}\right)\right)\,\mathbin{\mathtt{\#}}\,\left(\mathsf{typeIR}\,\mathsf{ctk}\right) \\
+\quad\quad\quad\quad\hookrightarrow \mathsf{value}
+\end{array}}}
+\end{array}
+\end{gathered}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{StaticEval\#Expr-parenthesizedExpressionIR}}} \\
+{\displaystyle \frac{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{typedExpressionIR} \hookrightarrow \mathsf{value}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left(\left(\mathsf{typedExpressionIR}\right)\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \mathsf{value}}}
+\end{array}
+
+
+
+\begin{gathered}
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{StaticEval\#Argument-typedExpressionIR}}} \\
+{\displaystyle \frac{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{typedExpressionIR} \hookrightarrow \mathsf{value}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{typedExpressionIR} \hookrightarrow \mathsf{value}}}
+\end{array} \\[1ex]
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{StaticEval\#Argument-namedArgumentIR}}} \\
+{\displaystyle \frac{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{typedExpressionIR} \hookrightarrow \mathsf{value}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{nameIR}\,\mathbin{\mathtt{=}}\,\mathsf{typedExpressionIR} \hookrightarrow \mathsf{value}}}
+\end{array}
+\end{gathered}
 
 
 
@@ -25296,420 +25719,6 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(4)}} & \mathsf{expressionNoteIR} = \left(\mathsf{typeIR}\,\mathsf{ctk}\right)
 \end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left(\mathsf{expression}\right) : \left(\left(\mathsf{typedExpressionIR}\right)\right)\,\mathbin{\mathtt{\#}}\,\mathsf{expressionNoteIR}}}
 \end{array}
-
-
-
-
-
-\begin{gathered}
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Expr\_eval\_lctk-booleanLiteral}}} \\
-{\displaystyle \frac{\mathsf{boolValue} = \mathrm{Stdlib\#ite}\left\langle\mathsf{boolValue}\right\rangle\left(\mathsf{booleanLiteral} = \mathsf{TRUE}, {\,}_{\mathsf{B}}\,\mathsf{true}, {\,}_{\mathsf{B}}\,\mathsf{false}\right)}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{booleanLiteral}\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \mathsf{boolValue}}}
-\end{array} \\[1ex]
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Expr\_eval\_lctk-integerLiteral}}} \\
-{\displaystyle \frac{}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{integerLiteral}\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \mathsf{integerLiteral}}}
-\end{array} \\[1ex]
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Expr\_eval\_lctk-stringLiteral}}} \\
-{\displaystyle \frac{}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{stringLiteral}\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \mathsf{stringLiteral}}}
-\end{array}
-\end{gathered}
-
-
-
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Expr\_eval\_lctk-referenceExpressionIR}}} \\
-{\displaystyle \frac{\mathsf{value} = \mathrm{TypCtx\#find\_var\_value}\left(\mathsf{prefixedNameIR}, \mathsf{p}, \mathsf{TC}\right)}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{prefixedNameIR}\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \mathsf{value}}}
-\end{array}
-
-
-
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Expr\_eval\_lctk-defaultExpressionIR}}} \\
-{\displaystyle \frac{}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathbin{\mathtt{...}}\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \mathsf{DEFAULT}}}
-\end{array}
-
-
-
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Expr\_eval\_lctk-unaryExpressionIR}}} \\
-{\displaystyle \frac{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{typedExpressionIR} \hookrightarrow \mathsf{value}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left(\mathsf{unop}\,\mathsf{typedExpressionIR}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \mathrm{ValOps\#un\_op}\left(\mathsf{unop}, \mathsf{value}\right)}}
-\end{array}
-
-
-
-\begin{gathered}
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Expr\_eval\_lctk-non-short-circuit}}} \\
-{\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \neg \left(\mathsf{binop} \in \left[\mathbin{\mathtt{\&\&}}, \mathbin{\mathtt{||}}\right]\right) \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{l}} \hookrightarrow {\mathsf{value}}_{\mathsf{l}} \\
-{\scriptstyle\mathtt{(3)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{r}} \hookrightarrow {\mathsf{value}}_{\mathsf{r}}
-\end{array}}{\begin{array}{l}
-\mathsf{p}\,\mathsf{TC} \\
-\quad\quad\mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{l}}\,\mathsf{binop}\,{\mathsf{typedExpressionIR}}_{\mathsf{r}}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \\
-\quad\quad\quad\quad\hookrightarrow \mathrm{ValOps\#bin\_op}\left(\mathsf{binop}, {\mathsf{value}}_{\mathsf{l}}, {\mathsf{value}}_{\mathsf{r}}\right)
-\end{array}}}
-\end{array} \\[1ex]
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Expr\_eval\_lctk-land-false}}} \\
-{\displaystyle \frac{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{l}} \hookrightarrow \left({\,}_{\mathsf{B}}\,\mathsf{false}\right)}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{l}}\,\mathbin{\mathtt{\&\&}}\,{\mathsf{typedExpressionIR}}_{\mathsf{r}}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \left({\,}_{\mathsf{B}}\,\mathsf{false}\right)}}
-\end{array} \\[1ex]
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Expr\_eval\_lctk-land-true}}} \\
-{\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{l}} \hookrightarrow \left({\,}_{\mathsf{B}}\,\mathsf{true}\right) \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{r}} \hookrightarrow {\mathsf{value}}_{\mathsf{r}}
-\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{l}}\,\mathbin{\mathtt{\&\&}}\,{\mathsf{typedExpressionIR}}_{\mathsf{r}}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow {\mathsf{value}}_{\mathsf{r}}}}
-\end{array} \\[1ex]
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Expr\_eval\_lctk-lor-true}}} \\
-{\displaystyle \frac{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{l}} \hookrightarrow \left({\,}_{\mathsf{B}}\,\mathsf{true}\right)}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{l}}\,\mathbin{\mathtt{||}}\,{\mathsf{typedExpressionIR}}_{\mathsf{r}}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \left({\,}_{\mathsf{B}}\,\mathsf{true}\right)}}
-\end{array} \\[1ex]
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Expr\_eval\_lctk-lor-false}}} \\
-{\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{l}} \hookrightarrow \left({\,}_{\mathsf{B}}\,\mathsf{false}\right) \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{r}} \hookrightarrow {\mathsf{value}}_{\mathsf{r}}
-\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{l}}\,\mathbin{\mathtt{||}}\,{\mathsf{typedExpressionIR}}_{\mathsf{r}}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow {\mathsf{value}}_{\mathsf{r}}}}
-\end{array}
-\end{gathered}
-
-
-
-\begin{gathered}
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Expr\_eval\_lctk-true}}} \\
-{\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{cond}} \hookrightarrow \left({\,}_{\mathsf{B}}\,\mathsf{true}\right) \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{true}} \hookrightarrow {\mathsf{value}}_{\mathsf{true}}
-\end{array}}{\begin{array}{l}
-\mathsf{p}\,\mathsf{TC} \\
-\quad\quad\mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{cond}}\,\mathbin{\mathtt{?}}\,{\mathsf{typedExpressionIR}}_{\mathsf{true}}\,\mathbin{\mathtt{:}}\,{\mathsf{typedExpressionIR}}_{\mathsf{false}}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \\
-\quad\quad\quad\quad\hookrightarrow {\mathsf{value}}_{\mathsf{true}}
-\end{array}}}
-\end{array} \\[1ex]
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Expr\_eval\_lctk-false}}} \\
-{\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{cond}} \hookrightarrow \left({\,}_{\mathsf{B}}\,\mathsf{false}\right) \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{false}} \hookrightarrow {\mathsf{value}}_{\mathsf{false}}
-\end{array}}{\begin{array}{l}
-\mathsf{p}\,\mathsf{TC} \\
-\quad\quad\mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{cond}}\,\mathbin{\mathtt{?}}\,{\mathsf{typedExpressionIR}}_{\mathsf{true}}\,\mathbin{\mathtt{:}}\,{\mathsf{typedExpressionIR}}_{\mathsf{false}}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \\
-\quad\quad\quad\quad\hookrightarrow {\mathsf{value}}_{\mathsf{false}}
-\end{array}}}
-\end{array}
-\end{gathered}
-
-
-
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Expr\_eval\_lctk-castExpressionIR}}} \\
-{\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{typedExpressionIR} \hookrightarrow \mathsf{value} \\
-{\scriptstyle\mathtt{(2)}} & {\mathsf{value}}_{\mathsf{cast}} = \mathrm{ValOps\#cast\_op}\left(\mathsf{typeIR}, \mathsf{value}\right)
-\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left(\left(\mathsf{typeIR}\right)\,\mathsf{typedExpressionIR}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow {\mathsf{value}}_{\mathsf{cast}}}}
-\end{array}
-
-
-
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Expr\_eval\_lctk-invalidHeaderExpressionIR}}} \\
-{\displaystyle \frac{}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathbin{\mathtt{\{\#\}}}\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \mathbin{\mathtt{\{\#\}}}}}
-\end{array}
-
-
-
-\begin{gathered}
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Expr\_eval\_lctk-non-default}}} \\
-{\displaystyle \frac{{\left(\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{typedExpressionIR} \hookrightarrow \mathsf{value}\right)}^{\ast}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left(\mathsf{SEQ}\,\left\{{\mathsf{typedExpressionIR}}^{\ast}\right\}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \mathsf{SEQ}\,\left({\mathsf{value}}^{\ast}\right)}}
-\end{array} \\[1ex]
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Expr\_eval\_lctk-default}}} \\
-{\displaystyle \frac{{\left(\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{typedExpressionIR} \hookrightarrow \mathsf{value}\right)}^{\ast}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left(\mathsf{SEQ}\,\left\{{\mathsf{typedExpressionIR}}^{\ast}\,\mathbin{\mathtt{,}}\,\mathbin{\mathtt{...}}\right\}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \mathsf{SEQ}\,\left({\mathsf{value}}^{\ast}\,\mathbin{\mathtt{,}}\,\mathbin{\mathtt{...}}\right)}}
-\end{array}
-\end{gathered}
-
-
-
-\begin{gathered}
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Expr\_eval\_lctk-non-default}}} \\
-{\displaystyle \frac{{\left(\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{typedExpressionIR} \hookrightarrow \mathsf{value}\right)}^{\ast}}{\begin{array}{l}
-\mathsf{p}\,\mathsf{TC} \\
-\quad\quad\mathrel{\vdash} \left(\mathsf{RECORD}\,\left\{{\left(\mathsf{nameIR}\,\mathbin{\mathtt{=}}\,\mathsf{typedExpressionIR}\right)}^{\ast}\right\}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \\
-\quad\quad\quad\quad\hookrightarrow \mathsf{RECORD}\,\left\{{\left(\mathsf{value}\,\mathsf{nameIR}\,\mathbin{\mathtt{;}}\right)}^{\ast}\right\}
-\end{array}}}
-\end{array} \\[1ex]
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Expr\_eval\_lctk-default}}} \\
-{\displaystyle \frac{{\left(\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{typedExpressionIR} \hookrightarrow \mathsf{value}\right)}^{\ast}}{\begin{array}{l}
-\mathsf{p}\,\mathsf{TC} \\
-\quad\quad\mathrel{\vdash} \left(\mathsf{RECORD}\,\left\{{\left(\mathsf{nameIR}\,\mathbin{\mathtt{=}}\,\mathsf{typedExpressionIR}\right)}^{\ast}\,\mathbin{\mathtt{,}}\,\mathbin{\mathtt{...}}\right\}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \\
-\quad\quad\quad\quad\hookrightarrow \mathsf{RECORD}\,\left\{{\left(\mathsf{value}\,\mathsf{nameIR}\,\mathbin{\mathtt{;}}\right)}^{\ast}\,\mathbin{\mathtt{,}}\,\mathbin{\mathtt{...}}\right\}
-\end{array}}}
-\end{array}
-\end{gathered}
-
-
-
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Expr\_eval\_lctk-errorAccessExpressionIR}}} \\
-{\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & {\mathsf{nameIR}}_{\mathsf{error}} = \texttt{"error."} \mathbin{+\!\!+} \mathsf{nameIR} \\
-{\scriptstyle\mathtt{(2)}} & {\mathsf{value}}_{\mathsf{error}} = \mathrm{TypCtx\#find\_var\_value}\left({\,}_{\mathsf{BARE}}\,{\mathsf{nameIR}}_{\mathsf{error}}, \mathsf{p}, \mathsf{TC}\right)
-\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left(\mathsf{ERROR}\,\mathbin{\mathtt{.}}\,\mathsf{nameIR}\right)\,\mathbin{\mathtt{\#}}\,\left(\mathsf{\_}\,\mathsf{\_}\right) \hookrightarrow {\mathsf{value}}_{\mathsf{error}}}}
-\end{array}
-
-
-
-\begin{gathered}
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Expr\_eval\_lctk-enum}}} \\
-{\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & {\mathsf{typeDefIR}}_{\mathsf{base}} = \mathrm{TypCtx\#find\_typeDef}\left(\mathsf{p}, \mathsf{TC}, {\mathsf{prefixedNameIR}}_{\mathsf{base}}\right) \\
-{\scriptstyle\mathtt{(2)}} & \mathrm{TypOps\#is\_monomorphic\_typeDefIR}\left({\mathsf{typeDefIR}}_{\mathsf{base}}\right) \\
-{\scriptstyle\mathtt{(3)}} & {\mathsf{typeIR}}_{\mathsf{base}} = \mathrm{TypOps\#typeIR\_of\_typeDefIR}\left({\mathsf{typeDefIR}}_{\mathsf{base}}\right) \\
-{\scriptstyle\mathtt{(4)}} & \mathsf{ENUM}\,\mathsf{typeId}\,\left\{{{\mathsf{nameIR}}_{\mathsf{field}}}^{\ast}\right\} = \mathrm{TypOps\#unroll\_typeIR}\left({\mathsf{typeIR}}_{\mathsf{base}}\right) \\
-{\scriptstyle\mathtt{(5)}} & \mathsf{nameIR} \in {{\mathsf{nameIR}}_{\mathsf{field}}}^{\ast}
-\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left(\left(\mathsf{TYPE}\,{\mathsf{prefixedNameIR}}_{\mathsf{base}}\right)\,\mathbin{\mathtt{.}}\,\mathsf{nameIR}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \mathsf{typeId}\,\mathbin{\mathtt{.}}\,\mathsf{nameIR}}}
-\end{array} \\[1ex]
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Expr\_eval\_lctk-serenum}}} \\
-{\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & {\mathsf{typeDefIR}}_{\mathsf{base}} = \mathrm{TypCtx\#find\_typeDef}\left(\mathsf{p}, \mathsf{TC}, {\mathsf{prefixedNameIR}}_{\mathsf{base}}\right) \\
-{\scriptstyle\mathtt{(2)}} & \mathrm{TypOps\#is\_monomorphic\_typeDefIR}\left({\mathsf{typeDefIR}}_{\mathsf{base}}\right) \\
-{\scriptstyle\mathtt{(3)}} & {\mathsf{typeIR}}_{\mathsf{base}} = \mathrm{TypOps\#typeIR\_of\_typeDefIR}\left({\mathsf{typeDefIR}}_{\mathsf{base}}\right) \\
-{\scriptstyle\mathtt{(4)}} & \mathsf{ENUM}\,\mathsf{typeId}\,\left\langle\mathsf{typeIR}\right\rangle\,\left\{{\left({\mathsf{nameIR}}_{\mathsf{field}}\,\mathbin{\mathtt{=}}\,{\mathsf{value}}_{\mathsf{field}}\,\mathbin{\mathtt{;}}\right)}^{\ast}\right\} \\
- & \quad\quad= \mathrm{TypOps\#unroll\_typeIR}\left({\mathsf{typeIR}}_{\mathsf{base}}\right) \\
-{\scriptstyle\mathtt{(5)}} & \mathsf{value} = \mathrm{Stdlib\#assoc\_}\left\langle\mathsf{nameIR}, \mathsf{value}\right\rangle\left(\mathsf{nameIR}, {\left({\mathsf{nameIR}}_{\mathsf{field}}, {\mathsf{value}}_{\mathsf{field}}\right)}^{\ast}\right)
-\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left(\left(\mathsf{TYPE}\,{\mathsf{prefixedNameIR}}_{\mathsf{base}}\right)\,\mathbin{\mathtt{.}}\,\mathsf{nameIR}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \mathsf{typeId}\,\mathbin{\mathtt{.}}\,\mathsf{nameIR}\,\mathbin{\mathtt{.}}\,\mathsf{value}}}
-\end{array}
-\end{gathered}
-
-
-
-\begin{gathered}
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Expr\_eval\_lctk-header-stack-size}}} \\
-{\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & {\mathsf{typeIR}}_{\mathsf{base}} = \mathrm{IR\#type\_of\_typedExpressionIR}\left({\mathsf{typedExpressionIR}}_{\mathsf{base}}\right) \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{HEADER\_STACK}\,\mathsf{\_}\,\left[{\mathsf{n}}_{\mathsf{size}}\right] = \mathrm{TypOps\#unroll\_typeIR}\left({\mathsf{typeIR}}_{\mathsf{base}}\right) \\
-{\scriptstyle\mathtt{(3)}} & \mathsf{nameIR} = \texttt{"size"}
-\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{base}}\,\mathbin{\mathtt{.}}\,\mathsf{nameIR}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow 32\,\mathsf{W}\,{\mathsf{n}}_{\mathsf{size}}}}
-\end{array} \\[1ex]
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Expr\_eval\_lctk-struct}}} \\
-{\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{base}} \hookrightarrow \mathsf{structValue} \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{STRUCT}\,\mathsf{\_}\,\left\{{\left({\mathsf{value}}_{\mathsf{field}}\,{\mathsf{nameIR}}_{\mathsf{field}}\,\mathbin{\mathtt{;}}\right)}^{\ast}\right\} = \mathsf{structValue} \\
-{\scriptstyle\mathtt{(3)}} & \mathsf{value} = \mathrm{Stdlib\#assoc\_}\left\langle\mathsf{nameIR}, \mathsf{value}\right\rangle\left(\mathsf{nameIR}, {\left({\mathsf{nameIR}}_{\mathsf{field}}, {\mathsf{value}}_{\mathsf{field}}\right)}^{\ast}\right)
-\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{base}}\,\mathbin{\mathtt{.}}\,\mathsf{nameIR}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \mathsf{value}}}
-\end{array} \\[1ex]
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Expr\_eval\_lctk-header}}} \\
-{\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{base}} \hookrightarrow \mathsf{headerValue} \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{HEADER}\,\mathsf{\_}\,\left\{\mathsf{\_}\,\mathbin{\mathtt{;}}\,{\left({\mathsf{value}}_{\mathsf{field}}\,{\mathsf{nameIR}}_{\mathsf{field}}\,\mathbin{\mathtt{;}}\right)}^{\ast}\right\} = \mathsf{headerValue} \\
-{\scriptstyle\mathtt{(3)}} & \mathsf{value} = \mathrm{Stdlib\#assoc\_}\left\langle\mathsf{nameIR}, \mathsf{value}\right\rangle\left(\mathsf{nameIR}, {\left({\mathsf{nameIR}}_{\mathsf{field}}, {\mathsf{value}}_{\mathsf{field}}\right)}^{\ast}\right)
-\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{base}}\,\mathbin{\mathtt{.}}\,\mathsf{nameIR}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \mathsf{value}}}
-\end{array} \\[1ex]
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Expr\_eval\_lctk-header-union}}} \\
-{\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{base}} \hookrightarrow \mathsf{headerUnionValue} \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{HEADER\_UNION}\,\mathsf{\_}\,\left\{{\left({\mathsf{value}}_{\mathsf{field}}\,{\mathsf{nameIR}}_{\mathsf{field}}\,\mathbin{\mathtt{;}}\right)}^{\ast}\right\} = \mathsf{headerUnionValue} \\
-{\scriptstyle\mathtt{(3)}} & \mathsf{value} = \mathrm{Stdlib\#assoc\_}\left\langle\mathsf{nameIR}, \mathsf{value}\right\rangle\left(\mathsf{nameIR}, {\left({\mathsf{nameIR}}_{\mathsf{field}}, {\mathsf{value}}_{\mathsf{field}}\right)}^{\ast}\right)
-\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{base}}\,\mathbin{\mathtt{.}}\,\mathsf{nameIR}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \mathsf{value}}}
-\end{array}
-\end{gathered}
-
-
-
-\begin{gathered}
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Expr\_eval\_lctk-tuple}}} \\
-{\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{base}} \hookrightarrow {\mathsf{value}}_{\mathsf{base}} \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{index}} \hookrightarrow {\mathsf{integerValue}}_{\mathsf{index}} \\
-{\scriptstyle\mathtt{(3)}} & \mathsf{TUPLE}\,\left({{\mathsf{value}}_{\mathsf{e}}}^{\ast}\right) = {\mathsf{value}}_{\mathsf{base}} \\
-{\scriptstyle\mathtt{(4)}} & {\mathsf{n}}_{\mathsf{index}} = \mathrm{ValOps\#nat\_of\_integerValue}\left({\mathsf{integerValue}}_{\mathsf{index}}\right) \\
-{\scriptstyle\mathtt{(5)}} & \mathsf{value} = {{\mathsf{value}}_{\mathsf{e}}}^{\ast}\left[{\mathsf{n}}_{\mathsf{index}}\right]
-\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{base}}\,\left[{\mathsf{typedExpressionIR}}_{\mathsf{index}}\right]\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \mathsf{value}}}
-\end{array} \\[1ex]
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Expr\_eval\_lctk-array}}} \\
-{\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{base}} \hookrightarrow {\mathsf{value}}_{\mathsf{base}} \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{index}} \hookrightarrow {\mathsf{integerValue}}_{\mathsf{index}} \\
-{\scriptstyle\mathtt{(3)}} & \mathsf{ARRAY}\,\left[{{\mathsf{value}}_{\mathsf{e}}}^{\ast}\right] = {\mathsf{value}}_{\mathsf{base}} \\
-{\scriptstyle\mathtt{(4)}} & {\mathsf{n}}_{\mathsf{index}} = \mathrm{ValOps\#nat\_of\_integerValue}\left({\mathsf{integerValue}}_{\mathsf{index}}\right) \\
-{\scriptstyle\mathtt{(5)}} & \mathsf{value} = {{\mathsf{value}}_{\mathsf{e}}}^{\ast}\left[{\mathsf{n}}_{\mathsf{index}}\right]
-\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{base}}\,\left[{\mathsf{typedExpressionIR}}_{\mathsf{index}}\right]\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \mathsf{value}}}
-\end{array} \\[1ex]
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Expr\_eval\_lctk-stack}}} \\
-{\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{base}} \hookrightarrow {\mathsf{value}}_{\mathsf{base}} \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{index}} \hookrightarrow {\mathsf{integerValue}}_{\mathsf{index}} \\
-{\scriptstyle\mathtt{(3)}} & \mathsf{HEADER\_STACK}\,\left[{{\mathsf{value}}_{\mathsf{e}}}^{\ast}\,\left(\mathsf{\_}\right)\right] = {\mathsf{value}}_{\mathsf{base}} \\
-{\scriptstyle\mathtt{(4)}} & {\mathsf{n}}_{\mathsf{index}} = \mathrm{ValOps\#nat\_of\_integerValue}\left({\mathsf{integerValue}}_{\mathsf{index}}\right) \\
-{\scriptstyle\mathtt{(5)}} & \mathsf{value} = {{\mathsf{value}}_{\mathsf{e}}}^{\ast}\left[{\mathsf{n}}_{\mathsf{index}}\right]
-\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{base}}\,\left[{\mathsf{typedExpressionIR}}_{\mathsf{index}}\right]\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \mathsf{value}}}
-\end{array}
-\end{gathered}
-
-
-
-\begin{gathered}
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Expr\_eval\_lctk-range}}} \\
-{\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{base}} \hookrightarrow {\mathsf{value}}_{\mathsf{base}} \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{hi}} \hookrightarrow {\mathsf{value}}_{\mathsf{hi}} \\
-{\scriptstyle\mathtt{(3)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{lo}} \hookrightarrow {\mathsf{value}}_{\mathsf{lo}}
-\end{array}}{\begin{array}{l}
-\mathsf{p}\,\mathsf{TC} \\
-\quad\quad\mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{base}}\,\left[{\mathsf{typedExpressionIR}}_{\mathsf{hi}}\,\mathbin{\mathtt{:}}\,{\mathsf{typedExpressionIR}}_{\mathsf{lo}}\right]\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \\
-\quad\quad\quad\quad\hookrightarrow \mathrm{ValOps\#bitacc\_range\_op}\left({\mathsf{value}}_{\mathsf{base}}, {\mathsf{value}}_{\mathsf{hi}}, {\mathsf{value}}_{\mathsf{lo}}\right)
-\end{array}}}
-\end{array} \\[1ex]
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Expr\_eval\_lctk-offset}}} \\
-{\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{base}} \hookrightarrow {\mathsf{value}}_{\mathsf{base}} \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{l}} \hookrightarrow {\mathsf{value}}_{\mathsf{l}} \\
-{\scriptstyle\mathtt{(3)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{w}} \hookrightarrow {\mathsf{value}}_{\mathsf{w}}
-\end{array}}{\begin{array}{l}
-\mathsf{p}\,\mathsf{TC} \\
-\quad\quad\mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{base}}\,\left[{\mathsf{typedExpressionIR}}_{\mathsf{l}}\,\mathbin{\mathtt{+:}}\,{\mathsf{typedExpressionIR}}_{\mathsf{w}}\right]\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \\
-\quad\quad\quad\quad\hookrightarrow \mathrm{ValOps\#bitacc\_offset\_op}\left({\mathsf{value}}_{\mathsf{base}}, {\mathsf{value}}_{\mathsf{l}}, {\mathsf{value}}_{\mathsf{w}}\right)
-\end{array}}}
-\end{array}
-\end{gathered}
-
-
-
-
-
-\begin{gathered}
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Expr\_eval\_lctk-static\_assert}}} \\
-{\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \\
- & \quad\quad\mathrel{\vdash} \mathsf{prefixedNameIR}\,\left\langle{\mathsf{typeArgumentIR}}^{\ast}\right\rangle\,\left({\mathsf{argumentIR}}^{\ast}\right) \\
- & \quad\quad\quad\quad: \mathsf{externFunctionTypeIR}\,\left\langle\mathbin{\mathtt{\#}}\,\mathsf{\_}\right\rangle\,\left(\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}\right) \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{EXTERN\_FUNCTION}\,\texttt{"static\_assert"}\,\left({\mathsf{parameterIR}}^{\ast}\right)\,\mathbin{\mathtt{:}}\,\mathsf{BOOL} \\
- & \quad\quad= \mathsf{externFunctionTypeIR} \\
-{\scriptstyle\mathtt{(3)}} & {\left(\mathsf{\_}\,\mathsf{\_}\,\mathsf{\_}\,{\mathsf{nameIR}}_{\mathsf{param}}\,\mathsf{\_} = \mathsf{parameterIR}\right)}^{\ast} \\
-{\scriptstyle\mathtt{(4)}} & {\mathsf{TC}}_{\mathsf{callee\_0}} = \mathrm{TypCtx\#empty\_typingContext}\left(\right) \\
-{\scriptstyle\mathtt{(5)}} & \mathsf{GIVEN}\,{{\mathsf{parameterIR}}_{\mathsf{aligned}}}^{\ast}\,\mathsf{DEFAULT}\,\epsilon\,\mathsf{OPTIONAL}\,\mathsf{\_} \\
- & \quad\quad= \mathrm{Overload\#align\_parameterListIR}\left(\begin{array}{l}
-{\mathsf{parameterIR}}^{\ast}, \\
-\quad\quad{\mathsf{argumentIR}}^{\ast}, \\
-\quad\quad{{\mathsf{id}}_{\mathsf{default}}}^{\ast}, \\
-\quad\quad{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}
-\end{array}\right) \\
-{\scriptstyle\mathtt{(6)}} & {\left(\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{argumentIR} \hookrightarrow {\mathsf{value}}_{\mathsf{argument}}\right)}^{\ast} \\
-{\scriptstyle\mathtt{(7)}} & {\left(\mathsf{\_}\,{\mathsf{direction}}_{\mathsf{param\_aligned}}\,{\mathsf{typeIR}}_{\mathsf{param\_aligned}}\,{\mathsf{nameIR}}_{\mathsf{param\_aligned}}\,\mathsf{\_} = {\mathsf{parameterIR}}_{\mathsf{aligned}}\right)}^{\ast} \\
-{\scriptstyle\mathtt{(8)}} & {\left(\left(\mathsf{varTypeIR} = {\mathsf{direction}}_{\mathsf{param\_aligned}}\,{\mathsf{typeIR}}_{\mathsf{param\_aligned}}\,\mathsf{LCTK}\,{\mathsf{value}}_{\mathsf{argument}}\right)\right)}^{\ast} \\
-{\scriptstyle\mathtt{(9)}} & {\mathsf{TC}}_{\mathsf{callee\_1}} = \mathrm{TypCtx\#add\_vars}\left(\mathsf{LOCAL}, {\mathsf{TC}}_{\mathsf{callee\_0}}, {{\mathsf{nameIR}}_{\mathsf{param\_aligned}}}^{\ast}, {\mathsf{varTypeIR}}^{\ast}\right) \\
-{\scriptstyle\mathtt{(10)}} & {\mathsf{TC}}_{\mathsf{callee\_1}} \mathrel{\vdash} \texttt{"static\_assert"}\,\left({{\mathsf{nameIR}}_{\mathsf{param}}}^{\ast}\right) \hookrightarrow \mathsf{boolValue} \\
-{\scriptstyle\mathtt{(11)}} & {\,}_{\mathsf{B}}\,\mathsf{true} = \mathsf{boolValue}
-\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left(\mathsf{prefixedNameIR}\,\left\langle{\mathsf{typeArgumentIR}}^{\ast}\right\rangle\,\left({\mathsf{argumentIR}}^{\ast}\right)\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \mathsf{boolValue}}}
-\end{array} \\[1ex]
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Expr\_eval\_lctk-size-expression}}} \\
-{\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \mathsf{\_}\,\mathbin{\mathtt{\#}}\,\left({\mathsf{typeIR}}_{\mathsf{base}}\,\mathsf{\_}\right) = {\mathsf{typedExpressionIR}}_{\mathsf{base}} \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{nameIR} \\
- & \quad\quad\in \left[\begin{array}{l}
-\texttt{"minSizeInBits"}, \\
-\quad\quad\texttt{"minSizeInBytes"}, \\
-\quad\quad\texttt{"maxSizeInBits"}, \\
-\quad\quad\texttt{"maxSizeInBytes"}
-\end{array}\right]
-\end{array}}{\begin{array}{l}
-\mathsf{p}\,\mathsf{TC} \\
-\quad\quad\mathrel{\vdash} \left(\left({\mathsf{typedExpressionIR}}_{\mathsf{base}}\,\mathbin{\mathtt{.}}\,\mathsf{nameIR}\right)\,\left\langle\mathsf{\_}\right\rangle\,\left(\mathsf{\_}\right)\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \\
-\quad\quad\quad\quad\hookrightarrow \mathrm{ValOps\#sizeof}\left({\mathsf{typeIR}}_{\mathsf{base}}, \mathsf{nameIR}\right)
-\end{array}}}
-\end{array} \\[1ex]
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Expr\_eval\_lctk-size-type-monomorphic}}} \\
-{\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & {\mathsf{typeDefIR}}_{\mathsf{base}} = \mathrm{TypCtx\#find\_typeDef}\left(\mathsf{p}, \mathsf{TC}, \mathsf{prefixedNameIR}\right) \\
-{\scriptstyle\mathtt{(2)}} & \mathrm{TypOps\#is\_monomorphic\_typeDefIR}\left({\mathsf{typeDefIR}}_{\mathsf{base}}\right) \\
-{\scriptstyle\mathtt{(3)}} & {\mathsf{typeIR}}_{\mathsf{base}} = \mathrm{TypOps\#typeIR\_of\_typeDefIR}\left({\mathsf{typeDefIR}}_{\mathsf{base}}\right) \\
-{\scriptstyle\mathtt{(4)}} & \mathsf{nameIR} \\
- & \quad\quad\in \left[\begin{array}{l}
-\texttt{"minSizeInBits"}, \\
-\quad\quad\texttt{"minSizeInBytes"}, \\
-\quad\quad\texttt{"maxSizeInBits"}, \\
-\quad\quad\texttt{"maxSizeInBytes"}
-\end{array}\right]
-\end{array}}{\begin{array}{l}
-\mathsf{p}\,\mathsf{TC} \\
-\quad\quad\mathrel{\vdash} \left(\left(\mathsf{TYPE}\,\mathsf{prefixedNameIR}\,\mathbin{\mathtt{.}}\,\mathsf{nameIR}\right)\,\left\langle\mathsf{\_}\right\rangle\,\left(\mathsf{\_}\right)\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \\
-\quad\quad\quad\quad\hookrightarrow \mathrm{ValOps\#sizeof}\left({\mathsf{typeIR}}_{\mathsf{base}}, \mathsf{nameIR}\right)
-\end{array}}}
-\end{array} \\[1ex]
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Expr\_eval\_lctk-size-type-polymorphic}}} \\
-{\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & {\mathsf{typeDefIR}}_{\mathsf{base}} = \mathrm{TypCtx\#find\_typeDef}\left(\mathsf{p}, \mathsf{TC}, \mathsf{prefixedNameIR}\right) \\
-{\scriptstyle\mathtt{(2)}} & \neg \mathrm{TypOps\#is\_monomorphic\_typeDefIR}\left({\mathsf{typeDefIR}}_{\mathsf{base}}\right) \\
-{\scriptstyle\mathtt{(3)}} & \left(\epsilon, \epsilon\right) = \mathrm{TypOps\#typeParameterListIR\_of\_typeDefIR}\left({\mathsf{typeDefIR}}_{\mathsf{base}}\right) \\
-{\scriptstyle\mathtt{(4)}} & {\mathsf{typeIR}}_{\mathsf{base}} = \mathrm{TypOps\#typeIR\_of\_typeDefIR}\left({\mathsf{typeDefIR}}_{\mathsf{base}}\right) \\
-{\scriptstyle\mathtt{(5)}} & \mathsf{nameIR} \\
- & \quad\quad\in \left[\begin{array}{l}
-\texttt{"minSizeInBits"}, \\
-\quad\quad\texttt{"minSizeInBytes"}, \\
-\quad\quad\texttt{"maxSizeInBits"}, \\
-\quad\quad\texttt{"maxSizeInBytes"}
-\end{array}\right]
-\end{array}}{\begin{array}{l}
-\mathsf{p}\,\mathsf{TC} \\
-\quad\quad\mathrel{\vdash} \left(\left(\mathsf{TYPE}\,\mathsf{prefixedNameIR}\,\mathbin{\mathtt{.}}\,\mathsf{nameIR}\right)\,\left\langle\mathsf{\_}\right\rangle\,\left(\mathsf{\_}\right)\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \\
-\quad\quad\quad\quad\hookrightarrow \mathrm{ValOps\#sizeof}\left({\mathsf{typeIR}}_{\mathsf{base}}, \mathsf{nameIR}\right)
-\end{array}}}
-\end{array} \\[1ex]
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Expr\_eval\_lctk-callExpressionIR-parenthesized}}} \\
-{\displaystyle \frac{\begin{array}{l}
-\mathsf{p}\,\mathsf{TC} \\
-\quad\quad\mathrel{\vdash} \left(\mathsf{callableTargetIR}\,\left\langle{\mathsf{typeArgumentIR}}^{\ast}\right\rangle\,\left({\mathsf{argumentIR}}^{\ast}\right)\right)\,\mathbin{\mathtt{\#}}\,\left(\mathsf{typeIR}\,\mathsf{ctk}\right) \\
-\quad\quad\quad\quad\hookrightarrow \mathsf{value}
-\end{array}}{\begin{array}{l}
-\mathsf{p}\,\mathsf{TC} \\
-\quad\quad\mathrel{\vdash} \left(\left(\left(\mathsf{callableTargetIR}\right)\right)\,\left\langle{\mathsf{typeArgumentIR}}^{\ast}\right\rangle\,\left({\mathsf{argumentIR}}^{\ast}\right)\right)\,\mathbin{\mathtt{\#}}\,\left(\mathsf{typeIR}\,\mathsf{ctk}\right) \\
-\quad\quad\quad\quad\hookrightarrow \mathsf{value}
-\end{array}}}
-\end{array}
-\end{gathered}
-
-
-
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Expr\_eval\_lctk-parenthesizedExpressionIR}}} \\
-{\displaystyle \frac{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{typedExpressionIR} \hookrightarrow \mathsf{value}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left(\left(\mathsf{typedExpressionIR}\right)\right)\,\mathbin{\mathtt{\#}}\,\mathsf{\_} \hookrightarrow \mathsf{value}}}
-\end{array}
-
-
-
-\begin{gathered}
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Argument\_eval\_lctk-typedExpressionIR}}} \\
-{\displaystyle \frac{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{typedExpressionIR} \hookrightarrow \mathsf{value}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{typedExpressionIR} \hookrightarrow \mathsf{value}}}
-\end{array} \\[1ex]
-\begin{array}{l}
-{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Argument\_eval\_lctk-namedArgumentIR}}} \\
-{\displaystyle \frac{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{typedExpressionIR} \hookrightarrow \mathsf{value}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{nameIR}\,\mathbin{\mathtt{=}}\,\mathsf{typedExpressionIR} \hookrightarrow \mathsf{value}}}
-\end{array}
-\end{gathered}
 
 
 

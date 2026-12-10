@@ -263,7 +263,7 @@ rulegroup Expr/binaryExpression-divmod {
     -- if ctk_r_reduced = $ctk_of_typedExpressionIR(typedExpressionIR_r_reduced)
     ---- ;; check that the divisor is local compile-time known and is positive
     -- if ctk_r_reduced = LCTK
-    -- Expr_eval_lctk: p TC |- typedExpressionIR_r_reduced ~> integerValue_r
+    -- StaticEval#Expr: p TC |- typedExpressionIR_r_reduced ~> integerValue_r
     -- if n_r = $nat_of_integerValue(integerValue_r)
     -- if $(n_r > 0)
     ---- ;; create typed expression
@@ -372,7 +372,7 @@ rulegroup Expr/binaryExpression-shift {
     ---- ;; check that the right-hand side is local compile-time known non-negative int type
     -- if ~($unroll_typeIR(typeIR_r_reduced) <: fixedBitTypeIR)
     -- if ctk_r_reduced = LCTK
-    -- Expr_eval_lctk: p TC |- typedExpressionIR_r_reduced ~> integerValue_r
+    -- StaticEval#Expr: p TC |- typedExpressionIR_r_reduced ~> integerValue_r
     -- if i_r = $int_of_integerValue(integerValue_r)
     -- if $(i_r >= 0)
     ---- ;; create typed expression
@@ -1031,7 +1031,7 @@ rulegroup Expr/indexAccessExpression {
     ---- ;; then, index must be local compile-time known and in range
     -- if TUPLE `< typeIR_e* `> = $unroll_typeIR(typeIR_base)
     -- if ctk_index = LCTK
-    -- Expr_eval_lctk: p TC |- typedExpressionIR_index_reduced ~> integerValue_index
+    -- StaticEval#Expr: p TC |- typedExpressionIR_index_reduced ~> integerValue_index
     -- if n_index = $nat_of_integerValue(integerValue_index)
     ---- ;; create typed expression
     -- if expressionNoteIR = `( typeIR_e*[n_index] ctk_base `)
@@ -1058,7 +1058,7 @@ rulegroup Expr/indexAccessExpression {
     ---- ;; if the index is local compile-time known, then it must be in range
     -- if ARRAY typeIR `[ n_size `] = $unroll_typeIR(typeIR_base)
     -- if ctk_index = LCTK
-    -- Expr_eval_lctk: p TC |- typedExpressionIR_index_reduced ~> integerValue_index
+    -- StaticEval#Expr: p TC |- typedExpressionIR_index_reduced ~> integerValue_index
     -- if n_index = $nat_of_integerValue(integerValue_index)
     -- if $(n_index < n_size)
     ---- ;; create typed expression
@@ -1112,7 +1112,7 @@ rulegroup Expr/indexAccessExpression {
     ---- ;; if the index is local compile-time known, then it must be in range
     -- if HEADER_STACK typeIR `[ n_size `] = $unroll_typeIR(typeIR_base)
     -- if ctk_index = LCTK
-    -- Expr_eval_lctk: p TC |- typedExpressionIR_index_reduced ~> integerValue_index
+    -- StaticEval#Expr: p TC |- typedExpressionIR_index_reduced ~> integerValue_index
     -- if n_index = $nat_of_integerValue(integerValue_index)
     -- if $(n_index < n_size)
     ---- ;; create typed expression
@@ -1247,10 +1247,10 @@ rulegroup Expr/sliceAccessExpression {
     -- if ctk_lo_reduced = $ctk_of_typedExpressionIR(typedExpressionIR_lo_reduced)
     ---- ;; check that the indices are local compile-time known
     -- if ctk_hi_reduced = LCTK
-    -- Expr_eval_lctk: p TC |- typedExpressionIR_hi_reduced ~> integerValue_hi
+    -- StaticEval#Expr: p TC |- typedExpressionIR_hi_reduced ~> integerValue_hi
     -- if n_hi = $nat_of_integerValue(integerValue_hi)
     -- if ctk_lo_reduced = LCTK
-    -- Expr_eval_lctk: p TC |- typedExpressionIR_lo_reduced ~> integerValue_lo
+    -- StaticEval#Expr: p TC |- typedExpressionIR_lo_reduced ~> integerValue_lo
     -- if n_lo = $nat_of_integerValue(integerValue_lo)
     ---- ;; check that the slice is valid
     -- if $is_valid_bitslice(typeIR_base_reduced, n_lo, n_hi)
@@ -1294,11 +1294,11 @@ rulegroup Expr/sliceAccessExpression {
     -- if ctk_w_reduced = $ctk_of_typedExpressionIR(typedExpressionIR_w_reduced)
     ---- ;; if offset is local compile-time known, it must be non-negative
     -- if ctk_l_reduced = LCTK
-    -- Expr_eval_lctk: p TC |- typedExpressionIR_l_reduced ~> integerValue_l
+    -- StaticEval#Expr: p TC |- typedExpressionIR_l_reduced ~> integerValue_l
     -- if n_l = $nat_of_integerValue(integerValue_l)
     ---- ;; check that the width is local compile-time known
     -- if ctk_w_reduced = LCTK
-    -- Expr_eval_lctk: p TC |- typedExpressionIR_w_reduced ~> integerValue_w
+    -- StaticEval#Expr: p TC |- typedExpressionIR_w_reduced ~> integerValue_w
     -- if n_w = $nat_of_integerValue(integerValue_w)
     -- if n_h = $ite<int>(n_w = 0, n_l, $(n_w + n_l - 1))
     -- if $is_valid_bitslice(typeIR_base_reduced, n_l, n_h)
@@ -1344,7 +1344,7 @@ rulegroup Expr/sliceAccessExpression {
     -- if BIT `< _ `> = $unroll_typeIR(typeIR_l_reduced)
     ---- ;; check that the width is local compile-time known
     -- if ctk_w_reduced = LCTK
-    -- Expr_eval_lctk: p TC |- typedExpressionIR_w_reduced ~> integerValue_w
+    -- StaticEval#Expr: p TC |- typedExpressionIR_w_reduced ~> integerValue_w
     -- if n_w = $nat_of_integerValue(integerValue_w)
     ---- ;; create typed expression
     -- if typeIR = BIT `< n_w `>
@@ -1388,7 +1388,7 @@ rulegroup Expr/callExpression-callable {
     -- if callExpressionIR
         = callableTargetIR `< typeArgumentIR_inferred* `> `( argumentIR_cast* `)
     -- if expressionNoteIR = `( typeIR_ret ctk `)
-    -- Expr_eval_lctk:
+    -- StaticEval#Expr:
         p TC |- (callExpressionIR '#' expressionNoteIR) ~> (_B true)
     -- if literalExpressionIR = TRUE
 

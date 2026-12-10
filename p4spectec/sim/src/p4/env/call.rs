@@ -2,7 +2,7 @@
 //!
 //! The specification makes an extern call through one of three relations;
 //! `spec::entry` reads each into its Rust form:
-//! `Eval#ExternFunctionCall` and `Typing#ExternFunctionCall_eval_lctk` a `Signature`,
+//! `Eval#ExternFunctionCall` and `StaticEval#ExternFunctionCall` a `Signature`,
 //! and `Eval#ExternMethodCall` a `MethodCall`, a `Signature` on an extern object.
 //! A dispatcher matches its `Signature`
 //! and starts the environment the extern runs in:

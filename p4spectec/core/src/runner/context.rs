@@ -197,10 +197,10 @@ where
     /// Calls a host relation, recording effects in the context used for reentry.
     pub fn call_extern_rel(
         &mut self,
-        name: &str,
+        qid: &QId,
         values: &[Value],
     ) -> Result<Vec<Value>, InterpreterError> {
-        let eval = Ext::eval_rel(self, name, values);
+        let eval = Ext::eval_rel(self, qid, values);
         self.record_effect(eval.effect);
         eval.result.map_err(Into::into)
     }

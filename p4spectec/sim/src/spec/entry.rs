@@ -14,7 +14,8 @@ use p4spectec::lang::{
         flat::{self as value, Value},
         host::HostTyp,
     },
-    il::ast::Typ,
+    il::ast::{QId, Typ},
+    traits::print::Print,
 };
 
 use p4spectec::runner::{
@@ -50,7 +51,7 @@ macro_rules! impl_extern {
 
                 fn eval_rel<Interp, Iface>(
                     ctx: &mut RunnerContext<'_, Interp, Iface, Self>,
-                    name: &str,
+                    qid: &QId,
                     values: &[Value],
                 ) -> Eval<Vec<Value>, ExternError>
                 where
@@ -58,10 +59,11 @@ macro_rules! impl_extern {
                     Interp: Interpreter<Iface, Self>,
                 {
                     let checkpoint = ctx.effect_checkpoint();
-                    let result = match name {
-                        "ExternFunctionCall_eval_lctk" => eval_compile_time_call(ctx, values),
-                        "ExternFunctionCall" => eval_function_call(ctx, values),
-                        "ExternMethodCall" => eval_method_call(ctx, values),
+                    let name = qid.to_string();
+                    let result = match name.as_str() {
+                        "StaticEval#ExternFunctionCall" => eval_compile_time_call(ctx, values),
+                        "Eval#ExternFunctionCall" => eval_function_call(ctx, values),
+                        "Eval#ExternMethodCall" => eval_method_call(ctx, values),
                         _ => Err(error::extern_relation_unsupported(format!(
                             "unimplemented extern relation: {name}"
                         ))
@@ -116,7 +118,7 @@ impl Extern for Dummy {
 
     fn eval_rel<Interp, Iface>(
         ctx: &mut RunnerContext<'_, Interp, Iface, Self>,
-        name: &str,
+        qid: &QId,
         values: &[Value],
     ) -> Eval<Vec<Value>, ExternError>
     where
@@ -124,8 +126,9 @@ impl Extern for Dummy {
         Interp: Interpreter<Iface, Self>,
     {
         let checkpoint = ctx.effect_checkpoint();
-        let result = match name {
-            "ExternFunctionCall_eval_lctk" => eval_compile_time_call(ctx, values),
+        let name = qid.to_string();
+        let result = match name.as_str() {
+            "StaticEval#ExternFunctionCall" => eval_compile_time_call(ctx, values),
             _ => Err(error::extern_relation_unsupported(format!(
                 "unimplemented extern relation: {name}"
             ))
@@ -173,7 +176,7 @@ impl Extern for Dummy {
 
 // == Extern calls
 
-/// `ExternFunctionCall_eval_lctk`: evaluates a compile-time known function call;
+/// `StaticEval#ExternFunctionCall`: evaluates a compile-time known function call;
 /// the call result.
 fn eval_compile_time_call(
     host: &mut dyn SpecHost,

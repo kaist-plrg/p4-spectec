@@ -19845,19 +19845,11 @@ Arm 2:
 
               1. Return (`{ (IR#typeId_h ':' ((BOOL) as IR#typeIR)) :: ((IR#typeId_t ':' IR#typeIR_t))*{IR#typeIR_t <- IR#typeIR_t*, IR#typeId_t <- IR#typeId_t*} `})
 
-mod Typing
+mod StaticEval
 
-syntax Typing#actctxt =
-   | ACTION (from Typing#actctxt)
-   | NOACTION (from Typing#actctxt)
+extern relation StaticEval#ExternFunctionCall: TypCtx#TC |- IR#nameIR `( (IR#nameIR')*{IR#nameIR' <- IR#nameIR'*} `) ~> %
 
-syntax Typing#instctxt =
-   | NAMED (from Typing#instctxt)
-   | ANON (from Typing#instctxt)
-
-extern relation Typing#ExternFunctionCall_eval_lctk: TypCtx#TC |- IR#nameIR `( (IR#nameIR')*{IR#nameIR' <- IR#nameIR'*} `) ~> %
-
-relation Typing#Expr_eval_lctk: Common#p TypCtx#TC |- (IR#expressionIR '#' IR#expressionNoteIR) ~> %
+relation StaticEval#Expr: Common#p TypCtx#TC |- (IR#expressionIR '#' IR#expressionNoteIR) ~> %
 
 1. Block (4 arms)
 
@@ -19905,7 +19897,7 @@ Arm 2:
 
       1. Group unaryExpressionIR: Common#p TypCtx#TC |- (((P4#unop IR#typedExpressionIR) as IR#expressionIR) '#' IR#expressionNoteIR) ~> %
 
-        1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR ~> IR#value) [→ group errorAccessExpressionIR]
+        1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR ~> IR#value) [→ group errorAccessExpressionIR]
 
         2. Result in: % % |- % ~> $ValOps#un_op(P4#unop, IR#value) [→ group errorAccessExpressionIR]
 
@@ -19919,9 +19911,9 @@ Arm 2:
 
           1. If (~P4#binop is in [('&&'), ('||')]), then
 
-            1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR_l ~> IR#value_l) [→ next]
+            1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR_l ~> IR#value_l) [→ next]
 
-            2. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR_r ~> IR#value_r) [→ next]
+            2. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR_r ~> IR#value_r) [→ next]
 
             3. Result in: % % |- % ~> $ValOps#bin_op(P4#binop, IR#value_l, IR#value_r) [→ next]
 
@@ -19933,7 +19925,7 @@ Arm 2:
 
             1. Case (% matches pattern '&&')
 
-              1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR_l ~> IR#value) [→ group errorAccessExpressionIR]
+              1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR_l ~> IR#value) [→ group errorAccessExpressionIR]
 
               2. Case analysis on IR#value
 
@@ -19943,7 +19935,7 @@ Arm 2:
 
                 2. Case (% = ((_B true) as IR#value))
 
-                  1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR_r ~> IR#value_r) [→ group errorAccessExpressionIR]
+                  1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR_r ~> IR#value_r) [→ group errorAccessExpressionIR]
 
                   2. Result in: % % |- % ~> IR#value_r
 
@@ -19951,7 +19943,7 @@ Arm 2:
 
             2. Case (% matches pattern '||')
 
-              1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR_l ~> IR#value) [→ group errorAccessExpressionIR]
+              1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR_l ~> IR#value) [→ group errorAccessExpressionIR]
 
               2. Case analysis on IR#value
 
@@ -19961,7 +19953,7 @@ Arm 2:
 
                 2. Case (% = ((_B false) as IR#value))
 
-                  1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR_r ~> IR#value_r) [→ group errorAccessExpressionIR]
+                  1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR_r ~> IR#value_r) [→ group errorAccessExpressionIR]
 
                   2. Result in: % % |- % ~> IR#value_r
 
@@ -19973,19 +19965,19 @@ Arm 2:
 
       1. Group ternaryExpressionIR: Common#p TypCtx#TC |- (((IR#typedExpressionIR_cond '?' IR#typedExpressionIR_true ':' IR#typedExpressionIR_false) as IR#expressionIR) '#' IR#expressionNoteIR) ~> %
 
-        1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR_cond ~> IR#value) [→ group errorAccessExpressionIR]
+        1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR_cond ~> IR#value) [→ group errorAccessExpressionIR]
 
         2. Case analysis on IR#value
 
           1. Case (% = ((_B true) as IR#value))
 
-            1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR_true ~> IR#value_true) [→ group errorAccessExpressionIR]
+            1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR_true ~> IR#value_true) [→ group errorAccessExpressionIR]
 
             2. Result in: % % |- % ~> IR#value_true
 
           2. Case (% = ((_B false) as IR#value))
 
-            1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR_false ~> IR#value_false) [→ group errorAccessExpressionIR]
+            1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR_false ~> IR#value_false) [→ group errorAccessExpressionIR]
 
             2. Result in: % % |- % ~> IR#value_false
 
@@ -19995,7 +19987,7 @@ Arm 2:
 
       1. Group castExpressionIR: Common#p TypCtx#TC |- (((`( IR#typeIR `) IR#typedExpressionIR) as IR#expressionIR) '#' IR#expressionNoteIR) ~> %
 
-        1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR ~> IR#value) [→ group errorAccessExpressionIR]
+        1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR ~> IR#value) [→ group errorAccessExpressionIR]
 
         2. (Let IR#value_cast be $ValOps#cast_op(IR#typeIR, IR#value)) [→ group errorAccessExpressionIR]
 
@@ -20015,13 +20007,13 @@ Arm 2:
 
           1. Case (% matches pattern SEQ `{ % `}, let (SEQ `{ (IR#typedExpressionIR)*{IR#typedExpressionIR <- IR#typedExpressionIR*} `}) = %)
 
-            1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR ~> IR#value)*{IR#typedExpressionIR <- IR#typedExpressionIR*, IR#value -> IR#value*} [→ group errorAccessExpressionIR]
+            1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR ~> IR#value)*{IR#typedExpressionIR <- IR#typedExpressionIR*, IR#value -> IR#value*} [→ group errorAccessExpressionIR]
 
             2. Result in: % % |- % ~> ((SEQ `( (IR#value)*{IR#value <- IR#value*} `)) as IR#value)
 
           2. Case (% matches pattern SEQ `{ % ',' '...' `}, let (SEQ `{ (IR#typedExpressionIR)*{IR#typedExpressionIR <- IR#typedExpressionIR*} ',' '...' `}) = %)
 
-            1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR ~> IR#value)*{IR#typedExpressionIR <- IR#typedExpressionIR*, IR#value -> IR#value*} [→ group errorAccessExpressionIR]
+            1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR ~> IR#value)*{IR#typedExpressionIR <- IR#typedExpressionIR*, IR#value -> IR#value*} [→ group errorAccessExpressionIR]
 
             2. Result in: % % |- % ~> ((SEQ `( (IR#value)*{IR#value <- IR#value*} ',' '...' `)) as IR#value)
 
@@ -20033,13 +20025,13 @@ Arm 2:
 
           1. Case (% matches pattern RECORD `{ % `}, let (RECORD `{ ((IR#nameIR '=' IR#typedExpressionIR))*{IR#nameIR <- IR#nameIR*, IR#typedExpressionIR <- IR#typedExpressionIR*} `}) = %)
 
-            1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR ~> IR#value)*{IR#typedExpressionIR <- IR#typedExpressionIR*, IR#value -> IR#value*} [→ group errorAccessExpressionIR]
+            1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR ~> IR#value)*{IR#typedExpressionIR <- IR#typedExpressionIR*, IR#value -> IR#value*} [→ group errorAccessExpressionIR]
 
             2. Result in: % % |- % ~> ((RECORD `{ ((IR#value IR#nameIR ';'))*{IR#nameIR <- IR#nameIR*, IR#value <- IR#value*} `}) as IR#value)
 
           2. Case (% matches pattern RECORD `{ % ',' '...' `}, let (RECORD `{ ((IR#nameIR '=' IR#typedExpressionIR))*{IR#nameIR <- IR#nameIR*, IR#typedExpressionIR <- IR#typedExpressionIR*} ',' '...' `}) = %)
 
-            1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR ~> IR#value)*{IR#typedExpressionIR <- IR#typedExpressionIR*, IR#value -> IR#value*} [→ group errorAccessExpressionIR]
+            1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR ~> IR#value)*{IR#typedExpressionIR <- IR#typedExpressionIR*, IR#value -> IR#value*} [→ group errorAccessExpressionIR]
 
             2. Result in: % % |- % ~> ((RECORD `{ ((IR#value IR#nameIR ';'))*{IR#nameIR <- IR#nameIR*, IR#value <- IR#value*} ',' '...' `}) as IR#value)
 
@@ -20121,7 +20113,7 @@ Arm 4:
 
             Arm 2:
 
-              1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR_base ~> IR#value') [FAIL]
+              1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR_base ~> IR#value') [FAIL]
 
               2. Case analysis on IR#value'
 
@@ -20155,9 +20147,9 @@ Arm 4:
 
       1. Group indexAccessExpressionIR: Common#p TypCtx#TC |- (((IR#typedExpressionIR_base `[ IR#typedExpressionIR_index `]) as IR#expressionIR) '#' IR#expressionNoteIR) ~> %
 
-        1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR_base ~> IR#value_base) [FAIL]
+        1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR_base ~> IR#value_base) [FAIL]
 
-        2. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR_index ~> IR#value') [FAIL]
+        2. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR_index ~> IR#value') [FAIL]
 
         3. Check ((IR#value' has type IR#integerValue))
 
@@ -20205,21 +20197,21 @@ Arm 4:
 
           1. Case (% matches pattern ':')
 
-            1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR_base ~> IR#value_base) [FAIL]
+            1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR_base ~> IR#value_base) [FAIL]
 
-            2. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR ~> IR#value_hi) [FAIL]
+            2. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR ~> IR#value_hi) [FAIL]
 
-            3. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR' ~> IR#value_lo) [FAIL]
+            3. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR' ~> IR#value_lo) [FAIL]
 
             4. Result in: % % |- % ~> $ValOps#bitacc_range_op(IR#value_base, IR#value_hi, IR#value_lo) [FAIL]
 
           2. Case (% matches pattern '+:')
 
-            1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR_base ~> IR#value_base) [FAIL]
+            1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR_base ~> IR#value_base) [FAIL]
 
-            2. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR ~> IR#value_l) [FAIL]
+            2. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR ~> IR#value_l) [FAIL]
 
-            3. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR' ~> IR#value_w) [FAIL]
+            3. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR' ~> IR#value_w) [FAIL]
 
             4. Result in: % % |- % ~> $ValOps#bitacc_offset_op(IR#value_base, IR#value_l, IR#value_w) [FAIL]
 
@@ -20235,47 +20227,53 @@ Arm 4:
 
             1. Case (% has type IR#prefixedNameIR, let IR#prefixedNameIR = %)
 
-              1. (Typing#CallableType: Common#p TypCtx#TC |- (IR#prefixedNameIR as IR#callableTargetIR) `< (IR#typeArgumentIR)*{IR#typeArgumentIR <- IR#typeArgumentIR*} `> `( (IR#argumentIR)*{IR#argumentIR <- IR#argumentIR*} `) : Static#callableTypeIR `< '#' (IR#_typeId)*{IR#_typeId <- IR#_typeId*} `> `( '#' (IR#id_default)*{IR#id_default <- IR#id_default*} '#' (IR#id_optional)*{IR#id_optional <- IR#id_optional*} `)) [FAIL]
+              1. Check let ?((IR#_callableId ':' Static#callableTypeDefIR '#' (IR#id_default)*{IR#id_default <- IR#id_default*} '#' (IR#id_optional)*{IR#id_optional <- IR#id_optional*})) be $TypCtx#find_callableDef_overloaded(Common#p, TypCtx#TC, IR#prefixedNameIR, (IR#argumentIR)*{IR#argumentIR <- IR#argumentIR*}) matching pattern (_) [FAIL]
 
-              2. Check ((Static#callableTypeIR has type Static#externFunctionTypeIR))
+                1. Check ((Static#callableTypeDefIR has type Static#functionTypeDefIR))
 
-                1. (Let Static#externFunctionTypeIR be (Static#callableTypeIR as Static#externFunctionTypeIR))
+                  1. (Let Static#functionTypeDefIR be (Static#callableTypeDefIR as Static#functionTypeDefIR))
 
-                2. (Let (EXTERN_FUNCTION Stdlib#t `( (IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR) be Static#externFunctionTypeIR)
+                  2. (Let (Static#callableTypeIR, (IR#_typeId)*{IR#_typeId <- IR#_typeId*}) be $TypOps#specialize_callableTypeDefIR((Static#functionTypeDefIR as Static#callableTypeDefIR), (IR#typeArgumentIR)*{IR#typeArgumentIR <- IR#typeArgumentIR*})) [FAIL]
 
-                3. Check ((Stdlib#t = "static_assert"))
+                  3. Check ((Static#callableTypeIR has type Static#externFunctionTypeIR))
 
-                  1. Check ((IR#typeIR has type IR#boolTypeIR))
+                    1. (Let Static#externFunctionTypeIR be (Static#callableTypeIR as Static#externFunctionTypeIR))
 
-                    1. (Let IR#boolTypeIR be (IR#typeIR as IR#boolTypeIR))
+                    2. (Let (EXTERN_FUNCTION Stdlib#t `( (IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR) be Static#externFunctionTypeIR)
 
-                    2. (DestructEach (P4#_annotationList, P4#_direction, IR#_typeIR, IR#nameIR_param, IR#_parameterInitializerOptIR) = IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*, P4#_annotationList -> P4#_annotationList*, P4#_direction -> P4#_direction*, IR#_typeIR -> IR#_typeIR*, IR#nameIR_param -> IR#nameIR_param*, IR#_parameterInitializerOptIR -> IR#_parameterInitializerOptIR*}
+                    3. Check ((Stdlib#t = "static_assert"))
 
-                    3. (Let TypCtx#TC_callee_0 be $TypCtx#empty_typingContext) [FAIL]
+                      1. Check ((IR#typeIR has type IR#boolTypeIR))
 
-                    4. (Let (GIVEN (IR#parameterIR_aligned)*{IR#parameterIR_aligned <- IR#parameterIR_aligned*} DEFAULT (IR#parameterIR')*{IR#parameterIR' <- IR#parameterIR'*} OPTIONAL (IR#_parameterIR)*{IR#_parameterIR <- IR#_parameterIR*}) be $Overload#align_parameterListIR((IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*}, (IR#argumentIR)*{IR#argumentIR <- IR#argumentIR*}, (IR#id_default)*{IR#id_default <- IR#id_default*}, (IR#id_optional)*{IR#id_optional <- IR#id_optional*})) [FAIL]
+                        1. (Let IR#boolTypeIR be (IR#typeIR as IR#boolTypeIR))
 
-                    5. Check (((IR#parameterIR')*{IR#parameterIR' <- IR#parameterIR'*} matches pattern []))
+                        2. (DestructEach (P4#_annotationList, P4#_direction, IR#_typeIR, IR#nameIR_param, IR#_parameterInitializerOptIR) = IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*, P4#_annotationList -> P4#_annotationList*, P4#_direction -> P4#_direction*, IR#_typeIR -> IR#_typeIR*, IR#nameIR_param -> IR#nameIR_param*, IR#_parameterInitializerOptIR -> IR#_parameterInitializerOptIR*}
 
-                      1. (Typing#Argument_eval_lctk: Common#p TypCtx#TC |- IR#argumentIR ~> IR#value_argument)*{IR#argumentIR <- IR#argumentIR*, IR#value_argument -> IR#value_argument*} [FAIL]
+                        3. (Let TypCtx#TC_callee_0 be $TypCtx#empty_typingContext) [FAIL]
 
-                      2. (DestructEach (P4#_annotationList', P4#direction_param_aligned, IR#typeIR_param_aligned, IR#nameIR_param_aligned, IR#_parameterInitializerOptIR') = IR#parameterIR_aligned)*{IR#parameterIR_aligned <- IR#parameterIR_aligned*, P4#_annotationList' -> P4#_annotationList'*, P4#direction_param_aligned -> P4#direction_param_aligned*, IR#typeIR_param_aligned -> IR#typeIR_param_aligned*, IR#nameIR_param_aligned -> IR#nameIR_param_aligned*, IR#_parameterInitializerOptIR' -> IR#_parameterInitializerOptIR'*}
+                        4. (Let (GIVEN (IR#parameterIR_aligned)*{IR#parameterIR_aligned <- IR#parameterIR_aligned*} DEFAULT (IR#parameterIR')*{IR#parameterIR' <- IR#parameterIR'*} OPTIONAL (IR#_parameterIR)*{IR#_parameterIR <- IR#_parameterIR*}) be $Overload#align_parameterListIR((IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*}, (IR#argumentIR)*{IR#argumentIR <- IR#argumentIR*}, (IR#id_default)*{IR#id_default <- IR#id_default*}, (IR#id_optional)*{IR#id_optional <- IR#id_optional*})) [FAIL]
 
-                      3. Check (((|(IR#typeIR_param_aligned)*{IR#typeIR_param_aligned <- IR#typeIR_param_aligned*}| = |(IR#value_argument)*{IR#value_argument <- IR#value_argument*}|) /\ (|(IR#value_argument)*{IR#value_argument <- IR#value_argument*}| = |(P4#direction_param_aligned)*{P4#direction_param_aligned <- P4#direction_param_aligned*}|)))
+                        5. Check (((IR#parameterIR')*{IR#parameterIR' <- IR#parameterIR'*} matches pattern []))
 
-                        1. (LetEach TypCtx#varTypeIR be (P4#direction_param_aligned IR#typeIR_param_aligned (LCTK) ?(IR#value_argument)))*{IR#typeIR_param_aligned <- IR#typeIR_param_aligned*, IR#value_argument <- IR#value_argument*, P4#direction_param_aligned <- P4#direction_param_aligned*, TypCtx#varTypeIR -> TypCtx#varTypeIR*}
+                          1. (StaticEval#Argument: Common#p TypCtx#TC |- IR#argumentIR ~> IR#value_argument)*{IR#argumentIR <- IR#argumentIR*, IR#value_argument -> IR#value_argument*} [FAIL]
 
-                        2. (Let TypCtx#TC_callee_1 be $TypCtx#add_vars((LOCAL), TypCtx#TC_callee_0, (IR#nameIR_param_aligned)*{IR#nameIR_param_aligned <- IR#nameIR_param_aligned*}, (TypCtx#varTypeIR)*{TypCtx#varTypeIR <- TypCtx#varTypeIR*})) [FAIL]
+                          2. (DestructEach (P4#_annotationList', P4#direction_param_aligned, IR#typeIR_param_aligned, IR#nameIR_param_aligned, IR#_parameterInitializerOptIR') = IR#parameterIR_aligned)*{IR#parameterIR_aligned <- IR#parameterIR_aligned*, P4#_annotationList' -> P4#_annotationList'*, P4#direction_param_aligned -> P4#direction_param_aligned*, IR#typeIR_param_aligned -> IR#typeIR_param_aligned*, IR#nameIR_param_aligned -> IR#nameIR_param_aligned*, IR#_parameterInitializerOptIR' -> IR#_parameterInitializerOptIR'*}
 
-                        3. (Typing#ExternFunctionCall_eval_lctk: TypCtx#TC_callee_1 |- "static_assert" `( (IR#nameIR_param)*{IR#nameIR_param <- IR#nameIR_param*} `) ~> IR#value) [FAIL]
+                          3. Check (((|(IR#typeIR_param_aligned)*{IR#typeIR_param_aligned <- IR#typeIR_param_aligned*}| = |(IR#value_argument)*{IR#value_argument <- IR#value_argument*}|) /\ (|(IR#value_argument)*{IR#value_argument <- IR#value_argument*}| = |(P4#direction_param_aligned)*{P4#direction_param_aligned <- P4#direction_param_aligned*}|)))
 
-                        4. Check ((IR#value has type IR#boolValue))
+                            1. (LetEach TypCtx#varTypeIR be (P4#direction_param_aligned IR#typeIR_param_aligned (LCTK) ?(IR#value_argument)))*{IR#typeIR_param_aligned <- IR#typeIR_param_aligned*, IR#value_argument <- IR#value_argument*, P4#direction_param_aligned <- P4#direction_param_aligned*, TypCtx#varTypeIR -> TypCtx#varTypeIR*}
 
-                          1. (Let IR#boolValue be (IR#value as IR#boolValue))
+                            2. (Let TypCtx#TC_callee_1 be $TypCtx#add_vars((LOCAL), TypCtx#TC_callee_0, (IR#nameIR_param_aligned)*{IR#nameIR_param_aligned <- IR#nameIR_param_aligned*}, (TypCtx#varTypeIR)*{TypCtx#varTypeIR <- TypCtx#varTypeIR*})) [FAIL]
 
-                          2. Check (((_B true) = IR#boolValue))
+                            3. (StaticEval#ExternFunctionCall: TypCtx#TC_callee_1 |- "static_assert" `( (IR#nameIR_param)*{IR#nameIR_param <- IR#nameIR_param*} `) ~> IR#value) [FAIL]
 
-                            1. Result in: % % |- % ~> (IR#boolValue as IR#value)
+                            4. Check ((IR#value has type IR#boolValue))
+
+                              1. (Let IR#boolValue be (IR#value as IR#boolValue))
+
+                              2. Check (((_B true) = IR#boolValue))
+
+                                1. Result in: % % |- % ~> (IR#boolValue as IR#value)
 
             2. Case (% matches pattern % '.' %, let (IR#typedExpressionIR_base '.' IR#nameIR) = %)
 
@@ -20313,7 +20311,7 @@ Arm 4:
 
               1. (Destruct (IR#typeIR, IR#ctk) = IR#expressionNoteIR)
 
-              2. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- (((IR#callableTargetIR `< (IR#typeArgumentIR)*{IR#typeArgumentIR <- IR#typeArgumentIR*} `> `( (IR#argumentIR)*{IR#argumentIR <- IR#argumentIR*} `)) as IR#expressionIR) '#' (`( IR#typeIR IR#ctk `))) ~> IR#value) [FAIL]
+              2. (StaticEval#Expr: Common#p TypCtx#TC |- (((IR#callableTargetIR `< (IR#typeArgumentIR)*{IR#typeArgumentIR <- IR#typeArgumentIR*} `> `( (IR#argumentIR)*{IR#argumentIR <- IR#argumentIR*} `)) as IR#expressionIR) '#' (`( IR#typeIR IR#ctk `))) ~> IR#value) [FAIL]
 
               3. Result in: % % |- % ~> IR#value
 
@@ -20321,13 +20319,13 @@ Arm 4:
 
       1. Group parenthesizedExpressionIR: Common#p TypCtx#TC |- (((`( IR#typedExpressionIR `)) as IR#expressionIR) '#' IR#expressionNoteIR) ~> %
 
-        1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR ~> IR#value) [FAIL]
+        1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR ~> IR#value) [FAIL]
 
         2. Result in: % % |- % ~> IR#value
 
   1. Else Dangling
 
-relation Typing#Argument_eval_lctk: Common#p TypCtx#TC |- IR#argumentIR ~> %
+relation StaticEval#Argument: Common#p TypCtx#TC |- IR#argumentIR ~> %
 
 1. Group : Common#p TypCtx#TC |- IR#argumentIR ~> %
 
@@ -20335,17 +20333,27 @@ relation Typing#Argument_eval_lctk: Common#p TypCtx#TC |- IR#argumentIR ~> %
 
     1. Case (% has type IR#typedExpressionIR, let IR#typedExpressionIR = %)
 
-      1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR ~> IR#value) [FAIL]
+      1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR ~> IR#value) [FAIL]
 
       2. Result in: % % |- % ~> IR#value
 
     2. Case (% matches pattern % '=' %, let (IR#nameIR '=' IR#typedExpressionIR) = %)
 
-      1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR ~> IR#value) [FAIL]
+      1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR ~> IR#value) [FAIL]
 
       2. Result in: % % |- % ~> IR#value
 
   1. Else Dangling
+
+mod Typing
+
+syntax Typing#actctxt =
+   | ACTION (from Typing#actctxt)
+   | NOACTION (from Typing#actctxt)
+
+syntax Typing#instctxt =
+   | NAMED (from Typing#instctxt)
+   | ANON (from Typing#instctxt)
 
 relation Typing#Type: Common#p TypCtx#TC |- P4#typeOrVoid : % '#' %
 
@@ -20425,7 +20433,7 @@ Arm 1:
 
               2. If (($IR#ctk_of_typedExpressionIR(IR#typedExpressionIR) matches pattern LCTK)), then [→ group fixedBit]
 
-                1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR ~> IR#value) [→ group fixedBit]
+                1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR ~> IR#value) [→ group fixedBit]
 
                 2. If let IR#integerValue of type IR#integerValue be IR#value, then
 
@@ -20469,7 +20477,7 @@ Arm 1:
 
               2. If (($IR#ctk_of_typedExpressionIR(IR#typedExpressionIR) matches pattern LCTK)), then [→ group variableBit]
 
-                1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR ~> IR#value) [→ group variableBit]
+                1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR ~> IR#value) [→ group variableBit]
 
                 2. If let IR#integerValue of type IR#integerValue be IR#value, then
 
@@ -20505,7 +20513,7 @@ Arm 1:
 
               2. If (($IR#ctk_of_typedExpressionIR(IR#typedExpressionIR) matches pattern LCTK)), then [→ group prefixedTypeName-identifier]
 
-                1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR ~> IR#value) [→ group prefixedTypeName-identifier]
+                1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR ~> IR#value) [→ group prefixedTypeName-identifier]
 
                 2. If let IR#integerValue of type IR#integerValue be IR#value, then
 
@@ -20597,7 +20605,7 @@ Arm 3:
 
             2. If (($IR#ctk_of_typedExpressionIR(IR#typedExpressionIR_size) matches pattern LCTK)), then [→ group arrayType]
 
-              1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR_size ~> IR#value) [→ group arrayType]
+              1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR_size ~> IR#value) [→ group arrayType]
 
               2. If let IR#integerValue_size of type IR#integerValue be IR#value, then
 
@@ -20631,7 +20639,7 @@ Arm 3:
 
             2. Check (($IR#ctk_of_typedExpressionIR(IR#typedExpressionIR_size) matches pattern LCTK)) [FAIL]
 
-              1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR_size ~> IR#value) [FAIL]
+              1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR_size ~> IR#value) [FAIL]
 
               2. Check ((IR#value has type IR#integerValue))
 
@@ -21011,7 +21019,7 @@ Arm 3:
 
                   1. Case true
 
-                    1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR_r_reduced ~> IR#value) [→ group binaryExpression-shift]
+                    1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR_r_reduced ~> IR#value) [→ group binaryExpression-shift]
 
                     2. If let IR#integerValue_r of type IR#integerValue be IR#value, then
 
@@ -21091,7 +21099,7 @@ Arm 3:
 
                   1. If ((IR#ctk_r_reduced matches pattern LCTK)), then
 
-                    1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR_r_reduced ~> IR#value) [→ group binaryExpression-equality]
+                    1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR_r_reduced ~> IR#value) [→ group binaryExpression-equality]
 
                     2. If let IR#integerValue_r of type IR#integerValue be IR#value, then
 
@@ -21733,7 +21741,7 @@ Arm 3:
 
               1. Check ((IR#ctk_index matches pattern LCTK))
 
-                1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR_index_reduced ~> IR#value) [FAIL]
+                1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR_index_reduced ~> IR#value) [FAIL]
 
                 2. Check ((IR#value has type IR#integerValue))
 
@@ -21753,7 +21761,7 @@ Arm 3:
 
                 1. Case true
 
-                  1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR_index_reduced ~> IR#value) [FAIL]
+                  1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR_index_reduced ~> IR#value) [FAIL]
 
                   2. Check ((IR#value has type IR#integerValue))
 
@@ -21781,7 +21789,7 @@ Arm 3:
 
                 1. Case true
 
-                  1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR_index_reduced ~> IR#value) [FAIL]
+                  1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR_index_reduced ~> IR#value) [FAIL]
 
                   2. Check ((IR#value has type IR#integerValue))
 
@@ -21839,7 +21847,7 @@ Arm 3:
 
                   5. Check ((IR#ctk_hi_reduced matches pattern LCTK))
 
-                    1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR_hi_reduced ~> IR#value) [FAIL]
+                    1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR_hi_reduced ~> IR#value) [FAIL]
 
                     2. Check ((IR#value has type IR#integerValue))
 
@@ -21849,7 +21857,7 @@ Arm 3:
 
                         1. Check ((IR#ctk_lo_reduced matches pattern LCTK))
 
-                          1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR_lo_reduced ~> IR#value') [FAIL]
+                          1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR_lo_reduced ~> IR#value') [FAIL]
 
                           2. Check ((IR#value' has type IR#integerValue))
 
@@ -21901,7 +21909,7 @@ Arm 3:
 
                     1. Case true
 
-                      1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR_l_reduced ~> IR#value) [FAIL]
+                      1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR_l_reduced ~> IR#value) [FAIL]
 
                       2. Check ((IR#value has type IR#integerValue))
 
@@ -21911,7 +21919,7 @@ Arm 3:
 
                           1. Check ((IR#ctk_w_reduced matches pattern LCTK))
 
-                            1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR_w_reduced ~> IR#value') [FAIL]
+                            1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR_w_reduced ~> IR#value') [FAIL]
 
                             2. Check ((IR#value' has type IR#integerValue))
 
@@ -21941,7 +21949,7 @@ Arm 3:
 
                         1. Check ((IR#ctk_w_reduced matches pattern LCTK))
 
-                          1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR_w_reduced ~> IR#value) [FAIL]
+                          1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR_w_reduced ~> IR#value) [FAIL]
 
                           2. Check ((IR#value has type IR#integerValue))
 
@@ -21993,7 +22001,7 @@ Arm 3:
 
                       2. (Let IR#expressionNoteIR be (`( IR#typeIR_ret IR#ctk `)))
 
-                      3. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- ((IR#callExpressionIR as IR#expressionIR) '#' IR#expressionNoteIR) ~> IR#value) [→ group callExpression-constructor]
+                      3. (StaticEval#Expr: Common#p TypCtx#TC |- ((IR#callExpressionIR as IR#expressionIR) '#' IR#expressionNoteIR) ~> IR#value) [→ group callExpression-constructor]
 
                       4. If ((IR#value = ((_B true) as IR#value))), then
 
@@ -22261,7 +22269,7 @@ relation Typing#Lvalue: Common#p TypCtx#TC |- P4#lvalue : %
 
               1. Case true
 
-                1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR_index_reduced ~> IR#value) [FAIL]
+                1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR_index_reduced ~> IR#value) [FAIL]
 
                 2. Check ((IR#value has type IR#integerValue))
 
@@ -22293,7 +22301,7 @@ relation Typing#Lvalue: Common#p TypCtx#TC |- P4#lvalue : %
 
               1. Case true
 
-                1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR_index_reduced ~> IR#value) [FAIL]
+                1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR_index_reduced ~> IR#value) [FAIL]
 
                 2. Check ((IR#value has type IR#integerValue))
 
@@ -22343,7 +22351,7 @@ relation Typing#Lvalue: Common#p TypCtx#TC |- P4#lvalue : %
 
                 3. Check ((IR#ctk_hi_reduced matches pattern LCTK))
 
-                  1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR_hi_reduced ~> IR#value) [FAIL]
+                  1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR_hi_reduced ~> IR#value) [FAIL]
 
                   2. Check ((IR#value has type IR#integerValue))
 
@@ -22353,7 +22361,7 @@ relation Typing#Lvalue: Common#p TypCtx#TC |- P4#lvalue : %
 
                       1. Check ((IR#ctk_lo_reduced matches pattern LCTK))
 
-                        1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR_lo_reduced ~> IR#value') [FAIL]
+                        1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR_lo_reduced ~> IR#value') [FAIL]
 
                         2. Check ((IR#value' has type IR#integerValue))
 
@@ -22395,7 +22403,7 @@ relation Typing#Lvalue: Common#p TypCtx#TC |- P4#lvalue : %
 
                 2. Check ((IR#ctk_w_reduced matches pattern LCTK))
 
-                  1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR_w_reduced ~> IR#value) [FAIL]
+                  1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR_w_reduced ~> IR#value) [FAIL]
 
                   2. Check ((IR#value has type IR#integerValue))
 
@@ -22515,7 +22523,7 @@ Arm 1:
 
                 2. (Let IR#expressionNoteIR be (`( IR#typeIR_ret (LCTK) `)))
 
-                3. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- ((IR#callExpressionIR as IR#expressionIR) '#' IR#expressionNoteIR) ~> IR#value) [→ group returnStatement]
+                3. (StaticEval#Expr: Common#p TypCtx#TC |- ((IR#callExpressionIR as IR#expressionIR) '#' IR#expressionNoteIR) ~> IR#value) [→ group returnStatement]
 
                 4. If ((IR#value = ((_B true) as IR#value))), then
 
@@ -22981,7 +22989,7 @@ relation Typing#Parameter: Common#p TypCtx#TC |- (P4#annotationList P4#direction
 
               1. (Let IR#nameIR be $IR#name(P4#name)) [FAIL]
 
-              2. (Typing#Expr_eval_lctk: Common#p TypCtx#TC |- IR#typedExpressionIR_init_cast ~> IR#value_init) [FAIL]
+              2. (StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR_init_cast ~> IR#value_init) [FAIL]
 
               3. (Let IR#parameterInitializerIR be (('=' _VALUE IR#value_init) as IR#parameterInitializerIR))
 
@@ -23973,7 +23981,7 @@ relation Typing#TableEntry_priority: TypCtx#TC |- P4#tableEntryPriority : %
 
       2. Check (($IR#ctk_of_typedExpressionIR(IR#typedExpressionIR) matches pattern LCTK)) [FAIL]
 
-        1. (Typing#Expr_eval_lctk: (LOCAL) TypCtx#TC |- IR#typedExpressionIR ~> IR#value) [FAIL]
+        1. (StaticEval#Expr: (LOCAL) TypCtx#TC |- IR#typedExpressionIR ~> IR#value) [FAIL]
 
         2. Check ((IR#value has type IR#integerValue))
 
@@ -24109,7 +24117,7 @@ relation Typing#TableProperty: TypCtx#TC TypCtx#TBLC_0 |- P4#tableProperty : % %
 
                 1. If ((((BOOL) as IR#typeIR) = $TypOps#unroll_typeIR(IR#typeIR))), then [→ next]
 
-                  1. (Typing#Expr_eval_lctk: (LOCAL) TypCtx#TC |- IR#typedExpressionIR ~> IR#value) [→ next]
+                  1. (StaticEval#Expr: (LOCAL) TypCtx#TC |- IR#typedExpressionIR ~> IR#value) [→ next]
 
                   2. If let (_B Stdlib#b_lw) of type IR#boolValue be IR#value, then
 
@@ -24143,7 +24151,7 @@ relation Typing#TableProperty: TypCtx#TC TypCtx#TBLC_0 |- P4#tableProperty : % %
 
                 2. If (((IR#typeIR_unroll has type IR#integerTypeIR) /\ ~(IR#typeIR_unroll has type IR#varBitTypeIR))), then
 
-                  1. (Typing#Expr_eval_lctk: (LOCAL) TypCtx#TC |- IR#typedExpressionIR ~> IR#value) [→ group size-and-others]
+                  1. (StaticEval#Expr: (LOCAL) TypCtx#TC |- IR#typedExpressionIR ~> IR#value) [→ group size-and-others]
 
                   2. If let IR#integerValue of type IR#integerValue be IR#value, then
 
@@ -24451,7 +24459,7 @@ relation Typing#ConstDecl: Common#p TypCtx#TC_0 |- (P4#annotationList CONST P4#t
 
         1. Check let ?(IR#typedExpressionIR_value_cast) be $Cast#cast_unary(IR#typedExpressionIR_value, IR#typeIR) matching pattern (_) [FAIL]
 
-          1. (Typing#Expr_eval_lctk: Common#p TypCtx#TC_0 |- IR#typedExpressionIR_value_cast ~> IR#value) [FAIL]
+          1. (StaticEval#Expr: Common#p TypCtx#TC_0 |- IR#typedExpressionIR_value_cast ~> IR#value) [FAIL]
 
           2. (Let IR#nameIR be $IR#name(P4#name)) [FAIL]
 
@@ -27642,7 +27650,7 @@ relation Typing#Enum_serializable_field: TypCtx#TC_0 IR#nameIR_enum IR#typeIR |-
 
     1. Check (($IR#ctk_of_typedExpressionIR(IR#typedExpressionIR_cast) matches pattern LCTK)) [FAIL]
 
-      1. (Typing#Expr_eval_lctk: (BLOCK) TypCtx#TC_0 |- IR#typedExpressionIR_cast ~> IR#value) [FAIL]
+      1. (StaticEval#Expr: (BLOCK) TypCtx#TC_0 |- IR#typedExpressionIR_cast ~> IR#value) [FAIL]
 
       2. (Let IR#nameIR be $IR#name(P4#name)) [FAIL]
 
@@ -28384,7 +28392,7 @@ Arm 1:
 
                     2. If ((IR#ctk_r_reduced matches pattern LCTK)), then
 
-                      1. (Typing#Expr_eval_lctk: (LOCAL) TypCtx#TC |- IR#typedExpressionIR_r_reduced ~> IR#value) [→ group range]
+                      1. (StaticEval#Expr: (LOCAL) TypCtx#TC |- IR#typedExpressionIR_r_reduced ~> IR#value) [→ group range]
 
                       2. If let IR#integerValue_r of type IR#integerValue be IR#value, then
 

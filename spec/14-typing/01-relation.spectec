@@ -7,32 +7,6 @@ use Common
 use TypCtx
 
 ;;
-;;;; Static evaluation
-;;;; of expressions/arguments that are local compile-time known
-;;
-
-extern relation ExternFunctionCall_eval_lctk:
-  typingContext |- nameIR `( nameIR* `) ~> value
-  hint(input %0 %1 %2)
-  hint(testgen_ignore)
-  hint(prose_in "calling an extern function" %1@"("@%2@")" "under context" %0)
-  hint(prose_out %3)
-
-relation Expr_eval_lctk:
-  cursor typingContext |- typedExpressionIR ~> value
-  hint(input %0 %1 %2)
-  hint(testgen_ignore)
-  hint(prose_in "local compile-time evaluation of" %2@", under context" %1 "at" %0)
-  hint(prose_out %3)
-
-relation Argument_eval_lctk:
-  cursor typingContext |- argumentIR ~> value
-  hint(input %0 %1 %2)
-  hint(testgen_ignore)
-  hint(prose_in "local compile-time evaluation of" %2@", under context" %1 "at" %0)
-  hint(prose_out %3)
-
-;;
 ;;;; Type evaluation
 ;;;; Inserts fresh type variables (`# typeId*) for don't care type arguments (`_)
 ;;

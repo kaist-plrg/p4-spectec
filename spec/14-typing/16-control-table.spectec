@@ -404,7 +404,7 @@ rulegroup TableEntry_keyset_simple/mask {
         = $ctk_of_typedExpressionIR(typedExpressionIR_r_reduced)
     ---- ;; statically evaluate the right hand side to get its width
     -- if ctk_r_reduced = LCTK
-    -- Expr_eval_lctk: LOCAL TC |- typedExpressionIR_r_reduced ~> integerValue_r
+    -- StaticEval#Expr: LOCAL TC |- typedExpressionIR_r_reduced ~> integerValue_r
     -- if n_r = $nat_of_integerValue(integerValue_r)
     ---- ;; compute the table entry state
     -- if n_prefix = $tableEntry_lpm_prefix(n W $int_to_bitstr(n, n_r))
@@ -725,7 +725,7 @@ rulegroup TableEntry_priority {
         : PRIORITY '=' (D n) ':'
     -- Expr: LOCAL TC |- expression : typedExpressionIR
     -- if LCTK = $ctk_of_typedExpressionIR(typedExpressionIR)
-    -- Expr_eval_lctk: LOCAL TC |- typedExpressionIR ~> integerValue
+    -- StaticEval#Expr: LOCAL TC |- typedExpressionIR ~> integerValue
     -- if n = $nat_of_integerValue(integerValue)
 
 }
@@ -846,7 +846,7 @@ rulegroup TableProperty/priority {
     -- if typeIR = $type_of_typedExpressionIR(typedExpressionIR)
     -- if LCTK = $ctk_of_typedExpressionIR(typedExpressionIR)
     -- if BOOL = $unroll_typeIR(typeIR)
-    -- Expr_eval_lctk:
+    -- StaticEval#Expr:
         LOCAL TC |- typedExpressionIR ~> _B b_lw
     ---- ;; update table context
     -- if TBLC_1
@@ -869,7 +869,7 @@ rulegroup TableProperty/priority {
     -- if typeIR_unroll = $unroll_typeIR(typeIR)
     -- if (typeIR_unroll <: integerTypeIR)
           /\ ~(typeIR_unroll <: varBitTypeIR)
-    -- Expr_eval_lctk:
+    -- StaticEval#Expr:
         LOCAL TC |- typedExpressionIR ~> integerValue
     -- if n_delta = $nat_of_integerValue(integerValue)
     -- if $(n_delta > 0)
