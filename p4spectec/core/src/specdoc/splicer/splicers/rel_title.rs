@@ -3,13 +3,15 @@
 //! Initialization selects definitions in source order.
 //! The generic splicer owns wrappers, anchors, and usage accounting.
 
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, iter};
 
 use crate::lang::common::source::Phrase;
 
 use crate::lang::el::ast as el;
 
 use crate::lang::pl::ast as pl;
+
+use crate::lang::traits::print::Print;
 
 use crate::diagnostic::Report;
 
@@ -32,11 +34,15 @@ use super::super::{
 fn init_from_el(spec_el: &el::Spec) -> BTreeMap<String, &el::Def> {
     spec_el
         .iter()
-        .flat_map(|file_el| &file_el.defs)
-        .filter_map(|def_el| match &def_el.node {
-            el::DefKind::ExternRel(def) => Some((def.id.node.to_string(), def_el)),
-            el::DefKind::Rel(def) => Some((def.id.node.to_string(), def_el)),
-            _ => None,
+        .flat_map(|file_el| iter::repeat(&file_el.module).zip(&file_el.defs))
+        .filter_map(|(module, def_el)| {
+            let id = match &def_el.node {
+                el::DefKind::ExternRel(def) => &def.id,
+                el::DefKind::Rel(def) => &def.id,
+                _ => return None,
+            };
+            let qid = el::QId::new(module.clone(), id.clone());
+            Some((qid.to_string(), def_el))
         })
         .collect()
 }
@@ -47,12 +53,8 @@ fn init_from_pl(spec_pl: &pl::Spec) -> BTreeMap<String, &pl::Def> {
         .iter()
         .flat_map(|module_pl| &module_pl.defs)
         .filter_map(|def_pl| match &def_pl.node.node {
-            pl::DefKind::Rel(pl::RelDef::Extern(rel)) => {
-                Some((rel.qid.id.node.to_string(), def_pl))
-            }
-            pl::DefKind::Rel(pl::RelDef::Defined(rel)) => {
-                Some((rel.qid.id.node.to_string(), def_pl))
-            }
+            pl::DefKind::Rel(pl::RelDef::Extern(rel)) => Some((rel.qid.to_string(), def_pl)),
+            pl::DefKind::Rel(pl::RelDef::Defined(rel)) => Some((rel.qid.to_string(), def_pl)),
             _ => None,
         })
         .collect()

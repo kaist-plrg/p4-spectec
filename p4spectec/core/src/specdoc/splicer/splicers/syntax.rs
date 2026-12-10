@@ -3,11 +3,13 @@
 //! Initialization selects definitions in source order.
 //! The generic splicer owns wrappers, anchors, and usage accounting.
 
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, iter};
 
 use crate::lang::el::ast as el;
 
 use crate::lang::pl::ast as pl;
+
+use crate::lang::traits::print::Print;
 
 use crate::diagnostic::Report;
 
@@ -21,11 +23,15 @@ use super::super::{error::Error, splicer::Kind};
 fn init_from_el(spec_el: &el::Spec) -> BTreeMap<String, &el::Def> {
     spec_el
         .iter()
-        .flat_map(|file_el| &file_el.defs)
-        .filter_map(|def_el| match &def_el.node {
-            el::DefKind::ExternSyntax(def) => Some((def.id.node.to_string(), def_el)),
-            el::DefKind::Syntax(def) => Some((def.id.node.to_string(), def_el)),
-            _ => None,
+        .flat_map(|file_el| iter::repeat(&file_el.module).zip(&file_el.defs))
+        .filter_map(|(module, def_el)| {
+            let id = match &def_el.node {
+                el::DefKind::ExternSyntax(def) => &def.id,
+                el::DefKind::Syntax(def) => &def.id,
+                _ => return None,
+            };
+            let qid = el::QId::new(module.clone(), id.clone());
+            Some((qid.to_string(), def_el))
         })
         .collect()
 }
@@ -61,7 +67,7 @@ impl<'spec> Kind<'spec> for Source {
             .join("\n\n"))
     }
 
-    fn anchor(_anchor_ctx: &AnchorContext<'_>, name: &str) -> Option<String> {
-        Some(name.to_owned())
+    fn anchor(anchor_ctx: &AnchorContext<'_>, name: &str) -> Option<String> {
+        Some(anchor_ctx.typ(name))
     }
 }

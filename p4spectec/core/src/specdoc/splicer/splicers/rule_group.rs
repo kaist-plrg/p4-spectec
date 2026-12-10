@@ -3,11 +3,13 @@
 //! Initialization selects definitions in source order.
 //! The generic splicer owns wrappers, anchors, and usage accounting.
 
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, iter};
 
 use crate::lang::el::ast as el;
 
 use crate::lang::pl::{ast as pl, rule_group};
+
+use crate::lang::traits::print::Print;
 
 use crate::diagnostic::Report;
 
@@ -32,10 +34,11 @@ use super::super::{
 fn init_from_el(spec_el: &el::Spec) -> BTreeMap<(String, String), &el::Def> {
     spec_el
         .iter()
-        .flat_map(|file_el| &file_el.defs)
-        .filter_map(|def_el| match &def_el.node {
+        .flat_map(|file_el| iter::repeat(&file_el.module).zip(&file_el.defs))
+        .filter_map(|(module, def_el)| match &def_el.node {
             el::DefKind::RuleGroup(def) => {
-                Some(((def.id_rel.node.to_string(), def.id_group.node.to_string()), def_el))
+                let qid_rel = el::QId::new(module.clone(), def.id_rel.clone());
+                Some(((qid_rel.to_string(), def.id_group.node.to_string()), def_el))
             }
             _ => None,
         })
@@ -49,8 +52,7 @@ fn init_from_pl(spec_pl: &pl::Spec) -> BTreeMap<(String, String), rule_group::Ru
     for def_pl in spec_pl.iter().flat_map(|module_pl| &module_pl.defs) {
         if let pl::DefKind::Rel(pl::RelDef::Defined(rel)) = &def_pl.node.node {
             for group in rule_group::collect_rule_groups(&rel.block) {
-                groups
-                    .insert((rel.qid.id.node.to_string(), group.id_group.node.to_string()), group);
+                groups.insert((rel.qid.to_string(), group.id_group.node.to_string()), group);
             }
         }
     }
@@ -166,7 +168,7 @@ impl<'spec> Kind<'spec> for Prose {
                 let mut renderer = Renderer::new(anchor_ctx, warnings);
                 renderer.render_rulegroup(
                     group.hints,
-                    &group.qid_rel.id,
+                    group.qid_rel,
                     group.rel_signature,
                     group.exps_input,
                     group.block,

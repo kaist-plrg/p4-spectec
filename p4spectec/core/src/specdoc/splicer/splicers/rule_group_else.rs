@@ -9,6 +9,8 @@ use crate::lang::el::ast as el;
 
 use crate::lang::pl::ast as pl;
 
+use crate::lang::traits::print::Print;
+
 use crate::diagnostic::Report;
 
 use super::super::super::{adoc::pl::Renderer, anchor::AnchorContext};
@@ -22,7 +24,7 @@ use super::super::{
 // == Splice initialization
 
 /// Selects relations with a nonempty otherwise block.
-fn init_from_pl(spec_pl: &pl::Spec) -> BTreeMap<String, (&pl::Id, &pl::DispatchBlock)> {
+fn init_from_pl(spec_pl: &pl::Spec) -> BTreeMap<String, (&pl::QId, &pl::DispatchBlock)> {
     spec_pl
         .iter()
         .flat_map(|module_pl| &module_pl.defs)
@@ -31,7 +33,7 @@ fn init_from_pl(spec_pl: &pl::Spec) -> BTreeMap<String, (&pl::Id, &pl::DispatchB
                 .block_else_opt
                 .as_ref()
                 .filter(|block| !block.instrs.is_empty())
-                .map(|block| (rel.qid.id.node.to_string(), (&rel.qid.id, block))),
+                .map(|block| (rel.qid.to_string(), (&rel.qid, block))),
             _ => None,
         })
         .collect()
@@ -44,7 +46,7 @@ pub(in super::super) struct Prose;
 
 impl<'spec> Kind<'spec> for Prose {
     type Key = String;
-    type Value = (&'spec pl::Id, &'spec pl::DispatchBlock);
+    type Value = (&'spec pl::QId, &'spec pl::DispatchBlock);
     const NAME: &'static str = "rulegroup-prose-else";
     const PREFIX: &'static str = PREFIX_PROSE;
     const SUFFIX: &'static str = SUFFIX_PROSE;
@@ -64,9 +66,9 @@ impl<'spec> Kind<'spec> for Prose {
         Ok(values
             .iter()
             .map(|value| {
-                let (id_rel, block_else) = value;
+                let (qid_rel, block_else) = value;
                 let mut renderer = Renderer::new(anchor_ctx, warnings);
-                renderer.render_rulegroup_else(id_rel, block_else)
+                renderer.render_rulegroup_else(qid_rel, block_else)
             })
             .collect::<Vec<_>>()
             .join("\n\n"))

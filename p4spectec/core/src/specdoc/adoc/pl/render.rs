@@ -3,13 +3,13 @@
 //! ```text
 //! def $i_if(n, m) = n
 //!   -- if $(n < m)
-//! -> xref:i_if[$i_if(n, m)]
+//! -> xref:#A.i_if[$i_if(n, m)]
 //!
 //!    . Check that ``n`` is less than ``m``.
 //!    . Return ``n``.
 //!
 //! extern relation Oracle: nat ~> nat
-//! -> xref:Oracle[Oracle: ``nat`` ``+~>+`` ``%``]
+//! -> xref:#A.Oracle[Oracle: ``nat`` ``+~>+`` ``%``]
 //! ```
 
 use std::rc::Rc;
@@ -464,7 +464,7 @@ fn is_compound_exp(exp: &pl::Exp) -> bool {
 impl Code {
     // - Expression
     //
-    //   $e_num(n)   -> xref:e_num[``$e_num(n)``]
+    //   $e_num(n)   -> xref:#A.e_num[``$e_num(n)``]
     //   n*[m]       -> ``n^{asterisk}^[m]``
 
     /// Renders an expression in compact code form.
@@ -797,7 +797,7 @@ impl Code {
 
     // - Function calls
     //
-    //   $e_num(n)   -> xref:e_num[``$e_num(n)``]
+    //   $e_num(n)   -> xref:#A.e_num[``$e_num(n)``]
 
     fn of_call_exp(
         span_hint: &Span,
@@ -809,16 +809,18 @@ impl Code {
         let text_targs = string_of_targs(targs);
         let code_args = Code::of_args(args);
         let code_call = Code::seq([Code::token(text_name), Code::token(text_targs), code_args]);
-        // Anchors are keyed by the bare identifier
-        let link = Link::Subject(Subject::Function(
-            crate::phrase! { node: name.id().node.clone(), span: *span_hint },
-        ));
-        Code::link(link, code_call)
+        // A local function parameter has no anchor
+        let Some(qid) = name.as_qualified() else {
+            return code_call;
+        };
+        let mut qid_link = qid.clone();
+        qid_link.id.span = *span_hint;
+        Code::link(Link::Subject(Subject::Function(qid_link)), code_call)
     }
 
     // - Iterated expressions
     //
-    //   $e_num(n)*   -> xref:e_num[``$e_num(n)``]``^{asterisk}^``
+    //   $e_num(n)*   -> xref:#A.e_num[``$e_num(n)``]``^{asterisk}^``
 
     fn of_iter_exp(exp_inner: &pl::Exp, iter_exp: &pl::ExpIter) -> Code {
         // Iterations without variables render as their body
@@ -970,10 +972,13 @@ impl Prose {
                     args,
                     false,
                 );
-                let link = Link::Subject(Subject::Function(
-                    crate::phrase! { node: name.id().node.clone(), span: hint.span },
-                ));
-                Prose::link(link, prose_call)
+                // A local function parameter has no anchor
+                let Some(qid) = name.as_qualified() else {
+                    return prose_call;
+                };
+                let mut qid_link = qid.clone();
+                qid_link.id.span = hint.span;
+                Prose::link(Link::Subject(Subject::Function(qid_link)), prose_call)
             }
             // Any other check, parenthesized when it reads as a clause
             _ => {
@@ -1126,10 +1131,13 @@ impl Prose {
                 &exps,
                 false,
             );
-            let link = Link::Subject(Subject::Type(
-                crate::phrase! { node: name_typ.id().node.clone(), span: hint.span },
-            ));
-            return Prose::link(link, prose_case);
+            // A type parameter has no anchor
+            let Some(qid) = name_typ.as_qualified() else {
+                return prose_case;
+            };
+            let mut qid_link = qid.clone();
+            qid_link.id.span = hint.span;
+            return Prose::link(Link::Subject(Subject::Type(qid_link)), prose_case);
         }
 
         Prose::code(Code::of_case_exp(not_exp))
@@ -1249,8 +1257,8 @@ impl Prose {
 
     // - Function calls
     //
-    //   $modulo(n, 42), hinted %0 "mod" %1   -> xref:modulo[``n`` mod ``42``]
-    //   $e_num(n), unhinted                  -> xref:e_num[``$e_num(n)``]
+    //   $modulo(n, 42), hinted %0 "mod" %1   -> xref:#A.modulo[``n`` mod ``42``]
+    //   $e_num(n), unhinted                  -> xref:#A.e_num[``$e_num(n)``]
 
     fn of_call_exp(exp: &pl::Exp, name: &pl::Name, targs: &[pl::Targ], args: &[pl::Arg]) -> Prose {
         // Unhinted calls keep their code form
@@ -1265,15 +1273,18 @@ impl Prose {
         };
         let prose_call =
             alternate(hint, &|text_body| reindent_lines(0, text_body), &Prose::of_arg, args, false);
-        let link = Link::Subject(Subject::Function(
-            crate::phrase! { node: name.id().node.clone(), span: hint.span },
-        ));
-        Prose::link(link, prose_call)
+        // A local function parameter has no anchor
+        let Some(qid) = name.as_qualified() else {
+            return prose_call;
+        };
+        let mut qid_link = qid.clone();
+        qid_link.id.span = hint.span;
+        Prose::link(Link::Subject(Subject::Function(qid_link)), prose_call)
     }
 
     // - Iterated expressions
     //
-    //   $e_num(n)*   -> xref:e_num[``$e_num(n)``]``^{asterisk}^``
+    //   $e_num(n)*   -> xref:#A.e_num[``$e_num(n)``]``^{asterisk}^``
 
     fn of_iter_exp(exp_inner: &pl::Exp, iter_exp: &pl::ExpIter) -> Prose {
         // Iterations without variables render as their body
@@ -1386,7 +1397,7 @@ impl Code {
 
 // == Parameters
 //
-//   $i_if(n, m), unhinted                    -> xref:i_if[$i_if(n, m)]
+//   $i_if(n, m), unhinted                    -> xref:#A.i_if[$i_if(n, m)]
 //   table $is_defaultable_typeIR(typeIR'')   -> | (``typeIR''``) | Result
 
 impl Code {
@@ -1445,7 +1456,7 @@ fn string_of_targs(targs: &[pl::Targ]) -> String {
 
 // == Arguments
 //
-//   $e_num(n)   -> xref:e_num[``$e_num(n)``]
+//   $e_num(n)   -> xref:#A.e_num[``$e_num(n)``]
 
 impl Code {
     fn of_arg(arg: &pl::Arg) -> Code {
@@ -1617,7 +1628,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     //   -> . If ``b`` is equal to ``true``: return ``X~t~``.
     //
     //   InlineGoto under ". If ``nat'^{asterisk}^`` matches pattern ``[]``:"
-    //   -> ... matches pattern ``[]``: goto xref:Even-nil[nil]
+    //   -> ... matches pattern ``[]``: goto xref:#A.Even-nil[nil]
     //
     //   Nested under ". Else:"
     //   -> . Else:
@@ -1769,13 +1780,13 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     //
     //   def $starts_with(t, t_prefix) = false
     //     -- otherwise
-    //   -> . +++<span id="func:starts_with-else"></span>+++Otherwise: return ``false``.
+    //   -> . +++<span id="func:A.starts_with-else"></span>+++Otherwise: return ``false``.
 
     /// Serializes an otherwise block with its definition-based destination.
     fn render_elseblock<Tier>(
         &mut self,
         def_kind: DefKind,
-        id_def: &str,
+        qid_def: &pl::QId,
         render_tier: RenderTier<'ctx, 'a, Tier>,
         block_opt: Option<&pl::Block<Tier>>,
     ) -> String {
@@ -1784,14 +1795,14 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             return String::new();
         };
         // Declare each definition's otherwise destination once per document batch
-        let anchor_else = self.anchor_ctx.otherwise(def_kind, id_def);
+        let anchor_else = self.anchor_ctx.otherwise(def_kind, &qid_def.to_string());
         let text_anchor = if self.anchor_ctx.claim_anchor(&anchor_else) {
             format!("+++<span id=\"{anchor_else}\"></span>+++")
         } else {
             String::new()
         };
         // Nothing recovers from a failure inside the otherwise block
-        let ctx = Context::new(def_kind, id_def);
+        let ctx = Context::new(def_kind, qid_def);
         let block_body = self.render_instrs(&ctx, 1, None, render_tier, block);
         let text_body = serialize::ser_block(self.anchor_ctx, self.warnings, &block_body);
         let text_bullet = serialize::adoc_ordered_bullet(0);
@@ -2049,7 +2060,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     //
     //   rule Even/cons: |- n_a :: n_b :: n*
     //     -- Even: |- n*
-    //   -> . If xref:Even[``n^{asterisk}^`` has even length]: then, the relation holds.
+    //   -> . If xref:#A.Even[``n^{asterisk}^`` has even length]: then, the relation holds.
 
     /// Builds the heading of a positive or negative relation holding branch.
     fn render_hold_head<Tier>(
@@ -2064,9 +2075,9 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         let span = hint_opt
             .as_ref()
             .map_or(&instr.hints.span, |hint| &hint.span);
-        let link = Link::Subject(Subject::Relation(
-            crate::phrase! { node: hold_instr.qid.id.node.clone(), span: *span },
-        ));
+        let mut qid_link = hold_instr.qid.clone();
+        qid_link.id.span = *span;
+        let link = Link::Subject(Subject::Relation(qid_link));
         let prose_cond = match hint_opt {
             // Hinted relations describe the branch condition in prose
             Some(hint) => {
@@ -2212,15 +2223,15 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
 impl Prose {
     // - Group dispatch links
     //
-    //   Even/nil   -> goto xref:Even-nil[nil]
+    //   Even/nil   -> goto xref:#A.Even-nil[nil]
 
     fn of_group_dispatch(
         anchor_ctx: &AnchorContext<'_>,
         span: &Span,
-        id_rel: &pl::Id,
+        qid_rel: &pl::QId,
         id_group: &pl::Id,
     ) -> Prose {
-        let anchor_group = anchor_ctx.group(&id_rel.node, &id_group.node);
+        let anchor_group = anchor_ctx.group(&qid_rel.to_string(), &id_group.node);
         let prose_group = Prose::link(
             Link::Direct(crate::phrase! { node: anchor_group.into(), span: *span }),
             Prose::text(id_group.node.to_string()),
@@ -2232,8 +2243,8 @@ impl Prose {
 impl<'ctx, 'a> Renderer<'ctx, 'a> {
     // - Group dispatch instructions
     //
-    //   lone Even/nil under a check   -> ... goto xref:Even-nil[nil]
-    //   nested Sign/zero              -> . Goto xref:Sign-zero[zero]
+    //   lone Even/nil under a check   -> ... goto xref:#A.Even-nil[nil]
+    //   nested Sign/zero              -> . Goto xref:#A.Sign-zero[zero]
 
     fn render_group_instr_dispatch(
         &self,
@@ -2245,7 +2256,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         let prose_dispatch = Prose::of_group_dispatch(
             self.anchor_ctx,
             span,
-            &group_instr.qid_rel.id,
+            &group_instr.qid_rel,
             &group_instr.id_group,
         );
         // A lone dispatch folds onto its heading
@@ -2327,7 +2338,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
 
     // - Rule instructions
     //
-    //   -- Double: n_t* ~> m*   -> . Let xref:Double[``n~t~^{asterisk}^`` ``+~>+`` ``m^{asterisk}^``].
+    //   -- Double: n_t* ~> m*   -> . Let xref:#A.Double[``n~t~^{asterisk}^`` ``+~>+`` ``m^{asterisk}^``].
 
     /// Renders a relation application and its bound outputs.
     fn render_rule_instr(
@@ -2351,9 +2362,9 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             (Some(hint_input), Some(_)) => &hint_input.span,
             _ => &instr.hints.span,
         };
-        let link = Link::Subject(Subject::Relation(
-            crate::phrase! { node: rule_instr.qid.id.node.clone(), span: *span },
-        ));
+        let mut qid_link = rule_instr.qid.clone();
+        qid_link.id.span = *span;
+        let link = Link::Subject(Subject::Relation(qid_link));
         let prose_rule = if let (Some(hint_input), Some(hint_output)) =
             (&instr.hints.node.prose_in, &instr.hints.node.prose_out)
         {
@@ -2432,7 +2443,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     // - Result instructions
     //
     //   rule Even/nil: |- eps
-    //   -> xref:Even[``·`` has even length]:
+    //   -> xref:#A.Even[``·`` has even length]:
     //       then, the relation holds.
     //
     //   rule Double/cons: n_h :: n_t* ~> n_h :: n_h :: m*
@@ -2459,7 +2470,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
 
     // - Return instructions
     //
-    //   def $e_bool(n) = true                 -> xref:e_bool[$e_bool(n)]
+    //   def $e_bool(n) = true                 -> xref:#A.e_bool[$e_bool(n)]
     //
     //                                             return ``true``.
     //   def $i_if(n, m) = n  -- if $(n < m)   -> . Return ``n``.
@@ -2663,12 +2674,12 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     // - Relation titles
     //
     //   relation Even: |- nat*, hinted prose_true
-    //   -> xref:Even[Even]:
+    //   -> xref:#A.Even[Even]:
     //
     //      * ``nat'^{asterisk}^`` has even length
     //
     //   relation Double: nat* ~> nat*, unhinted
-    //   -> xref:Double[Double: ``nat^{asterisk}^`` ``+~>+`` ``%``]
+    //   -> xref:#A.Double[Double: ``nat^{asterisk}^`` ``+~>+`` ``%``]
 
     /// Builds a relation title from input, output, truth, or notation prose.
     fn render_rel_title(
@@ -2685,10 +2696,9 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         });
         let exps_input = exps_synthesized.as_deref().unwrap_or(exps);
         // Build the shared linked heading before selecting the title form
-        // Anchors are keyed by the bare identifier
-        let link = Link::Subject(Subject::Relation(
-            crate::phrase! { node: qid_rel.id.node.clone(), span: hints.span },
-        ));
+        let mut qid_link = qid_rel.clone();
+        qid_link.id.span = hints.span;
+        let link = Link::Subject(Subject::Relation(qid_link));
         let prose_name = Prose::link(link.clone(), Prose::text(qid_rel.to_string()));
         let prose_header = Prose::seq([prose_name, Prose::text(":")]);
         let block_header = Block::concat([Block::inline(prose_header), Block::raw("\n\n")]);
@@ -2772,7 +2782,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
 impl<'ctx, 'a> Renderer<'ctx, 'a> {
     // - External relation definition
     //
-    //   extern relation Oracle: nat ~> nat   -> xref:Oracle[Oracle: ``nat`` ``+~>+`` ``%``]
+    //   extern relation Oracle: nat ~> nat   -> xref:#A.Oracle[Oracle: ``nat`` ``+~>+`` ``%``]
 
     fn render_extern_rel_def(hints: &Hints, rel: &pl::ExternRel) -> Block {
         Self::render_rel_title(hints, &rel.qid, &rel.rel_signature, &rel.exps_input)
@@ -2897,10 +2907,10 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     // - Dispatch tier
     //
     //   Even dispatch, first group
-    //   -> . If ``nat'^{asterisk}^`` matches pattern ``[]``: goto xref:Even-nil[nil]
+    //   -> . If ``nat'^{asterisk}^`` matches pattern ``[]``: goto xref:#A.Even-nil[nil]
     //
     //   Sign dispatch, last group
-    //   -> . Goto xref:Sign-zero[zero]
+    //   -> . Goto xref:#A.Sign-zero[zero]
 
     /// Renders a dispatch-tier instruction.
     fn render_instr_dispatch(
@@ -2925,9 +2935,9 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     //
     //   Parity/even and Parity/odd
     //   -> . Try:
-    //       .. Goto xref:Parity-even[even]
+    //       .. Goto xref:#A.Parity-even[even]
     //      . Then, try:
-    //       .. Goto xref:Parity-odd[odd]
+    //       .. Goto xref:#A.Parity-odd[odd]
 
     fn render_route_instr(
         &mut self,
@@ -2949,7 +2959,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     // - Inline dispatch tier
     //
     //   rule Sign/other: i ~> "nonzero"  -- otherwise
-    //   -> .. xref:Sign[``i`` ``+~>+`` ``%``]: the result is ``"nonzero"``.
+    //   -> .. xref:#A.Sign[``i`` ``+~>+`` ``%``]: the result is ``"nonzero"``.
 
     /// Renders an otherwise dispatch group with its body inline.
     fn render_instr_dispatch_inline(
@@ -2973,7 +2983,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     // - Inline group instructions
     //
     //   rule Sign/other: i ~> "nonzero"  -- otherwise
-    //   -> .. xref:Sign[``i`` ``+~>+`` ``%``]: the result is ``"nonzero"``.
+    //   -> .. xref:#A.Sign[``i`` ``+~>+`` ``%``]: the result is ``"nonzero"``.
 
     fn render_group_instr_inline(
         &mut self,
@@ -3000,9 +3010,9 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             None => Prose::of_rel_title_math(&group_instr.rel_signature, &group_instr.exps_input),
         };
         let span = hint_opt.map_or(&instr.hints.span, |hint| &hint.span);
-        let link = Link::Subject(Subject::Relation(
-            crate::phrase! { node: group_instr.qid_rel.id.node.clone(), span: *span },
-        ));
+        let mut qid_link = group_instr.qid_rel.clone();
+        qid_link.id.span = *span;
+        let link = Link::Subject(Subject::Relation(qid_link));
         let prose_title = Prose::link(link, prose_body);
         // Render the group body below its linked title
         let block_head = Block::item_ordered(level, Prose::seq([prose_title, Prose::text(":")]));
@@ -3022,14 +3032,14 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
 impl<'ctx, 'a> Renderer<'ctx, 'a> {
     // - Rule group fragments
     //
-    //   rule Even/nil: |- eps   -> xref:Even[``·`` has even length]:
+    //   rule Even/nil: |- eps   -> xref:#A.Even[``·`` has even length]:
     //                               then, the relation holds.
 
     /// Renders a rule group, reserving arm anchors within this document.
     pub fn render_rulegroup(
         &mut self,
         hints: &Hints,
-        id_rel: &pl::Id,
+        qid_rel: &pl::QId,
         signature: &pl::RelSignature,
         exps: &[pl::Exp],
         block: &pl::GroupBlock,
@@ -3051,12 +3061,12 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             None => Prose::of_rel_title_math(signature, exps),
         };
         let span = hint_opt.map_or(&hints.span, |hint| &hint.span);
-        let link = Link::Subject(Subject::Relation(
-            crate::phrase! { node: id_rel.node.clone(), span: *span },
-        ));
+        let mut qid_link = qid_rel.clone();
+        qid_link.id.span = *span;
+        let link = Link::Subject(Subject::Relation(qid_link));
         let prose_title = Prose::link(link, prose_body);
         // Render local arms while keeping relation fragment targets fixed
-        let ctx = Context::new(DefKind::Rel, &id_rel.node);
+        let ctx = Context::new(DefKind::Rel, qid_rel);
         let block_body = self.render_instrs(&ctx, 0, None, Self::render_instr_group, block);
         // Serialize the linked title and body as one fragment
         let text_title = serialize::ser_prose(self.anchor_ctx, self.warnings, &prose_title);
@@ -3067,14 +3077,18 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     // - Otherwise fragments
     //
     //   rule Sign/other: i ~> "nonzero"  -- otherwise
-    //   -> . +++<span id="rel:Sign-else"></span>+++Otherwise:
-    //       .. xref:Sign[``i`` ``+~>+`` ``%``]: the result is ``"nonzero"``.
+    //   -> . +++<span id="rel:A.Sign-else"></span>+++Otherwise:
+    //       .. xref:#A.Sign[``i`` ``+~>+`` ``%``]: the result is ``"nonzero"``.
 
     /// Renders a relation otherwise fragment with its shared destination.
-    pub fn render_rulegroup_else(&mut self, id_rel: &pl::Id, block: &pl::DispatchBlock) -> String {
+    pub fn render_rulegroup_else(
+        &mut self,
+        qid_rel: &pl::QId,
+        block: &pl::DispatchBlock,
+    ) -> String {
         let text_else = self.render_elseblock(
             DefKind::Rel,
-            &id_rel.node,
+            qid_rel,
             Self::render_instr_dispatch_inline,
             Some(block),
         );
@@ -3086,11 +3100,11 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     //   relation Sign   -> Sign dispatch:
     //
     //                      . Check that ``i`` is equal to ``0``.
-    //                      . Goto xref:Sign-zero[zero]
+    //                      . Goto xref:#A.Sign-zero[zero]
 
     /// Renders relation dispatch with local arms and shared group destinations.
     pub fn render_defined_rel_def_dispatch(&mut self, rel: &pl::DefinedRel) -> String {
-        let ctx = Context::new(DefKind::Rel, &rel.qid.id.node);
+        let ctx = Context::new(DefKind::Rel, &rel.qid);
         let block_dispatch =
             self.render_instrs(&ctx, 0, None, Self::render_instr_dispatch, &rel.block);
         let text_dispatch = serialize::ser_block(self.anchor_ctx, self.warnings, &block_dispatch);
@@ -3103,18 +3117,18 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     //   rule Sign/zero: 0 ~> "zero"
     //   rule Sign/other: i ~> "nonzero"
     //     -- otherwise
-    //   -> xref:Sign[Sign: ``i`` ``+~>+`` ``%``]
+    //   -> xref:#A.Sign[Sign: ``i`` ``+~>+`` ``%``]
     //
-    //      xref:Sign[``0`` ``+~>+`` ``%``]:
+    //      xref:#A.Sign[``0`` ``+~>+`` ``%``]:
     //       the result is ``"zero"``.
     //
-    //      . +++<span id="rel:Sign-else"></span>+++Otherwise:
-    //       .. xref:Sign[``i`` ``+~>+`` ``%``]: the result is ``"nonzero"``.
+    //      . +++<span id="rel:A.Sign-else"></span>+++Otherwise:
+    //       .. xref:#A.Sign[``i`` ``+~>+`` ``%``]: the result is ``"nonzero"``.
     //
     //      Sign dispatch:
     //
     //      . Check that ``i`` is equal to ``0``.
-    //      . Goto xref:Sign-zero[zero]
+    //      . Goto xref:#A.Sign-zero[zero]
 
     /// Builds a relation body with dispatch arms numbered before group arms.
     fn render_defined_rel_def(&mut self, hints: &Hints, rel: &pl::DefinedRel) -> Block {
@@ -3122,7 +3136,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         let text_dispatch = self.render_defined_rel_def_dispatch(rel);
         let text_else = self.render_elseblock(
             DefKind::Rel,
-            &rel.qid.id.node,
+            &rel.qid,
             Self::render_instr_dispatch_inline,
             rel.block_else_opt.as_ref(),
         );
@@ -3132,7 +3146,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         for rule_group in rule_groups {
             let text_group = self.render_rulegroup(
                 rule_group.hints,
-                &rule_group.qid_rel.id,
+                rule_group.qid_rel,
                 rule_group.rel_signature,
                 rule_group.exps_input,
                 rule_group.block,
@@ -3158,8 +3172,8 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
 impl<'ctx, 'a> Renderer<'ctx, 'a> {
     // - Function headers
     //
-    //   dec $modulo(nat, nat) : nat?, hinted %0 "mod" %1   -> xref:modulo[``n~a~`` mod ``n~b~``]
-    //   dec $i_if(nat, nat) : nat, unhinted                -> xref:i_if[$i_if(n, m)]
+    //   dec $modulo(nat, nat) : nat?, hinted %0 "mod" %1   -> xref:#A.modulo[``n~a~`` mod ``n~b~``]
+    //   dec $i_if(nat, nat) : nat, unhinted                -> xref:#A.i_if[$i_if(n, m)]
 
     /// Builds the linked inline header used before a body or table.
     fn render_func_title(
@@ -3199,16 +3213,15 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             }
         };
         let span = hint_opt.map_or(&hints.span, |hint| &hint.span);
-        // Anchors are keyed by the bare identifier
-        let link = Link::Subject(Subject::Function(
-            crate::phrase! { node: qid_func.id.node.clone(), span: *span },
-        ));
+        let mut qid_link = qid_func.clone();
+        qid_link.id.span = *span;
+        let link = Link::Subject(Subject::Function(qid_link));
         Block::inline(Prose::link(link, prose_body))
     }
 
     // - External function definition
     //
-    //   extern $check(x), hinted "checking" %0   -> xref:check[Checking value ``x``]
+    //   extern $check(x), hinted "checking" %0   -> xref:#A.check[Checking value ``x``]
 
     fn render_extern_func_def(hints: &Hints, func: &pl::ExternFunc) -> Block {
         Self::render_func_title(hints, &func.qid, &func.tparams, &func.params)
@@ -3216,7 +3229,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
 
     // - Builtin function definition
     //
-    //   builtin dec $sum_nat(nat*) : nat   -> xref:sum_nat[Sum``+`(+`` ``nat^{asterisk}^`` ``+`)+``]
+    //   builtin dec $sum_nat(nat*) : nat   -> xref:#A.sum_nat[Sum``+`(+`` ``nat^{asterisk}^`` ``+`)+``]
 
     fn render_builtin_func_def(hints: &Hints, func: &pl::BuiltinFunc) -> Block {
         Self::render_func_title(hints, &func.qid, &func.tparams, &func.params)
@@ -3227,7 +3240,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     //   tbl def $is_defaultable_typeIR =
     //     | BOOL => true
     //     | ERROR => true
-    //   -> xref:is_defaultable_typeIR[``typeIR''`` can be default-initialized]:
+    //   -> xref:#A.is_defaultable_typeIR[``typeIR''`` can be default-initialized]:
     //      [cols="2", options="header"]
     //      |===
     //      | (``typeIR''``) | Result
@@ -3261,7 +3274,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     //     -- if $(i > 0)
     //   def $c_sign(i) = "neg"
     //     -- otherwise
-    //   -> xref:c_sign[$c_sign(i)]
+    //   -> xref:#A.c_sign[$c_sign(i)]
     //
     //      . Try:
     //       .. Check that ``i`` is equal to ``0``.
@@ -3270,7 +3283,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     //       .. Check that ``i`` is greater than ``0``.
     //       .. Return ``"pos"``.
     //
-    //      . +++<span id="func:c_sign-else"></span>+++Otherwise: return ``"neg"``.
+    //      . +++<span id="func:A.c_sign-else"></span>+++Otherwise: return ``"neg"``.
 
     /// Builds a function body and its optional otherwise clause.
     fn render_defined_func_def(&mut self, hints: &Hints, func: &pl::DefinedFunc) -> Block {
@@ -3289,7 +3302,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             }
             _ => {
                 // Render the general instruction sequence
-                let ctx = Context::new(DefKind::Func, &func.qid.id.node);
+                let ctx = Context::new(DefKind::Func, &func.qid);
                 let blocks_rendered: Vec<Block> = func
                     .block
                     .instrs
@@ -3303,7 +3316,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         let block_header = Self::render_func_title(hints, &func.qid, &func.tparams, &func.params);
         let text_else = self.render_elseblock(
             DefKind::Func,
-            &func.qid.id.node,
+            &func.qid,
             Self::render_instr_group,
             func.block_else_opt.as_ref(),
         );
@@ -3317,7 +3330,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     // - Definition
     //
     //   syntax rec = {LEFT nat, RIGHT nat}   -> None
-    //   extern relation Oracle: nat ~> nat   -> Some("xref:Oracle[Oracle: ``nat`` ``+~>+`` ``%``]")
+    //   extern relation Oracle: nat ~> nat   -> Some("xref:#A.Oracle[Oracle: ``nat`` ``+~>+`` ``%``]")
 
     /// Renders a definition with destinations derived from its identifier.
     pub fn render_def(&mut self, def: &pl::Def) -> Option<String> {

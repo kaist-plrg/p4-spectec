@@ -9,6 +9,8 @@ use crate::lang::el::ast as el;
 
 use crate::lang::pl::ast as pl;
 
+use crate::lang::traits::print::Print;
+
 use crate::diagnostic::Report;
 
 use super::super::super::{adoc::pl::Renderer, anchor::AnchorContext};
@@ -27,7 +29,7 @@ fn init_from_pl(spec_pl: &pl::Spec) -> BTreeMap<String, &pl::DefinedRel> {
         .iter()
         .flat_map(|module_pl| &module_pl.defs)
         .filter_map(|def_pl| match &def_pl.node.node {
-            pl::DefKind::Rel(pl::RelDef::Defined(rel)) => Some((rel.qid.id.node.to_string(), rel)),
+            pl::DefKind::Rel(pl::RelDef::Defined(rel)) => Some((rel.qid.to_string(), rel)),
             _ => None,
         })
         .collect()

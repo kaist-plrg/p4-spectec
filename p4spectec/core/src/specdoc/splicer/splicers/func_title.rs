@@ -3,13 +3,15 @@
 //! Initialization selects definitions in source order.
 //! The generic splicer owns wrappers, anchors, and usage accounting.
 
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, iter};
 
 use crate::lang::common::source::Phrase;
 
 use crate::lang::el::ast as el;
 
 use crate::lang::pl::ast as pl;
+
+use crate::lang::traits::print::Print;
 
 use crate::diagnostic::Report;
 
@@ -32,12 +34,16 @@ use super::super::{
 fn init_from_el(spec_el: &el::Spec) -> BTreeMap<String, &el::Def> {
     spec_el
         .iter()
-        .flat_map(|file_el| &file_el.defs)
-        .filter_map(|def_el| match &def_el.node {
-            el::DefKind::ExternDec(def) => Some((def.id.node.to_string(), def_el)),
-            el::DefKind::BuiltinDec(def) => Some((def.id.node.to_string(), def_el)),
-            el::DefKind::FuncDec(def) => Some((def.id.node.to_string(), def_el)),
-            _ => None,
+        .flat_map(|file_el| iter::repeat(&file_el.module).zip(&file_el.defs))
+        .filter_map(|(module, def_el)| {
+            let id = match &def_el.node {
+                el::DefKind::ExternDec(def) => &def.id,
+                el::DefKind::BuiltinDec(def) => &def.id,
+                el::DefKind::FuncDec(def) => &def.id,
+                _ => return None,
+            };
+            let qid = el::QId::new(module.clone(), id.clone());
+            Some((qid.to_string(), def_el))
         })
         .collect()
 }
@@ -49,13 +55,13 @@ fn init_from_pl(spec_pl: &pl::Spec) -> BTreeMap<String, &pl::Def> {
         .flat_map(|module_pl| &module_pl.defs)
         .filter_map(|def_pl| match &def_pl.node.node {
             pl::DefKind::MetaFunc(pl::MetaFuncDef::Extern(func)) => {
-                Some((func.qid.id.node.to_string(), def_pl))
+                Some((func.qid.to_string(), def_pl))
             }
             pl::DefKind::MetaFunc(pl::MetaFuncDef::Builtin(func)) => {
-                Some((func.qid.id.node.to_string(), def_pl))
+                Some((func.qid.to_string(), def_pl))
             }
             pl::DefKind::MetaFunc(pl::MetaFuncDef::Defined(func)) => {
-                Some((func.qid.id.node.to_string(), def_pl))
+                Some((func.qid.to_string(), def_pl))
             }
             _ => None,
         })

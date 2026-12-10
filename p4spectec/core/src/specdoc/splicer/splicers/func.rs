@@ -9,6 +9,8 @@ use crate::lang::el::ast as el;
 
 use crate::lang::pl::ast as pl;
 
+use crate::lang::traits::print::Print;
+
 use crate::diagnostic::Report;
 
 use super::super::super::{adoc, anchor::AnchorContext, latex};
@@ -26,12 +28,13 @@ use super::super::{
 /// Collects clauses for each function while preserving their source order.
 fn init_from_el(spec_el: &el::Spec) -> BTreeMap<String, Vec<&el::Def>> {
     let mut defs: BTreeMap<String, Vec<&el::Def>> = BTreeMap::new();
-    // Append clauses to the function selected by their declaration identifier
-    for def_el in spec_el.iter().flat_map(|file_el| &file_el.defs) {
-        if let el::DefKind::FuncDef(def) = &def_el.node {
-            defs.entry(def.id.node.to_string())
-                .or_default()
-                .push(def_el);
+    // Append clauses to the function selected by their qualified name
+    for file_el in spec_el {
+        for def_el in &file_el.defs {
+            if let el::DefKind::FuncDef(def) = &def_el.node {
+                let qid = el::QId::new(file_el.module.clone(), def.id.clone());
+                defs.entry(qid.to_string()).or_default().push(def_el);
+            }
         }
     }
     defs
@@ -44,7 +47,7 @@ fn init_from_pl(spec_pl: &pl::Spec) -> BTreeMap<String, &pl::Def> {
         .flat_map(|module_pl| &module_pl.defs)
         .filter_map(|def_pl| match &def_pl.node.node {
             pl::DefKind::MetaFunc(pl::MetaFuncDef::Defined(func)) => {
-                Some((func.qid.id.node.to_string(), def_pl))
+                Some((func.qid.to_string(), def_pl))
             }
             _ => None,
         })

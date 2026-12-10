@@ -2,7 +2,7 @@
 === Named types
 
 // Added
-${syntax: prefixedTypeName specializedType namedType}
+${syntax: P4#prefixedTypeName P4#specializedType P4#namedType}
 
 // Added
 Named types are types that reference another type by name. User-defined types
@@ -79,13 +79,13 @@ HU<bit> hu;
 To handle named types used as return types, the following production is also
 used:
 
-${syntax: identifier typeOrVoid}
+${syntax: P4#identifier P4#typeOrVoid}
 
 [#sec-type-definition]
 ==== Type definitions (type constructors)
 
 // Added
-${syntax: typeDeclaration}
+${syntax: P4#typeDeclaration}
 
 // Added
 `typeDeclaration` introduces a user-defined type definition. These can be
@@ -96,14 +96,14 @@ arguments to produce a type instance.
 The internal representation of type definitions is as follows:
 
 // Added
-${syntax: nameTypeDefIR aliasTypeDefIR dataTypeDefIR objectTypeDefIR typeDefIR}
+${syntax: Static#nameTypeDefIR Static#aliasTypeDefIR Static#dataTypeDefIR Static#objectTypeDefIR Static#typeDefIR}
 
 // Added
 For example, `structTypeDeclaration` introduces a struct type definition,
 `structTypeDefIR`:
 
 // Added
-${syntax: structTypeDefIR structTypeDeclaration}
+${syntax: Static#structTypeDefIR P4#structTypeDeclaration}
 
 // Added
 Some type definitions like struct and header type definitions can be
@@ -113,14 +113,14 @@ monomorphic. Below summarizes which kinds of type definitions can be
 polymorphic:
 
 // Added
-${func-source: is_polymorphic_typeDefIR}
-${func-latex: is_polymorphic_typeDefIR}
-${func-prose: is_polymorphic_typeDefIR}
+${func-source: TypOps#is_polymorphic_typeDefIR}
+${func-latex: TypOps#is_polymorphic_typeDefIR}
+${func-prose: TypOps#is_polymorphic_typeDefIR}
 
 // Added
-${func-source: is_monomorphic_typeDefIR}
-${func-latex: is_monomorphic_typeDefIR}
-${func-prose: is_monomorphic_typeDefIR}
+${func-source: TypOps#is_monomorphic_typeDefIR}
+${func-latex: TypOps#is_monomorphic_typeDefIR}
+${func-prose: TypOps#is_monomorphic_typeDefIR}
 
 // Added
 ifndef::release[]
@@ -133,14 +133,14 @@ endif::[]
 The well-formedness of type definitions is defined as:
 
 // Added
-${relation-title-source: TypeDef_wf}
-${relation-title-latex: TypeDef_wf}
-${relation-title-prose: TypeDef_wf}
+${relation-title-source: Wf#TypeDef_wf}
+${relation-title-latex: Wf#TypeDef_wf}
+${relation-title-prose: Wf#TypeDef_wf}
 
 // Added
-${rulegroup-source: TypeDef_wf}
-${rulegroup-latex: TypeDef_wf}
-${rulegroup-prose: TypeDef_wf}
+${rulegroup-source: Wf#TypeDef_wf}
+${rulegroup-latex: Wf#TypeDef_wf}
+${rulegroup-prose: Wf#TypeDef_wf}
 
 ==== Type resoultion
 
@@ -151,7 +151,7 @@ referenced by name. To easily handle named types in P4~IR~, the internal
 representation of types contain representations for the referred types.
 
 // Added
-${syntax: structTypeIR}
+${syntax: IR#structTypeIR}
 
 // Added
 For example, a struct type is represented as `structTypeIR` in P4~IR~. Thus,
@@ -186,14 +186,14 @@ In the above example, the named type `S<bit<32>>` is resolved to a
 ==== Type specialization
 
 // Added
-${func-source: specialize_typeDefIR}
-${func-latex: specialize_typeDefIR}
-${func-prose: specialize_typeDefIR}
+${func-source: TypOps#specialize_typeDefIR}
+${func-latex: TypOps#specialize_typeDefIR}
+${func-prose: TypOps#specialize_typeDefIR}
 
 ==== Type names
 
 // Added
-${syntax: prefixedTypeName identifier}
+${syntax: P4#prefixedTypeName P4#identifier}
 
 // Added
 A `prefixedTypeName` and `identifier` may refer to either a monomorphic type
@@ -212,7 +212,7 @@ In some cases, the reference may be a type parameter. In other words, the type
 is indeed a variable type, not a concrete type until it is bound to a type
 argument. These are internally represented as:
 
-${syntax: nameTypeDefIR nameTypeIR}
+${syntax: Static#nameTypeDefIR IR#nameTypeIR}
 
 ===== Operations
 
@@ -245,16 +245,16 @@ are currently of limited utility.
 ===== Type checking
 
 // Added
-${rulegroup-source: Type_ok/prefixedTypeName-identifier}
-${rulegroup-latex: Type_ok/prefixedTypeName-identifier}
-${rulegroup-prose: Type_ok/prefixedTypeName-identifier}
+${rulegroup-source: Typing#Type_ok/prefixedTypeName-identifier}
+${rulegroup-latex: Typing#Type_ok/prefixedTypeName-identifier}
+${rulegroup-prose: Typing#Type_ok/prefixedTypeName-identifier}
 
 ===== Well-formedness
 
 // Added
-${rulegroup-source: Type_wf/nameTypeIR}
-${rulegroup-latex: Type_wf/nameTypeIR}
-${rulegroup-prose: Type_wf/nameTypeIR}
+${rulegroup-source: Wf#Type_wf/nameTypeIR}
+${rulegroup-latex: Wf#Type_wf/nameTypeIR}
+${rulegroup-prose: Wf#Type_wf/nameTypeIR}
 
 ==== Specialized types
 
@@ -271,7 +271,7 @@ specialization, where it only performs inference for function and method calls.
 endif::[]
 
 // 344 - Modified
-${syntax: specializedType}
+${syntax: P4#specializedType}
 
 // 345
 For example, the following extern declaration describes a generic block of
@@ -305,6 +305,6 @@ specialized with the `bit<32>` bound to the `T` type argument.
 ===== Type checking
 
 // Added
-${rulegroup-source: Type_ok/specializedType}
-${rulegroup-latex: Type_ok/specializedType}
-${rulegroup-prose: Type_ok/specializedType}
+${rulegroup-source: Typing#Type_ok/specializedType}
+${rulegroup-latex: Typing#Type_ok/specializedType}
+${rulegroup-prose: Typing#Type_ok/specializedType}

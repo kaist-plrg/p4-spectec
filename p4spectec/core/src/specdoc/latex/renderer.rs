@@ -93,14 +93,16 @@ impl Doc {
 //
 //   $g(x), with anchor g   -> \href{#g}{\mathrm{g}}\left(\mathsf{x}\right)
 
-/// Resolves the anchor of a function reference.
-fn anchor_of_func(anchor_ctx: &AnchorContext<'_>, id: &Id) -> Option<String> {
-    anchor_ctx.func(Presentation::Latex, &id.node)
+/// Resolves the anchor of a function reference; a local parameter has none.
+fn anchor_of_func(anchor_ctx: &AnchorContext<'_>, name: &Name) -> Option<String> {
+    let qid = name.as_qualified()?;
+    anchor_ctx.func(Presentation::Latex, &qid.to_string())
 }
 
 /// Resolves the anchor of a relation reference.
-fn anchor_of_rel(anchor_ctx: &AnchorContext<'_>, id: &Id) -> Option<String> {
-    anchor_ctx.rel(Presentation::Latex, &id.node)
+fn anchor_of_rel(anchor_ctx: &AnchorContext<'_>, name: &Name) -> Option<String> {
+    let qid = name.as_qualified()?;
+    anchor_ctx.rel(Presentation::Latex, &qid.to_string())
 }
 
 impl Doc {
@@ -981,7 +983,7 @@ impl ExpTerm {
         targs: &[Targ],
         args: &[Arg],
     ) -> Result<ExpTerm> {
-        let anchor = anchor_of_func(anchor_ctx, name_def.id());
+        let anchor = anchor_of_func(anchor_ctx, name_def);
         let tex_name = Doc::of_defname(name_def);
         let tex_name = Doc::of_link(&name_def.id().span, anchor.as_deref(), tex_name)?;
         let tex_targs = Doc::of_targs(targs);
@@ -1277,9 +1279,9 @@ impl Doc {
     fn of_prem(anchor_ctx: &AnchorContext<'_>, prem: &Prem) -> Result<Doc> {
         match &prem.node {
             PremKind::Var(VarPrem { id, plain_typ }) => Ok(Doc::of_var_prem(id, plain_typ)),
-            PremKind::Rule(RulePrem { name, exp }) => Doc::of_rule_prem(anchor_ctx, name.id(), exp),
+            PremKind::Rule(RulePrem { name, exp }) => Doc::of_rule_prem(anchor_ctx, name, exp),
             PremKind::RuleNot(RuleNotPrem { name, exp }) => {
-                Doc::of_rule_not_prem(anchor_ctx, name.id(), exp)
+                Doc::of_rule_not_prem(anchor_ctx, name, exp)
             }
             PremKind::If(IfPrem { exp }) => Doc::of_exp(anchor_ctx, exp),
             PremKind::Else => Ok(Doc::of_else_prem()),
@@ -1312,10 +1314,10 @@ impl Doc {
     //
     //   -- Sub: x <: y, with anchor Sub   -> \href{#Sub}{\mathsf{x} \mathrel{<:} \mathsf{y}}
 
-    fn of_rule_prem(anchor_ctx: &AnchorContext<'_>, id: &Id, exp: &Exp) -> Result<Doc> {
-        let anchor = anchor_of_rel(anchor_ctx, id);
+    fn of_rule_prem(anchor_ctx: &AnchorContext<'_>, name_rel: &Name, exp: &Exp) -> Result<Doc> {
+        let anchor = anchor_of_rel(anchor_ctx, name_rel);
         let tex_exp = Doc::of_exp(anchor_ctx, exp)?;
-        Doc::of_link(&id.span, anchor.as_deref(), tex_exp)
+        Doc::of_link(&name_rel.id().span, anchor.as_deref(), tex_exp)
     }
 
     // - Negated relation premises
@@ -1323,11 +1325,11 @@ impl Doc {
     //   -- Eval:/ p |- e : t, with anchor Eval
     //   -> \neg \href{#Eval}{\left(\mathsf{p} \mathrel{\vdash} \mathsf{e} : \mathsf{t}\right)}
 
-    fn of_rule_not_prem(anchor_ctx: &AnchorContext<'_>, id: &Id, exp: &Exp) -> Result<Doc> {
-        let anchor = anchor_of_rel(anchor_ctx, id);
+    fn of_rule_not_prem(anchor_ctx: &AnchorContext<'_>, name_rel: &Name, exp: &Exp) -> Result<Doc> {
+        let anchor = anchor_of_rel(anchor_ctx, name_rel);
         let term = ExpTerm::of_exp(anchor_ctx, exp)?;
         let tex_exp = Doc::of_nested_exp(precedence::UNARY, Side::Right, term);
-        let tex_exp = Doc::of_link(&id.span, anchor.as_deref(), tex_exp)?;
+        let tex_exp = Doc::of_link(&name_rel.id().span, anchor.as_deref(), tex_exp)?;
         let tex = Doc::concat_spaced(vec![Doc::Fixed(Symbol::Neg), tex_exp]);
         Ok(tex)
     }
