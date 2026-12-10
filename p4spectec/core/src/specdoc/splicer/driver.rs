@@ -9,7 +9,7 @@ use crate::lang::pl::ast as pl;
 
 use crate::diagnostic::Report;
 
-use super::super::anchor::AnchorContext;
+use super::super::{anchor::AnchorContext, collisions::Collisions};
 
 use super::{
     anchor,
@@ -108,6 +108,7 @@ fn parse_skeleton<'src>(
 /// Renders stored requests without rescanning generated text.
 fn render_skeleton(
     anchor_ctx: &mut AnchorContext<'_>,
+    collisions: &Collisions,
     warnings: &mut Vec<Report>,
     splicers: &mut [Box<dyn Splice + '_>],
     skeleton: &Skeleton<'_>,
@@ -118,6 +119,7 @@ fn render_skeleton(
             Segment::Text(literal) => text.push_str(literal),
             Segment::Marker(marker) => text.push_str(&splicers[marker.idx_splicer].render(
                 anchor_ctx,
+                collisions,
                 warnings,
                 marker.idx_request,
             )?),
@@ -156,10 +158,17 @@ fn splice_strings_impl(
     let func = |presentation, name: &str| targets.func(presentation, name);
     let rel = |presentation, name: &str| targets.rel(presentation, name);
     let mut anchor_ctx = AnchorContext::new(&func, &rel);
+    let collisions = Collisions::of_el(spec_el);
     let mut texts = Vec::with_capacity(sources.len());
     // Share usage flags and counters through every input
     for skeleton in &skeletons {
-        texts.push(render_skeleton(&mut anchor_ctx, warnings, &mut splicers, skeleton)?);
+        texts.push(render_skeleton(
+            &mut anchor_ctx,
+            &collisions,
+            warnings,
+            &mut splicers,
+            skeleton,
+        )?);
     }
     // Report unused keys only after all sources rendered successfully
     for splicer in &splicers {

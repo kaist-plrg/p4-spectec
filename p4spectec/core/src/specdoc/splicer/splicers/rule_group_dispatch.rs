@@ -13,7 +13,7 @@ use crate::lang::traits::print::Print;
 
 use crate::diagnostic::Report;
 
-use super::super::super::{adoc::pl::Renderer, anchor::AnchorContext};
+use super::super::super::{adoc::pl::Renderer, anchor::AnchorContext, collisions::Collisions};
 
 use super::super::{
     config::{PREFIX_PROSE, SUFFIX_PROSE},
@@ -56,13 +56,14 @@ impl<'spec> Kind<'spec> for Prose {
 
     fn render(
         anchor_ctx: &mut AnchorContext<'_>,
+        collisions: &Collisions,
         warnings: &mut Vec<Report>,
         values: &[&Self::Value],
     ) -> Result<String, Error> {
         Ok(values
             .iter()
             .map(|value| {
-                let mut renderer = Renderer::new(anchor_ctx, warnings);
+                let mut renderer = Renderer::new(anchor_ctx, collisions, warnings);
                 renderer.render_defined_rel_def_dispatch(value)
             })
             .collect::<Vec<_>>()

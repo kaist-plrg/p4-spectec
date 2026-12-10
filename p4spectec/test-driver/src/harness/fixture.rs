@@ -3,7 +3,8 @@
 //! `fixtures` enters `tests/p4spectec/` and lists a fixture directory,
 //! so that reports show paths such as `elab/neg/foo.spectec`.
 //! A subdirectory of a fixture directory is one fixture of several files.
-//! `check` renders a fixture's reports and compares them with the snapshot beside it;
+//! `check` renders a fixture's reports and compares them with the snapshot beside it,
+//! as `check_text` compares a fixture's rendered text;
 //! a fixture with no reports and no snapshot passes,
 //! so a passing fixture keeps a snapshot only when it warns.
 
@@ -57,6 +58,11 @@ pub fn check(path_expected: &Path, reports: &[Report], config: &RenderConfig) {
             .expect("render report");
         text.push_str(&rendered);
     }
+    check_text(path_expected, &text);
+}
+
+/// Compares `text` with the snapshot `path_expected`.
+pub fn check_text(path_expected: &Path, text: &str) {
     let name = path_expected.file_stem().unwrap().to_str().unwrap();
     insta::with_settings!({
         snapshot_path => std::env::current_dir().unwrap().join(path_expected.parent().unwrap()),

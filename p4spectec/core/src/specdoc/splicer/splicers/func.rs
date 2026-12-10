@@ -13,7 +13,7 @@ use crate::lang::traits::print::Print;
 
 use crate::diagnostic::Report;
 
-use super::super::super::{adoc, anchor::AnchorContext, latex};
+use super::super::super::{adoc, anchor::AnchorContext, collisions::Collisions, latex};
 
 use super::super::{
     config::{
@@ -26,14 +26,16 @@ use super::super::{
 // == Splice initialization
 
 /// Collects clauses for each function while preserving their source order.
-fn init_from_el(spec_el: &el::Spec) -> BTreeMap<String, Vec<&el::Def>> {
-    let mut defs: BTreeMap<String, Vec<&el::Def>> = BTreeMap::new();
+fn init_from_el(spec_el: &el::Spec) -> BTreeMap<String, Vec<(&el::ModId, &el::Def)>> {
+    let mut defs: BTreeMap<String, Vec<(&el::ModId, &el::Def)>> = BTreeMap::new();
     // Append clauses to the function selected by their qualified name
     for file_el in spec_el {
         for def_el in &file_el.defs {
             if let el::DefKind::FuncDef(def) = &def_el.node {
                 let qid = el::QId::new(file_el.module.clone(), def.id.clone());
-                defs.entry(qid.to_string()).or_default().push(def_el);
+                defs.entry(qid.to_string())
+                    .or_default()
+                    .push((&file_el.module, def_el));
             }
         }
     }
@@ -61,7 +63,7 @@ pub(in super::super) struct Source;
 
 impl<'spec> Kind<'spec> for Source {
     type Key = String;
-    type Value = Vec<&'spec el::Def>;
+    type Value = Vec<(&'spec el::ModId, &'spec el::Def)>;
     const NAME: &'static str = "func-source";
     const PREFIX: &'static str = PREFIX_SOURCE;
     const SUFFIX: &'static str = SUFFIX_SOURCE;
@@ -75,13 +77,14 @@ impl<'spec> Kind<'spec> for Source {
 
     fn render(
         _anchor_ctx: &mut AnchorContext<'_>,
+        collisions: &Collisions,
         _warnings: &mut Vec<Report>,
         values: &[&Self::Value],
     ) -> Result<String, Error> {
         Ok(values
             .iter()
-            .flat_map(|value| value.iter().copied())
-            .map(adoc::el::render_def)
+            .flat_map(|defs| defs.iter())
+            .map(|(module, def)| adoc::el::render_def(collisions, module, def))
             .collect::<Vec<_>>()
             .join("\n\n"))
     }
@@ -94,7 +97,7 @@ pub(in super::super) struct Latex;
 
 impl<'spec> Kind<'spec> for Latex {
     type Key = String;
-    type Value = Vec<&'spec el::Def>;
+    type Value = Vec<(&'spec el::ModId, &'spec el::Def)>;
     const NAME: &'static str = "func-latex";
     const PREFIX: &'static str = PREFIX_LATEX;
     const SUFFIX: &'static str = SUFFIX_LATEX;
@@ -108,10 +111,15 @@ impl<'spec> Kind<'spec> for Latex {
 
     fn render(
         anchor_ctx: &mut AnchorContext<'_>,
+        collisions: &Collisions,
         _warnings: &mut Vec<Report>,
         values: &[&Self::Value],
     ) -> Result<String, Error> {
-        latex::render_defs(anchor_ctx, values.iter().flat_map(|value| value.iter().copied()))
+        latex::render_defs(
+            anchor_ctx,
+            collisions,
+            values.iter().flat_map(|defs| defs.iter().copied()),
+        )
     }
 }
 
@@ -136,12 +144,13 @@ impl<'spec> Kind<'spec> for Prose {
 
     fn render(
         anchor_ctx: &mut AnchorContext<'_>,
+        collisions: &Collisions,
         warnings: &mut Vec<Report>,
         values: &[&Self::Value],
     ) -> Result<String, Error> {
         Ok(values
             .iter()
-            .filter_map(|value| adoc::pl::render_def(anchor_ctx, warnings, value))
+            .filter_map(|value| adoc::pl::render_def(anchor_ctx, collisions, warnings, value))
             .collect::<Vec<_>>()
             .join("\n\n"))
     }

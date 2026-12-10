@@ -18,6 +18,7 @@ use crate::diagnostic::Report;
 use super::super::super::{
     adoc,
     anchor::{AnchorContext, Presentation},
+    collisions::Collisions,
     latex,
 };
 
@@ -31,7 +32,7 @@ use super::super::{
 // == Splice initialization
 
 /// Selects the EL definitions indexed by this marker.
-fn init_from_el(spec_el: &el::Spec) -> BTreeMap<String, &el::Def> {
+fn init_from_el(spec_el: &el::Spec) -> BTreeMap<String, (&el::ModId, &el::Def)> {
     spec_el
         .iter()
         .flat_map(|file_el| iter::repeat(&file_el.module).zip(&file_el.defs))
@@ -43,7 +44,7 @@ fn init_from_el(spec_el: &el::Spec) -> BTreeMap<String, &el::Def> {
                 _ => return None,
             };
             let qid = el::QId::new(module.clone(), id.clone());
-            Some((qid.to_string(), def_el))
+            Some((qid.to_string(), (module, def_el)))
         })
         .collect()
 }
@@ -75,7 +76,7 @@ pub(in super::super) struct Source;
 
 impl<'spec> Kind<'spec> for Source {
     type Key = String;
-    type Value = &'spec el::Def;
+    type Value = (&'spec el::ModId, &'spec el::Def);
     const NAME: &'static str = "func-title-source";
     const PREFIX: &'static str = PREFIX_SOURCE;
     const SUFFIX: &'static str = SUFFIX_SOURCE;
@@ -89,12 +90,13 @@ impl<'spec> Kind<'spec> for Source {
 
     fn render(
         _anchor_ctx: &mut AnchorContext<'_>,
+        collisions: &Collisions,
         _warnings: &mut Vec<Report>,
         values: &[&Self::Value],
     ) -> Result<String, Error> {
         Ok(values
             .iter()
-            .map(|value| adoc::el::render_def(value))
+            .map(|(module, def)| adoc::el::render_def(collisions, module, def))
             .collect::<Vec<_>>()
             .join("\n\n"))
     }
@@ -107,7 +109,7 @@ pub(in super::super) struct Latex;
 
 impl<'spec> Kind<'spec> for Latex {
     type Key = String;
-    type Value = &'spec el::Def;
+    type Value = (&'spec el::ModId, &'spec el::Def);
     const NAME: &'static str = "func-title-latex";
     const PREFIX: &'static str = PREFIX_LATEX;
     const SUFFIX: &'static str = SUFFIX_LATEX;
@@ -121,10 +123,11 @@ impl<'spec> Kind<'spec> for Latex {
 
     fn render(
         anchor_ctx: &mut AnchorContext<'_>,
+        collisions: &Collisions,
         _warnings: &mut Vec<Report>,
         values: &[&Self::Value],
     ) -> Result<String, Error> {
-        latex::render_defs(anchor_ctx, values.iter().copied().copied())
+        latex::render_defs(anchor_ctx, collisions, values.iter().copied().copied())
     }
 
     fn anchor(anchor_ctx: &AnchorContext<'_>, name: &str) -> Option<String> {
@@ -162,12 +165,13 @@ impl<'spec> Kind<'spec> for Prose {
 
     fn render(
         anchor_ctx: &mut AnchorContext<'_>,
+        collisions: &Collisions,
         warnings: &mut Vec<Report>,
         values: &[&Self::Value],
     ) -> Result<String, Error> {
         Ok(values
             .iter()
-            .filter_map(|value| adoc::pl::render_def_title(anchor_ctx, warnings, value))
+            .filter_map(|value| adoc::pl::render_def_title(anchor_ctx, collisions, warnings, value))
             .collect::<Vec<_>>()
             .join("\n\n"))
     }

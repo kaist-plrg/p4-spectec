@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use p4spectec::{
     diagnostic::{RenderConfig, Renderer},
     lang::traits::print::Print,
-    specdoc::{adoc, latex},
+    specdoc::{adoc, collisions::Collisions, latex},
 };
 
 use p4spectec_test::harness;
@@ -98,10 +98,15 @@ impl Output {
             Self::AdocEl => {
                 let spec_el =
                     p4spectec::resolve(&spec()).unwrap_or_else(|report| panic!("{report}"));
+                let collisions = Collisions::of_el(&spec_el);
                 let texts = spec_el
                     .iter()
-                    .flat_map(|file_el| &file_el.defs)
-                    .map(adoc::el::render_def)
+                    .flat_map(|file_el| {
+                        file_el
+                            .defs
+                            .iter()
+                            .map(|def| adoc::el::render_def(&collisions, &file_el.module, def))
+                    })
                     .collect::<Vec<_>>();
                 texts.join("\n\n")
             }
@@ -109,12 +114,14 @@ impl Output {
                 let spec_el =
                     p4spectec::resolve(&spec()).unwrap_or_else(|report| panic!("{report}"));
                 let anchor_ctx = latex::AnchorContext::default();
+                let collisions = Collisions::of_el(&spec_el);
                 let texts = spec_el
                     .iter()
-                    .flat_map(|file_el| &file_el.defs)
-                    .map(|def| {
-                        latex::render_def(&anchor_ctx, def)
-                            .unwrap_or_else(|report| panic!("{report}"))
+                    .flat_map(|file_el| {
+                        file_el.defs.iter().map(|def| {
+                            latex::render_def(&anchor_ctx, &collisions, &file_el.module, def)
+                                .unwrap_or_else(|report| panic!("{report}"))
+                        })
                     })
                     .collect::<Vec<_>>();
                 texts.join("\n\n")

@@ -18,6 +18,8 @@ use crate::lang::{
 
 use crate::lang::el::ast::*;
 
+use crate::specdoc::collisions::Collisions;
+
 use super::doc::doc::Doc;
 
 // == Documents
@@ -55,8 +57,10 @@ impl Doc {
 // == Identifiers
 //
 //   Doc::of_varid(x)            -> x
-//   Doc::of_varname(A#x)        -> A#x
+//   Doc::of_varname(A#x)        -> x, or A#x when x collides
+//   Doc::of_qid(A#R)            -> A#R
 //   Doc::of_defid(f)            -> $f
+//   Doc::of_defqid(A#f)         -> $A#f
 //   Doc::of_defname(A#f)        -> $A#f
 //   Doc::of_rule_suffix(step)   -> /step
 //   Doc::of_rule_suffix("")     -> (empty)
@@ -66,24 +70,24 @@ impl Doc {
         Doc::text(id_var.node.to_string())
     }
 
-    fn of_typid(id_typ: &Id) -> Doc {
-        Doc::text(id_typ.node.to_string())
+    fn of_varname(collisions: &Collisions, name_var: &Name) -> Doc {
+        Doc::text(collisions.var(name_var).to_string())
     }
 
-    fn of_varname(name_var: &Name) -> Doc {
-        Doc::text(name_var.to_string())
-    }
-
-    fn of_relid(id_rel: &Id) -> Doc {
-        Doc::text(id_rel.node.to_string())
+    fn of_qid(qid: &QId) -> Doc {
+        Doc::text(qid.to_string())
     }
 
     fn of_defid(id_def: &Id) -> Doc {
         Doc::text(format!("${}", id_def.node))
     }
 
-    fn of_typname(name_typ: &Name) -> Doc {
-        Doc::text(name_typ.to_string())
+    fn of_defqid(qid_def: &QId) -> Doc {
+        Doc::text(format!("${}", qid_def.to_string()))
+    }
+
+    fn of_typname(collisions: &Collisions, name_typ: &Name) -> Doc {
+        Doc::text(collisions.typ(name_typ).to_string())
     }
 
     fn of_relname(name_rel: &Name) -> Doc {
@@ -279,10 +283,10 @@ impl Doc {
     //   nat*         -> nat*
     //   p |- e : t   -> p |- e : t
 
-    fn of_typ(atom_mode: AtomMode, typ: &Typ) -> Doc {
+    fn of_typ(atom_mode: AtomMode, collisions: &Collisions, typ: &Typ) -> Doc {
         match typ {
-            Typ::Plain(plain_typ) => Doc::of_plaintyp(atom_mode, plain_typ),
-            Typ::Notation(not_typ) => Doc::of_nottyp(atom_mode, not_typ),
+            Typ::Plain(plain_typ) => Doc::of_plaintyp(atom_mode, collisions, plain_typ),
+            Typ::Notation(not_typ) => Doc::of_nottyp(atom_mode, collisions, not_typ),
         }
     }
 
@@ -291,15 +295,19 @@ impl Doc {
     //   list<nat>     -> list<nat>
     //   (nat, text)   -> (nat, text)
 
-    fn of_plaintyp(atom_mode: AtomMode, plain_typ: &PlainTyp) -> Doc {
+    fn of_plaintyp(atom_mode: AtomMode, collisions: &Collisions, plain_typ: &PlainTyp) -> Doc {
         match &plain_typ.node {
             PlainTypKind::Bool => Doc::of_bool_typ(),
             PlainTypKind::Num(num_typ) => Doc::of_num_typ(num_typ),
             PlainTypKind::Text => Doc::of_text_typ(),
-            PlainTypKind::Var(name_typ, targs) => Doc::of_var_typ(atom_mode, name_typ, targs),
-            PlainTypKind::Paren(plain_typ) => Doc::of_paren_typ(atom_mode, plain_typ),
-            PlainTypKind::Tuple(plain_typs) => Doc::of_tuple_typ(atom_mode, plain_typs),
-            PlainTypKind::Iter(plain_typ, iter) => Doc::of_iter_typ(atom_mode, plain_typ, *iter),
+            PlainTypKind::Var(name_typ, targs) => {
+                Doc::of_var_typ(atom_mode, collisions, name_typ, targs)
+            }
+            PlainTypKind::Paren(plain_typ) => Doc::of_paren_typ(atom_mode, collisions, plain_typ),
+            PlainTypKind::Tuple(plain_typs) => Doc::of_tuple_typ(atom_mode, collisions, plain_typs),
+            PlainTypKind::Iter(plain_typ, iter) => {
+                Doc::of_iter_typ(atom_mode, collisions, plain_typ, *iter)
+            }
         }
     }
 
@@ -335,9 +343,14 @@ impl Doc {
     //                                     nat,
     //                                     text>
 
-    fn of_var_typ(atom_mode: AtomMode, name_typ: &Name, targs: &[Targ]) -> Doc {
-        let doc_name = Doc::of_typname(name_typ);
-        let doc_targs = Doc::of_targs(atom_mode, targs);
+    fn of_var_typ(
+        atom_mode: AtomMode,
+        collisions: &Collisions,
+        name_typ: &Name,
+        targs: &[Targ],
+    ) -> Doc {
+        let doc_name = Doc::of_typname(collisions, name_typ);
+        let doc_targs = Doc::of_targs(atom_mode, collisions, targs);
         Doc::concat([doc_name, doc_targs])
     }
 
@@ -345,13 +358,13 @@ impl Doc {
     //
     //   (nat)   -> (nat)
 
-    fn of_paren_typ(atom_mode: AtomMode, plain_typ: &PlainTyp) -> Doc {
+    fn of_paren_typ(atom_mode: AtomMode, collisions: &Collisions, plain_typ: &PlainTyp) -> Doc {
         let plain_typs = std::slice::from_ref(plain_typ);
         Doc::of_comma_list(
             2,
             "(",
             ")",
-            |plain_typ| Doc::of_plaintyp(atom_mode, plain_typ),
+            |plain_typ| Doc::of_plaintyp(atom_mode, collisions, plain_typ),
             plain_typs,
         )
     }
@@ -363,12 +376,12 @@ impl Doc {
     //                                 nat,
     //                                 text)
 
-    fn of_tuple_typ(atom_mode: AtomMode, plain_typs: &[PlainTyp]) -> Doc {
+    fn of_tuple_typ(atom_mode: AtomMode, collisions: &Collisions, plain_typs: &[PlainTyp]) -> Doc {
         Doc::of_comma_list(
             2,
             "(",
             ")",
-            |plain_typ| Doc::of_plaintyp(atom_mode, plain_typ),
+            |plain_typ| Doc::of_plaintyp(atom_mode, collisions, plain_typ),
             plain_typs,
         )
     }
@@ -378,8 +391,13 @@ impl Doc {
     //   nat*   -> nat*
     //   nat?   -> nat?
 
-    fn of_iter_typ(atom_mode: AtomMode, plain_typ: &PlainTyp, iter: Iter) -> Doc {
-        let doc_base = Doc::of_plaintyp(atom_mode, plain_typ);
+    fn of_iter_typ(
+        atom_mode: AtomMode,
+        collisions: &Collisions,
+        plain_typ: &PlainTyp,
+        iter: Iter,
+    ) -> Doc {
+        let doc_base = Doc::of_plaintyp(atom_mode, collisions, plain_typ);
         let doc_iter = Doc::of_iter(iter);
         Doc::concat([doc_base, doc_iter])
     }
@@ -390,15 +408,15 @@ impl Doc {
     //   p |- e : t     -> p |- e : t
     //   `{ nat `}      -> `{ nat `}
 
-    fn of_nottyp(atom_mode: AtomMode, not_typ: &NotTyp) -> Doc {
+    fn of_nottyp(atom_mode: AtomMode, collisions: &Collisions, not_typ: &NotTyp) -> Doc {
         match &not_typ.node {
             NotTypKind::Atom(atom) => Doc::of_atom(atom_mode, atom),
-            NotTypKind::Seq(typs) => Doc::of_seq_typ(atom_mode, typs),
+            NotTypKind::Seq(typs) => Doc::of_seq_typ(atom_mode, collisions, typs),
             NotTypKind::Infix(typ_l, atom, typ_r) => {
-                Doc::of_infix_typ(atom_mode, typ_l, atom, typ_r)
+                Doc::of_infix_typ(atom_mode, collisions, typ_l, atom, typ_r)
             }
             NotTypKind::Brack(atom_l, typ, atom_r) => {
-                Doc::of_brack_typ(atom_mode, atom_l, typ, atom_r)
+                Doc::of_brack_typ(atom_mode, collisions, atom_l, typ, atom_r)
             }
         }
     }
@@ -407,8 +425,11 @@ impl Doc {
     //
     //   _Some nat   -> _Some nat
 
-    fn of_seq_typ(atom_mode: AtomMode, typs: &[Typ]) -> Doc {
-        Doc::flow(typs.iter().map(|typ| Doc::of_typ(atom_mode, typ)))
+    fn of_seq_typ(atom_mode: AtomMode, collisions: &Collisions, typs: &[Typ]) -> Doc {
+        Doc::flow(
+            typs.iter()
+                .map(|typ| Doc::of_typ(atom_mode, collisions, typ)),
+        )
     }
 
     // - Infix types
@@ -416,10 +437,16 @@ impl Doc {
     //   p |- e                   -> p |- e
     //   nat -> text in Display   -> nat -> text
 
-    fn of_infix_typ(atom_mode: AtomMode, typ_l: &Typ, atom: &Atom, typ_r: &Typ) -> Doc {
-        let doc_l = Doc::of_typ(atom_mode, typ_l);
+    fn of_infix_typ(
+        atom_mode: AtomMode,
+        collisions: &Collisions,
+        typ_l: &Typ,
+        atom: &Atom,
+        typ_r: &Typ,
+    ) -> Doc {
+        let doc_l = Doc::of_typ(atom_mode, collisions, typ_l);
         let op = string_of_atom(atom_mode, atom);
-        let doc_r = Doc::of_typ(atom_mode, typ_r);
+        let doc_r = Doc::of_typ(atom_mode, collisions, typ_r);
         Doc::of_infix(doc_l, op, doc_r)
     }
 
@@ -428,8 +455,14 @@ impl Doc {
     //   `{ nat `}              -> `{ nat `}
     //   `{ nat `} in Display   -> { nat }
 
-    fn of_brack_typ(atom_mode: AtomMode, atom_l: &Atom, typ: &Typ, atom_r: &Atom) -> Doc {
-        let doc_body = Doc::of_typ(atom_mode, typ);
+    fn of_brack_typ(
+        atom_mode: AtomMode,
+        collisions: &Collisions,
+        atom_l: &Atom,
+        typ: &Typ,
+        atom_r: &Atom,
+    ) -> Doc {
+        let doc_body = Doc::of_typ(atom_mode, collisions, typ);
         Doc::of_bracket(atom_mode, doc_body, atom_l, atom_r)
     }
 
@@ -438,12 +471,18 @@ impl Doc {
     //   <nat>    -> <nat>
     //   (none)   -> (empty)
 
-    fn of_targ(atom_mode: AtomMode, targ: &Targ) -> Doc {
-        Doc::of_plaintyp(atom_mode, targ)
+    fn of_targ(atom_mode: AtomMode, collisions: &Collisions, targ: &Targ) -> Doc {
+        Doc::of_plaintyp(atom_mode, collisions, targ)
     }
 
-    fn of_targs(atom_mode: AtomMode, targs: &[Targ]) -> Doc {
-        Doc::of_optional_comma_list(2, "<", ">", |targ| Doc::of_targ(atom_mode, targ), targs)
+    fn of_targs(atom_mode: AtomMode, collisions: &Collisions, targs: &[Targ]) -> Doc {
+        Doc::of_optional_comma_list(
+            2,
+            "<",
+            ">",
+            |targ| Doc::of_targ(atom_mode, collisions, targ),
+            targs,
+        )
     }
 
     // - Struct fields and variant cases
@@ -451,14 +490,14 @@ impl Doc {
     //   VALUE nat     -> VALUE nat
     //   | _Some nat   -> _Some nat
 
-    fn of_typfield(atom_mode: AtomMode, typ_field: &TypField) -> Doc {
+    fn of_typfield(atom_mode: AtomMode, collisions: &Collisions, typ_field: &TypField) -> Doc {
         let doc_atom = Doc::of_atom(atom_mode, &typ_field.atom);
-        let doc_typ = Doc::of_plaintyp(atom_mode, &typ_field.typ);
+        let doc_typ = Doc::of_plaintyp(atom_mode, collisions, &typ_field.typ);
         Doc::group(Doc::concat([doc_atom, Doc::text(" "), doc_typ]))
     }
 
-    fn of_typcase(atom_mode: AtomMode, typ_case: &TypCase) -> Doc {
-        let doc_typ = Doc::of_typ(atom_mode, &typ_case.typ);
+    fn of_typcase(atom_mode: AtomMode, collisions: &Collisions, typ_case: &TypCase) -> Doc {
+        let doc_typ = Doc::of_typ(atom_mode, collisions, &typ_case.typ);
         Doc::nest(4, doc_typ)
     }
 
@@ -472,11 +511,11 @@ impl Doc {
     //                                   : nat | text
     //                                   ;
 
-    fn of_deftyp(atom_mode: AtomMode, def_typ: &DefTyp) -> Doc {
+    fn of_deftyp(atom_mode: AtomMode, collisions: &Collisions, def_typ: &DefTyp) -> Doc {
         match &def_typ.node {
-            DefTypKind::Plain(plain_typ) => Doc::of_alias_typ(atom_mode, plain_typ),
-            DefTypKind::Struct(typ_fields) => Doc::of_struct_typ(atom_mode, typ_fields),
-            DefTypKind::Variant(typ_cases) => Doc::of_variant_typ(atom_mode, typ_cases),
+            DefTypKind::Plain(plain_typ) => Doc::of_alias_typ(atom_mode, collisions, plain_typ),
+            DefTypKind::Struct(typ_fields) => Doc::of_struct_typ(atom_mode, collisions, typ_fields),
+            DefTypKind::Variant(typ_cases) => Doc::of_variant_typ(atom_mode, collisions, typ_cases),
         }
     }
 
@@ -484,8 +523,8 @@ impl Doc {
     //
     //   syntax t<A> = list<A>   -> t<A> = list<A>
 
-    fn of_alias_typ(atom_mode: AtomMode, plain_typ: &PlainTyp) -> Doc {
-        let doc_typ = Doc::of_plaintyp(atom_mode, plain_typ);
+    fn of_alias_typ(atom_mode: AtomMode, collisions: &Collisions, plain_typ: &PlainTyp) -> Doc {
+        let doc_typ = Doc::of_plaintyp(atom_mode, collisions, plain_typ);
         Doc::concat([Doc::text(" = "), doc_typ])
     }
 
@@ -496,11 +535,11 @@ impl Doc {
     //                                            NEXT text
     //                                          }
 
-    fn of_struct_typ(atom_mode: AtomMode, typ_fields: &[TypField]) -> Doc {
+    fn of_struct_typ(atom_mode: AtomMode, collisions: &Collisions, typ_fields: &[TypField]) -> Doc {
         let separator = Doc::concat([Doc::text(","), Doc::Line]);
         let docs_field = typ_fields
             .iter()
-            .map(|typ_field| Doc::of_typfield(atom_mode, typ_field));
+            .map(|typ_field| Doc::of_typfield(atom_mode, collisions, typ_field));
         let doc_fields = Doc::join(separator, docs_field);
         let doc_body = Doc::nest(2, Doc::concat([Doc::Line, doc_fields]));
         Doc::concat([Doc::text(" = {"), doc_body, Doc::Line, Doc::text("}")])
@@ -515,10 +554,10 @@ impl Doc {
     //                                        : /* empty */ | + nat
     //                                        ;
 
-    fn of_variant_typ(atom_mode: AtomMode, typ_cases: &[TypCase]) -> Doc {
+    fn of_variant_typ(atom_mode: AtomMode, collisions: &Collisions, typ_cases: &[TypCase]) -> Doc {
         let mut docs_case = typ_cases
             .iter()
-            .map(|typ_case| Doc::of_typcase(atom_mode, typ_case));
+            .map(|typ_case| Doc::of_typcase(atom_mode, collisions, typ_case));
         let mut docs = vec![Doc::Line, Doc::text(": ")];
         docs.extend(docs_case.next());
         for doc_case in docs_case {
@@ -538,46 +577,58 @@ impl Doc {
     //   $f<nat>(x)   -> $f<nat>(x)
     //   xs[i : n]    -> xs[i : n]
 
-    fn of_exp(atom_mode: AtomMode, exp: &Exp) -> Doc {
+    fn of_exp(atom_mode: AtomMode, collisions: &Collisions, exp: &Exp) -> Doc {
         match &exp.node {
             ExpKind::Bool(value) => Doc::of_bool_exp(*value),
             ExpKind::Num(op, num) => Doc::of_num_exp(*op, num),
             ExpKind::Text(text_value) => Doc::of_text_exp(text_value),
-            ExpKind::Name(name_var) => Doc::of_varname(name_var),
-            ExpKind::Un(op, exp_inner) => Doc::of_un_exp(atom_mode, op, exp_inner),
-            ExpKind::Bin(exp_l, op, exp_r) => Doc::of_bin_exp(atom_mode, exp_l, op, exp_r),
-            ExpKind::Cmp(exp_l, op, exp_r) => Doc::of_cmp_exp(atom_mode, exp_l, op, exp_r),
-            ExpKind::Arith(exp_inner) => Doc::of_arith_exp(atom_mode, exp_inner),
+            ExpKind::Name(name_var) => Doc::of_varname(collisions, name_var),
+            ExpKind::Un(op, exp_inner) => Doc::of_un_exp(atom_mode, collisions, op, exp_inner),
+            ExpKind::Bin(exp_l, op, exp_r) => {
+                Doc::of_bin_exp(atom_mode, collisions, exp_l, op, exp_r)
+            }
+            ExpKind::Cmp(exp_l, op, exp_r) => {
+                Doc::of_cmp_exp(atom_mode, collisions, exp_l, op, exp_r)
+            }
+            ExpKind::Arith(exp_inner) => Doc::of_arith_exp(atom_mode, collisions, exp_inner),
             ExpKind::Eps => Doc::of_eps_exp(),
-            ExpKind::List(exps) => Doc::of_list_exp(atom_mode, exps),
-            ExpKind::Cons(exp_l, exp_r) => Doc::of_cons_exp(atom_mode, exp_l, exp_r),
-            ExpKind::Cat(exp_l, exp_r) => Doc::of_cat_exp(atom_mode, exp_l, exp_r),
-            ExpKind::Idx(exp_base, exp_idx) => Doc::of_idx_exp(atom_mode, exp_base, exp_idx),
+            ExpKind::List(exps) => Doc::of_list_exp(atom_mode, collisions, exps),
+            ExpKind::Cons(exp_l, exp_r) => Doc::of_cons_exp(atom_mode, collisions, exp_l, exp_r),
+            ExpKind::Cat(exp_l, exp_r) => Doc::of_cat_exp(atom_mode, collisions, exp_l, exp_r),
+            ExpKind::Idx(exp_base, exp_idx) => {
+                Doc::of_idx_exp(atom_mode, collisions, exp_base, exp_idx)
+            }
             ExpKind::Slice(exp_base, exp_idx, exp_len) => {
-                Doc::of_slice_exp(atom_mode, exp_base, exp_idx, exp_len)
+                Doc::of_slice_exp(atom_mode, collisions, exp_base, exp_idx, exp_len)
             }
-            ExpKind::Len(exp_inner) => Doc::of_len_exp(atom_mode, exp_inner),
-            ExpKind::Mem(exp_l, exp_r) => Doc::of_mem_exp(atom_mode, exp_l, exp_r),
-            ExpKind::Str(fields) => Doc::of_str_exp(atom_mode, fields),
-            ExpKind::Dot(exp_base, atom) => Doc::of_dot_exp(atom_mode, exp_base, atom),
+            ExpKind::Len(exp_inner) => Doc::of_len_exp(atom_mode, collisions, exp_inner),
+            ExpKind::Mem(exp_l, exp_r) => Doc::of_mem_exp(atom_mode, collisions, exp_l, exp_r),
+            ExpKind::Str(fields) => Doc::of_str_exp(atom_mode, collisions, fields),
+            ExpKind::Dot(exp_base, atom) => Doc::of_dot_exp(atom_mode, collisions, exp_base, atom),
             ExpKind::Upd(exp_base, path, exp_field) => {
-                Doc::of_upd_exp(atom_mode, exp_base, path, exp_field)
+                Doc::of_upd_exp(atom_mode, collisions, exp_base, path, exp_field)
             }
-            ExpKind::Paren(exp_inner) => Doc::of_paren_exp(atom_mode, exp_inner),
-            ExpKind::Tuple(exps) => Doc::of_tuple_exp(atom_mode, exps),
+            ExpKind::Paren(exp_inner) => Doc::of_paren_exp(atom_mode, collisions, exp_inner),
+            ExpKind::Tuple(exps) => Doc::of_tuple_exp(atom_mode, collisions, exps),
             ExpKind::Call(name_def, targs, args) => {
-                Doc::of_call_exp(atom_mode, name_def, targs, args)
+                Doc::of_call_exp(atom_mode, collisions, name_def, targs, args)
             }
-            ExpKind::Iter(exp_inner, iter) => Doc::of_iter_exp(atom_mode, exp_inner, *iter),
-            ExpKind::Sub(exp_inner, plain_typ) => Doc::of_sub_exp(atom_mode, exp_inner, plain_typ),
+            ExpKind::Iter(exp_inner, iter) => {
+                Doc::of_iter_exp(atom_mode, collisions, exp_inner, *iter)
+            }
+            ExpKind::Sub(exp_inner, plain_typ) => {
+                Doc::of_sub_exp(atom_mode, collisions, exp_inner, plain_typ)
+            }
             ExpKind::Atom(atom) => Doc::of_atom(atom_mode, atom),
-            ExpKind::Seq(exps) => Doc::of_seq_exp(atom_mode, exps),
-            ExpKind::Infix(exp_l, atom, exp_r) => Doc::of_infix_exp(atom_mode, exp_l, atom, exp_r),
+            ExpKind::Seq(exps) => Doc::of_seq_exp(atom_mode, collisions, exps),
+            ExpKind::Infix(exp_l, atom, exp_r) => {
+                Doc::of_infix_exp(atom_mode, collisions, exp_l, atom, exp_r)
+            }
             ExpKind::Brack(atom_l, exp_inner, atom_r) => {
-                Doc::of_brack_exp(atom_mode, atom_l, exp_inner, atom_r)
+                Doc::of_brack_exp(atom_mode, collisions, atom_l, exp_inner, atom_r)
             }
             ExpKind::Hole(hole) => Doc::of_hole_exp(hole),
-            ExpKind::Fuse(exp_l, _, exp_r) => Doc::of_fuse_exp(atom_mode, exp_l, exp_r),
+            ExpKind::Fuse(exp_l, _, exp_r) => Doc::of_fuse_exp(atom_mode, collisions, exp_l, exp_r),
             ExpKind::Latex(text_value) => Doc::of_latex_exp(text_value),
         }
     }
@@ -621,9 +672,9 @@ impl Doc {
     //   ~b      -> ~b
     //   $(-x)   -> $(-x)
 
-    fn of_un_exp(atom_mode: AtomMode, op: &UnOp, exp_inner: &Exp) -> Doc {
+    fn of_un_exp(atom_mode: AtomMode, collisions: &Collisions, op: &UnOp, exp_inner: &Exp) -> Doc {
         let doc_op = Doc::of_unop(op);
-        let doc_inner = Doc::of_exp(atom_mode, exp_inner);
+        let doc_inner = Doc::of_exp(atom_mode, collisions, exp_inner);
         Doc::concat([doc_op, doc_inner])
     }
 
@@ -633,9 +684,15 @@ impl Doc {
     //   b /\ c at width 4   -> b
     //                              /\ c
 
-    fn of_bin_exp(atom_mode: AtomMode, exp_l: &Exp, op: &BinOp, exp_r: &Exp) -> Doc {
-        let doc_l = Doc::of_exp(atom_mode, exp_l);
-        let doc_r = Doc::of_exp(atom_mode, exp_r);
+    fn of_bin_exp(
+        atom_mode: AtomMode,
+        collisions: &Collisions,
+        exp_l: &Exp,
+        op: &BinOp,
+        exp_r: &Exp,
+    ) -> Doc {
+        let doc_l = Doc::of_exp(atom_mode, collisions, exp_l);
+        let doc_r = Doc::of_exp(atom_mode, collisions, exp_r);
         Doc::of_infix(doc_l, string_of_binop(op), doc_r)
     }
 
@@ -644,9 +701,15 @@ impl Doc {
     //   x = y     -> x = y
     //   x =/= y   -> x =/= y
 
-    fn of_cmp_exp(atom_mode: AtomMode, exp_l: &Exp, op: &CmpOp, exp_r: &Exp) -> Doc {
-        let doc_l = Doc::of_exp(atom_mode, exp_l);
-        let doc_r = Doc::of_exp(atom_mode, exp_r);
+    fn of_cmp_exp(
+        atom_mode: AtomMode,
+        collisions: &Collisions,
+        exp_l: &Exp,
+        op: &CmpOp,
+        exp_r: &Exp,
+    ) -> Doc {
+        let doc_l = Doc::of_exp(atom_mode, collisions, exp_l);
+        let doc_r = Doc::of_exp(atom_mode, collisions, exp_r);
         Doc::of_infix(doc_l, string_of_cmpop(op), doc_r)
     }
 
@@ -657,8 +720,8 @@ impl Doc {
     //                              x
     //                                  + 1)
 
-    fn of_arith_exp(atom_mode: AtomMode, exp_inner: &Exp) -> Doc {
-        let doc_inner = Doc::of_exp(atom_mode, exp_inner);
+    fn of_arith_exp(atom_mode: AtomMode, collisions: &Collisions, exp_inner: &Exp) -> Doc {
+        let doc_inner = Doc::of_exp(atom_mode, collisions, exp_inner);
         let doc_body = Doc::nest(2, Doc::concat([Doc::break_(""), doc_inner]));
         Doc::group(Doc::concat([Doc::text("$("), doc_body, Doc::text(")")]))
     }
@@ -676,17 +739,17 @@ impl Doc {
     //   [x, y]   -> [x, y]
     //   []       -> []
 
-    fn of_list_exp(atom_mode: AtomMode, exps: &[Exp]) -> Doc {
-        Doc::of_comma_list(2, "[", "]", |exp| Doc::of_exp(atom_mode, exp), exps)
+    fn of_list_exp(atom_mode: AtomMode, collisions: &Collisions, exps: &[Exp]) -> Doc {
+        Doc::of_comma_list(2, "[", "]", |exp| Doc::of_exp(atom_mode, collisions, exp), exps)
     }
 
     // - Cons expressions
     //
     //   x :: xs   -> x :: xs
 
-    fn of_cons_exp(atom_mode: AtomMode, exp_l: &Exp, exp_r: &Exp) -> Doc {
-        let doc_l = Doc::of_exp(atom_mode, exp_l);
-        let doc_r = Doc::of_exp(atom_mode, exp_r);
+    fn of_cons_exp(atom_mode: AtomMode, collisions: &Collisions, exp_l: &Exp, exp_r: &Exp) -> Doc {
+        let doc_l = Doc::of_exp(atom_mode, collisions, exp_l);
+        let doc_r = Doc::of_exp(atom_mode, collisions, exp_r);
         Doc::of_infix(doc_l, "::", doc_r)
     }
 
@@ -694,9 +757,9 @@ impl Doc {
     //
     //   xs ++ ys   -> xs ++ ys
 
-    fn of_cat_exp(atom_mode: AtomMode, exp_l: &Exp, exp_r: &Exp) -> Doc {
-        let doc_l = Doc::of_exp(atom_mode, exp_l);
-        let doc_r = Doc::of_exp(atom_mode, exp_r);
+    fn of_cat_exp(atom_mode: AtomMode, collisions: &Collisions, exp_l: &Exp, exp_r: &Exp) -> Doc {
+        let doc_l = Doc::of_exp(atom_mode, collisions, exp_l);
+        let doc_r = Doc::of_exp(atom_mode, collisions, exp_r);
         Doc::of_infix(doc_l, "++", doc_r)
     }
 
@@ -706,9 +769,14 @@ impl Doc {
     //   xs[i] at width 3   -> xs[
     //                           i]
 
-    fn of_idx_exp(atom_mode: AtomMode, exp_base: &Exp, exp_idx: &Exp) -> Doc {
-        let doc_base = Doc::of_exp(atom_mode, exp_base);
-        let doc_idx = Doc::of_exp(atom_mode, exp_idx);
+    fn of_idx_exp(
+        atom_mode: AtomMode,
+        collisions: &Collisions,
+        exp_base: &Exp,
+        exp_idx: &Exp,
+    ) -> Doc {
+        let doc_base = Doc::of_exp(atom_mode, collisions, exp_base);
+        let doc_idx = Doc::of_exp(atom_mode, collisions, exp_idx);
         let doc_body = Doc::nest(2, Doc::concat([Doc::break_(""), doc_idx]));
         let doc_suffix = Doc::group(Doc::concat([Doc::text("["), doc_body, Doc::text("]")]));
         Doc::concat([doc_base, doc_suffix])
@@ -721,10 +789,16 @@ impl Doc {
     //                               i
     //                                   : n]
 
-    fn of_slice_exp(atom_mode: AtomMode, exp_base: &Exp, exp_idx: &Exp, exp_len: &Exp) -> Doc {
-        let doc_base = Doc::of_exp(atom_mode, exp_base);
-        let doc_idx = Doc::of_exp(atom_mode, exp_idx);
-        let doc_len = Doc::of_exp(atom_mode, exp_len);
+    fn of_slice_exp(
+        atom_mode: AtomMode,
+        collisions: &Collisions,
+        exp_base: &Exp,
+        exp_idx: &Exp,
+        exp_len: &Exp,
+    ) -> Doc {
+        let doc_base = Doc::of_exp(atom_mode, collisions, exp_base);
+        let doc_idx = Doc::of_exp(atom_mode, collisions, exp_idx);
+        let doc_len = Doc::of_exp(atom_mode, collisions, exp_len);
         let doc_range = Doc::of_infix(doc_idx, ":", doc_len);
         let doc_body = Doc::nest(2, Doc::concat([Doc::break_(""), doc_range]));
         let doc_suffix = Doc::group(Doc::concat([Doc::text("["), doc_body, Doc::text("]")]));
@@ -735,8 +809,8 @@ impl Doc {
     //
     //   |xs|   -> |xs|
 
-    fn of_len_exp(atom_mode: AtomMode, exp_inner: &Exp) -> Doc {
-        let doc_inner = Doc::of_exp(atom_mode, exp_inner);
+    fn of_len_exp(atom_mode: AtomMode, collisions: &Collisions, exp_inner: &Exp) -> Doc {
+        let doc_inner = Doc::of_exp(atom_mode, collisions, exp_inner);
         Doc::concat([Doc::text("|"), doc_inner, Doc::text("|")])
     }
 
@@ -744,9 +818,9 @@ impl Doc {
     //
     //   x <- xs   -> x <- xs
 
-    fn of_mem_exp(atom_mode: AtomMode, exp_l: &Exp, exp_r: &Exp) -> Doc {
-        let doc_l = Doc::of_exp(atom_mode, exp_l);
-        let doc_r = Doc::of_exp(atom_mode, exp_r);
+    fn of_mem_exp(atom_mode: AtomMode, collisions: &Collisions, exp_l: &Exp, exp_r: &Exp) -> Doc {
+        let doc_l = Doc::of_exp(atom_mode, collisions, exp_l);
+        let doc_r = Doc::of_exp(atom_mode, collisions, exp_r);
         Doc::of_infix(doc_l, "<-", doc_r)
     }
 
@@ -759,7 +833,7 @@ impl Doc {
     //                                       RIGHT y
     //                                     }
 
-    fn of_str_exp(atom_mode: AtomMode, fields: &[(Atom, Exp)]) -> Doc {
+    fn of_str_exp(atom_mode: AtomMode, collisions: &Collisions, fields: &[(Atom, Exp)]) -> Doc {
         // Empty structs retain adjacent braces
         if fields.is_empty() {
             return Doc::text("{}");
@@ -768,7 +842,7 @@ impl Doc {
         let separator = Doc::concat([Doc::text(","), Doc::break_(" ")]);
         let docs_field = fields.iter().map(|(atom, exp_field)| {
             let doc_atom = Doc::of_atom(atom_mode, atom);
-            let doc_field = Doc::of_exp(atom_mode, exp_field);
+            let doc_field = Doc::of_exp(atom_mode, collisions, exp_field);
             Doc::concat([doc_atom, Doc::text(" "), doc_field])
         });
         let doc_fields = Doc::join(separator, docs_field);
@@ -780,8 +854,13 @@ impl Doc {
     //
     //   p.LEFT   -> p.LEFT
 
-    fn of_dot_exp(atom_mode: AtomMode, exp_base: &Exp, atom: &Atom) -> Doc {
-        let doc_base = Doc::of_exp(atom_mode, exp_base);
+    fn of_dot_exp(
+        atom_mode: AtomMode,
+        collisions: &Collisions,
+        exp_base: &Exp,
+        atom: &Atom,
+    ) -> Doc {
+        let doc_base = Doc::of_exp(atom_mode, collisions, exp_base);
         let doc_atom = Doc::of_atom(atom_mode, atom);
         Doc::concat([doc_base, Doc::text("."), doc_atom])
     }
@@ -791,10 +870,16 @@ impl Doc {
     //   p[.LEFT = x]   -> p[LEFT = x]
     //   p[.A[i] = x]   -> p[A[i] = x]
 
-    fn of_upd_exp(atom_mode: AtomMode, exp_base: &Exp, path: &Path, exp_field: &Exp) -> Doc {
-        let doc_base = Doc::of_exp(atom_mode, exp_base);
-        let doc_path = Doc::of_path(atom_mode, path);
-        let doc_field = Doc::of_exp(atom_mode, exp_field);
+    fn of_upd_exp(
+        atom_mode: AtomMode,
+        collisions: &Collisions,
+        exp_base: &Exp,
+        path: &Path,
+        exp_field: &Exp,
+    ) -> Doc {
+        let doc_base = Doc::of_exp(atom_mode, collisions, exp_base);
+        let doc_path = Doc::of_path(atom_mode, collisions, path);
+        let doc_field = Doc::of_exp(atom_mode, collisions, exp_field);
         let doc_body =
             Doc::nest(2, Doc::concat([Doc::break_(""), doc_path, Doc::text(" = "), doc_field]));
         let doc_suffix = Doc::group(Doc::concat([Doc::text("["), doc_body, Doc::text("]")]));
@@ -805,8 +890,8 @@ impl Doc {
     //
     //   (x)   -> (x)
 
-    fn of_paren_exp(atom_mode: AtomMode, exp_inner: &Exp) -> Doc {
-        let doc_inner = Doc::of_exp(atom_mode, exp_inner);
+    fn of_paren_exp(atom_mode: AtomMode, collisions: &Collisions, exp_inner: &Exp) -> Doc {
+        let doc_inner = Doc::of_exp(atom_mode, collisions, exp_inner);
         let doc_body = Doc::nest(2, Doc::concat([Doc::break_(""), doc_inner]));
         Doc::group(Doc::concat([Doc::text("("), doc_body, Doc::text(")")]))
     }
@@ -815,8 +900,8 @@ impl Doc {
     //
     //   (x, y)   -> (x, y)
 
-    fn of_tuple_exp(atom_mode: AtomMode, exps: &[Exp]) -> Doc {
-        Doc::of_comma_list(2, "(", ")", |exp| Doc::of_exp(atom_mode, exp), exps)
+    fn of_tuple_exp(atom_mode: AtomMode, collisions: &Collisions, exps: &[Exp]) -> Doc {
+        Doc::of_comma_list(2, "(", ")", |exp| Doc::of_exp(atom_mode, collisions, exp), exps)
     }
 
     // - Function calls
@@ -827,10 +912,16 @@ impl Doc {
     //                                x,
     //                                y)
 
-    fn of_call_exp(atom_mode: AtomMode, name_def: &Name, targs: &[Targ], args: &[Arg]) -> Doc {
+    fn of_call_exp(
+        atom_mode: AtomMode,
+        collisions: &Collisions,
+        name_def: &Name,
+        targs: &[Targ],
+        args: &[Arg],
+    ) -> Doc {
         let doc_name = Doc::of_defname(name_def);
-        let doc_targs = Doc::of_targs(atom_mode, targs);
-        let doc_args = Doc::of_args(atom_mode, args);
+        let doc_targs = Doc::of_targs(atom_mode, collisions, targs);
+        let doc_args = Doc::of_args(atom_mode, collisions, args);
         Doc::group(Doc::concat([doc_name, doc_targs, doc_args]))
     }
 
@@ -839,8 +930,13 @@ impl Doc {
     //   x*   -> x*
     //   x?   -> x?
 
-    fn of_iter_exp(atom_mode: AtomMode, exp_inner: &Exp, iter: Iter) -> Doc {
-        let doc_inner = Doc::of_exp(atom_mode, exp_inner);
+    fn of_iter_exp(
+        atom_mode: AtomMode,
+        collisions: &Collisions,
+        exp_inner: &Exp,
+        iter: Iter,
+    ) -> Doc {
+        let doc_inner = Doc::of_exp(atom_mode, collisions, exp_inner);
         let doc_iter = Doc::of_iter(iter);
         Doc::concat([doc_inner, doc_iter])
     }
@@ -849,9 +945,14 @@ impl Doc {
     //
     //   x <: nat   -> x <: nat
 
-    fn of_sub_exp(atom_mode: AtomMode, exp_inner: &Exp, plain_typ: &PlainTyp) -> Doc {
-        let doc_inner = Doc::of_exp(atom_mode, exp_inner);
-        let doc_typ = Doc::of_plaintyp(atom_mode, plain_typ);
+    fn of_sub_exp(
+        atom_mode: AtomMode,
+        collisions: &Collisions,
+        exp_inner: &Exp,
+        plain_typ: &PlainTyp,
+    ) -> Doc {
+        let doc_inner = Doc::of_exp(atom_mode, collisions, exp_inner);
+        let doc_typ = Doc::of_plaintyp(atom_mode, collisions, plain_typ);
         Doc::of_infix(doc_inner, "<:", doc_typ)
     }
 
@@ -861,8 +962,11 @@ impl Doc {
     //   A x y at width 3   -> A x
     //                         y
 
-    fn of_seq_exp(atom_mode: AtomMode, exps: &[Exp]) -> Doc {
-        Doc::flow(exps.iter().map(|exp| Doc::of_exp(atom_mode, exp)))
+    fn of_seq_exp(atom_mode: AtomMode, collisions: &Collisions, exps: &[Exp]) -> Doc {
+        Doc::flow(
+            exps.iter()
+                .map(|exp| Doc::of_exp(atom_mode, collisions, exp)),
+        )
     }
 
     // - Infix expressions
@@ -870,10 +974,16 @@ impl Doc {
     //   x |- y   -> x |- y
     //   x -> y   -> x -> y
 
-    fn of_infix_exp(atom_mode: AtomMode, exp_l: &Exp, atom: &Atom, exp_r: &Exp) -> Doc {
-        let doc_l = Doc::of_exp(atom_mode, exp_l);
+    fn of_infix_exp(
+        atom_mode: AtomMode,
+        collisions: &Collisions,
+        exp_l: &Exp,
+        atom: &Atom,
+        exp_r: &Exp,
+    ) -> Doc {
+        let doc_l = Doc::of_exp(atom_mode, collisions, exp_l);
         let op = string_of_atom(atom_mode, atom);
-        let doc_r = Doc::of_exp(atom_mode, exp_r);
+        let doc_r = Doc::of_exp(atom_mode, collisions, exp_r);
         Doc::of_infix(doc_l, op, doc_r)
     }
 
@@ -881,8 +991,14 @@ impl Doc {
     //
     //   `( x `)   -> `( x `)
 
-    fn of_brack_exp(atom_mode: AtomMode, atom_l: &Atom, exp_inner: &Exp, atom_r: &Atom) -> Doc {
-        let doc_inner = Doc::of_exp(atom_mode, exp_inner);
+    fn of_brack_exp(
+        atom_mode: AtomMode,
+        collisions: &Collisions,
+        atom_l: &Atom,
+        exp_inner: &Exp,
+        atom_r: &Atom,
+    ) -> Doc {
+        let doc_inner = Doc::of_exp(atom_mode, collisions, exp_inner);
         Doc::of_bracket(atom_mode, doc_inner, atom_l, atom_r)
     }
 
@@ -906,9 +1022,9 @@ impl Doc {
     //
     //   x@y   -> x@y
 
-    fn of_fuse_exp(atom_mode: AtomMode, exp_l: &Exp, exp_r: &Exp) -> Doc {
-        let doc_l = Doc::of_exp(atom_mode, exp_l);
-        let doc_r = Doc::of_exp(atom_mode, exp_r);
+    fn of_fuse_exp(atom_mode: AtomMode, collisions: &Collisions, exp_l: &Exp, exp_r: &Exp) -> Doc {
+        let doc_l = Doc::of_exp(atom_mode, collisions, exp_l);
+        let doc_r = Doc::of_exp(atom_mode, collisions, exp_r);
         Doc::concat([doc_l, Doc::text("@"), doc_r])
     }
 
@@ -930,14 +1046,18 @@ impl Doc {
     //   p[.A.B = x]        -> A.B
     //   p[.A[i : n] = x]   -> A[i : n]
 
-    fn of_path(atom_mode: AtomMode, path: &Path) -> Doc {
+    fn of_path(atom_mode: AtomMode, collisions: &Collisions, path: &Path) -> Doc {
         match &path.node {
             PathKind::Root => Doc::of_root_path(),
-            PathKind::Idx(path_base, exp_idx) => Doc::of_idx_path(atom_mode, path_base, exp_idx),
-            PathKind::Slice(path_base, exp_idx, exp_len) => {
-                Doc::of_slice_path(atom_mode, path_base, exp_idx, exp_len)
+            PathKind::Idx(path_base, exp_idx) => {
+                Doc::of_idx_path(atom_mode, collisions, path_base, exp_idx)
             }
-            PathKind::Dot(path_base, atom) => Doc::of_dot_path(atom_mode, path_base, atom),
+            PathKind::Slice(path_base, exp_idx, exp_len) => {
+                Doc::of_slice_path(atom_mode, collisions, path_base, exp_idx, exp_len)
+            }
+            PathKind::Dot(path_base, atom) => {
+                Doc::of_dot_path(atom_mode, collisions, path_base, atom)
+            }
         }
     }
 
@@ -954,9 +1074,14 @@ impl Doc {
     //
     //   p[.A[i] = x]   -> A[i]
 
-    fn of_idx_path(atom_mode: AtomMode, path_base: &Path, exp_idx: &Exp) -> Doc {
-        let doc_base = Doc::of_path(atom_mode, path_base);
-        let doc_idx = Doc::of_exp(atom_mode, exp_idx);
+    fn of_idx_path(
+        atom_mode: AtomMode,
+        collisions: &Collisions,
+        path_base: &Path,
+        exp_idx: &Exp,
+    ) -> Doc {
+        let doc_base = Doc::of_path(atom_mode, collisions, path_base);
+        let doc_idx = Doc::of_exp(atom_mode, collisions, exp_idx);
         Doc::concat([doc_base, Doc::text("["), doc_idx, Doc::text("]")])
     }
 
@@ -964,10 +1089,16 @@ impl Doc {
     //
     //   p[.A[i : n] = x]   -> A[i : n]
 
-    fn of_slice_path(atom_mode: AtomMode, path_base: &Path, exp_idx: &Exp, exp_len: &Exp) -> Doc {
-        let doc_base = Doc::of_path(atom_mode, path_base);
-        let doc_idx = Doc::of_exp(atom_mode, exp_idx);
-        let doc_len = Doc::of_exp(atom_mode, exp_len);
+    fn of_slice_path(
+        atom_mode: AtomMode,
+        collisions: &Collisions,
+        path_base: &Path,
+        exp_idx: &Exp,
+        exp_len: &Exp,
+    ) -> Doc {
+        let doc_base = Doc::of_path(atom_mode, collisions, path_base);
+        let doc_idx = Doc::of_exp(atom_mode, collisions, exp_idx);
+        let doc_len = Doc::of_exp(atom_mode, collisions, exp_len);
         Doc::concat([doc_base, Doc::text("["), doc_idx, Doc::text(" : "), doc_len, Doc::text("]")])
     }
 
@@ -976,13 +1107,18 @@ impl Doc {
     //   p[.LEFT = x]   -> LEFT
     //   p[.A.B = x]    -> A.B
 
-    fn of_dot_path(atom_mode: AtomMode, path_base: &Path, atom: &Atom) -> Doc {
+    fn of_dot_path(
+        atom_mode: AtomMode,
+        collisions: &Collisions,
+        path_base: &Path,
+        atom: &Atom,
+    ) -> Doc {
         // The first field in an update path has no leading dot
         if matches!(path_base.node, PathKind::Root) {
             return Doc::of_atom(atom_mode, atom);
         }
 
-        let doc_base = Doc::of_path(atom_mode, path_base);
+        let doc_base = Doc::of_path(atom_mode, collisions, path_base);
         let doc_atom = Doc::of_atom(atom_mode, atom);
         Doc::concat([doc_base, Doc::text("."), doc_atom])
     }
@@ -996,9 +1132,9 @@ impl Doc {
     //   x        -> x
     //   def $g   -> def $g
 
-    fn of_arg(atom_mode: AtomMode, arg: &Arg) -> Doc {
+    fn of_arg(atom_mode: AtomMode, collisions: &Collisions, arg: &Arg) -> Doc {
         match &arg.node {
-            ArgKind::Exp(exp) => Doc::of_exp(atom_mode, exp),
+            ArgKind::Exp(exp) => Doc::of_exp(atom_mode, collisions, exp),
             ArgKind::Def(name_def) => Doc::of_def_arg(name_def),
         }
     }
@@ -1020,8 +1156,8 @@ impl Doc {
     //                              x,
     //                              y)
 
-    fn of_args(atom_mode: AtomMode, args: &[Arg]) -> Doc {
-        Doc::of_comma_list(4, "(", ")", |arg| Doc::of_arg(atom_mode, arg), args)
+    fn of_args(atom_mode: AtomMode, collisions: &Collisions, args: &[Arg]) -> Doc {
+        Doc::of_comma_list(4, "(", ")", |arg| Doc::of_arg(atom_mode, collisions, arg), args)
     }
 }
 
@@ -1033,11 +1169,11 @@ impl Doc {
     //   nat                -> nat
     //   def $f<T>(T) : T   -> def $f<T>(T) : T
 
-    fn of_param(atom_mode: AtomMode, param: &Param) -> Doc {
+    fn of_param(atom_mode: AtomMode, collisions: &Collisions, param: &Param) -> Doc {
         match &param.node {
-            ParamKind::Exp(plain_typ) => Doc::of_plaintyp(atom_mode, plain_typ),
+            ParamKind::Exp(plain_typ) => Doc::of_plaintyp(atom_mode, collisions, plain_typ),
             ParamKind::Def(id_def, tparams, params, plain_typ) => {
-                Doc::of_def_param(atom_mode, id_def, tparams, params, plain_typ)
+                Doc::of_def_param(atom_mode, collisions, id_def, tparams, params, plain_typ)
             }
         }
     }
@@ -1048,6 +1184,7 @@ impl Doc {
 
     fn of_def_param(
         atom_mode: AtomMode,
+        collisions: &Collisions,
         id_def: &Id,
         tparams: &[TParam],
         params: &[Param],
@@ -1055,8 +1192,8 @@ impl Doc {
     ) -> Doc {
         let doc_id = Doc::of_defid(id_def);
         let doc_tparams = Doc::of_tparams(tparams);
-        let doc_params = Doc::of_params(atom_mode, params);
-        let doc_typ = Doc::of_plaintyp(atom_mode, plain_typ);
+        let doc_params = Doc::of_params(atom_mode, collisions, params);
+        let doc_typ = Doc::of_plaintyp(atom_mode, collisions, plain_typ);
         Doc::group(Doc::concat([
             Doc::text("def "),
             doc_id,
@@ -1072,8 +1209,14 @@ impl Doc {
     //   (nat, text)   -> (nat, text)
     //   (none)        -> (empty)
 
-    fn of_params(atom_mode: AtomMode, params: &[Param]) -> Doc {
-        Doc::of_optional_comma_list(4, "(", ")", |param| Doc::of_param(atom_mode, param), params)
+    fn of_params(atom_mode: AtomMode, collisions: &Collisions, params: &[Param]) -> Doc {
+        Doc::of_optional_comma_list(
+            4,
+            "(",
+            ")",
+            |param| Doc::of_param(atom_mode, collisions, param),
+            params,
+        )
     }
 }
 
@@ -1097,9 +1240,15 @@ impl Doc {
     //   Eval: x at width 4   -> Eval:
     //                               x
 
-    fn of_rel_prem(atom_mode: AtomMode, marker: &str, name_rel: &Name, exp: &Exp) -> Doc {
+    fn of_rel_prem(
+        atom_mode: AtomMode,
+        collisions: &Collisions,
+        marker: &str,
+        name_rel: &Name,
+        exp: &Exp,
+    ) -> Doc {
         let doc_name = Doc::of_relname(name_rel);
-        let doc_exp = Doc::of_exp(atom_mode, exp);
+        let doc_exp = Doc::of_exp(atom_mode, collisions, exp);
         let doc_body = Doc::nest(4, Doc::concat([Doc::break_(" "), doc_exp]));
         Doc::group(Doc::concat([doc_name, Doc::text(marker), doc_body]))
     }
@@ -1109,15 +1258,15 @@ impl Doc {
     //   if true   -> if true
     //   (if b)*   -> (if b)*
 
-    fn of_prem(atom_mode: AtomMode, prem: &Prem) -> Doc {
+    fn of_prem(atom_mode: AtomMode, collisions: &Collisions, prem: &Prem) -> Doc {
         match &prem.node {
-            PremKind::Var(prem) => Doc::of_var_prem(atom_mode, prem),
-            PremKind::Rule(prem) => Doc::of_rule_prem(atom_mode, prem),
-            PremKind::RuleNot(prem) => Doc::of_rule_not_prem(atom_mode, prem),
-            PremKind::If(prem) => Doc::of_if_prem(atom_mode, prem),
+            PremKind::Var(prem) => Doc::of_var_prem(atom_mode, collisions, prem),
+            PremKind::Rule(prem) => Doc::of_rule_prem(atom_mode, collisions, prem),
+            PremKind::RuleNot(prem) => Doc::of_rule_not_prem(atom_mode, collisions, prem),
+            PremKind::If(prem) => Doc::of_if_prem(atom_mode, collisions, prem),
             PremKind::Else => Doc::of_else_prem(),
-            PremKind::Iter(prem) => Doc::of_iter_prem(atom_mode, prem),
-            PremKind::Debug(prem) => Doc::of_debug_prem(atom_mode, prem),
+            PremKind::Iter(prem) => Doc::of_iter_prem(atom_mode, collisions, prem),
+            PremKind::Debug(prem) => Doc::of_debug_prem(atom_mode, collisions, prem),
         }
     }
 
@@ -1125,10 +1274,10 @@ impl Doc {
     //
     //   var x : nat   -> x : nat
 
-    fn of_var_prem(atom_mode: AtomMode, prem: &VarPrem) -> Doc {
+    fn of_var_prem(atom_mode: AtomMode, collisions: &Collisions, prem: &VarPrem) -> Doc {
         let VarPrem { id, plain_typ } = prem;
         let doc_id = Doc::of_varid(id);
-        let doc_typ = Doc::of_plaintyp(atom_mode, plain_typ);
+        let doc_typ = Doc::of_plaintyp(atom_mode, collisions, plain_typ);
         Doc::concat([doc_id, Doc::text(" : "), doc_typ])
     }
 
@@ -1136,27 +1285,27 @@ impl Doc {
     //
     //   Eval: x   -> Eval: x
 
-    fn of_rule_prem(atom_mode: AtomMode, prem: &RulePrem) -> Doc {
+    fn of_rule_prem(atom_mode: AtomMode, collisions: &Collisions, prem: &RulePrem) -> Doc {
         let RulePrem { name, exp } = prem;
-        Doc::of_rel_prem(atom_mode, ":", name, exp)
+        Doc::of_rel_prem(atom_mode, collisions, ":", name, exp)
     }
 
     // - Negated relation premises
     //
     //   Eval:/ x   -> Eval:/ x
 
-    fn of_rule_not_prem(atom_mode: AtomMode, prem: &RuleNotPrem) -> Doc {
+    fn of_rule_not_prem(atom_mode: AtomMode, collisions: &Collisions, prem: &RuleNotPrem) -> Doc {
         let RuleNotPrem { name, exp } = prem;
-        Doc::of_rel_prem(atom_mode, ":/", name, exp)
+        Doc::of_rel_prem(atom_mode, collisions, ":/", name, exp)
     }
 
     // - Condition premises
     //
     //   if true   -> if true
 
-    fn of_if_prem(atom_mode: AtomMode, prem: &IfPrem) -> Doc {
+    fn of_if_prem(atom_mode: AtomMode, collisions: &Collisions, prem: &IfPrem) -> Doc {
         let IfPrem { exp } = prem;
-        let doc_exp = Doc::of_exp(atom_mode, exp);
+        let doc_exp = Doc::of_exp(atom_mode, collisions, exp);
         Doc::concat([Doc::text("if "), doc_exp])
     }
 
@@ -1173,9 +1322,9 @@ impl Doc {
     //   (if b)*      -> (if b)*
     //   ((if b)*)?   -> (if b)*?
 
-    fn of_iter_prem(atom_mode: AtomMode, prem: &IterPrem) -> Doc {
+    fn of_iter_prem(atom_mode: AtomMode, collisions: &Collisions, prem: &IterPrem) -> Doc {
         let IterPrem { prem: prem_inner, iter } = prem;
-        let doc_inner = Doc::of_prem(atom_mode, prem_inner);
+        let doc_inner = Doc::of_prem(atom_mode, collisions, prem_inner);
         let doc_iter = Doc::of_iter(*iter);
         // Nested iterations share the innermost pair of parentheses
         if matches!(prem_inner.node, PremKind::Iter(_)) {
@@ -1189,9 +1338,9 @@ impl Doc {
     //
     //   debug x   -> debug x
 
-    fn of_debug_prem(atom_mode: AtomMode, prem: &DebugPrem) -> Doc {
+    fn of_debug_prem(atom_mode: AtomMode, collisions: &Collisions, prem: &DebugPrem) -> Doc {
         let DebugPrem { exp } = prem;
-        let doc_exp = Doc::of_exp(atom_mode, exp);
+        let doc_exp = Doc::of_exp(atom_mode, collisions, exp);
         Doc::concat([Doc::text("debug "), doc_exp])
     }
 
@@ -1202,9 +1351,9 @@ impl Doc {
     //                                            -- if true
     //                                            -- otherwise
 
-    fn of_prems(atom_mode: AtomMode, prems: &[Prem]) -> Doc {
+    fn of_prems(atom_mode: AtomMode, collisions: &Collisions, prems: &[Prem]) -> Doc {
         Doc::concat(prems.iter().map(|prem| {
-            let doc_prem = Doc::of_prem(atom_mode, prem);
+            let doc_prem = Doc::of_prem(atom_mode, collisions, prem);
             Doc::concat([Doc::Line, Doc::text("-- "), doc_prem])
         }))
     }
@@ -1217,9 +1366,9 @@ impl Doc {
     //
     //   extern syntax t   -> extern syntax t
 
-    fn of_extern_syntax_def(def: &ExternSyntaxDef) -> Doc {
+    fn of_extern_syntax_def(module: &ModId, def: &ExternSyntaxDef) -> Doc {
         let ExternSyntaxDef { id, .. } = def;
-        let doc_id = Doc::of_typid(id);
+        let doc_id = Doc::of_qid(&QId::new(module.clone(), id.clone()));
         Doc::concat([Doc::text("extern syntax "), doc_id])
     }
 
@@ -1230,11 +1379,11 @@ impl Doc {
     //                                  : nat | text
     //                                  ;
 
-    fn of_syntax_def(def: &SyntaxDef) -> Doc {
+    fn of_syntax_def(collisions: &Collisions, module: &ModId, def: &SyntaxDef) -> Doc {
         let SyntaxDef { id, tparams, def_typ, .. } = def;
-        let doc_id = Doc::of_typid(id);
+        let doc_id = Doc::of_qid(&QId::new(module.clone(), id.clone()));
         let doc_tparams = Doc::of_tparams(tparams);
-        let doc_body = Doc::of_deftyp(AtomMode::Display, def_typ);
+        let doc_body = Doc::of_deftyp(AtomMode::Display, collisions, def_typ);
         Doc::concat([doc_id, doc_tparams, doc_body])
     }
 }
@@ -1246,10 +1395,10 @@ impl Doc {
 //                                 : nat
 
 impl Doc {
-    fn of_var_def(def: &VarDef) -> Doc {
+    fn of_var_def(collisions: &Collisions, module: &ModId, def: &VarDef) -> Doc {
         let VarDef { id, plain_typ, .. } = def;
-        let doc_id = Doc::of_varid(id);
-        let doc_typ = Doc::of_plaintyp(AtomMode::Source, plain_typ);
+        let doc_id = Doc::of_qid(&QId::new(module.clone(), id.clone()));
+        let doc_typ = Doc::of_plaintyp(AtomMode::Source, collisions, plain_typ);
         let doc_annotation =
             Doc::nest(2, Doc::concat([Doc::break_(" "), Doc::text(": "), doc_typ]));
         Doc::group(Doc::concat([Doc::text("var "), doc_id, doc_annotation]))
@@ -1264,10 +1413,10 @@ impl Doc {
     //   extern relation R: p |- e   -> extern relation R:
     //                                    p |- e
 
-    fn of_extern_rel_def(def: &ExternRelDef) -> Doc {
+    fn of_extern_rel_def(collisions: &Collisions, module: &ModId, def: &ExternRelDef) -> Doc {
         let ExternRelDef { id, not_typ, .. } = def;
-        let doc_id = Doc::of_relid(id);
-        let doc_typ = Doc::of_nottyp(AtomMode::Source, not_typ);
+        let doc_id = Doc::of_qid(&QId::new(module.clone(), id.clone()));
+        let doc_typ = Doc::of_nottyp(AtomMode::Source, collisions, not_typ);
         let doc_signature = Doc::nest(2, Doc::concat([Doc::Line, doc_typ]));
         Doc::concat([Doc::text("extern relation "), doc_id, Doc::text(":"), doc_signature])
     }
@@ -1277,10 +1426,10 @@ impl Doc {
     //   relation R: p |- e : t   -> relation R:
     //                                 p |- e : t
 
-    fn of_rel_def(def: &RelDef) -> Doc {
+    fn of_rel_def(collisions: &Collisions, module: &ModId, def: &RelDef) -> Doc {
         let RelDef { id, not_typ, .. } = def;
-        let doc_id = Doc::of_relid(id);
-        let doc_typ = Doc::of_nottyp(AtomMode::Source, not_typ);
+        let doc_id = Doc::of_qid(&QId::new(module.clone(), id.clone()));
+        let doc_typ = Doc::of_nottyp(AtomMode::Source, collisions, not_typ);
         let doc_signature = Doc::nest(2, Doc::concat([Doc::Line, doc_typ]));
         Doc::concat([Doc::text("relation "), doc_id, Doc::text(":"), doc_signature])
     }
@@ -1291,13 +1440,13 @@ impl Doc {
     //                                    x
     //                                    -- if true
 
-    fn of_rule(atom_mode: AtomMode, rule: &Rule) -> Doc {
-        let doc_id = Doc::of_relid(&rule.node.id_rel);
+    fn of_rule(atom_mode: AtomMode, collisions: &Collisions, module: &ModId, rule: &Rule) -> Doc {
+        let doc_id = Doc::of_qid(&QId::new(module.clone(), rule.node.id_rel.clone()));
         let doc_suffix = Doc::of_rule_suffix(&rule.node.id_rule);
         let doc_name = Doc::nest(2, Doc::concat([Doc::break_(" "), doc_id, doc_suffix]));
         let doc_heading = Doc::group(Doc::concat([Doc::text("rule"), doc_name, Doc::text(":")]));
-        let doc_exp = Doc::of_exp(atom_mode, &rule.node.exp);
-        let doc_prems = Doc::of_prems(atom_mode, &rule.node.prems);
+        let doc_exp = Doc::of_exp(atom_mode, collisions, &rule.node.exp);
+        let doc_prems = Doc::of_prems(atom_mode, collisions, &rule.node.prems);
         let doc_body = Doc::nest(2, Doc::concat([Doc::Line, doc_exp, doc_prems]));
         Doc::concat([doc_heading, doc_body])
     }
@@ -1316,18 +1465,18 @@ impl Doc {
     //   rulegroup R/g { rule R/a: x }               -> rule R/a:
     //                                                    x
 
-    fn of_rule_group_def(def: &RuleGroupDef) -> Doc {
+    fn of_rule_group_def(collisions: &Collisions, module: &ModId, def: &RuleGroupDef) -> Doc {
         let RuleGroupDef { id_rel, id_group, rules } = def;
         // A singleton group uses the rule heading directly
         if let [rule] = rules.as_slice() {
-            return Doc::of_rule(AtomMode::Source, rule);
+            return Doc::of_rule(AtomMode::Source, collisions, module, rule);
         }
 
-        let doc_id = Doc::of_relid(id_rel);
+        let doc_id = Doc::of_qid(&QId::new(module.clone(), id_rel.clone()));
         let doc_suffix = Doc::of_rule_suffix(id_group);
         let mut docs = vec![Doc::text("rulegroup "), doc_id, doc_suffix, Doc::text(" {")];
         for rule in rules {
-            let doc_rule = Doc::of_rule(AtomMode::Source, rule);
+            let doc_rule = Doc::of_rule(AtomMode::Source, collisions, module, rule);
             let doc_body = Doc::nest(2, Doc::concat([Doc::Line, doc_rule]));
             docs.extend([Doc::Line, doc_body]);
         }
@@ -1345,16 +1494,17 @@ impl Doc {
     //   dec $f : nat       -> dec $f : nat
 
     fn of_func_dec(
+        collisions: &Collisions,
         prefix: &str,
-        id_def: &Id,
+        qid_def: &QId,
         tparams: &[TParam],
         params: &[Param],
         plain_typ: &PlainTyp,
     ) -> Doc {
-        let doc_id = Doc::of_defid(id_def);
+        let doc_id = Doc::of_defqid(qid_def);
         let doc_tparams = Doc::of_tparams(tparams);
-        let doc_params = Doc::of_params(AtomMode::Source, params);
-        let doc_typ = Doc::of_plaintyp(AtomMode::Source, plain_typ);
+        let doc_params = Doc::of_params(AtomMode::Source, collisions, params);
+        let doc_typ = Doc::of_plaintyp(AtomMode::Source, collisions, plain_typ);
         let doc_result = Doc::nest(2, Doc::concat([Doc::break_(" "), Doc::text(": "), doc_typ]));
         Doc::group(Doc::concat([Doc::text(prefix), doc_id, doc_tparams, doc_params, doc_result]))
     }
@@ -1363,36 +1513,40 @@ impl Doc {
     //
     //   extern dec $f(nat) : bool   -> extern dec $f(nat) : bool
 
-    fn of_extern_dec_def(def: &ExternDecDef) -> Doc {
+    fn of_extern_dec_def(collisions: &Collisions, module: &ModId, def: &ExternDecDef) -> Doc {
         let ExternDecDef { id, tparams, params, plain_typ, .. } = def;
-        Doc::of_func_dec("extern dec ", id, tparams, params, plain_typ)
+        let qid = QId::new(module.clone(), id.clone());
+        Doc::of_func_dec(collisions, "extern dec ", &qid, tparams, params, plain_typ)
     }
 
     // - Builtin function declaration
     //
     //   builtin dec $f(nat) : bool   -> builtin dec $f(nat) : bool
 
-    fn of_builtin_dec_def(def: &BuiltinDecDef) -> Doc {
+    fn of_builtin_dec_def(collisions: &Collisions, module: &ModId, def: &BuiltinDecDef) -> Doc {
         let BuiltinDecDef { id, tparams, params, plain_typ, .. } = def;
-        Doc::of_func_dec("builtin dec ", id, tparams, params, plain_typ)
+        let qid = QId::new(module.clone(), id.clone());
+        Doc::of_func_dec(collisions, "builtin dec ", &qid, tparams, params, plain_typ)
     }
 
     // - Table function declaration
     //
     //   tbl dec $f(nat) : bool   -> tbl dec $f(nat) : bool
 
-    fn of_table_dec_def(def: &TableDecDef) -> Doc {
+    fn of_table_dec_def(collisions: &Collisions, module: &ModId, def: &TableDecDef) -> Doc {
         let TableDecDef { id, params, plain_typ, .. } = def;
-        Doc::of_func_dec("tbl dec ", id, &[], params, plain_typ)
+        let qid = QId::new(module.clone(), id.clone());
+        Doc::of_func_dec(collisions, "tbl dec ", &qid, &[], params, plain_typ)
     }
 
     // - Function declaration
     //
     //   dec $f<T>(T) : T   -> dec $f<T>(T) : T
 
-    fn of_func_dec_def(def: &FuncDecDef) -> Doc {
+    fn of_func_dec_def(collisions: &Collisions, module: &ModId, def: &FuncDecDef) -> Doc {
         let FuncDecDef { id, tparams, params, plain_typ, .. } = def;
-        Doc::of_func_dec("dec ", id, tparams, params, plain_typ)
+        let qid = QId::new(module.clone(), id.clone());
+        Doc::of_func_dec(collisions, "dec ", &qid, tparams, params, plain_typ)
     }
 
     // - Table row
@@ -1401,9 +1555,9 @@ impl Doc {
     //   | x => x at width 6   -> | x
     //                                => x
 
-    fn of_tablerow(atom_mode: AtomMode, row: &TableRow) -> Doc {
-        let doc_pattern = Doc::of_exp(atom_mode, &row.node.exp_pattern);
-        let doc_body = Doc::of_exp(atom_mode, &row.node.exp_body);
+    fn of_tablerow(atom_mode: AtomMode, collisions: &Collisions, row: &TableRow) -> Doc {
+        let doc_pattern = Doc::of_exp(atom_mode, collisions, &row.node.exp_pattern);
+        let doc_body = Doc::of_exp(atom_mode, collisions, &row.node.exp_body);
         let doc_result = Doc::nest(4, Doc::concat([Doc::break_(" "), Doc::text("=> "), doc_body]));
         Doc::group(Doc::concat([Doc::text("| "), doc_pattern, doc_result]))
     }
@@ -1414,11 +1568,11 @@ impl Doc {
     //                                                | 0 => true
     //                                                | n => false
 
-    fn of_table_def(def: &TableDef) -> Doc {
+    fn of_table_def(collisions: &Collisions, module: &ModId, def: &TableDef) -> Doc {
         let TableDef { id, rows } = def;
-        let doc_id = Doc::of_defid(id);
+        let doc_id = Doc::of_defqid(&QId::new(module.clone(), id.clone()));
         let docs_row = rows.iter().map(|row| {
-            let doc_row = Doc::of_tablerow(AtomMode::Source, row);
+            let doc_row = Doc::of_tablerow(AtomMode::Source, collisions, row);
             Doc::concat([Doc::Line, doc_row])
         });
         let doc_rows = Doc::nest(2, Doc::concat(docs_row));
@@ -1431,16 +1585,16 @@ impl Doc {
     //                                   -- if true
     //   def $f = 3                 -> def $f() = 3
 
-    fn of_func_def(def: &FuncDef) -> Doc {
+    fn of_func_def(collisions: &Collisions, module: &ModId, def: &FuncDef) -> Doc {
         let FuncDef { id, tparams, args, exp, prems } = def;
-        let doc_id = Doc::of_defid(id);
+        let doc_id = Doc::of_defqid(&QId::new(module.clone(), id.clone()));
         let doc_tparams = Doc::of_tparams(tparams);
-        let doc_args = Doc::of_args(AtomMode::Source, args);
-        let doc_exp = Doc::of_exp(AtomMode::Source, exp);
+        let doc_args = Doc::of_args(AtomMode::Source, collisions, args);
+        let doc_exp = Doc::of_exp(AtomMode::Source, collisions, exp);
         let doc_result = Doc::nest(2, Doc::concat([Doc::break_(" "), Doc::text("= "), doc_exp]));
         let doc_clause =
             Doc::group(Doc::concat([Doc::text("def "), doc_id, doc_tparams, doc_args, doc_result]));
-        let doc_prems = Doc::of_prems(AtomMode::Source, prems);
+        let doc_prems = Doc::of_prems(AtomMode::Source, collisions, prems);
         Doc::concat([doc_clause, Doc::nest(2, doc_prems)])
     }
 }
@@ -1453,20 +1607,20 @@ impl Doc {
     //   var x : nat    -> var x : nat
     //   dec $f : nat   -> dec $f : nat
 
-    fn of_def(def: &Def) -> Doc {
+    fn of_def(collisions: &Collisions, module: &ModId, def: &Def) -> Doc {
         match &def.node {
-            DefKind::ExternSyntax(def) => Doc::of_extern_syntax_def(def),
-            DefKind::Syntax(def) => Doc::of_syntax_def(def),
-            DefKind::Var(def) => Doc::of_var_def(def),
-            DefKind::ExternRel(def) => Doc::of_extern_rel_def(def),
-            DefKind::Rel(def) => Doc::of_rel_def(def),
-            DefKind::RuleGroup(def) => Doc::of_rule_group_def(def),
-            DefKind::ExternDec(def) => Doc::of_extern_dec_def(def),
-            DefKind::BuiltinDec(def) => Doc::of_builtin_dec_def(def),
-            DefKind::TableDec(def) => Doc::of_table_dec_def(def),
-            DefKind::FuncDec(def) => Doc::of_func_dec_def(def),
-            DefKind::TableDef(def) => Doc::of_table_def(def),
-            DefKind::FuncDef(def) => Doc::of_func_def(def),
+            DefKind::ExternSyntax(def) => Doc::of_extern_syntax_def(module, def),
+            DefKind::Syntax(def) => Doc::of_syntax_def(collisions, module, def),
+            DefKind::Var(def) => Doc::of_var_def(collisions, module, def),
+            DefKind::ExternRel(def) => Doc::of_extern_rel_def(collisions, module, def),
+            DefKind::Rel(def) => Doc::of_rel_def(collisions, module, def),
+            DefKind::RuleGroup(def) => Doc::of_rule_group_def(collisions, module, def),
+            DefKind::ExternDec(def) => Doc::of_extern_dec_def(collisions, module, def),
+            DefKind::BuiltinDec(def) => Doc::of_builtin_dec_def(collisions, module, def),
+            DefKind::TableDec(def) => Doc::of_table_dec_def(collisions, module, def),
+            DefKind::FuncDec(def) => Doc::of_func_dec_def(collisions, module, def),
+            DefKind::TableDef(def) => Doc::of_table_def(collisions, module, def),
+            DefKind::FuncDef(def) => Doc::of_func_def(collisions, module, def),
             DefKind::Sep => Doc::of_sep_def(),
         }
     }
@@ -1482,9 +1636,9 @@ impl Doc {
 
 // == Entry point
 //
-//   var x : nat   -> var x : nat
+//   var x : nat, in module A   -> var A#x : nat
 
 /// Renders one elaboration-language definition without AsciiDoc block delimiters.
-pub fn render_def(def: &Def) -> String {
-    Doc::of_def(def).render(WIDTH)
+pub fn render_def(collisions: &Collisions, module: &ModId, def: &Def) -> String {
+    Doc::of_def(collisions, module, def).render(WIDTH)
 }

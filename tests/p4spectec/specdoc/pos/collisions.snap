@@ -1,0 +1,88 @@
+---
+source: test-driver/src/harness/fixture.rs
+---
+== adoc-el
+
+A#t = nat
+
+var A#x : t
+
+var A#y : t
+
+relation A#R:
+  t |- t
+
+rule A#R/base:
+  A#x_1 |- y
+  -- if y = A#x_1
+
+dec $A#f(t) : t
+
+def $A#f(A#x) = A#x
+
+var B#x : nat
+
+relation B#S:
+  nat |- t
+
+rule B#S/b:
+  B#x |- $A#f(y)
+  -- if A#x = B#x
+  -- A#R: A#x |- y
+
+== latex-el
+
+\mathsf{A\#t} \mathrel{::=} \mathbb{N}
+
+\mathsf{A\#}\mathsf{x} : \mathsf{t}
+
+\mathsf{A\#}\mathsf{y} : \mathsf{t}
+
+\mathrm{A\#R} : \mathsf{t} \mathrel{\vdash} \mathsf{t}
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{A\#R-base}}} \\
+{\displaystyle \frac{\mathsf{y} = \mathsf{A\#}{\mathsf{x}}_{\mathsf{1}}}{\mathsf{A\#}{\mathsf{x}}_{\mathsf{1}} \mathrel{\vdash} \mathsf{y}}}
+\end{array}
+
+\mathrm{A\#f}\left(\mathsf{t}\right) : \mathsf{t}
+
+\begin{aligned}
+\mathrm{A\#f}\left(\mathsf{A\#}\mathsf{x}\right) & = & \mathsf{A\#}\mathsf{x}
+\end{aligned}
+
+\mathsf{B\#}\mathsf{x} : \mathbb{N}
+
+\mathrm{B\#S} : \mathbb{N} \mathrel{\vdash} \mathsf{t}
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{B\#S-b}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{A\#}\mathsf{x} = \mathsf{B\#}\mathsf{x} \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{A\#}\mathsf{x} \mathrel{\vdash} \mathsf{y}
+\end{array}}{\mathsf{B\#}\mathsf{x} \mathrel{\vdash} \mathrm{A\#f}\left(\mathsf{y}\right)}}
+\end{array}
+
+== adoc-pl
+
+xref:#A.R[A#R: ``A#x~1~`` ``+|-+`` ``%``]
+
+xref:#A.R[``A#x~1~`` ``+|-+`` ``%``]:
+ the result is ``A#x~1~``.
+
+xref:#A.R[A#R] dispatch:
+ Goto xref:#A.R-base[base]
+
+xref:#A.f[$A#f(A#x)]
+
+. Return ``A#x``.
+
+xref:#B.S[B#S: ``B#x`` ``+|-+`` ``%``]
+
+xref:#B.S[``B#x`` ``+|-+`` ``%``]:
+
+. Let xref:#A.R[``B#x`` ``+|-+`` ``y``].+++<sub class="bk-mark">[FAIL]</sub>+++
+. The result is xref:#A.f[``$A#f(y)``].+++<sub class="bk-mark">[FAIL]</sub>+++
+
+xref:#B.S[B#S] dispatch:
+ Goto xref:#B.S-b[b]

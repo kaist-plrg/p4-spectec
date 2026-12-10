@@ -13,14 +13,14 @@ use crate::lang::traits::print::Print;
 
 use crate::diagnostic::Report;
 
-use super::super::super::{adoc, anchor::AnchorContext};
+use super::super::super::{adoc, anchor::AnchorContext, collisions::Collisions};
 
 use super::super::{error::Error, splicer::Kind};
 
 // == Splice initialization
 
 /// Selects the EL definitions indexed by this marker.
-fn init_from_el(spec_el: &el::Spec) -> BTreeMap<String, &el::Def> {
+fn init_from_el(spec_el: &el::Spec) -> BTreeMap<String, (&el::ModId, &el::Def)> {
     spec_el
         .iter()
         .flat_map(|file_el| iter::repeat(&file_el.module).zip(&file_el.defs))
@@ -31,7 +31,7 @@ fn init_from_el(spec_el: &el::Spec) -> BTreeMap<String, &el::Def> {
                 _ => return None,
             };
             let qid = el::QId::new(module.clone(), id.clone());
-            Some((qid.to_string(), def_el))
+            Some((qid.to_string(), (module, def_el)))
         })
         .collect()
 }
@@ -43,7 +43,7 @@ pub(in super::super) struct Source;
 
 impl<'spec> Kind<'spec> for Source {
     type Key = String;
-    type Value = &'spec el::Def;
+    type Value = (&'spec el::ModId, &'spec el::Def);
     const NAME: &'static str = "syntax";
     const PREFIX: &'static str = "[source,bison]\n----\n";
     const SUFFIX: &'static str = "\n----";
@@ -57,12 +57,13 @@ impl<'spec> Kind<'spec> for Source {
 
     fn render(
         _anchor_ctx: &mut AnchorContext<'_>,
+        collisions: &Collisions,
         _warnings: &mut Vec<Report>,
         values: &[&Self::Value],
     ) -> Result<String, Error> {
         Ok(values
             .iter()
-            .map(|value| adoc::el::render_def(value))
+            .map(|(module, def)| adoc::el::render_def(collisions, module, def))
             .collect::<Vec<_>>()
             .join("\n\n"))
     }

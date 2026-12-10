@@ -34,7 +34,7 @@ pub fn exp_from_typ(menv: &MEnv, is_dim: bool, names: &NameSet, typ: &Typ) -> (N
 
 /// Names a variable for `typ`: its unique alias if any, else its own text.
 fn var_from_typ(menv: &MEnv, span: &Span, typ: &Typ) -> Var {
-    let typ_name = crate::lang::data::typ::to_string_bare(typ);
+    let typ_name = typ.to_string_bare();
     // An alias must have the type and not just be named after it
     let mut vars_alias = menv.iter().filter(|(name_alias, typ_alias)| {
         typ.syntax_eq(typ_alias) && typ_name.as_str() != name_alias.id().node.as_ref()
