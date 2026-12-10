@@ -12,9 +12,9 @@ use InstCtx
 ;; Constructor instantiation
 ;;
 
-rulegroup Constructor_inst {
+rulegroup Constructor {
 
-  rule Constructor_inst/non-aliased-none-type:
+  rule Constructor/non-aliased-none-type:
     p IC |- prefixedNameIR `< typeArgumentIR* `> `( argumentIR* `)
           : constructorDef `< typeArgumentIR* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; if not aliased
@@ -23,7 +23,7 @@ rulegroup Constructor_inst {
     -- if _ ':' constructorDef '#' id_default* '#' id_optional*
         = $find_constructorDef(IC, prefixedNameIR, argumentIR*)
 
-  rule Constructor_inst/non-aliased-some-type:
+  rule Constructor/non-aliased-some-type:
     p IC |- prefixedNameIR `< typeArgumentIR* `> `( argumentIR* `)
           : constructorDef `< typeArgumentIR* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; if not aliased
@@ -33,7 +33,7 @@ rulegroup Constructor_inst {
     -- if _ ':' constructorDef '#' id_default* '#' id_optional*
         = $find_constructorDef(IC, prefixedNameIR, argumentIR*)
 
-  rule Constructor_inst/aliased:
+  rule Constructor/aliased:
     p IC |- prefixedNameIR `< eps `> `( argumentIR* `)
           : constructorDef `< typeArgumentIR* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; if aliased, resolve the alias

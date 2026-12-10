@@ -1,7 +1,7 @@
 //! P4 execution corpora under every interpreter language
 //!
-//! Positive programs run through `Program_inst`, p4c negative ones through `Program_ok`,
-//! and regression negative ones through `Program_inst`.
+//! Positive programs run through `Inst#Program`, p4c negative ones through `Typing#Program`,
+//! and regression negative ones through `Inst#Program`.
 //! Programs listed under the test's exclusion directories are skipped.
 //! Each corpus test prepares the specification once, runs its corpus from the repository root,
 //! and checks that every program not excluded reaches the suite's outcome.
@@ -202,7 +202,7 @@ impl Fixtures {
 
 const P4C_POS: Suite = Suite {
     name: "p4c-pos",
-    relation: "Inst#Program_inst",
+    relation: "Inst#Program",
     outcome: Outcome::Pass,
     dir: "tests/p4/p4c/testdata/p4_16_samples",
     dirs_exclude: &[HEADERS, STATIC],
@@ -225,7 +225,7 @@ fn p4c_pos_pl() {
 
 const P4C_NEG: Suite = Suite {
     name: "p4c-neg",
-    relation: "Typing#Program_ok",
+    relation: "Typing#Program",
     outcome: Outcome::Fail,
     dir: "tests/p4/p4c/testdata/p4_16_errors",
     dirs_exclude: &[STATIC],
@@ -248,7 +248,7 @@ fn p4c_neg_pl() {
 
 const REGRESSION_POS: Suite = Suite {
     name: "regression-pos",
-    relation: "Inst#Program_inst",
+    relation: "Inst#Program",
     outcome: Outcome::Pass,
     dir: "tests/p4/regression/pos",
     dirs_exclude: &[STATIC],
@@ -271,7 +271,7 @@ fn regression_pos_pl() {
 
 const REGRESSION_NEG: Suite = Suite {
     name: "regression-neg",
-    relation: "Inst#Program_inst",
+    relation: "Inst#Program",
     outcome: Outcome::Fail,
     dir: "tests/p4/regression/neg",
     dirs_exclude: &[STATIC],

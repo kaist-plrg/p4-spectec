@@ -17,25 +17,25 @@ use EvalCtx
 
 ;;;; referenceExpressionIR
 
-rule Lvalue_eval/referenceExpressionIR:
+rule Lvalue/referenceExpressionIR:
   p EC ARCH |- referenceExpressionIR '#' _
              : EC ARCH (_CONT referenceExpressionIR)
 
 ;;;; typedLvalueIR `. nameIR
 
-rulegroup Lvalue_eval/memberAccess {
+rulegroup Lvalue/memberAccess {
 
-  rule Lvalue_eval/abort:
+  rule Lvalue/abort:
     p EC_0 ARCH_0 |- (typedLvalueIR '.' nameIR) '#' _
                    : EC_1 ARCH_1 abortResult
-    -- Lvalue_eval:
+    -- Lvalue:
         p EC_0 ARCH_0 |- typedLvalueIR
                        : EC_1 ARCH_1 abortResult
 
-  rule Lvalue_eval/stack-next-out-of-bounds:
+  rule Lvalue/stack-next-out-of-bounds:
     p EC_0 ARCH_0 |- (typedLvalueIR '.' nameIR) '#' _
                    : EC_1 ARCH_1 rejectTransitionResult
-    -- Lvalue_eval:
+    -- Lvalue:
         p EC_0 ARCH_0 |- typedLvalueIR
                        : EC_1 ARCH_1 (_CONT storageReference)
     -- Lvalue_read:
@@ -47,10 +47,10 @@ rulegroup Lvalue_eval/memberAccess {
     -- if $(n_idx >= n_size)
     -- if rejectTransitionResult = REJECT (ERROR '.' "StackOutOfBounds")
 
-  rule Lvalue_eval/stack-next-in-bounds:
+  rule Lvalue/stack-next-in-bounds:
     p EC_0 ARCH_0 |- (typedLvalueIR '.' nameIR) '#' _
                    : EC_1 ARCH_1 storageReferenceResult
-    -- Lvalue_eval:
+    -- Lvalue:
         p EC_0 ARCH_0 |- typedLvalueIR
                        : EC_1 ARCH_1 (_CONT storageReference)
     -- Lvalue_read:
@@ -63,10 +63,10 @@ rulegroup Lvalue_eval/memberAccess {
     -- if storageReferenceResult
         = _CONT (storageReference '.' nameIR)
 
-  rule Lvalue_eval/stack-last-out-of-bounds:
+  rule Lvalue/stack-last-out-of-bounds:
     p EC_0 ARCH_0 |- (typedLvalueIR '.' nameIR) '#' _
                    : EC_1 ARCH_1 rejectTransitionResult
-    -- Lvalue_eval:
+    -- Lvalue:
         p EC_0 ARCH_0 |- typedLvalueIR
                        : EC_1 ARCH_1 (_CONT storageReference)
     -- Lvalue_read:
@@ -78,10 +78,10 @@ rulegroup Lvalue_eval/memberAccess {
     -- if ($(n_idx < 1) \/ $(n_idx > n_size))
     -- if rejectTransitionResult = REJECT (ERROR '.' "StackOutOfBounds")
 
-  rule Lvalue_eval/stack-last-in-bounds:
+  rule Lvalue/stack-last-in-bounds:
     p EC_0 ARCH_0 |- (typedLvalueIR '.' nameIR) '#' _
                    : EC_1 ARCH_1 storageReferenceResult
-    -- Lvalue_eval:
+    -- Lvalue:
         p EC_0 ARCH_0 |- typedLvalueIR
                        : EC_1 ARCH_1 (_CONT storageReference)
     -- Lvalue_read:
@@ -94,10 +94,10 @@ rulegroup Lvalue_eval/memberAccess {
     -- if storageReferenceResult
         = _CONT (storageReference '.' nameIR)
 
-  rule Lvalue_eval/cont:
+  rule Lvalue/cont:
     p EC_0 ARCH_0 |- (typedLvalueIR '.' nameIR) '#' _
                    : EC_1 ARCH_1 storageReferenceResult
-    -- Lvalue_eval:
+    -- Lvalue:
         p EC_0 ARCH_0 |- typedLvalueIR
                        : EC_1 ARCH_1 (_CONT storageReference)
     -- Lvalue_read:
@@ -110,32 +110,32 @@ rulegroup Lvalue_eval/memberAccess {
 
 ;;;; typedLvalueIR `[ typedExpressionIR ]
 
-rulegroup Lvalue_eval/indexAccess {
+rulegroup Lvalue/indexAccess {
 
-  rule Lvalue_eval/base-abort:
+  rule Lvalue/base-abort:
     p EC_0 ARCH_0 |- (typedLvalueIR `[ typedExpressionIR `]) '#' _
                    : EC_1 ARCH_1 abortResult
-    -- Lvalue_eval:
+    -- Lvalue:
         p EC_0 ARCH_0 |- typedLvalueIR
                        : EC_1 ARCH_1 abortResult
 
-  rule Lvalue_eval/base-cont-index-abort:
+  rule Lvalue/base-cont-index-abort:
     p EC_0 ARCH_0 |- (typedLvalueIR `[ typedExpressionIR `]) '#' _
                    : EC_2 ARCH_2 abortResult
-    -- Lvalue_eval:
+    -- Lvalue:
         p EC_0 ARCH_0 |- typedLvalueIR
                        : EC_1 ARCH_1 (_CONT storageReference)
-    -- Expr_eval:
+    -- Expr:
         p EC_1 ARCH_1 |- typedExpressionIR
                        : EC_2 ARCH_2 abortResult
 
-  rule Lvalue_eval/base-cont-index-cont:
+  rule Lvalue/base-cont-index-cont:
     p EC_0 ARCH_0 |- (typedLvalueIR `[ typedExpressionIR `]) '#' _
                   : EC_2 ARCH_2 storageReferenceResult
-    -- Lvalue_eval:
+    -- Lvalue:
         p EC_0 ARCH_0 |- typedLvalueIR
                       : EC_1 ARCH_1 (_CONT storageReference)
-    -- Expr_eval:
+    -- Expr:
         p EC_1 ARCH_1 |- typedExpressionIR
                        : EC_2 ARCH_2 (_CONT integerValue_index)
     -- if storageReferenceResult
@@ -145,35 +145,35 @@ rulegroup Lvalue_eval/indexAccess {
 
 ;;;; typedLvalueIR `[ typedExpressionIR `: typedExpressionIR ]
 
-rulegroup Lvalue_eval/sliceAccess {
+rulegroup Lvalue/sliceAccess {
 
-  rule Lvalue_eval/abort:
+  rule Lvalue/abort:
     p EC_0 ARCH_0 |- (typedLvalueIR
                       `[ typedExpressionIR_l sliceop typedExpressionIR_r `]) '#' _
                    : EC_1 ARCH_1 abortResult
-    -- Lvalue_eval:
+    -- Lvalue:
         p EC_0 ARCH_0 |- typedLvalueIR
                        : EC_1 ARCH_1 abortResult
 
-  rule Lvalue_eval/cont-abort:
+  rule Lvalue/cont-abort:
     p EC_0 ARCH_0 |- (typedLvalueIR
                       `[ typedExpressionIR_l sliceop typedExpressionIR_r `]) '#' _
                    : EC_2 ARCH_2 abortResult
-    -- Lvalue_eval:
+    -- Lvalue:
         p EC_0 ARCH_0 |- typedLvalueIR
                        : EC_1 ARCH_1 (_CONT storageReference)
-    -- Exprs_eval:
+    -- Exprs:
         p EC_1 ARCH_1 |- [ typedExpressionIR_l, typedExpressionIR_r ]
                        : EC_2 ARCH_2 abortResult
 
-  rule Lvalue_eval/cont-index:
+  rule Lvalue/cont-index:
     p EC_0 ARCH_0 |- (typedLvalueIR
                       `[ typedExpressionIR_l sliceop typedExpressionIR_r `]) '#' _
                    : EC_2 ARCH_2 storageReferenceResult
-    -- Lvalue_eval:
+    -- Lvalue:
         p EC_0 ARCH_0 |- typedLvalueIR
                        : EC_1 ARCH_1 (_CONT storageReference)
-    -- Exprs_eval:
+    -- Exprs:
         p EC_1 ARCH_1 |- [ typedExpressionIR_l, typedExpressionIR_r ]
                        : EC_2 ARCH_2 (_CONT ([ value_l, value_r ]))
     -- if storageReferenceResult
@@ -183,10 +183,10 @@ rulegroup Lvalue_eval/sliceAccess {
 
 ;;;; `( typedLvalueIR )
 
-rule Lvalue_eval/parenthesized:
+rule Lvalue/parenthesized:
   p EC_0 ARCH_0 |- (`( typedLvalueIR `)) '#' _
                  : EC_1 ARCH_1 storageReferenceResult
-  -- Lvalue_eval:
+  -- Lvalue:
       p EC_0 ARCH_0 |- typedLvalueIR
                      : EC_1 ARCH_1 storageReferenceResult
 

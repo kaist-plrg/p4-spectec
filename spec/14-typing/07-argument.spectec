@@ -12,24 +12,24 @@ use TypCtx
 ;;
 
 
-rulegroup Argument_ok {
+rulegroup Argument {
 
-  rule Argument_ok/expression:
+  rule Argument/expression:
     p TC |- expression : typedExpressionIR
-    -- Expr_ok: p TC |- expression : typedExpressionIR
+    -- Expr: p TC |- expression : typedExpressionIR
 
 
-  rule Argument_ok/name-expression:
+  rule Argument/name-expression:
     p TC |- (name '=' expression) : (nameIR '=' typedExpressionIR)
     -- if nameIR = $name(name)
-    -- Expr_ok: p TC |- expression : typedExpressionIR
+    -- Expr: p TC |- expression : typedExpressionIR
 
 
-  rule Argument_ok/name-dontcare:
+  rule Argument/name-dontcare:
     p TC |- (name '=' '_') : (nameIR '=' '_')
     -- if nameIR = $name(name)
 
-  rule Argument_ok/dontcare:
+  rule Argument/dontcare:
     p TC |- '_' : '_'
 
 }
@@ -40,7 +40,7 @@ rulegroup Argument_ok {
 ;; syntax argumentList
 ;;
 
-rule ArgumentList_ok:
+rule ArgumentList:
   p TC |- argumentList : argumentIR*
   -- if argument* = $flatten_argumentList(argumentList)
-  -- (Argument_ok: p TC |- argument : argumentIR)*
+  -- (Argument: p TC |- argument : argumentIR)*

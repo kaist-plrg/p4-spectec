@@ -23,9 +23,9 @@ def $resolve_type_alias(EXTERN nameIR_alias `< typeIR_arg* `> _)
 def $resolve_type_alias(PACKAGE nameIR_alias `< typeIR_arg* `> `{ _ `})
   = (nameIR_alias, typeIR_arg*)
 
-rulegroup ConstructorType_ok {
+rulegroup ConstructorType {
 
-  rule ConstructorType_ok/non-aliased-none-type:
+  rule ConstructorType/non-aliased-none-type:
     p TC |- (prefixedNameIR `< typeArgumentIR* `>) `( argumentIR* `)
           : constructorTypeIR `< '#' typeId_impl* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; if not aliased
@@ -36,7 +36,7 @@ rulegroup ConstructorType_ok {
     -- if (constructorTypeIR, typeId_impl*)
         = $specialize_constructorTypeDefIR(constructorTypeDefIR, typeArgumentIR*)
 
-  rule ConstructorType_ok/non-aliased-some-type:
+  rule ConstructorType/non-aliased-some-type:
     p TC |- (prefixedNameIR `< typeArgumentIR* `>) `( argumentIR* `)
           : constructorTypeIR `< '#' typeId_impl* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; if not aliased
@@ -48,7 +48,7 @@ rulegroup ConstructorType_ok {
     -- if (constructorTypeIR, typeId_impl*)
         = $specialize_constructorTypeDefIR(constructorTypeDefIR, typeArgumentIR*)
 
-  rule ConstructorType_ok/aliased:
+  rule ConstructorType/aliased:
     p TC |- (prefixedNameIR `< eps `>) `( argumentIR* `)
           : constructorTypeIR `< '#' typeId_impl* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; if aliased, resolve the alias
@@ -134,9 +134,9 @@ def $instantiable(p, TC, instctxt, typeIR)
   -- if typeIR_unroll = $unroll_typeIR(typeIR)
   -- if typeIR_unroll <: tableObjectTypeIR
 
-rulegroup Inst_ok {
+rulegroup Inst {
 
-  rule Inst_ok/package:
+  rule Inst/package:
     p TC instctxt
     |- constructorTypeIR `< typeArgumentIR* '#' typeId_infer* `> 
         `( argumentIR* '#' id_default* '#' id_optional* `)
@@ -159,7 +159,7 @@ rulegroup Inst_ok {
     ---- ;; check that the substituted constructor is still well-formed
     -- if constructorTypeIR_inferred
         = CONSTRUCTOR `( parameterIR_aligned_inferred* `) ':' typeIR_object_inferred
-    -- ConstructorType_wf: $bound(p, TC) |- constructorTypeIR_inferred
+    -- Wf#ConstructorType: $bound(p, TC) |- constructorTypeIR_inferred
     ---- ;; check instantiation site
     -- if $instantiable(p, TC, instctxt, typeIR_object_inferred)
     ---- ;; package objects can only be instantiated at the global scope
@@ -167,11 +167,11 @@ rulegroup Inst_ok {
     -- if typeIR_object_unroll <: packageObjectTypeIR
     -- if p = GLOBAL
     ---- ;; check call convention
-    -- Call_convention_ok:
+    -- Call_convention:
         BLOCK TC NOACTION |- parameterIR_aligned_inferred* '@' argumentIR*
                            : argumentIR_cast*
 
-  rule Inst_ok/non-package:
+  rule Inst/non-package:
     p TC instctxt |- constructorTypeIR `< typeArgumentIR* '#' typeId_infer* `> 
                                        `( argumentIR* '#' id_default* '#' id_optional* `)
                    : typeIR_object_inferred `< typeArgumentIR_inferred* `>
@@ -193,14 +193,14 @@ rulegroup Inst_ok {
     ---- ;; check that the substituted constructor is still well-formed
     -- if constructorTypeIR_inferred
         = CONSTRUCTOR `( parameterIR_aligned_inferred* `) ':' typeIR_object_inferred
-    -- ConstructorType_wf: $bound(p, TC) |- constructorTypeIR_inferred
+    -- Wf#ConstructorType: $bound(p, TC) |- constructorTypeIR_inferred
     ---- ;; check instantiation site
     -- if $instantiable(p, TC, instctxt, typeIR_object_inferred)
     ---- ;; if not a package object
     -- if typeIR_object_unroll = $unroll_typeIR(typeIR_object)
     -- if ~(typeIR_object_unroll <: packageObjectTypeIR)
     ---- ;; check call convention
-    -- Call_convention_ok:
+    -- Call_convention:
         p TC NOACTION |- parameterIR_aligned_inferred* '@' argumentIR*
                        : argumentIR_cast*
 

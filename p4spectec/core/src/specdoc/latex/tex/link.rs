@@ -18,7 +18,7 @@ use super::doc::*;
 // == Targets
 //
 //   Target::of_string(span, "Eval_0")        -> Ok(Target("Eval_0"))
-//   Target::of_string(span, "Eval.Expr_ok")  -> Ok(Target("Eval.Expr_ok"))
+//   Target::of_string(span, "Typing.Expr")   -> Ok(Target("Typing.Expr"))
 //   Target::of_string(span, "a-b")           -> Err(latex/link-target-invalid)
 
 impl Target {

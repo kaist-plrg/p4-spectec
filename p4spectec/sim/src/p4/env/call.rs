@@ -2,8 +2,8 @@
 //!
 //! The specification makes an extern call through one of three relations;
 //! `spec::entry` reads each into its Rust form:
-//! `ExternFunctionCall_eval` and `ExternFunctionCall_eval_lctk` a `Signature`,
-//! and `ExternMethodCall_eval` a `MethodCall`, a `Signature` on an extern object.
+//! `Eval#ExternFunctionCall` and `Typing#ExternFunctionCall_eval_lctk` a `Signature`,
+//! and `Eval#ExternMethodCall` a `MethodCall`, a `Signature` on an extern object.
 //! A dispatcher matches its `Signature`
 //! and starts the environment the extern runs in:
 //! `Sim::run_extern` for a function or method call,
@@ -18,9 +18,9 @@ use crate::spec::SpecValue;
 /// The extern call an `ExternEnv` runs, for failure messages.
 #[derive(Clone, Copy)]
 pub enum ExternCall<'a> {
-    /// `ExternFunctionCall_eval`: an extern function called while a packet runs.
+    /// `Eval#ExternFunctionCall`: an extern function called while a packet runs.
     Function(&'a Signature),
-    /// `ExternMethodCall_eval`: a method of an extern object.
+    /// `Eval#ExternMethodCall`: a method of an extern object.
     Method(&'a MethodCall),
 }
 

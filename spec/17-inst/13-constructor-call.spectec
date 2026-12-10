@@ -12,32 +12,32 @@ use InstCtx
 ;; Argument binding
 ;;
 
-rule Copy_in_arg_inst:
+rule Copy_in_arg:
   STO_0 p_caller IC_caller argumentIR
      '@' p_callee IC_callee_0 id
   ~> STO_1 IC_callee_1
   -- if IC_caller_inner = $enter_path(IC_caller, id)
-  -- Argument_inst:
+  -- Argument:
       p_caller IC_caller_inner STO_0 |- argumentIR
                                       : STO_1 value
   -- if IC_callee_1 = $add_var(p_callee, IC_callee_0, id, value)
 
-rulegroup Copy_in_inst {
+rulegroup Copy_in {
 
-  rule Copy_in_inst/nil:
+  rule Copy_in/nil:
     STO p_caller IC_caller eps
      '@' p_callee IC_callee eps
     ~> STO IC_callee
 
-  rule Copy_in_inst/cons:
+  rule Copy_in/cons:
     STO_0 p_caller IC_caller (argumentIR_h :: argumentIR_t*)
        '@' p_callee IC_callee_0 (id_h :: id_t*)
     ~> STO_2 IC_callee_2
-    -- Copy_in_arg_inst:
+    -- Copy_in_arg:
         STO_0 p_caller IC_caller argumentIR_h
            '@' p_callee IC_callee_0 id_h
         ~> STO_1 IC_callee_1
-    -- Copy_in_inst:
+    -- Copy_in:
         STO_1 p_caller IC_caller argumentIR_t*
            '@' p_callee IC_callee_1 id_t*
         ~> STO_2 IC_callee_2
@@ -52,7 +52,7 @@ rulegroup Copy_in_arg_inst_default {
     ~> STO_1 IC_callee_1
     -- if _ _ _ id ('=' typedExpressionIR) = parameterIR
     -- if IC_caller_inner = $enter_path(IC_caller, id)
-    -- Expr_inst:
+    -- Expr:
         p_caller IC_caller_inner STO_0 |- typedExpressionIR
                                         : STO_1 value
     -- if IC_callee_1 = $add_var(p_callee, IC_callee_0, id, value)
@@ -120,7 +120,7 @@ rule Constructor_call/externConstructorDef:
           constructorParameterIR*, argumentIR*, id_default*, id_optional*)
   ---- ;; bind non-default arguments to the callee context
   -- if (_ _ _ id_aligned _ = constructorParameterIR_aligned)*
-  -- Copy_in_inst:
+  -- Copy_in:
       STO_0 p IC argumentIR* '@' p_callee IC_callee_1 id_aligned*
       ~> STO_1 IC_callee_2
   ---- ;; bind default values to the callee context
@@ -129,7 +129,7 @@ rule Constructor_call/externConstructorDef:
          '@' p_callee IC_callee_2 constructorParameterIR_default*
       ~> STO_2 IC_callee_3
   ---- ;; instantiate method prototypes
-  -- ExternMethods_inst:
+  -- ExternMethods:
       IC_callee_3 |- externMethodPrototypeIR* : IC_callee_4
   ---- ;; create an extern object with the final callee context
   -- if `{ (callableId ':' externMethodDef)* `} = IC_callee_4.BLOCK.CALLABLE
@@ -178,7 +178,7 @@ rule Constructor_call/parserConstructorDef:
           constructorParameterIR*, argumentIR*, id_default*, id_optional*)
   ---- ;; bind non-default arguments to callee context
   -- if (_ _ _ id_aligned _ = constructorParameterIR_aligned)*
-  -- Copy_in_inst:
+  -- Copy_in:
       STO_0 p IC argumentIR* '@' p_callee IC_callee_1 id_aligned*
       ~> STO_1 IC_callee_2
   ---- ;; bind default values to the callee context
@@ -187,11 +187,11 @@ rule Constructor_call/parserConstructorDef:
          '@' p_callee IC_callee_2 constructorParameterIR_default*
       ~> STO_2 IC_callee_3
   ---- ;; instantiate local declarations
-  -- ParserLocalDecls_inst:
+  -- ParserLocalDecls:
       IC_callee_3 STO_2 |- parserLocalDeclarationIR*
                          : IC_local STO_3 parserLocalDeclarationIR_inst*
   ---- ;; instantiate parser states
-  -- ParserStates_inst:
+  -- ParserStates:
       IC_local STO_3 |- parserStateIR* : IC_state STO_4
   ---- ;; create parser object with the callee value environment
   ---- ;; and instantiated state environment
@@ -232,7 +232,7 @@ rule Constructor_call/controlConstructorDef:
           constructorParameterIR*, argumentIR*, id_default*, id_optional*)
   ---- ;; bind non-default arguments to the callee context
   -- if (_ _ _ id_aligned _ = constructorParameterIR_aligned)*
-  -- Copy_in_inst:
+  -- Copy_in:
       STO_0 p IC argumentIR* '@' p_callee IC_callee_1 id_aligned*
       ~> STO_1 IC_callee_2
   ---- ;; bind default values to the callee context
@@ -241,11 +241,11 @@ rule Constructor_call/controlConstructorDef:
          '@' p_callee IC_callee_2 constructorParameterIR_default*
       ~> STO_2 IC_callee_3
   ---- ;; instantiate local declarations
-  -- ControlLocalDecls_inst:
+  -- ControlLocalDecls:
       IC_callee_3 STO_2 |- controlLocalDeclarationIR*
                          : IC_local_0 STO_3 controlLocalDeclarationIR_inst*
   ---- ;; instantiate control body
-  -- Block_inst:
+  -- Block:
       IC_local_0 STO_3 |- controlBodyIR
                         : IC_local_1 STO_4 controlBodyIR_inst
   ---- ;; create control object with callee value environment
@@ -285,7 +285,7 @@ rule Constructor_call/packageConstructorDef:
           constructorParameterIR*, argumentIR*, id_default*, id_optional*)
   ---- ;; bind non-default arguments to callee context
   -- if (_ _ _ id_aligned _ = constructorParameterIR_aligned)*
-  -- Copy_in_inst:
+  -- Copy_in:
       STO_0 p IC argumentIR* '@' p_callee IC_callee_1 id_aligned*
       ~> STO_1 IC_callee_2
   ---- ;; bind default values to callee context

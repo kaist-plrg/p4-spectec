@@ -8,9 +8,9 @@ use EvalCtx
 ;; Parser state evaluation
 ;;
 
-rulegroup ParserState_eval {
+rulegroup ParserState {
 
-  rule ParserState_eval/reject:
+  rule ParserState/reject:
     EC_0 ARCH_0 |- parserStateIR
                 : EC_3 ARCH_1 rejectTransitionResult
     -- if annotationList STATE nameIR
@@ -18,13 +18,13 @@ rulegroup ParserState_eval {
         = parserStateIR
     ---- ;; enter a fresh local frame for the state's locals
     -- if EC_1 = $enter(EC_0)
-    -- ParserBlockElementStmtList_eval:
+    -- ParserBlockElementStmtList:
         EC_1 ARCH_0 |- parserBlockElementStatementListIR
                      : EC_2 ARCH_1 rejectTransitionResult
     ---- ;; exit the state's local frame so its locals do not leak
     -- if EC_3 = $exit(EC_2)
 
-  rule ParserState_eval/cont:
+  rule ParserState/cont:
     EC_0 ARCH_0 |- parserStateIR
                  : EC_4 ARCH_2 transitionResult
     -- if annotationList STATE nameIR
@@ -32,10 +32,10 @@ rulegroup ParserState_eval {
         = parserStateIR
     ---- ;; enter a fresh local frame for the state's locals
     -- if EC_1 = $enter(EC_0)
-    -- ParserBlockElementStmtList_eval:
+    -- ParserBlockElementStmtList:
         EC_1 ARCH_0 |- parserBlockElementStatementListIR
                      : EC_2 ARCH_1 _EMPTY
-    -- ParserTransition_eval:
+    -- ParserTransition:
         EC_2 ARCH_1 |- transitionStatementIR
                     : EC_3 ARCH_2 transitionResult
     ---- ;; exit the state's local frame so its locals do not leak
@@ -53,7 +53,7 @@ rulegroup ParserState_trans {
     EC_0 ARCH_0 |- TRANSITION nameIR
                  : EC_1 ARCH_1 ACCEPT
     -- if parserStateIR = $find_parserState(EC_0, nameIR)
-    -- ParserState_eval:
+    -- ParserState:
         EC_0 ARCH_0 |- parserStateIR
                      : EC_1 ARCH_1 ACCEPT
 
@@ -61,7 +61,7 @@ rulegroup ParserState_trans {
     EC_0 ARCH_0 |- TRANSITION nameIR
                  : EC_1 ARCH_1 rejectTransitionResult
     -- if parserStateIR = $find_parserState(EC_0, nameIR)
-    -- ParserState_eval:
+    -- ParserState:
         EC_0 ARCH_0 |- parserStateIR
                      : EC_1 ARCH_1 rejectTransitionResult
 
@@ -69,7 +69,7 @@ rulegroup ParserState_trans {
     EC_0 ARCH_0 |- TRANSITION nameIR
                  : EC_2 ARCH_2 transitionResult
     -- if parserStateIR = $find_parserState(EC_0, nameIR)
-    -- ParserState_eval:
+    -- ParserState:
         EC_0 ARCH_0 |- parserStateIR
                      : EC_1 ARCH_1 (STATE nameIR_next)
     -- ParserState_trans:

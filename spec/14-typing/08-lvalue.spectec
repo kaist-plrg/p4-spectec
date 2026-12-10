@@ -21,7 +21,7 @@ use Cast
 ;;;; THIS
 ;;;; THIS `= ... is disallowed
 
-rule Lvalue_ok/referenceExpression:
+rule Lvalue/referenceExpression:
   p TC |- prefixedNonTypeName : prefixedNameIR '#' `( typeIR `)
   -- if prefixedNameIR = $prefixedNonTypeName(prefixedNonTypeName)
   -- if direction typeIR DYN eps = $find_var(prefixedNameIR, p, TC)
@@ -29,12 +29,12 @@ rule Lvalue_ok/referenceExpression:
 
 ;;; lvalue `. member
 
-rulegroup Lvalue_ok/memberAccess {
+rulegroup Lvalue/memberAccess {
 
-  rule Lvalue_ok/headerStackTypeIR-next-last:
+  rule Lvalue/headerStackTypeIR-next-last:
     p TC |- lvalue_base '.' member : typedLvalueIR
     ---- ;; check base lvaue
-    -- Lvalue_ok: p TC |- lvalue_base : typedLvalueIR_base
+    -- Lvalue: p TC |- lvalue_base : typedLvalueIR_base
     -- if _ '#' `( typeIR_base `) = typedLvalueIR_base
     ---- ;; check that the lvalue is a header stack
     -- if HEADER_STACK typeIR `[ _ `] = $unroll_typeIR(typeIR_base)
@@ -48,10 +48,10 @@ rulegroup Lvalue_ok/memberAccess {
     -- if typedLvalueIR
         = (typedLvalueIR_base '.' nameIR) '#' `( typeIR `)
 
-  rule Lvalue_ok/structTypeIR:
+  rule Lvalue/structTypeIR:
     p TC |- lvalue_base '.' member : typedLvalueIR
     ---- ;; check base lvaue
-    -- Lvalue_ok: p TC |- lvalue_base : typedLvalueIR_base
+    -- Lvalue: p TC |- lvalue_base : typedLvalueIR_base
     -- if _ '#' `( typeIR_base `) = typedLvalueIR_base
     ---- ;; check that the lvalue is a struct
     -- if STRUCT _ `< _ `> `{ (_ typeIR_field nameIR_field ';')* `}
@@ -63,10 +63,10 @@ rulegroup Lvalue_ok/memberAccess {
     -- if typedLvalueIR
         = (typedLvalueIR_base '.' nameIR) '#' `( typeIR `)
 
-  rule Lvalue_ok/headerTypeIR:
+  rule Lvalue/headerTypeIR:
     p TC |- lvalue_base '.' member : typedLvalueIR
     ---- ;; check base lvaue
-    -- Lvalue_ok: p TC |- lvalue_base : typedLvalueIR_base
+    -- Lvalue: p TC |- lvalue_base : typedLvalueIR_base
     -- if _ '#' `( typeIR_base `) = typedLvalueIR_base
     ---- ;; check that the lvalue is a header
     -- if HEADER _ `< _ `> `{ (_ typeIR_field nameIR_field ';')* `}
@@ -78,10 +78,10 @@ rulegroup Lvalue_ok/memberAccess {
     -- if typedLvalueIR
         = (typedLvalueIR_base '.' nameIR) '#' `( typeIR `)
 
-  rule Lvalue_ok/headerUnionTypeIR:
+  rule Lvalue/headerUnionTypeIR:
     p TC |- lvalue_base '.' member : typedLvalueIR
     ---- ;; check base lvaue
-    -- Lvalue_ok: p TC |- lvalue_base : typedLvalueIR_base
+    -- Lvalue: p TC |- lvalue_base : typedLvalueIR_base
     -- if _ '#' `( typeIR_base `) = typedLvalueIR_base
     ---- ;; check that the lvalue is a header
     -- if HEADER_UNION _ `< _ `> `{ (_ typeIR_field nameIR_field ';')* `}
@@ -97,17 +97,17 @@ rulegroup Lvalue_ok/memberAccess {
 
 ;;; lvalue `[ expression ]
 
-rulegroup Lvalue_ok/indexAccess {
+rulegroup Lvalue/indexAccess {
 
-  rule Lvalue_ok/array-lctk:
+  rule Lvalue/array-lctk:
     p TC |- lvalue_base `[ expression_index `] : typedLvalueIR
     ---- ;; check base lvalue
-    -- Lvalue_ok: p TC |- lvalue_base : typedLvalueIR_base
+    -- Lvalue: p TC |- lvalue_base : typedLvalueIR_base
     -- if _ '#' `( typeIR_base `) = typedLvalueIR_base
     ---- ;; check that the lvalue is an array
     -- if ARRAY typeIR `[ n_size `] = $unroll_typeIR(typeIR_base)
     ---- ;; check index expression
-    -- Expr_ok: p TC |- expression_index : typedExpressionIR_index
+    -- Expr: p TC |- expression_index : typedExpressionIR_index
     -- if _ '#' `( typeIR_index ctk_index `) = typedExpressionIR_index
     ---- ;; check that the index is compatible
     ---- ;; while inserting implicit casts if necessary
@@ -125,15 +125,15 @@ rulegroup Lvalue_ok/indexAccess {
         = (typedLvalueIR_base `[ typedExpressionIR_index_reduced `])
             '#' `( typeIR `)
 
-  rule Lvalue_ok/array-non-lctk:
+  rule Lvalue/array-non-lctk:
     p TC |- lvalue_base `[ expression_index `] : typedLvalueIR
     ---- ;; check base lvalue
-    -- Lvalue_ok: p TC |- lvalue_base : typedLvalueIR_base
+    -- Lvalue: p TC |- lvalue_base : typedLvalueIR_base
     -- if _ '#' `( typeIR_base `) = typedLvalueIR_base
     ---- ;; check that the lvalue is an array
     -- if ARRAY typeIR `[ n_size `] = $unroll_typeIR(typeIR_base)
     ---- ;; check index expression
-    -- Expr_ok: p TC |- expression_index : typedExpressionIR_index
+    -- Expr: p TC |- expression_index : typedExpressionIR_index
     -- if _ '#' `( typeIR_index ctk_index `) = typedExpressionIR_index
     ---- ;; check that the index is compatible
     ---- ;; while inserting implicit casts if necessary
@@ -148,15 +148,15 @@ rulegroup Lvalue_ok/indexAccess {
         = (typedLvalueIR_base `[ typedExpressionIR_index_reduced `])
             '#' `( typeIR `)
 
-  rule Lvalue_ok/headerStack-lctk:
+  rule Lvalue/headerStack-lctk:
     p TC |- lvalue_base `[ expression_index `] : typedLvalueIR
     ---- ;; check base lvalue
-    -- Lvalue_ok: p TC |- lvalue_base : typedLvalueIR_base
+    -- Lvalue: p TC |- lvalue_base : typedLvalueIR_base
     -- if _ '#' `( typeIR_base `) = typedLvalueIR_base
     ---- ;; check that the lvalue is a header stack
     -- if HEADER_STACK typeIR `[ n_size `] = $unroll_typeIR(typeIR_base)
     ---- ;; check index expression
-    -- Expr_ok: p TC |- expression_index : typedExpressionIR_index
+    -- Expr: p TC |- expression_index : typedExpressionIR_index
     -- if _ '#' `( typeIR_index ctk_index `) = typedExpressionIR_index
     ---- ;; check that the index is compatible
     ---- ;; while inserting implicit casts if necessary
@@ -174,15 +174,15 @@ rulegroup Lvalue_ok/indexAccess {
         = (typedLvalueIR_base `[ typedExpressionIR_index_reduced `])
             '#' `( typeIR `)
 
-  rule Lvalue_ok/headerStack-non-lctk:
+  rule Lvalue/headerStack-non-lctk:
     p TC |- lvalue_base `[ expression_index `] : typedLvalueIR
     ---- ;; check base lvalue
-    -- Lvalue_ok: p TC |- lvalue_base : typedLvalueIR_base
+    -- Lvalue: p TC |- lvalue_base : typedLvalueIR_base
     -- if _ '#' `( typeIR_base `) = typedLvalueIR_base
     ---- ;; check that the lvalue is a header stack
     -- if HEADER_STACK typeIR `[ n_size `] = $unroll_typeIR(typeIR_base)
     ---- ;; check index expression
-    -- Expr_ok: p TC |- expression_index : typedExpressionIR_index
+    -- Expr: p TC |- expression_index : typedExpressionIR_index
     -- if _ '#' `( typeIR_index ctk_index `) = typedExpressionIR_index
     ---- ;; check that the index is compatible
     ---- ;; while inserting implicit casts if necessary
@@ -201,18 +201,18 @@ rulegroup Lvalue_ok/indexAccess {
 
 ;;; lvalue `[ expression sliceop expression ]
 
-rulegroup Lvalue_ok/sliceAccess {
+rulegroup Lvalue/sliceAccess {
 
-  rule Lvalue_ok/range:
+  rule Lvalue/range:
     p TC |- lvalue_base `[ expression_hi ':' expression_lo `] : typedLvalueIR
     ---- ;; check base lvalue
-    -- Lvalue_ok: p TC |- lvalue_base : typedLvalueIR_base
+    -- Lvalue: p TC |- lvalue_base : typedLvalueIR_base
     -- if _ '#' `( typeIR_base `) = typedLvalueIR_base
     ---- ;; check that the base lvalue is compatible
     -- if $compat_bitslice_base(typeIR_base)
     ---- ;; check index expressions
-    -- Expr_ok: p TC |- expression_hi : typedExpressionIR_hi
-    -- Expr_ok: p TC |- expression_lo : typedExpressionIR_lo
+    -- Expr: p TC |- expression_hi : typedExpressionIR_hi
+    -- Expr: p TC |- expression_lo : typedExpressionIR_lo
     ---- ;; check that the indices are compatible
     ---- ;; while inserting implicit casts if necessary
     -- if typedExpressionIR_hi_reduced
@@ -245,16 +245,16 @@ rulegroup Lvalue_ok/sliceAccess {
             `[ typedExpressionIR_hi_reduced ':' typedExpressionIR_lo_reduced `])
             '#' `( typeIR `)
 
-  rule Lvalue_ok/offset:
+  rule Lvalue/offset:
     p TC |- lvalue_base `[ expression_l '+:' expression_w `] : typedLvalueIR
     ---- ;; check base lvalue
-    -- Lvalue_ok: p TC |- lvalue_base : typedLvalueIR_base
+    -- Lvalue: p TC |- lvalue_base : typedLvalueIR_base
     -- if _ '#' `( typeIR_base `) = typedLvalueIR_base
     ---- ;; check that the base lvalue is compatible
     -- if $compat_bitslice_base(typeIR_base)
     ---- ;; check index expressions
-    -- Expr_ok: p TC |- expression_l : typedExpressionIR_l
-    -- Expr_ok: p TC |- expression_w : typedExpressionIR_w
+    -- Expr: p TC |- expression_l : typedExpressionIR_l
+    -- Expr: p TC |- expression_w : typedExpressionIR_w
     ---- ;; check that the indices are compatible
     ---- ;; wlle inserting implicit casts if necessary
     -- if typedExpressionIR_l_reduced
@@ -285,10 +285,10 @@ rulegroup Lvalue_ok/sliceAccess {
 
 ;;; `( lvalue )
 
-rule Lvalue_ok/parenthesized:
+rule Lvalue/parenthesized:
   p TC |- `( lvalue_base `) : typedLvalueIR
   ---- ;; check base lvalue
-  -- Lvalue_ok: p TC |- lvalue_base : typedLvalueIR_base
+  -- Lvalue: p TC |- lvalue_base : typedLvalueIR_base
   -- if _ '#' `( typeIR_base `) = typedLvalueIR_base
   ---- ;; create typed lvalue
   -- if typedLvalueIR

@@ -12,7 +12,7 @@ use InstCtx
 ;; syntax tableActionIR
 ;;
 
-rule TableAction_inst:
+rule TableAction:
   IC STO |- annotationList tableActionReferenceIR
             '#' `( parameterListIR ',' parameterListIR_control `) ';'
           : STO tableActionIR
@@ -33,17 +33,17 @@ rule TableAction_inst:
 ;; syntax tableActionListIR
 ;;
 
-rulegroup TableActions_inst {
+rulegroup TableActions {
 
-  rule TableActions_inst/nil:
+  rule TableActions/nil:
     IC STO |- eps : STO eps
 
-  rule TableActions_inst/cons:
+  rule TableActions/cons:
     IC STO_0 |- tableActionIR_h :: tableActionIR_t*
               : STO_1 (tableActionIR_h_inst :: tableActionIR_t_inst*)
-    -- TableAction_inst:
+    -- TableAction:
         IC STO_0 |- tableActionIR_h : STO_1 tableActionIR_h_inst
-    -- TableActions_inst:
+    -- TableActions:
         IC STO_1 |- tableActionIR_t* : STO_2 tableActionIR_t_inst*
 
 }
@@ -56,43 +56,43 @@ rulegroup TableActions_inst {
 
 ;;; KEY `= `{ tableKeyListIR }
 
-rule TableProperty_inst/tableKeysPropertyIR:
+rule TableProperty/tableKeysPropertyIR:
   IC STO |- tableKeysPropertyIR : STO tableKeysPropertyIR
 
 ;;; ACTIONS `= `{ tableActionListIR }
 
-rule TableProperty_inst/tableActionsPropertyIR:
+rule TableProperty/tableActionsPropertyIR:
   IC STO_0 |- ACTIONS '=' `{ tableActionListIR `}
           : STO_1 tableActionsPropertyIR
-  -- TableActions_inst:
+  -- TableActions:
       IC STO_0 |- tableActionListIR : STO_1 tableActionListIR_inst
   -- if tableActionsPropertyIR = ACTIONS '=' `{ tableActionListIR_inst `}
 
 ;;; annotationList constOptIR DEFAULT_ACTION `= tableActionReferenceIR `;
 
-rule TableProperty_inst/tableDefaultActionPropertyIR:
+rule TableProperty/tableDefaultActionPropertyIR:
   IC STO |- tableDefaultActionPropertyIR : STO tableDefaultActionPropertyIR
 
 ;;; annotationList constOptIR ENTRIES `= `{ tableEntryListIR }
 
-rule TableProperty_inst/tableEntriesPropertyIR:
+rule TableProperty/tableEntriesPropertyIR:
   IC STO |- tableEntriesPropertyIR : STO tableEntriesPropertyIR
 
 ;;; annotationList constOptIR CUSTOM nameIR initializerIR `;
 ;;; annotationList constOptIR CUSTOM_CONST nameIR constantInitializerIR `;
 
-rulegroup TableProperty_inst/tableCustomPropertyIR {
+rulegroup TableProperty/tableCustomPropertyIR {
 
-  rule TableProperty_inst/custom:
+  rule TableProperty/custom:
     IC STO_0 |- annotationList constOptIR CUSTOM nameIR ('=' typedExpressionIR) ';'
               : STO_1 tableCustomPropertyIR_inst
     ---- ;; instantiate expression and replace custom property with evaluated result
     -- if IC_inner = $enter_path(IC, nameIR)
-    -- Expr_inst: LOCAL IC_inner STO_0 |- typedExpressionIR : STO_1 value
+    -- Expr: LOCAL IC_inner STO_0 |- typedExpressionIR : STO_1 value
     -- if tableCustomPropertyIR_inst
         = annotationList constOptIR CUSTOM_CONST nameIR ('=' _VALUE value) ';'
 
-  rule TableProperty_inst/custom-const:
+  rule TableProperty/custom-const:
     IC STO |- annotationList constOptIR CUSTOM_CONST nameIR constantInitializerIR ';'
             : STO tableCustomPropertyIR_inst
     -- if tableCustomPropertyIR_inst
@@ -106,17 +106,17 @@ rulegroup TableProperty_inst/tableCustomPropertyIR {
 ;; syntax tablePropertyListIR
 ;;
 
-rulegroup TableProperties_inst {
+rulegroup TableProperties {
 
-  rule TableProperties_inst/nil:
+  rule TableProperties/nil:
     IC STO |- eps : STO eps
 
-  rule TableProperties_inst/cons:
+  rule TableProperties/cons:
     IC STO_0 |- tablePropertyIR_h :: tablePropertyIR_t*
               : STO_2 (tablePropertyIR_h_inst :: tablePropertyIR_t_inst*)
-    -- TableProperty_inst:
+    -- TableProperty:
         IC STO_0 |- tablePropertyIR_h : STO_1 tablePropertyIR_h_inst
-    -- TableProperties_inst:
+    -- TableProperties:
         IC STO_1 |- tablePropertyIR_t* : STO_2 tablePropertyIR_t_inst*
 
 }

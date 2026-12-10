@@ -9,55 +9,55 @@ use TypOps
 ;; Relations for well-formedness
 ;;
 
-relation Type_wf:
+relation Type:
   bound |- typeIR
   hint(input %0 %1)
   hint(prose_true %1 "is a well-formed type, with bound type variables" %0)
   hint(prose_false %1 "is not a well-formed type, with bound type variables" %0)
 
-relation TypeDef_wf:
+relation TypeDef:
   bound |- typeDefIR
   hint(input %0 %1)
   hint(prose_true %1 "is a well-formed type definition, with bound type variables" %0)
   hint(prose_false %1 "is not a well-formed type definition, with bound type variables" %0)
 
-relation ParameterType_wf:
+relation ParameterType:
   bound |- parameterIR
   hint(input %0 %1)
   hint(prose_true %1 "is a well-formed parameter, with bound type variables" %0)
   hint(prose_false %1 "is not a well-formed parameter, with bound type variables" %0)
 
-relation ReturnType_wf:
+relation ReturnType:
   bound |- typeIR
   hint(input %0 %1)
   hint(prose_true %1 "is a well-formed return type, with bound type variables" %0)
   hint(prose_false %1 "is not a well-formed return type, with bound type variables" %0)
 
-relation CallableType_wf:
+relation CallableType:
   bound |- callableTypeIR
   hint(input %0 %1)
   hint(prose_true %1 "is a well-formed callable type, with bound type variables" %0)
   hint(prose_false %1 "is not a well-formed callable type, with bound type variables" %0)
 
-relation CallableTypeDef_wf:
+relation CallableTypeDef:
   bound |- callableTypeDefIR
   hint(input %0 %1)
   hint(prose_true %1 "is a well-formed callable type definition, with bound type variables" %0)
   hint(prose_false %1 "is not a well-formed callable type definition, with bound type variables" %0)
 
-relation ConstructorParameterType_wf:
+relation ConstructorParameterType:
   bound |- parameterIR
   hint(input %0 %1)
   hint(prose_true %1 "is a well-formed constructor parameter, with bound type variables" %0)
   hint(prose_false %1 "is not a well-formed constructor parameter, with bound type variables" %0)
 
-relation ConstructorType_wf:
+relation ConstructorType:
   bound |- constructorTypeIR
   hint(input %0 %1)
   hint(prose_true %1 "is a well-formed constructor type, with bound type variables" %0)
   hint(prose_false %1 "is not a well-formed constructor type, with bound type variables" %0)
 
-relation ConstructorTypeDef_wf:
+relation ConstructorTypeDef:
   bound |- constructorTypeDefIR
   hint(input %0 %1)
   hint(prose_true %1 "is a well-formed constructor type definition, with bound type variables" %0)
@@ -69,12 +69,12 @@ relation ConstructorTypeDef_wf:
 
 ;;; Base types
 
-rule Type_wf/baseTypeIR:
+rule Type/baseTypeIR:
   B |- baseTypeIR
 
 ;;; Name types
 
-rule Type_wf/nameTypeIR:
+rule Type/nameTypeIR:
   B |- _NAME typeId
   -- if $in_set<typeId>(typeId, B)
 
@@ -99,10 +99,10 @@ tbl def $nestable_typedef =
   | packageObjectTypeIR => true
   | _ => false
 
-rule Type_wf/typedefTypeIR:
+rule Type/typedefTypeIR:
   B |- TYPEDEF _ typeIR
   -- if $nestable_typedef(typeIR)
-  -- Type_wf: B |- typeIR
+  -- Type: B |- typeIR
 
 tbl dec $nestable_new(typeIR) : bool
   hint(prose_true %0 "can be used in a new type")
@@ -117,10 +117,10 @@ tbl def $nestable_new =
   | newTypeIR => true
   | _ => false
 
-rule Type_wf/newTypeIR:
+rule Type/newTypeIR:
   B |- TYPE _ typeIR
   -- if $nestable_new(typeIR)
-  -- Type_wf: B |- typeIR 
+  -- Type: B |- typeIR 
 
 ;;; Data types
 
@@ -146,10 +146,10 @@ tbl def $nestable_list =
   | enumTypeIR => true
   | _ => false
 
-rule Type_wf/listTypeIR:
+rule Type/listTypeIR:
   B |- LIST `< typeIR `>
   -- if $nestable_list(typeIR)
-  -- Type_wf: B |- typeIR
+  -- Type: B |- typeIR
 
 tbl dec $nestable_tuple(typeIR) : bool
   hint(prose_true %0 "can be nested in a tuple type")
@@ -189,10 +189,10 @@ tbl def $nestable_array_in_tuple =
   | enumTypeIR => true
   | _ => false
 
-rule Type_wf/tupleTypeIR:
+rule Type/tupleTypeIR:
   B |- TUPLE `< typeIR* `>
   -- if $nestable_tuple(typeIR)*
-  -- (Type_wf: B |- typeIR)*
+  -- (Type: B |- typeIR)*
   
 tbl dec $nestable_array(typeIR) : bool
   hint(prose_true %0 "can be nested in an array type")
@@ -212,10 +212,10 @@ tbl def $nestable_array =
   | externObjectTypeIR => true
   | _ => false
 
-rule Type_wf/arrayTypeIR:
+rule Type/arrayTypeIR:
   B |- ARRAY typeIR `[ _ `]
   -- if $nestable_array(typeIR)
-  -- Type_wf: B |- typeIR
+  -- Type: B |- typeIR
 
 tbl dec $nestable_headerStack(typeIR) : bool
   hint(prose_true %0 "can be nested in a header stack type")
@@ -228,10 +228,10 @@ tbl def $nestable_headerStack =
   | headerUnionTypeIR => true
   | _ => false
 
-rule Type_wf/headerStackTypeIR:
+rule Type/headerStackTypeIR:
   B |- HEADER_STACK typeIR `[ _ `]
   -- if $nestable_headerStack(typeIR)
-  -- Type_wf: B |- typeIR
+  -- Type: B |- typeIR
 
 dec $nestable_struct(typeIR) : bool
   hint(prose_true %0 "can be nested in a struct type")
@@ -239,11 +239,11 @@ dec $nestable_struct(typeIR) : bool
 
 def $nestable_struct(typeIR) = $nestable_tuple(typeIR)
 
-rule Type_wf/structTypeIR:
+rule Type/structTypeIR:
   B |- STRUCT _ `< _ `> `{ (_ typeIR_field nameIR_field ';')* `}
   -- if $distinct_<nameIR>(nameIR_field*)
   -- if $nestable_struct(typeIR_field)*
-  -- (Type_wf: B |- typeIR_field)*
+  -- (Type: B |- typeIR_field)*
 
 tbl dec $nestable_header(typeIR) : bool
   hint(prose_true %0 "can be used in a header type")
@@ -294,11 +294,11 @@ tbl def $nestable_array_in_header =
   | enumTypeIR => true
   | _ => false
 
-rule Type_wf/headerTypeIR:
+rule Type/headerTypeIR:
   B |- HEADER _ `< _ `> `{ (_ typeIR_field nameIR_field ';')* `}
   -- if $distinct_<nameIR>(nameIR_field*)
   -- if $nestable_header(typeIR_field)*
-  -- (Type_wf: B |- typeIR_field)*
+  -- (Type: B |- typeIR_field)*
 
 tbl dec $nestable_headerUnion(typeIR) : bool
   hint(prose_true %0 "can be used in a header union type")
@@ -310,11 +310,11 @@ tbl def $nestable_headerUnion =
   | headerTypeIR => true
   | _ => false
 
-rule Type_wf/headerUnionTypeIR:
+rule Type/headerUnionTypeIR:
   B |- HEADER_UNION _ `< _ `> `{ (_ typeIR_field nameIR_field ';')* `}
   -- if $distinct_<nameIR>(nameIR_field*)
   -- if $nestable_headerUnion(typeIR_field)*
-  -- (Type_wf: B |- typeIR_field)*
+  -- (Type: B |- typeIR_field)*
 
 tbl dec $nestable_enum_serializable(typeIR) : bool
   hint(prose_true %0 "can be used in a serializable enum type")
@@ -339,73 +339,73 @@ tbl def $nestable_new_in_enum_serializable =
   | newTypeIR => true
   | _ => false
 
-rulegroup Type_wf/enumTypeIR {
+rulegroup Type/enumTypeIR {
 
-  rule Type_wf/non-serializable:
+  rule Type/non-serializable:
     B |- ENUM _ `{ nameIR_field* `}
     -- if $distinct_<nameIR>(nameIR_field*)
 
-  rule Type_wf/serializable:
+  rule Type/serializable:
     B |- ENUM _ `< typeIR `> `{ (nameIR_field '=' _ ';')* `}
     -- if $distinct_<nameIR>(nameIR_field*)
     -- if $nestable_enum_serializable(typeIR)
-    -- Type_wf: B |- typeIR
+    -- Type: B |- typeIR
 
 }
 
 ;;; Object types
 
-rule Type_wf/externObjectTypeIR:
+rule Type/externObjectTypeIR:
   B |- EXTERN _ `< _ `> (`{ (_ ':' externMethodTypeDefIR)* `})
-  -- (CallableTypeDef_wf: B |- externMethodTypeDefIR)*
+  -- (CallableTypeDef: B |- externMethodTypeDefIR)*
 
-rule Type_wf/parserObjectTypeIR:
+rule Type/parserObjectTypeIR:
   B |- PARSER _ `< _ `> `( parameterIR* `)
-  -- (ParameterType_wf: B |- parameterIR)*
+  -- (ParameterType: B |- parameterIR)*
 
-rule Type_wf/controlObjectTypeIR:
+rule Type/controlObjectTypeIR:
   B |- CONTROL _ `< _ `> `( parameterIR* `)
-  -- (ParameterType_wf: B |- parameterIR)*
+  -- (ParameterType: B |- parameterIR)*
 
-rule Type_wf/packageObjectTypeIR:
+rule Type/packageObjectTypeIR:
   B |- PACKAGE _ `< _ `> `{ typeIR* `}
-  -- (Type_wf: B |- typeIR)*
+  -- (Type: B |- typeIR)*
 
-rule Type_wf/tableObjectTypeIR:
+rule Type/tableObjectTypeIR:
   B |- TABLE _ `{ tableMetadataStructTypeIR `}
-  -- Type_wf: B |- tableMetadataStructTypeIR
+  -- Type: B |- tableMetadataStructTypeIR
 
 ;;; Synthesized types
 
-rule Type_wf/defaultTypeIR:
+rule Type/defaultTypeIR:
   B |- DEFAULT
 
-rule Type_wf/invalidHeaderTypeIR:
+rule Type/invalidHeaderTypeIR:
   B |- HEADER_INVALID
 
-rulegroup Type_wf/sequenceTypeIR {
+rulegroup Type/sequenceTypeIR {
 
-  rule Type_wf/non-default:
+  rule Type/non-default:
     B |- SEQ `< typeIR* `>
-    -- (Type_wf: B |- typeIR)*
+    -- (Type: B |- typeIR)*
 
-  rule Type_wf/default:
+  rule Type/default:
     B |- SEQ `< typeIR* ',' '...' `>
-    -- (Type_wf: B |- typeIR)*
+    -- (Type: B |- typeIR)*
 
 }
 
-rulegroup Type_wf/recordTypeIR {
+rulegroup Type/recordTypeIR {
 
-  rule Type_wf/non-default:
+  rule Type/non-default:
     B |- RECORD `{ (_ typeIR_field nameIR_field ';')* `}
     -- if $distinct_<nameIR>(nameIR_field*)
-    -- (Type_wf: B |- typeIR_field)*
+    -- (Type: B |- typeIR_field)*
 
-  rule Type_wf/default:
+  rule Type/default:
     B |- RECORD `{ (_ typeIR_field nameIR_field ';')* ',' '...' `}
     -- if $distinct_<nameIR>(nameIR_field*)
-    -- (Type_wf: B |- typeIR_field)*
+    -- (Type: B |- typeIR_field)*
 
 }
 
@@ -455,22 +455,22 @@ tbl def $nestable_sequence_in_set =
   | SEQ `< typeIR* `> => $forall_($nestable_sequence_in_set(typeIR)*)
   | _ => false
 
-rule Type_wf/setTypeIR:
+rule Type/setTypeIR:
   B |- SET `< typeIR `>
   -- if $nestable_set(typeIR)
-  -- Type_wf: B |- typeIR
+  -- Type: B |- typeIR
 
-rulegroup Type_wf/tableMetadataTypeIR {
+rulegroup Type/tableMetadataTypeIR {
 
-  rule Type_wf/enum:
+  rule Type/enum:
     B |- TABLE_ENUM _ `{ nameIR* `}
     -- if $distinct_<nameIR>(nameIR*)
 
-  rule Type_wf/struct:
+  rule Type/struct:
     B |- TABLE_STRUCT _ `{ HIT _ ';'
                                MISS _ ';'
                                ACTION_RUN tableMetadataEnumTypeIR ';' `}
-    -- Type_wf: B |- tableMetadataEnumTypeIR
+    -- Type: B |- tableMetadataEnumTypeIR
   
 }
 
@@ -478,7 +478,7 @@ rulegroup Type_wf/tableMetadataTypeIR {
 ;;;; Well-formedness of type definitions
 ;;
 
-rule TypeDef_wf:
+rule TypeDef:
   B |- typeDefIR
   -- if (typeParameterIR_expl*, typeParameterIR_impl*)
       = $typeParameterListIR_of_typeDefIR(typeDefIR)
@@ -488,17 +488,17 @@ rule TypeDef_wf:
   -- if typeIR_base = $typeIR_of_typeDefIR(typeDefIR)
   -- if B_inner
       = $union_set<typeId>(B, `{ typeParameterIR* `})
-  -- Type_wf: B_inner |- typeIR_base
+  -- Type: B_inner |- typeIR_base
 
 ;;
 ;;;; Well-formedness of parameter types
 ;;
 
-rulegroup ParameterType_wf {
+rulegroup ParameterType {
 
-  rule ParameterType_wf/non-default:
+  rule ParameterType/non-default:
     B |- _ direction typeIR _ eps
-    -- Type_wf: B |- typeIR
+    -- Type: B |- typeIR
     -- if typeIR_unroll = $unroll_typeIR(typeIR)
     -- if ~(typeIR_unroll <: synthesizedTypeIR)
     -- if ((typeIR_unroll = INT)
@@ -506,9 +506,9 @@ rulegroup ParameterType_wf {
           \/ (typeIR_unroll <: objectTypeIR))
           => direction = _EMPTY
 
-  rule ParameterType_wf/default:
+  rule ParameterType/default:
     B |- annotationList direction typeIR _ parameterInitializerIR
-    -- Type_wf: B |- typeIR
+    -- Type: B |- typeIR
     -- if typeIR_unroll = $unroll_typeIR(typeIR)
     -- if ~(typeIR_unroll <: synthesizedTypeIR)
     -- if ((typeIR_unroll = INT)
@@ -524,9 +524,9 @@ rulegroup ParameterType_wf {
 ;;;; Well-formedness of return types
 ;;
 
-rule ReturnType_wf:
+rule ReturnType:
   B |- typeIR_ret
-  -- Type_wf: B |- typeIR_ret
+  -- Type: B |- typeIR_ret
   -- if typeIR_unroll = $unroll_typeIR(typeIR_ret)
   -- if ~(typeIR_unroll = INT)
         /\ ~(typeIR_unroll <: synthesizedTypeIR)
@@ -565,9 +565,9 @@ tbl def $nestable_action =
   | synthesizedTypeIR => false
   | _ => true
 
-rule CallableType_wf/actionTypeIR:
+rule CallableType/actionTypeIR:
   B |- _ ACTION _ `( parameterIR* `)
-  -- (ParameterType_wf: B |- parameterIR)*
+  -- (ParameterType: B |- parameterIR)*
   -- if (~$is_optional_parameterIR(parameterIR))*
   -- if (_ direction typeIR _ _ = parameterIR)*
   -- if $directionless_trailing(direction*)
@@ -585,13 +585,13 @@ tbl def $nestable_definedFunction =
   | synthesizedTypeIR => false
   | _ => true
 
-rule CallableType_wf/definedFunctionTypeIR:
+rule CallableType/definedFunctionTypeIR:
   B |- FUNCTION _ `( parameterIR* `) ':' typeIR_ret
-  -- (ParameterType_wf: B |- parameterIR)*
+  -- (ParameterType: B |- parameterIR)*
   -- if (~$is_optional_parameterIR(parameterIR))*
   -- if (_ _ typeIR _ _ = parameterIR)* 
   -- if $nestable_definedFunction(typeIR)*
-  -- ReturnType_wf: B |- typeIR_ret
+  -- ReturnType: B |- typeIR_ret
 
 tbl dec $nestable_externFunction(typeIR) : bool
   hint(prose_true %0 "can be used in an extern function type")
@@ -605,16 +605,16 @@ tbl def $nestable_externFunction =
   | tableObjectTypeIR => false
   | _ => true
 
-rule CallableType_wf/externFunctionTypeIR:
+rule CallableType/externFunctionTypeIR:
   B |- EXTERN_FUNCTION _ `( parameterIR* `) ':' typeIR_ret
-  -- (ParameterType_wf: B |- parameterIR)*
+  -- (ParameterType: B |- parameterIR)*
   -- if (_ _ typeIR _ _ = parameterIR)* 
   -- if $nestable_externFunction(typeIR)*
-  -- ReturnType_wf: B |- typeIR_ret
+  -- ReturnType: B |- typeIR_ret
 
 ;;; Method types
 
-rule CallableType_wf/builtinMethodTypeIR:
+rule CallableType/builtinMethodTypeIR:
   B |- builtinMethodTypeIR
 
 tbl dec $nestable_externMethod(typeIR) : bool
@@ -629,22 +629,22 @@ tbl def $nestable_externMethod =
   | tableObjectTypeIR => false
   | _ => true
 
-rulegroup CallableType_wf/externMethodTypeIR {
+rulegroup CallableType/externMethodTypeIR {
 
-  rule CallableType_wf/non-abstract:
+  rule CallableType/non-abstract:
     B |- EXTERN_METHOD _ `( parameterIR* `) ':' typeIR_ret
-    -- (ParameterType_wf: B |- parameterIR)*
+    -- (ParameterType: B |- parameterIR)*
     -- if (_ _ typeIR _ _ = parameterIR)* 
     -- if $nestable_externMethod(typeIR)*
-    -- ReturnType_wf: B |- typeIR_ret
+    -- ReturnType: B |- typeIR_ret
 
-  rule CallableType_wf/abstract:
+  rule CallableType/abstract:
     B |- EXTERN_METHOD ABSTRACT _ `( parameterIR* `) ':' typeIR_ret
-    -- (ParameterType_wf: B |- parameterIR)*
+    -- (ParameterType: B |- parameterIR)*
     -- if (~$is_optional_parameterIR(parameterIR))*
     -- if (_ _ typeIR _ _ = parameterIR)* 
     -- if $nestable_externMethod(typeIR)*
-    -- ReturnType_wf: B |- typeIR_ret
+    -- ReturnType: B |- typeIR_ret
 
 }
 
@@ -660,9 +660,9 @@ tbl def $nestable_parserApplyMethod =
   | tableObjectTypeIR => false
   | _ => true
 
-rule CallableType_wf/parserApplyMethodTypeIR:
+rule CallableType/parserApplyMethodTypeIR:
   B |- PARSER_APPLY `( parameterIR* `)
-  -- (ParameterType_wf: B |- parameterIR)*
+  -- (ParameterType: B |- parameterIR)*
   -- if (~$is_optional_parameterIR(parameterIR))*
   -- if (_ _ typeIR _ _ = parameterIR)* 
   -- if $nestable_parserApplyMethod(typeIR)*
@@ -678,21 +678,21 @@ tbl def $nestable_controlApplyMethod =
   | tableObjectTypeIR => false
   | _ => true
 
-rule CallableType_wf/controlApplyMethodTypeIR:
+rule CallableType/controlApplyMethodTypeIR:
   B |- CONTROL_APPLY `( parameterIR* `)
-  -- (ParameterType_wf: B |- parameterIR)*
+  -- (ParameterType: B |- parameterIR)*
   -- if (~$is_optional_parameterIR(parameterIR))*
   -- if (_ _ typeIR _ _ = parameterIR)* 
   -- if $nestable_controlApplyMethod(typeIR)*
 
-rule CallableType_wf/tableApplyMethodTypeIR:
+rule CallableType/tableApplyMethodTypeIR:
   B |- TABLE_APPLY ':' tableMetadataStructTypeIR
 
 ;;
 ;;;; Well-formedness of callable type definitions
 ;;
 
-rule CallableTypeDef_wf:
+rule CallableTypeDef:
   B |- callableTypeDefIR
   -- if (typeParameterIR_expl*, typeParameterIR_impl*)
       = $typeParameterListIR_of_callableTypeDefIR(callableTypeDefIR)
@@ -703,16 +703,16 @@ rule CallableTypeDef_wf:
       = $callableTypeIR_of_callableTypeDefIR(callableTypeDefIR)
   -- if B_inner
       = $union_set<typeId>(B, `{ typeParameterIR* `})
-  -- CallableType_wf: B_inner |- callableTypeIR_base
+  -- CallableType: B_inner |- callableTypeIR_base
 
 ;;
 ;;;; Well-formedness of constructor paramter types
 ;;
 
-rule ConstructorParameterType_wf:
+rule ConstructorParameterType:
   B |- constructorParameterIR
   -- if _ _EMPTY _ _ _ = constructorParameterIR
-  -- ParameterType_wf: B |- constructorParameterIR
+  -- ParameterType: B |- constructorParameterIR
 
 ;;
 ;;;; Well-formedness of constructor types
@@ -730,10 +730,10 @@ tbl def $nestable_constructor_extern =
   | tableObjectTypeIR => false
   | _ => true
 
-rule ConstructorType_wf/externObjectTypeIR:
+rule ConstructorType/externObjectTypeIR:
   B |- CONSTRUCTOR `( parameterIR* `) ':' typeIR_object
-  -- (ConstructorParameterType_wf: B |- parameterIR)*
-  -- Type_wf: B |- typeIR_object
+  -- (ConstructorParameterType: B |- parameterIR)*
+  -- Type: B |- typeIR_object
   -- if externObjectTypeIR = $unroll_typeIR(typeIR_object)
   -- if (_ _ typeIR _ _ = parameterIR)*
   -- if $nestable_constructor_extern(typeIR)*
@@ -749,11 +749,11 @@ tbl def $nestable_constructor_parser =
   | tableObjectTypeIR => false
   | _ => true
 
-rule ConstructorType_wf/parserObjectTypeIR:
+rule ConstructorType/parserObjectTypeIR:
   B |- CONSTRUCTOR `( parameterIR* `) ':' typeIR_object
-  -- (ConstructorParameterType_wf: B |- parameterIR)*
+  -- (ConstructorParameterType: B |- parameterIR)*
   -- if (~$is_optional_parameterIR(parameterIR))*
-  -- Type_wf: B |- typeIR_object
+  -- Type: B |- typeIR_object
   -- if parserObjectTypeIR = $unroll_typeIR(typeIR_object)
   -- if (_ _ typeIR _ _ = parameterIR)*
   -- if $nestable_constructor_parser(typeIR)*
@@ -768,18 +768,18 @@ tbl def $nestable_constructor_control =
   | tableObjectTypeIR => false
   | _ => true
 
-rule ConstructorType_wf/controlObjectTypeIR:
+rule ConstructorType/controlObjectTypeIR:
   B |- CONSTRUCTOR `( parameterIR* `) ':' typeIR_object
-  -- (ConstructorParameterType_wf: B |- parameterIR)*
+  -- (ConstructorParameterType: B |- parameterIR)*
   -- if (~$is_optional_parameterIR(parameterIR))*
-  -- Type_wf: B |- typeIR_object
+  -- Type: B |- typeIR_object
   -- if controlObjectTypeIR = $unroll_typeIR(typeIR_object)
   -- if (_ _ typeIR _ _ = parameterIR)*
   -- if $nestable_constructor_control(typeIR)*
 
-rule ConstructorType_wf/tableObjectTypeIR:
+rule ConstructorType/tableObjectTypeIR:
   B |- CONSTRUCTOR `( eps `) ':' typeIR_object
-  -- Type_wf: B |- typeIR_object
+  -- Type: B |- typeIR_object
   -- if tableObjectTypeIR = $unroll_typeIR(typeIR_object)
 
 tbl dec $nestable_constructor_package(typeIR) : bool
@@ -790,10 +790,10 @@ tbl def $nestable_constructor_package =
   | tableObjectTypeIR => false
   | _ => true
 
-rule ConstructorType_wf/packageObjectTypeIR:
+rule ConstructorType/packageObjectTypeIR:
   B |- CONSTRUCTOR `( parameterIR* `) ':' typeIR_object
-  -- (ConstructorParameterType_wf: B |- parameterIR)*
-  -- Type_wf: B |- typeIR_object
+  -- (ConstructorParameterType: B |- parameterIR)*
+  -- Type: B |- typeIR_object
   -- if packageObjectTypeIR = $unroll_typeIR(typeIR_object)
   -- if (_ _ typeIR _ _ = parameterIR)*
   -- if $nestable_constructor_package(typeIR)*
@@ -814,7 +814,7 @@ tbl def $definable_constructor =
   | packageObjectTypeIR => true
   |  _ => false
 
-rule ConstructorTypeDef_wf:
+rule ConstructorTypeDef:
   B |- constructorTypeDefIR
   -- if CONSTRUCTOR `< typeParameterIR_expl* ',' typeParameterIR_impl* `>
           `( parameterIR* `) ':' typeIR_object 
@@ -825,5 +825,5 @@ rule ConstructorTypeDef_wf:
   -- if $distinct_<typeId>(typeParameterIR*)
   -- if B_inner
       = $union_set<typeId>(B, `{ typeParameterIR* `})
-  -- ConstructorType_wf:
+  -- ConstructorType:
       B_inner |- CONSTRUCTOR `( parameterIR* `) ':' typeIR_object

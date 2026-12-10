@@ -16,7 +16,7 @@ use Cast
 
 ;;; IN
 
-rule Call_convention_expr_ok/in:
+rule Call_convention_expr/in:
   p TC actctxt |- (_ IN typeIR_param _ _) '@' typedExpressionIR_arg
                 : typedExpressionIR_arg_cast
   ---- ;; may insert implicit casts for direction in
@@ -25,7 +25,7 @@ rule Call_convention_expr_ok/in:
 
 ;;; OUT | INOUT
 
-rule Call_convention_expr_ok/out-inout:
+rule Call_convention_expr/out-inout:
   p TC actctxt |- (_ direction typeIR_param _ _) '@' typedExpressionIR_arg
                 : typedExpressionIR_arg
   -- if direction = OUT \/ direction = INOUT
@@ -35,20 +35,20 @@ rule Call_convention_expr_ok/out-inout:
   ---- ;; for copy-out, the expression must be a l-value
   -- if typedLvalueIR_arg = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR_arg)
   -- if lvalue_arg = $lift_typedLvalueIR(typedLvalueIR_arg)
-  -- Lvalue_ok: p TC |- lvalue_arg : _
+  -- Lvalue: p TC |- lvalue_arg : _
 
 ;;; `EMPTY
 
-rulegroup Call_convention_expr_ok/directionless {
+rulegroup Call_convention_expr/directionless {
 
-  rule Call_convention_expr_ok/action:
+  rule Call_convention_expr/action:
     p TC ACTION |- (_ _EMPTY typeIR_param _ _) '@' typedExpressionIR_arg
                  : typedExpressionIR_arg_cast
     ---- ;; may insert implicit casts for directionless action argument
     -- if typedExpressionIR_arg_cast
         = $cast_unary(typedExpressionIR_arg, typeIR_param) 
     
-  rule Call_convention_expr_ok/non-action:
+  rule Call_convention_expr/non-action:
     p TC NOACTION |- (_ _EMPTY typeIR_param _ _) '@' typedExpressionIR_arg
                    : typedExpressionIR_arg_cast
     ---- ;; may insert implicit casts for directionless non-action argument
@@ -66,28 +66,28 @@ rulegroup Call_convention_expr_ok/directionless {
 ;;; nameIR `= `_
 ;;; `_
 
-rulegroup Call_convention_arg_ok {
+rulegroup Call_convention_arg {
 
-  rule Call_convention_arg_ok/typedExpression:
+  rule Call_convention_arg/typedExpression:
     p TC actctxt |- parameterIR '@' typedExpressionIR
                   : typedExpressionIR_cast
-    -- Call_convention_expr_ok:
+    -- Call_convention_expr:
         p TC actctxt |- parameterIR '@' typedExpressionIR
                       : typedExpressionIR_cast
 
-  rule Call_convention_arg_ok/nameIR-typedExpression:
+  rule Call_convention_arg/nameIR-typedExpression:
     p TC actctxt |- parameterIR '@' (nameIR '=' typedExpressionIR)
                   : (nameIR '=' typedExpressionIR_cast)
-    -- Call_convention_expr_ok:
+    -- Call_convention_expr:
         p TC actctxt |- parameterIR '@' typedExpressionIR
                       : typedExpressionIR_cast
 
-  rule Call_convention_arg_ok/nameIR-dontcare:
+  rule Call_convention_arg/nameIR-dontcare:
     p TC actctxt |- parameterIR '@' (nameIR '=' '_')
                   : (nameIR '=' '_')
     -- if _ OUT _ _ _ = parameterIR
 
-  rule Call_convention_arg_ok/dontcare:
+  rule Call_convention_arg/dontcare:
     p TC actctxt |- parameterIR '@' '_' : '_'
     -- if _ OUT _ _ _ = parameterIR
 
@@ -97,19 +97,19 @@ rulegroup Call_convention_arg_ok {
 ;; Calling convention (multiple arguments)
 ;;
 
-rulegroup Call_convention_ok {
+rulegroup Call_convention {
 
-  rule Call_convention_ok/nil:
+  rule Call_convention/nil:
     p TC actctxt |- eps '@' eps : eps
 
-  rule Call_convention_ok/cons:
+  rule Call_convention/cons:
     p TC actctxt |- (parameterIR_h :: parameterIR_t*)
                       '@' (argumentIR_h :: argumentIR_t*)
                   : (argumentIR_h_cast :: argumentIR_t_cast*)
-    -- Call_convention_arg_ok:
+    -- Call_convention_arg:
         p TC actctxt |- parameterIR_h '@' argumentIR_h
                       : argumentIR_h_cast
-    -- Call_convention_ok:
+    -- Call_convention:
         p TC actctxt |- parameterIR_t* '@' argumentIR_t*
                       : argumentIR_t_cast*
 

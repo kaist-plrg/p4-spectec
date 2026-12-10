@@ -22,28 +22,28 @@ use Cast
 ;;;; integerLiteral
 ;;;; stringLiteral
 
-rulegroup Expr_ok/literalExpression {
+rulegroup Expr/literalExpression {
 
-  rule Expr_ok/booleanLiteral:
+  rule Expr/booleanLiteral:
     p TC |- booleanLiteral : booleanLiteral '#' expressionNoteIR
     -- if expressionNoteIR = `( BOOL LCTK `)
 
-  rule Expr_ok/integerLiteral-arbint:
+  rule Expr/integerLiteral-arbint:
     p TC |- D i : (D i) '#' expressionNoteIR
     -- if expressionNoteIR = `( INT LCTK `)
 
-  rule Expr_ok/integerLiteral-fixint:
+  rule Expr/integerLiteral-fixint:
     p TC |- n S i : (n S i_norm) '#' expressionNoteIR
     -- if i_norm = $int_to_bitstr(n, i)
     -- if expressionNoteIR = `( (INT `< n `>) LCTK `)
     -- if $(n > 0)
 
-  rule Expr_ok/integerLiteral-fixbit:
+  rule Expr/integerLiteral-fixbit:
     p TC |- n W i : (n W i_norm) '#' expressionNoteIR
     -- if i_norm = $int_to_bitstr(n, i)
     -- if expressionNoteIR = `( (BIT `< n `>) LCTK `)
 
-  rule Expr_ok/stringLiteral:
+  rule Expr/stringLiteral:
     p TC |- stringLiteral : stringLiteral '#' expressionNoteIR
     -- if expressionNoteIR = `( STRING LCTK `)
 
@@ -55,15 +55,15 @@ rulegroup Expr_ok/literalExpression {
 ;;;; prefixedNonTypeName
 ;;;; THIS
 
-rulegroup Expr_ok/referenceExpression {
+rulegroup Expr/referenceExpression {
 
-  rule Expr_ok/prefixedNonTypeName:
+  rule Expr/prefixedNonTypeName:
     p TC |- prefixedNonTypeName : prefixedNameIR '#' expressionNoteIR
     -- if prefixedNameIR = $prefixedNonTypeName(prefixedNonTypeName)
     -- if _ typeIR ctk _ = $find_var(prefixedNameIR, p, TC)
     -- if expressionNoteIR = `( typeIR ctk `)
 
-  rule Expr_ok/this:
+  rule Expr/this:
     p TC |- THIS : prefixedNameIR '#' expressionNoteIR
     -- if prefixedNameIR = _BARE "this"
     -- if _ typeIR ctk _ = $find_var(prefixedNameIR, p, TC)
@@ -73,7 +73,7 @@ rulegroup Expr_ok/referenceExpression {
 
 ;;; defaultExpression
 
-rule Expr_ok/defaultExpression:
+rule Expr/defaultExpression:
   p TC |- '...' : '...' '#' expressionNoteIR
   -- if expressionNoteIR = `( DEFAULT LCTK `)
 
@@ -87,10 +87,10 @@ tbl def $compat_lnot =
   | TYPEDEF _ typeIR => $compat_lnot(typeIR)
   | _ => false
 
-rule Expr_ok/unaryExpression-lnot:
+rule Expr/unaryExpression-lnot:
   p TC |- '!' expression : ('!' typedExpressionIR_reduced) '#' expressionNoteIR
   ---- ;; check expression
-  -- Expr_ok: p TC |- expression : typedExpressionIR
+  -- Expr: p TC |- expression : typedExpressionIR
   ---- ;; check that the type is compatible
   ---- ;; while inserting implicit casts if necessary
   -- if typedExpressionIR_reduced
@@ -109,10 +109,10 @@ tbl def $compat_bnot =
   | TYPEDEF _ typeIR => $compat_bnot(typeIR)
   | _ => false
 
-rule Expr_ok/unaryExpression-bnot:
+rule Expr/unaryExpression-bnot:
   p TC |- '~' expression : ('~' typedExpressionIR_reduced) '#' expressionNoteIR
   ---- ;; check expression
-  -- Expr_ok: p TC |- expression : typedExpressionIR
+  -- Expr: p TC |- expression : typedExpressionIR
   ---- ;; check that the type is compatible
   ---- ;; while inserting implicit casts if necessary
   -- if typedExpressionIR_reduced
@@ -132,11 +132,11 @@ tbl def $compat_uplusminus =
   | TYPEDEF _ typeIR => $compat_uplusminus(typeIR)
   | _ => false
 
-rule Expr_ok/unaryExpression-uplusminus:
+rule Expr/unaryExpression-uplusminus:
   p TC |- unop expression : (unop typedExpressionIR_reduced) '#' expressionNoteIR
   -- if unop = '+' \/ unop = '-'
   ---- ;; check expression
-  -- Expr_ok: p TC |- expression : typedExpressionIR
+  -- Expr: p TC |- expression : typedExpressionIR
   ---- ;; check that the type is compatible
   ---- ;; while inserting implicit casts if necessary
   -- if typedExpressionIR_reduced
@@ -162,13 +162,13 @@ def $compat_plusminusmult(typeIR_l, TYPEDEF _ typeIR_r)
 def $compat_plusminusmult(_, _) = false
   -- otherwise
 
-rule Expr_ok/binaryExpression-plusminusmult:
+rule Expr/binaryExpression-plusminusmult:
   p TC |- expression_l binop expression_r
         : (typedExpressionIR_l_reduced binop typedExpressionIR_r_reduced) '#' expressionNoteIR
   -- if binop <- [ '+' , '-' , '*' ]
   ---- ;; check both sides
-  -- Expr_ok: p TC |- expression_l : typedExpressionIR_l
-  -- Expr_ok: p TC |- expression_r : typedExpressionIR_r
+  -- Expr: p TC |- expression_l : typedExpressionIR_l
+  -- Expr: p TC |- expression_r : typedExpressionIR_r
   ---- ;; check that the types are compatible
   ---- ;; while inserting implicit casts if necessary
   -- if (typedExpressionIR_l_cast, typedExpressionIR_r_cast)
@@ -200,13 +200,13 @@ def $compat_satplusminus(typeIR_l, TYPEDEF _ typeIR_r)
 def $compat_satplusminus(_, _) = false
   -- otherwise
 
-rule Expr_ok/binaryExpression-satplusminus:
+rule Expr/binaryExpression-satplusminus:
   p TC |- expression_l binop expression_r
         : (typedExpressionIR_l_reduced binop typedExpressionIR_r_reduced) '#' expressionNoteIR
   -- if binop <- [ '|+|' , '|-|' ]
   ---- ;; check both sides
-  -- Expr_ok: p TC |- expression_l : typedExpressionIR_l
-  -- Expr_ok: p TC |- expression_r : typedExpressionIR_r
+  -- Expr: p TC |- expression_l : typedExpressionIR_l
+  -- Expr: p TC |- expression_r : typedExpressionIR_r
   ---- ;; check that the types are compatible
   ---- ;; while inserting implicit casts if necessary
   -- if (typedExpressionIR_l_cast, typedExpressionIR_r_cast)
@@ -238,15 +238,15 @@ def $compat_divmod(typeIR_l, TYPEDEF _ typeIR_r)
 def $compat_divmod(_, _) = false
   -- otherwise
 
-rulegroup Expr_ok/binaryExpression-divmod {
+rulegroup Expr/binaryExpression-divmod {
 
-  rule Expr_ok/rhs-lctk:
+  rule Expr/rhs-lctk:
     p TC |- expression_l binop expression_r
           : (typedExpressionIR_l_reduced binop typedExpressionIR_r_reduced) '#' expressionNoteIR
     -- if binop <- [ '/' , '%' ]
     ---- ;; check both sides
-    -- Expr_ok: p TC |- expression_l : typedExpressionIR_l
-    -- Expr_ok: p TC |- expression_r : typedExpressionIR_r
+    -- Expr: p TC |- expression_l : typedExpressionIR_l
+    -- Expr: p TC |- expression_r : typedExpressionIR_r
     ---- ;; check that the types are compatible
     ---- ;; while inserting implicit casts if necessary
     -- if (typedExpressionIR_l_cast, typedExpressionIR_r_cast)
@@ -270,13 +270,13 @@ rulegroup Expr_ok/binaryExpression-divmod {
     -- if ctk_reduced = $join_ctk(ctk_l_reduced, ctk_r_reduced)
     -- if expressionNoteIR = `( typeIR_reduced ctk_reduced `)
 
-  rule Expr_ok/rhs-non-lctk:
+  rule Expr/rhs-non-lctk:
     p TC |- expression_l binop expression_r
           : (typedExpressionIR_l_reduced binop typedExpressionIR_r_reduced) '#' expressionNoteIR
     -- if binop <- [ '/' , '%' ]
     ---- ;; check both sides
-    -- Expr_ok: p TC |- expression_l : typedExpressionIR_l
-    -- Expr_ok: p TC |- expression_r : typedExpressionIR_r
+    -- Expr: p TC |- expression_l : typedExpressionIR_l
+    -- Expr: p TC |- expression_r : typedExpressionIR_r
     ---- ;; check that the types are compatible
     ---- ;; while inserting implicit casts if necessary
     -- if (typedExpressionIR_l_cast, typedExpressionIR_r_cast)
@@ -320,15 +320,15 @@ def $compat_shift(typeIR_l, TYPEDEF _ typeIR_r)
 def $compat_shift(_, _) = false
   -- otherwise
 
-rulegroup Expr_ok/binaryExpression-shift {
+rulegroup Expr/binaryExpression-shift {
 
-  rule Expr_ok/rhs-fixbit:
+  rule Expr/rhs-fixbit:
     p TC |- expression_l binop expression_r
           : (typedExpressionIR_l_reduced binop typedExpressionIR_r_reduced) '#' expressionNoteIR
     -- if binop <- [ '<<' , '>>' ]
     ---- ;; check both sides
-    -- Expr_ok: p TC |- expression_l : typedExpressionIR_l
-    -- Expr_ok: p TC |- expression_r : typedExpressionIR_r
+    -- Expr: p TC |- expression_l : typedExpressionIR_l
+    -- Expr: p TC |- expression_r : typedExpressionIR_r
     ---- ;; check that the types are compatible
     ---- ;; while inserting implicit casts if necessary
     -- if (typedExpressionIR_l_reduced, typedExpressionIR_r_reduced)
@@ -350,13 +350,13 @@ rulegroup Expr_ok/binaryExpression-shift {
     -- if ctk_reduced = $join_ctk(ctk_l_reduced, ctk_r_reduced)
     -- if expressionNoteIR = `( typeIR_l_reduced ctk_reduced `)
 
-  rule Expr_ok/rhs-non-fixbit:
+  rule Expr/rhs-non-fixbit:
     p TC |- expression_l binop expression_r
           : (typedExpressionIR_l_reduced binop typedExpressionIR_r_reduced) '#' expressionNoteIR
     -- if binop <- [ '<<' , '>>' ]
     ---- ;; check both sides
-    -- Expr_ok: p TC |- expression_l : typedExpressionIR_l
-    -- Expr_ok: p TC |- expression_r : typedExpressionIR_r
+    -- Expr: p TC |- expression_l : typedExpressionIR_l
+    -- Expr: p TC |- expression_r : typedExpressionIR_r
     ---- ;; check that the types are compatible
     ---- ;; while inserting implicit casts if necessary
     -- if (typedExpressionIR_l_reduced, typedExpressionIR_r_reduced)
@@ -383,13 +383,13 @@ rulegroup Expr_ok/binaryExpression-shift {
 
 ;;;; `== | `!=
 
-rule Expr_ok/binaryExpression-equality:
+rule Expr/binaryExpression-equality:
   p TC |- expression_l binop expression_r
         : (typedExpressionIR_l_cast binop typedExpressionIR_r_cast) '#' expressionNoteIR
   -- if binop <- [ '==' , '!=' ]
   ---- ;; check both sides
-  -- Expr_ok: p TC |- expression_l : typedExpressionIR_l
-  -- Expr_ok: p TC |- expression_r : typedExpressionIR_r
+  -- Expr: p TC |- expression_l : typedExpressionIR_l
+  -- Expr: p TC |- expression_r : typedExpressionIR_r
   ---- ;; check that the types are compatible
   ---- ;; while inserting implicit casts if necessary
   -- if (typedExpressionIR_l_cast, typedExpressionIR_r_cast)
@@ -418,13 +418,13 @@ def $compat_compare(typeIR_l, TYPEDEF _ typeIR_r)
 def $compat_compare(_, _) = false
   -- otherwise
 
-rule Expr_ok/binaryExpression-comparison:
+rule Expr/binaryExpression-comparison:
   p TC |- expression_l binop expression_r
         : (typedExpressionIR_l_reduced binop typedExpressionIR_r_reduced) '#' expressionNoteIR
   -- if binop <- [ '<=' , '>=' , '<' , '>' ]
   ---- ;; check both sides
-  -- Expr_ok: p TC |- expression_l : typedExpressionIR_l
-  -- Expr_ok: p TC |- expression_r : typedExpressionIR_r
+  -- Expr: p TC |- expression_l : typedExpressionIR_l
+  -- Expr: p TC |- expression_r : typedExpressionIR_r
   ---- ;; check that the types are compatible
   ---- ;; while inserting implicit casts if necessary
   -- if (typedExpressionIR_l_cast, typedExpressionIR_r_cast)
@@ -456,13 +456,13 @@ def $compat_bitwise(typeIR_l, TYPEDEF _ typeIR_r)
 def $compat_bitwise(_, _) = false
   -- otherwise
 
-rule Expr_ok/binaryExpression-bitwise:
+rule Expr/binaryExpression-bitwise:
   p TC |- expression_l binop expression_r
         : (typedExpressionIR_l_reduced binop typedExpressionIR_r_reduced) '#' expressionNoteIR
   -- if binop <- [ '&' , '^' , '|' ]
   ---- ;; check both sides
-  -- Expr_ok: p TC |- expression_l : typedExpressionIR_l
-  -- Expr_ok: p TC |- expression_r : typedExpressionIR_r
+  -- Expr: p TC |- expression_l : typedExpressionIR_l
+  -- Expr: p TC |- expression_r : typedExpressionIR_r
   ---- ;; check that the types are compatible
   ---- ;; while inserting implicit casts if necessary
   -- if (typedExpressionIR_l_cast, typedExpressionIR_r_cast)
@@ -510,12 +510,12 @@ def $result_concat(typeIR_l, TYPEDEF _ typeIR_r)
   = $result_concat(typeIR_l, typeIR_r)
   -- if ~(typeIR_l <: typedefTypeIR)
 
-rule Expr_ok/binaryExpression-concat:
+rule Expr/binaryExpression-concat:
   p TC |- expression_l '++' expression_r
         : (typedExpressionIR_l_reduced '++' typedExpressionIR_r_reduced) '#' expressionNoteIR
   ---- ;; check both sides
-  -- Expr_ok: p TC |- expression_l : typedExpressionIR_l
-  -- Expr_ok: p TC |- expression_r : typedExpressionIR_r
+  -- Expr: p TC |- expression_l : typedExpressionIR_l
+  -- Expr: p TC |- expression_r : typedExpressionIR_r
   ---- ;; check that the types are compatible
   ---- ;; while inserting implicit casts if necessary
   -- if (typedExpressionIR_l_reduced, typedExpressionIR_r_reduced)
@@ -550,13 +550,13 @@ def $compat_logical(typeIR_l, TYPEDEF _ typeIR_r)
 def $compat_logical(_, _) = false
   -- otherwise
 
-rule Expr_ok/binaryExpression-logical:
+rule Expr/binaryExpression-logical:
   p TC |- expression_l binop expression_r
         : (typedExpressionIR_l_reduced binop typedExpressionIR_r_reduced) '#' expressionNoteIR
   -- if binop <- [ '&&', '||' ]
   ---- ;; check both sides
-  -- Expr_ok: p TC |- expression_l : typedExpressionIR_l
-  -- Expr_ok: p TC |- expression_r : typedExpressionIR_r
+  -- Expr: p TC |- expression_l : typedExpressionIR_l
+  -- Expr: p TC |- expression_r : typedExpressionIR_r
   ---- ;; check that the types are compatible
   ---- ;; while inserting implicit casts if necessary
   -- if (typedExpressionIR_l_cast, typedExpressionIR_r_cast)
@@ -578,18 +578,18 @@ rule Expr_ok/binaryExpression-logical:
 ;;; syntax ternaryExpression =
 ;;;   expression `? expression `: expression
 
-rule Expr_ok/ternaryExpression:
+rule Expr/ternaryExpression:
   p TC |- expression_cond '?' expression_true ':' expression_false
         : (typedExpressionIR_cond '?' typedExpressionIR_true_cast ':' typedExpressionIR_false_cast)
             '#' expressionNoteIR
   ---- ;; check condition
-  -- Expr_ok: p TC |- expression_cond : typedExpressionIR_cond
+  -- Expr: p TC |- expression_cond : typedExpressionIR_cond
   -- if typeIR_cond = $type_of_typedExpressionIR(typedExpressionIR_cond)
   -- if ctk_cond = $ctk_of_typedExpressionIR(typedExpressionIR_cond)
   -- if BOOL = $unroll_typeIR(typeIR_cond)
   ---- ;; check both branches
-  -- Expr_ok: p TC |- expression_true : typedExpressionIR_true
-  -- Expr_ok: p TC |- expression_false : typedExpressionIR_false
+  -- Expr: p TC |- expression_true : typedExpressionIR_true
+  -- Expr: p TC |- expression_false : typedExpressionIR_false
   ---- ;; check that the types are compatible for the branches
   -- if (typedExpressionIR_true_cast, typedExpressionIR_false_cast)
         = $cast_binary(typedExpressionIR_true, typedExpressionIR_false)
@@ -607,14 +607,14 @@ rule Expr_ok/ternaryExpression:
 ;;; castExpression
 ;;; syntax castExpression = `( type ) expression
 
-rule Expr_ok/castExpression:
+rule Expr/castExpression:
   p TC |- `( type_t `) expression
         : expressionIR_cast '#' expressionNoteIR
   ---- ;; check target type
-  -- Type_ok: p TC |- type_t : typeIR_t '#' eps
-  -- Type_wf: $bound(p, TC) |- typeIR_t
+  -- Type: p TC |- type_t : typeIR_t '#' eps
+  -- Wf#Type: $bound(p, TC) |- typeIR_t
   ---- ;; check expression
-  -- Expr_ok: p TC |- expression : typedExpressionIR
+  -- Expr: p TC |- expression : typedExpressionIR
   ---- ;; fetch annotation
   -- if typeIR = $type_of_typedExpressionIR(typedExpressionIR)
   -- if ctk = $ctk_of_typedExpressionIR(typedExpressionIR)
@@ -633,7 +633,7 @@ rule Expr_ok/castExpression:
 ;;;; invalidHeaderExpression
 ;;;; syntax invalidHeaderExpression = `{#}
 
-rule Expr_ok/invalidHeaderExpression:
+rule Expr/invalidHeaderExpression:
   p TC |- '{#}' : '{#}' '#' expressionNoteIR
   -- if expressionNoteIR = `( HEADER_INVALID LCTK `)
 
@@ -645,16 +645,16 @@ rule Expr_ok/invalidHeaderExpression:
 ;;;;; sequenceElementExpression
 ;;;;; syntax sequenceElementExpression = expressionList
 
-rulegroup Expr_ok/sequenceExpression {
+rulegroup Expr/sequenceExpression {
 
-  rule Expr_ok/non-default:
+  rule Expr/non-default:
     p TC |- `{ expressionList _ `}
           : (SEQ `{ typedExpressionIR_e* `}) '#' expressionNoteIR
     ---- ;; if ... is not used
     -- if expression_e* = $flatten_expressionList(expressionList)
     -- if ~('...' <- expression_e*)
     ---- ;; check each expression
-    -- (Expr_ok: p TC |- expression_e : typedExpressionIR_e)*
+    -- (Expr: p TC |- expression_e : typedExpressionIR_e)*
     ---- ;; fetch annotations
     -- if (typeIR_e = $type_of_typedExpressionIR(typedExpressionIR_e))*
     -- if (ctk_e = $ctk_of_typedExpressionIR(typedExpressionIR_e))*
@@ -663,7 +663,7 @@ rulegroup Expr_ok/sequenceExpression {
     -- if ctk = $joins_ctk(ctk_e*)
     -- if expressionNoteIR = `( typeIR ctk `)
 
-  rule Expr_ok/default:
+  rule Expr/default:
     p TC |- `{ expressionList _ `}
           : (SEQ `{ typedExpressionIR_e_h* ',' '...' `}) '#' expressionNoteIR
     ---- ;; if ... is used, it must be the last element
@@ -673,7 +673,7 @@ rulegroup Expr_ok/sequenceExpression {
     -- if expression_e_h* = $rev_<expression>(expression_e_h_rev*)
     -- if ~('...' <- expression_e_h*)
     ---- ;; check each expression
-    -- (Expr_ok: p TC |- expression_e_h : typedExpressionIR_e_h)*
+    -- (Expr: p TC |- expression_e_h : typedExpressionIR_e_h)*
     ---- ;; fetch annotations
     -- if (typeIR_e_h = $type_of_typedExpressionIR(typedExpressionIR_e_h))*
     -- if (ctk_e_h = $ctk_of_typedExpressionIR(typedExpressionIR_e_h))*
@@ -692,15 +692,15 @@ rulegroup Expr_ok/sequenceExpression {
 ;;;;;; name `= expression `, namedExpressionList
 ;;;;;; name `= expression `, namedExpressionList `, `...
 
-rulegroup Expr_ok/recordExpression {
+rulegroup Expr/recordExpression {
 
-  rule Expr_ok/single-non-default:
+  rule Expr/single-non-default:
     p TC |- `{ (name_f '=' expression_f) _ `}
           : (RECORD `{ (nameIR_f '=' typedExpressionIR_f) `})
               '#' expressionNoteIR
     -- if nameIR_f = $name(name_f)
     ---- ;; check expression
-    -- Expr_ok: p TC |- expression_f : typedExpressionIR_f
+    -- Expr: p TC |- expression_f : typedExpressionIR_f
     ---- ;; fetch annotation
     -- if typeIR_f = $type_of_typedExpressionIR(typedExpressionIR_f)
     -- if ctk_f = $ctk_of_typedExpressionIR(typedExpressionIR_f)
@@ -708,13 +708,13 @@ rulegroup Expr_ok/recordExpression {
     -- if typeIR = RECORD `{ (_EMPTY typeIR_f nameIR_f ';') `}
     -- if expressionNoteIR = `( typeIR ctk_f `)
 
-  rule Expr_ok/single-default:
+  rule Expr/single-default:
     p TC |- `{ (name_f '=' expression_f ',' '...') _ `}
           : (RECORD `{ (nameIR_f '=' typedExpressionIR_f) ',' '...' `})
               '#' expressionNoteIR
     -- if nameIR_f = $name(name_f)
     ---- ;; check expression
-    -- Expr_ok: p TC |- expression_f : typedExpressionIR_f
+    -- Expr: p TC |- expression_f : typedExpressionIR_f
     ---- ;; fetch annotation
     -- if typeIR_f = $type_of_typedExpressionIR(typedExpressionIR_f)
     -- if ctk_f = $ctk_of_typedExpressionIR(typedExpressionIR_f)
@@ -722,7 +722,7 @@ rulegroup Expr_ok/recordExpression {
     -- if typeIR = RECORD `{ (_EMPTY typeIR_f nameIR_f ';') ',' '...' `}
     -- if expressionNoteIR = `( typeIR ctk_f `)
 
-  rule Expr_ok/multiple-non-default:
+  rule Expr/multiple-non-default:
     p TC |- `{ (name_f_h '=' expression_f_h ',' namedExpressionList_t) _ `}
           : (RECORD `{ (nameIR_f '=' typedExpressionIR_f)* `})
               '#' expressionNoteIR
@@ -733,7 +733,7 @@ rulegroup Expr_ok/recordExpression {
     -- if $distinct_<nameIR>(nameIR_f*)
     -- if expression_f* = expression_f_h :: expression_f_t*
     ---- ;; check expressions
-    -- (Expr_ok: p TC |- expression_f : typedExpressionIR_f)*
+    -- (Expr: p TC |- expression_f : typedExpressionIR_f)*
     ---- ;; fetch annotations
     -- if (typeIR_f = $type_of_typedExpressionIR(typedExpressionIR_f))*
     -- if (ctk_f = $ctk_of_typedExpressionIR(typedExpressionIR_f))*
@@ -742,7 +742,7 @@ rulegroup Expr_ok/recordExpression {
     -- if ctk = $joins_ctk(ctk_f*)
     -- if expressionNoteIR = `( typeIR ctk `)
 
-  rule Expr_ok/multiple-default:
+  rule Expr/multiple-default:
     p TC |- `{ (name_f_h '=' expression_f_h ',' namedExpressionList_t ',' '...') _ `}
          : (RECORD `{ (nameIR_f '=' typedExpressionIR_f)* ',' '...' `})
            '#' expressionNoteIR
@@ -753,7 +753,7 @@ rulegroup Expr_ok/recordExpression {
     -- if $distinct_<nameIR>(nameIR_f*)
     -- if expression_f* = expression_f_h :: expression_f_t*
     ---- ;; check expressions
-    -- (Expr_ok: p TC |- expression_f : typedExpressionIR_f)*
+    -- (Expr: p TC |- expression_f : typedExpressionIR_f)*
     ---- ;; fetch annotations
     -- if (typeIR_f = $type_of_typedExpressionIR(typedExpressionIR_f))*
     -- if (ctk_f = $ctk_of_typedExpressionIR(typedExpressionIR_f))*
@@ -770,7 +770,7 @@ rulegroup Expr_ok/recordExpression {
 ;;;; errorAccessExpression
 ;;;; syntax errorAccessExpression = ERROR `. member
 
-rule Expr_ok/errorAccessExpression:
+rule Expr/errorAccessExpression:
   p TC |- ERROR '.' member : (ERROR '.' nameIR) '#' expressionNoteIR
   ---- ;; check that error member is defined
   -- if nameIR = $name(member)
@@ -785,9 +785,9 @@ rule Expr_ok/errorAccessExpression:
 
 ;;;;;; prefixedTypeName
 
-rulegroup Expr_ok/memberAccessExpression-type {
+rulegroup Expr/memberAccessExpression-type {
 
-  rule Expr_ok/enum:
+  rule Expr/enum:
     p TC |- prefixedTypeName_base '.' member
           : ((TYPE prefixedNameIR_base) '.' nameIR) '#' expressionNoteIR
     ---- ;; find the type
@@ -803,7 +803,7 @@ rulegroup Expr_ok/memberAccessExpression-type {
     ---- ;; create typed expression
     -- if expressionNoteIR = `( typeIR_base LCTK `)
 
-  rule Expr_ok/serenum:
+  rule Expr/serenum:
     p TC |- prefixedTypeName_base '.' member
          : ((TYPE prefixedNameIR_base) '.' nameIR) '#' expressionNoteIR
     ---- ;; find the type
@@ -823,13 +823,13 @@ rulegroup Expr_ok/memberAccessExpression-type {
 
 ;;;;;; expression
 
-rulegroup Expr_ok/memberAccessExpression-expression {
+rulegroup Expr/memberAccessExpression-expression {
 
-  rule Expr_ok/headerStack-size:
+  rule Expr/headerStack-size:
     p TC |- expression_base '.' member
           : (typedExpressionIR_base '.' "size") '#' expressionNoteIR
     ---- ;; check expression
-    -- Expr_ok: p TC |- expression_base : typedExpressionIR_base
+    -- Expr: p TC |- expression_base : typedExpressionIR_base
     ---- ;; fetch annotation
     -- if typeIR_base = $type_of_typedExpressionIR(typedExpressionIR_base)
     ---- ;; check that the expression is a header stack
@@ -839,11 +839,11 @@ rulegroup Expr_ok/memberAccessExpression-expression {
     ---- ;; create typed expression
     -- if expressionNoteIR = `( (BIT `< 32 `>) LCTK `)
 
-  rule Expr_ok/headerStack-lastIndex:
+  rule Expr/headerStack-lastIndex:
     p TC |- expression_base '.' member
           : (typedExpressionIR_base '.' "lastIndex") '#' expressionNoteIR
     ---- ;; check expression
-    -- Expr_ok: p TC |- expression_base : typedExpressionIR_base
+    -- Expr: p TC |- expression_base : typedExpressionIR_base
     ---- ;; fetch annotation
     -- if typeIR_base = $type_of_typedExpressionIR(typedExpressionIR_base)
     ---- ;; check that the expression is a header stack
@@ -856,11 +856,11 @@ rulegroup Expr_ok/memberAccessExpression-expression {
     ---- ;; create typed expression
     -- if expressionNoteIR = `( (BIT `< 32 `>) DYN `)
 
-  rule Expr_ok/headerStack-last:
+  rule Expr/headerStack-last:
     p TC |- expression_base '.' member
           : (typedExpressionIR_base '.' "last") '#' expressionNoteIR
     ---- ;; check expression
-    -- Expr_ok: p TC |- expression_base : typedExpressionIR_base
+    -- Expr: p TC |- expression_base : typedExpressionIR_base
     ---- ;; fetch annotation
     -- if typeIR_base = $type_of_typedExpressionIR(typedExpressionIR_base)
     ---- ;; check that the expression is a header stack
@@ -873,11 +873,11 @@ rulegroup Expr_ok/memberAccessExpression-expression {
     ---- ;; create typed expression
     -- if expressionNoteIR = `( typeIR DYN `)
 
-  rule Expr_ok/headerStack-next:
+  rule Expr/headerStack-next:
     p TC |- expression_base '.' member
           : (typedExpressionIR_base '.' "next") '#' expressionNoteIR
     ---- ;; check expression
-    -- Expr_ok: p TC |- expression_base : typedExpressionIR_base
+    -- Expr: p TC |- expression_base : typedExpressionIR_base
     ---- ;; fetch annotation
     -- if typeIR_base = $type_of_typedExpressionIR(typedExpressionIR_base)
     ---- ;; check that the expression is a header stack
@@ -890,11 +890,11 @@ rulegroup Expr_ok/memberAccessExpression-expression {
     ---- ;; create typed expression
     -- if expressionNoteIR = `( typeIR DYN `)
 
-  rule Expr_ok/struct:
+  rule Expr/struct:
     p TC |- expression_base '.' member
           : (typedExpressionIR_base '.' nameIR) '#' expressionNoteIR
     ---- ;; check expression
-    -- Expr_ok: p TC |- expression_base : typedExpressionIR_base
+    -- Expr: p TC |- expression_base : typedExpressionIR_base
     ---- ;; fetch annotation
     -- if typeIR_base = $type_of_typedExpressionIR(typedExpressionIR_base)
     -- if ctk_base = $ctk_of_typedExpressionIR(typedExpressionIR_base)
@@ -907,11 +907,11 @@ rulegroup Expr_ok/memberAccessExpression-expression {
     ---- ;; create typed expression
     -- if expressionNoteIR = `( typeIR ctk_base `)
 
-  rule Expr_ok/header:
+  rule Expr/header:
     p TC |- expression_base '.' member
           : (typedExpressionIR_base '.' nameIR) '#' expressionNoteIR
     ---- ;; check expression
-    -- Expr_ok: p TC |- expression_base : typedExpressionIR_base
+    -- Expr: p TC |- expression_base : typedExpressionIR_base
     ---- ;; fetch annotation
     -- if typeIR_base = $type_of_typedExpressionIR(typedExpressionIR_base)
     -- if ctk_base = $ctk_of_typedExpressionIR(typedExpressionIR_base)
@@ -924,11 +924,11 @@ rulegroup Expr_ok/memberAccessExpression-expression {
     ---- ;; create typed expression
     -- if expressionNoteIR = `( typeIR ctk_base `)
 
-  rule Expr_ok/header-union:
+  rule Expr/header-union:
     p TC |- expression_base '.' member
           : (typedExpressionIR_base '.' nameIR) '#' expressionNoteIR
     ---- ;; check expression
-    -- Expr_ok: p TC |- expression_base : typedExpressionIR_base
+    -- Expr: p TC |- expression_base : typedExpressionIR_base
     ---- ;; fetch annotation
     -- if typeIR_base = $type_of_typedExpressionIR(typedExpressionIR_base)
     -- if ctk_base = $ctk_of_typedExpressionIR(typedExpressionIR_base)
@@ -941,11 +941,11 @@ rulegroup Expr_ok/memberAccessExpression-expression {
     ---- ;; create typed expression
     -- if expressionNoteIR = `( typeIR ctk_base `)
 
-  rule Expr_ok/table-struct-hit:
+  rule Expr/table-struct-hit:
     p TC |- expression_base '.' member 
           : (typedExpressionIR_base '.' nameIR) '#' expressionNoteIR
     ---- ;; check expression
-    -- Expr_ok: p TC |- expression_base : typedExpressionIR_base
+    -- Expr: p TC |- expression_base : typedExpressionIR_base
     ---- ;; fetch annotation
     -- if typeIR_base = $type_of_typedExpressionIR(typedExpressionIR_base)
     ---- ;; check that the expression is a table struct
@@ -957,11 +957,11 @@ rulegroup Expr_ok/memberAccessExpression-expression {
     ---- ;; create typed expression
     -- if expressionNoteIR = `( boolTypeIR DYN `)
 
-  rule Expr_ok/table-struct-miss:
+  rule Expr/table-struct-miss:
     p TC |- expression_base '.' member
           : (typedExpressionIR_base '.' nameIR) '#' expressionNoteIR
     ---- ;; check expression
-    -- Expr_ok: p TC |- expression_base : typedExpressionIR_base
+    -- Expr: p TC |- expression_base : typedExpressionIR_base
     ---- ;; fetch annotation
     -- if typeIR_base = $type_of_typedExpressionIR(typedExpressionIR_base)
     ---- ;; check that the expression is a table struct
@@ -973,11 +973,11 @@ rulegroup Expr_ok/memberAccessExpression-expression {
     ---- ;; create typed expression
     -- if expressionNoteIR = `( boolTypeIR DYN `)
 
-  rule Expr_ok/table-struct-action_run:
+  rule Expr/table-struct-action_run:
     p TC |- expression_base '.' member
           : (typedExpressionIR_base '.' nameIR) '#' expressionNoteIR
     ---- ;; check expression
-    -- Expr_ok: p TC |- expression_base : typedExpressionIR_base
+    -- Expr: p TC |- expression_base : typedExpressionIR_base
     ---- ;; fetch annotation
     -- if typeIR_base = $type_of_typedExpressionIR(typedExpressionIR_base)
     ---- ;; check that the expression is a table struct
@@ -1006,15 +1006,15 @@ tbl def $compat_array_index =
       => $compat_array_index(typeIR)
   | _ => false
 
-rulegroup Expr_ok/indexAccessExpression {
+rulegroup Expr/indexAccessExpression {
 
-  rule Expr_ok/tuple:
+  rule Expr/tuple:
     p TC |- expression_base `[ expression_index `]
           : (typedExpressionIR_base `[ typedExpressionIR_index_reduced `])
               '#' expressionNoteIR
     ---- ;; check expressions
-    -- Expr_ok: p TC |- expression_base : typedExpressionIR_base
-    -- Expr_ok: p TC |- expression_index : typedExpressionIR_index
+    -- Expr: p TC |- expression_base : typedExpressionIR_base
+    -- Expr: p TC |- expression_index : typedExpressionIR_index
     ---- ;; fetch annotations
     -- if typeIR_base = $type_of_typedExpressionIR(typedExpressionIR_base)
     -- if ctk_base = $ctk_of_typedExpressionIR(typedExpressionIR_base)
@@ -1036,13 +1036,13 @@ rulegroup Expr_ok/indexAccessExpression {
     ---- ;; create typed expression
     -- if expressionNoteIR = `( typeIR_e*[n_index] ctk_base `)
 
-  rule Expr_ok/array-lctk:
+  rule Expr/array-lctk:
     p TC |- expression_base `[ expression_index `]
           : (typedExpressionIR_base `[ typedExpressionIR_index_reduced `])
               '#' expressionNoteIR
     ---- ;; check expressions
-    -- Expr_ok: p TC |- expression_base : typedExpressionIR_base
-    -- Expr_ok: p TC |- expression_index : typedExpressionIR_index
+    -- Expr: p TC |- expression_base : typedExpressionIR_base
+    -- Expr: p TC |- expression_index : typedExpressionIR_index
     ---- ;; fetch annotations
     -- if typeIR_base = $type_of_typedExpressionIR(typedExpressionIR_base)
     -- if ctk_base = $ctk_of_typedExpressionIR(typedExpressionIR_base)
@@ -1064,13 +1064,13 @@ rulegroup Expr_ok/indexAccessExpression {
     ---- ;; create typed expression
     -- if expressionNoteIR = `( typeIR ctk_base `)
 
-  rule Expr_ok/array-non-lctk:
+  rule Expr/array-non-lctk:
     p TC |- expression_base `[ expression_index `]
           : (typedExpressionIR_base `[ typedExpressionIR_index_reduced `])
               '#' expressionNoteIR
     ---- ;; check expressions
-    -- Expr_ok: p TC |- expression_base : typedExpressionIR_base
-    -- Expr_ok: p TC |- expression_index : typedExpressionIR_index
+    -- Expr: p TC |- expression_base : typedExpressionIR_base
+    -- Expr: p TC |- expression_index : typedExpressionIR_index
     ---- ;; fetch annotations
     -- if typeIR_base = $type_of_typedExpressionIR(typedExpressionIR_base)
     -- if ctk_base = $ctk_of_typedExpressionIR(typedExpressionIR_base)
@@ -1090,13 +1090,13 @@ rulegroup Expr_ok/indexAccessExpression {
     -- if ctk = $join_ctk(ctk_base, ctk_index)
     -- if expressionNoteIR = `( typeIR ctk `)
 
-  rule Expr_ok/headerStack-lctk:
+  rule Expr/headerStack-lctk:
     p TC |- expression_base `[ expression_index `]
           : (typedExpressionIR_base `[ typedExpressionIR_index_reduced `])
               '#' expressionNoteIR
     ---- ;; check expressions
-    -- Expr_ok: p TC |- expression_base : typedExpressionIR_base
-    -- Expr_ok: p TC |- expression_index : typedExpressionIR_index
+    -- Expr: p TC |- expression_base : typedExpressionIR_base
+    -- Expr: p TC |- expression_index : typedExpressionIR_index
     ---- ;; fetch annotations
     -- if typeIR_base = $type_of_typedExpressionIR(typedExpressionIR_base)
     -- if ctk_base = $ctk_of_typedExpressionIR(typedExpressionIR_base)
@@ -1118,13 +1118,13 @@ rulegroup Expr_ok/indexAccessExpression {
     ---- ;; create typed expression
     -- if expressionNoteIR = `( typeIR ctk_base `)
 
-  rule Expr_ok/headerStack-non-lctk:
+  rule Expr/headerStack-non-lctk:
     p TC |- expression_base `[ expression_index `]
           : (typedExpressionIR_base `[ typedExpressionIR_index_reduced `])
               '#' expressionNoteIR
     ---- ;; check expressions
-    -- Expr_ok: p TC |- expression_base : typedExpressionIR_base
-    -- Expr_ok: p TC |- expression_index : typedExpressionIR_index
+    -- Expr: p TC |- expression_base : typedExpressionIR_base
+    -- Expr: p TC |- expression_index : typedExpressionIR_index
     ---- ;; fetch annotations
     -- if typeIR_base = $type_of_typedExpressionIR(typedExpressionIR_base)
     -- if ctk_base = $ctk_of_typedExpressionIR(typedExpressionIR_base)
@@ -1210,17 +1210,17 @@ def $is_valid_bitslice(TYPEDEF _ typeIR, n_lo, n_hi)
 def $is_valid_bitslice(_, _, _) = false
   -- otherwise
 
-rulegroup Expr_ok/sliceAccessExpression {
+rulegroup Expr/sliceAccessExpression {
 
-  rule Expr_ok/range:
+  rule Expr/range:
     p TC |- expression_base `[ expression_hi ':' expression_lo `]
           : (typedExpressionIR_base
               `[ typedExpressionIR_hi_reduced ':' typedExpressionIR_lo_reduced `])
               '#' expressionNoteIR
     ---- ;; check expressions
-    -- Expr_ok: p TC |- expression_base : typedExpressionIR_base
-    -- Expr_ok: p TC |- expression_hi : typedExpressionIR_hi
-    -- Expr_ok: p TC |- expression_lo : typedExpressionIR_lo
+    -- Expr: p TC |- expression_base : typedExpressionIR_base
+    -- Expr: p TC |- expression_hi : typedExpressionIR_hi
+    -- Expr: p TC |- expression_lo : typedExpressionIR_lo
     ---- ;; check that the base expression is compatible
     ---- ;; while inserting implicit casts if necessary
     -- if typedExpressionIR_base_reduced
@@ -1259,15 +1259,15 @@ rulegroup Expr_ok/sliceAccessExpression {
     -- if typeIR = BIT `< n_slice `>
     -- if expressionNoteIR = `( typeIR ctk_base_reduced `)
 
-  rule Expr_ok/offset-lo-lctk:
+  rule Expr/offset-lo-lctk:
     p TC |- expression_base `[ expression_l '+:' expression_w `]
           : (typedExpressionIR_base
               `[ typedExpressionIR_l_reduced '+:' typedExpressionIR_w_reduced `])
               '#' expressionNoteIR
     ---- ;; check expressions
-    -- Expr_ok: p TC |- expression_base : typedExpressionIR_base
-    -- Expr_ok: p TC |- expression_l : typedExpressionIR_l
-    -- Expr_ok: p TC |- expression_w : typedExpressionIR_w
+    -- Expr: p TC |- expression_base : typedExpressionIR_base
+    -- Expr: p TC |- expression_l : typedExpressionIR_l
+    -- Expr: p TC |- expression_w : typedExpressionIR_w
     ---- ;; check that the base expression is compatible
     ---- ;; while inserting implicit casts if necessary
     -- if typedExpressionIR_base_reduced
@@ -1306,15 +1306,15 @@ rulegroup Expr_ok/sliceAccessExpression {
     -- if typeIR = BIT `< n_w `>
     -- if expressionNoteIR = `( typeIR ctk_base_reduced `)
 
-  rule Expr_ok/offset-lo-non-lctk:
+  rule Expr/offset-lo-non-lctk:
     p TC |- expression_base `[ expression_l '+:' expression_w `]
           : (typedExpressionIR_base
               `[ typedExpressionIR_l_reduced '+:' typedExpressionIR_w_reduced `])
               '#' expressionNoteIR
     ---- ;; check expressions
-    -- Expr_ok: p TC |- expression_base : typedExpressionIR_base
-    -- Expr_ok: p TC |- expression_l : typedExpressionIR_l
-    -- Expr_ok: p TC |- expression_w : typedExpressionIR_w
+    -- Expr: p TC |- expression_base : typedExpressionIR_base
+    -- Expr: p TC |- expression_l : typedExpressionIR_l
+    -- Expr: p TC |- expression_w : typedExpressionIR_w
     ---- ;; check that the base expression is compatible
     ---- ;; while inserting implicit casts if necessary
     -- if typedExpressionIR_base_reduced
@@ -1359,23 +1359,23 @@ rulegroup Expr_ok/sliceAccessExpression {
 ;;;; callTarget `( argumentList )
 ;;;; callableTarget `< realTypeArgumentList > `( argumentList )
 
-rulegroup Expr_ok/callExpression-callable {
+rulegroup Expr/callExpression-callable {
 
-  rule Expr_ok/non-typeArgumentList-static_assert:
+  rule Expr/non-typeArgumentList-static_assert:
     p TC |- callableTarget `( argumentList `)
           : literalExpressionIR '#' expressionNoteIR
     ---- ;; check callable target
-    -- CallableTarget_ok: p TC |- callableTarget : callableTargetIR
+    -- CallableTarget: p TC |- callableTarget : callableTargetIR
     ---- ;; check arguments
-    -- ArgumentList_ok:
+    -- ArgumentList:
         p TC |- argumentList : argumentIR*
     ---- ;; check callable
-    -- CallableType_ok:
+    -- CallableType:
         p TC |- callableTargetIR `< eps `> `( argumentIR* `)
              : callableTypeIR `< '#' typeId_infer* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; check calling convention
     -- if typeArgumentIR_infer* = (_NAME typeId_infer)*
-    -- Call_ok:
+    -- Call:
         p TC |- callableTypeIR `< typeArgumentIR_infer* '#' typeId_infer* `>
                   `( argumentIR* '#' id_default* '#' id_optional* `)
               : typeIR_ret `< typeArgumentIR_inferred* `> `( argumentIR_cast* `)
@@ -1392,21 +1392,21 @@ rulegroup Expr_ok/callExpression-callable {
         p TC |- (callExpressionIR '#' expressionNoteIR) ~> (_B true)
     -- if literalExpressionIR = TRUE
 
-  rule Expr_ok/non-typeArgumentList:
+  rule Expr/non-typeArgumentList:
     p TC |- callableTarget `( argumentList `)
           : callExpressionIR '#' expressionNoteIR
     ---- ;; check callable target
-    -- CallableTarget_ok: p TC |- callableTarget : callableTargetIR
+    -- CallableTarget: p TC |- callableTarget : callableTargetIR
     ---- ;; check arguments
-    -- ArgumentList_ok:
+    -- ArgumentList:
         p TC |- argumentList : argumentIR*
     ---- ;; check callable
-    -- CallableType_ok:
+    -- CallableType:
         p TC |- callableTargetIR `< eps `> `( argumentIR* `)
               : callableTypeIR `< '#' typeId_infer* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; check calling convention
     -- if typeArgumentIR_infer* = (_NAME typeId_infer)*
-    -- Call_ok:
+    -- Call:
         p TC |- callableTypeIR `< typeArgumentIR_infer* '#' typeId_infer* `>
                   `( argumentIR* '#' id_default* '#' id_optional* `)
               : typeIR_ret `< typeArgumentIR_inferred* `> `( argumentIR_cast* `)
@@ -1420,26 +1420,26 @@ rulegroup Expr_ok/callExpression-callable {
         = callableTargetIR `< typeArgumentIR_inferred* `> `( argumentIR_cast* `)
     -- if expressionNoteIR = `( typeIR_ret ctk `)
 
-  rule Expr_ok/typeArgumentList:
+  rule Expr/typeArgumentList:
     p TC |- callableTarget `< realTypeArgumentList `> `( argumentList `)
           : callExpressionIR '#' expressionNoteIR
     ---- ;; check callable target
-    -- CallableTarget_ok: p TC |- callableTarget : callableTargetIR
+    -- CallableTarget: p TC |- callableTarget : callableTargetIR
     ---- ;; check type arguments
     -- if realTypeArgument* = $flatten_realTypeArgumentList(realTypeArgumentList)
-    -- TypeArguments_ok:
+    -- TypeArguments:
         p TC |- realTypeArgument* : typeArgumentIR* '#' typeId_impl*
     ---- ;; check arguments
-    -- ArgumentList_ok:
+    -- ArgumentList:
         p TC |- argumentList : argumentIR*
     ---- ;; check callable
-    -- CallableType_ok:
+    -- CallableType:
         p TC |- callableTargetIR `< typeArgumentIR* `> `( argumentIR* `)
               : callableTypeIR `< '#' typeId_inserted* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; check calling convention
     -- if typeArgumentIR_infer* = typeArgumentIR* ++ (_NAME typeId_inserted)*
     -- if typeId_infer* = typeId_impl* ++ typeId_inserted*
-    -- Call_ok:
+    -- Call:
         p TC |- callableTypeIR `< typeArgumentIR_infer* '#' typeId_infer* `>
                   `( argumentIR* '#' id_default* '#' id_optional* `)
               : typeIR_ret `< typeArgumentIR_inferred* `> `( argumentIR_cast* `)
@@ -1485,23 +1485,23 @@ def $is_concrete_extern_object''(externMethodTypeDefIR) = false
 ;;;;;;; prefixedTypeName
 ;;;;;;; specializedType
 
-rulegroup Expr_ok/callExpression-constructor {
+rulegroup Expr/callExpression-constructor {
 
-  rule Expr_ok/prefixedTypeName:
+  rule Expr/prefixedTypeName:
     p TC |- prefixedTypeName `( argumentList `)
           : callExpressionIR '#' expressionNoteIR
     ---- ;; check arguments
-    -- ArgumentList_ok:
+    -- ArgumentList:
         p TC |- argumentList : argumentIR*
     ---- ;; check constructor type
     -- if prefixedNameIR = $prefixedTypeName(prefixedTypeName)
     -- if constructorTargetIR = prefixedNameIR `< eps `>
-    -- ConstructorType_ok: p TC |- constructorTargetIR `( argumentIR* `)
+    -- ConstructorType: p TC |- constructorTargetIR `( argumentIR* `)
                                  : constructorTypeIR `< '#' typeId_impl* `>
                                     `( '#' id_default* '#' id_optional* `)
     ---- ;; check instantiation convention
     -- if typeArgumentIR_infer* = (_NAME typeId_impl)*
-    -- Inst_ok:
+    -- Inst:
         p TC ANON |- constructorTypeIR `< typeArgumentIR_infer* '#' typeId_impl* `>
                       `( argumentIR* '#' id_default* '#' id_optional* `)
                    : typeIR_object `< typeArgumentIR_inferred* `> `( argumentIR_cast* `)
@@ -1512,25 +1512,25 @@ rulegroup Expr_ok/callExpression-constructor {
         = (prefixedNameIR `< typeArgumentIR_inferred* `>) `( argumentIR_cast* `)
     -- if expressionNoteIR = `( typeIR_object CTK `)
 
-  rule Expr_ok/specializedType:
+  rule Expr/specializedType:
     p TC |- (prefixedTypeName `< typeArgumentList `>) `( argumentList `)
           : callExpressionIR '#' expressionNoteIR
     ---- ;; check type arguments
-    -- TypeArgumentList_ok:
+    -- TypeArgumentList:
         p TC |- typeArgumentList : typeArgumentIR* '#' typeId_impl*
     ---- ;; check arguments
-    -- ArgumentList_ok:
+    -- ArgumentList:
         p TC |- argumentList : argumentIR*
     ---- ;; check constructor type
     -- if prefixedNameIR = $prefixedTypeName(prefixedTypeName)
     -- if constructorTargetIR = prefixedNameIR `< typeArgumentIR* `>
-    -- ConstructorType_ok:
+    -- ConstructorType:
         p TC |- constructorTargetIR `( argumentIR* `)
               : constructorTypeIR `< '#' typeId_inserted* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; check instantiation convention
     -- if typeArgumentIR_infer* = typeArgumentIR* ++ (_NAME typeId_inserted)*
     -- if typeId_infer* = typeId_impl* ++ typeId_inserted*
-    -- Inst_ok:
+    -- Inst:
         p TC ANON |- constructorTypeIR `< typeArgumentIR_infer* '#' typeId_infer* `>
                       `( argumentIR* '#' id_default* '#' id_optional* `)
                    : typeIR_object `< typeArgumentIR_inferred* `> `( argumentIR_cast* `)
@@ -1546,9 +1546,9 @@ rulegroup Expr_ok/callExpression-constructor {
 ;;; parenthesizedExpression
 ;;; syntax parenthesizedExpression = `( expression )
 
-rule Expr_ok/parenthesizedExpression:
+rule Expr/parenthesizedExpression:
   p TC |- `( expression `) : (`( typedExpressionIR `)) '#' expressionNoteIR
-  -- Expr_ok: p TC |- expression : typedExpressionIR
+  -- Expr: p TC |- expression : typedExpressionIR
   -- if typeIR = $type_of_typedExpressionIR(typedExpressionIR)
   -- if ctk = $ctk_of_typedExpressionIR(typedExpressionIR)
   -- if expressionNoteIR = `( typeIR ctk `)

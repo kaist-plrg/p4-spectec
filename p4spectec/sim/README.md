@@ -216,14 +216,14 @@ relation Parser:
 
 ```
 ;; spec/21-eval/01-relation.spectec
-extern relation ExternMethodCall_eval:
+extern relation ExternMethodCall:
   evalContext arch |- objectId '.' nameIR `( nameIR* `)
                     : evalContext arch callResult
 
 ;; spec/21-eval/17-call.spectec
     ---- ;; copy-in
     ...
-    -- ExternMethodCall_eval:
+    -- ExternMethodCall:
         EC_callee_5 ARCH_1 |- objectId '.' nameIR `( nameIR_param* `)
                            : EC_callee_6 ARCH_2 rejectTransitionResult
 ```
@@ -258,13 +258,13 @@ pub fn extract(&mut self, env: &mut ExternEnv) -> Result<CallResult, ExternError
 }
 ```
 
-- `ExternMethodCall_eval` is an `extern relation`: the specification declares it, and the simulator implements it.
+- `Eval#ExternMethodCall` is an `extern relation`: the specification declares it, and the simulator implements it.
 - `spec/entry.rs` is the only code that receives it: it reads the values into a `MethodCall` and hands it to the architecture's `call_method`.
 - The specification calls it after copy-in, with the callee's evaluation context, the object, the method name, and its parameter names.
 - The simulator finds the object's state: `packet_in` holds the packet's bits and a cursor. The object matches the method by name and parameter names, since P4 overloads externs by parameter names.
 - `extract` reads the type argument `T`, takes that many bits, and writes the header to `hdr`. Copy-out returns it to the caller.
 - The `CallResult` goes back to the specification: `Return`, or `Reject` with `PacketTooShort`, which ends the parser.
-- An extern function such as `mark_to_drop` takes the same path through `ExternFunctionCall_eval`.
+- An extern function such as `mark_to_drop` takes the same path through `Eval#ExternFunctionCall`.
 
 ## 5. Adding an extern
 

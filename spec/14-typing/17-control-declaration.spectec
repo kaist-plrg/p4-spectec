@@ -13,33 +13,33 @@ use TypCtx
 
 ;;; constantDeclaration
 
-rule ControlLocalDecl_ok/constantDeclaration:
+rule ControlLocalDecl/constantDeclaration:
   TC_0 |- constantDeclaration : TC_1 constantDeclarationIR
-  -- ConstDecl_ok:
+  -- ConstDecl:
       BLOCK TC_0 |- constantDeclaration
                   : TC_1 constantDeclarationIR
 
 ;;; instantiation
 
-rule ControlLocalDecl_ok/instantiation:
+rule ControlLocalDecl/instantiation:
   TC_0 |- instantiation : TC_1 instantiationIR
-  -- InstDecl_ok:
+  -- InstDecl:
       BLOCK TC_0 |- instantiation
                   : TC_1 instantiationIR
 
 ;;; variableDeclaration
 
-rule ControlLocalDecl_ok/variableDeclaration:
+rule ControlLocalDecl/variableDeclaration:
   TC_0 |- variableDeclaration
         : TC_1 variableDeclarationIR
-  -- VarDecl_ok: BLOCK TC_0 |- variableDeclaration
+  -- VarDecl: BLOCK TC_0 |- variableDeclaration
                                : TC_1 variableDeclarationIR
 
 ;;; actionDeclaration
 
-rule ControlLocalDecl_ok/actionDeclaration:
+rule ControlLocalDecl/actionDeclaration:
   TC_0 |- actionDeclaration : TC_1 actionDeclarationIR
-  -- ActionDecl_ok:
+  -- ActionDecl:
       BLOCK TC_0 |- actionDeclaration
                   : TC_1 actionDeclarationIR
 
@@ -47,7 +47,7 @@ rule ControlLocalDecl_ok/actionDeclaration:
 ;;; syntax tableDeclaration =
 ;;;   annotationList TABLE name `{ tablePropertyList }
 
-rule ControlLocalDecl_ok/tableDeclaration:
+rule ControlLocalDecl/tableDeclaration:
   TC_0 |- annotationList TABLE name `{ tablePropertyList `}
        : TC_3 tableDeclarationIR
   ---- ;; check that there is at most one name annotation
@@ -56,10 +56,10 @@ rule ControlLocalDecl_ok/tableDeclaration:
   -- if TC_1 = TC_0 [ .LOCAL.KIND = TABLE_APPLY_METHOD ]
   ---- ;; check table properties
   -- if tableProperty* = $flatten_tablePropertyList(tablePropertyList)
-  -- Table_ok: TC_1 |- tableProperty* : TBLC tablePropertyIR*
+  -- Table: TC_1 |- tableProperty* : TBLC tablePropertyIR*
   ---- ;; update the context with synthesized table
   -- if nameIR = $name(name)
-  -- TableType_ok: TC_1 TBLC |- name : TC_2 typeIR_table
+  -- TableType: TC_1 TBLC |- name : TC_2 typeIR_table
   -- if varTypeIR = _EMPTY typeIR_table DYN eps
   -- if TC_3 = $add_var(BLOCK, TC_2, nameIR, varTypeIR)
   ---- ;; create IR
@@ -72,33 +72,33 @@ rule ControlLocalDecl_ok/tableDeclaration:
 ;; syntax controlLocalDeclarationList
 ;;
 
-relation ControlLocalDecls_ok:
+relation ControlLocalDecls:
   typingContext |- controlLocalDeclaration*
                  : typingContext controlLocalDeclarationIR*
   hint(input %0 %1)
   hint(prose_in "typing" %1@", under context" %0)
   hint(prose_out "the updated context" %2 "and the typed control local declarations" %3)
 
-rulegroup ControlLocalDecls_ok {
+rulegroup ControlLocalDecls {
 
-  rule ControlLocalDecls_ok/nil:
+  rule ControlLocalDecls/nil:
     TC |- eps : TC eps
 
-  rule ControlLocalDecls_ok/cons:
+  rule ControlLocalDecls/cons:
     TC_0 |- controlLocalDeclaration_h :: controlLocalDeclaration_t*
           : TC_2 (controlLocalDeclarationIR_h :: controlLocalDeclarationIR_t*)
-    -- ControlLocalDecl_ok: TC_0 |- controlLocalDeclaration_h
+    -- ControlLocalDecl: TC_0 |- controlLocalDeclaration_h
                                   : TC_1 controlLocalDeclarationIR_h
-    -- ControlLocalDecls_ok: TC_1 |- controlLocalDeclaration_t*
+    -- ControlLocalDecls: TC_1 |- controlLocalDeclaration_t*
                                    : TC_2 controlLocalDeclarationIR_t*
 
 }
 
-rule ControlLocalDeclList_ok:
+rule ControlLocalDeclList:
   TC_0 |- controlLocalDeclarationList
         : TC_1 controlLocalDeclarationIR*
   -- if controlLocalDeclaration*
       = $flatten_controlLocalDeclarationList(controlLocalDeclarationList)
-  -- ControlLocalDecls_ok:
+  -- ControlLocalDecls:
       TC_0 |- controlLocalDeclaration*
             : TC_1 controlLocalDeclarationIR*

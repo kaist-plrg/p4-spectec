@@ -14,30 +14,30 @@ use InstCtx
 
 ;;; emptyStatementIR
 
-rule Stmt_inst/emptyStatementIR:
+rule Stmt/emptyStatementIR:
   p IC STO |- emptyStatementIR : IC STO emptyStatementIR
 
 ;;; assignmentStatementIR
 
-rule Stmt_inst/assignmentStatementIR:
+rule Stmt/assignmentStatementIR:
   p IC STO |- assignmentStatementIR : IC STO assignmentStatementIR
 
 ;;; callStatementIR
 
-rule Stmt_inst/callStatementIR:
+rule Stmt/callStatementIR:
   p IC STO |- callStatementIR : IC STO callStatementIR
 
 ;;; directApplicationStatementIR
 ;;; syntax directApplicationStatementIR =
 ;;;   prefixedNameIR `< typeArgumentListIR > `. APPLY `( argumentListIR ) `;
 
-rule DirectApplicationStmt_inst:
+rule DirectApplicationStmt:
   p IC STO_0 |- constructorTargetIR '.' APPLY `( argumentListIR `) ';'
               : STO_2 constantDeclarationIR callStatementIR
   ---- ;; find and instantiate constructor
   -- if prefixedNameIR `< typeArgumentListIR `>
       = constructorTargetIR
-  -- Constructor_inst:
+  -- Constructor:
       p IC |- prefixedNameIR `< typeArgumentListIR `> `( eps `)
             : constructorDef `< typeArgumentListIR_inst `> `( '#' id_default* '#' id_optional* `)
   -- if typeId = $flatten_prefixedNameIR(prefixedNameIR)
@@ -63,10 +63,10 @@ rule DirectApplicationStmt_inst:
   -- if callStatementIR
       = callableTargetIR `< typeArgumentListIR_inst `> `( argumentListIR `) ';'
 
-rule Stmt_inst/directApplicationStatementIR:
+rule Stmt/directApplicationStatementIR:
   p IC STO_0 |- directApplicationStatementIR
               : IC STO_1 blockStatementIR
-  -- DirectApplicationStmt_inst:
+  -- DirectApplicationStmt:
       p IC STO_0 |- directApplicationStatementIR
                   : STO_1 constantDeclarationIR callStatementIR
   -- if blockStatementIR
@@ -74,23 +74,23 @@ rule Stmt_inst/directApplicationStatementIR:
 
 ;;; returnStatementIR
 
-rule Stmt_inst/returnStatementIR:
+rule Stmt/returnStatementIR:
   LOCAL IC STO |- returnStatementIR : IC STO returnStatementIR
 
 ;;; exitStatementIR
 
-rule Stmt_inst/exitStatementIR:
+rule Stmt/exitStatementIR:
   p IC STO |- exitStatementIR : IC STO exitStatementIR
 
 ;;; blockStatementIR
 ;;; syntax blockStatementIR = annotationList `{ blockElementStatementListIR }
 
-rule Stmt_inst/blockStatementIR:
+rule Stmt/blockStatementIR:
   LOCAL IC_0 STO_0 |- annotationList `{ blockElementStatementListIR `}
                     : IC_3 STO_1
                         (annotationList `{ blockElementStatementListIR_inst `})
   -- if IC_1 = $enter(IC_0)
-  -- Block_inst:
+  -- Block:
       IC_1 STO_0 |- annotationList `{ blockElementStatementListIR `}
                   : IC_2 STO_1 (_ `{ blockElementStatementListIR_inst `})
   -- if IC_3 = $exit(IC_2)
@@ -101,24 +101,24 @@ rule Stmt_inst/blockStatementIR:
 ;;;; IF `( typedExpressionIR ) statementIR
 ;;;; IF `( typedExpressionIR ) statementIR ELSE statementIR
 
-rulegroup Stmt_inst/conditionalStatementIR {
+rulegroup Stmt/conditionalStatementIR {
 
-  rule Stmt_inst/non-else:
+  rule Stmt/non-else:
     p IC STO_0 |- IF `( typedExpressionIR_cond `) statementIR_then
                 : IC STO_1 (IF `( typedExpressionIR_cond `) statementIR_then_inst)
-    -- Stmt_inst:
+    -- Stmt:
         p IC STO_0 |- statementIR_then
                     : IC_then STO_1 statementIR_then_inst
 
-  rule Stmt_inst/else:
+  rule Stmt/else:
     p IC STO_0 |- IF `( typedExpressionIR_cond `) statementIR_then ELSE statementIR_else
                 : IC STO_2
                     (IF `( typedExpressionIR_cond `) statementIR_then_inst
                      ELSE statementIR_else_inst)
-    -- Stmt_inst:
+    -- Stmt:
         p IC STO_0 |- statementIR_then
                     : IC_then STO_1 statementIR_then_inst
-    -- Stmt_inst:
+    -- Stmt:
         p IC STO_1 |- statementIR_else
                     : IC_else STO_2 statementIR_else_inst
 
@@ -131,13 +131,13 @@ rulegroup Stmt_inst/conditionalStatementIR {
 ;;;;   `( forInitStatementListIR `; typedExpressionIR `; forUpdateStatementListIR )
 ;;;;   statementIR
 
-rule Stmt_inst/forStatementIR-three-clause:
+rule Stmt/forStatementIR-three-clause:
   p IC STO_0 |- annotationList FOR
                   `( forInitStatementListIR ';'
                      typedExpressionIR ';'
                      forUpdateStatementListIR `) statementIR
               : IC STO_1 forStatementIR
-  -- Stmt_inst: p IC STO_0 |- statementIR : IC_body STO_1 statementIR_body
+  -- Stmt: p IC STO_0 |- statementIR : IC_body STO_1 statementIR_body
   -- if forStatementIR
       = annotationList FOR `( forInitStatementListIR ';' typedExpressionIR ';'
           forUpdateStatementListIR `) statementIR_body
@@ -149,24 +149,24 @@ rule Stmt_inst/forStatementIR-three-clause:
 ;;;;   `( annotationList typeIR nameIR IN forCollectionExpressionIR )
 ;;;;   statementIR
 
-rulegroup Stmt_inst/forStatementIR-in {
+rulegroup Stmt/forStatementIR-in {
   
-  rule Stmt_inst/no-annotations:
+  rule Stmt/no-annotations:
     p IC STO_0 |- annotationList FOR
                     `( typeIR nameIR IN forCollectionExpressionIR `)
                     statementIR
                 : IC STO_1 forStatementIR
-    -- Stmt_inst: p IC STO_0 |- statementIR : IC_body STO_1 statementIR_body
+    -- Stmt: p IC STO_0 |- statementIR : IC_body STO_1 statementIR_body
     -- if forStatementIR
         = annotationList FOR `( typeIR nameIR IN forCollectionExpressionIR `)
             statementIR_body
 
-  rule Stmt_inst/annotations:
+  rule Stmt/annotations:
     p IC STO_0 |- annotationList FOR
                     `( annotationList typeIR nameIR IN forCollectionExpressionIR `)
                     statementIR
                 : IC STO_1 forStatementIR
-    -- Stmt_inst: p IC STO_0 |- statementIR : IC_body STO_1 statementIR_body
+    -- Stmt: p IC STO_0 |- statementIR : IC_body STO_1 statementIR_body
     -- if forStatementIR
         = annotationList FOR `( annotationList typeIR nameIR IN forCollectionExpressionIR `)
             statementIR_body
@@ -175,12 +175,12 @@ rulegroup Stmt_inst/forStatementIR-in {
 
 ;;; breakStatementIR
 
-rule Stmt_inst/breakStatementIR:
+rule Stmt/breakStatementIR:
   p IC STO |- breakStatementIR : IC STO breakStatementIR
 
 ;;; continueStatementIR
 
-rule Stmt_inst/continueStatementIR:
+rule Stmt/continueStatementIR:
   p IC STO |- continueStatementIR : IC STO continueStatementIR
 
 ;;; switchStatementIR
@@ -188,7 +188,7 @@ rule Stmt_inst/continueStatementIR:
 
 ;;;; syntax switchCaseIR
 
-relation SwitchCase_inst:
+relation SwitchCase:
   cursor instContext store |- switchCaseIR
                             : store switchCaseIR
   hint(input %0 %1 %2 %3)
@@ -199,15 +199,15 @@ relation SwitchCase_inst:
 ;;;;; switchLabelIR `: blockStatementIR
 ;;;;; switchLabelIR `:
 
-rulegroup SwitchCase_inst {
+rulegroup SwitchCase {
 
-  rule SwitchCase_inst/blockStatementIR:
+  rule SwitchCase/blockStatementIR:
     p IC STO_0 |- switchLabelIR ':' blockStatementIR
                 : STO_1 (switchLabelIR ':' blockStatementIR_inst)
-    -- Stmt_inst: p IC STO_0 |- blockStatementIR
+    -- Stmt: p IC STO_0 |- blockStatementIR
                               : IC_switch STO_1 blockStatementIR_inst
 
-  rule SwitchCase_inst/non-blockStatementIR:
+  rule SwitchCase/non-blockStatementIR:
     p IC STO |- switchLabelIR ':'
               : STO (switchLabelIR ':')
 
@@ -215,7 +215,7 @@ rulegroup SwitchCase_inst {
 
 ;;;; syntax switchCaseListIR
 
-relation SwitchCases_inst:
+relation SwitchCases:
   cursor instContext store |- switchCaseIR*
                             : store switchCaseIR*
   hint(input %0 %1 %2 %3)
@@ -223,26 +223,26 @@ relation SwitchCases_inst:
                 ", under context" %1 "and store" %2 "at" %0)
   hint(prose_out "store" %4 "and" %5)
 
-rulegroup SwitchCases_inst {
+rulegroup SwitchCases {
 
-  rule SwitchCases_inst/nil:
+  rule SwitchCases/nil:
     p IC STO |- eps : STO eps
 
-  rule SwitchCases_inst/cons:
+  rule SwitchCases/cons:
     p IC STO_0 |- switchCaseIR_h :: switchCaseIR_t*
                 : STO_2 (switchCaseIR_h' :: switchCaseIR_t'*)
-    -- SwitchCase_inst: p IC STO_0 |- switchCaseIR_h
+    -- SwitchCase: p IC STO_0 |- switchCaseIR_h
                                     : STO_1 switchCaseIR_h'
-    -- SwitchCases_inst: p IC STO_1 |- switchCaseIR_t*
+    -- SwitchCases: p IC STO_1 |- switchCaseIR_t*
                                      : STO_2 switchCaseIR_t'*
 
 }
 
-rule Stmt_inst/switchStatementIR:
+rule Stmt/switchStatementIR:
   p IC STO_0 |- SWITCH `( typedExpressionIR `) `{ switchCaseListIR `} 
               : IC STO_1 (SWITCH `( typedExpressionIR `) `{ switchCaseListIR_inst `})
   ---- ;; instantiate switch cases
-  -- SwitchCases_inst: p IC STO_0 |- switchCaseListIR
+  -- SwitchCases: p IC STO_0 |- switchCaseListIR
                                    : STO_1 switchCaseListIR_inst
 
 ;;
@@ -257,22 +257,22 @@ rule Stmt_inst/switchStatementIR:
 ;;; variableDeclarationIR
 ;;; statementIR
 
-rulegroup BlockElementStmt_inst {
+rulegroup BlockElementStmt {
 
-  rule BlockElementStmt_inst/constantDeclarationIR:
+  rule BlockElementStmt/constantDeclarationIR:
     IC_0 STO_0 |- constantDeclarationIR
                 : IC_1 STO_0 constantDeclarationIR
-    -- ConstDecl_inst:
+    -- ConstDecl:
         LOCAL IC_0 |- constantDeclarationIR : IC_1
 
-  rule BlockElementStmt_inst/variableDeclarationIR:
+  rule BlockElementStmt/variableDeclarationIR:
     IC STO |- variableDeclarationIR
             : IC STO variableDeclarationIR
 
-  rule BlockElementStmt_inst/statementIR:
+  rule BlockElementStmt/statementIR:
     IC_0 STO_0 |- statementIR
                 : IC_1 STO_1 statementIR_inst
-    -- Stmt_inst: LOCAL IC_0 STO_0 |- statementIR
+    -- Stmt: LOCAL IC_0 STO_0 |- statementIR
                                     : IC_1 STO_1 statementIR_inst
 
 }
@@ -281,19 +281,19 @@ rulegroup BlockElementStmt_inst {
 ;; syntax blockElementStatementListIR
 ;;
 
-rulegroup BlockElementStmtList_inst {
+rulegroup BlockElementStmtList {
 
-  rule BlockElementStmtList_inst/nil:
+  rule BlockElementStmtList/nil:
     IC STO |- eps : IC STO eps
 
-  rule BlockElementStmtList_inst/cons:
+  rule BlockElementStmtList/cons:
     IC_0 STO_0 |- blockElementStatementIR_h :: blockElementStatementIR_t*
               : IC_2 STO_2 (blockElementStatementIR_h_inst
                             :: blockElementStatementIR_t_inst*)
-    -- BlockElementStmt_inst:
+    -- BlockElementStmt:
         IC_0 STO_0 |- blockElementStatementIR_h
                     : IC_1 STO_1 blockElementStatementIR_h_inst
-    -- BlockElementStmtList_inst:
+    -- BlockElementStmtList:
         IC_1 STO_1 |- blockElementStatementIR_t*
                     : IC_2 STO_2 blockElementStatementIR_t_inst*
 
@@ -305,9 +305,9 @@ rulegroup BlockElementStmtList_inst {
 
 ;;; syntax blockStatmentIR = annotationList `{ blockElementStatementListIR }
 
-rule Block_inst:
+rule Block:
   IC_0 STO_0 |- annotationList `{ blockElementStatementListIR `}
               : IC_1 STO_1 (annotationList `{ blockElementStatementListIR_inst `})
-  -- BlockElementStmtList_inst:
+  -- BlockElementStmtList:
       IC_0 STO_0 |- blockElementStatementListIR
                   : IC_1 STO_1 blockElementStatementListIR_inst

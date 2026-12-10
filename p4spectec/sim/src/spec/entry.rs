@@ -5,7 +5,7 @@
 //! to a function here, which reads the values handed over into a `p4` call,
 //! runs the architecture on it,
 //! and builds the values the specification expects back:
-//! `ExternFunctionCall_eval` reads a `Signature`
+//! `Eval#ExternFunctionCall` reads a `Signature`
 //! and returns the context, the architecture state, and the call result.
 //! `Dummy`, which has no pipeline, answers only compile-time calls.
 
@@ -60,8 +60,8 @@ macro_rules! impl_extern {
                     let checkpoint = ctx.effect_checkpoint();
                     let result = match name {
                         "ExternFunctionCall_eval_lctk" => eval_compile_time_call(ctx, values),
-                        "ExternFunctionCall_eval" => eval_function_call(ctx, values),
-                        "ExternMethodCall_eval" => eval_method_call(ctx, values),
+                        "ExternFunctionCall" => eval_function_call(ctx, values),
+                        "ExternMethodCall" => eval_method_call(ctx, values),
                         _ => Err(error::extern_relation_unsupported(format!(
                             "unimplemented extern relation: {name}"
                         ))
@@ -187,7 +187,7 @@ fn eval_compile_time_call(
     Ok(vec![p4value.to_spec(host.arena_mut())?])
 }
 
-/// `ExternFunctionCall_eval`: evaluates an extern function call;
+/// `Eval#ExternFunctionCall`: evaluates an extern function call;
 /// the context, the architecture state, and the call result.
 fn eval_function_call<Arch: Architecture>(
     host: &mut dyn ArchHost<Arch>,
@@ -205,7 +205,7 @@ fn eval_function_call<Arch: Architecture>(
     Ok(vec![state.value_ctx.0, state.value_arch.0, value_result])
 }
 
-/// `ExternMethodCall_eval`: evaluates a method call on an extern object;
+/// `Eval#ExternMethodCall`: evaluates a method call on an extern object;
 /// the context, the architecture state, and the call result.
 fn eval_method_call<Arch: Architecture>(
     host: &mut dyn ArchHost<Arch>,
