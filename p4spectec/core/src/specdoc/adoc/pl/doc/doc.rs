@@ -27,6 +27,8 @@ pub enum Prose {
     Link(Link, Box<Prose>),
     /// Links to an arm or group using its anchor and displayed label.
     Fallthrough(String, FallthroughLabel),
+    /// Names a hinted definition in a small superscript, linked if resolved.
+    HintName(Link, String),
     /// Concatenates prose without inserting separators.
     Seq(Vec<Prose>),
     /// Emits no text and permits capitalization to continue.
@@ -79,6 +81,11 @@ pub enum Subject {
     /// Identifies a type whose variant hint supplies linked prose.
     Type(QId),
 }
+
+// - Hint names
+//
+//   HintName(Subject(Function(A#f)), "$A#f")
+//   -> +++&#8201;<sup class="hint-name"><a href="#A.f">$A#f</a></sup>+++
 
 // - Fallthrough labels
 //
@@ -186,6 +193,7 @@ impl Prose {
     //   Prose::text("x")                           -> Text("x")
     //   Prose::link(link, prose)                   -> Link(link, prose)
     //   Prose::fallthrough(a, l)                   -> Fallthrough(a, l)
+    //   Prose::hint_name(link, "$A#f")             -> HintName(link, "$A#f")
     //   Prose::join(", ", [x, y])                  -> Seq([x, Text(", "), y])
     //   Prose::join_with(|idx| s_idx, [x, y, z])   -> Seq([x, s_1, y, s_2, z])
 
@@ -203,6 +211,10 @@ impl Prose {
 
     pub fn fallthrough(anchor: String, label: FallthroughLabel) -> Prose {
         Prose::Fallthrough(anchor, label)
+    }
+
+    pub fn hint_name(link: Link, name: impl Into<String>) -> Prose {
+        Prose::HintName(link, name.into())
     }
 
     pub fn seq(proses: impl IntoIterator<Item = Prose>) -> Prose {

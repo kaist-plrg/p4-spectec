@@ -416,6 +416,7 @@ impl<'ctx, 'a> Serializer<'ctx, 'a> {
                 self.ser_link_prose(link_ctx, lint, link, prose_inner)
             }
             Prose::Fallthrough(target, label) => self.ser_fallthrough_prose(target, label),
+            Prose::HintName(link, name) => self.ser_hint_name_prose(link_ctx, link, name),
             Prose::Seq(proses) => self.ser_seq_prose(link_ctx, lint, proses),
             Prose::Empty => Serializer::ser_empty_prose(),
         }
@@ -479,6 +480,25 @@ impl<'ctx, 'a> Serializer<'ctx, 'a> {
             FallthroughLabel::Explicit(text) => text,
         };
         format!("+++<sub class=\"bk-mark\">[<a href=\"#{target}\">→ {text}</a>]</sub>+++")
+    }
+
+    // - Hint names
+    //
+    //   HintName(Subject(Function(A#f)), "$A#f")
+    //   -> +++&#8201;<sup class="hint-name"><a href="#A.f">$A#f</a></sup>+++
+    //
+    //   ... unresolved, or inside an outer link
+    //   -> +++&#8201;<sup class="hint-name">$A#f</sup>+++
+
+    fn ser_hint_name_prose(&self, link_ctx: Option<&Link>, link: &Link, name: &str) -> String {
+        // An outer link cannot hold another anchor
+        let target_opt = link_ctx.map_or_else(|| link.target(self.anchor_ctx), |_| None);
+        let text = match target_opt {
+            Some(target) => format!("<a href=\"#{target}\">{name}</a>"),
+            None => name.to_owned(),
+        };
+        // A thin space keeps `t^*` from reading into the name
+        format!("+++&#8201;<sup class=\"hint-name\">{text}</sup>+++")
     }
 
     // - Prose sequences

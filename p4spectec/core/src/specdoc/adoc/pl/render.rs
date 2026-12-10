@@ -1032,7 +1032,9 @@ impl Prose {
                 };
                 let mut qid_link = qid.clone();
                 qid_link.id.span = hint.span;
-                Prose::link(Link::Subject(Subject::Function(qid_link)), prose_call)
+                let link = Link::Subject(Subject::Function(qid_link));
+                let prose_name = Prose::hint_name(link, string_of_defname(qid));
+                Prose::seq([prose_call, prose_name])
             }
             // Any other check, parenthesized when it reads as a clause
             _ => {
@@ -1331,7 +1333,7 @@ impl Prose {
 
     // - Function calls
     //
-    //   $modulo(n, 42), hinted %0 "mod" %1   -> xref:#A.modulo[``n`` mod ``42``]
+    //   $modulo(n, 42), hinted %0 "mod" %1   -> ``n`` mod ``42``<sup>$A#modulo</sup>
     //   $e_num(n), unhinted                  -> xref:#A.e_num[``$e_num(n)``]
 
     fn of_call_exp(
@@ -1364,7 +1366,8 @@ impl Prose {
         };
         let mut qid_link = qid.clone();
         qid_link.id.span = hint.span;
-        Prose::link(Link::Subject(Subject::Function(qid_link)), prose_call)
+        let link = Link::Subject(Subject::Function(qid_link));
+        Prose::seq([prose_call, Prose::hint_name(link, string_of_defname(qid))])
     }
 
     // - Iterated expressions
@@ -2206,7 +2209,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     //
     //   rule Even/cons: |- n_a :: n_b :: n*
     //     -- Even: |- n*
-    //   -> . If xref:#A.Even[``n^{asterisk}^`` has even length]: then, the relation holds.
+    //   -> . If ``n^{asterisk}^`` has even length<sup>A#Even</sup>: then, the relation holds.
 
     /// Builds the heading of a positive or negative relation holding branch.
     fn render_hold_head<Tier>(
@@ -2236,7 +2239,8 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
                     &exps,
                     false,
                 );
-                Prose::link(link, prose_hint)
+                let prose_name = Prose::hint_name(link, hold_instr.qid.to_string());
+                Prose::seq([prose_hint, prose_name])
             }
             // Unhinted relations show their notation followed by the verdict
             None => {
@@ -2567,7 +2571,8 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
                 Prose::text("Let "),
                 Prose::text(text_output),
                 Prose::text(" be the result of "),
-                Prose::link(link, prose_input),
+                prose_input,
+                Prose::hint_name(link, rule_instr.qid.to_string()),
             ])
         } else {
             let code_not =
@@ -2635,7 +2640,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     // - Result instructions
     //
     //   rule Even/nil: |- eps
-    //   -> xref:#A.Even[``·`` has even length]:
+    //   -> ``·`` has even length<sup>A#Even</sup>:
     //       then, the relation holds.
     //
     //   rule Double/cons: n_h :: n_t* ~> n_h :: n_h :: m*
@@ -3239,8 +3244,15 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         let mut qid_link = group_instr.qid_rel.clone();
         qid_link.id.span = *span;
         let link = Link::Subject(Subject::Relation(qid_link));
-        let prose_title = Prose::link(link, prose_body);
-        // Render the group body below its linked title
+        // Hinted titles read as prose, named after it
+        let prose_title = match hint_opt {
+            Some(_) => {
+                let prose_name = Prose::hint_name(link, group_instr.qid_rel.to_string());
+                Prose::seq([prose_body, prose_name])
+            }
+            None => Prose::link(link, prose_body),
+        };
+        // Render the group body below its title
         let block_head = Block::item_ordered(level, Prose::seq([prose_title, Prose::text(":")]));
         let block_group = self.render_instrs(
             ctx,
@@ -3258,7 +3270,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
 impl<'ctx, 'a> Renderer<'ctx, 'a> {
     // - Rule group fragments
     //
-    //   rule Even/nil: |- eps   -> xref:#A.Even[``·`` has even length]:
+    //   rule Even/nil: |- eps   -> ``·`` has even length<sup>A#Even</sup>:
     //                               then, the relation holds.
 
     /// Renders a rule group, reserving arm anchors within this document.
@@ -3290,11 +3302,15 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         let mut qid_link = qid_rel.clone();
         qid_link.id.span = *span;
         let link = Link::Subject(Subject::Relation(qid_link));
-        let prose_title = Prose::link(link, prose_body);
+        // Hinted titles read as prose, named after it
+        let prose_title = match hint_opt {
+            Some(_) => Prose::seq([prose_body, Prose::hint_name(link, qid_rel.to_string())]),
+            None => Prose::link(link, prose_body),
+        };
         // Render local arms while keeping relation fragment targets fixed
         let ctx = Context::new(DefKind::Rel, qid_rel);
         let block_body = self.render_instrs(&ctx, 0, None, Self::render_instr_group, block);
-        // Serialize the linked title and body as one fragment
+        // Serialize the title and body as one fragment
         let text_title = serialize::ser_prose(self.anchor_ctx, self.warnings, &prose_title);
         let text_body = serialize::ser_block(self.anchor_ctx, self.warnings, &block_body);
         format!("{text_title}:\n{text_body}")
@@ -3407,10 +3423,10 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
 impl<'ctx, 'a> Renderer<'ctx, 'a> {
     // - Function headers
     //
-    //   dec $modulo(nat, nat) : nat?, hinted %0 "mod" %1   -> xref:#A.modulo[``n~a~`` mod ``n~b~``]
+    //   dec $modulo(nat, nat) : nat?, hinted %0 "mod" %1   -> ``n~a~`` mod ``n~b~``<sup>$A#modulo</sup>
     //   dec $i_if(nat, nat) : nat, unhinted                -> xref:#A.i_if[$i_if(n, m)]
 
-    /// Builds the linked inline header used before a body or table.
+    /// Builds the inline header used before a body or table.
     fn render_func_title(
         collisions: &Collisions,
         hints: &Hints,
@@ -3452,12 +3468,20 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         let mut qid_link = qid_func.clone();
         qid_link.id.span = *span;
         let link = Link::Subject(Subject::Function(qid_link));
-        Block::inline(Prose::link(link, prose_body))
+        // Hinted titles read as prose, named after it
+        let prose_title = match hint_opt {
+            Some(_) => {
+                let prose_name = Prose::hint_name(link, string_of_defname(qid_func));
+                Prose::seq([prose_body, prose_name])
+            }
+            None => Prose::link(link, prose_body),
+        };
+        Block::inline(prose_title)
     }
 
     // - External function definition
     //
-    //   extern $check(x), hinted "checking" %0   -> xref:#A.check[Checking value ``x``]
+    //   extern $check(x), hinted "checking" %0   -> Checking value ``x``<sup>$A#check</sup>
 
     fn render_extern_func_def(
         collisions: &Collisions,
@@ -3484,7 +3508,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     //   tbl def $is_defaultable_typeIR =
     //     | BOOL => true
     //     | ERROR => true
-    //   -> xref:#A.is_defaultable_typeIR[``typeIR''`` can be default-initialized]:
+    //   -> ``typeIR''`` can be default-initialized<sup>$A#is_defaultable_typeIR</sup>:
     //      [cols="2", options="header"]
     //      |===
     //      | (``typeIR''``) | Result
