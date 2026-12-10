@@ -14,7 +14,10 @@
 //! block, so the prose reads as consecutive numbered steps.
 
 use crate::lang::{
-    common::{ds::set::NameSet, source::Span},
+    common::{
+        ds::{map::NameMap, set::NameSet},
+        source::Span,
+    },
     hints::{alter, fields, input},
     traits::at::At,
 };
@@ -1537,8 +1540,13 @@ fn build_rel_hints(
             let mut names_used = NameSet::new();
             typs.into_iter()
                 .map(|typ| {
-                    let (names_fresh, exp_sl) =
-                        al::fresh::exp_from_typ(ctx.menv(), true, &names_used, &typ);
+                    let (names_fresh, exp_sl) = al::fresh::exp_from_typ(
+                        ctx.menv(),
+                        &NameMap::new(),
+                        true,
+                        &names_used,
+                        &typ,
+                    );
                     names_used = names_fresh;
                     exp_sl
                 })

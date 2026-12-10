@@ -1597,7 +1597,13 @@ fn elab_wildcard_exp(
     typ_expect_il: &il::Typ,
     exp: &el::Exp,
 ) -> Backtrack<il::Exp> {
-    let var_il = fresh::var_from_typ_wildcard(&ctx.menv, &ctx.frees, exp.span, typ_expect_il);
+    let var_il = fresh::var_from_typ_wildcard(
+        &ctx.menv_global,
+        &ctx.menv_local,
+        &ctx.frees,
+        exp.span,
+        typ_expect_il,
+    );
     let exp_il = var::as_exp(false, &var_il);
     ctx.add_free(var_il.name);
     success!(exp_il)
@@ -2462,7 +2468,7 @@ fn elab_args(
 #[allow(clippy::large_enum_variant)]
 enum PremInternal {
     Some(il::Prem),
-    /// A variable premise, which only extends the context.
+    /// A variable premise, bound before the other premises.
     Var,
     /// An otherwise premise, which marks the fallback rule or clause.
     Else,
@@ -2473,11 +2479,8 @@ enum PremInternal {
 /// Elaborates a premise into an IL premise or a marker.
 fn elab_prem(ctx: &mut Context, prem: &el::Prem) -> Backtrack<PremInternal> {
     let prem_kind_il = match &prem.node {
-        // Variable and otherwise premises leave no IL premise
-        el::PremKind::Var(var_prem) => {
-            unwrap!(elab_var_prem(ctx, var_prem));
-            return success!(PremInternal::Var);
-        }
+        // A variable premise is already bound by `elab_var_prems`
+        el::PremKind::Var(_) => return success!(PremInternal::Var),
         el::PremKind::Rule(rule_prem) => unwrap!(elab_rule_prem(ctx, rule_prem)),
         el::PremKind::RuleNot(rule_not_prem) => unwrap!(elab_rule_not_prem(ctx, rule_not_prem)),
         el::PremKind::If(if_prem) => unwrap!(elab_if_prem(ctx, if_prem)),
@@ -2526,6 +2529,16 @@ fn elab_prems(
 
 // - Variable premise elaboration
 
+/// Binds every variable premise of a rule or clause before anything else,
+/// so a variable premise scopes over the whole rule or clause.
+fn elab_var_prems(ctx: &mut Context, prems: &[el::Prem]) -> Backtrack<()> {
+    for prem in prems {
+        let el::PremKind::Var(var_prem) = &prem.node else { continue };
+        unwrap!(elab_var_prem(ctx, var_prem));
+    }
+    success!(())
+}
+
 /// Binds the meta-variable declared by a variable premise.
 fn elab_var_prem(ctx: &mut Context, prem: &el::VarPrem) -> Backtrack<()> {
     if !valid_tid(&prem.id) {
@@ -2536,7 +2549,7 @@ fn elab_var_prem(ctx: &mut Context, prem: &el::VarPrem) -> Backtrack<()> {
         Err(error) => return fatal!(error: error),
     };
     // A premise variable is a local binder, so bare
-    ctx.add_metavar(Name::Bare(prem.id.clone()), typ_il);
+    ctx.add_metavar_local(Name::Bare(prem.id.clone()), typ_il);
     success!(())
 }
 
@@ -2616,9 +2629,7 @@ fn elab_iter_prem(ctx: &mut Context, prem: &el::IterPrem) -> Backtrack<il::PremK
     // Only premises that produce an IL premise can be iterated
     let prem_inner_il = match prem_inner_il {
         PremInternal::Some(prem_inner_il) => prem_inner_il,
-        PremInternal::Var => {
-            return fatal!(error: error::prem::premise_variable_iteration_unsupported(&prem.prem.span));
-        }
+        PremInternal::Var => unreachable!("resolution rejects iterated variable premises"),
         PremInternal::Else => {
             return fatal!(error: error::prem::premise_otherwise_iteration_unsupported(&prem.prem.span));
         }
@@ -2652,11 +2663,12 @@ fn elab_rule(
     if id_rel_rule.node != id_rel.node {
         return Err(error::prem::relation_rule_group_name_mismatch(id_rel_rule, id_rel));
     }
-    // Elaborate under a local context seeded with the rule's free names
+    // Elaborate under a local context seeded with the rule's free names and variables
     let mut ctx_local = ctx.clone();
     ctx_local.reset_frees();
     let frees = rule.free_names();
     ctx_local.add_frees(&frees);
+    finish(elab_var_prems(&mut ctx_local, prems))?;
     let name_rel = Name::Qualified(ctx.qualify(id_rel));
     let not_exp_il =
         finish(elab_not_exp(&mut ctx_local, &NotExpect::rel(&name_rel, not_typ_il), exp))?;
@@ -2786,12 +2798,13 @@ fn elab_clause(
             &span_declaration,
         ));
     }
-    // Local context with the clause's free names and type parameters
+    // Local context with the clause's free names, type parameters, and variables
     let mut ctx_local = ctx.clone();
     ctx_local.reset_frees();
     let frees = def.free_names();
     ctx_local.add_frees(&frees);
     ctx_local.add_tparams(&def.tparams);
+    finish(elab_var_prems(&mut ctx_local, &def.prems))?;
     let args_il = finish(elab_args(
         &mut ctx_local,
         &params_il,
@@ -2925,7 +2938,7 @@ fn elab_extern_syntax_dec(ctx: &mut Context, def: &el::ExternSyntaxDef) -> Resul
     ctx.add_typdef(name.clone(), TypeDef::Extern);
     let typ_kind_il = il::TypKind::Var(name.clone(), vec![]);
     let typ_il = phrase!(node: typ_kind_il, span: def.id.span);
-    ctx.add_metavar(name, typ_il);
+    ctx.add_metavar_global(name, typ_il);
     Ok(())
 }
 
@@ -2945,7 +2958,7 @@ fn elab_syntax_dec(ctx: &mut Context, def: &el::SyntaxDef) -> Result<(), ElabErr
     if def.tparams.is_empty() {
         let typ_kind_il = il::TypKind::Var(name.clone(), vec![]);
         let typ_il = phrase!(node: typ_kind_il, span: def.id.span);
-        ctx.add_metavar(name, typ_il);
+        ctx.add_metavar_global(name, typ_il);
     }
     Ok(())
 }
@@ -3030,7 +3043,7 @@ fn elab_var_dec(ctx: &mut Context, def: &el::VarDef) -> Result<il::DefKind, Elab
     }
     let name = Name::Qualified(ctx.qualify(&def.id));
     let typ_il = elab_plain_typ(ctx, &def.plain_typ)?;
-    ctx.add_metavar(name, typ_il.clone());
+    ctx.add_metavar_global(name, typ_il.clone());
     let qid = ctx.qualify(&def.id);
     let var_def_il = il::VarDef { qid, typ: typ_il, hints: def.hints.clone() };
     Ok(il::DefKind::Var(var_def_il))

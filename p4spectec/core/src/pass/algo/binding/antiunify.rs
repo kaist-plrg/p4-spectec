@@ -12,7 +12,11 @@
 use std::rc::Rc;
 
 use crate::lang::{
-    common::{ds::set::NameSet, prim, source::Span},
+    common::{
+        ds::{map::NameMap, set::NameSet},
+        prim,
+        source::Span,
+    },
     data::notation::tree as notation,
     traits::{at::At, eq::SyntaxEq},
 };
@@ -89,7 +93,8 @@ fn overlap_exp(
     if !is_equivalent {
         return Err(OverlapFailure::Mismatch);
     }
-    let var_fresh = fresh::var_from_typ(menv, names_free, exp_template.span, &typ_template);
+    let var_fresh =
+        fresh::var_from_typ(menv, &NameMap::new(), names_free, exp_template.span, &typ_template);
     names_free.insert(var_fresh.name.clone());
     names_unifier.insert(var_fresh.name.clone());
     let exp_template = var::as_exp(true, &var_fresh);

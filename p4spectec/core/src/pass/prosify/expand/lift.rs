@@ -14,6 +14,7 @@
 //! so a `bound` result is named `B` under `var B : bound`.
 
 use crate::lang::{
+    common::ds::map::NameMap,
     hints::input,
     traits::{eq::SyntaxEq, free::FreeVars},
 };
@@ -291,7 +292,8 @@ fn try_lift_call(ctx: &mut Context<'_>, exp_target_sl: &mut sl::Exp) -> Option<L
         node: exp_target_sl.note.as_ref().clone(),
         span: exp_target_sl.span,
     };
-    let var_new_sl = il::fresh::var_from_typ(ctx.menv, &ctx.frees, exp_target_sl.span, &typ_sl);
+    let var_new_sl =
+        il::fresh::var_from_typ(ctx.menv, &NameMap::new(), &ctx.frees, exp_target_sl.span, &typ_sl);
     ctx.add_free(var_new_sl.name.clone());
     let exp_new_sl = il::var::as_exp(true, &var_new_sl);
     let exp_call_sl = std::mem::replace(exp_target_sl, exp_new_sl.clone());

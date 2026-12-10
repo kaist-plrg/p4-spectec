@@ -533,12 +533,45 @@ fn resolve_args_as_params(ctx: &mut Context, args: &mut [el::Arg]) -> Result<(),
 
 // == Premises
 
-// - Premise resolution
+// - Variable premise resolution
 
-/// Resolves a premise; a variable premise extends `ctx`.
-fn resolve_prem(ctx: &mut Context, prem: &mut el::Prem) -> Result<(), ResolveError> {
+/// Resolves the type of a variable premise, then binds its name in `ctx`.
+fn resolve_var_prem(ctx: &mut Context, var_prem: &mut el::VarPrem) -> Result<(), ResolveError> {
+    resolve_plain_typ(ctx, &mut var_prem.plain_typ)?;
+    *ctx = ctx.add_var_prem(var_prem.id.clone())?;
+    Ok(())
+}
+
+/// Binds every variable premise of a rule or clause in `ctx`, rejecting iterated ones.
+fn resolve_var_prems(ctx: &Context, prems: &mut [el::Prem]) -> Result<Context, ResolveError> {
+    /// Whether a premise is a variable premise, possibly under iterations.
+    fn is_var_prem(prem: &el::Prem) -> bool {
+        match &prem.node {
+            el::PremKind::Var(_) => true,
+            el::PremKind::Iter(iter_prem) => is_var_prem(&iter_prem.prem),
+            _ => false,
+        }
+    }
+
+    let mut ctx = ctx.clone();
+    for prem in prems.iter_mut() {
+        match &mut prem.node {
+            el::PremKind::Var(var_prem) => resolve_var_prem(&mut ctx, var_prem)?,
+            el::PremKind::Iter(iter_prem) if is_var_prem(&iter_prem.prem) => {
+                return Err(error::var_prem_iterated(&iter_prem.prem.span));
+            }
+            _ => continue,
+        }
+    }
+    Ok(ctx)
+}
+
+// - Non-variable premise resolution
+
+/// Resolves a non-variable premise.
+fn resolve_non_var_prem(ctx: &Context, prem: &mut el::Prem) -> Result<(), ResolveError> {
     match &mut prem.node {
-        el::PremKind::Var(var_prem) => resolve_var_prem(ctx, var_prem),
+        el::PremKind::Var(_) => Ok(()),
         el::PremKind::Rule(rule_prem) => resolve_rule_prem(ctx, rule_prem),
         el::PremKind::RuleNot(rule_not_prem) => resolve_rule_not_prem(ctx, rule_not_prem),
         el::PremKind::If(if_prem) => resolve_if_prem(ctx, if_prem),
@@ -548,21 +581,10 @@ fn resolve_prem(ctx: &mut Context, prem: &mut el::Prem) -> Result<(), ResolveErr
     }
 }
 
-/// Resolves premises in order, each seeing the variables declared before it.
-fn resolve_prems(ctx: &Context, prems: &mut [el::Prem]) -> Result<(), ResolveError> {
-    let mut ctx = ctx.clone();
+fn resolve_non_var_prems(ctx: &Context, prems: &mut [el::Prem]) -> Result<(), ResolveError> {
     for prem in prems.iter_mut() {
-        resolve_prem(&mut ctx, prem)?;
+        resolve_non_var_prem(ctx, prem)?;
     }
-    Ok(())
-}
-
-// - Variable premise resolution
-
-/// Resolves the type of a variable premise, then binds its name in `ctx`.
-fn resolve_var_prem(ctx: &mut Context, var_prem: &mut el::VarPrem) -> Result<(), ResolveError> {
-    resolve_plain_typ(ctx, &mut var_prem.plain_typ)?;
-    *ctx = ctx.add_var_prem(var_prem.id.clone())?;
     Ok(())
 }
 
@@ -595,8 +617,8 @@ fn resolve_if_prem(ctx: &Context, if_prem: &mut el::IfPrem) -> Result<(), Resolv
 // - Iteration premise resolution
 
 /// Resolves the inner premise; an inner variable premise also extends `ctx`.
-fn resolve_iter_prem(ctx: &mut Context, iter_prem: &mut el::IterPrem) -> Result<(), ResolveError> {
-    resolve_prem(ctx, &mut iter_prem.prem)
+fn resolve_iter_prem(ctx: &Context, iter_prem: &mut el::IterPrem) -> Result<(), ResolveError> {
+    resolve_non_var_prem(ctx, &mut iter_prem.prem)
 }
 
 // - Debug premise resolution
@@ -705,8 +727,9 @@ fn resolve_func_dec_def(
 /// Resolves a rule of a relation declared in the current module.
 fn resolve_rule(ctx: &Context, rule: &mut el::Rule) -> Result<(), ResolveError> {
     ctx.check_extension_rel(&rule.node.id_rel)?;
-    resolve_exp(ctx, &mut rule.node.exp)?;
-    resolve_prems(ctx, &mut rule.node.prems)
+    let ctx = resolve_var_prems(ctx, &mut rule.node.prems)?;
+    resolve_exp(&ctx, &mut rule.node.exp)?;
+    resolve_non_var_prems(&ctx, &mut rule.node.prems)
 }
 
 /// Resolves rules in order.
@@ -755,11 +778,11 @@ fn resolve_table_def(ctx: &Context, table_def: &mut el::TableDef) -> Result<(), 
 /// its head binds the meta-variables and functions the body sees.
 fn resolve_func_def(ctx: &Context, func_def: &mut el::FuncDef) -> Result<(), ResolveError> {
     ctx.check_extension_func(&func_def.id)?;
-    let mut ctx = ctx.add_tparams(&func_def.tparams)?;
+    let ctx = ctx.add_tparams(&func_def.tparams)?;
+    let mut ctx = resolve_var_prems(&ctx, &mut func_def.prems)?;
     resolve_args_as_params(&mut ctx, &mut func_def.args)?;
-    let ctx = &ctx;
-    resolve_exp(ctx, &mut func_def.exp)?;
-    resolve_prems(ctx, &mut func_def.prems)?;
+    resolve_exp(&ctx, &mut func_def.exp)?;
+    resolve_non_var_prems(&ctx, &mut func_def.prems)?;
     Ok(())
 }
 

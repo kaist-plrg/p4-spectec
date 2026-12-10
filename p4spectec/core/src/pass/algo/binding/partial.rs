@@ -27,7 +27,11 @@
 use std::rc::Rc;
 
 use crate::lang::{
-    common::{ds::set::NameSet, prim, source::Span},
+    common::{
+        ds::{map::NameMap, set::NameSet},
+        prim,
+        source::Span,
+    },
     data::notation::tree as notation,
     traits::free::{FreeNames, FreeVars},
 };
@@ -379,7 +383,8 @@ fn rename_exp_bind_match(
     exp_from: ast::Exp,
 ) -> ast::Exp {
     let typ = phrase!(node: exp_from.note.as_ref().clone(), span: exp_from.span);
-    let destination = fresh::var_from_typ(&ctx.menv, &ctx.frees, exp_from.span, &typ);
+    let destination =
+        fresh::var_from_typ(&ctx.menv, &NameMap::new(), &ctx.frees, exp_from.span, &typ);
     ctx.add_free(destination.name.clone());
     let bounds = exp_from.free_names();
     renv.prepend(Rename {
@@ -407,7 +412,8 @@ fn rename_exp_bind_sub(
     exp_from: ast::Exp,
 ) -> ast::Exp {
     let typ = phrase!(node: exp_from.note.as_ref().clone(), span: exp_from.span);
-    let destination = fresh::var_from_typ(&ctx.menv, &ctx.frees, exp_from.span, &typ);
+    let destination =
+        fresh::var_from_typ(&ctx.menv, &NameMap::new(), &ctx.frees, exp_from.span, &typ);
     ctx.add_free(destination.name.clone());
     let bounds = exp_from.free_names();
     renv.prepend(Rename {
@@ -450,7 +456,7 @@ fn rename_exp_bound(
     exp: ast::Exp,
 ) -> ast::Exp {
     let typ = phrase!(node: exp.note.as_ref().clone(), span: exp.span);
-    let destination = fresh::var_from_typ(&ctx.menv, &ctx.frees, exp.span, &typ);
+    let destination = fresh::var_from_typ(&ctx.menv, &NameMap::new(), &ctx.frees, exp.span, &typ);
     ctx.add_free(destination.name.clone());
     let bounds = exp.free_names();
     renv.prepend(Rename {
