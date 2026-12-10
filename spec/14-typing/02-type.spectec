@@ -119,14 +119,14 @@ rulegroup Type_ok/prefixedTypeName-identifier {
   rule Type_ok/monomorphic:
     p TC |- prefixedTypeName : typeIR '#' eps
     -- if prefixedNameIR = $prefixedTypeName(prefixedTypeName)
-    -- if typeDefIR = $find_typeDef_t(p, TC, prefixedNameIR)
+    -- if typeDefIR = $find_typeDef(p, TC, prefixedNameIR)
     -- if $is_monomorphic_typeDefIR(typeDefIR)
     -- if typeIR = $typeIR_of_typeDefIR(typeDefIR)
 
   rule Type_ok/polymorphic:
     p TC |- prefixedTypeName : typeIR '#' eps
     -- if prefixedNameIR = $prefixedTypeName(prefixedTypeName)
-    -- if typeDefIR = $find_typeDef_t(p, TC, prefixedNameIR)
+    -- if typeDefIR = $find_typeDef(p, TC, prefixedNameIR)
     -- if ~$is_monomorphic_typeDefIR(typeDefIR)
     -- if typeIR = $specialize_typeDefIR(typeDefIR, eps)
 
@@ -139,7 +139,7 @@ rule Type_ok/specializedType:
   p TC |- prefixedTypeName `< typeArgumentList `>
         : typeIR '#' typeId_fresh*
   -- if prefixedNameIR = $prefixedTypeName(prefixedTypeName)
-  -- if typeDefIR = $find_typeDef_t(p, TC, prefixedNameIR)
+  -- if typeDefIR = $find_typeDef(p, TC, prefixedNameIR)
   -- if $is_polymorphic_typeDefIR(typeDefIR)
   -- TypeArgumentList_ok:
       p TC |- typeArgumentList : typeIR_arg* '#' typeId_fresh*

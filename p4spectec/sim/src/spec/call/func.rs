@@ -41,7 +41,7 @@ impl ToSpec for BareName<'_> {
 
 // == Variables
 
-/// Looks a variable's value up at a cursor with `find_var_value_t`.
+/// Looks a variable's value up at a cursor with `$TypCtx#find_var_value`.
 pub fn find_var_value_t(
     host: &mut dyn SpecHost,
     value_cursor: &Value,
@@ -50,7 +50,7 @@ pub fn find_var_value_t(
 ) -> Result<Value, InterpreterError> {
     let value_name = BareName(name).to_spec(host.arena_mut())?;
     host.call_func(
-        &p4spectec::qualify!(TypCtx # find_var_value_t),
+        &p4spectec::qualify!(TypCtx # find_var_value),
         &[],
         &[value_name, *value_cursor, *value_ctx],
     )
@@ -68,7 +68,7 @@ pub fn find_var_value_t_local(
     find_var_value_t(host, &value_cursor, value_ctx, name)
 }
 
-/// Looks a local variable up with `find_var_e`.
+/// Looks a local variable up with `$EvalCtx#find_var`.
 pub fn find_var_e_local(
     host: &mut dyn SpecHost,
     value_ctx: Value,
@@ -77,7 +77,7 @@ pub fn find_var_e_local(
     let value_cursor = Cursor::Local.to_spec(host.arena_mut())?;
     let value_name = BareName(name).to_spec(host.arena_mut())?;
     host.call_func(
-        &p4spectec::qualify!(EvalCtx # find_var_e),
+        &p4spectec::qualify!(EvalCtx # find_var),
         &[],
         &[value_name, value_cursor, value_ctx],
     )
@@ -86,7 +86,7 @@ pub fn find_var_e_local(
 
 // == Types
 
-/// Looks a local type up with `find_type_e`; a missing type is an error.
+/// Looks a local type up with `$EvalCtx#find_type`; a missing type is an error.
 pub fn find_type_e_local(
     host: &mut dyn SpecHost,
     value_ctx: Value,
@@ -96,7 +96,7 @@ pub fn find_type_e_local(
     let value_name = name.to_spec(host.arena_mut())?;
     let value_opt = host
         .call_func(
-            &p4spectec::qualify!(EvalCtx # find_type_e),
+            &p4spectec::qualify!(EvalCtx # find_type),
             &[],
             &[value_cursor, value_ctx, value_name],
         )
@@ -105,7 +105,7 @@ pub fn find_type_e_local(
         .ok_or_else(|| error::type_undefined(format!("type not found: {name}")).into())
 }
 
-/// Substitutes local type arguments into a type with `subst_type_e`.
+/// Substitutes local type arguments into a type with `$EvalCtx#subst_type`.
 pub fn subst_type_e_local(
     host: &mut dyn SpecHost,
     value_ctx: Value,
@@ -113,7 +113,7 @@ pub fn subst_type_e_local(
 ) -> Result<Value, InterpreterError> {
     let value_cursor = Cursor::Local.to_spec(host.arena_mut())?;
     host.call_func(
-        &p4spectec::qualify!(EvalCtx # subst_type_e),
+        &p4spectec::qualify!(EvalCtx # subst_type),
         &[],
         &[value_cursor, value_ctx, value_typ],
     )
@@ -212,7 +212,7 @@ pub fn find_table_qualified_e(
 ) -> Result<Option<Value>, InterpreterError> {
     let value_opt = host
         .call_func(
-            &p4spectec::qualify!(EvalCtx # find_table_qualified_e),
+            &p4spectec::qualify!(EvalCtx # find_table_qualified),
             &[],
             &[value_arch, value_id],
         )
@@ -228,7 +228,7 @@ pub fn find_table_unqualified_e(
 ) -> Result<Option<Value>, InterpreterError> {
     let value_opt = host
         .call_func(
-            &p4spectec::qualify!(EvalCtx # find_table_unqualified_e),
+            &p4spectec::qualify!(EvalCtx # find_table_unqualified),
             &[],
             &[value_arch, value_id],
         )
@@ -246,7 +246,7 @@ pub fn update_object_qualified_e(
     value_object: Value,
 ) -> Result<Value, InterpreterError> {
     host.call_func(
-        &p4spectec::qualify!(EvalCtx # update_object_qualified_e),
+        &p4spectec::qualify!(EvalCtx # update_object_qualified),
         &[],
         &[value_arch, value_id, value_object],
     )
@@ -261,7 +261,7 @@ pub fn update_table_unqualified_e(
     value_object: Value,
 ) -> Result<Value, InterpreterError> {
     host.call_func(
-        &p4spectec::qualify!(EvalCtx # update_table_unqualified_e),
+        &p4spectec::qualify!(EvalCtx # update_table_unqualified),
         &[],
         &[value_arch, value_id, value_object],
     )
@@ -277,7 +277,7 @@ pub fn find_object_state_e(
     value_id: Value,
 ) -> Result<Value, InterpreterError> {
     let value_opt = host
-        .call_func(&p4spectec::qualify!(EvalCtx # find_objectState_e), &[], &[value_arch, value_id])
+        .call_func(&p4spectec::qualify!(EvalCtx # find_objectState), &[], &[value_arch, value_id])
         .result?;
     Option::<Value>::from_spec(host.arena_mut(), &value_opt)?
         .ok_or_else(|| error::object_state_undefined("object state not found".to_owned()).into())
@@ -292,7 +292,7 @@ pub fn update_object_state_e(
 ) -> Result<Value, InterpreterError> {
     let value_opt = host
         .call_func(
-            &p4spectec::qualify!(EvalCtx # update_objectState_e),
+            &p4spectec::qualify!(EvalCtx # update_objectState),
             &[],
             &[value_arch, value_id, value_state],
         )
@@ -308,7 +308,7 @@ pub fn find_arch_state_e(
     host: &mut dyn SpecHost,
     value_arch: Value,
 ) -> Result<Value, InterpreterError> {
-    host.call_func(&p4spectec::qualify!(EvalCtx # find_archState_e), &[], &[value_arch])
+    host.call_func(&p4spectec::qualify!(EvalCtx # find_archState), &[], &[value_arch])
         .result
 }
 
@@ -319,7 +319,7 @@ pub fn update_arch_state_e(
     value_state: Value,
 ) -> Result<Value, InterpreterError> {
     host.call_func(
-        &p4spectec::qualify!(EvalCtx # update_archState_e),
+        &p4spectec::qualify!(EvalCtx # update_archState),
         &[],
         &[value_arch, value_state],
     )

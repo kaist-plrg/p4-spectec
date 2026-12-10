@@ -60,13 +60,13 @@ rulegroup Expr_ok/referenceExpression {
   rule Expr_ok/prefixedNonTypeName:
     p TC |- prefixedNonTypeName : prefixedNameIR '#' expressionNoteIR
     -- if prefixedNameIR = $prefixedNonTypeName(prefixedNonTypeName)
-    -- if _ typeIR ctk _ = $find_var_t(prefixedNameIR, p, TC)
+    -- if _ typeIR ctk _ = $find_var(prefixedNameIR, p, TC)
     -- if expressionNoteIR = `( typeIR ctk `)
 
   rule Expr_ok/this:
     p TC |- THIS : prefixedNameIR '#' expressionNoteIR
     -- if prefixedNameIR = _BARE "this"
-    -- if _ typeIR ctk _ = $find_var_t(prefixedNameIR, p, TC)
+    -- if _ typeIR ctk _ = $find_var(prefixedNameIR, p, TC)
     -- if expressionNoteIR = `( typeIR ctk `)
 
 }
@@ -775,7 +775,7 @@ rule Expr_ok/errorAccessExpression:
   ---- ;; check that error member is defined
   -- if nameIR = $name(member)
   -- if nameIR_error = "error." ++ nameIR 
-  -- if ERROR '.' nameIR = $find_var_value_t(_BARE nameIR_error, p, TC)
+  -- if ERROR '.' nameIR = $find_var_value(_BARE nameIR_error, p, TC)
   ---- ;; create typed expression
   -- if expressionNoteIR = `( ERROR LCTK `)
 
@@ -792,7 +792,7 @@ rulegroup Expr_ok/memberAccessExpression-type {
           : ((TYPE prefixedNameIR_base) '.' nameIR) '#' expressionNoteIR
     ---- ;; find the type
     -- if prefixedNameIR_base = $prefixedTypeName(prefixedTypeName_base)
-    -- if typeDefIR_base = $find_typeDef_t(p, TC, prefixedNameIR_base)
+    -- if typeDefIR_base = $find_typeDef(p, TC, prefixedNameIR_base)
     -- if $is_monomorphic_typeDefIR(typeDefIR_base)
     -- if typeIR_base = $typeIR_of_typeDefIR(typeDefIR_base)
     ---- ;; check that the type is an enum
@@ -808,7 +808,7 @@ rulegroup Expr_ok/memberAccessExpression-type {
          : ((TYPE prefixedNameIR_base) '.' nameIR) '#' expressionNoteIR
     ---- ;; find the type
     -- if prefixedNameIR_base = $prefixedTypeName(prefixedTypeName_base)
-    -- if typeDefIR_base = $find_typeDef_t(p, TC, prefixedNameIR_base)
+    -- if typeDefIR_base = $find_typeDef(p, TC, prefixedNameIR_base)
     -- if $is_monomorphic_typeDefIR(typeDefIR_base)
     -- if typeIR_base = $typeIR_of_typeDefIR(typeDefIR_base)
     ---- ;; check that the type is a serializable enum
