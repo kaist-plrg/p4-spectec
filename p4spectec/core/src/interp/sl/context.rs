@@ -4,6 +4,8 @@
 //! `Context` retains the shared scope, binding, and iteration operations;
 //! `FuncSignature` extracts types from prepared SL function definitions.
 
+use crate::lang::common::Name;
+
 use crate::lang::data::{
     frame::FrameLayout,
     notation::MixopArena,
@@ -61,28 +63,28 @@ impl SpecEnv {
     /// Inserts prepared type definitions and returns their source forms.
     fn load_typdefs(&mut self, arena_mixop: &mut MixopArena, spec: &source::Spec) -> TDEnv {
         let mut tdenv = TDEnv::new();
-        for def in spec {
+        for def in spec.iter().flat_map(|module| &module.defs) {
             // Only types load in this pass
             let source::DefKind::Typ(typdef) = &def.node else {
                 continue;
             };
             // Keep the source body for subtype checks
-            let (id, typdef_source, typdef) = match typdef {
+            let (qid, typdef_source, typdef) = match typdef {
                 ast::TypDef::Extern(typdef) => {
-                    (typdef.id.clone(), TypeDef::Extern, TypeDef::Extern)
+                    (typdef.qid.clone(), TypeDef::Extern, TypeDef::Extern)
                 }
                 ast::TypDef::Defined(typdef) => {
-                    let ast::DefinedTyp { id, tparams, def_typ, .. } = typdef.as_ref();
+                    let ast::DefinedTyp { qid, tparams, def_typ, .. } = typdef.as_ref();
                     let typdef_source =
                         TypeDef::Defined(tparams.clone(), Box::new(def_typ.clone()));
                     let def_typ = def_typ.clone().prepare(arena_mixop);
                     let def_typ = Box::new(def_typ);
                     let typdef = TypeDef::Defined(tparams.clone(), def_typ);
-                    (id.clone(), typdef_source, typdef)
+                    (qid.clone(), typdef_source, typdef)
                 }
             };
-            tdenv.insert(id.clone(), typdef_source);
-            self.insert_typdef(id, typdef);
+            tdenv.insert(Name::Qualified(qid.clone()), typdef_source);
+            self.insert_typdef(qid, typdef);
         }
         tdenv
     }
@@ -100,27 +102,27 @@ impl SpecEnv {
         let mut counter_instr = 0;
         let mut ctx =
             PrepareContext::new(arena_mixop, tdenv, &mut layout, &mut counter_instr, det, tco);
-        for def in spec {
+        for def in spec.into_iter().flat_map(|module| module.defs) {
             match def.node {
                 source::DefKind::Rel(rel) => {
                     // A defined relation is prepared into a callable with a frame layout
                     let rel = rel.prepare(&mut ctx);
-                    let id = match &rel {
-                        ast::RelDef::Extern(rel) => &rel.id,
-                        ast::RelDef::Defined(rel) => &rel.def.id,
+                    let qid = match &rel {
+                        ast::RelDef::Extern(rel) => &rel.qid,
+                        ast::RelDef::Defined(rel) => &rel.def.qid,
                     };
-                    self.insert_rel(id.clone(), rel);
+                    self.insert_rel(qid.clone(), rel);
                 }
                 source::DefKind::MetaFunc(func) => {
                     // Prepare functions before sharing them with local bindings
                     let func = func.prepare(&mut ctx);
-                    let id = match &func {
-                        ast::MetaFuncDef::Extern(func) => &func.id,
-                        ast::MetaFuncDef::Builtin(func) => &func.id,
-                        ast::MetaFuncDef::Table(func) => &func.def.id,
-                        ast::MetaFuncDef::Defined(func) => &func.def.id,
+                    let qid = match &func {
+                        ast::MetaFuncDef::Extern(func) => &func.qid,
+                        ast::MetaFuncDef::Builtin(func) => &func.qid,
+                        ast::MetaFuncDef::Table(func) => &func.def.qid,
+                        ast::MetaFuncDef::Defined(func) => &func.def.qid,
                     };
-                    self.insert_func(id.clone(), func);
+                    self.insert_func(qid.clone(), func);
                 }
                 // Types loaded first; meta-variables carry no runtime state
                 source::DefKind::Typ(_) | source::DefKind::Var(_) => {}

@@ -9,12 +9,13 @@ use std::rc::Rc;
 
 use crate::lang::{
     common::{
-        ds::{map::IdMap, set::IdSet},
+        Name,
+        ds::{map::NameMap, set::NameSet},
         source::Span,
     },
     data::notation::tree as notation,
     hints::input,
-    traits::free::FreeIds,
+    traits::free::FreeNames,
 };
 
 use crate::lang::il::{ast::*, fresh};
@@ -27,10 +28,10 @@ use super::renamer::Renamer;
 
 // == Environment
 
-/// Expression substitution `id -> exp`, applied to OL without capture.
+/// Expression substitution `name -> exp`, applied to OL without capture.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Replacer {
-    exps: IdMap<Exp>,
+    exps: NameMap<Exp>,
 }
 
 impl Replacer {
@@ -38,28 +39,28 @@ impl Replacer {
         Self::default()
     }
 
-    pub(crate) fn dom(&self) -> IdSet {
+    pub(crate) fn dom(&self) -> NameSet {
         self.exps.domain()
     }
 
-    pub(crate) fn singleton(id: Id, exp: Exp) -> Self {
+    pub(crate) fn singleton(name: Name, exp: Exp) -> Self {
         let mut replacer = Self::empty();
-        replacer.add(id, exp);
+        replacer.add(name, exp);
         replacer
     }
 
-    pub(crate) fn add(&mut self, id: Id, exp: Exp) {
-        self.exps.insert(id, exp);
+    pub(crate) fn add(&mut self, name: Name, exp: Exp) {
+        self.exps.insert(name, exp);
     }
 
     /// Keeps only the substitutions the predicate accepts.
-    pub(crate) fn filter(&self, mut predicate: impl FnMut(&Id, &Exp) -> bool) -> Self {
+    pub(crate) fn filter(&self, mut predicate: impl FnMut(&Name, &Exp) -> bool) -> Self {
         Self {
             exps: self
                 .exps
                 .iter()
-                .filter(|(id, exp)| predicate(id, exp))
-                .map(|(id, exp)| (id.clone(), exp.clone()))
+                .filter(|(name, exp)| predicate(name, exp))
+                .map(|(name, exp)| (name.clone(), exp.clone()))
                 .collect(),
         }
     }
@@ -79,29 +80,29 @@ impl Replacer {
     /// so the inserted `y` stays free.
     /// Fresh names avoid the binders, the block's free names,
     /// replacement keys and free names, and names already chosen in this call.
-    pub(crate) fn freshen_binders(&self, frees: &IdSet, block: &ol::Block) -> Renamer {
+    pub(crate) fn freshen_binders(&self, frees: &NameSet, block: &ol::Block) -> Renamer {
         // Free names of the replacements
-        let ids_codom = self
+        let names_codom = self
             .exps
             .iter()
             // Binders those names would capture
-            .fold(IdSet::new(), |ids, (_, exp)| ids.union(exp.free_ids()));
-        let ids_collide: IdSet = frees
+            .fold(NameSet::new(), |names, (_, exp)| names.union(exp.free_names()));
+        let names_collide: NameSet = frees
             .iter()
-            .filter(|id| ids_codom.contains(id))
+            .filter(|name| names_codom.contains(name))
             .cloned()
             .collect();
         // Avoid every name in play, then pick fresh ones
-        let mut ids_avoid = frees
+        let mut names_avoid = frees
             .clone()
-            .union(block.free_ids())
+            .union(block.free_names())
             .union(self.dom())
-            .union(ids_codom);
+            .union(names_codom);
         let mut renamer_fresh = Renamer::empty();
-        for id in ids_collide.iter() {
-            let id_fresh = fresh::id(&ids_avoid, id);
-            renamer_fresh.add(id.clone(), id_fresh.clone());
-            ids_avoid.insert(id_fresh);
+        for name in names_collide.iter() {
+            let name_fresh = fresh::name(&names_avoid, name);
+            renamer_fresh.add(name.clone(), name_fresh.clone());
+            names_avoid.insert(name_fresh);
         }
         renamer_fresh
     }
@@ -111,7 +112,7 @@ impl Replacer {
     /// Drops substituted iteration variables, which are no longer variables.
     fn filter_vars(&self, vars: Vec<Var>) -> Vec<Var> {
         vars.into_iter()
-            .filter(|var| !self.exps.contains_key(&var.id))
+            .filter(|var| !self.exps.contains_key(&var.name))
             .collect()
     }
 
@@ -122,7 +123,7 @@ impl Replacer {
         let exp_kind = match exp.node {
             ExpKind::Bool(_) | ExpKind::Num(_) | ExpKind::Text(_) => exp.node,
             // Substitution applies at identifiers; other nodes recurse
-            ExpKind::Id(id) => return self.replace_id_exp(id, exp.note, exp.span),
+            ExpKind::Name(name) => return self.replace_name_exp(name, exp.note, exp.span),
             ExpKind::Un(op, op_typ, exp) => {
                 ExpKind::Un(op, op_typ, Box::new(self.replace_exp(*exp)))
             }
@@ -195,12 +196,12 @@ impl Replacer {
         exps.into_iter().map(|exp| self.replace_exp(exp)).collect()
     }
 
-    // - Identifier expression
+    // - Name expression
 
-    /// Substitutes an identifier in the domain, otherwise keeps it.
-    fn replace_id_exp(&self, id: Id, note: std::rc::Rc<TypKind>, span: Span) -> Exp {
-        self.exps.get(&id).cloned().unwrap_or(note_phrase!(
-            node: ExpKind::Id(id),
+    /// Substitutes a name in the domain, otherwise keeps it.
+    fn replace_name_exp(&self, name: Name, note: std::rc::Rc<TypKind>, span: Span) -> Exp {
+        self.exps.get(&name).cloned().unwrap_or(note_phrase!(
+            node: ExpKind::Name(name),
             note: note,
             span: span,
         ))
@@ -321,12 +322,12 @@ impl Replacer {
     // - Hold instruction
 
     fn replace_hold_instr(&self, instr_ol: ol::HoldInstr) -> ol::InstrKind {
-        let ol::HoldInstr { id, not_exp, iter_exps, block_hold, block_not_hold } = instr_ol;
+        let ol::HoldInstr { qid, not_exp, iter_exps, block_hold, block_not_hold } = instr_ol;
         let not_exp = not_exp.map(|exp| self.replace_exp(exp.clone()));
         let iter_exps = self.replace_iterexps(iter_exps);
         let block_hold = self.replace_block(block_hold);
         let block_not_hold = self.replace_block(block_not_hold);
-        ol::InstrKind::Hold(ol::HoldInstr { id, not_exp, iter_exps, block_hold, block_not_hold })
+        ol::InstrKind::Hold(ol::HoldInstr { qid, not_exp, iter_exps, block_hold, block_not_hold })
     }
 
     // - Case instruction
@@ -353,8 +354,8 @@ impl Replacer {
     fn replace_let_instr(&self, instr_ol: ol::LetInstr) -> ol::InstrKind {
         let ol::LetInstr { exp_l, exp_r, iter_instrs, block } = instr_ol;
         // Freshen colliding binders first so inserted names stay free
-        let frees_l = exp_l.free_ids();
-        let replacer = self.filter(|id, _| !frees_l.contains(id));
+        let frees_l = exp_l.free_names();
+        let replacer = self.filter(|name, _| !frees_l.contains(name));
         let renamer_fresh = replacer.freshen_binders(&frees_l, &block);
         // Then substitute in the source, iterators, and body
         let exp_l = renamer_fresh.rename_exp(&mut false, exp_l);
@@ -370,7 +371,7 @@ impl Replacer {
 
     /// Substitutes in a rule call; output binders shadow it, freshened first.
     fn replace_rule_instr(&self, instr_ol: ol::RuleInstr) -> ol::InstrKind {
-        let ol::RuleInstr { id, not_exp, input_hint, iter_instrs, block } = instr_ol;
+        let ol::RuleInstr { qid, not_exp, input_hint, iter_instrs, block } = instr_ol;
         // Split the arguments by the input hint
         let exps = not_exp.args().to_vec();
         // Elaboration validates hints; OL rewrites preserve notation arity
@@ -378,8 +379,8 @@ impl Replacer {
             input::split(&input_hint, exps).expect("validated relation hints and argument counts");
         // Inputs are uses, outputs are binders
         let exps_input = self.replace_exps(exps_input);
-        let frees_output = exps_output.as_slice().free_ids();
-        let replacer = self.filter(|id, _| !frees_output.contains(id));
+        let frees_output = exps_output.as_slice().free_names();
+        let replacer = self.filter(|name, _| !frees_output.contains(name));
         // Freshen output binders that would capture an inserted name
         let renamer_fresh = replacer.freshen_binders(&frees_output, &block);
         let exps_output = renamer_fresh.rename_exps(&mut false, exps_output);
@@ -393,7 +394,7 @@ impl Replacer {
             .expect("validated arguments preserve the mixfix arity");
         let iter_instrs = replacer.replace_iterinstrs_bound(iter_instrs);
         let block = replacer.replace_block(block);
-        ol::InstrKind::Rule(ol::RuleInstr { id, not_exp, input_hint, iter_instrs, block })
+        ol::InstrKind::Rule(ol::RuleInstr { qid, not_exp, input_hint, iter_instrs, block })
     }
 
     // - Result instruction

@@ -1,0 +1,998 @@
+mod Typing
+use Stdlib
+use P4
+use IR
+use Static
+use TypOps
+use Common
+use TypCtx
+use Wf
+use Cast
+
+;;
+;; Statement typing
+;;
+;; syntax statement
+;;
+
+;;; emptyStatement
+;;; syntax emptyStatement = `;
+
+rule Stmt/emptyStatement:
+  p TC |- ';' : TC ';'
+
+;;; assignmentStatement
+;;; syntax assignmentStatement = lvalue assignop expression `;
+;;;; syntax assignop
+
+rulegroup Stmt/assignmentStatement {
+
+  rule Stmt/eq:
+    p TC |- lvalue '=' expression ';'
+          : TC (typedLvalueIR '=' typedExpressionIR_cast ';')
+    ---- ;; check lvalue
+    -- Lvalue: p TC |- lvalue : typedLvalueIR
+    ---- ;; check expression
+    -- Expr: p TC |- expression : typedExpressionIR
+    ---- ;; fetch annotations
+    -- if typeIR_l = $type_of_typedLvalueIR(typedLvalueIR)
+    -- if typeIR_r = $type_of_typedExpressionIR(typedExpressionIR)
+    ---- ;; check type compatibility
+    ---- ;; while inserting implicit casts if necessary
+    -- if typedExpressionIR_cast = $cast_unary(typedExpressionIR, typeIR_l)
+
+  rule Stmt/compound:
+    p TC |- lvalue assignop expression ';'
+          : TC (typedLvalueIR assignop typedExpressionIR_cast ';')
+    ---- ;; convert assignop to binop
+    -- if assignop =/= '='
+    -- if binop = $assignop_as_binop(assignop)
+    ---- ;; check lvalue
+    -- Lvalue: p TC |- lvalue : typedLvalueIR
+    ---- ;; use lvalue as expression
+    -- if expression_lvalue = $lvalue_as_expression(lvalue)
+    ---- ;; check binary expression
+    -- if expression_binary = expression_lvalue binop expression
+    -- Expr: p TC |- expression_binary : typedExpressionIR_binary
+    ---- ;; fetch annotations
+    -- if _ '#' `( typeIR_lvalue `) = typedLvalueIR
+    ---- ;; check type compatibility
+    -- if (_ binop typedExpressionIR_cast) '#' _
+        = $cast_unary(typedExpressionIR_binary, typeIR_lvalue)
+
+}
+
+;;; callStatement
+;;; syntax callStatement
+
+;;;; lvalue `( argumentList ) `;
+;;;; lvalue `< typeArgumentList > `( argumentList ) `;
+
+rulegroup Stmt/callStatement {
+
+  rule Stmt/callStatement-no-typeArgumentList-static_assert:
+    p TC |- lvalue_callable `( argumentList `) ';'
+          : TC emptyStatementIR
+    ---- ;; check base lvalue
+    -- CallableTarget_lvalue:
+        p TC |- lvalue_callable : callableTargetIR
+    ---- ;; check arguments
+    -- ArgumentList:
+        p TC |- argumentList : argumentIR*
+    ---- ;; check lvalue as callable
+    -- CallableType:
+        p TC |- callableTargetIR `< eps `> `( argumentIR* `)
+              : callableTypeIR `< '#' typeId_impl* `> `( '#' id_default* '#' id_optional* `)
+    ---- ;; check calling convention
+    -- if typeArgumentIR_infer* = (_NAME typeId_impl)*
+    -- Call:
+        p TC |- callableTypeIR `< typeArgumentIR_infer* '#' typeId_impl* `>
+                  `( argumentIR* '#' id_default* '#' id_optional* `)
+              : typeIR_ret `< typeArgumentIR_inferred* `> `( argumentIR_cast* `)
+    -- if $is_static_assert_callableTypeIR(callableTypeIR)
+    ---- ;; create IR
+    -- if callExpressionIR
+        = callableTargetIR `< typeArgumentIR_inferred* `> `( argumentIR_cast* `)
+    -- if expressionNoteIR = `( typeIR_ret LCTK `)
+    -- StaticEval#Expr:
+        p TC |- (callExpressionIR '#' expressionNoteIR) ~> (_B true)
+    -- if emptyStatementIR = ';'
+
+  rule Stmt/callStatement-no-typeArgumentList:
+    p TC |- lvalue_callable `( argumentList `) ';'
+          : TC callStatementIR
+    ---- ;; check base lvalue
+    -- CallableTarget_lvalue:
+        p TC |- lvalue_callable : callableTargetIR
+    ---- ;; check arguments
+    -- ArgumentList:
+        p TC |- argumentList : argumentIR*
+    ---- ;; check lvalue as callable
+    -- CallableType:
+        p TC |- callableTargetIR `< eps `> `( argumentIR* `)
+              : callableTypeIR `< '#' typeId_impl* `> `( '#' id_default* '#' id_optional* `)
+    ---- ;; check calling convention
+    -- if typeArgumentIR_infer* = (_NAME typeId_impl)*
+    -- Call:
+        p TC |- callableTypeIR `< typeArgumentIR_infer* '#' typeId_impl* `>
+                  `( argumentIR* '#' id_default* '#' id_optional* `)
+              : typeIR_ret `< typeArgumentIR_inferred* `> `( argumentIR_cast* `)
+    -- if ~$is_static_assert_callableTypeIR(callableTypeIR)
+    ---- ;; create IR
+    -- if callStatementIR
+        = callableTargetIR `< typeArgumentIR_inferred* `> `( argumentIR_cast* `) ';'
+
+  rule Stmt/callStatement-typeArgumentList:
+    p TC |- lvalue_callable `< typeArgumentList `> `( argumentList `) ';'
+          : TC callStatementIR
+    ---- ;; check base lvalue
+    -- CallableTarget_lvalue: p TC |- lvalue_callable : callableTargetIR
+    ---- ;; check type arguments
+    -- TypeArgumentList:
+        p TC |- typeArgumentList : typeArgumentIR* '#' typeId_impl*
+    ---- ;; check arguments
+    -- ArgumentList:
+        p TC |- argumentList : argumentIR*
+    ---- ;; check lvalue as callable
+    -- CallableType:
+        p TC |- callableTargetIR `< typeArgumentIR* `> `( argumentIR* `)
+              : callableTypeIR `< '#' typeId_inserted* `> `( '#' id_default* '#' id_optional* `)
+    ---- ;; check calling convention
+    -- if typeArgumentIR_infer* = typeArgumentIR* ++ (_NAME typeId_inserted)*
+    -- if typeId_infer* = typeId_impl* ++ typeId_inserted*
+    -- Call:
+        p TC |- callableTypeIR `< typeArgumentIR_infer* '#' typeId_infer* `>
+                  `( argumentIR* '#' id_default* '#' id_optional* `)
+              : typeIR_ret `< typeArgumentIR_inferred* `> `( argumentIR_cast* `)
+    ---- ;; create IR
+    -- if callStatementIR
+        = callableTargetIR `< typeArgumentIR_inferred* `> `( argumentIR_cast* `) ';'
+
+}
+
+;;; directApplicationStatement
+;;; syntax directApplicationStatement = namedType `. APPLY `( argumentList ) `;
+
+rule Stmt/directApplicationStatement:
+  p TC_0 |- namedType '.' APPLY `( argumentList `) ';'
+          : TC_0 directApplicationStatementIR
+  ---- ;; check instantiation
+  -- Expr: p TC_0 |- namedType `( _EMPTY `)
+                      : (constructorTargetIR `( eps `)) 
+                          '#' `( typeIR_object _ `)
+  -- if prefixedNameIR `< typeArgumentIR* `>
+      = constructorTargetIR
+  ---- ;; only parser and controls can be direclty invoked
+  -- if typeIR_object_unroll = $unroll_typeIR(typeIR_object)
+  -- if (typeIR_object_unroll <: parserObjectTypeIR)
+        \/ (typeIR_object_unroll <: controlObjectTypeIR)
+  ---- ;; insert temporary variable for the constructed type
+  -- if nameIR_object = "__direct_application"
+  -- if TC_1 = $add_var(p, TC_0, nameIR_object, _EMPTY typeIR_object CTK eps)
+  ---- ;; check apply method
+  -- if lvalue = (_ID nameIR_object) '.' (_ID "apply")
+  -- Stmt: p TC_1 |- lvalue `( argumentList `) ';' : _ callStatementIR
+  -- if (typedExpressionIR_base '.' "apply")
+          `< eps `> `( argumentIR_cast* `) ';'
+      = callStatementIR
+  -- if (_BARE nameIR_object) '#' `( typeIR_object CTK `)
+      = typedExpressionIR_base
+  ---- ;; create IR
+  -- if constructorTargetIR = prefixedNameIR `< typeArgumentIR* `>
+  -- if directApplicationStatementIR
+      = constructorTargetIR '.' APPLY `( argumentIR_cast* `) ';'
+
+;;; returnStatement
+;;; syntax returnStatement
+
+;;;; RETURN `;
+;;;; RETURN expression `;
+
+rulegroup Stmt/returnStatement {
+
+  rule Stmt/non-expression:
+    LOCAL TC_0 |- RETURN ';'
+                : TC_1 (RETURN ';')
+    ---- ;; check that the return type in the context is VOID
+    -- if VOID = $find_local_return_type(TC_0)
+    ---- ;; update context
+    -- if TC_1 = $set_control(TC_0, RET)
+
+  rule Stmt/expression:
+    LOCAL TC_0 |- RETURN expression ';'
+                : TC_1 (RETURN typedExpressionIR_cast ';')
+    ---- ;; check expression
+    -- Expr: LOCAL TC_0 |- expression : typedExpressionIR
+    ---- ;; fetch annotation
+    -- if typeIR = $type_of_typedExpressionIR(typedExpressionIR)
+    ---- ;; check the return type in the context
+    -- if typeIR_ret = $find_local_return_type(TC_0)
+    ---- ;; check type compatibility
+    ---- ;; while inserting implicit casts if necessary
+    -- if typedExpressionIR_cast = $cast_unary(typedExpressionIR, typeIR_ret)
+    ---- ;; update context
+    -- if TC_1 = $set_control(TC_0, RET)
+
+}
+
+;;; exitStatement
+;;; syntax exitStatement = EXIT `;
+
+rule Stmt/exitStatement:
+  p TC |- EXIT ';' : TC (EXIT ';')
+
+;;; blockStatement
+
+rule Stmt/blockStatement:
+  LOCAL TC_0 |- blockStatement
+              : TC_3 blockStatementIR
+  -- if TC_1 = $enter(TC_0)
+  -- Block: TC_1 |- blockStatement : TC_2 blockStatementIR
+  -- if TC_3 = $exit(TC_2)
+
+;;; conditionalStatement
+;;; syntax conditionalStatement
+
+;;;; IF `( expression ) statement
+;;;; IF `( expression ) statement ELSE statement
+
+rulegroup Stmt/conditionalStatement {
+
+  rule Stmt/non-else:
+    p TC |- IF `( expression_cond `) statement_then
+          : TC_post conditionalStatementIR
+    ---- ;; check condition expression
+    -- Expr: p TC |- expression_cond : typedExpressionIR_cond
+    ---- ;; fetch annotation
+    ---- ;; the condition must be a boolean type
+    -- if typeIR_cond = $type_of_typedExpressionIR(typedExpressionIR_cond)
+    -- if BOOL = $unroll_typeIR(typeIR_cond)
+    ---- ;; check then statement
+    -- Stmt: p TC |- statement_then : TC_then statementIR_then
+    ---- ;; update control flow
+    -- if TC_post = $set_control(TC_then, TC.CONTROL)
+    ---- ;; create IR
+    -- if conditionalStatementIR
+        = IF `( typedExpressionIR_cond `) statementIR_then
+
+  rule Stmt/else:
+    p TC |- IF `( expression_cond `) statement_then ELSE statement_else
+          : TC_post conditionalStatementIR
+    ---- ;; check condition expression
+    -- Expr: p TC |- expression_cond : typedExpressionIR_cond
+    ---- ;; fetch annotation
+    ---- ;; the condition must be a boolean type
+    -- if typeIR_cond = $type_of_typedExpressionIR(typedExpressionIR_cond)
+    -- if BOOL = $unroll_typeIR(typeIR_cond)
+    ---- ;; check then and else statements
+    -- Stmt: p TC |- statement_then : TC_then statementIR_then
+    -- Stmt: p TC |- statement_else : TC_else statementIR_else
+    ---- ;; update control flow
+    -- if f_post = $join_control(TC_then, TC_else)
+    -- if TC_post = $set_control(TC, f_post)
+    ---- ;; create IR
+    -- if conditionalStatementIR
+        = IF `( typedExpressionIR_cond `) statementIR_then ELSE statementIR_else
+
+}
+
+;;; forStatement
+;;; syntax forStatement =
+;;;; annotationList FOR
+;;;;  `( forInitStatementList `; expression `; forUpdateStatementList ) statement
+
+;;;;; syntax forUpdateStatement
+
+relation ForUpdateStmt:
+  typingContext |- forUpdateStatement : forUpdateStatementIR
+  hint(input %0 %1)
+  hint(prose_in "typing" %1 "under context" %0)
+  hint(prose_out %2)
+
+;;;;;; lvalue `( argumentList )
+;;;;;; lvalue `< typeArgumentList > `( argumentList )
+;;;;;; lvalue assignop expression
+
+rulegroup ForUpdateStmt {
+
+  rule ForUpdateStmt/call-no-typeArgumentList:
+    TC |- lvalue_callable `( argumentList `)
+        : callableTargetIR `< typeArgumentIR* `> `( argumentIR* `)
+    -- Stmt:
+        LOCAL TC |- lvalue_callable `( argumentList `) ';'
+                  : _ (callableTargetIR `< typeArgumentIR* `> `( argumentIR* `) ';')
+
+  rule ForUpdateStmt/call-typeArgumentList:
+    TC |- lvalue_callable `< typeArgumentList `> `( argumentList `)
+        : callableTargetIR `< typeArgumentIR* `> `( argumentIR* `)
+    -- Stmt:
+        LOCAL TC |- lvalue_callable
+                                    `< typeArgumentList `> `( argumentList `) ';'
+                  : _ (callableTargetIR `< typeArgumentIR* `> `( argumentIR* `) ';')
+
+  rule ForUpdateStmt/assign:
+    TC |- lvalue assignop expression
+        : typedLvalueIR assignop typedExpressionIR
+    -- Stmt:
+        LOCAL TC |- lvalue assignop expression ';'
+                  : _ (typedLvalueIR assignop typedExpressionIR ';')
+
+}
+
+;;;;; syntax forUpdateStatementList
+
+relation ForUpdateStmtList:
+  typingContext |- forUpdateStatementList : forUpdateStatementIR*
+  hint(input %0 %1)
+  hint(prose_in "typing" %1 "under context" %0)
+  hint(prose_out %3)
+
+rule ForUpdateStmtList:
+  TC |- forUpdateStatementList : forUpdateStatementIR*
+  -- if forUpdateStatement*
+      = $flatten_forUpdateStatementList(forUpdateStatementList)
+  -- (ForUpdateStmt: TC |- forUpdateStatement
+                                  : forUpdateStatementIR)*
+
+;;;;; syntax forInitStatement
+
+relation ForInitStmt:
+  typingContext |- forInitStatement : typingContext forInitStatementIR
+  hint(input %0 %1)
+  hint(prose_in "typing" %1 "under context" %0)
+  hint(prose_out "context" %2 "and" %3)
+
+;;;;;; annotationList type name initializerOpt
+;;;;;; forUpdateStatement
+
+rulegroup ForInitStmt {
+
+  rule ForInitStmt/variableDeclaration-non-initializer:
+    TC_0 |- annotationList type name _EMPTY
+          : TC_1 (annotationList typeIR nameIR eps)
+    ---- ;; check type
+    -- Type: LOCAL TC_0 |- type : typeIR '#' eps
+    -- Wf#Type: $bound(LOCAL, TC_0) |- typeIR
+    ---- ;; check that the type is assignable
+    -- if $is_assignable_typeIR(typeIR)
+    ---- ;; update the context
+    -- if nameIR = $name(name)
+    -- if TC_1 = $add_var(LOCAL, TC_0, nameIR, INOUT typeIR DYN eps)
+
+  rule ForInitStmt/variableDeclaration-initializer:
+    TC_0 |- annotationList type name ('=' expression_init)
+          : TC_1 (annotationList typeIR nameIR ('=' typedExpressionIR_init_cast))
+    ---- ;; check type
+    -- Type: LOCAL TC_0 |- type : typeIR '#' eps
+    -- Wf#Type: $bound(LOCAL, TC_0) |- typeIR
+    ---- ;; check that the type is assignable
+    -- if $is_assignable_typeIR(typeIR)
+    ---- ;; check expression
+    -- Expr: LOCAL TC_0 |- expression_init : typedExpressionIR_init
+    ---- ;; check that the expression matches the type
+    ---- ;; while inserting implicit casts if necessary
+    -- if typedExpressionIR_init_cast
+        = $cast_unary(typedExpressionIR_init, typeIR)
+    ---- ;; update the context
+    -- if nameIR = $name(name)
+    -- if TC_1 = $add_var(LOCAL, TC_0, nameIR, INOUT typeIR DYN eps)
+
+  rule ForInitStmt/forUpdateStatement:
+    TC |- forUpdateStatement : TC forUpdateStatementIR
+    -- ForUpdateStmt: TC |- forUpdateStatement : forUpdateStatementIR
+
+}
+
+;;;;; syntax forInitStatementList
+
+relation ForInitStmts:
+  typingContext |- forInitStatement* : typingContext forInitStatementIR*
+  hint(input %0 %1)
+  hint(prose_in "typing" %1 "under context" %0)
+  hint(prose_out "context" %2 "and" %3)
+
+rulegroup ForInitStmts {
+
+  rule ForInitStmts/nil:
+    TC |- eps : TC eps
+
+  rule ForInitStmts/cons:
+    TC_0 |- forInitStatement_h :: forInitStatement_t*
+          : TC_2 (forInitStatementIR_h :: forInitStatementIR_t*)
+    -- ForInitStmt: TC_0 |- forInitStatement_h
+                             : TC_1 forInitStatementIR_h
+    -- ForInitStmts: TC_1 |- forInitStatement_t*
+                              : TC_2 forInitStatementIR_t*
+
+}
+
+relation ForInitStmtList:
+  typingContext |- forInitStatementList : typingContext forInitStatementIR*
+  hint(input %0 %1)
+  hint(prose_in "typing" %1 "under context" %0)
+  hint(prose_out "context" %2 "and" %3)
+
+rule ForInitStmtList:
+  TC_0 |- forInitStatementList : TC_1 forInitStatementIR*
+  -- if forInitStatement* = $flatten_forInitStatementList(forInitStatementList)
+  -- ForInitStmts: TC_0 |- forInitStatement* : TC_1 forInitStatementIR*
+
+rule Stmt/forStatement-three-clause:
+  LOCAL TC_0 |- annotationList FOR
+                  `( forInitStatementList ';'
+                     expression ';'
+                     forUpdateStatementList `) statement
+              : TC_7 forStatementIR
+  ---- ;; enter new scope
+  -- if TC_1 = $enter(TC_0)
+  ---- ;; check init statements
+  -- ForInitStmtList:
+      TC_1 |- forInitStatementList : TC_2 forInitStatementIR*
+  ---- ;; check condition expression
+  -- Expr: LOCAL TC_2 |- expression : typedExpressionIR
+  -- if typeIR = $type_of_typedExpressionIR(typedExpressionIR)
+  -- if BOOL = $unroll_typeIR(typeIR)
+  ---- ;; check update statements
+  -- ForUpdateStmtList:
+      TC_2 |- forUpdateStatementList : forUpdateStatementIR*
+  ---- ;; check loop body
+  -- if TC_3 = $enter_loop(TC_2)
+  -- Stmt:
+      LOCAL TC_3 |- statement : TC_4 statementIR
+  ---- ;; exit scope
+  -- if TC_5 = $exit(TC_4)
+  -- if TC_6 = $set_control(TC_5, TC_2.CONTROL)
+  -- if TC_7 = $set_loop(TC_6, TC_2.LOOP)
+  ---- ;; create IR
+  -- if forStatementIR
+      = annotationList FOR `( forInitStatementIR* ';' typedExpressionIR ';'
+          forUpdateStatementIR* `) statementIR
+
+;;;; annotationList FOR
+;;;;  `( type name IN forCollectionExpression ) statement
+;;;; annotationList FOR
+;;;; `( annotationListNonEmpty type name IN forCollectionExpression )
+;;;; statement
+
+;;;;; syntax forCollectionExpression
+
+relation ForCollectionExpr:
+  typingContext typeIR |- forCollectionExpression : forCollectionExpressionIR
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2 "under context" %0 "with iterator type" %1)
+  hint(prose_out %3)
+
+dec $compat_range(typeIR, typeIR) : bool
+  hint(prose_true %0 "and" %1 "can be used as range bounds")
+  hint(prose_false %0 "and" %1 "cannot be used as range bounds")
+def $compat_range(INT, INT) = true
+def $compat_range(INT `< w_l `>, INT `< w_r `>) = $(w_l = w_r)
+def $compat_range(BIT `< w_l `>, BIT `< w_r `>) = $(w_l = w_r)
+def $compat_range(TYPEDEF _ typeIR_l, typeIR_r)
+  = $compat_range(typeIR_l, typeIR_r)
+def $compat_range(typeIR_l, TYPEDEF _ typeIR_r)
+  = $compat_range(typeIR_l, typeIR_r)
+  -- if ~(typeIR_l <: typedefTypeIR)
+def $compat_range(_, _) = false
+  -- otherwise
+
+rulegroup ForCollectionExpr/expression {
+
+  rule ForCollectionExpr/list:
+    TC typeIR_var |- expression : typedExpressionIR_cast
+    ---- ;; check expression
+    -- Expr: LOCAL TC |- expression : typedExpressionIR
+    ---- ;; check list type
+    -- if typeIR_expression = $type_of_typedExpressionIR(typedExpressionIR)
+    -- if LIST `< typeIR_e `> = $unroll_typeIR(typeIR_expression)
+    -- Impl: typeIR_e -> typeIR_var : OK typeIR_cast*
+    -- if (typeIR_cast_list = LIST `< typeIR_cast `>)*
+    -- if typedExpressionIR_cast
+        = $apply_cast(typedExpressionIR, typeIR_cast_list*)
+
+  rule ForCollectionExpr/array:
+    TC typeIR_var |- expression : typedExpressionIR
+    ---- ;; check expression
+    -- Expr: LOCAL TC |- expression : typedExpressionIR
+    ---- ;; check array type
+    -- if typeIR_expression = $type_of_typedExpressionIR(typedExpressionIR)
+    -- if ARRAY typeIR_e `[ _ `] = $unroll_typeIR(typeIR_expression)
+    -- Type_alpha: typeIR_e ~~ typeIR_var
+
+  rule ForCollectionExpr/header-stack:
+    TC typeIR_var |- expression : typedExpressionIR
+    ---- ;; check expression
+    -- Expr: LOCAL TC |- expression : typedExpressionIR
+    ---- ;; check header stack type
+    -- if typeIR_expression = $type_of_typedExpressionIR(typedExpressionIR)
+    -- if HEADER_STACK typeIR_e `[ _ `] = $unroll_typeIR(typeIR_expression)
+    -- Type_alpha: typeIR_e ~~ typeIR_var
+
+}
+
+rulegroup ForCollectionExpr/range {
+
+  rule ForCollectionExpr:
+    TC typeIR_var |- expression_l '..' expression_r
+                  : typedExpressionIR_l_casted '..' typedExpressionIR_r_casted
+    ---- ;; check both sides
+    -- Expr: LOCAL TC |- expression_l : typedExpressionIR_l
+    -- Expr: LOCAL TC |- expression_r : typedExpressionIR_r
+    ---- ;; cast the expressions to the variable type
+    -- if typedExpressionIR_l_casted = $cast_unary(typedExpressionIR_l, typeIR_var)
+    -- if typedExpressionIR_r_casted = $cast_unary(typedExpressionIR_r, typeIR_var)
+    ---- ;; fetch the types of both sides
+    -- if typeIR_l = $type_of_typedExpressionIR(typedExpressionIR_l_casted)
+    -- if typeIR_r = $type_of_typedExpressionIR(typedExpressionIR_r_casted)
+    -- if $compat_range(typeIR_l, typeIR_r)
+
+}
+
+rulegroup Stmt/forStatement-in {
+
+  rule Stmt/no-annotations:
+    LOCAL TC_0 |- annotationList FOR `( type name IN forCollectionExpression`) statement
+                : TC_7 forStatementIR
+    ---- ;; check type
+    -- Type: LOCAL TC_0 |- type : typeIR '#' eps
+    -- Wf#Type: $bound(LOCAL, TC_0) |- typeIR
+    ---- ;; check that the type is assignable
+    -- if $is_assignable_typeIR(typeIR)
+    ---- ;; check collection expression
+    -- ForCollectionExpr:
+        TC_0 typeIR |- forCollectionExpression
+                     : forCollectionExpressionIR
+    ---- ;; enter new scope
+    -- if TC_1 = $enter(TC_0)
+    -- if nameIR = $name(name)
+    ---- ;; update the context
+    -- if TC_2 = $add_var(LOCAL, TC_1, nameIR, INOUT typeIR DYN eps)
+    ---- ;; check loop body
+    -- if TC_3 = $enter_loop(TC_2)
+    -- Stmt: LOCAL TC_3 |- statement : TC_4 statementIR
+    ---- ;; exit scope
+    -- if TC_5 = $exit(TC_4)
+    -- if TC_6 = $set_control(TC_5, TC_2.CONTROL)
+    -- if TC_7 = $set_loop(TC_6, TC_2.LOOP)
+    ---- ;; create IR
+    -- if forStatementIR
+        = annotationList FOR `( typeIR nameIR IN forCollectionExpressionIR `)
+            statementIR
+
+  rule Stmt/annotations:
+    LOCAL TC_0 |- annotationList FOR
+                    `( annotationListNonEmpty
+                       type name IN forCollectionExpression`) statement
+                : TC_1 forStatementIR
+    -- Stmt:
+        LOCAL TC_0 |- annotationList FOR
+                        `( type name IN forCollectionExpression`) statement
+                    : TC_1 forStatementIR
+
+}
+
+;;; breakStatement
+;;; syntax breakStatement = BREAK `;
+
+rule Stmt/breakStatement:
+  LOCAL TC |- breakStatement : TC breakStatement
+  -- if TC.LOOP = IN
+
+;;; continueStatement
+;;; syntax continueStatement = CONTINUE `;
+
+rule Stmt/continueStatement:
+  LOCAL TC |- continueStatement : TC continueStatement
+  -- if TC.LOOP = IN
+
+;;; switchStatement
+;;; syntax switchStatement = SWITCH `( expression ) `{ switchCaseList }
+
+dec $check_switchLabelIR_default(switchLabelIR*) : bool
+  hint(prose_true "default label is only in the last position of" %0)
+  hint(prose_false "default label is not in the last position of" %0)
+
+def $check_switchLabelIR_default(eps) = true
+def $check_switchLabelIR_default(switchLabelIR_h :: switchLabelIR_t*)
+  = (switchLabelIR_t* = eps)
+  -- if switchLabelIR_h = DEFAULT
+def $check_switchLabelIR_default(switchLabelIR_h :: switchLabelIR_t*)
+  = $check_switchLabelIR_default(switchLabelIR_t*)
+  -- if switchLabelIR_h =/= DEFAULT
+
+;;;; Switch on table apply method result
+
+;;;;; syntax switchLabel
+
+relation SwitchLabel_table:
+  typingContext typeId |- switchLabel : switchLabelIR
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2 "for table" %1@", under context" %0)
+  hint(prose_out %3)
+
+;;;;;;  DEFAULT
+;;;;;; expressionNonBrace
+;;;;;;; (TODO) handle parenthesizedExpression
+
+rulegroup SwitchLabel_table {
+
+  rule SwitchLabel_table/default:
+    TC typeId_table |- DEFAULT : DEFAULT
+
+  rule SwitchLabel_table/expressionNonBrace-prefixedNonTypeName:
+    TC typeId_table |- prefixedNonTypeName : typedExpressionIR_label
+    ---- ;; check that the label is a valid table action reference
+    -- if _BARE nameIR_label = $prefixedNonTypeName(prefixedNonTypeName)
+    -- if typeId_table_enum = $concat_text([ "action_list(", typeId_table, ")" ])
+    -- if id_label = $concat_text([ typeId_table_enum, ".", nameIR_label ])
+    -- if _ typeIR_label ctk_label value_label
+        = $find_var(_BARE id_label, LOCAL, TC)
+    -- if value_label
+        = TABLE_ENUM typeId_table_enum '.' nameIR_label
+    ---- ;; create typed switch label
+    -- if typedExpressionIR_label
+        = (_BARE nameIR_label) '#' `( typeIR_label ctk_label `)
+
+}
+
+;;;;; syntax switchCase
+
+relation SwitchCase_table:
+  typingContext typeId |- switchCase : typingContext switchCaseIR
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2 "for table" %1 "under context" %0)
+  hint(prose_out "context" %3 "and" %4)
+
+;;;;;; switchLabel `: blockStatement
+;;;;;; switchLabel `: 
+
+rulegroup SwitchCase_table {
+
+  rule SwitchCase_table/blockStatement:
+    TC_0 typeId_table |- switchLabel ':' blockStatement
+                       : TC_1 switchCaseIR
+    ---- ;; check switch label
+    -- SwitchLabel_table:
+        TC_0 typeId_table |- switchLabel : switchLabelIR
+    ---- ;; check block statement
+    -- Block:
+        TC_0 |- blockStatement : TC_1 blockStatementIR
+    ---- ;; create IR
+    -- if switchCaseIR = switchLabelIR ':' blockStatementIR
+
+  rule SwitchCase_table/non-blockStatement:
+    TC_0 typeId_table |- switchLabel ':'
+                       : TC_0 switchCaseIR
+    ---- ;; check switch label
+    -- SwitchLabel_table:
+        TC_0 typeId_table |- switchLabel : switchLabelIR
+    ---- ;; create IR
+    -- if switchCaseIR = switchLabelIR ':'
+
+}
+
+;;;;; syntax switchCaseList
+
+relation SwitchCases_table:
+  typingContext typeId |- switchCase*
+                        : typingContext switchCaseListIR
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2 "for table" %1 "under context" %0)
+  hint(prose_out "context" %3 "and" %4)
+
+rulegroup SwitchCases_table {
+
+  rule SwitchCases_table/nil:
+    TC typeId_table |- eps : TC eps
+
+  rule SwitchCases_table/cons:
+    TC_0 typeId_table |- switchCase_h :: switchCase_t*
+                       : TC_2 (switchCaseIR_h :: switchCaseIR_t*)
+    -- SwitchCase_table:
+        TC_0 typeId_table |- switchCase_h : TC_1 switchCaseIR_h
+    -- SwitchCases_table:
+        TC_1 typeId_table |- switchCase_t* : TC_2 switchCaseIR_t*
+
+}
+
+relation SwitchCaseList_table:
+  typingContext typeId |- switchCaseList
+                        : typingContext switchCaseListIR
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2 "for table" %1 "under context" %0)
+  hint(prose_out "context" %3 "and" %4)
+
+rule SwitchCaseList_table:
+  TC_0 typeId_table |- switchCaseList
+                     : TC_1 switchCaseIR*
+  ---- ;; check switch cases
+  -- if switchCase* = $flatten_switchCaseList(switchCaseList)
+  -- SwitchCases_table:
+      TC_0 typeId_table |- switchCase*
+                         : TC_1 switchCaseIR*
+
+relation Switch_table:
+  typingContext |- SWITCH `( id `) `{ switchCaseList `}
+                 : typingContext switchCaseIR*
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" SWITCH `( %1 `) `{ %2 `} "under context" %0)
+  hint(prose_out "context" %3 "and" %4)
+
+rule Switch_table:
+  TC_0 |- SWITCH `( typeId_table_enum `) `{ switchCaseList `}
+        : TC_1 switchCaseIR*
+  ----
+  -- if typeId_table
+      = $strip_prefix($strip_suffix(typeId_table_enum, ")"), "action_list(")
+  ---- ;; check switch cases
+  -- SwitchCaseList_table:
+      TC_0 typeId_table |- switchCaseList
+                         : TC_1 switchCaseIR*
+
+;;;; Switch on error, numeric or enumerated type expression
+
+;;;;; syntax switchLabel
+
+relation SwitchLabel_general:
+  typingContext typeIR |- switchLabel : switchLabelIR
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2 "under context" %0 "with switch key type" %1)
+  hint(prose_out %3)
+
+;;;;;;  DEFAULT
+;;;;;; expressionNonBrace
+
+rulegroup SwitchLabel_general {
+
+  rule SwitchLabel_general/default:
+    TC _ |- DEFAULT : DEFAULT
+
+  rule SwitchLabel_general/expressionNonBrace:
+    TC typeIR_switch |- expressionNonBrace_label : typedExpressionIR_label_cast
+    ---- ;; check that the label is of switch key type
+    -- if expression_label
+        = $expressionNonBrace_as_expression(expressionNonBrace_label)
+    -- Expr:
+        LOCAL TC |- expression_label : typedExpressionIR_label
+    -- if typedExpressionIR_label_cast
+        = $cast_unary(typedExpressionIR_label, typeIR_switch)
+    ---- ;; switch label must be compile-time known
+    -- if _ '#' `( _ LCTK `) = typedExpressionIR_label_cast
+
+}
+
+;;;;; syntax switchCase
+
+relation SwitchCase_general:
+  typingContext typeIR |- switchCase
+                        : typingContext switchCaseIR
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2 "under context" %0 "with switch key type" %1)
+  hint(prose_out "context" %3 "and" %4)
+
+;;;;;; switchLabel `: blockStatement
+;;;;;; switchLabel `: 
+
+rulegroup SwitchCase_general {
+
+  rule SwitchCase_general/blockStatement:
+    TC_0 typeIR_switch |- switchLabel ':' blockStatement
+                        : TC_1 switchCaseIR
+    ---- ;; check switch label
+    -- SwitchLabel_general:
+        TC_0 typeIR_switch |- switchLabel : switchLabelIR
+    ---- ;; check block statement
+    -- Block:
+        TC_0 |- blockStatement : TC_1 blockStatementIR
+    ---- ;; create IR
+    -- if switchCaseIR = switchLabelIR ':' blockStatementIR
+
+  rule SwitchCase_general/non-blockStatement:
+    TC_0 typeIR_switch |- switchLabel ':'
+                        : TC_0 switchCaseIR
+    ---- ;; check switch label
+    -- SwitchLabel_general:
+        TC_0 typeIR_switch |- switchLabel : switchLabelIR
+    ---- ;; create IR
+    -- if switchCaseIR = switchLabelIR ':'
+
+}
+
+;;;;; syntax switchCaseList
+
+relation SwitchCases_general:
+  typingContext typeIR |- switchCase*
+                        : typingContext switchCaseListIR
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2 "under context" %0 "with switch key type" %1)
+  hint(prose_out "context" %3 "and" %4)
+
+rulegroup SwitchCases_general {
+
+  rule SwitchCases_general/nil:
+    TC_0 typeIR_switch |- eps : TC_0 eps
+
+  rule SwitchCases_general/cons:
+    TC_0 typeIR_switch |- switchCase_h :: switchCase_t*
+                        : TC_2 (switchCaseIR_h :: switchCaseIR_t*)
+    -- SwitchCase_general:
+        TC_0 typeIR_switch |- switchCase_h
+                            : TC_1 switchCaseIR_h
+    -- SwitchCases_general:
+        TC_1 typeIR_switch |- switchCase_t*
+                            : TC_2 switchCaseIR_t*
+
+}
+
+relation SwitchCaseList_general:
+  typingContext typeIR |- switchCaseList
+                        : typingContext switchCaseListIR
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2 "under context" %0 "with switch key type" %1)
+  hint(prose_out "context" %3 "and" %4)
+
+rule SwitchCaseList_general:
+  TC_0 typeIR_switch |- switchCaseList
+                      : TC_1 switchCaseIR*
+  -- if switchCase* = $flatten_switchCaseList(switchCaseList)
+  -- SwitchCases_general:
+      TC_0 typeIR_switch |- switchCase*
+                          : TC_1 switchCaseIR*
+
+tbl dec $compat_switch(typeIR) : bool
+  hint(prose_true %0 "is a valid switch key type")
+  hint(prose_false %0 "is an invalid switch key type")
+tbl def $compat_switch =
+  | ERROR => true
+  | INT `< _ `> => true
+  | BIT `< _ `> => true
+  | TYPEDEF _ typeIR => $compat_switch(typeIR)
+  | enumTypeIR => true
+  | _ => false
+
+relation Switch_general:
+  typingContext |- SWITCH `( typedExpressionIR `) `{ switchCaseList `}
+                 : typingContext switchCaseIR*
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" SWITCH `( %1 `) `{ %2 `} "under context" %0)
+  hint(prose_out "context" %3 "and" %4)
+
+rule Switch_general:
+  TC_0 |- SWITCH `( typedExpressionIR_switch `) `{ switchCaseList `}
+        : TC_1 switchCaseIR*
+  ----
+  -- if typeIR_switch = $type_of_typedExpressionIR(typedExpressionIR_switch)
+  ---- ;; if the expression is error, numeric or enumerated type
+  -- if $compat_switch(typeIR_switch)
+  ---- ;; check switch cases
+  -- SwitchCaseList_general:
+      TC_0 typeIR_switch |- switchCaseList : TC_1 switchCaseIR*
+
+rulegroup Stmt/switchStatement {
+
+  rule Stmt/table:
+    LOCAL TC_0 |- SWITCH `( expression_switch `) `{ switchCaseList `}
+                : TC_1 switchStatementIR
+    ---- ;; switch statements can only be used in a control apply block
+    -- if TC_0.LOCAL.KIND = CONTROL_APPLY_METHOD
+    ---- ;; check expression
+    -- Expr: LOCAL TC_0 |- expression_switch : typedExpressionIR_switch
+    -- if typeIR_switch = $type_of_typedExpressionIR(typedExpressionIR_switch)
+    ---- ;; if the expression is the result of table apply method
+    -- if TABLE_ENUM typeId_table_enum `{ _ `}
+        = $unroll_typeIR(typeIR_switch)
+    -- Switch_table:
+        TC_0 |- SWITCH `( typeId_table_enum `) `{ switchCaseList `}
+              : TC_1 switchCaseIR*
+    -- if (switchLabelIR = $switchLabelIR_of_switchCaseIR(switchCaseIR))*
+    ---- ;; if default case is present, it must be the last
+    -- if $check_switchLabelIR_default(switchLabelIR*)
+    ---- ;; switch labels must be unique
+    -- if $distinct_<switchLabelIR>(switchLabelIR*)
+    ---- ;; create typed statement
+    -- if switchStatementIR
+        = SWITCH `( typedExpressionIR_switch `) `{ switchCaseIR* `}
+
+  rule Stmt/general:
+    LOCAL TC_0 |- SWITCH `( expression_switch `) `{ switchCaseList `}
+                : TC_1 switchStatementIR
+    ---- ;; switch statements can only be used in a control apply block
+    -- if TC_0.LOCAL.KIND = CONTROL_APPLY_METHOD
+    ---- ;; check expression
+    -- Expr: LOCAL TC_0 |- expression_switch : typedExpressionIR_switch
+    -- if typeIR_switch = $type_of_typedExpressionIR(typedExpressionIR_switch)
+    ---- ;; if the expression is not the result of table apply method
+    -- if ~($unroll_typeIR(typeIR_switch) <: tableMetadataEnumTypeIR)
+    -- Switch_general:
+        TC_0 |- SWITCH `( typedExpressionIR_switch `) `{ switchCaseList `}
+              : TC_1 switchCaseIR*
+    -- if (switchLabelIR = $switchLabelIR_of_switchCaseIR(switchCaseIR))*
+    ---- ;; if default case is present, it must be the last
+    -- if $check_switchLabelIR_default(switchLabelIR*)
+    ---- ;; switch labels must be unique
+    -- if $distinct_<switchLabelIR>(switchLabelIR*)
+    ---- ;; create typed statement
+    -- if switchStatementIR
+        = SWITCH `( typedExpressionIR_switch `) `{ switchCaseIR* `}
+
+}
+
+;;
+;; syntax blockElementStatement
+;;
+
+;;; constantDeclaration
+;;; variableDeclaration
+;;; statement
+
+rulegroup BlockElementStmt {
+
+  rule BlockElementStmt/constantDeclaration:
+    TC_0 |- constantDeclaration : TC_1 constantDeclarationIR
+    -- ConstDecl:
+        LOCAL TC_0 |- constantDeclaration
+                    : TC_1 constantDeclarationIR
+
+  rule BlockElementStmt/variableDeclaration:
+    TC_0 |- variableDeclaration : TC_1 variableDeclarationIR
+    -- VarDecl:
+        LOCAL TC_0 |- variableDeclaration
+                    : TC_1 variableDeclarationIR
+
+  rule BlockElementStmt/statement:
+    TC_0 |- statement : TC_1 statementIR
+    -- Stmt:
+        LOCAL TC_0 |- statement : TC_1 statementIR
+
+}
+
+;;
+;; syntax blockElementStatementList
+;;
+
+relation BlockElementStmts:
+  typingContext |- blockElementStatement*
+                 : typingContext blockElementStatementIR*
+  hint(input %0 %1)
+  hint(prose_in "typing" %1 "under context" %0)
+  hint(prose_out "context" %2 "and" %3)
+
+
+rulegroup BlockElementStmts {
+
+  rule BlockElementStmts/nil:
+    TC |- eps : TC eps
+
+  rule BlockElementStmts/cons:
+    TC_0 |- blockElementStatement_h :: blockElementStatement_t*
+          : TC_2 (blockElementStatementIR_h :: blockElementStatementIR_t*)
+    -- BlockElementStmt: TC_0 |- blockElementStatement_h
+                                  : TC_1 blockElementStatementIR_h
+    -- BlockElementStmts: TC_1 |- blockElementStatement_t*
+                                   : TC_2 blockElementStatementIR_t*
+
+}
+
+rule BlockElementStmtList:
+  TC_0 |- blockElementStatementList
+        : TC_1 blockElementStatementIR*
+  -- if blockElementStatement*
+      = $flatten_blockElementStatementList(blockElementStatementList)
+  -- BlockElementStmts:
+      TC_0 |- blockElementStatement* : TC_1 blockElementStatementIR*
+
+;;
+;; syntax blockStatement
+;;
+
+;;; syntax blockStatement = annotationList `{ blockElementStatementList }
+
+rule Block:
+  TC_0 |- annotationList `{ blockElementStatementList `}
+        : TC_1 blockStatementIR
+  ---- ;; check block element statements in nested context
+  -- BlockElementStmtList:
+      TC_0 |- blockElementStatementList
+            : TC_1 blockElementStatementIR*
+  ---- ;; create IR
+  -- if blockStatementIR = annotationList `{ blockElementStatementIR* `}

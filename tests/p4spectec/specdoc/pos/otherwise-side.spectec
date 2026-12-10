@@ -1,0 +1,37 @@
+mod A
+
+var n : nat
+
+relation Sign: nat |- text
+  hint(input %0)
+
+rule Sign/zero:
+  0 |- "zero"
+
+rule Sign/other:
+  n |- "positive"
+  -- otherwise
+
+relation Small: nat |- bool
+  hint(input %0)
+
+rule Small/yes:
+  n |- true
+  -- if $(n < 10)
+
+rule Small/no:
+  n |- false
+  -- debug n
+  -- otherwise
+
+dec $sign(nat) : text
+def $sign(0) = "zero"
+def $sign(n) = "positive"
+  -- otherwise
+
+dec $clamp(nat) : nat
+def $clamp(n) = n
+  -- if $(n < 10)
+def $clamp(n) = 10
+  -- debug n
+  -- otherwise

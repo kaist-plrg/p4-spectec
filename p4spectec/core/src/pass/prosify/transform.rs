@@ -14,7 +14,10 @@
 //! block, so the prose reads as consecutive numbered steps.
 
 use crate::lang::{
-    common::{ds::set::IdSet, source::Span},
+    common::{
+        ds::{map::NameMap, set::NameSet},
+        source::Span,
+    },
     hints::{alter, fields, input},
     traits::at::At,
 };
@@ -116,8 +119,8 @@ fn prosify_exp(ctx: &Context, exp_sl: &sl::Exp) -> Result<pl::Exp, ProseError> {
             note: exp_sl.note.clone(),
             span: exp_sl.span,
         }),
-        il::ExpKind::Id(id) => Ok(crate::annotated_note_phrase! {
-            node: pl::ExpKind::Id(id.clone()),
+        il::ExpKind::Name(name) => Ok(crate::annotated_note_phrase! {
+            node: pl::ExpKind::Name(name.clone()),
             note: exp_sl.note.clone(),
             span: exp_sl.span,
         }),
@@ -157,7 +160,9 @@ fn prosify_exp(ctx: &Context, exp_sl: &sl::Exp) -> Result<pl::Exp, ProseError> {
         il::ExpKind::Upd(exp_base_sl, path_sl, exp_field_sl) => {
             prosify_update_exp(ctx, exp_sl, exp_base_sl, path_sl, exp_field_sl)
         }
-        il::ExpKind::Call(id, targs, args_sl) => prosify_call_exp(ctx, exp_sl, id, targs, args_sl),
+        il::ExpKind::Call(name, targs, args_sl) => {
+            prosify_call_exp(ctx, exp_sl, name, targs, args_sl)
+        }
         il::ExpKind::Iter(exp_inner_sl, iter_exp) => {
             prosify_iter_exp(ctx, exp_sl, exp_inner_sl, iter_exp)
         }
@@ -325,8 +330,8 @@ fn prosify_case_exp(
     let not_exp_pl = prosify_not_exp(ctx, not_exp_sl)?;
     // The variant is looked up by the expression's type and its mixfix operator
     let mut hints = annot::Hints::default();
-    if let il::TypKind::Var(id_typ, _) = exp_sl.note.as_ref()
-        && let Some(hints_case) = ctx.hints_case(id_typ, not_exp_sl.mixop().as_ref())
+    if let il::TypKind::Var(name_typ, _) = exp_sl.note.as_ref()
+        && let Some(hints_case) = ctx.hints_case(name_typ, not_exp_sl.mixop().as_ref())
     {
         hints.span = hints_case.span;
         hints.node.prose = hints_case.node.prose.clone();
@@ -567,13 +572,17 @@ fn prosify_update_exp(
 fn prosify_call_exp(
     ctx: &Context,
     exp_sl: &sl::Exp,
-    id_func: &sl::Id,
+    name_func: &sl::Name,
     targs: &[sl::Targ],
     args_sl: &[sl::Arg],
 ) -> Result<pl::Exp, ProseError> {
     let args_pl = prosify_args(ctx, args_sl)?;
-    let hints = build_func_hints(ctx, id_func, args_sl.len())?;
-    let exp_kind_pl = pl::ExpKind::Call(id_func.clone(), targs.to_vec(), args_pl);
+    // A function parameter, `$g`, declares no hints
+    let hints = match name_func.as_qualified() {
+        Some(qid_func) => build_func_hints(ctx, qid_func, args_sl.len())?,
+        None => annot::Hints::default(),
+    };
+    let exp_kind_pl = pl::ExpKind::Call(name_func.clone(), targs.to_vec(), args_pl);
     Ok(crate::annotated_note_phrase! {
         node: exp_kind_pl,
         note: exp_sl.note.clone(),
@@ -700,8 +709,8 @@ fn prosify_dot_path(
 fn prosify_arg(ctx: &Context, arg_sl: &sl::Arg) -> Result<pl::Arg, ProseError> {
     match &arg_sl.node {
         il::ArgKind::Exp(exp_sl) => prosify_exp_arg(ctx, arg_sl, exp_sl),
-        il::ArgKind::Def(id) => Ok(crate::phrase! {
-            node: pl::ArgKind::Def(id.clone()),
+        il::ArgKind::Def(name) => Ok(crate::phrase! {
+            node: pl::ArgKind::Def(name.clone()),
             span: arg_sl.span,
         }),
     }
@@ -861,7 +870,7 @@ fn prosify_dispatch_hold_instr(
     span: Span,
 ) -> Result<pl::DispatchBlock, ProseError> {
     let mut hints = annot::Hints::default();
-    if let Some(hints_rel) = ctx.hints_rel(&instr_sl.id) {
+    if let Some(hints_rel) = ctx.hints_rel(&instr_sl.qid) {
         hints.span = hints_rel.span;
         hints.node.prose_true = hints_rel.node.prose_true.clone();
         hints.node.prose_false = hints_rel.node.prose_false.clone();
@@ -873,7 +882,7 @@ fn prosify_dispatch_hold_instr(
     let not_exp_pl = prosify_not_exp(ctx, &instr_sl.not_exp)?;
     let hold_case_pl = prosify_dispatch_hold_case(ctx, instr_sl.hold_case)?;
     let instr_pl = pl::HoldInstr {
-        id: instr_sl.id,
+        qid: instr_sl.qid,
         not_exp: not_exp_pl,
         iter_exps: instr_sl.iter_exps,
         hold_case: hold_case_pl,
@@ -1019,7 +1028,7 @@ fn prosify_dispatch_rulegroup_instr(
     span: Span,
 ) -> Result<pl::DispatchBlock, ProseError> {
     let mut hints = annot::Hints::default();
-    if let Some(hints_rel) = ctx.hints_rel(ctx.namespace()) {
+    if let Some(hints_rel) = ctx.hints_rel(ctx.qid_def()) {
         hints.span = hints_rel.span;
         hints.node.prose_in = hints_rel.node.prose_in.clone();
         hints.node.prose_true = hints_rel.node.prose_true.clone();
@@ -1031,7 +1040,7 @@ fn prosify_dispatch_rulegroup_instr(
     let exps_input_pl = prosify_exps(ctx, &instr_sl.exps)?;
     let block_pl = prosify_group_block(ctx, instr_sl.block)?;
     let instr_pl = pl::RuleGroupInstr {
-        id_rel: ctx.namespace().clone(),
+        qid_rel: ctx.qid_def().clone(),
         id_group: instr_sl.id,
         rel_signature: instr_sl.rel_signature,
         exps_input: exps_input_pl,
@@ -1141,7 +1150,7 @@ fn prosify_group_hold_instr(
     span: Span,
 ) -> Result<pl::GroupBlock, ProseError> {
     let mut hints = annot::Hints::default();
-    if let Some(hints_rel) = ctx.hints_rel(&instr_sl.id) {
+    if let Some(hints_rel) = ctx.hints_rel(&instr_sl.qid) {
         hints.span = hints_rel.span;
         hints.node.prose_true = hints_rel.node.prose_true.clone();
         hints.node.prose_false = hints_rel.node.prose_false.clone();
@@ -1153,7 +1162,7 @@ fn prosify_group_hold_instr(
     let not_exp_pl = prosify_not_exp(ctx, &instr_sl.not_exp)?;
     let hold_case_pl = prosify_group_hold_case(ctx, instr_sl.hold_case)?;
     let instr_pl = pl::HoldInstr {
-        id: instr_sl.id,
+        qid: instr_sl.qid,
         not_exp: not_exp_pl,
         iter_exps: instr_sl.iter_exps,
         hold_case: hold_case_pl,
@@ -1299,7 +1308,7 @@ fn prosify_group_rule_instr(
     span: Span,
 ) -> Result<pl::GroupBlock, ProseError> {
     let mut hints = annot::Hints::default();
-    if let Some(hints_rel) = ctx.hints_rel(&instr_sl.id) {
+    if let Some(hints_rel) = ctx.hints_rel(&instr_sl.qid) {
         hints.span = hints_rel.span;
         hints.node.prose_in = hints_rel.node.prose_in.clone();
         // Output holes are numbered after the inputs are removed
@@ -1317,7 +1326,7 @@ fn prosify_group_rule_instr(
     }
     let not_exp_pl = prosify_not_exp(ctx, &instr_sl.not_exp)?;
     let instr_pl = pl::RuleInstr {
-        id: instr_sl.id,
+        qid: instr_sl.qid,
         not_exp: not_exp_pl,
         input_hint: instr_sl.input_hint,
         iter_instrs: instr_sl.iter_instrs,
@@ -1347,7 +1356,7 @@ fn prosify_group_result_instr(
     span: Span,
 ) -> Result<pl::GroupBlock, ProseError> {
     let mut hints = annot::Hints::default();
-    if let Some(hints_rel) = ctx.hints_rel(ctx.namespace()) {
+    if let Some(hints_rel) = ctx.hints_rel(ctx.qid_def()) {
         hints.span = hints_rel.span;
         // The output template is the enclosing relation's, realigned
         hints.node.prose_out = hints_rel
@@ -1452,7 +1461,7 @@ fn prosify_typ_def(typdef_sl: sl::TypDef, span: Span) -> pl::Def {
 
 /// Converts an extern type.
 fn prosify_extern_typ_def(def_typ_sl: sl::ExternTyp, span: Span) -> pl::Def {
-    let def_typ_pl = pl::ExternTyp { id: def_typ_sl.id };
+    let def_typ_pl = pl::ExternTyp { qid: def_typ_sl.qid };
     let def_typ_pl = pl::TypDef::Extern(def_typ_pl);
     crate::annotated_note_phrase! {
         node: pl::DefKind::Typ(def_typ_pl),
@@ -1466,7 +1475,7 @@ fn prosify_extern_typ_def(def_typ_sl: sl::ExternTyp, span: Span) -> pl::Def {
 /// Converts a defined type.
 fn prosify_defined_typ_def(def_typ_sl: sl::DefinedTyp, span: Span) -> pl::Def {
     let def_typ_pl = pl::DefinedTyp {
-        id: def_typ_sl.id,
+        qid: def_typ_sl.qid,
         tparams: def_typ_sl.tparams,
         def_typ: def_typ_sl.def_typ,
     };
@@ -1482,7 +1491,7 @@ fn prosify_defined_typ_def(def_typ_sl: sl::DefinedTyp, span: Span) -> pl::Def {
 
 /// Converts a meta-variable definition.
 fn prosify_var_def(def_var_sl: sl::VarDef, span: Span) -> pl::Def {
-    let def_var_pl = pl::VarDef { id: def_var_sl.id, typ: def_var_sl.typ };
+    let def_var_pl = pl::VarDef { qid: def_var_sl.qid, typ: def_var_sl.typ };
     crate::annotated_note_phrase! {
         node: pl::DefKind::Var(def_var_pl),
         note: (),
@@ -1510,11 +1519,11 @@ fn prosify_rel_def(
 /// expressions are invented from the signature types for the summary line.
 fn build_rel_hints(
     ctx: &Context,
-    id_rel: &sl::Id,
+    qid_rel: &sl::QId,
     rel_signature: &sl::RelSignature,
 ) -> Result<annot::Hints, ProseError> {
     // Resolve the declaration before selecting templates for this signature
-    let Some(hints_rel) = ctx.hints_rel(id_rel) else {
+    let Some(hints_rel) = ctx.hints_rel(qid_rel) else {
         return Ok(annot::Hints::default());
     };
     let prose_out = hints_rel
@@ -1528,12 +1537,17 @@ fn build_rel_hints(
         let (typs_input, typs_output) = input::split(&rel_signature.input_hint, typs)
             .expect("elaboration validates relation inputs; structure preserves signature arity");
         let fresh_exps_from_typs = |typs: Vec<sl::Typ>| {
-            let mut ids_used = IdSet::new();
+            let mut names_used = NameSet::new();
             typs.into_iter()
                 .map(|typ| {
-                    let (ids_fresh, exp_sl) =
-                        al::fresh::exp_from_typ(ctx.menv(), true, &ids_used, &typ);
-                    ids_used = ids_fresh;
+                    let (names_fresh, exp_sl) = al::fresh::exp_from_typ(
+                        ctx.menv(),
+                        &NameMap::new(),
+                        true,
+                        &names_used,
+                        &typ,
+                    );
+                    names_used = names_fresh;
                     exp_sl
                 })
                 .collect::<Vec<_>>()
@@ -1580,10 +1594,10 @@ fn prosify_extern_rel_def(
     def_rel_sl: sl::ExternRel,
     span: Span,
 ) -> Result<pl::Def, ProseError> {
-    let hints = build_rel_hints(ctx, &def_rel_sl.id, &def_rel_sl.rel_signature)?;
+    let hints = build_rel_hints(ctx, &def_rel_sl.qid, &def_rel_sl.rel_signature)?;
     let exps_input_pl = prosify_exps(ctx, &def_rel_sl.exps_input)?;
     let def_rel_pl = pl::ExternRel {
-        id: def_rel_sl.id,
+        qid: def_rel_sl.qid,
         rel_signature: def_rel_sl.rel_signature,
         exps_input: exps_input_pl,
     };
@@ -1598,15 +1612,15 @@ fn prosify_extern_rel_def(
 
 // - Defined relation definition
 
-/// Converts a defined relation; its name becomes the namespace for its body.
+/// Converts a defined relation, entered as the current definition.
 fn prosify_defined_rel_def(
     ctx: &mut Context,
     def_rel_sl: sl::DefinedRel,
     span: Span,
 ) -> Result<pl::Def, ProseError> {
-    let hints = build_rel_hints(ctx, &def_rel_sl.id, &def_rel_sl.rel_signature)?;
+    let hints = build_rel_hints(ctx, &def_rel_sl.qid, &def_rel_sl.rel_signature)?;
     // The body looks up its definition's hints by this name
-    ctx.set_namespace(def_rel_sl.id.clone());
+    ctx.enter_def(def_rel_sl.qid.clone());
     let exps_input_pl = prosify_exps(ctx, &def_rel_sl.exps_input)?;
     let block_pl = prosify_dispatch_block(ctx, def_rel_sl.block)?;
     let block_else_opt_pl = match def_rel_sl.block_else {
@@ -1617,9 +1631,10 @@ fn prosify_defined_rel_def(
         None => None,
     };
     let def_rel_pl = pl::DefinedRel {
-        id: def_rel_sl.id,
+        qid: def_rel_sl.qid,
         rel_signature: def_rel_sl.rel_signature,
         exps_input: exps_input_pl,
+        vars_local: def_rel_sl.vars_local,
         block: block_pl,
         block_else_opt: block_else_opt_pl,
     };
@@ -1653,11 +1668,11 @@ fn prosify_func_def(
 /// Selects and validates a function's input and condition templates.
 fn build_func_hints(
     ctx: &Context,
-    id_func: &sl::Id,
+    qid_func: &sl::QId,
     num_args: usize,
 ) -> Result<annot::Hints, ProseError> {
     // Resolve the declaration that owns the function templates
-    let Some(hints_func) = ctx.hints_func(id_func) else {
+    let Some(hints_func) = ctx.hints_func(qid_func) else {
         return Ok(annot::Hints::default());
     };
     // Function rendering consumes input and condition templates
@@ -1685,10 +1700,10 @@ fn prosify_extern_func_def(
     def_func_sl: sl::ExternFunc,
     span: Span,
 ) -> Result<pl::Def, ProseError> {
-    let hints = build_func_hints(ctx, &def_func_sl.id, def_func_sl.params.len())?;
+    let hints = build_func_hints(ctx, &def_func_sl.qid, def_func_sl.params.len())?;
     let params_pl = prosify_params(ctx, &def_func_sl.params)?;
     let def_func_pl = pl::ExternFunc {
-        id: def_func_sl.id,
+        qid: def_func_sl.qid,
         tparams: def_func_sl.tparams,
         params: params_pl,
         typ: def_func_sl.typ,
@@ -1710,10 +1725,10 @@ fn prosify_builtin_func_def(
     def_func_sl: sl::BuiltinFunc,
     span: Span,
 ) -> Result<pl::Def, ProseError> {
-    let hints = build_func_hints(ctx, &def_func_sl.id, def_func_sl.params.len())?;
+    let hints = build_func_hints(ctx, &def_func_sl.qid, def_func_sl.params.len())?;
     let params_pl = prosify_params(ctx, &def_func_sl.params)?;
     let def_func_pl = pl::BuiltinFunc {
-        id: def_func_sl.id,
+        qid: def_func_sl.qid,
         tparams: def_func_sl.tparams,
         params: params_pl,
         typ: def_func_sl.typ,
@@ -1729,15 +1744,15 @@ fn prosify_builtin_func_def(
 
 // - Table function definition
 
-/// Converts a table function; its name becomes the namespace for the rows.
+/// Converts a table function, entered as the current definition.
 fn prosify_table_func_def(
     ctx: &mut Context,
     def_func_sl: sl::TableFunc,
     span: Span,
 ) -> Result<pl::Def, ProseError> {
-    let hints = build_func_hints(ctx, &def_func_sl.id, def_func_sl.params.len())?;
+    let hints = build_func_hints(ctx, &def_func_sl.qid, def_func_sl.params.len())?;
     // The body looks up its definition's hints by this name
-    ctx.set_namespace(def_func_sl.id.clone());
+    ctx.enter_def(def_func_sl.qid.clone());
     let params_pl = prosify_params(ctx, &def_func_sl.params)?;
     let mut rows_pl = Vec::with_capacity(def_func_sl.table_rows.len());
     for row_sl in def_func_sl.table_rows {
@@ -1745,7 +1760,7 @@ fn prosify_table_func_def(
         rows_pl.push(row_pl);
     }
     let def_func_pl = pl::TableFunc {
-        id: def_func_sl.id,
+        qid: def_func_sl.qid,
         params: params_pl,
         typ: def_func_sl.typ,
         rows: rows_pl,
@@ -1761,15 +1776,15 @@ fn prosify_table_func_def(
 
 // - Defined function definition
 
-/// Converts a defined function; its name becomes the namespace for its body.
+/// Converts a defined function, entered as the current definition.
 fn prosify_defined_func_def(
     ctx: &mut Context,
     def_func_sl: sl::DefinedFunc,
     span: Span,
 ) -> Result<pl::Def, ProseError> {
-    let hints = build_func_hints(ctx, &def_func_sl.id, def_func_sl.params.len())?;
+    let hints = build_func_hints(ctx, &def_func_sl.qid, def_func_sl.params.len())?;
     // The body looks up its definition's hints by this name
-    ctx.set_namespace(def_func_sl.id.clone());
+    ctx.enter_def(def_func_sl.qid.clone());
     let params_pl = prosify_params(ctx, &def_func_sl.params)?;
     let block_pl = prosify_group_block(ctx, def_func_sl.block)?;
     let block_else_opt_pl = match def_func_sl.block_else {
@@ -1780,10 +1795,11 @@ fn prosify_defined_func_def(
         None => None,
     };
     let def_func_pl = pl::DefinedFunc {
-        id: def_func_sl.id,
+        qid: def_func_sl.qid,
         tparams: def_func_sl.tparams,
         params: params_pl,
         typ: def_func_sl.typ,
+        vars_local: def_func_sl.vars_local,
         block: block_pl,
         block_else_opt: block_else_opt_pl,
     };
@@ -1810,6 +1826,18 @@ fn prosify_def(ctx: &mut Context, def_sl: sl::Def) -> Result<pl::Def, ProseError
     }
 }
 
+// == Modules
+
+/// Converts every definition of one module.
+fn prosify_module(ctx: &mut Context, module_sl: sl::Module) -> Result<pl::Module, ProseError> {
+    let mut defs_pl = Vec::with_capacity(module_sl.defs.len());
+    for def_sl in module_sl.defs {
+        defs_pl.push(prosify_def(ctx, def_sl)?);
+    }
+    let module_pl = pl::Module { modid: module_sl.modid, defs: defs_pl };
+    Ok(module_pl)
+}
+
 // == Entry point
 
 /// The whole conversion: load hints, expand calls, convert, classify, shorten.
@@ -1817,9 +1845,8 @@ pub(super) fn prosify_spec(spec_sl: sl::Spec) -> Result<pl::Spec, ProseError> {
     let mut ctx = Context::load(&spec_sl)?;
     let spec_sl = super::expand::expand_spec(ctx.menv(), spec_sl);
     let mut spec_pl = Vec::with_capacity(spec_sl.len());
-    for def_sl in spec_sl {
-        let def_pl = prosify_def(&mut ctx, def_sl)?;
-        spec_pl.push(def_pl);
+    for module_sl in spec_sl {
+        spec_pl.push(prosify_module(&mut ctx, module_sl)?);
     }
     let spec_pl = super::control::classify_spec(spec_pl);
     let spec_pl = super::shorthand::shorten_spec(spec_pl);

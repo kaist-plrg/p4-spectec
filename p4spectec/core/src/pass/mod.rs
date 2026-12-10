@@ -1,7 +1,7 @@
 //! File-based entry points for specification transformations
 //!
-//! [`elab()`], [`algo()`], [`structure()`], and [`prosify()`] run the passes
-//! from ordered source paths to the requested language.
+//! [`resolve()`], [`elab()`], [`algo()`], [`structure()`], and [`prosify()`]
+//! run the passes from ordered source paths to the requested language.
 //! Errors preserve the reports produced by the failing stage;
 //! the `*_with_warnings` variants also return ordered elaboration warnings,
 //! including when a later stage fails. Callers choose how to report them.
@@ -25,6 +25,7 @@ use crate::{lang::el, runner};
 pub mod algo;
 pub mod elaborate;
 pub mod prosify;
+pub mod resolve;
 pub mod structure;
 
 // == Errors
@@ -34,6 +35,13 @@ pub type Error = Box<Report>;
 
 // == Transformations
 
+/// Parses specification paths and checks their module references.
+pub fn resolve(paths: &[PathBuf]) -> Result<el::ast::Spec, Error> {
+    let mut spec_el = parse_files(paths)?;
+    resolve::convert(&mut spec_el)?;
+    Ok(spec_el)
+}
+
 /// Parses and elaborates specification paths into typed IL.
 pub fn elab(paths: &[PathBuf]) -> Result<il::ast::Spec, Error> {
     elab_with_warnings(paths).0
@@ -42,15 +50,13 @@ pub fn elab(paths: &[PathBuf]) -> Result<il::ast::Spec, Error> {
 /// Elaborates paths into typed IL and returns accumulated warnings.
 ///
 /// Preserves warnings from [`elaborate::convert_with_warnings`]
-/// on success or elaboration failure; frontend failures return no warnings.
+/// on success or elaboration failure;
+/// frontend and resolution failures return no warnings.
 pub fn elab_with_warnings(paths: &[PathBuf]) -> (Result<il::ast::Spec, Error>, Vec<Report>) {
-    let spec_el = match parse_files(paths) {
-        // Elaborate only after every source file has parsed
-        Ok(spec_el) => spec_el,
-        // Parsing fails before elaboration can accumulate warnings
-        Err(error) => return (Err(error), Vec::new()),
-    };
-    elaborate::convert_with_warnings(spec_el)
+    match resolve(paths) {
+        Ok(spec_el) => elaborate::convert_with_warnings(spec_el),
+        Err(error) => (Err(error), Vec::new()),
+    }
 }
 
 /// Parses, elaborates, and converts specification paths into AL.
@@ -139,8 +145,8 @@ pub fn runner_spec_with_warnings(
 pub fn specdoc_spec_with_warnings(
     paths: &[PathBuf],
 ) -> (Result<(el::ast::Spec, pl::ast::Spec), Error>, Vec<Report>) {
-    // Retain source definitions before starting prose conversion
-    let spec_el = match parse_files(paths) {
+    // Retain resolved source definitions before starting prose conversion
+    let spec_el = match resolve(paths) {
         // Keep the source representation for document fragments
         Ok(spec_el) => spec_el,
         // Stop before prose conversion can accumulate warnings

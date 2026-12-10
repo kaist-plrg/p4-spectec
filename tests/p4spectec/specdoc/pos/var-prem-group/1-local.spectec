@@ -1,0 +1,35 @@
+mod T
+use A
+
+relation Step: nat |- nat
+  hint(input %0)
+
+rulegroup Step/up {
+
+  rule Step/one:
+    A#m |- m
+    -- var m : nat
+    -- if m = $(A#m + 1)
+
+  rule Step/two:
+    A#m |- k
+    -- var k : nat
+    -- if k = $(A#m + 2)
+
+}
+
+dec $twice(nat) : nat
+def $twice(m) = $(m + m)
+  -- var m : nat
+
+relation Bump: nat |- nat
+  hint(input %0)
+
+rule Bump/zero:
+  0 |- 1
+
+rule Bump/other:
+  A#m |- k
+  -- var k : nat
+  -- if k = $(A#m + 2)
+  -- otherwise

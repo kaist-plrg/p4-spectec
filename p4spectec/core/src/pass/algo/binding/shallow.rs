@@ -6,7 +6,7 @@
 //! `check_args` rejects invalid shapes and repeated new binders.
 //! Failures retain the responsible syntax for caller-specific diagnostics.
 
-use crate::lang::common::ds::map::IdMap;
+use crate::lang::common::ds::map::NameMap;
 
 use crate::lang::il::ast;
 
@@ -22,7 +22,7 @@ pub enum ShallowFailure<'a> {
     /// An argument outside the shallow pattern language.
     ShapeInvalid(&'a ast::Arg),
     /// A new binder repeated after its previous occurrence.
-    BindingRepeated { id: &'a ast::Id, id_previous: &'a ast::Id },
+    BindingRepeated { name: &'a ast::Name, name_previous: &'a ast::Name },
     /// A type operation required by payload validation failed.
     TypeInvalid(TypeError),
 }
@@ -31,7 +31,7 @@ pub enum ShallowFailure<'a> {
 fn is_irrefutable_exp(tdenv: &TDEnv, exp: &ast::Exp) -> Result<bool, TypeError> {
     match &exp.node {
         // Fresh variables accept the entire payload domain
-        ast::ExpKind::Id(_) => Ok(true),
+        ast::ExpKind::Name(_) => Ok(true),
         // Iterations preserve the element pattern's coverage
         ast::ExpKind::Iter(exp, _) => is_irrefutable_exp(tdenv, exp),
         // Products cover their type when every component does
@@ -74,10 +74,10 @@ fn is_irrefutable_exps(tdenv: &TDEnv, exps: &[ast::Exp]) -> Result<bool, TypeErr
 pub fn check_exp(tdenv: &TDEnv, exp: &ast::Exp) -> Result<bool, TypeError> {
     match &exp.node {
         // A row variable covers every constructor of its type
-        ast::ExpKind::Id(_) => Ok(true),
+        ast::ExpKind::Name(_) => Ok(true),
         ast::ExpKind::UpCast(_, exp) => {
             // Upcasts select a source domain but must still validate its payloads
-            if matches!(&exp.node, ast::ExpKind::Id(_) | ast::ExpKind::Case(_)) {
+            if matches!(&exp.node, ast::ExpKind::Name(_) | ast::ExpKind::Case(_)) {
                 check_exp(tdenv, exp)
             } else {
                 Ok(false)
@@ -113,12 +113,12 @@ pub fn check_args<'a>(
         }
     }
     // Reject repeated new binders in occurrence order, before renaming
-    let mut ids_seen = IdMap::new();
+    let mut names_seen = NameMap::new();
     for arg in args {
         let ast::ArgKind::Exp(exp) = &arg.node else {
             unreachable!("shallow validation rejects function arguments");
         };
-        check_repeated_binding(venv, &mut ids_seen, exp)?;
+        check_repeated_binding(venv, &mut names_seen, exp)?;
     }
 
     Ok(())
@@ -127,51 +127,51 @@ pub fn check_args<'a>(
 /// Rejects the first repeated new binder in a validated shallow pattern.
 fn check_repeated_binding<'a>(
     venv: &VEnv,
-    ids_seen: &mut IdMap<&'a ast::Id>,
+    names_seen: &mut NameMap<&'a ast::Name>,
     exp: &'a ast::Exp,
 ) -> Result<(), ShallowFailure<'a>> {
     match &exp.node {
-        ast::ExpKind::Id(id) => {
+        ast::ExpKind::Name(name) => {
             // Previously bound names do not introduce new binders
-            if venv.contains_key(id) {
+            if venv.contains_key(name) {
                 return Ok(());
             }
             // Keep the first source occurrence even when names sort differently
-            if let Some(id_previous) = ids_seen.get(id) {
-                return Err(ShallowFailure::BindingRepeated { id, id_previous });
+            if let Some(name_previous) = names_seen.get(name) {
+                return Err(ShallowFailure::BindingRepeated { name, name_previous });
             }
-            ids_seen.insert(id.clone(), id);
+            names_seen.insert(name.clone(), name);
         }
         ast::ExpKind::UpCast(_, exp) | ast::ExpKind::Iter(exp, _) => {
             // Casts and dimensions retain the underlying binding positions
-            check_repeated_binding(venv, ids_seen, exp)?;
+            check_repeated_binding(venv, names_seen, exp)?;
         }
         ast::ExpKind::Case(not_exp) => {
             // Visit case arguments from left to right
             for exp in not_exp.args() {
-                check_repeated_binding(venv, ids_seen, exp)?;
+                check_repeated_binding(venv, names_seen, exp)?;
             }
         }
         ast::ExpKind::Tuple(exps) | ast::ExpKind::List(exps) => {
             // Upcast cases can contain invertible compound arguments
             for exp in exps {
-                check_repeated_binding(venv, ids_seen, exp)?;
+                check_repeated_binding(venv, names_seen, exp)?;
             }
         }
         ast::ExpKind::Str(exp_fields) => {
             // Preserve field occurrence order beneath an upcast case
             for ast::ExpField { exp, .. } in exp_fields {
-                check_repeated_binding(venv, ids_seen, exp)?;
+                check_repeated_binding(venv, names_seen, exp)?;
             }
         }
         ast::ExpKind::Opt(Some(exp)) => {
             // An option contributes the binders of its payload
-            check_repeated_binding(venv, ids_seen, exp)?;
+            check_repeated_binding(venv, names_seen, exp)?;
         }
         ast::ExpKind::Cons(exp_l, exp_r) => {
             // A cons pattern binds its head before its tail
-            check_repeated_binding(venv, ids_seen, exp_l)?;
-            check_repeated_binding(venv, ids_seen, exp_r)?;
+            check_repeated_binding(venv, names_seen, exp_l)?;
+            check_repeated_binding(venv, names_seen, exp_r)?;
         }
         _ => {
             // Literals bind nothing; collection rejects non-invertible binders

@@ -97,7 +97,7 @@ pub fn init_pipe(
     host: &mut dyn ArchHost<V1Model>,
     program: SpecValue,
 ) -> Result<SimState, ExternError> {
-    p4::init_program(host, "V1Model_init", program)
+    p4::init_program(host, &p4spectec::qualify!(V1model # Init), program)
 }
 
 /// Installs the received packet as `packet_in`, an empty `packet_out`,
@@ -105,10 +105,10 @@ pub fn init_pipe(
 fn setup_rx(sim: &mut Sim<V1Model>, rx: &Rx) -> Result<(), ExternError> {
     // Install packet_in and packet_out, then set the globals for the input port
     let packet_in = ObjectState::PacketIn(PacketIn::new(&rx.packet)?);
-    sim.run_init_object("V1Model_init_packet_in", packet_in)?;
+    sim.run_init_object(&p4spectec::qualify!(V1model # Init_packet_in), packet_in)?;
     let packet_out = ObjectState::PacketOut(PacketOut::default());
-    sim.run_init_object("V1Model_init_packet_out", packet_out)?;
-    sim.run_init("V1Model_init_globals", vec![RelArg::Int(rx.port)])
+    sim.run_init_object(&p4spectec::qualify!(V1model # Init_packet_out), packet_out)?;
+    sim.run_init(&p4spectec::qualify!(V1model # Init_globals), vec![RelArg::Int(rx.port)])
 }
 
 // == Contexts
@@ -117,7 +117,7 @@ fn setup_rx(sim: &mut Sim<V1Model>, rx: &Rx) -> Result<(), ExternError> {
 fn prepare_resubmit_ctx(sim: &mut Sim<V1Model>, idx: usize) -> Result<(), ExternError> {
     // Preserve the `@field_list(idx)` metadata fields
     let arg_idx = RelArg::Value(P4Value::Bit { width: 8, int: idx.into() });
-    sim.run_init("V1Model_setup_preserved_meta_fields", vec![arg_idx])?;
+    sim.run_init(&p4spectec::qualify!(V1model # Setup_preserved_meta_fields), vec![arg_idx])?;
     sim.set_global("$standard_metadata.instance_type", PktInstanceType::Resubmit)
 }
 
@@ -130,7 +130,7 @@ fn prepare_clone_ctx(
 ) -> Result<(), ExternError> {
     // Preserve the `@field_list(idx)` metadata fields
     let arg_idx = RelArg::Value(P4Value::Bit { width: 8, int: idx.into() });
-    sim.run_init("V1Model_setup_preserved_meta_fields", vec![arg_idx])?;
+    sim.run_init(&p4spectec::qualify!(V1model # Setup_preserved_meta_fields), vec![arg_idx])?;
     // An I2E clone is an ingress clone, an E2E clone an egress clone
     let instance_type = match clone_type {
         CloneType::I2E => PktInstanceType::IngressClone,
@@ -147,7 +147,7 @@ fn prepare_clone_ctx(
 fn prepare_recirculate_ctx(sim: &mut Sim<V1Model>, idx: usize) -> Result<(), ExternError> {
     // Preserve the `@field_list(idx)` metadata fields
     let arg_idx = RelArg::Value(P4Value::Bit { width: 8, int: idx.into() });
-    sim.run_init("V1Model_setup_preserved_meta_fields", vec![arg_idx])?;
+    sim.run_init(&p4spectec::qualify!(V1model # Setup_preserved_meta_fields), vec![arg_idx])?;
     sim.set_global("$standard_metadata.instance_type", PktInstanceType::Recirc)
 }
 
@@ -297,25 +297,25 @@ fn parse_and_verify(sim: &mut Sim<V1Model>) -> Result<(), ExternError> {
     packet_in.reset();
     set_packet_in(sim, packet_in)?;
     // Parser errors are visible to the controls
-    if let BlockResult::Reject(error) = sim.run_block("V1Model_parser")? {
+    if let BlockResult::Reject(error) = sim.run_block(&p4spectec::qualify!(V1model # Parser))? {
         sim.set_global("$standard_metadata.parser_error", P4Value::Error(error))?;
     }
-    sim.run_block("V1Model_verify")?;
+    sim.run_block(&p4spectec::qualify!(V1model # Verify))?;
     Ok(())
 }
 
 /// Back half of the pipeline: the ComputeChecksum control,
 /// then the deparser into an empty `packet_out`.
 fn checksum_and_deparse(sim: &mut Sim<V1Model>) -> Result<(), ExternError> {
-    sim.run_block("V1Model_check")?;
+    sim.run_block(&p4spectec::qualify!(V1model # Check))?;
     sim.set_object("$packet_out", ObjectState::PacketOut(PacketOut::default()))?;
-    sim.run_block("V1Model_deparse")?;
+    sim.run_block(&p4spectec::qualify!(V1model # Deparse))?;
     Ok(())
 }
 
 /// Runs ingress, then schedules the clone, resubmit, multicast, or unicast.
 fn ingress(sim: &mut Sim<V1Model>) -> Result<(), ExternError> {
-    sim.run_block("V1Model_ingress")?;
+    sim.run_block(&p4spectec::qualify!(V1model # Ingress))?;
     let arch = sim.get_arch_state()?;
     // A clone request never stops the original
     schedule_clone(sim, &arch)?;
@@ -336,7 +336,7 @@ fn ingress(sim: &mut Sim<V1Model>) -> Result<(), ExternError> {
 /// Runs egress, then transmits the packet unless it was dropped or recirculated.
 fn egress(sim: &mut Sim<V1Model>) -> Result<(), ExternError> {
     prepare_egress_ctx(sim)?;
-    sim.run_block("V1Model_egress")?;
+    sim.run_block(&p4spectec::qualify!(V1model # Egress))?;
     let arch = sim.get_arch_state()?;
     // A clone request never stops the original
     schedule_clone(sim, &arch)?;

@@ -22,7 +22,7 @@ pub fn iterate_vars(vars: &[ast::Var]) -> Vec<ast::Var> {
 /// ```
 pub fn find_slot_of_exp(exp: &ast::Exp) -> Option<SlotIdx> {
     match &exp.node {
-        ast::ExpKind::Id(id) => Some(id.slot),
+        ast::ExpKind::Name(name) => Some(name.slot),
         ast::ExpKind::Iter(_, ast::ExpIter::Whole { var, .. }) => Some(var.outer().slot),
         _ => None,
     }

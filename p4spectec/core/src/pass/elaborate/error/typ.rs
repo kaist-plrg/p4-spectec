@@ -4,15 +4,15 @@
 //! each constructor retains the declaration and use spans needed by rendering.
 
 use crate::lang::{
-    common::{Id, source::Span},
+    common::{Id, Name, source::Span},
     traits::print::Print,
 };
 
-use crate::diagnostic::{Label, Report};
+use crate::diagnostic::Label;
 
 use crate::runtime::ops::typ::TypeError;
 
-use super::{ElabError, cause, warning};
+use super::{ElabError, cause};
 
 const ELABORATION_ALTERNATIVE_MISSING: &str = "elab/elaboration-alternative-missing";
 
@@ -56,7 +56,7 @@ const TYPE_ARGUMENT_ARITY_MISMATCH: &str = "elab/type-argument-arity-mismatch";
 
 /// Reports a named type application with the wrong number of arguments.
 pub(in crate::pass::elaborate) fn type_argument_arity_mismatch(
-    id: &Id,
+    name: &Name,
     targs_len_expect: usize,
     targs_len_actual: usize,
     span: &Span,
@@ -72,51 +72,14 @@ pub(in crate::pass::elaborate) fn type_argument_arity_mismatch(
         format!(
             "type `{}` expects {targs_len_expect} type \
             argument{text_suffix}, but got {targs_len_actual}",
-            id.node
+            Print::to_string(name)
         ),
         labels,
         Vec::new(),
     )
 }
 
-const TYPE_PARAMETER_REPEATED: &str = "elab/type-parameter-repeated";
-
-/// Reports the first repeated type parameter in a syntax declaration.
-pub(in crate::pass::elaborate) fn type_parameter_repeated(
-    tparam: &Id,
-    span_previous: &Span,
-) -> ElabError {
-    let labels = vec![
-        Label::primary(&tparam.span, ""),
-        Label::secondary(span_previous, "first declared here"),
-    ];
-    cause(
-        TYPE_PARAMETER_REPEATED,
-        format!("type parameter `{}` is repeated", tparam.node),
-        labels,
-        Vec::new(),
-    )
-}
-
-const TYPE_DECLARATION_REPEATED: &str = "elab/type-declaration-repeated";
-
-/// Reports a repeated type declaration and relates the first declaration.
-pub(in crate::pass::elaborate) fn type_declaration_repeated(
-    id: &Id,
-    span_previous: &Span,
-) -> ElabError {
-    let labels =
-        vec![Label::primary(&id.span, ""), Label::secondary(span_previous, "first declared here")];
-    cause(
-        TYPE_DECLARATION_REPEATED,
-        format!("type `{}` was already declared", id.node),
-        labels,
-        Vec::new(),
-    )
-}
-
 const TYPE_EXTERN_IDENTIFIER_INVALID: &str = "elab/type-extern-identifier-invalid";
-const TYPE_SYNTAX_IDENTIFIER_INVALID: &str = "elab/type-syntax-identifier-invalid";
 const TYPE_IDENTIFIER_INVALID: &str = "elab/type-identifier-invalid";
 const TYPE_PARAMETER_IDENTIFIER_INVALID: &str = "elab/type-parameter-identifier-invalid";
 
@@ -132,11 +95,6 @@ fn invalid_identifier(code: &str, description_kind: &str, id: &Id) -> ElabError 
 /// Reports an invalid extern type identifier.
 pub(in crate::pass::elaborate) fn type_extern_identifier_invalid(id: &Id) -> ElabError {
     invalid_identifier(TYPE_EXTERN_IDENTIFIER_INVALID, "type", id)
-}
-
-/// Reports an invalid syntax declaration identifier.
-pub(in crate::pass::elaborate) fn type_syntax_identifier_invalid(id: &Id) -> ElabError {
-    invalid_identifier(TYPE_SYNTAX_IDENTIFIER_INVALID, "type", id)
 }
 
 /// Reports an invalid type definition identifier.
@@ -280,95 +238,5 @@ pub(in crate::pass::elaborate) fn variant_case_shape_repeated(
             )
             .to_owned(),
         ],
-    )
-}
-
-const TYPE_PARAMETER_MISMATCH: &str = "elab/type-parameter-mismatch";
-
-/// Reports a definition whose type parameters differ from its declaration.
-pub(in crate::pass::elaborate) fn type_parameter_mismatch(
-    id: &Id,
-    tparams_expect: &[Id],
-    tparams_actual: &[Id],
-    span: &Span,
-    span_declaration: &Span,
-) -> ElabError {
-    fn describe(tparams: &[Id]) -> String {
-        if tparams.is_empty() {
-            "no type parameters".to_owned()
-        } else {
-            format!(
-                "type parameters `<{}>`",
-                tparams
-                    .iter()
-                    .map(|id| id.node.as_ref())
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            )
-        }
-    }
-    let labels = vec![
-        Label::primary(span, ""),
-        Label::secondary(span_declaration, "forward declaration here"),
-    ];
-    cause(
-        TYPE_PARAMETER_MISMATCH,
-        format!(
-            "type `{}` was forward-declared with {}, but its definition has {}",
-            id.node,
-            describe(tparams_expect),
-            describe(tparams_actual)
-        ),
-        labels,
-        vec![
-            concat!(
-                "A type definition must repeat the declared type parameters ",
-                "with the same names and order.",
-            )
-            .to_owned(),
-        ],
-    )
-}
-
-const TYPE_DEFINITION_EXTERN_UNSUPPORTED: &str = "elab/type-definition-extern-unsupported";
-
-/// Reports an attempted body for an extern type.
-pub(in crate::pass::elaborate) fn type_definition_extern_unsupported(
-    id: &Id,
-    span_declaration: &Span,
-) -> ElabError {
-    let labels = vec![
-        Label::primary(&id.span, ""),
-        Label::secondary(span_declaration, "extern type declared here"),
-    ];
-    cause(
-        TYPE_DEFINITION_EXTERN_UNSUPPORTED,
-        format!("extern type `{}` does not allow a definition", id.node),
-        labels,
-        Vec::new(),
-    )
-}
-
-const TYPE_DEFINITION_MISSING: &str = "elab/type-definition-missing";
-
-/// Warns that a forward-declared type has no definition.
-pub(in crate::pass::elaborate) fn type_definition_missing(id: &Id, tparams: &[Id]) -> Report {
-    let text_suffix = if tparams.is_empty() {
-        String::new()
-    } else {
-        format!(
-            "<{}>",
-            tparams
-                .iter()
-                .map(|id| id.node.as_ref())
-                .collect::<Vec<_>>()
-                .join(", ")
-        )
-    };
-    warning(
-        TYPE_DEFINITION_MISSING,
-        format!("type `{}{text_suffix}` was declared but not defined", id.node),
-        vec![Label::primary(&id.span, "")],
-        Vec::new(),
     )
 }

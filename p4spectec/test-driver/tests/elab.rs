@@ -1,6 +1,7 @@
 //! Elaboration errors and warnings of specification sources
 //!
-//! Each fixture under `tests/p4spectec/elab/neg` must parse and fail to elaborate;
+//! Each fixture must parse and resolve.
+//! Each fixture under `tests/p4spectec/elab/neg` must fail to elaborate;
 //! its warnings and error are compared with the snapshot `<stem>.snap` beside it.
 //! Each fixture under `tests/p4spectec/elab/pos` must elaborate;
 //! its warnings, if any, are compared with its snapshot.
@@ -23,11 +24,12 @@ struct Fixtures {
 }
 
 impl Fixtures {
-    /// Elaborates each fixture, requires the outcome of the fixtures,
+    /// Resolves and elaborates each fixture, requires the outcome of the fixtures,
     /// and compares the warnings and any error with the fixture's snapshot.
     fn check(&self) {
         for path in fixtures(self.dir, &[".spectec"]) {
-            let spec_el = must_pass(&path, "parsing", parse_files([&path]));
+            let mut spec_el = must_pass(&path, "parsing", parse_files([&path]));
+            must_pass(&path, "resolution", pass::resolve::convert(&mut spec_el));
             let (result, mut reports) = pass::elaborate::convert_with_warnings(spec_el);
             match (self.outcome, result) {
                 (Outcome::Pass, Ok(_)) => {}

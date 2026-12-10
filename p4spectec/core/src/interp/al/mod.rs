@@ -12,7 +12,10 @@ mod prepare;
 
 pub mod eval;
 
-use crate::lang::{common::source::Span, data::value::flat::Value};
+use crate::lang::{
+    common::{Name, QId},
+    data::value::flat::Value,
+};
 
 use crate::lang::al::ast;
 
@@ -63,47 +66,45 @@ impl<Iface: Interface, Ext: Extern> Interpreter<Iface, Ext> for AlInterp {
 
     fn eval_program(
         runner_ctx: &mut RunnerContext<'_, Self, Iface, Ext>,
-        name: &str,
+        qid: &QId,
         program: Value,
     ) -> Result<Vec<Value>, InterpreterError> {
-        Self::eval_rel(runner_ctx, name, &[program])
+        Self::eval_rel(runner_ctx, qid, &[program])
     }
 
     fn eval_rel(
         runner_ctx: &mut RunnerContext<'_, Self, Iface, Ext>,
-        name: &str,
+        qid: &QId,
         values: &[Value],
     ) -> Result<Vec<Value>, InterpreterError> {
-        let id = crate::phrase!(node: name.into(), span: Span::default());
         let ctx = Context::new(runner_ctx.spec_env());
         // Check the caller's inputs before running the definition
         eval::call::check_rel_inputs(
             runner_ctx.arena(),
             &ctx,
-            &id,
+            qid,
             values,
             runner_ctx.interp().config.guard,
         )?;
-        Self::invoke_rel(runner_ctx, &ctx, &id, values)
+        Self::invoke_rel(runner_ctx, &ctx, qid, values)
     }
 
     fn eval_func(
         runner_ctx: &mut RunnerContext<'_, Self, Iface, Ext>,
-        name: &str,
+        qid: &QId,
         targs: &[ast::Typ],
         values: &[Value],
     ) -> Result<Value, InterpreterError> {
-        let id = crate::phrase!(node: name.into(), span: Span::default());
         let ctx = Context::new(runner_ctx.spec_env());
         // Check the caller's inputs before running the definition
         eval::call::check_func_inputs(
             runner_ctx.arena(),
             &ctx,
-            &id,
+            qid,
             targs,
             values,
             runner_ctx.interp().config.guard,
         )?;
-        Self::invoke_func(runner_ctx, &ctx, &id, targs, values)
+        Self::invoke_func(runner_ctx, &ctx, &Name::Qualified(qid.clone()), targs, values)
     }
 }

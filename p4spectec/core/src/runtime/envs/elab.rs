@@ -3,21 +3,21 @@
 //! Elaboration tracks types, variable dimensions, and meta-variable types,
 //! plus relations, their input hints, and functions.
 
-use crate::lang::{common::ds::map::IdMap, hints::input::InputHint};
+use crate::lang::{common::ds::map::NameMap, hints::input::InputHint};
 
 use crate::lang::il::{ast, stage::Source};
 
-use crate::runtime::{dim::Dim, typdef::TypeDef};
+use crate::runtime::{dim::Dim, functypdef::FuncTypeDef, typdef::TypeDef};
 
 /// Type names to their definitions.
-pub type TDEnv<P = Source> = IdMap<TypeDef<P>>;
+pub type TDEnv<P = Source> = NameMap<TypeDef<P>>;
 /// Variables to their bound dimension.
-pub type VEnv = IdMap<Dim>;
+pub type VEnv = NameMap<Dim>;
 /// Meta-variables to their types.
-pub type MEnv = IdMap<ast::Typ>;
+pub type MEnv = NameMap<ast::Typ>;
 /// Relations to their definitions.
-pub type REnv = IdMap<ast::RelDef>;
+pub type REnv = NameMap<ast::RelDef>;
 /// Relations to their input hints.
-pub type IHEnv = IdMap<InputHint>;
+pub type IHEnv = NameMap<InputHint>;
 /// Functions to their definitions.
-pub type FEnv = IdMap<ast::MetaFuncDef>;
+pub type FEnv = NameMap<FuncTypeDef>;

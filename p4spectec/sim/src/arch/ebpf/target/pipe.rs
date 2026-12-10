@@ -29,7 +29,7 @@ pub fn init_pipe(
     host: &mut dyn ArchHost<Ebpf>,
     program: SpecValue,
 ) -> Result<SimState, ExternError> {
-    p4::init_program(host, "EBPF_init", program)
+    p4::init_program(host, &p4spectec::qualify!(Ebpf # Init), program)
 }
 
 // == Driver
@@ -40,13 +40,13 @@ pub fn init_pipe(
 pub fn drive_pipe(sim: &mut Sim<Ebpf>, rx: &Rx) -> Result<(), ExternError> {
     // Setup packet_in extern and global variables
     let packet_in = ObjectState::PacketIn(PacketIn::new(&rx.packet)?);
-    sim.run_init_object("EBPF_init_packet_in", packet_in)?;
-    sim.run_init("EBPF_init_globals", vec![])?;
+    sim.run_init_object(&p4spectec::qualify!(Ebpf # Init_packet_in), packet_in)?;
+    sim.run_init(&p4spectec::qualify!(Ebpf # Init_globals), vec![])?;
     // A rejected packet is dropped
-    if let BlockResult::Reject(_) = sim.run_block("EBPF_parse")? {
+    if let BlockResult::Reject(_) = sim.run_block(&p4spectec::qualify!(Ebpf # Parse))? {
         return Ok(());
     }
-    sim.run_block("EBPF_filter")?;
+    sim.run_block(&p4spectec::qualify!(Ebpf # Filter))?;
     // Forward only when the filter accepted the packet
     let accept: bool = sim.get_global("$accept")?.try_into()?;
     if accept {

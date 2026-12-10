@@ -3,17 +3,20 @@
 //! Initialization selects definitions in source order.
 //! The generic splicer owns wrappers, anchors, and usage accounting.
 
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, iter};
 
 use crate::lang::el::ast as el;
 
 use crate::lang::pl::{ast as pl, rule_group};
+
+use crate::lang::traits::print::Print;
 
 use crate::diagnostic::Report;
 
 use super::super::super::{
     adoc::{self, pl::Renderer},
     anchor::AnchorContext,
+    collisions::Collisions,
     latex,
 };
 
@@ -29,26 +32,32 @@ use super::super::{
 // == Splice initialization
 
 /// Selects the EL definitions indexed by this marker.
-fn init_from_el(spec_el: &el::Spec) -> BTreeMap<(String, String), &el::Def> {
+fn init_from_el(spec_el: &el::Spec) -> BTreeMap<(String, String), (&el::ModId, &el::Def)> {
     spec_el
         .iter()
-        .filter_map(|def_el| match &def_el.node {
+        .flat_map(|file_el| iter::repeat(&file_el.module).zip(&file_el.defs))
+        .filter_map(|(module, def_el)| match &def_el.node {
             el::DefKind::RuleGroup(def) => {
-                Some(((def.relid.node.to_string(), def.groupid.node.to_string()), def_el))
+                let qid_rel = el::QId::new(module.clone(), def.id_rel.clone());
+                Some(((qid_rel.to_string(), def.id_group.node.to_string()), (module, def_el)))
             }
             _ => None,
         })
         .collect()
 }
 
-/// Collects groups from each relation's main dispatch tree.
-fn init_from_pl(spec_pl: &pl::Spec) -> BTreeMap<(String, String), rule_group::RuleGroup<'_>> {
+/// Collects groups from each relation's main dispatch tree,
+/// each with the declarations of its relation.
+fn init_from_pl(
+    spec_pl: &pl::Spec,
+) -> BTreeMap<(String, String), (&[pl::VarDecl], rule_group::RuleGroup<'_>)> {
     let mut groups = BTreeMap::new();
     // Otherwise groups have their own marker and stay outside this store
-    for def_pl in spec_pl {
+    for def_pl in spec_pl.iter().flat_map(|module_pl| &module_pl.defs) {
         if let pl::DefKind::Rel(pl::RelDef::Defined(rel)) = &def_pl.node.node {
             for group in rule_group::collect_rule_groups(&rel.block) {
-                groups.insert((rel.id.node.to_string(), group.id_group.node.to_string()), group);
+                let key = (rel.qid.to_string(), group.id_group.node.to_string());
+                groups.insert(key, (rel.vars_local.as_slice(), group));
             }
         }
     }
@@ -80,7 +89,7 @@ pub(in super::super) struct Source;
 
 impl<'spec> Kind<'spec> for Source {
     type Key = (String, String);
-    type Value = &'spec el::Def;
+    type Value = (&'spec el::ModId, &'spec el::Def);
     const NAME: &'static str = "rulegroup-source";
     const PREFIX: &'static str = PREFIX_SOURCE;
     const SUFFIX: &'static str = SUFFIX_SOURCE;
@@ -94,12 +103,13 @@ impl<'spec> Kind<'spec> for Source {
 
     fn render(
         _anchor_ctx: &mut AnchorContext<'_>,
+        collisions: &Collisions,
         _warnings: &mut Vec<Report>,
         values: &[&Self::Value],
     ) -> Result<String, Error> {
         Ok(values
             .iter()
-            .map(|value| adoc::el::render_def(value))
+            .map(|(module, def)| adoc::el::render_def(collisions, module, def))
             .collect::<Vec<_>>()
             .join("\n\n"))
     }
@@ -112,7 +122,7 @@ pub(in super::super) struct Latex;
 
 impl<'spec> Kind<'spec> for Latex {
     type Key = (String, String);
-    type Value = &'spec el::Def;
+    type Value = (&'spec el::ModId, &'spec el::Def);
     const NAME: &'static str = "rulegroup-latex";
     const PREFIX: &'static str = PREFIX_LATEX;
     const SUFFIX: &'static str = SUFFIX_LATEX;
@@ -126,10 +136,11 @@ impl<'spec> Kind<'spec> for Latex {
 
     fn render(
         anchor_ctx: &mut AnchorContext<'_>,
+        collisions: &Collisions,
         _warnings: &mut Vec<Report>,
         values: &[&Self::Value],
     ) -> Result<String, Error> {
-        latex::render_defs(anchor_ctx, values.iter().copied().copied())
+        latex::render_defs(anchor_ctx, collisions, values.iter().copied().copied())
     }
 }
 
@@ -140,7 +151,7 @@ pub(in super::super) struct Prose;
 
 impl<'spec> Kind<'spec> for Prose {
     type Key = (String, String);
-    type Value = rule_group::RuleGroup<'spec>;
+    type Value = (&'spec [pl::VarDecl], rule_group::RuleGroup<'spec>);
     const NAME: &'static str = "rulegroup-prose";
     const PREFIX: &'static str = PREFIX_PROSE;
     const SUFFIX: &'static str = SUFFIX_PROSE;
@@ -154,19 +165,20 @@ impl<'spec> Kind<'spec> for Prose {
 
     fn render(
         anchor_ctx: &mut AnchorContext<'_>,
+        collisions: &Collisions,
         warnings: &mut Vec<Report>,
         values: &[&Self::Value],
     ) -> Result<String, Error> {
         Ok(values
             .iter()
-            .map(|value| {
-                let group = value;
-                let mut renderer = Renderer::new(anchor_ctx, warnings);
+            .map(|(vars_local, group)| {
+                let mut renderer = Renderer::new(anchor_ctx, collisions, warnings);
                 renderer.render_rulegroup(
                     group.hints,
-                    group.id_rel,
+                    group.qid_rel,
                     group.rel_signature,
                     group.exps_input,
+                    vars_local,
                     group.block,
                 )
             })

@@ -13,6 +13,8 @@
 
 use std::{mem, rc::Rc};
 
+use crate::lang::common::Name;
+
 use crate::lang::{
     data::{callable::Callable, frame::FrameLayout, notation::MixopArena},
     hints::input,
@@ -114,7 +116,7 @@ impl Prepare<PrepareContext<'_>> for source::RulePrem {
         let exps_input = exps_input.prepare(&mut ctx.il());
         // The outputs are patterns the call binds
         let exps_output = exps_output.prepare(&mut ctx.il_exp_iter_for(ExpIterFor::Assign));
-        RulePrem { id: self.id, exps_input, exps_output }
+        RulePrem { qid: self.qid, exps_input, exps_output }
     }
 }
 
@@ -134,7 +136,7 @@ impl Prepare<PrepareContext<'_>> for source::IfHoldPrem {
     type Output = IfHoldPrem;
 
     fn prepare(self, ctx: &mut PrepareContext<'_>) -> Self::Output {
-        IfHoldPrem { id: self.id, not_exp: self.not_exp.prepare(&mut ctx.il()) }
+        IfHoldPrem { qid: self.qid, not_exp: self.not_exp.prepare(&mut ctx.il()) }
     }
 }
 
@@ -144,7 +146,7 @@ impl Prepare<PrepareContext<'_>> for source::IfNotHoldPrem {
     type Output = IfNotHoldPrem;
 
     fn prepare(self, ctx: &mut PrepareContext<'_>) -> Self::Output {
-        IfNotHoldPrem { id: self.id, not_exp: self.not_exp.prepare(&mut ctx.il()) }
+        IfNotHoldPrem { qid: self.qid, not_exp: self.not_exp.prepare(&mut ctx.il()) }
     }
 }
 
@@ -202,7 +204,7 @@ impl Prepare<PrepareContext<'_>> for source::RuleGroupKind {
             let tail_path = tail && idx + 1 == len;
             rule_paths.push(path.prepare(&mut ctx.at(tail_path)));
         }
-        RuleGroupKind { id: self.id, rule_match, rule_paths }
+        RuleGroupKind { id: self.id, vars_local: self.vars_local, rule_match, rule_paths }
     }
 }
 
@@ -214,7 +216,13 @@ impl Prepare<PrepareContext<'_>> for source::ElseGroupKind {
     fn prepare(self, ctx: &mut PrepareContext<'_>) -> Self::Output {
         let rule_match = self.rule_match.prepare(ctx);
         let rule_path = self.rule_path.prepare(ctx);
-        ElseGroupKind { otherwise: self.otherwise, id: self.id, rule_match, rule_path }
+        ElseGroupKind {
+            otherwise: self.otherwise,
+            id: self.id,
+            vars_local: self.vars_local,
+            rule_match,
+            rule_path,
+        }
     }
 }
 
@@ -258,7 +266,7 @@ impl Prepare<PrepareContext<'_>> for source::RulePath {
                 let (exps_input, _) = input::split(&prem.input_hint, prem.not_exp.into_args())
                     .expect("input hint must fit relation");
                 let exps_input = exps_input.prepare(&mut ctx.il());
-                RelResult::Tail(TailRel { id: prem.id, exps_input })
+                RelResult::Tail(TailRel { qid: prem.qid, exps_input })
             }
             // Otherwise the path concludes with its outputs
             None => RelResult::Values(self.res.prepare(&mut ctx.il())),
@@ -298,10 +306,11 @@ impl Prepare<PrepareContext<'_>> for source::ArgKind {
                 let exp = exp.prepare(&mut ctx.il_exp_iter_for(ExpIterFor::Assign));
                 ArgKind::Exp(exp)
             }
-            source::ArgKind::Def(id) => {
+            source::ArgKind::Def(name) => {
                 // The parameter holds its function value in a slot
-                ctx.layout.resolve_func(&id);
-                ArgKind::Def(id)
+                let id = name.as_bare().expect("bare function parameter");
+                ctx.layout.resolve_func(id);
+                ArgKind::Def(name)
             }
         }
     }
@@ -318,7 +327,7 @@ impl Prepare<PrepareContext<'_>> for source::ClauseKind {
         let args = self.args.prepare(ctx);
         let ret = FuncReturn::prepare(self.ret, &mut ctx.il(), tail);
         let prems = self.prems.prepare(ctx);
-        ClauseKind { args, ret, prems }
+        ClauseKind { args, vars_local: self.vars_local, ret, prems }
     }
 }
 
@@ -394,7 +403,7 @@ impl Prepare<PrepareContext<'_>> for source::DefinedRel {
             else_group = Some(Callable { def, layout });
         }
         DefinedRel {
-            id: self.id,
+            qid: self.qid,
             not_typ: self.not_typ,
             input_hint: self.input_hint,
             rule_groups,
@@ -440,7 +449,13 @@ impl Prepare<PrepareContext<'_>> for source::TableFunc {
             let layout = Rc::new(mem::take(ctx.layout));
             table_rows.push(Callable { def, layout });
         }
-        TableFunc { id: self.id, params: self.params, typ: self.typ, table_rows, hints: self.hints }
+        TableFunc {
+            qid: self.qid,
+            params: self.params,
+            typ: self.typ,
+            table_rows,
+            hints: self.hints,
+        }
     }
 }
 
@@ -453,7 +468,7 @@ impl Prepare<PrepareContext<'_>> for source::DefinedFunc {
         // Type parameters are opaque types in the body
         let mut tdenv = ctx.tdenv.clone();
         for tparam in &self.tparams {
-            tdenv.insert(tparam.clone(), TypeDef::Parameter);
+            tdenv.insert(Name::Bare(tparam.clone()), TypeDef::Parameter);
         }
         let ctx = &mut PrepareContext::new(
             &mut *ctx.arena_mixop,
@@ -483,7 +498,7 @@ impl Prepare<PrepareContext<'_>> for source::DefinedFunc {
             else_clause = Some(Callable { def, layout });
         }
         DefinedFunc {
-            id: self.id,
+            qid: self.qid,
             tparams: self.tparams,
             params: self.params,
             typ: self.typ,

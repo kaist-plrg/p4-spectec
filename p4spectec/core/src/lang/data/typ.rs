@@ -11,7 +11,7 @@ use std::{
 
 use crate::lang::{
     common::{
-        Id, Iter, TId,
+        Iter, Name, TId,
         prim::num,
         source::{Phrase, Span},
     },
@@ -37,8 +37,8 @@ pub enum TypKind {
     Num(num::Typ),
     /// `text`
     Text,
-    /// `id (`<` list(targ, `,`) `>`)?`
-    Var(Id, Vec<Typ>),
+    /// `name (`<` list(targ, `,`) `>`)?`
+    Var(Name, Vec<Typ>),
     /// `(` list(typ, `,`) `)`
     Tuple(Vec<Typ>),
     /// `typ iter`
@@ -91,8 +91,8 @@ impl SyntaxCmp for TypKind {
             (Self::Num(num_typ_l), Self::Num(num_typ_r)) => {
                 num::compare_typ(*num_typ_l, *num_typ_r)
             }
-            (Self::Var(id_l, targs_l), Self::Var(id_r, targs_r)) => id_l
-                .syntax_cmp(id_r)
+            (Self::Var(name_l, targs_l), Self::Var(name_r, targs_r)) => name_l
+                .syntax_cmp(name_r)
                 .then_with(|| targs_l.as_slice().syntax_cmp(targs_r)),
             (Self::Tuple(typs_l), Self::Tuple(typs_r)) => typs_l.as_slice().syntax_cmp(typs_r),
             (Self::Iter(typ_l, iter_l), Self::Iter(typ_r, iter_r)) => typ_l
@@ -163,8 +163,8 @@ pub mod make {
     }
 
     /// A named type with arguments.
-    pub fn var(id: Id, targs: Vec<Typ>) -> Typ {
-        let typ_kind = TypKind::Var(id, targs);
+    pub fn var(name: Name, targs: Vec<Typ>) -> Typ {
+        let typ_kind = TypKind::Var(name, targs);
         phrase!(node: typ_kind, span: Span::default())
     }
 
@@ -204,6 +204,32 @@ pub mod make {
 
 // == Printing
 
+impl Typ {
+    /// Prints a type with its names bare: `Stdlib#set<K>` as `set<K>`.
+    pub fn to_string_bare(&self) -> String {
+        Print::to_string(&self.map_names(&|name| Name::Bare(name.id().clone())))
+    }
+
+    /// Rewrites every name in a type, `Stdlib#set<K>` to `set<K>` when dropping modules.
+    pub fn map_names(&self, map: &impl Fn(&Name) -> Name) -> Typ {
+        let map_all = |typs: &[Typ]| typs.iter().map(|typ| typ.map_names(map)).collect();
+        let typ_kind = match &self.node {
+            TypKind::Bool | TypKind::Num(_) | TypKind::Text => self.node.clone(),
+            TypKind::Var(name, targs) => TypKind::Var(map(name), map_all(targs)),
+            TypKind::Tuple(typs) => TypKind::Tuple(map_all(typs)),
+            TypKind::Iter(typ_inner, iter) => {
+                TypKind::Iter(Box::new(typ_inner.map_names(map)), *iter)
+            }
+            TypKind::Func(func_typ) => TypKind::Func(FuncTyp {
+                tparams: func_typ.tparams.clone(),
+                typs_params: map_all(&func_typ.typs_params),
+                typ_ret: Box::new(func_typ.typ_ret.map_names(map)),
+            }),
+        };
+        phrase!(node: typ_kind, span: self.span)
+    }
+}
+
 impl Print for Typ {
     fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
         match &self.node {
@@ -211,8 +237,8 @@ impl Print for Typ {
             TypKind::Num(num::Typ::Nat) => printer.write_str("nat"),
             TypKind::Num(num::Typ::Int) => printer.write_str("int"),
             TypKind::Text => printer.write_str("text"),
-            TypKind::Var(id, targs) => {
-                id.print(printer)?;
+            TypKind::Var(name, targs) => {
+                name.print(printer)?;
                 if !targs.is_empty() {
                     printer.write_char('<')?;
                     printer.separated(targs, ", ")?;

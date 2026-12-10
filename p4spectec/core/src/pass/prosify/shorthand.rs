@@ -8,16 +8,17 @@
 //! Hinted and iterated lets remain intact for their own rendering
 
 use crate::lang::{
+    common::Name,
     il::ast::{ListPattern, OptPattern, Pattern},
     pl::ast::{self as pl, ExpKind},
-    traits::{eq::SyntaxEq, free::FreeIds},
+    traits::{eq::SyntaxEq, free::FreeNames},
 };
 
 // == Conditional bindings
 
 /// Compares only plain variable references, retaining their type distinction.
 fn is_same_var_exp(exp_l: &pl::Exp, exp_r: &pl::Exp) -> bool {
-    matches!((&exp_l.node.node, &exp_r.node.node), (ExpKind::Id(id_l), ExpKind::Id(id_r)) if id_l.node == id_r.node)
+    matches!((&exp_l.node.node, &exp_r.node.node), (ExpKind::Name(name_l), ExpKind::Name(name_r)) if name_l.syntax_eq(name_r))
         && exp_l.node.note.syntax_eq(&exp_r.node.note)
         && exp_l.hints.node == Default::default()
         && exp_r.hints.node == Default::default()
@@ -161,12 +162,12 @@ fn shorten_case_instr<Tier>(
 // == Option unwraps
 
 /// Views an expression as an option variable, `x` or `x?`, by its name.
-fn as_opt_var_id(exp: &pl::Exp) -> Option<&str> {
+fn as_opt_var_name(exp: &pl::Exp) -> Option<&Name> {
     match &exp.node.node {
-        ExpKind::Id(id) => Some(id.node.as_ref()),
+        ExpKind::Name(name) => Some(name),
         ExpKind::Iter(exp_inner, pl::ExpIter { iter: pl::Iter::Opt, .. }) => {
             match &exp_inner.node.node {
-                ExpKind::Id(id) => Some(id.node.as_ref()),
+                ExpKind::Name(name) => Some(name),
                 _ => None,
             }
         }
@@ -195,7 +196,7 @@ fn find_some_test<Tier>(instr: &pl::Instr<Tier>) -> Option<(&pl::Exp, &pl::Block
 ///
 /// The fold hides the test and the name `x?`,
 /// so the steps must fail to one place and nothing after them may read `x?`.
-fn is_unwrap<Tier: FreeIds>(
+fn is_unwrap<Tier: FreeNames>(
     instr_let: &pl::Instr<Tier>,
     instr_test: &pl::Instr<Tier>,
     instrs_after: &[pl::Instr<Tier>],
@@ -205,17 +206,17 @@ fn is_unwrap<Tier: FreeIds>(
     if instr_let.hints.node != Default::default() || !let_opt.iter_instrs.is_empty() {
         return false;
     }
-    let Some(id_opt) = as_opt_var_id(&let_opt.exp_l) else { return false };
+    let Some(name_opt) = as_opt_var_name(&let_opt.exp_l) else { return false };
     // The next step tests that very variable for a value
     let Some((exp_scrut, block)) = find_some_test(instr_test) else { return false };
-    if as_opt_var_id(exp_scrut) != Some(id_opt) {
+    if !as_opt_var_name(exp_scrut).is_some_and(|name| name.syntax_eq(name_opt)) {
         return false;
     }
     // The test's body opens by taking the value out
     let [instr_unwrap, instrs_cont @ ..] = block.instrs.as_slice() else { return false };
     let pl::InstrKind::Let(let_unwrap) = &instr_unwrap.node.node else { return false };
     if !matches!(let_unwrap.exp_l.node.node, ExpKind::Opt(Some(_)))
-        || as_opt_var_id(&let_unwrap.exp_r) != Some(id_opt)
+        || !as_opt_var_name(&let_unwrap.exp_r).is_some_and(|name| name.syntax_eq(name_opt))
         || !let_unwrap.iter_instrs.is_empty()
         || instr_unwrap.node.note.is_some()
     {
@@ -232,10 +233,9 @@ fn is_unwrap<Tier: FreeIds>(
     }
     // Nothing after the fold reads the option
     !instrs_cont
-        .free_ids()
-        .union(instrs_after.free_ids())
-        .iter()
-        .any(|id| id.node.as_ref() == id_opt)
+        .free_names()
+        .union(instrs_after.free_names())
+        .contains(name_opt)
 }
 
 /// Folds a validated unwrap into a conditional or required binding.
@@ -278,7 +278,7 @@ fn fold_unwrap<Tier>(
 /// Binding analysis lowers `-- if ?(y) = e` to
 /// `let x? = e; check x? matches ?(_) { let ?(y) = x?; ... }`,
 /// which becomes `check let ?(y) = e matching ?(_) { ... }`, and likewise for `if`.
-fn shorten_unwraps<Tier: FreeIds>(mut instrs: Vec<pl::Instr<Tier>>) -> Vec<pl::Instr<Tier>> {
+fn shorten_unwraps<Tier: FreeNames>(mut instrs: Vec<pl::Instr<Tier>>) -> Vec<pl::Instr<Tier>> {
     let mut idx = 0;
     while idx + 1 < instrs.len() {
         if is_unwrap(&instrs[idx], &instrs[idx + 1], &instrs[idx + 2..]) {
@@ -305,13 +305,13 @@ fn shorten_let_each<Tier>(instr: &mut pl::Instr<Tier>) {
     let [iter_instr] = iter_instrs.as_slice() else {
         return;
     };
-    let pl::ExpKind::Id(id) = &exp_l.node.node else {
+    let pl::ExpKind::Name(name) = &exp_l.node.node else {
         return;
     };
     let [var] = iter_instr.vars_bind.as_slice() else {
         return;
     };
-    if var.id.node != id.node {
+    if !var.name.syntax_eq(name) {
         return;
     }
     let iter = pl::EachIter { iter: iter_instr.iter, vars_bound: iter_instr.vars_bound.clone() };
@@ -324,7 +324,7 @@ fn shorten_let_each<Tier>(instr: &mut pl::Instr<Tier>) {
 /// Whether a bound expression is shown; `_`-prefixed names are hidden.
 fn visible(exp: &pl::Exp) -> bool {
     match &exp.node.node {
-        pl::ExpKind::Id(id) => !id.node.starts_with('_'),
+        pl::ExpKind::Name(name) => !name.id().node.starts_with('_'),
         pl::ExpKind::Iter(exp_inner, _) => visible(exp_inner),
         _ => true,
     }
@@ -399,13 +399,13 @@ fn shorten_destruct_each_instr<Tier>(
         .iter()
         .zip(names)
         .map(|(exp, name)| {
-            let pl::ExpKind::Id(id) = &exp.node.node else {
+            let pl::ExpKind::Name(name_exp) = &exp.node.node else {
                 return None;
             };
             let var = iter_instr
                 .vars_bind
                 .iter()
-                .find(|var| var.id.node == id.node)?;
+                .find(|var| var.name.syntax_eq(name_exp))?;
             Some((name, var.clone()))
         })
         .collect::<Option<_>>()?;
@@ -678,9 +678,17 @@ fn shorten_def_kind(def_kind: pl::DefKind) -> pl::DefKind {
     }
 }
 
+// == Modules
+
+/// Shortens every definition of one module.
+fn shorten_module(mut module: pl::Module) -> pl::Module {
+    module.defs = module.defs.into_iter().map(shorten_def).collect();
+    module
+}
+
 // == Entry point
 
 /// Applies the shorthands to every definition.
 pub(super) fn shorten_spec(spec: pl::Spec) -> pl::Spec {
-    spec.into_iter().map(shorten_def).collect()
+    spec.into_iter().map(shorten_module).collect()
 }

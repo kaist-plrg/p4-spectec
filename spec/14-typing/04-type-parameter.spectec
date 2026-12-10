@@ -1,0 +1,19 @@
+mod Typing
+use Stdlib
+use P4
+use IR
+use Common
+use TypCtx
+
+;;
+;; Type parameter typing
+;;
+;; syntax typeParameterList
+;;
+
+rule TypeParameterListOpt:
+  p TC_0 |- typeParameterListOpt : TC_1 typeId*
+  -- if typeParameter*
+      = $flatten_typeParameterListOpt(typeParameterListOpt)
+  -- if (typeId = $name(typeParameter))*
+  -- if TC_1 = $add_typeParameters(p, TC_0, typeId*)

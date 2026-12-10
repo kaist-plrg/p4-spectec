@@ -1,13 +1,32 @@
 //! Diagnostics for grammar constraints
 //!
 //! Constructors retain the parser's responsible locations
-//! for relation signatures, type definitions, and syntax declarations.
+//! for module headers, relation signatures, type definitions, and syntax declarations.
 
 use crate::lang::common::source::Span;
 
 use crate::diagnostic::Label;
 
 use super::{FrontendError, diagnostic};
+
+// = Module headers
+
+const MODULE_HEADER_MISSING: &str = "parse/module-header-missing";
+
+/// Reports a file that does not open with `mod`.
+pub(crate) fn module_header_missing(span: Span) -> FrontendError {
+    let mut diagnostic_error = diagnostic(
+        MODULE_HEADER_MISSING,
+        "file has no module header".to_owned(),
+        vec![Label::primary(&span, "expected `mod` before the first definition")],
+    );
+    diagnostic_error.notes.push(
+        "Every specification file opens with `mod A`, naming its module, \
+        followed by one `use` line per module it opens."
+            .to_owned(),
+    );
+    Box::new(diagnostic_error.into())
+}
 
 // = Relation signatures
 
@@ -82,18 +101,6 @@ pub(crate) fn syntax_body_missing(span: Span) -> FrontendError {
         SYNTAX_BODY_MISSING,
         "syntax definition has no body".to_owned(),
         vec![Label::primary(&span, "expected a type body")],
-    );
-    Box::new(diagnostic_error.into())
-}
-
-const SYNTAX_IDENTIFIER_MISSING: &str = "parse/syntax-identifier-missing";
-
-/// Reports a syntax declaration without identifiers.
-pub(crate) fn syntax_identifier_missing(span: Span) -> FrontendError {
-    let diagnostic_error = diagnostic(
-        SYNTAX_IDENTIFIER_MISSING,
-        "empty syntax declaration".to_owned(),
-        vec![Label::primary(&span, "expected at least one identifier")],
     );
     Box::new(diagnostic_error.into())
 }

@@ -17,8 +17,8 @@ impl SyntaxEq for TypKind {
         match (self, other) {
             (TypKind::Bool, TypKind::Bool) | (TypKind::Text, TypKind::Text) => true,
             (TypKind::Num(num_typ_l), TypKind::Num(num_typ_r)) => num_typ_l == num_typ_r,
-            (TypKind::Var(id_l, targs_l), TypKind::Var(id_r, targs_r)) => {
-                id_l.syntax_eq(id_r) && targs_l.syntax_eq(targs_r)
+            (TypKind::Var(name_l, targs_l), TypKind::Var(name_r, targs_r)) => {
+                name_l.syntax_eq(name_r) && targs_l.syntax_eq(targs_r)
             }
             (TypKind::Tuple(typs_l), TypKind::Tuple(typs_r)) => typs_l.syntax_eq(typs_r),
             (TypKind::Iter(typ_l, iter_l), TypKind::Iter(typ_r, iter_r)) => {
@@ -65,7 +65,7 @@ impl SyntaxEq for TypField {
 
 impl SyntaxEq for TypOriginKind {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id) && self.targs.syntax_eq(&other.targs)
+        self.name.syntax_eq(&other.name) && self.targs.syntax_eq(&other.targs)
     }
 }
 
@@ -93,7 +93,7 @@ impl SyntaxEq for ExpKind {
             (ExpKind::Bool(value_l), ExpKind::Bool(value_r)) => value_l == value_r,
             (ExpKind::Num(value_l), ExpKind::Num(value_r)) => value_l == value_r,
             (ExpKind::Text(value_l), ExpKind::Text(value_r)) => value_l == value_r,
-            (ExpKind::Id(id_l), ExpKind::Id(id_r)) => id_l.syntax_eq(id_r),
+            (ExpKind::Name(name_l), ExpKind::Name(id_r)) => name_l.syntax_eq(id_r),
             (ExpKind::Un(op_l, typ_l, exp_l), ExpKind::Un(op_r, typ_r, exp_r)) => {
                 op_l == op_r && typ_l == typ_r && exp_l.syntax_eq(exp_r)
             }
@@ -159,8 +159,8 @@ impl SyntaxEq for ExpKind {
                     && path_l.syntax_eq(path_r)
                     && exp_field_l.syntax_eq(exp_field_r)
             }
-            (ExpKind::Call(id_l, targs_l, args_l), ExpKind::Call(id_r, targs_r, args_r)) => {
-                id_l.syntax_eq(id_r) && targs_l.syntax_eq(targs_r) && args_l.syntax_eq(args_r)
+            (ExpKind::Call(name_l, targs_l, args_l), ExpKind::Call(id_r, targs_r, args_r)) => {
+                name_l.syntax_eq(id_r) && targs_l.syntax_eq(targs_r) && args_l.syntax_eq(args_r)
             }
             (ExpKind::Iter(exp_l, exp_iter_l), ExpKind::Iter(exp_r, exp_iter_r)) => {
                 exp_l.syntax_eq(exp_r) && exp_iter_l.syntax_eq(exp_iter_r)
@@ -239,10 +239,10 @@ impl SyntaxEq for ParamKind {
         match (self, other) {
             (ParamKind::Exp(typ_l), ParamKind::Exp(typ_r)) => typ_l.syntax_eq(typ_r),
             (
-                ParamKind::Def(id_l, tparams_l, params_l, typ_l),
+                ParamKind::Def(name_l, tparams_l, params_l, typ_l),
                 ParamKind::Def(id_r, tparams_r, params_r, typ_r),
             ) => {
-                id_l.syntax_eq(id_r)
+                name_l.syntax_eq(id_r)
                     && tparams_l.syntax_eq(tparams_r)
                     && params_l.syntax_eq(params_r)
                     && typ_l.syntax_eq(typ_r)
@@ -258,7 +258,7 @@ impl SyntaxEq for ArgKind {
     fn syntax_eq(&self, other: &Self) -> bool {
         match (self, other) {
             (ArgKind::Exp(exp_l), ArgKind::Exp(exp_r)) => exp_l.syntax_eq(exp_r),
-            (ArgKind::Def(id_l), ArgKind::Def(id_r)) => id_l.syntax_eq(id_r),
+            (ArgKind::Def(name_l), ArgKind::Def(id_r)) => name_l.syntax_eq(id_r),
             _ => false,
         }
     }
@@ -282,7 +282,7 @@ impl SyntaxEq for PremKind {
 
 impl SyntaxEq for RulePrem {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id)
+        self.qid.syntax_eq(&other.qid)
             && self.not_exp.syntax_eq(&other.not_exp)
             && self.input_hint == other.input_hint
     }
@@ -296,13 +296,13 @@ impl SyntaxEq for IfPrem {
 
 impl SyntaxEq for IfHoldPrem {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id) && self.not_exp.syntax_eq(&other.not_exp)
+        self.qid.syntax_eq(&other.qid) && self.not_exp.syntax_eq(&other.not_exp)
     }
 }
 
 impl SyntaxEq for IfNotHoldPrem {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id) && self.not_exp.syntax_eq(&other.not_exp)
+        self.qid.syntax_eq(&other.qid) && self.not_exp.syntax_eq(&other.not_exp)
     }
 }
 
@@ -315,6 +315,12 @@ impl SyntaxEq for IterPrem {
 impl SyntaxEq for DebugPrem {
     fn syntax_eq(&self, other: &Self) -> bool {
         self.exp.syntax_eq(&other.exp)
+    }
+}
+
+impl SyntaxEq for VarPrem {
+    fn syntax_eq(&self, other: &Self) -> bool {
+        self.id.syntax_eq(&other.id) && self.typ.syntax_eq(&other.typ)
     }
 }
 
@@ -331,6 +337,7 @@ impl<V: SyntaxEq> SyntaxEq for PremIter<V> {
 impl SyntaxEq for RuleKind {
     fn syntax_eq(&self, other: &Self) -> bool {
         self.id.syntax_eq(&other.id)
+            && self.vars_local.syntax_eq(&other.vars_local)
             && self.not_exp.syntax_eq(&other.not_exp)
             && self.prems.syntax_eq(&other.prems)
     }
@@ -353,6 +360,7 @@ impl SyntaxEq for ElseGroupKind {
 impl SyntaxEq for ClauseKind {
     fn syntax_eq(&self, other: &Self) -> bool {
         self.args.syntax_eq(&other.args)
+            && self.vars_local.syntax_eq(&other.vars_local)
             && self.exp.syntax_eq(&other.exp)
             && self.prems.syntax_eq(&other.prems)
     }
@@ -384,13 +392,13 @@ impl SyntaxEq for TypDef {
 
 impl SyntaxEq for ExternTyp {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id) && self.hints.syntax_eq(&other.hints)
+        self.qid.syntax_eq(&other.qid) && self.hints.syntax_eq(&other.hints)
     }
 }
 
 impl SyntaxEq for DefinedTyp {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id)
+        self.qid.syntax_eq(&other.qid)
             && self.tparams.syntax_eq(&other.tparams)
             && self.def_typ.syntax_eq(&other.def_typ)
             && self.hints.syntax_eq(&other.hints)
@@ -401,7 +409,7 @@ impl SyntaxEq for DefinedTyp {
 
 impl SyntaxEq for VarDef {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id)
+        self.qid.syntax_eq(&other.qid)
             && self.typ.syntax_eq(&other.typ)
             && self.hints.syntax_eq(&other.hints)
     }
@@ -425,7 +433,7 @@ impl SyntaxEq for RelDef {
 
 impl SyntaxEq for ExternRel {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id)
+        self.qid.syntax_eq(&other.qid)
             && self.not_typ.syntax_eq(&other.not_typ)
             && self.input_hint == other.input_hint
             && self.hints.syntax_eq(&other.hints)
@@ -434,7 +442,7 @@ impl SyntaxEq for ExternRel {
 
 impl SyntaxEq for DefinedRel {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id)
+        self.qid.syntax_eq(&other.qid)
             && self.not_typ.syntax_eq(&other.not_typ)
             && self.input_hint == other.input_hint
             && self.rule_groups.syntax_eq(&other.rule_groups)
@@ -471,7 +479,7 @@ impl SyntaxEq for MetaFuncDef {
 
 impl SyntaxEq for ExternFunc {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id)
+        self.qid.syntax_eq(&other.qid)
             && self.tparams.syntax_eq(&other.tparams)
             && self.params.syntax_eq(&other.params)
             && self.typ.syntax_eq(&other.typ)
@@ -481,7 +489,7 @@ impl SyntaxEq for ExternFunc {
 
 impl SyntaxEq for BuiltinFunc {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id)
+        self.qid.syntax_eq(&other.qid)
             && self.tparams.syntax_eq(&other.tparams)
             && self.params.syntax_eq(&other.params)
             && self.typ.syntax_eq(&other.typ)
@@ -491,7 +499,7 @@ impl SyntaxEq for BuiltinFunc {
 
 impl SyntaxEq for TableFunc {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id)
+        self.qid.syntax_eq(&other.qid)
             && self.params.syntax_eq(&other.params)
             && self.typ.syntax_eq(&other.typ)
             && self.rows.syntax_eq(&other.rows)
@@ -501,7 +509,7 @@ impl SyntaxEq for TableFunc {
 
 impl SyntaxEq for DefinedFunc {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id)
+        self.qid.syntax_eq(&other.qid)
             && self.tparams.syntax_eq(&other.tparams)
             && self.params.syntax_eq(&other.params)
             && self.typ.syntax_eq(&other.typ)
@@ -528,6 +536,14 @@ impl SyntaxEq for DefKind {
             }
             _ => false,
         }
+    }
+}
+
+// == Modules
+
+impl SyntaxEq for Module {
+    fn syntax_eq(&self, other: &Self) -> bool {
+        self.modid.syntax_eq(&other.modid) && self.defs.as_slice().syntax_eq(other.defs.as_slice())
     }
 }
 

@@ -289,7 +289,6 @@ pub(in crate::pass::elaborate) fn variant_expression_match_repeated(span: &Span)
 
 const HOLE_OUTSIDE_HINT_UNSUPPORTED: &str = "elab/hole-outside-hint-unsupported";
 const FUSE_OUTSIDE_HINT_UNSUPPORTED: &str = "elab/fuse-outside-hint-unsupported";
-const UNPAREN_OUTSIDE_HINT_UNSUPPORTED: &str = "elab/unparen-outside-hint-unsupported";
 const LATEX_OUTSIDE_HINT_UNSUPPORTED: &str = "elab/latex-outside-hint-unsupported";
 
 /// Reports a hole expression outside a hint.
@@ -312,19 +311,9 @@ pub(in crate::pass::elaborate) fn hole_outside_hint_unsupported(span: &Span) -> 
 pub(in crate::pass::elaborate) fn fuse_outside_hint_unsupported(span: &Span) -> ElabError {
     cause(
         FUSE_OUTSIDE_HINT_UNSUPPORTED,
-        "token concatenation `#` is not allowed outside a hint",
+        "token concatenation `@` is not allowed outside a hint",
         vec![Label::primary(span, "")],
-        vec!["The `#` operator joins rendered hint fragments without a space.".to_owned()],
-    )
-}
-
-/// Reports unparenthesizing outside a hint.
-pub(in crate::pass::elaborate) fn unparen_outside_hint_unsupported(span: &Span) -> ElabError {
-    cause(
-        UNPAREN_OUTSIDE_HINT_UNSUPPORTED,
-        "unparenthesizing operator `##` is not allowed outside a hint",
-        vec![Label::primary(span, "")],
-        vec!["The `##` operator strips parentheses only while rendering a hint.".to_owned()],
+        vec!["The `@` operator joins rendered hint fragments without a space.".to_owned()],
     )
 }
 
@@ -348,11 +337,11 @@ pub(in crate::pass::elaborate) fn expected_type_mismatch(
         ExpExpectKind::NotArg { not_kind, idx, .. } => {
             super::not::notation_argument_type_mismatch(idx, not_kind, expect.typ_il, typ_infer_il)
         }
-        ExpExpectKind::FuncArg { id_func, idx, .. } => {
-            super::arg::function_argument_type_mismatch(idx, id_func, expect.typ_il, typ_infer_il)
+        ExpExpectKind::FuncArg { name_func, idx, .. } => {
+            super::arg::function_argument_type_mismatch(idx, name_func, expect.typ_il, typ_infer_il)
         }
-        ExpExpectKind::FuncReturn { id_func, .. } => {
-            super::decl::function_return_type_mismatch(id_func, expect.typ_il, typ_infer_il)
+        ExpExpectKind::FuncReturn { name_func, .. } => {
+            super::decl::function_return_type_mismatch(name_func, expect.typ_il, typ_infer_il)
         }
         ExpExpectKind::StructField { atom, .. } => super::type_mismatch(
             STRUCT_FIELD_TYPE_MISMATCH,
@@ -397,11 +386,11 @@ fn expected_type_label(expect: &ExpExpect<'_>) -> Label {
         ExpExpectKind::NotArg { not_kind, idx, typ_decl_il, span_declaration } => {
             (super::not::notation_argument_subject(idx, not_kind), typ_decl_il, span_declaration)
         }
-        ExpExpectKind::FuncArg { id_func, idx, typ_decl_il, span_declaration } => {
-            (super::arg::function_argument_subject(idx, id_func), typ_decl_il, span_declaration)
+        ExpExpectKind::FuncArg { name_func, idx, typ_decl_il, span_declaration } => {
+            (super::arg::function_argument_subject(idx, name_func), typ_decl_il, span_declaration)
         }
-        ExpExpectKind::FuncReturn { id_func, typ_decl_il, span_declaration } => {
-            (super::decl::function_return_subject(id_func), typ_decl_il, span_declaration)
+        ExpExpectKind::FuncReturn { name_func, typ_decl_il, span_declaration } => {
+            (super::decl::function_return_subject(name_func), typ_decl_il, span_declaration)
         }
         ExpExpectKind::StructField { atom, typ_decl_il, span_declaration } => {
             (field_subject(atom), typ_decl_il, span_declaration)

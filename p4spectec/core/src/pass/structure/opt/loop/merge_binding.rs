@@ -24,7 +24,7 @@ use std::collections::VecDeque;
 
 use crate::lang::{
     hints::input,
-    traits::{eq::SyntaxEq, free::FreeIds},
+    traits::{eq::SyntaxEq, free::FreeNames},
 };
 
 use crate::lang::il::ast::{ExpField, ExpKind};
@@ -44,13 +44,13 @@ struct ExpUnit<'a> {
 impl<'a> ExpUnit<'a> {
     fn new(exp: &'a Exp, iter_exps: &[ExpIter]) -> Self {
         // Keep only the iterator variables the expression mentions
-        let ids = exp.free_ids();
+        let names = exp.free_names();
         let iter_exps = iter_exps
             .iter()
             .map(|ExpIter { iter, vars }| {
                 let vars = vars
                     .iter()
-                    .filter(|var| ids.contains(&var.id))
+                    .filter(|var| names.contains(&var.name))
                     .cloned()
                     .collect();
                 ExpIter { iter: *iter, vars }
@@ -70,8 +70,8 @@ impl SyntaxEq for ExpUnit<'_> {
 enum Bind<'a> {
     /// `let pattern = source`: the pattern and the source.
     Let(ExpUnit<'a>, ExpUnit<'a>),
-    /// A relation call: its id, input units, and output units.
-    Rule(&'a Id, Vec<ExpUnit<'a>>, Vec<ExpUnit<'a>>),
+    /// A relation call: its qualified id, input units, and output units.
+    Rule(&'a QId, Vec<ExpUnit<'a>>, Vec<ExpUnit<'a>>),
 }
 
 impl<'a> Bind<'a> {
@@ -96,7 +96,7 @@ impl<'a> Bind<'a> {
 
     /// Views a rule call, splitting its arguments by the input hint.
     fn from_rule(instr_rule: &'a RuleInstr) -> Self {
-        let RuleInstr { id, not_exp, input_hint, iter_instrs, .. } = instr_rule;
+        let RuleInstr { qid, not_exp, input_hint, iter_instrs, .. } = instr_rule;
         let exps = not_exp.args().iter().collect();
         // Elaboration validates hints; OL rewrites preserve notation arity
         let (exps_input, exps_output) =
@@ -120,7 +120,7 @@ impl<'a> Bind<'a> {
             .into_iter()
             .map(|exp| ExpUnit::new(exp, &iter_exps_bind))
             .collect();
-        Self::Rule(id, expunits_input, expunits_output)
+        Self::Rule(qid, expunits_input, expunits_output)
     }
 }
 
@@ -149,9 +149,9 @@ fn collapse_bind(bind: &Bind<'_>, bind_target: &Bind<'_>) -> Option<Renamer> {
             collapse_expunit(Renamer::empty(), expunit_l, expunit_target_l)
         }
         (
-            Bind::Rule(id, expunits_input, expunits_output),
-            Bind::Rule(id_target, expunits_target_input, expunits_target_output),
-        ) if id.syntax_eq(id_target) && expunits_input.syntax_eq(expunits_target_input) => {
+            Bind::Rule(qid, expunits_input, expunits_output),
+            Bind::Rule(qid_target, expunits_target_input, expunits_target_output),
+        ) if qid.syntax_eq(qid_target) && expunits_input.syntax_eq(expunits_target_input) => {
             collapse_expunits(Renamer::empty(), expunits_output, expunits_target_output)
         }
         _ => None,
@@ -200,10 +200,10 @@ fn collapse_expunits(
 /// `(x, y)` against `(a, a)` leaves `a -> y`.
 fn collapse_exp(mut renamer: Renamer, exp: &Exp, exp_target: &Exp) -> Option<Renamer> {
     match (&exp.node, &exp_target.node) {
-        (ExpKind::Id(id), ExpKind::Id(id_target)) => {
+        (ExpKind::Name(name), ExpKind::Name(name_target)) => {
             // Matching x against y records y -> x for the later body
-            if !id.syntax_eq(id_target) {
-                renamer.add(id_target.clone(), id.clone());
+            if !name.syntax_eq(name_target) {
+                renamer.add(name_target.clone(), name.clone());
             }
             Some(renamer)
         }
@@ -399,10 +399,10 @@ fn upstream_if_instr(changed: &mut bool, instr: IfInstr) -> InstrKind {
 // - Hold instruction
 
 fn upstream_hold_instr(changed: &mut bool, instr: HoldInstr) -> InstrKind {
-    let HoldInstr { id, not_exp, iter_exps, block_hold, block_not_hold } = instr;
+    let HoldInstr { qid, not_exp, iter_exps, block_hold, block_not_hold } = instr;
     let block_hold = upstream_block(changed, block_hold);
     let block_not_hold = upstream_block(changed, block_not_hold);
-    let instr = HoldInstr { id, not_exp, iter_exps, block_hold, block_not_hold };
+    let instr = HoldInstr { qid, not_exp, iter_exps, block_hold, block_not_hold };
     InstrKind::Hold(instr)
 }
 
@@ -471,9 +471,9 @@ fn upstream_rule_instr(
         *changed = true;
         instr.block = merge_block(instr.block, block_merge);
     }
-    let RuleInstr { id, not_exp, input_hint, iter_instrs, block } = instr;
+    let RuleInstr { qid, not_exp, input_hint, iter_instrs, block } = instr;
     let block = upstream_block(changed, block);
-    let instr = RuleInstr { id, not_exp, input_hint, iter_instrs, block };
+    let instr = RuleInstr { qid, not_exp, input_hint, iter_instrs, block };
     InstrKind::Rule(instr)
 }
 

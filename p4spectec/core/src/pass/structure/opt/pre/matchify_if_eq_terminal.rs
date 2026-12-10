@@ -129,10 +129,10 @@ fn matchify_if_instr(instr_ol: IfInstr, span: Span) -> Instr {
 // - Hold instruction
 
 fn matchify_hold_instr(instr_ol: HoldInstr, span: Span) -> Instr {
-    let HoldInstr { id, not_exp, iter_exps, block_hold, block_not_hold } = instr_ol;
+    let HoldInstr { qid, not_exp, iter_exps, block_hold, block_not_hold } = instr_ol;
     let block_hold = matchify_block(block_hold);
     let block_not_hold = matchify_block(block_not_hold);
-    let instr = HoldInstr { id, not_exp, iter_exps, block_hold, block_not_hold };
+    let instr = HoldInstr { qid, not_exp, iter_exps, block_hold, block_not_hold };
     crate::phrase! {node: InstrKind::Hold(instr), span: span}
 }
 
@@ -173,9 +173,9 @@ fn matchify_let_instr(instr_ol: LetInstr, span: Span) -> Instr {
 // - Rule instruction
 
 fn matchify_rule_instr(instr_ol: RuleInstr, span: Span) -> Instr {
-    let RuleInstr { id, not_exp, input_hint, iter_instrs, block } = instr_ol;
+    let RuleInstr { qid, not_exp, input_hint, iter_instrs, block } = instr_ol;
     let block = matchify_block(block);
-    let instr = RuleInstr { id, not_exp, input_hint, iter_instrs, block };
+    let instr = RuleInstr { qid, not_exp, input_hint, iter_instrs, block };
     crate::phrase! {node: InstrKind::Rule(instr), span: span}
 }
 

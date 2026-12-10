@@ -93,6 +93,8 @@ EL (external language), IL (internal language), AL (algorithmic language),
 SL (structured language), and PL (prose language).
 
 ```shell
+# Parse the specification and check its module references
+./bin/p4spectec resolve spec
 # Parse and elaborate the specification to IL
 ./bin/p4spectec elab spec
 # Translate to AL
@@ -107,15 +109,15 @@ Run `./bin/p4spectec <command> --help` for command-specific arguments.
 
 ## Running P4 programs
 
-`run` evaluates a relation on a P4 program. Use `Program_ok` for type checking
-or `Program_inst` for instantiation. SL is the default interpreter;
+`run` evaluates a relation on a P4 program. Use `Typing#Program` for type checking
+or `Inst#Program` for instantiation. SL is the default interpreter;
 `--al`, `--sl`, and `--pl` select a language explicitly.
 
 ```shell
-./bin/p4spectec run spec --rel Program_ok -i tests/p4/p4c/p4include \
+./bin/p4spectec run spec --rel Typing#Program -i tests/p4/p4c/p4include \
   -p tests/p4/p4c/testdata/p4_16_samples/basic_routing-bmv2.p4
 
-./bin/p4spectec run spec --rel Program_inst -i tests/p4/p4c/p4include \
+./bin/p4spectec run spec --rel Inst#Program -i tests/p4/p4c/p4include \
   -p tests/p4/p4c/testdata/p4_16_samples/basic_routing-bmv2.p4 --al
 ```
 
@@ -188,7 +190,7 @@ make test         # every test (needs `cargo install --locked cargo-nextest`)
 | Test file (`p4spectec/test-driver/tests/`) | Checks |
 | --- | --- |
 | `speclang.rs` | the specification printed at each stage, and its AsciiDoc and LaTeX |
-| `parse.rs`, `elab.rs`, `algo.rs`, `structure.rs`, `prose.rs` | errors and warnings of each conversion stage |
+| `parse.rs`, `resolve.rs`, `elab.rs`, `algo.rs`, `structure.rs`, `prose.rs` | errors and warnings of each conversion stage |
 | `specdoc.rs`, `splice.rs` | AsciiDoc rendering and splicing warnings and errors |
 | `run.rs` | P4 execution corpora and relation errors in AL, SL, PL |
 | `sim.rs` | packet simulation corpora and failures in AL, SL, PL |

@@ -10,11 +10,11 @@
 //! against source type definitions.
 
 use crate::lang::{
-    common::Id,
+    common::Name,
     data::{
         frame::FrameLayout,
         notation::{self, MixopArena, flat, tree},
-        var::{IdSlot, Var, VarSlot},
+        var::{NameSlot, Var, VarSlot},
     },
 };
 
@@ -62,11 +62,11 @@ impl PrepareContext<'_> {
 
 // - Names
 
-impl Prepare<PrepareContext<'_>> for Id {
-    type Output = IdSlot;
+impl Prepare<PrepareContext<'_>> for Name {
+    type Output = NameSlot;
 
     fn prepare(self, ctx: &mut PrepareContext<'_>) -> Self::Output {
-        ctx.layout.resolve_var_id(self)
+        ctx.layout.resolve_var_name(self)
     }
 }
 
@@ -147,7 +147,7 @@ impl Prepare<PrepareContext<'_>> for source::ExpKind {
             source::ExpKind::Bool(value_inner) => ExpKind::Bool(value_inner),
             source::ExpKind::Num(num_inner) => ExpKind::Num(num_inner),
             source::ExpKind::Text(text_inner) => ExpKind::Text(text_inner),
-            source::ExpKind::Id(id_inner) => ExpKind::Id(id_inner.prepare(ctx)),
+            source::ExpKind::Name(name_inner) => ExpKind::Name(name_inner.prepare(ctx)),
             source::ExpKind::Un(op_inner, typ_op_inner, exp_inner) => {
                 ExpKind::Un(op_inner, typ_op_inner, exp_inner.prepare(ctx))
             }
@@ -339,8 +339,8 @@ impl FuncReturn {
         let exp = exp.prepare(ctx);
         match exp.node {
             // Only a call can be made in place of the function
-            ExpKind::Call(id, targs, args) if tail => {
-                FuncReturn::Tail(TailFunc { id, targs, args })
+            ExpKind::Call(name, targs, args) if tail => {
+                FuncReturn::Tail(TailFunc { name, targs, args })
             }
             // Any other expression, or one not in tail position, is returned as its value
             node => FuncReturn::Value(Exp { node, ..exp }),

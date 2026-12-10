@@ -1,0 +1,20 @@
+mod Test
+
+syntax t = nat
+syntax r = {F t}
+
+dec $f(t) : r
+def $f(t) = {F t}
+
+dec $g(t) : t
+def $g(t_1) = $f(t_1).F
+
+relation R: t |- bool
+  hint(input %0 %1)
+rule R/zero: t |- true
+  -- if t = 0
+
+relation S: t |- bool
+  hint(input %0 %1)
+rule S/one: t |- true
+  -- R: t |- true

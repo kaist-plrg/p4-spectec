@@ -18,7 +18,7 @@ control TestFilter(inout Headers headers, out bool accept) {
         list<bit<8>> right = {8w1, 8w2};
         list<bit<8>> same = {8w1};
         list<bit<8>> other = {8w2};
-        // Program_ok accepts this; the zipped bin_eq repetition has unequal lengths.
+        // Typing#Program accepts this; the zipped bin_eq repetition has unequal lengths.
         // Equal-length lists must still compare elementwise.
         accept = left != right && left == same && left != other;
     }

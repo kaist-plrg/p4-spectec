@@ -1,0 +1,26 @@
+mod Inst
+use Stdlib
+use IR
+use Common
+use InstCtx
+
+;;
+;; Argument evaluation for instantiation
+;;
+;; syntax argumentIR
+;;
+
+rulegroup Argument {
+
+  rule Argument/typedExpressionIR:
+    p IC STO_0 |- typedExpressionIR : STO_1 value
+    -- Expr: p IC STO_0 |- typedExpressionIR : STO_1 value
+
+  rule Argument/nameIR-typedExpressionIR:
+    p IC STO_0 |- nameIR '=' typedExpressionIR : STO_1 value
+    -- Expr: p IC STO_0 |- typedExpressionIR : STO_1 value
+
+}
+
+;;; nameIR `= `_ and `_
+;;; instantiation arguments must not be missing

@@ -1,0 +1,46 @@
+mod Typing
+use Stdlib
+use P4
+use IR
+use Common
+use TypCtx
+
+;;
+;; Argument typing
+;;
+;; syntax argument
+;;
+
+
+rulegroup Argument {
+
+  rule Argument/expression:
+    p TC |- expression : typedExpressionIR
+    -- Expr: p TC |- expression : typedExpressionIR
+
+
+  rule Argument/name-expression:
+    p TC |- (name '=' expression) : (nameIR '=' typedExpressionIR)
+    -- if nameIR = $name(name)
+    -- Expr: p TC |- expression : typedExpressionIR
+
+
+  rule Argument/name-dontcare:
+    p TC |- (name '=' '_') : (nameIR '=' '_')
+    -- if nameIR = $name(name)
+
+  rule Argument/dontcare:
+    p TC |- '_' : '_'
+
+}
+
+;;
+;; Argument list typing
+;;
+;; syntax argumentList
+;;
+
+rule ArgumentList:
+  p TC |- argumentList : argumentIR*
+  -- if argument* = $flatten_argumentList(argumentList)
+  -- (Argument: p TC |- argument : argumentIR)*

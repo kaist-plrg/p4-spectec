@@ -35,10 +35,10 @@ pub trait P4Ops {
     /// The runner the operations call the specification through.
     fn host(&mut self) -> &mut dyn SpecHost;
 
-    /// The value a variable of type `typ` starts with; calls `$default`.
+    /// The value a variable of type `typ` starts with; calls `$uninit`.
     fn default_of(&mut self, typ: &P4Type) -> Result<P4Value, ExternError> {
         let host = self.host();
-        let value = func::default(host, typ.0.0)?;
+        let value = func::uninit(host, typ.0.0)?;
         P4Value::from_spec(host.arena_mut(), &value)
     }
 
@@ -116,7 +116,7 @@ pub trait P4Vars {
     fn value_arch(&self) -> SpecValue;
 
     /// The local variable `name`, such as the parameter `index`;
-    /// calls `$find_var_e` at `LOCAL`.
+    /// calls `$EvalCtx#find_var` at `LOCAL`.
     fn get_local(&mut self, name: &str) -> Result<P4Value, ExternError> {
         let (host, value_ctx) = self.host_ctx();
         let value = func::find_var_e_local(host, value_ctx.0, name)?;
@@ -170,7 +170,7 @@ fn set<Vars: P4Vars + ?Sized>(
 impl ExternEnv<'_> {
     /// The type argument `name`, such as `T` of `extract<T>`,
     /// with the caller's type variables resolved;
-    /// calls `$find_type_e` and `$subst_type_e` at `LOCAL`.
+    /// calls `$EvalCtx#find_type` and `$EvalCtx#subst_type` at `LOCAL`.
     pub fn get_type(&mut self, name: &str) -> Result<P4Type, ExternError> {
         let value_typ = func::find_type_e_local(self.host, self.value_ctx.0, name)?;
         let value_typ = func::subst_type_e_local(self.host, self.value_ctx.0, value_typ)?;
@@ -180,7 +180,7 @@ impl ExternEnv<'_> {
 
 impl CompileTimeEnv<'_> {
     /// The local variable `name`, such as the parameter `check` of `static_assert`;
-    /// calls `$find_var_value_t` at `LOCAL`.
+    /// calls `$TypCtx#find_var_value` at `LOCAL`.
     pub fn get_local(&mut self, name: &str) -> Result<P4Value, ExternError> {
         let value = func::find_var_value_t_local(self.host, &self.value_ctx.0, name)?;
         P4Value::from_spec(self.host.arena_mut(), &value)

@@ -8,7 +8,7 @@ mod host;
 
 pub use host::HTDEnv;
 
-use crate::lang::common::ds::map::{FrozenIdMap, MicroIdMap};
+use crate::lang::common::ds::map::{FrozenNameMap, MicroIdMap};
 
 use crate::lang::il::stage::Prepared;
 
@@ -18,7 +18,7 @@ use crate::runtime::typdef;
 pub type TypeDef<P = Prepared> = typdef::TypeDef<P>;
 
 /// Type names to their definitions, fixed once loading ends.
-pub type FrozenTDEnv = FrozenIdMap<TypeDef>;
+pub type FrozenTDEnv = FrozenNameMap<TypeDef>;
 
 /// Type names to their definitions, for one or two bindings shared when a context is cloned.
 pub type MicroTDEnv = MicroIdMap<TypeDef>;

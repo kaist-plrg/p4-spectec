@@ -60,8 +60,7 @@ extern {
         "COLON2" => Token::DoubleColon,
         "COLON_SLASH" => Token::ColonSlash,
         "COLON_EQ" => Token::ColonEquals,
-        "HASH" => Token::Hash,
-        "HASH2" => Token::DoubleHash,
+        "AT" => Token::At,
         "DOLLAR" => Token::Dollar,
         "QUEST" => Token::Question,
         "TILDE" => Token::Tilde,
@@ -112,6 +111,8 @@ extern {
         "IF" => Token::If,
         "OTHERWISE" => Token::Otherwise,
         "DEBUG" => Token::Debug,
+        "MOD" => Token::Mod,
+        "USE" => Token::Use,
         "HINT_LPAREN" => Token::HintLeftParen,
         "EPS" => Token::Epsilon,
         "BOOLLIT" => Token::BoolLiteral(<bool>),
@@ -121,6 +122,9 @@ extern {
         "UPID" => Token::UpperId(<String>),
         "LOID" => Token::LowerId(<String>),
         "DOTID" => Token::DotId(<String>),
+        "HASHID" => Token::HashId(<String>),
+        "HASHID_LPAREN" => Token::HashIdLeftParen(<String>),
+        "HASHID_LANGLE" => Token::HashIdLeftAngle(<String>),
         "UPID_LPAREN" => Token::UpperIdLeftParen(<String>),
         "LOID_LPAREN" => Token::LowerIdLeftParen(<String>),
         "UPID_LANGLE" => Token::UpperIdLeftAngle(<String>),
@@ -129,9 +133,22 @@ extern {
     }
 }
 
-pub Spec: ast::Spec = {
-    // Spec ::= NL2* Def* EOF
-    "NL2"* <definitions:Def*> "EOF" => definitions,
+pub File: ast::File = {
+    // File ::= NL2* (Header NL2*)? Def* EOF
+    "NL2"* <l:@L> <header:(<Header> "NL2"*)?> <defs:Def*> "EOF" =>? {
+        let (module, uses) = header.ok_or_else(|| lalrpop_util::ParseError::User {
+            error: error::module_header_missing(ctx.span(l, l)),
+        })?;
+        Ok(ast::File { module, uses, defs })
+    },
+};
+
+Header: (ModId, Vec<ast::Use>) = {
+    // Header ::= MOD Module (USE Module)*
+    "MOD" <module:Module> <modules_use:("USE" <Module>)*> => {
+        let uses = modules_use.into_iter().map(|module| ast::Use { module }).collect();
+        (module, uses)
+    },
 };
 
 Def: ast::Def = {
@@ -145,8 +162,8 @@ DefCore: ast::Def = {
         let r = rule.span.right;
         let ast::RuleKind { id_rel, id_rule, .. } = rule.node.clone();
         let kind = DefKind::RuleGroup(RuleGroupDef {
-            relid: id_rel,
-            groupid: id_rule,
+            id_rel,
+            id_group: id_rule,
             rules: vec![rule],
         });
         crate::phrase! {
@@ -173,20 +190,6 @@ DefKindRule: ast::Def = {
         }
     },
 
-    // DefKindRule ::= SYNTAX CommaList<SynId>
-    <l:@L> "SYNTAX" <syntax_r:@R> <entries:CommaList<SynId>> <r:@R> =>? {
-        if entries.is_empty() {
-            Err(lalrpop_util::ParseError::User {
-                error: error::syntax_identifier_missing(ctx.span(l, syntax_r)),
-            })
-        } else {
-            Ok(crate::phrase! {
-                node: DefKind::Syntax(SyntaxDef { entries }),
-                span: ctx.span(l, r),
-            })
-        }
-    },
-
     // DefKindRule ::= SYNTAX VarIdBind Hints DefTypEquals DefTyp
     <l:@L> "SYNTAX" <id:VarIdBind> <hints:Hints> <equal_r:DefTypEquals>
         <def_typ:DefTyp?> =>? {
@@ -196,7 +199,7 @@ DefKindRule: ast::Def = {
         let r = def_typ.span.right;
         let hints = hints.into_iter().map(|hint| hint.node).collect();
         Ok(crate::phrase! {
-            node: DefKind::Typ(TypDef {
+            node: DefKind::Syntax(SyntaxDef {
                 id,
                 tparams: vec![],
                 def_typ,
@@ -218,7 +221,7 @@ DefKindRule: ast::Def = {
             let r = def_typ.span.right;
             let hints = hints.into_iter().map(|hint| hint.node).collect();
             Ok(crate::phrase! {
-                node: DefKind::Typ(TypDef {
+                node: DefKind::Syntax(SyntaxDef {
                     id,
                     tparams,
                     def_typ,
@@ -269,18 +272,18 @@ DefKindRule: ast::Def = {
     },
 
     // DefKindRule ::= RULEGROUP RelId RuleIds SEQ? LBRACE Rules RBRACE
-    <l:@L> "RULEGROUP" <relid:RelId> <ruleids:RuleIds> "SEQ"? "LBRACE"
+    <l:@L> "RULEGROUP" <id_rel:RelId> <ruleids:RuleIds> "SEQ"? "LBRACE"
         <rules:Rules> "RBRACE" <r:@R> => {
-        let groupid = if ruleids.node.is_empty() {
+        let id_group = if ruleids.node.is_empty() {
             String::new()
         } else {
             ruleids.node[1..].to_owned()
         };
         crate::phrase! {
             node: DefKind::RuleGroup(RuleGroupDef {
-                relid,
-                groupid: crate::phrase! {
-                    node: groupid.into(),
+                id_rel,
+                id_group: crate::phrase! {
+                    node: id_group.into(),
                     span: ruleids.span,
                 },
                 rules,
@@ -549,6 +552,47 @@ DotId: ast::Atom = {
     },
 };
 
+Module: ModId = {
+    // Module ::= UPID
+    <l:@L> <id:"UPID"> <r:@R> => crate::phrase! {
+        node: id.into(),
+        span: ctx.span(l, r),
+    },
+};
+
+QualName: ast::Name = {
+    // QualName ::= Module HASHID
+    <module:Module> <l:@L> <id:"HASHID"> <r:@R> => {
+        let id = crate::phrase! {
+            node: id.into(),
+            span: Span::over(&[module.span, ctx.span(l, r)]),
+        };
+        ast::Name::Qualified(QId::new(module, id))
+    },
+};
+
+QualNameLParen: ast::Name = {
+    // QualNameLParen ::= Module HASHID_LPAREN
+    <module:Module> <l:@L> <id:"HASHID_LPAREN"> <r:@R> => {
+        let id = crate::phrase! {
+            node: id.into(),
+            span: Span::over(&[module.span, ctx.span(l, r)]),
+        };
+        ast::Name::Qualified(QId::new(module, id))
+    },
+};
+
+QualNameLAngle: ast::Name = {
+    // QualNameLAngle ::= Module HASHID_LANGLE
+    <module:Module> <l:@L> <id:"HASHID_LANGLE"> <r:@R> => {
+        let id = crate::phrase! {
+            node: id.into(),
+            span: Span::over(&[module.span, ctx.span(l, r)]),
+        };
+        ast::Name::Qualified(QId::new(module, id))
+    },
+};
+
 FieldId: ast::Atom = {
     // FieldId ::= AtomIdRaw
     <l:@L> <id:AtomIdRaw> <r:@R> => {
@@ -561,6 +605,38 @@ FieldId: ast::Atom = {
 
 // RelId ::= Id
 RelId: ast::Id = Id;
+
+RelName: ast::Name = {
+    // RelName ::= RelId
+    <id:RelId> => ast::Name::Bare(id),
+
+    // RelName ::= QualName
+    QualName,
+};
+
+DefName: ast::Name = {
+    // DefName ::= DefId
+    <id:DefId> => ast::Name::Bare(id),
+
+    // DefName ::= QualName
+    QualName,
+};
+
+DefNameLParen: ast::Name = {
+    // DefNameLParen ::= DefIdLParen
+    <id:DefIdLParen> => ast::Name::Bare(id),
+
+    // DefNameLParen ::= QualNameLParen
+    QualNameLParen,
+};
+
+DefNameLAngle: ast::Name = {
+    // DefNameLAngle ::= DefIdLAngle
+    <id:DefIdLAngle> => ast::Name::Bare(id),
+
+    // DefNameLAngle ::= QualNameLAngle
+    QualNameLAngle,
+};
 
 // DefId ::= Id
 DefId: ast::Id = Id;
@@ -577,16 +653,6 @@ HintId: String = {
 
     // HintId ::= LOID
     <id:"LOID"> => id,
-};
-
-SynId: SyntaxDefEntry = {
-    // SynId ::= VarId
-    //   ExitScope
-    <id:VarId> => SyntaxDefEntry { id, tparams: vec![] },
-
-    // SynId ::= VarIdLAngleBind EnterScope CommaList<TParam> RANGLE
-    <id:VarIdLAngleBind> <_enter:EnterScope> <tparams:CommaList<TParam>> "RANGLE"
-        <_exit:ExitScope> => SyntaxDefEntry { id, tparams },
 };
 
 RuleId: String = {
@@ -689,10 +755,20 @@ PlainTypBase: PlainTypKind = {
 
 PlainTypPrimaryKind: PlainTypKind = {
     // PlainTypPrimaryKind ::= VarId
-    <id:VarId> => PlainTypKind::Var(id, vec![]),
+    <id:VarId> => PlainTypKind::Var(ast::Name::Bare(id), vec![]),
 
     // PlainTypPrimaryKind ::= VarIdLAngle CommaList<Targ> RANGLE
-    <id:VarIdLAngle> <targs:CommaList<Targ>> "RANGLE" => PlainTypKind::Var(id, targs),
+    <id:VarIdLAngle> <targs:CommaList<Targ>> "RANGLE" => {
+        PlainTypKind::Var(ast::Name::Bare(id), targs)
+    },
+
+    // PlainTypPrimaryKind ::= QualName
+    <name_typ:QualName> => PlainTypKind::Var(name_typ, vec![]),
+
+    // PlainTypPrimaryKind ::= QualNameLAngle CommaList<Targ> RANGLE
+    <name_typ:QualNameLAngle> <targs:CommaList<Targ>> "RANGLE" => {
+        PlainTypKind::Var(name_typ, targs)
+    },
 
     // PlainTypPrimaryKind ::= BOOL
     "BOOL" => PlainTypKind::Bool,
@@ -1376,8 +1452,8 @@ Exp: ast::Exp = {
         }
     },
 
-    // Exp ::= Exp HASH Exp
-    <exp_l:Exp> <l:@L> "HASH" <r:@R> <exp_r:Exp> => {
+    // Exp ::= Exp AT Exp
+    <exp_l:Exp> <l:@L> "AT" <r:@R> <exp_r:Exp> => {
         let span = Span::new(exp_l.span.left, exp_r.span.right);
         let op = crate::phrase! {
             node: FuseOpKind::Fuse,
@@ -1701,8 +1777,8 @@ ExpBin: ast::Exp = {
         }
     },
 
-    // ExpBin ::= ExpBin HASH ExpBin
-    <exp_l:ExpBin> <l:@L> "HASH" <r:@R> <exp_r:ExpBin> => {
+    // ExpBin ::= ExpBin AT ExpBin
+    <exp_l:ExpBin> <l:@L> "AT" <r:@R> <exp_r:ExpBin> => {
         let span = Span::new(exp_l.span.left, exp_r.span.right);
         let op = crate::phrase! {
             node: FuseOpKind::Fuse,
@@ -2207,14 +2283,6 @@ ExpPrimary: ast::Exp = {
             span: ctx.span(l, r),
         }
     },
-
-    // ExpPrimary ::= HASH2 ExpPrimary
-    <l:@L> "HASH2" <exp:ExpPrimary> <r:@R> => {
-        crate::phrase! {
-            node: ExpKind::Unparen(Box::new(exp)),
-            span: ctx.span(l, r),
-        }
-    },
 };
 
 ExpLiteral: ast::Exp = {
@@ -2256,9 +2324,15 @@ ExpId: ast::Exp = {
     <id:VarId> => {
         let span = id.span;
         crate::phrase! {
-            node: ExpKind::Id(id),
+            node: ExpKind::Name(ast::Name::Bare(id)),
             span: span,
         }
+    },
+
+    // ExpId ::= QualName
+    <l:@L> <name_var:QualName> <r:@R> => crate::phrase! {
+        node: ExpKind::Name(name_var),
+        span: ctx.span(l, r),
     },
 
     // ExpId ::= BOOL
@@ -2269,7 +2343,7 @@ ExpId: ast::Exp = {
             span: span,
         };
         crate::phrase! {
-            node: ExpKind::Id(id),
+            node: ExpKind::Name(ast::Name::Bare(id)),
             span: span,
         }
     },
@@ -2282,7 +2356,7 @@ ExpId: ast::Exp = {
             span: span,
         };
         crate::phrase! {
-            node: ExpKind::Id(id),
+            node: ExpKind::Name(ast::Name::Bare(id)),
             span: span,
         }
     },
@@ -2295,7 +2369,7 @@ ExpId: ast::Exp = {
             span: span,
         };
         crate::phrase! {
-            node: ExpKind::Id(id),
+            node: ExpKind::Name(ast::Name::Bare(id)),
             span: span,
         }
     },
@@ -2308,42 +2382,42 @@ ExpId: ast::Exp = {
             span: span,
         };
         crate::phrase! {
-            node: ExpKind::Id(id),
+            node: ExpKind::Name(ast::Name::Bare(id)),
             span: span,
         }
     },
 };
 
 ExpCall: ast::Exp = {
-    // ExpCall ::= DOLLAR DefId
-    <l:@L> "DOLLAR" <id:DefId> <r:@R> => {
+    // ExpCall ::= DOLLAR DefName
+    <l:@L> "DOLLAR" <name_func:DefName> <r:@R> => {
         crate::phrase! {
-            node: ExpKind::Call(id, vec![], vec![]),
+            node: ExpKind::Call(name_func, vec![], vec![]),
             span: ctx.span(l, r),
         }
     },
 
-    // ExpCall ::= DOLLAR DefIdLParen CommaList<Arg> RPAREN
-    <l:@L> "DOLLAR" <id:DefIdLParen> <args:CommaList<Arg>> "RPAREN" <r:@R> => {
+    // ExpCall ::= DOLLAR DefNameLParen CommaList<Arg> RPAREN
+    <l:@L> "DOLLAR" <name_func:DefNameLParen> <args:CommaList<Arg>> "RPAREN" <r:@R> => {
         crate::phrase! {
-            node: ExpKind::Call(id, vec![], args),
+            node: ExpKind::Call(name_func, vec![], args),
             span: ctx.span(l, r),
         }
     },
 
-    // ExpCall ::= DOLLAR DefIdLAngle CommaList<Targ> RANGLE
-    <l:@L> "DOLLAR" <id:DefIdLAngle> <targs:CommaList<Targ>> "RANGLE" <r:@R> => {
+    // ExpCall ::= DOLLAR DefNameLAngle CommaList<Targ> RANGLE
+    <l:@L> "DOLLAR" <name_func:DefNameLAngle> <targs:CommaList<Targ>> "RANGLE" <r:@R> => {
         crate::phrase! {
-            node: ExpKind::Call(id, targs, vec![]),
+            node: ExpKind::Call(name_func, targs, vec![]),
             span: ctx.span(l, r),
         }
     },
 
-    // ExpCall ::= DOLLAR DefIdLAngle CommaList<Targ> RANGLE_LPAREN CommaList<Arg> RPAREN
-    <l:@L> "DOLLAR" <id:DefIdLAngle> <targs:CommaList<Targ>> "RANGLE_LPAREN"
+    // ExpCall ::= DOLLAR DefNameLAngle CommaList<Targ> RANGLE_LPAREN CommaList<Arg> RPAREN
+    <l:@L> "DOLLAR" <name_func:DefNameLAngle> <targs:CommaList<Targ>> "RANGLE_LPAREN"
         <args:CommaList<Arg>> "RPAREN" <r:@R> => {
             crate::phrase! {
-                node: ExpKind::Call(id, targs, args),
+                node: ExpKind::Call(name_func, targs, args),
                 span: ctx.span(l, r),
             }
         },
@@ -2428,10 +2502,10 @@ Arg: ast::Arg = {
         }
     },
 
-    // Arg ::= DEF DOLLAR DefId
-    <l:@L> "DEF" "DOLLAR" <id:DefId> <r:@R> => {
+    // Arg ::= DEF DOLLAR DefName
+    <l:@L> "DEF" "DOLLAR" <name_func:DefName> <r:@R> => {
         crate::phrase! {
-            node: ArgKind::Def(id),
+            node: ArgKind::Def(name_func),
             span: ctx.span(l, r),
         }
     },
@@ -2854,11 +2928,11 @@ PremKindRule: PremKind = {
         prem.node
     },
 
-    // PremKindRule ::= RelId COLON Exp
-    <id:RelId> "COLON" <exp:Exp> => PremKind::Rule(RulePrem { id, exp }),
+    // PremKindRule ::= RelName COLON Exp
+    <name:RelName> "COLON" <exp:Exp> => PremKind::Rule(RulePrem { name, exp }),
 
-    // PremKindRule ::= RelId COLON_SLASH Exp
-    <id:RelId> "COLON_SLASH" <exp:Exp> => PremKind::RuleNot(RuleNotPrem { id, exp }),
+    // PremKindRule ::= RelName COLON_SLASH Exp
+    <name:RelName> "COLON_SLASH" <exp:Exp> => PremKind::RuleNot(RuleNotPrem { name, exp }),
 
     // PremKindRule ::= VAR VarIdBind COLON PlainTyp
     "VAR" <id:VarIdBind> "COLON" <plain_typ:PlainTyp> => {
@@ -2990,8 +3064,8 @@ ExpSeqTail: (Option<ast::FuseOp>, ast::Exp) = {
     // ExpSeqTail ::= SEQ ExpPost
     "SEQ" <exp:ExpPost> => (None, exp),
 
-    // ExpSeqTail ::= HASH ExpPost
-    <l:@L> "HASH" <r:@R> <exp:ExpPost> => {
+    // ExpSeqTail ::= AT ExpPost
+    <l:@L> "AT" <r:@R> <exp:ExpPost> => {
         let op = crate::phrase! {
             node: FuseOpKind::Fuse,
             span: ctx.span(l, r),
