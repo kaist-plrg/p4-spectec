@@ -83,20 +83,47 @@ impl Code {
 }
 
 impl Prose {
-    /// Renders a conditional binding with its subtype text when applicable.
-    fn of_binding(exp_l: &pl::Exp, exp_r: &pl::Exp, prose_typ: Prose) -> Prose {
+    /// Renders an unconditional binding.
+    fn of_binding(exp_l: &pl::Exp, exp_r: &pl::Exp) -> Prose {
         Prose::seq([
             Prose::text("let "),
             Prose::code(Code::of_binding(exp_l)),
-            prose_typ,
             Prose::text(" be "),
             Prose::code(Code::of_exp(exp_r)),
         ])
     }
 
+    // - Conditional bindings, read from the scrutinee
+    //
+    //   let P = v        -> ``v`` has the form ``P``
+    //   let P <: T = v   -> ``v`` is a ``T`` of the form ``P``
+    //   let x <: T = v   -> ``v`` is a ``T``, call it ``x``
+
+    fn of_form_binding(exp_l: &pl::Exp, exp_r: &pl::Exp) -> Prose {
+        Prose::seq([
+            Prose::code(Code::of_exp(exp_r)),
+            Prose::text(" has the form "),
+            Prose::code(Code::of_binding(exp_l)),
+        ])
+    }
+
+    /// Renders a subtype binding as a test on the scrutinee.
     fn of_sub_binding(exp_l: &pl::Exp, exp_r: &pl::Exp, typ: &pl::Typ) -> Prose {
-        let prose_typ = Prose::seq([Prose::text(" of type "), Prose::code(Code::of_typ(typ))]);
-        Self::of_binding(exp_l, exp_r, prose_typ)
+        // Choose the article by the first letter of the type name
+        let text_typ = Print::to_string(typ);
+        let text_article = if text_typ.starts_with(['a', 'e', 'i', 'o', 'u']) { "an" } else { "a" };
+        let prose_is = Prose::seq([
+            Prose::code(Code::of_exp(exp_r)),
+            Prose::text(format!(" is {text_article} ")),
+            Prose::code(Code::of_typ(typ)),
+        ]);
+        // Name a variable binding, or show the pattern it destructures
+        let prose_binding = if matches!(exp_l.node.node, ExpKind::Id(_)) {
+            Prose::seq([Prose::text(", call it "), Prose::of_exp(exp_l)])
+        } else {
+            Prose::seq([Prose::text(" of the form "), Prose::code(Code::of_binding(exp_l))])
+        };
+        Prose::seq([prose_is, prose_binding])
     }
 }
 
@@ -1516,7 +1543,7 @@ impl Prose {
 
     // - Subtype binding guards
     //
-    //   v, guarded by let x <: datum   -> let ``x`` of type ``datum`` be ``v``
+    //   v, guarded by let x <: datum   -> ``v`` is a ``datum``, call it ``x``
 
     fn of_let_sub_guard(exp_scrut: &pl::Exp, typ: &pl::Typ, exp_l: &pl::Exp) -> Prose {
         Prose::of_sub_binding(exp_l, exp_scrut, typ)
@@ -1524,20 +1551,20 @@ impl Prose {
 
     // - Pattern guards
     //
-    //   t'*, guarded by []   -> ``t'^{asterisk}^`` matches pattern ``[]``
+    //   t'*, guarded by []   -> ``t'^{asterisk}^`` has the form ``[]``
 
     fn of_match_guard(exp_scrut: &pl::Exp, pattern: &pl::Pattern) -> Prose {
         let prose_scrut = Prose::of_exp(exp_scrut);
         let code_pattern = Code::of_pattern(pattern);
-        Prose::seq([prose_scrut, Prose::text(" matches pattern "), Prose::code(code_pattern)])
+        Prose::seq([prose_scrut, Prose::text(" has the form "), Prose::code(code_pattern)])
     }
 
     // - Pattern binding guards
     //
-    //   v, guarded by let ?()   -> let ``?()`` be ``v``
+    //   v, guarded by let ?()   -> ``v`` has the form ``?()``
 
     fn of_let_match_guard(exp_scrut: &pl::Exp, exp_l: &pl::Exp) -> Prose {
-        Prose::of_binding(exp_l, exp_scrut, Prose::text(""))
+        Prose::of_form_binding(exp_l, exp_scrut)
     }
 
     // - Membership guards
@@ -1962,15 +1989,14 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         prose_fallthrough: Prose,
         instr: &pl::IfLetMatchInstr<Tier>,
     ) -> Block {
-        // Read an option unwrap as "let some y be e"
+        // Read an option unwrap as "e is some y"
         let prose_binding = match (&instr.pattern, &instr.exp_l.node.node) {
             (Pattern::Opt(OptPattern::Some), ExpKind::Opt(Some(exp_value))) => Prose::seq([
-                Prose::text("let some "),
-                Prose::of_exp(exp_value),
-                Prose::text(" be "),
                 Prose::of_exp(&instr.exp_r),
+                Prose::text(" is some "),
+                Prose::of_exp(exp_value),
             ]),
-            _ => Prose::of_binding(&instr.exp_l, &instr.exp_r, Prose::text("")),
+            _ => Prose::of_form_binding(&instr.exp_l, &instr.exp_r),
         };
         let prose_head =
             Prose::seq([Prose::text("If "), prose_binding, Prose::text(":"), prose_fallthrough]);
@@ -1995,7 +2021,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
                 Prose::text(" be "),
                 Prose::of_exp(&instr.exp_r),
             ]),
-            _ => Prose::of_binding(&instr.exp_l, &instr.exp_r, Prose::text("")),
+            _ => Prose::of_binding(&instr.exp_l, &instr.exp_r),
         };
         let prose_head =
             Prose::seq([prose_binding, Prose::text("."), prose_fallthrough]).capitalize_first();
