@@ -12,25 +12,25 @@ use TypCtx
 ;;
 
 rule ParserState:
-  TC_0 nameIR_state* |- parserState : parserStateIR
+  TC_0 x_state* |- parserState : parserStateIR
   -- if annotationList STATE name
           `{ parserBlockElementStatementList transitionStatement `}
       = parserState
   ----
-  -- if nameIR = $name(name)
+  -- if x = $name(name)
   ---- ;; enter block scope
   -- if TC_1 = $enter(TC_0)
   ---- ;; check parser statements
   -- ParserBlockElementStmtList:
       TC_1 |- parserBlockElementStatementList : TC_2 parserBlockElementStatementIR*
   ---- ;; check transition statement
-  -- ParserTransition: TC_2 nameIR_state* |- transitionStatement
+  -- ParserTransition: TC_2 x_state* |- transitionStatement
                                               : transitionStatementIR
   ---- ;; exit block scope
   -- if TC_3 = $exit(TC_2)
   ---- ;; create IR
   -- if parserStateIR
-      = annotationList STATE nameIR `{ parserBlockElementStatementIR* transitionStatementIR `}
+      = annotationList STATE x `{ parserBlockElementStatementIR* transitionStatementIR `}
 
 ;;
 ;; Parser state list typing
@@ -44,12 +44,12 @@ rule ParserStateList:
       = $flatten_parserStateList(parserStateList)
   ---- ;; check that state names are distinct
   -- if (_ STATE name_state `{ _ _ `} = parserState)*
-  -- if (nameIR_state = $name(name_state))*
-  -- if $distinct_<nameIR>(nameIR_state*)
+  -- if (x_state = $name(name_state))*
+  -- if $distinct_<nameIR>(x_state*)
   ---- ;; check that a "start" state exists
   ---- ;; and "accept"/"reject" are reserved
-  -- if "start" <- nameIR_state*
-  -- if ~("accept" <- nameIR_state*) /\ ~("reject" <- nameIR_state*)
-  -- if nameIR_state_impl* = "accept" :: "reject" :: nameIR_state*
+  -- if "start" <- x_state*
+  -- if ~("accept" <- x_state*) /\ ~("reject" <- x_state*)
+  -- if x_state_impl* = "accept" :: "reject" :: x_state*
   ---- ;; check each parser state
-  -- (ParserState: TC nameIR_state_impl* |- parserState : parserStateIR)*
+  -- (ParserState: TC x_state_impl* |- parserState : parserStateIR)*

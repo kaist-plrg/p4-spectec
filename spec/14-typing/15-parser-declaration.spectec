@@ -43,20 +43,20 @@ rule ParserLocalDecl/valueSetDeclaration:
   TC_0 |- annotationList VALUE_SET `< valueSetType `> `( expression `) name ';'
        : TC_1 valueSetDeclarationIR
   ---- ;; check type
-  -- Type: BLOCK TC_0 |- valueSetType : typeIR '#' eps
+  -- Type: BLOCK TC_0 |- valueSetType : ty '#' eps
   ---- ;; check that the type can be embedded in a set
-  -- Wf#Type: $bound(BLOCK, TC_0) |- SET `< typeIR `>
+  -- Wf#Type: $bound(BLOCK, TC_0) |- SET `< ty `>
   ---- ;; check expression
-  -- Expr: BLOCK TC_0 |- expression : typedExpressionIR
+  -- Expr: BLOCK TC_0 |- expression : e
   ---- ;; check that the expression is compile-time known
-  -- if DYN =/= $ctk_of_typedExpressionIR(typedExpressionIR)
+  -- if DYN =/= $ctk_of_typedExpressionIR(e)
   ---- ;; add the value set to the context
-  -- if nameIR = $name(name)
-  -- if varTypeIR = _EMPTY (SET `< typeIR `>) CTK eps
-  -- if TC_1 = $add_var(BLOCK, TC_0, nameIR, varTypeIR)
+  -- if x = $name(name)
+  -- if varTypeIR = _EMPTY (SET `< ty `>) CTK eps
+  -- if TC_1 = $add_var(BLOCK, TC_0, x, varTypeIR)
   ---- ;; create IR
   -- if valueSetDeclarationIR
-      = annotationList VALUE_SET `< typeIR `> `( typedExpressionIR `) nameIR ';'
+      = annotationList VALUE_SET `< ty `> `( e `) x ';'
 
 ;;
 ;; Parser local declaration list typing

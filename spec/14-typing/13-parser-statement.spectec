@@ -26,42 +26,42 @@ relation SelectCase_keyset_simple:
 rulegroup SelectCase_keyset_simple/expression {
 
   rule SelectCase_keyset_simple/set-alpha:
-    TC typeIR_key |- expression : typedExpressionIR
+    TC ty_key |- expression : e
     ---- ;; check keyset expression
-    -- Expr: LOCAL TC |- expression : typedExpressionIR
-    -- if typeIR = $type_of_typedExpressionIR(typedExpressionIR)
-    -- if SET `< typeIR_base `> = $unroll_typeIR(typeIR)
+    -- Expr: LOCAL TC |- expression : e
+    -- if ty = $type_of_typedExpressionIR(e)
+    -- if SET `< ty_base `> = $unroll_typeIR(ty)
     ---- ;; if the keyset type equals the key type
-    -- Type_alpha: typeIR_base ~~ typeIR_key
+    -- Type_alpha: ty_base ~~ ty_key
 
   rule SelectCase_keyset_simple/set-subtype:
-    TC typeIR_key |- expression : typedExpressionIR_cast
+    TC ty_key |- expression : e_cast
     ---- ;; check keyset expression
-    -- Expr: LOCAL TC |- expression : typedExpressionIR
-    -- if typeIR = $type_of_typedExpressionIR(typedExpressionIR)
-    -- if SET `< typeIR_base `> = $unroll_typeIR(typeIR)
+    -- Expr: LOCAL TC |- expression : e
+    -- if ty = $type_of_typedExpressionIR(e)
+    -- if SET `< ty_base `> = $unroll_typeIR(ty)
     ---- ;; if the keyset type is a subtype of the key type
-    -- Type_alpha:/ typeIR_base ~~ typeIR_key
-    -- Impl: typeIR_base -> typeIR_key : OK _
+    -- Type_alpha:/ ty_base ~~ ty_key
+    -- Impl: ty_base -> ty_key : OK _
     ---- ;; cast the expression to the key type
-    -- if typeIR_cast = SET `< typeIR_key `>
-    -- if typedExpressionIR_cast
-        = (`( typeIR_cast `) typedExpressionIR) '#' `( typeIR_cast DYN `)
+    -- if ty_cast = SET `< ty_key `>
+    -- if e_cast
+        = (`( ty_cast `) e) '#' `( ty_cast DYN `)
 
   rule SelectCase_keyset_simple/non-set:
-    TC typeIR_key |- expression : typedExpressionIR_cast
+    TC ty_key |- expression : e_cast
     ---- ;; check keyset expression
-    -- Expr: LOCAL TC |- expression : typedExpressionIR
-    -- if typeIR = $type_of_typedExpressionIR(typedExpressionIR)
+    -- Expr: LOCAL TC |- expression : e
+    -- if ty = $type_of_typedExpressionIR(e)
     ---- ;; if the keyset type is not a set type
-    -- if typeIR_unroll = $unroll_typeIR(typeIR)
-    -- if ~(typeIR_unroll <: setTypeIR)
+    -- if ty_unroll = $unroll_typeIR(ty)
+    -- if ~(ty_unroll <: setTypeIR)
     ---- ;; if the keyset type is a subtype of the key type
-    -- Impl: typeIR -> typeIR_key : OK _
+    -- Impl: ty -> ty_key : OK _
     ---- ;; cast the expression to the key type
-    -- if typeIR_cast = SET `< typeIR_key `>
-    -- if typedExpressionIR_cast
-        = (`( typeIR_cast `) typedExpressionIR) '#' `( typeIR_cast DYN `)
+    -- if ty_cast = SET `< ty_key `>
+    -- if e_cast
+        = (`( ty_cast `) e) '#' `( ty_cast DYN `)
 
 }
 
@@ -73,75 +73,75 @@ dec $compat_mask(typeIR, typeIR) : bool
 def $compat_mask(INT, INT) = true
 def $compat_mask(INT `< w_l `>, INT `< w_r `>) = $(w_l = w_r)
 def $compat_mask(BIT `< w_l `>, BIT `< w_r `>) = $(w_l = w_r)
-def $compat_mask(TYPEDEF _ typeIR_l, typeIR_r)
-  = $compat_mask(typeIR_l, typeIR_r)
-def $compat_mask(typeIR_l, TYPEDEF _ typeIR_r)
-  = $compat_mask(typeIR_l, typeIR_r)
-  -- if ~(typeIR_l <: typedefTypeIR)
+def $compat_mask(TYPEDEF _ ty_l, ty_r)
+  = $compat_mask(ty_l, ty_r)
+def $compat_mask(ty_l, TYPEDEF _ ty_r)
+  = $compat_mask(ty_l, ty_r)
+  -- if ~(ty_l <: typedefTypeIR)
 def $compat_mask(_, _) = false
   -- otherwise
 
 rule SelectCase_keyset_simple/mask:
-  TC typeIR_key |- expression_l '&&&' expression_r
-                : typedExpressionIR_l_casted '&&&' typedExpressionIR_r_casted
+  TC ty_key |- expression_l '&&&' expression_r
+                : e_l_casted '&&&' e_r_casted
   ---- ;; check both sides
-  -- Expr: LOCAL TC |- expression_l : typedExpressionIR_l
-  -- Expr: LOCAL TC |- expression_r : typedExpressionIR_r
+  -- Expr: LOCAL TC |- expression_l : e_l
+  -- Expr: LOCAL TC |- expression_r : e_r
   ---- ;; check that the types are compatible
   ---- ;; while inserting implicit casts if necessary
-  -- if (typedExpressionIR_l_cast, typedExpressionIR_r_cast)
-        = $cast_binary(typedExpressionIR_l, typedExpressionIR_r)
-  -- if (typedExpressionIR_l_reduced, typedExpressionIR_r_reduced)
+  -- if (e_l_cast, e_r_cast)
+        = $cast_binary(e_l, e_r)
+  -- if (e_l_reduced, e_r_reduced)
         = $reduce_serenum_binary(
-            typedExpressionIR_l_cast,
-            typedExpressionIR_r_cast,
+            e_l_cast,
+            e_r_cast,
             def $compat_mask)
   ---- ;; fetch the type
-  -- if typeIR_reduced
-      = $type_of_typedExpressionIR(typedExpressionIR_l_reduced)
+  -- if ty_reduced
+      = $type_of_typedExpressionIR(e_l_reduced)
   ---- ;; cast the expressions to the key type
-  -- if typedExpressionIR_l_casted
-      = $cast_unary(typedExpressionIR_l_reduced, typeIR_key)
-  -- if typedExpressionIR_r_casted
-      = $cast_unary(typedExpressionIR_r_reduced, typeIR_key)
+  -- if e_l_casted
+      = $cast_unary(e_l_reduced, ty_key)
+  -- if e_r_casted
+      = $cast_unary(e_r_reduced, ty_key)
 
 ;;;;;; expression `.. expression
 
 rule SelectCase_keyset_simple/range:
-  TC typeIR_key |- expression_l '..' expression_r
-                : typedExpressionIR_l_casted '..' typedExpressionIR_r_casted
+  TC ty_key |- expression_l '..' expression_r
+                : e_l_casted '..' e_r_casted
   ---- ;; check both sides
-  -- Expr: LOCAL TC |- expression_l : typedExpressionIR_l
-  -- Expr: LOCAL TC |- expression_r : typedExpressionIR_r
+  -- Expr: LOCAL TC |- expression_l : e_l
+  -- Expr: LOCAL TC |- expression_r : e_r
   ---- ;; check that the types are compatible
   ---- ;; while inserting implicit casts if necessary
-  -- if (typedExpressionIR_l_cast, typedExpressionIR_r_cast)
-        = $cast_binary(typedExpressionIR_l, typedExpressionIR_r)
-  -- if (typedExpressionIR_l_reduced, typedExpressionIR_r_reduced)
+  -- if (e_l_cast, e_r_cast)
+        = $cast_binary(e_l, e_r)
+  -- if (e_l_reduced, e_r_reduced)
         = $reduce_serenum_binary(
-            typedExpressionIR_l_cast,
-            typedExpressionIR_r_cast,
+            e_l_cast,
+            e_r_cast,
             def $compat_range)
   ---- ;; fetch the types of both sides
-  -- if typeIR_reduced
-      = $type_of_typedExpressionIR(typedExpressionIR_l_reduced)
-  -- if typeIR_reduced
-      = $type_of_typedExpressionIR(typedExpressionIR_r_reduced)
+  -- if ty_reduced
+      = $type_of_typedExpressionIR(e_l_reduced)
+  -- if ty_reduced
+      = $type_of_typedExpressionIR(e_r_reduced)
   ---- ;; cast the expressions to the key type
-  -- if typedExpressionIR_l_casted
-      = $cast_unary(typedExpressionIR_l_reduced, typeIR_key)
-  -- if typedExpressionIR_r_casted
-      = $cast_unary(typedExpressionIR_r_reduced, typeIR_key)
+  -- if e_l_casted
+      = $cast_unary(e_l_reduced, ty_key)
+  -- if e_r_casted
+      = $cast_unary(e_r_reduced, ty_key)
 
 ;;;;;; DEFAULT
 
 rule SelectCase_keyset_simple/default:
-  TC typeIR_key |- DEFAULT : DEFAULT
+  TC ty_key |- DEFAULT : DEFAULT
 
 ;;;;;; `_
 
 rule SelectCase_keyset_simple/dontcare:
-  TC typeIR_key |- '_' : '_'
+  TC ty_key |- '_' : '_'
 
 ;;;;; syntax keysetExpression
 
@@ -163,54 +163,54 @@ relation SelectCase_keyset:
 rulegroup SelectCase_keyset/simpleKeysetExpression {
 
   rule SelectCase_keyset/expression:
-    TC typeIR_key |- expression : simpleKeysetExpressionIR
+    TC ty_key |- expression : simpleKeysetExpressionIR
     -- SelectCase_keyset_simple:
-        TC typeIR_key |- expression : simpleKeysetExpressionIR
+        TC ty_key |- expression : simpleKeysetExpressionIR
 
   rule SelectCase_keyset/expression-list:
-    TC typeIR_key* |- expression : simpleKeysetExpressionIR
-    -- if $(|typeIR_key*| > 1)
-    -- if typeIR_key_tuple = TUPLE `< typeIR_key* `>
+    TC ty_key* |- expression : simpleKeysetExpressionIR
+    -- if $(|ty_key*| > 1)
+    -- if ty_key_tuple = TUPLE `< ty_key* `>
     -- SelectCase_keyset_simple:
-        TC typeIR_key_tuple |- expression : simpleKeysetExpressionIR
+        TC ty_key_tuple |- expression : simpleKeysetExpressionIR
 
   rule SelectCase_keyset/mask:
-    TC typeIR_key |- expression_l '&&&' expression_r : simpleKeysetExpressionIR
+    TC ty_key |- expression_l '&&&' expression_r : simpleKeysetExpressionIR
     -- SelectCase_keyset_simple:
-        TC typeIR_key |- expression_l '&&&' expression_r : simpleKeysetExpressionIR
+        TC ty_key |- expression_l '&&&' expression_r : simpleKeysetExpressionIR
 
   rule SelectCase_keyset/range:
-    TC typeIR_key |- expression_l '..' expression_r : simpleKeysetExpressionIR
+    TC ty_key |- expression_l '..' expression_r : simpleKeysetExpressionIR
     -- SelectCase_keyset_simple:
-        TC typeIR_key |- expression_l '..' expression_r : simpleKeysetExpressionIR
+        TC ty_key |- expression_l '..' expression_r : simpleKeysetExpressionIR
 
   rule SelectCase_keyset/default-zero-to-one:
     TC eps |- DEFAULT : DEFAULT
 
   rule SelectCase_keyset/default-one-to-one:
-    TC typeIR_key |- DEFAULT : simpleKeysetExpressionIR
+    TC ty_key |- DEFAULT : simpleKeysetExpressionIR
     -- SelectCase_keyset_simple:
-        TC typeIR_key |- DEFAULT : simpleKeysetExpressionIR
+        TC ty_key |- DEFAULT : simpleKeysetExpressionIR
 
   rule SelectCase_keyset/default-many-to-one:
-    TC typeIR_key* |- DEFAULT : simpleKeysetExpressionIR
-    -- if $(|typeIR_key*| > 1)
+    TC ty_key* |- DEFAULT : simpleKeysetExpressionIR
+    -- if $(|ty_key*| > 1)
     -- SelectCase_keyset_simple:
-        TC (SEQ `< typeIR_key* `>) |- DEFAULT : simpleKeysetExpressionIR
+        TC (SEQ `< ty_key* `>) |- DEFAULT : simpleKeysetExpressionIR
 
   rule SelectCase_keyset/dontcare-zero-to-one:
     TC eps |- '_' : '_'
 
   rule SelectCase_keyset/dontcare-one-to-one:
-    TC typeIR_key |- '_' : simpleKeysetExpressionIR
+    TC ty_key |- '_' : simpleKeysetExpressionIR
     -- SelectCase_keyset_simple:
-        TC typeIR_key |- '_' : simpleKeysetExpressionIR
+        TC ty_key |- '_' : simpleKeysetExpressionIR
 
   rule SelectCase_keyset/dontcare-many-to-one:
-    TC typeIR_key* |- '_' : simpleKeysetExpressionIR
-    -- if $(|typeIR_key*| > 1)
+    TC ty_key* |- '_' : simpleKeysetExpressionIR
+    -- if $(|ty_key*| > 1)
     -- SelectCase_keyset_simple:
-        TC (SEQ `< typeIR_key* `>) |- '_' : simpleKeysetExpressionIR
+        TC (SEQ `< ty_key* `>) |- '_' : simpleKeysetExpressionIR
 
 }
 
@@ -226,45 +226,45 @@ rulegroup SelectCase_keyset/simpleKeysetExpression {
 rulegroup SelectCase_keyset/tupleKeysetExpression {
 
   rule SelectCase_keyset/mask:
-    TC typeIR_key |- `( expression_l '&&&' expression_r `) : `( simpleKeysetExpressionIR `)
+    TC ty_key |- `( expression_l '&&&' expression_r `) : `( simpleKeysetExpressionIR `)
     -- SelectCase_keyset_simple:
-        TC typeIR_key |- expression_l '&&&' expression_r : simpleKeysetExpressionIR
+        TC ty_key |- expression_l '&&&' expression_r : simpleKeysetExpressionIR
 
   rule SelectCase_keyset/range:
-    TC typeIR_key |- `( expression_l '..' expression_r `) : `( simpleKeysetExpressionIR `)
+    TC ty_key |- `( expression_l '..' expression_r `) : `( simpleKeysetExpressionIR `)
     -- SelectCase_keyset_simple:
-        TC typeIR_key |- expression_l '..' expression_r : simpleKeysetExpressionIR
+        TC ty_key |- expression_l '..' expression_r : simpleKeysetExpressionIR
 
   rule SelectCase_keyset/default-zero-to-one:
     TC eps |- `( DEFAULT `) : `( DEFAULT `)
 
   rule SelectCase_keyset/default-one-to-one:
-    TC typeIR_key |- `( DEFAULT `) : `( simpleKeysetExpressionIR `)
+    TC ty_key |- `( DEFAULT `) : `( simpleKeysetExpressionIR `)
     -- SelectCase_keyset_simple:
-        TC typeIR_key |- DEFAULT : simpleKeysetExpressionIR
+        TC ty_key |- DEFAULT : simpleKeysetExpressionIR
 
   rule SelectCase_keyset/default-many-to-one:
-    TC typeIR_key* |- `( DEFAULT `) : `( simpleKeysetExpressionIR `)
-    -- if $(|typeIR_key*| > 1)
+    TC ty_key* |- `( DEFAULT `) : `( simpleKeysetExpressionIR `)
+    -- if $(|ty_key*| > 1)
     -- SelectCase_keyset_simple:
-        TC (SEQ `< typeIR_key* `>) |- DEFAULT : simpleKeysetExpressionIR
+        TC (SEQ `< ty_key* `>) |- DEFAULT : simpleKeysetExpressionIR
 
   rule SelectCase_keyset/dontcare-zero-to-one:
     TC eps |- `( '_' `) : `( '_' `)
 
   rule SelectCase_keyset/dontcare-one-to-one:
-    TC typeIR_key |- `( '_' `) : `( simpleKeysetExpressionIR `)
+    TC ty_key |- `( '_' `) : `( simpleKeysetExpressionIR `)
     -- SelectCase_keyset_simple:
-        TC typeIR_key |- '_' : simpleKeysetExpressionIR
+        TC ty_key |- '_' : simpleKeysetExpressionIR
 
   rule SelectCase_keyset/dontcare-many-to-one:
-    TC typeIR_key* |- `( '_' `) : `( simpleKeysetExpressionIR `)
-    -- if $(|typeIR_key*| > 1)
+    TC ty_key* |- `( '_' `) : `( simpleKeysetExpressionIR `)
+    -- if $(|ty_key*| > 1)
     -- SelectCase_keyset_simple:
-        TC (SEQ `< typeIR_key* `>) |- '_' : simpleKeysetExpressionIR
+        TC (SEQ `< ty_key* `>) |- '_' : simpleKeysetExpressionIR
 
   rule SelectCase_keyset/list:
-    TC typeIR_key* |- `( simpleKeysetExpression_h ',' simpleKeysetExpressionList_t `)
+    TC ty_key* |- `( simpleKeysetExpression_h ',' simpleKeysetExpressionList_t `)
                     : `( simpleKeysetExpressionIR* `)
     ---- ;; flatten keysets
     -- if simpleKeysetExpression_t*
@@ -273,7 +273,7 @@ rulegroup SelectCase_keyset/tupleKeysetExpression {
         = simpleKeysetExpression_h :: simpleKeysetExpression_t*
     ---- ;; check keysets pairwise
     -- (SelectCase_keyset_simple:
-        TC typeIR_key |- simpleKeysetExpression : simpleKeysetExpressionIR)*
+        TC ty_key |- simpleKeysetExpression : simpleKeysetExpressionIR)*
 
 }
 
@@ -286,34 +286,34 @@ relation SelectCase:
   hint(prose_out %4)
 
 rule SelectCase:
-  TC nameIR_state* typeIR_key* |- keysetExpression ':' name ';'
-                                : keysetExpressionIR ':' nameIR ';'
+  TC x_state* ty_key* |- keysetExpression ':' name ';'
+                                : keysetExpressionIR ':' x ';'
   ---- ;; check keyset expression
   -- SelectCase_keyset:
-      TC typeIR_key* |- keysetExpression : keysetExpressionIR
+      TC ty_key* |- keysetExpression : keysetExpressionIR
   ---- ;; check that name is a valid state name
-  -- if nameIR = $name(name)
-  -- if nameIR <- nameIR_state*
+  -- if x = $name(name)
+  -- if x <- x_state*
 
 ;;; syntax selectExpression = SELECT `( expressionList ) `{ selectCaseList }
 
 rule ParserSelect:
-  TC_0 nameIR_state* |- SELECT `( expressionList_key `) `{ selectCaseList `}
+  TC_0 x_state* |- SELECT `( expressionList_key `) `{ selectCaseList `}
                       : selectExpressionIR
   ---- ;; check select key expressions
   -- if expression_key* = $flatten_expressionList(expressionList_key)
-  -- (Expr: LOCAL TC_0 |- expression_key : typedExpressionIR_key)*
+  -- (Expr: LOCAL TC_0 |- expression_key : e_key)*
   ---- ;; reduce serializable enums
-  -- if (typedExpressionIR_key_reduced = $reduce_serenum(typedExpressionIR_key))*
-  -- if (typeIR_key_reduced = $type_of_typedExpressionIR(typedExpressionIR_key_reduced))*
+  -- if (e_key_reduced = $reduce_serenum(e_key))*
+  -- if (ty_key_reduced = $type_of_typedExpressionIR(e_key_reduced))*
   ---- ;; check that the keys form a valid set type
-  -- (Wf#Type: $bound(LOCAL, TC_0) |- SET `< typeIR_key_reduced `>)*
+  -- (Wf#Type: $bound(LOCAL, TC_0) |- SET `< ty_key_reduced `>)*
   ---- ;; check select cases
   -- if selectCase* = $flatten_selectCaseList(selectCaseList)
-  -- (SelectCase: TC_0 nameIR_state* typeIR_key_reduced* |- selectCase : selectCaseIR)*
+  -- (SelectCase: TC_0 x_state* ty_key_reduced* |- selectCase : selectCaseIR)*
   ---- ;; create IR
   -- if selectExpressionIR
-      = SELECT `( typedExpressionIR_key_reduced* `) `{ selectCaseIR* `}
+      = SELECT `( e_key_reduced* `) `{ selectCaseIR* `}
 
 ;;; syntax stateExpression
 
@@ -324,26 +324,26 @@ rule ParserSelect:
 rulegroup ParserTransition {
 
   rule ParserTransition/empty:
-    TC_0 nameIR_state* |- _EMPTY
+    TC_0 x_state* |- _EMPTY
                         : TRANSITION ("reject" ';')
     ---- ;; if transition is omitted, it is implicitly a
     ---- ;; transition to the reject state
 
   rule ParserTransition/name:
-    TC_0 nameIR_state* |- TRANSITION (name ';')
+    TC_0 x_state* |- TRANSITION (name ';')
                         : transitionStatementIR
     ---- ;; check that name is a valid state name
-    -- if nameIR = $name(name)
-    -- if nameIR <- nameIR_state*
+    -- if x = $name(name)
+    -- if x <- x_state*
     ---- ;; create IR
-    -- if transitionStatementIR = TRANSITION (nameIR ';')
+    -- if transitionStatementIR = TRANSITION (x ';')
 
   rule ParserTransition/select:
-    TC_0 nameIR_state* |- TRANSITION selectExpression
+    TC_0 x_state* |- TRANSITION selectExpression
                         : TRANSITION selectExpressionIR
     ---- ;; check select expression
     -- ParserSelect:
-        TC_0 nameIR_state* |- selectExpression
+        TC_0 x_state* |- selectExpression
                             : selectExpressionIR
 
 }
@@ -407,13 +407,13 @@ rulegroup ParserStmt/parserConditionalStatement {
 
   rule ParserStmt/non-else:
     TC |- IF `( expression_cond `) parserStatement_then
-         : TC (IF `( typedExpressionIR_cond `) parserStatementIR_then)
+         : TC (IF `( e_cond `) parserStatementIR_then)
     ---- ;; check condition expression
-    -- Expr: LOCAL TC |- expression_cond : typedExpressionIR_cond
+    -- Expr: LOCAL TC |- expression_cond : e_cond
     ---- ;; fetch annotation
     ---- ;; the condition must be a boolean type
-    -- if typeIR_cond = $type_of_typedExpressionIR(typedExpressionIR_cond)
-    -- if BOOL = $unroll_typeIR(typeIR_cond)
+    -- if ty_cond = $type_of_typedExpressionIR(e_cond)
+    -- if BOOL = $unroll_typeIR(ty_cond)
     ---- ;; check then statement
     -- ParserStmt: TC |- parserStatement_then
                           : TC_then parserStatementIR_then
@@ -421,14 +421,14 @@ rulegroup ParserStmt/parserConditionalStatement {
   rule ParserStmt/else:
     TC |- IF `( expression_cond `) parserStatement_then
           ELSE parserStatement_else
-        : TC (IF `( typedExpressionIR_cond `) parserStatementIR_then
+        : TC (IF `( e_cond `) parserStatementIR_then
               ELSE parserStatementIR_else)
     ---- ;; check condition expression
-    -- Expr: LOCAL TC |- expression_cond : typedExpressionIR_cond
+    -- Expr: LOCAL TC |- expression_cond : e_cond
     ---- ;; fetch annotation
     ---- ;; the condition must be a boolean type
-    -- if typeIR_cond = $type_of_typedExpressionIR(typedExpressionIR_cond)
-    -- if BOOL = $unroll_typeIR(typeIR_cond)
+    -- if ty_cond = $type_of_typedExpressionIR(e_cond)
+    -- if BOOL = $unroll_typeIR(ty_cond)
     ---- ;; check then and else statements
     -- ParserStmt: TC |- parserStatement_then
                           : TC_then parserStatementIR_then

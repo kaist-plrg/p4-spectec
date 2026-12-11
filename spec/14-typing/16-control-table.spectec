@@ -21,10 +21,10 @@ tbl def $compat_table_exact_optional_key =
   | BOOL => true
   | ERROR => true
   | integerTypeIR => true
-  | TYPEDEF _ typeIR => $compat_table_exact_optional_key(typeIR)
-  | TYPE _ typeIR => $compat_table_exact_optional_key(typeIR)
+  | TYPEDEF _ ty => $compat_table_exact_optional_key(ty)
+  | TYPE _ ty => $compat_table_exact_optional_key(ty)
   | ENUM _ `{ _ `} => true
-  | ENUM _ `< typeIR `> `{ _ `} => $compat_table_exact_optional_key(typeIR)
+  | ENUM _ `< ty `> `{ _ `} => $compat_table_exact_optional_key(ty)
   | _ => false
 
 tbl dec $compat_table_lpm_ternary_range_key(typeIR) : bool
@@ -33,47 +33,47 @@ tbl def $compat_table_lpm_ternary_range_key =
   | INT => true
   | INT `< _ `> => true
   | BIT `< _ `> => true
-  | TYPEDEF _ typeIR => $compat_table_lpm_ternary_range_key(typeIR)
-  | TYPE _ typeIR => $compat_table_lpm_ternary_range_key(typeIR)
-  | ENUM _ `< typeIR `> `{ _ `} => $compat_table_lpm_ternary_range_key(typeIR)
+  | TYPEDEF _ ty => $compat_table_lpm_ternary_range_key(ty)
+  | TYPE _ ty => $compat_table_lpm_ternary_range_key(ty)
+  | ENUM _ `< ty `> `{ _ `} => $compat_table_lpm_ternary_range_key(ty)
   | _ => false
 
 dec $compat_table_key(nameIR, typeIR) : bool
   hint(prose_true %1 "can be used with match kind" %0)
   hint(prose_false %1 "cannot be used with match kind" %0)
 
-def $compat_table_key(nameIR, typeIR) = true
-  -- if nameIR = "exact" \/ nameIR = "optional" \/ nameIR = "selector"
-  -- if $compat_table_exact_optional_key(typeIR)
-def $compat_table_key(nameIR, typeIR) = true
-  -- if nameIR = "lpm" \/ nameIR = "ternary" \/ nameIR = "range"
-  -- if $compat_table_lpm_ternary_range_key(typeIR)
-def $compat_table_key(nameIR, typeIR) = false
+def $compat_table_key(x, ty) = true
+  -- if x = "exact" \/ x = "optional" \/ x = "selector"
+  -- if $compat_table_exact_optional_key(ty)
+def $compat_table_key(x, ty) = true
+  -- if x = "lpm" \/ x = "ternary" \/ x = "range"
+  -- if $compat_table_lpm_ternary_range_key(ty)
+def $compat_table_key(x, ty) = false
   -- otherwise
 
 rule TableKey:
   TC TBLC_0 |- expression ':' name_matchkind annotationList ';'
              : TBLC_1 tableKeyIR
   ---- ;; check expression
-  -- Expr: LOCAL TC |- expression : typedExpressionIR
-  -- if typeIR = $type_of_typedExpressionIR(typedExpressionIR)
+  -- Expr: LOCAL TC |- expression : e
+  -- if ty = $type_of_typedExpressionIR(e)
   ---- ;; check that the expression can be embedded in a set
-  -- Wf#Type: $bound(LOCAL, TC) |- SET `< typeIR `>
+  -- Wf#Type: $bound(LOCAL, TC) |- SET `< ty `>
   ---- ;; create key name
-  -- if nameIR_default = $strip_all_whitespace($print_<expression>(expression))
-  -- if nameIR_key = $name_annotation_default(annotationList, nameIR_default)
+  -- if x_default = $strip_all_whitespace($print_<expression>(expression))
+  -- if x_key = $name_annotation_default(annotationList, x_default)
   ---- ;; check match kind
-  -- if nameIR_matchkind = $name(name_matchkind)
-  -- if MATCH_KIND '.' nameIR_matchkind
-      = $find_var_value(_BARE nameIR_matchkind, LOCAL, TC)
+  -- if x_matchkind = $name(name_matchkind)
+  -- if MATCH_KIND '.' x_matchkind
+      = $find_var_value(_BARE x_matchkind, LOCAL, TC)
   ---- ;; check compatibility with the match kind
-  -- if $compat_table_key(nameIR_matchkind, typeIR)
+  -- if $compat_table_key(x_matchkind, ty)
   ---- ;; update table context
   -- if TBLC_1
-      = $add_key(TBLC_0, nameIR_matchkind, typeIR)
+      = $add_key(TBLC_0, x_matchkind, ty)
   ---- ;; create IR
   -- if tableKeyIR
-      = typedExpressionIR '#' nameIR_key ':' nameIR_matchkind annotationList ';'
+      = e '#' x_key ':' x_matchkind annotationList ';'
 
 ;;
 ;; Table key property list typing
@@ -107,45 +107,45 @@ dec $split_dataplane_parameters(parameterIR*)
   hint(prose_in %0 "split into data-plane and control-plane parameters")
 
 def $split_dataplane_parameters(eps) = (eps, eps)
-def $split_dataplane_parameters(parameterIR_h :: parameterIR_t*)
-  = (parameterIR_data*, parameterIR_h :: parameterIR_control*)
-  -- if _ _EMPTY _ _ _ = parameterIR_h
-  -- if (parameterIR_data*, parameterIR_control*)
-      = $split_dataplane_parameters(parameterIR_t*)
-def $split_dataplane_parameters(parameterIR_h :: parameterIR_t*)
-  = (parameterIR_h :: parameterIR_data*, parameterIR_control*)
-  -- if _ direction _ _ _ = parameterIR_h
+def $split_dataplane_parameters(param_h :: param_t*)
+  = (param_data*, param_h :: param_control*)
+  -- if _ _EMPTY _ _ _ = param_h
+  -- if (param_data*, param_control*)
+      = $split_dataplane_parameters(param_t*)
+def $split_dataplane_parameters(param_h :: param_t*)
+  = (param_h :: param_data*, param_control*)
+  -- if _ direction _ _ _ = param_h
   -- if direction =/= _EMPTY
-  -- if (parameterIR_data*, parameterIR_control*)
-      = $split_dataplane_parameters(parameterIR_t*)
+  -- if (param_data*, param_control*)
+      = $split_dataplane_parameters(param_t*)
 
 ;;; Detecting table apply expressions
 
 dec $is_table_application(typedExpressionIR) : bool
   hint(prose_true %0 "is a table application expression")
   hint(prose_false %0 "is not a table application expression")
-def $is_table_application(typedExpressionIR)
-  = (typeIR_unroll <: tableMetadataStructTypeIR)
-  -- if typeIR = $type_of_typedExpressionIR(typedExpressionIR)
-  -- if typeIR_unroll = $unroll_typeIR(typeIR)
+def $is_table_application(e)
+  = (ty_unroll <: tableMetadataStructTypeIR)
+  -- if ty = $type_of_typedExpressionIR(e)
+  -- if ty_unroll = $unroll_typeIR(ty)
 
 rule Call_action_partial:
-  TC |- parameterIR* '@' argumentIR*
-      : parameterIR_data* ',' parameterIR_control*
-        '@' argumentIR_cast*
+  TC |- param* '@' arg*
+      : param_data* ',' param_control*
+        '@' arg_cast*
   ---- ;; split parameters into data- and control-planes
-  -- if (parameterIR_data*, parameterIR_control*)
-      = $split_dataplane_parameters(parameterIR*)
+  -- if (param_data*, param_control*)
+      = $split_dataplane_parameters(param*)
   ---- ;; check arity 
-  -- if $(|parameterIR_data*| = |argumentIR*|)
+  -- if $(|param_data*| = |arg*|)
   ---- ;; table apply expressions are not allowed as action arguments
-  -- if typedExpressionIR_sub*
-      = $subexpressions_of_argumentListIR(argumentIR*)
-  -- if $forall_((~$is_table_application(typedExpressionIR_sub))*)
+  -- if e_sub*
+      = $subexpressions_of_argumentListIR(arg*)
+  -- if $forall_((~$is_table_application(e_sub))*)
   ---- ;; check calling convention on dataplane parameters
   -- Call_convention:
-      LOCAL TC ACTION |- parameterIR_data* '@' argumentIR*
-                       : argumentIR_cast*
+      LOCAL TC ACTION |- param_data* '@' arg*
+                       : arg_cast*
 
 ;;; syntax tableAction = annotationList tableActionReference `;
 ;;;; syntax tableActionReference
@@ -159,22 +159,22 @@ rulegroup TableAction {
     TC TBLC_0 |- annotationList prefixedNonTypeName ';'
                : TBLC_1 tableActionIR
     ---- ;; check that the action exists
-    -- if prefixedNameIR = $prefixedNonTypeName(prefixedNonTypeName)
-    -- if (_, annotationList_action ACTION _ `( parameterIR* `))
-        = $find_callableDef_non_overloaded(LOCAL, TC, prefixedNameIR)
+    -- if pname = $prefixedNonTypeName(prefixedNonTypeName)
+    -- if (_, annotationList_action ACTION _ `( param* `))
+        = $find_callableDef_non_overloaded(LOCAL, TC, pname)
     -- if annotation_name? = $find_name_annotation_opt(annotationList_action)
     -- if annotationList_update = $add_annotationList(annotationList, annotation_name?)
     ---- ;; check that the action reference is a valid data-plane call
     -- Call_action_partial:
-          TC |- parameterIR* '@' eps
-              : parameterIR_data* ',' parameterIR_control* '@' eps
+          TC |- param* '@' eps
+              : param_data* ',' param_control* '@' eps
     ---- ;; update the table context with the action
     -- if TBLC_1
-        = $add_action(TBLC_0, prefixedNameIR, parameterIR*, eps)
+        = $add_action(TBLC_0, pname, param*, eps)
     ---- ;; create IR
     -- if tableActionIR
-        = annotationList_update (prefixedNameIR eps `( eps `))
-            '#' `( parameterIR_data* ',' parameterIR_control* `) ';'
+        = annotationList_update (pname eps `( eps `))
+            '#' `( param_data* ',' param_control* `) ';'
 
   ;;;; prefixedNonTypeName `( argumentList )
 
@@ -182,25 +182,25 @@ rulegroup TableAction {
     TC TBLC_0 |- annotationList (prefixedNonTypeName `( argumentList `)) ';'
                : TBLC_1 tableActionIR
     ---- ;; check that the action exists
-    -- if prefixedNameIR = $prefixedNonTypeName(prefixedNonTypeName)
-    -- if (_, annotationList_action ACTION _ `( parameterIR* `))
-        = $find_callableDef_non_overloaded(LOCAL, TC, prefixedNameIR)
+    -- if pname = $prefixedNonTypeName(prefixedNonTypeName)
+    -- if (_, annotationList_action ACTION _ `( param* `))
+        = $find_callableDef_non_overloaded(LOCAL, TC, pname)
     -- if annotation_name? = $find_name_annotation_opt(annotationList_action)
     -- if annotationList_update = $add_annotationList(annotationList, annotation_name?)
     ---- ;; check arguments
     -- ArgumentList:
-        LOCAL TC |- argumentList : argumentIR*
+        LOCAL TC |- argumentList : arg*
     ---- ;; check that the action reference is a valid data-plane call
     -- Call_action_partial:
-        TC |- parameterIR* '@' argumentIR*
-            : parameterIR_data* ',' parameterIR_control* '@' argumentIR_cast*
+        TC |- param* '@' arg*
+            : param_data* ',' param_control* '@' arg_cast*
     ---- ;; update the table context with the action
     -- if TBLC_1
-        = $add_action(TBLC_0, prefixedNameIR, parameterIR*, argumentIR_cast*)
+        = $add_action(TBLC_0, pname, param*, arg_cast*)
     ---- ;; create IR
     -- if tableActionIR
-        = annotationList_update (prefixedNameIR eps `( argumentIR_cast* `))
-            '#' `( parameterIR_data* ',' parameterIR_control* `) ';'
+        = annotationList_update (pname eps `( arg_cast* `))
+            '#' `( param_data* ',' param_control* `) ';'
 
 }
 
@@ -230,20 +230,20 @@ rulegroup TableActions {
 ;;
 
 rule Call_action_default:
-  TC |- parameterIR* '@' argumentIR*
-      : parameterIR_data* ',' parameterIR_control*
-        '@' argumentIR_cast*
+  TC |- param* '@' arg*
+      : param_data* ',' param_control*
+        '@' arg_cast*
   ---- ;; split parameters into data- and control-planes
-  -- if (parameterIR_data*, parameterIR_control*)
-      = $split_dataplane_parameters(parameterIR*)
+  -- if (param_data*, param_control*)
+      = $split_dataplane_parameters(param*)
   ---- ;; table apply expressions are not allowed as action arguments
-  -- if typedExpressionIR_sub*
-      = $subexpressions_of_argumentListIR(argumentIR*)
-  -- if $forall_((~$is_table_application(typedExpressionIR_sub))*)
+  -- if e_sub*
+      = $subexpressions_of_argumentListIR(arg*)
+  -- if $forall_((~$is_table_application(e_sub))*)
   ---- ;; check calling convention
   -- Call_convention:
-      LOCAL TC ACTION |- parameterIR* '@' argumentIR*
-                       : argumentIR_cast*
+      LOCAL TC ACTION |- param* '@' arg*
+                       : arg_cast*
 
 ;;; prefixedNonTypeName
 ;;; prefixedNonTypeName `( argumentList )
@@ -252,33 +252,33 @@ rulegroup TableDefaultAction {
 
   rule TableDefaultAction/prefixedNonTypeName:
     TC TBLC |- '=' prefixedNonTypeName
-             : prefixedNameIR eps `( eps `)
+             : pname eps `( eps `)
     ---- ;; find matching action
-    -- if prefixedNameIR = $prefixedNonTypeName(prefixedNonTypeName)
-    -- if (eps, eps) = $find_action(TBLC, prefixedNameIR) 
+    -- if pname = $prefixedNonTypeName(prefixedNonTypeName)
+    -- if (eps, eps) = $find_action(TBLC, pname) 
 
   rule TableDefaultAction/prefixedNonTypeName-argumentList:
     TC TBLC |- '=' (prefixedNonTypeName `( argumentList `))
-             : prefixedNameIR eps `( argumentIR_cast* `)
+             : pname eps `( arg_cast* `)
     ---- ;; find matching action
-    -- if prefixedNameIR = $prefixedNonTypeName(prefixedNonTypeName)
-    -- if (parameterIR_action*, argumentIR_action*)
-        = $find_action(TBLC, prefixedNameIR)
+    -- if pname = $prefixedNonTypeName(prefixedNonTypeName)
+    -- if (param_action*, arg_action*)
+        = $find_action(TBLC, pname)
     ---- ;; check arguments
     -- ArgumentList:
-        LOCAL TC |- argumentList : argumentIR*
+        LOCAL TC |- argumentList : arg*
     ---- ;; check calling convention
     -- Call_action_default:
-        TC |- parameterIR_action* '@' argumentIR*
-            : parameterIR_action_data* ',' parameterIR_action_control*
-              '@' argumentIR_cast*
+        TC |- param_action* '@' arg*
+            : param_action_data* ',' param_action_control*
+              '@' arg_cast*
     ---- ;; arguments must be syntatcially equivalent to
     ---- ;; dataplane arguments specified in the actions list property
-    -- if argumentIR_action_data*
-        = argumentIR_action*[0 : |parameterIR_action_data*|] 
-    -- if argumentIR_cast_data*
-        = argumentIR_cast*[0 : |parameterIR_action_data*|]
-    -- if (argumentIR_action_data = argumentIR_cast_data)*
+    -- if arg_action_data*
+        = arg_action*[0 : |param_action_data*|] 
+    -- if arg_cast_data*
+        = arg_cast*[0 : |param_action_data*|]
+    -- if (arg_action_data = arg_cast_data)*
 
 }
 
@@ -321,57 +321,57 @@ def $is_singleton_list_expression(expression) = false
 rulegroup TableEntry_keyset_simple/expression {
 
   rule TableEntry_keyset_simple/lpm:
-    TC TBLC |- (typeIR_key ':' "lpm") '@' expression
-             : (LPM n) typedExpressionIR_set
+    TC TBLC |- (ty_key ':' "lpm") '@' expression
+             : (LPM n) e_set
     ---- ;; check match mode
     -- if TBLC.MODE = LPM n
     ---- ;; check expression
-    -- Expr: LOCAL TC |- expression : typedExpressionIR
-    -- if typeIR = $type_of_typedExpressionIR(typedExpressionIR)
-    -- if ctk = $ctk_of_typedExpressionIR(typedExpressionIR)
+    -- Expr: LOCAL TC |- expression : e
+    -- if ty = $type_of_typedExpressionIR(e)
+    -- if ctk = $ctk_of_typedExpressionIR(e)
     ---- ;; check compatibility with the key type
-    -- Impl: typeIR -> typeIR_key : OK _
+    -- Impl: ty -> ty_key : OK _
     ---- ;; lift the expression to set type
-    -- if typeIR_set = SET `< typeIR_key `>
-    -- if typedExpressionIR_set
-        = (`( typeIR_set `) typedExpressionIR) '#' `( typeIR_set ctk `)
+    -- if ty_set = SET `< ty_key `>
+    -- if e_set
+        = (`( ty_set `) e) '#' `( ty_set ctk `)
 
   rule TableEntry_keyset_simple/non-lpm-singleton-seq:
-    TC TBLC |- (typeIR_key ':' nameIR_matchkind) '@' expression
-             : NON_LPM typedExpressionIR_set
+    TC TBLC |- (ty_key ':' x_matchkind) '@' expression
+             : NON_LPM e_set
     ---- ;; check match mode
-    -- if nameIR_matchkind =/= "lpm"
+    -- if x_matchkind =/= "lpm"
     ---- ;; if a singleton sequence
     -- if $is_singleton_list_expression(expression)
     -- if `{ expression_elem _EMPTY `} = expression
     ---- ;; check expression
-    -- Expr: LOCAL TC |- expression_elem : typedExpressionIR
-    -- if typeIR = $type_of_typedExpressionIR(typedExpressionIR)
-    -- if ctk = $ctk_of_typedExpressionIR(typedExpressionIR)
+    -- Expr: LOCAL TC |- expression_elem : e
+    -- if ty = $type_of_typedExpressionIR(e)
+    -- if ctk = $ctk_of_typedExpressionIR(e)
     ---- ;; check compatibility with the key type
-    -- Impl: typeIR -> typeIR_key : OK _
+    -- Impl: ty -> ty_key : OK _
     ---- ;; lift the expression to set type
-    -- if typeIR_set = SET `< typeIR_key `>
-    -- if typedExpressionIR_set
-        = (`( typeIR_set `) typedExpressionIR) '#' `( typeIR_set ctk `)
+    -- if ty_set = SET `< ty_key `>
+    -- if e_set
+        = (`( ty_set `) e) '#' `( ty_set ctk `)
 
   rule TableEntry_keyset_simple/non-lpm-non-singleton-seq:
-    TC TBLC |- (typeIR_key ':' nameIR_matchkind) '@' expression
-             : NON_LPM typedExpressionIR_set
+    TC TBLC |- (ty_key ':' x_matchkind) '@' expression
+             : NON_LPM e_set
     ---- ;; check match mode
-    -- if nameIR_matchkind =/= "lpm"
+    -- if x_matchkind =/= "lpm"
     ---- ;; if not a singleton sequence
     -- if ~$is_singleton_list_expression(expression)
     ---- ;; check expression
-    -- Expr: LOCAL TC |- expression : typedExpressionIR
-    -- if typeIR = $type_of_typedExpressionIR(typedExpressionIR)
-    -- if ctk = $ctk_of_typedExpressionIR(typedExpressionIR)
+    -- Expr: LOCAL TC |- expression : e
+    -- if ty = $type_of_typedExpressionIR(e)
+    -- if ctk = $ctk_of_typedExpressionIR(e)
     ---- ;; check compatibility with the key type
-    -- Impl: typeIR -> typeIR_key : OK _
+    -- Impl: ty -> ty_key : OK _
     ---- ;; lift the expression to set type
-    -- if typeIR_set = SET `< typeIR_key `>
-    -- if typedExpressionIR_set
-        = (`( typeIR_set `) typedExpressionIR) '#' `( typeIR_set ctk `)
+    -- if ty_set = SET `< ty_key `>
+    -- if e_set
+        = (`( ty_set `) e) '#' `( ty_set ctk `)
 
 }
 
@@ -380,51 +380,51 @@ rulegroup TableEntry_keyset_simple/expression {
 rulegroup TableEntry_keyset_simple/mask {
 
   rule TableEntry_keyset_simple/lpm:
-    TC TBLC |- (typeIR_key ':' "lpm") '@' (expression_l '&&&' expression_r)
-             : (LPM n_prefix) (typedExpressionIR_l_reduced '&&&' typedExpressionIR_r_reduced)
+    TC TBLC |- (ty_key ':' "lpm") '@' (expression_l '&&&' expression_r)
+             : (LPM n_prefix) (e_l_reduced '&&&' e_r_reduced)
     ---- ;; check match mode
     -- if TBLC.MODE = LPM n
     ---- ;; check both sides
-    -- Expr: LOCAL TC |- expression_l : typedExpressionIR_l
-    -- Expr: LOCAL TC |- expression_r : typedExpressionIR_r
+    -- Expr: LOCAL TC |- expression_l : e_l
+    -- Expr: LOCAL TC |- expression_r : e_r
     ---- ;; check that the types are compatible
     ---- ;; while inserting implicit casts if necessary
-    -- if typedExpressionIR_l_cast
-        = $cast_unary(typedExpressionIR_l, typeIR_key)
-    -- if typedExpressionIR_r_cast
-        = $cast_unary(typedExpressionIR_r, typeIR_key)
-    -- if (typedExpressionIR_l_reduced, typedExpressionIR_r_reduced)
+    -- if e_l_cast
+        = $cast_unary(e_l, ty_key)
+    -- if e_r_cast
+        = $cast_unary(e_r, ty_key)
+    -- if (e_l_reduced, e_r_reduced)
           = $reduce_serenum_binary(
-              typedExpressionIR_l_cast,
-              typedExpressionIR_r_cast,
+              e_l_cast,
+              e_r_cast,
               def $compat_mask
             )
     ---- ;; fetch the type
     -- if ctk_r_reduced
-        = $ctk_of_typedExpressionIR(typedExpressionIR_r_reduced)
+        = $ctk_of_typedExpressionIR(e_r_reduced)
     ---- ;; statically evaluate the right hand side to get its width
     -- if ctk_r_reduced = LCTK
-    -- StaticEval#Expr: LOCAL TC |- typedExpressionIR_r_reduced ~> integerValue_r
+    -- StaticEval#Expr: LOCAL TC |- e_r_reduced ~> integerValue_r
     -- if n_r = $nat_of_integerValue(integerValue_r)
     ---- ;; compute the table entry state
     -- if n_prefix = $tableEntry_lpm_prefix(n W $int_to_bitstr(n, n_r))
 
   rule TableEntry_keyset_simple/ternary:
-    TC TBLC |- (typeIR_key ':' "ternary") '@' (expression_l '&&&' expression_r)
-             : NON_LPM (typedExpressionIR_l_reduced '&&&' typedExpressionIR_r_reduced)
+    TC TBLC |- (ty_key ':' "ternary") '@' (expression_l '&&&' expression_r)
+             : NON_LPM (e_l_reduced '&&&' e_r_reduced)
     ---- ;; check both sides
-    -- Expr: LOCAL TC |- expression_l : typedExpressionIR_l
-    -- Expr: LOCAL TC |- expression_r : typedExpressionIR_r
+    -- Expr: LOCAL TC |- expression_l : e_l
+    -- Expr: LOCAL TC |- expression_r : e_r
     ---- ;; check that the types are compatible
     ---- ;; while inserting implicit casts if necessary
-    -- if typedExpressionIR_l_cast
-        = $cast_unary(typedExpressionIR_l, typeIR_key)
-    -- if typedExpressionIR_r_cast
-        = $cast_unary(typedExpressionIR_r, typeIR_key)
-    -- if (typedExpressionIR_l_reduced, typedExpressionIR_r_reduced)
+    -- if e_l_cast
+        = $cast_unary(e_l, ty_key)
+    -- if e_r_cast
+        = $cast_unary(e_r, ty_key)
+    -- if (e_l_reduced, e_r_reduced)
           = $reduce_serenum_binary(
-              typedExpressionIR_l_cast,
-              typedExpressionIR_r_cast,
+              e_l_cast,
+              e_r_cast,
               def $compat_mask)
 
 }
@@ -432,21 +432,21 @@ rulegroup TableEntry_keyset_simple/mask {
 ;;;;;; expression `.. expression
 
 rule TableEntry_keyset_simple/range:
-  TC TBLC |- (typeIR_key ':' "range") '@' (expression_l '..' expression_r)
-           : NON_LPM (typedExpressionIR_l_reduced '..' typedExpressionIR_r_reduced)
+  TC TBLC |- (ty_key ':' "range") '@' (expression_l '..' expression_r)
+           : NON_LPM (e_l_reduced '..' e_r_reduced)
   ---- ;; check both sides
-  -- Expr: LOCAL TC |- expression_l : typedExpressionIR_l
-  -- Expr: LOCAL TC |- expression_r : typedExpressionIR_r
+  -- Expr: LOCAL TC |- expression_l : e_l
+  -- Expr: LOCAL TC |- expression_r : e_r
   ---- ;; check that the types are compatible
   ---- ;; while inserting implicit casts if necessary
-  -- if typedExpressionIR_l_cast
-      = $cast_unary(typedExpressionIR_l, typeIR_key)
-  -- if typedExpressionIR_r_cast
-      = $cast_unary(typedExpressionIR_r, typeIR_key)
-  -- if (typedExpressionIR_l_reduced, typedExpressionIR_r_reduced)
+  -- if e_l_cast
+      = $cast_unary(e_l, ty_key)
+  -- if e_r_cast
+      = $cast_unary(e_r, ty_key)
+  -- if (e_l_reduced, e_r_reduced)
         = $reduce_serenum_binary(
-            typedExpressionIR_l_cast,
-            typedExpressionIR_r_cast,
+            e_l_cast,
+            e_r_cast,
             def $compat_range)
 
 ;;;;;; DEFAULT
@@ -454,17 +454,17 @@ rule TableEntry_keyset_simple/range:
 rulegroup TableEntry_keyset_simple/default {
 
   rule TableEntry_keyset_simple/lpm:
-    TC TBLC |- (typeIR_key ':' "lpm") '@' DEFAULT
+    TC TBLC |- (ty_key ':' "lpm") '@' DEFAULT
              : (LPM n) DEFAULT
     ---- ;; check match mode
     -- if TBLC.MODE = LPM n
 
   rule TableEntry_keyset_simple/non-lpm:
-    TC TBLC |- (typeIR_key ':' nameIR_matchkind) '@' DEFAULT
+    TC TBLC |- (ty_key ':' x_matchkind) '@' DEFAULT
              : NON_LPM DEFAULT
-    -- if nameIR_matchkind =/= "lpm"
+    -- if x_matchkind =/= "lpm"
     ---- ;; cannot use default for exact match
-    -- if nameIR_matchkind =/= "exact"
+    -- if x_matchkind =/= "exact"
 
 }
 
@@ -473,17 +473,17 @@ rulegroup TableEntry_keyset_simple/default {
 rulegroup TableEntry_keyset_simple/dontcare { 
 
   rule TableEntry_keyset_simple/lpm:
-    TC TBLC |- (typeIR_key ':' "lpm") '@' '_'
+    TC TBLC |- (ty_key ':' "lpm") '@' '_'
              : (LPM 0) '_'
     ---- ;; check match mode
     -- if TBLC.MODE = LPM _
 
   rule TableEntry_keyset_simple/non-lpm:
-    TC TBLC |- (typeIR_key ':' nameIR_matchkind) '@' '_'
+    TC TBLC |- (ty_key ':' x_matchkind) '@' '_'
              : NON_LPM '_'
-    -- if nameIR_matchkind =/= "lpm"
+    -- if x_matchkind =/= "lpm"
     ---- ;; cannot use don't care for exact match
-    -- if nameIR_matchkind =/= "exact"
+    -- if x_matchkind =/= "exact"
 
 }
 
@@ -675,33 +675,33 @@ rule TableEntry_keyset/tuple:
 rulegroup TableEntry_action {
 
   rule TableEntry_action/prefixedNonTypeName:
-    TC TBLC |- prefixedNonTypeName : prefixedNameIR eps `( eps `)
+    TC TBLC |- prefixedNonTypeName : pname eps `( eps `)
     ---- ;; find matching action
-    -- if prefixedNameIR = $prefixedNonTypeName(prefixedNonTypeName)
-    -- if (eps, eps) = $find_action(TBLC, prefixedNameIR)
+    -- if pname = $prefixedNonTypeName(prefixedNonTypeName)
+    -- if (eps, eps) = $find_action(TBLC, pname)
 
   rule TableEntry_action/prefixedNonTypeName-argumentList:
     TC TBLC |- (prefixedNonTypeName `( argumentList `))
-             : prefixedNameIR eps `( argumentIR_cast* `)
+             : pname eps `( arg_cast* `)
     ---- ;; find matching action
-    -- if prefixedNameIR = $prefixedNonTypeName(prefixedNonTypeName)
-    -- if (parameterIR_action*, argumentIR_action*)
-        = $find_action(TBLC, prefixedNameIR)
+    -- if pname = $prefixedNonTypeName(prefixedNonTypeName)
+    -- if (param_action*, arg_action*)
+        = $find_action(TBLC, pname)
     ---- ;; check arguments
     -- ArgumentList:
-        LOCAL TC |- argumentList : argumentIR*
+        LOCAL TC |- argumentList : arg*
     ---- ;; check calling convention
     -- Call_action_default:
-        TC |- parameterIR_action* '@' argumentIR*
-            : parameterIR_action_data* ',' parameterIR_action_control*
-              '@' argumentIR_cast*
+        TC |- param_action* '@' arg*
+            : param_action_data* ',' param_action_control*
+              '@' arg_cast*
     ---- ;; arguments must be syntatcially equivalent to
     ---- ;; dataplane arguments specified in the actions list property
-    -- if argumentIR_action_data*
-        = argumentIR_action*[0 : |parameterIR_action_data*|] 
-    -- if argumentIR_cast_data*
-        = argumentIR_cast*[0 : |parameterIR_action_data*|]
-    -- if (argumentIR_action_data = argumentIR_cast_data)*
+    -- if arg_action_data*
+        = arg_action*[0 : |param_action_data*|] 
+    -- if arg_cast_data*
+        = arg_cast*[0 : |param_action_data*|]
+    -- if (arg_action_data = arg_cast_data)*
 
 }
 
@@ -723,9 +723,9 @@ rulegroup TableEntry_priority {
   rule TableEntry_priority/expression:
     TC |- PRIORITY '=' `( expression `) ':'
         : PRIORITY '=' (D n) ':'
-    -- Expr: LOCAL TC |- expression : typedExpressionIR
-    -- if LCTK = $ctk_of_typedExpressionIR(typedExpressionIR)
-    -- StaticEval#Expr: LOCAL TC |- typedExpressionIR ~> integerValue
+    -- Expr: LOCAL TC |- expression : e
+    -- if LCTK = $ctk_of_typedExpressionIR(e)
+    -- StaticEval#Expr: LOCAL TC |- e ~> integerValue
     -- if n = $nat_of_integerValue(integerValue)
 
 }
@@ -842,12 +842,12 @@ rulegroup TableProperty/priority {
     ---- ;; check that the custom property is for largest_priority_wins
     -- if "largest_priority_wins" = $tableCustomName(tableCustomName)
     ---- ;; check initializer
-    -- Expr: LOCAL TC |- expression : typedExpressionIR
-    -- if typeIR = $type_of_typedExpressionIR(typedExpressionIR)
-    -- if LCTK = $ctk_of_typedExpressionIR(typedExpressionIR)
-    -- if BOOL = $unroll_typeIR(typeIR)
+    -- Expr: LOCAL TC |- expression : e
+    -- if ty = $type_of_typedExpressionIR(e)
+    -- if LCTK = $ctk_of_typedExpressionIR(e)
+    -- if BOOL = $unroll_typeIR(ty)
     -- StaticEval#Expr:
-        LOCAL TC |- typedExpressionIR ~> _B b_lw
+        LOCAL TC |- e ~> _B b_lw
     ---- ;; update table context
     -- if TBLC_1
         = TBLC_0 [ .PRIORITIES.LARGEST_WINS = b_lw ]
@@ -863,14 +863,14 @@ rulegroup TableProperty/priority {
     ---- ;; check that the custom property is for priority_delta
     -- if "priority_delta" = $tableCustomName(tableCustomName)
     ---- ;; check initializer
-    -- Expr: LOCAL TC |- expression : typedExpressionIR
-    -- if typeIR = $type_of_typedExpressionIR(typedExpressionIR)
-    -- if LCTK = $ctk_of_typedExpressionIR(typedExpressionIR)
-    -- if typeIR_unroll = $unroll_typeIR(typeIR)
-    -- if (typeIR_unroll <: integerTypeIR)
-          /\ ~(typeIR_unroll <: varBitTypeIR)
+    -- Expr: LOCAL TC |- expression : e
+    -- if ty = $type_of_typedExpressionIR(e)
+    -- if LCTK = $ctk_of_typedExpressionIR(e)
+    -- if ty_unroll = $unroll_typeIR(ty)
+    -- if (ty_unroll <: integerTypeIR)
+          /\ ~(ty_unroll <: varBitTypeIR)
     -- StaticEval#Expr:
-        LOCAL TC |- typedExpressionIR ~> integerValue
+        LOCAL TC |- e ~> integerValue
     -- if n_delta = $nat_of_integerValue(integerValue)
     -- if $(n_delta > 0)
     ---- ;; update table context
@@ -892,33 +892,33 @@ rulegroup TableProperty/size-and-others {
     -- if "size" = $tableCustomName(tableCustomName)
     ---- ;; check initializer
     -- Expr:
-        LOCAL TC |- expression : typedExpressionIR
-    -- if typeIR = $type_of_typedExpressionIR(typedExpressionIR)
-    -- if typeIR_unroll = $unroll_typeIR(typeIR)
-    -- if (typeIR_unroll <: integerTypeIR)
-          /\ ~(typeIR_unroll <: varBitTypeIR)
-    -- if DYN =/= $ctk_of_typedExpressionIR(typedExpressionIR)
+        LOCAL TC |- expression : e
+    -- if ty = $type_of_typedExpressionIR(e)
+    -- if ty_unroll = $unroll_typeIR(ty)
+    -- if (ty_unroll <: integerTypeIR)
+          /\ ~(ty_unroll <: varBitTypeIR)
+    -- if DYN =/= $ctk_of_typedExpressionIR(e)
     ---- ;; create IR
     -- if constOptIR = $flatten_constOpt(constOpt)
     -- if tablePropertyIR
-        = annotationList constOptIR CUSTOM "size" ('=' typedExpressionIR) ';'
+        = annotationList constOptIR CUSTOM "size" ('=' e) ';'
 
   rule TableProperty/others:
     TC TBLC |- annotationList constOpt tableCustomName ('=' expression) ';'
              : TBLC tablePropertyIR
     ---- ;; check that the custom property is not one of the predefined ones
-    -- if nameIR = $tableCustomName(tableCustomName)
-    -- if nameIR =/= "default_action"
-          /\ nameIR =/= "size"
-          /\ nameIR =/= "largest_priority_wins"
-          /\ nameIR =/= "priority_delta"
+    -- if x = $tableCustomName(tableCustomName)
+    -- if x =/= "default_action"
+          /\ x =/= "size"
+          /\ x =/= "largest_priority_wins"
+          /\ x =/= "priority_delta"
     ---- ;; check initializer
     -- Expr:
-        LOCAL TC |- expression : typedExpressionIR
+        LOCAL TC |- expression : e
     ---- ;; create IR
     -- if constOptIR = $flatten_constOpt(constOpt)
     -- if tablePropertyIR
-        = annotationList constOptIR CUSTOM nameIR ('=' typedExpressionIR) ';'
+        = annotationList constOptIR CUSTOM x ('=' e) ';'
 
 }
 
@@ -1068,26 +1068,26 @@ rulegroup Table {
 }
 
 rule TableType:
-  TC_0 TBLC |- name : TC_1 typeIR_table
-  -- if nameIR = $name(name)
+  TC_0 TBLC |- name : TC_1 ty_table
+  -- if x = $name(name)
   ---- ;; create table enum type
-  -- if typeId_enum = "action_list(" ++ nameIR ++ ")"
-  -- if (prefixedNameIR_action `(  _ '@'  _ `))* = TBLC.ACTIONS
-  -- if (nameIR_enum_field = $flatten_prefixedNameIR(prefixedNameIR_action))*
-  -- if tableMetadataEnumTypeIR = TABLE_ENUM typeId_enum `{ nameIR_enum_field* `}
+  -- if tid_enum = "action_list(" ++ x ++ ")"
+  -- if (pname_action `(  _ '@'  _ `))* = TBLC.ACTIONS
+  -- if (x_enum_field = $flatten_prefixedNameIR(pname_action))*
+  -- if tableMetadataEnumTypeIR = TABLE_ENUM tid_enum `{ x_enum_field* `}
   ---- ;; add enum fields to context
-  -- if (value_enum_field = TABLE_ENUM typeId_enum '.' nameIR_enum_field)*
+  -- if (v_enum_field = TABLE_ENUM tid_enum '.' x_enum_field)*
   -- if (varTypeIR_enum_field
-        = _EMPTY tableMetadataEnumTypeIR LCTK value_enum_field)*
+        = _EMPTY tableMetadataEnumTypeIR LCTK v_enum_field)*
   -- if TC_1
       = $add_vars(
           BLOCK, TC_0,
-          (typeId_enum ++ "." ++ nameIR_enum_field)*,
+          (tid_enum ++ "." ++ x_enum_field)*,
           varTypeIR_enum_field*)
   ---- ;; create table struct type
-  -- if typeId_struct = "apply_result(" ++ nameIR ++ ")"
+  -- if tid_struct = "apply_result(" ++ x ++ ")"
   -- if tableMetadataStructTypeIR
-      = TABLE_STRUCT typeId_struct
+      = TABLE_STRUCT tid_struct
           `{ HIT BOOL ';' MISS BOOL ';' ACTION_RUN tableMetadataEnumTypeIR ';' `}
   ---- ;; create table type
-  -- if typeIR_table = TABLE nameIR `{ tableMetadataStructTypeIR `}
+  -- if ty_table = TABLE x `{ tableMetadataStructTypeIR `}

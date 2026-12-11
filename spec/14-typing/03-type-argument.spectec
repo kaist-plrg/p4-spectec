@@ -18,20 +18,20 @@ use Wf
 rulegroup TypeArgument {
 
   rule TypeArgument/type:
-    p TC |- type : typeIR '#' typeId_impl*
-    -- Type: p TC |- type : typeIR '#' typeId_impl*
+    p TC |- type : ty '#' tid_impl*
+    -- Type: p TC |- type : ty '#' tid_impl*
 
   rule TypeArgument/void:
     p TC |- VOID : VOID '#' eps
 
   rule TypeArgument/dontcare:
-    p TC |- '_' : (_NAME typeId_impl) '#' typeId_impl 
-    -- if typeId_impl = $fresh_typeId()
+    p TC |- '_' : (_NAME tid_impl) '#' tid_impl 
+    -- if tid_impl = $fresh_typeId()
 
   rule TypeArgument/nonTypeName:
-    p TC |- nonTypeName : (_NAME typeId) '#' eps
-    -- if typeId = $name(nonTypeName)
-    -- Wf#Type: $bound(p, TC) |- _NAME typeId
+    p TC |- nonTypeName : (_NAME tid) '#' eps
+    -- if tid = $name(nonTypeName)
+    -- Wf#Type: $bound(p, TC) |- _NAME tid
 
 }
 
@@ -48,17 +48,17 @@ rulegroup TypeArguments {
 
   rule TypeArguments/cons:
     p TC |- typeArgument_h :: typeArgument_t*
-          : (typeArgumentIR_h :: typeArgumentIR_t*) '#' typeId_impl*
+          : (targ_h :: targ_t*) '#' tid_impl*
     -- TypeArgument: p TC |- typeArgument_h
-                              : typeArgumentIR_h '#' typeId_impl_h*
+                              : targ_h '#' tid_impl_h*
     -- TypeArguments: p TC |- typeArgument_t*
-                               : typeArgumentIR_t* '#' typeId_impl_t*
-    -- if typeId_impl* = typeId_impl_h* ++ typeId_impl_t*
+                               : targ_t* '#' tid_impl_t*
+    -- if tid_impl* = tid_impl_h* ++ tid_impl_t*
 
 }
 
 rule TypeArgumentList:
-  p TC |- typeArgumentList : typeArgumentIR* '#' typeId_impl*
+  p TC |- typeArgumentList : targ* '#' tid_impl*
   -- if typeArgument* = $flatten_typeArgumentList(typeArgumentList)
   -- TypeArguments:
-      p TC |- typeArgument* : typeArgumentIR* '#' typeId_impl*
+      p TC |- typeArgument* : targ* '#' tid_impl*

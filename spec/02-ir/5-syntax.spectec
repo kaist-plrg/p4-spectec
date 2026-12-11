@@ -10,6 +10,8 @@ syntax prefixedNameIR =
   | _BARE nameIR   hint(print %0)
   | '.' nameIR
 
+var pname : prefixedNameIR
+
 syntax nameListIR = nameIR*
 
 ;;
@@ -35,6 +37,8 @@ syntax parameterInitializerOptIR = parameterInitializerIR?
 syntax parameterIR =
   annotationList direction typeIR id parameterInitializerOptIR
   hint(prose_fields "annotations" "direction" "type" "name" "default initializer")
+
+var param : parameterIR
 
 syntax parameterListIR = parameterIR*
 
@@ -196,11 +200,15 @@ syntax expressionNoteIR = `( typeIR ctk `)
   hint(prose "a pair of type" %0 "and compile-time known-ness" %1)
   hint(prose_fields "type" "compile-time known-ness")
 
+var note : expressionNoteIR
+
 syntax typedExpressionIR =
   expressionIR '#' expressionNoteIR
   hint(print %0)
   hint(prose %0 "annotated with" %1)
   hint(prose_fields "expression" "note")
+
+var e : typedExpressionIR
 
 syntax typedExpressionListIR = typedExpressionIR*
 
@@ -242,6 +250,8 @@ syntax argumentIR =
   | nameIR '=' typedExpressionIR
   | nameIR '=' '_'
   | '_'
+
+var arg : argumentIR
 
 syntax argumentListIR = argumentIR*
 

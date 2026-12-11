@@ -16,50 +16,50 @@ use ChoiceInfer
 
 dec $resolve_type_alias(typeIR) : (nameIR, typeIR*)
   hint(prose_in "type alias in" %0 "resolved to aliased name and type arguments")
-def $resolve_type_alias(TYPEDEF nameIR_alias typeIR_alias)
-  = $resolve_type_alias(typeIR_alias)
-def $resolve_type_alias(EXTERN nameIR_alias `< typeIR_arg* `> _)
-  = (nameIR_alias, typeIR_arg*)
-def $resolve_type_alias(PACKAGE nameIR_alias `< typeIR_arg* `> `{ _ `})
-  = (nameIR_alias, typeIR_arg*)
+def $resolve_type_alias(TYPEDEF x_alias ty_alias)
+  = $resolve_type_alias(ty_alias)
+def $resolve_type_alias(EXTERN x_alias `< ty_arg* `> _)
+  = (x_alias, ty_arg*)
+def $resolve_type_alias(PACKAGE x_alias `< ty_arg* `> `{ _ `})
+  = (x_alias, ty_arg*)
 
 rulegroup ConstructorType {
 
   rule ConstructorType/non-aliased-none-type:
-    p TC |- (prefixedNameIR `< typeArgumentIR* `>) `( argumentIR* `)
-          : constructorTypeIR `< '#' typeId_impl* `> `( '#' id_default* '#' id_optional* `)
+    p TC |- (pname `< targ* `>) `( arg* `)
+          : constructorTypeIR `< '#' tid_impl* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; if not aliased
-    -- if eps = $find_typeDef(p, TC, prefixedNameIR)
+    -- if eps = $find_typeDef(p, TC, pname)
     ---- ;; find and specialize the constructor type definition
     -- if callableId ':' constructorTypeDefIR '#' id_default* '#' id_optional*
-        = $find_constructorDef_overloaded(TC, prefixedNameIR, argumentIR*)
-    -- if (constructorTypeIR, typeId_impl*)
-        = $specialize_constructorTypeDefIR(constructorTypeDefIR, typeArgumentIR*)
+        = $find_constructorDef_overloaded(TC, pname, arg*)
+    -- if (constructorTypeIR, tid_impl*)
+        = $specialize_constructorTypeDefIR(constructorTypeDefIR, targ*)
 
   rule ConstructorType/non-aliased-some-type:
-    p TC |- (prefixedNameIR `< typeArgumentIR* `>) `( argumentIR* `)
-          : constructorTypeIR `< '#' typeId_impl* `> `( '#' id_default* '#' id_optional* `)
+    p TC |- (pname `< targ* `>) `( arg* `)
+          : constructorTypeIR `< '#' tid_impl* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; if not aliased
-    -- if typeDefIR = $find_typeDef(p, TC, prefixedNameIR)
-    -- if ~(typeDefIR <: typedefTypeIR)
+    -- if td = $find_typeDef(p, TC, pname)
+    -- if ~(td <: typedefTypeIR)
     ---- ;; find and specialize the constructor type definition
     -- if callableId ':' constructorTypeDefIR '#' id_default* '#' id_optional*
-        = $find_constructorDef_overloaded(TC, prefixedNameIR, argumentIR*)
-    -- if (constructorTypeIR, typeId_impl*)
-        = $specialize_constructorTypeDefIR(constructorTypeDefIR, typeArgumentIR*)
+        = $find_constructorDef_overloaded(TC, pname, arg*)
+    -- if (constructorTypeIR, tid_impl*)
+        = $specialize_constructorTypeDefIR(constructorTypeDefIR, targ*)
 
   rule ConstructorType/aliased:
-    p TC |- (prefixedNameIR `< eps `>) `( argumentIR* `)
-          : constructorTypeIR `< '#' typeId_impl* `> `( '#' id_default* '#' id_optional* `)
+    p TC |- (pname `< eps `>) `( arg* `)
+          : constructorTypeIR `< '#' tid_impl* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; if aliased, resolve the alias
-    -- if TYPEDEF nameIR_alias typeIR_alias
-        = $find_typeDef(p, TC, prefixedNameIR)
-    -- if (nameIR, typeArgumentIR*) = $resolve_type_alias(typeIR_alias)
+    -- if TYPEDEF x_alias ty_alias
+        = $find_typeDef(p, TC, pname)
+    -- if (x, targ*) = $resolve_type_alias(ty_alias)
     ---- ;; find and specialize the constructor type definition
     -- if callableId ':' constructorTypeDefIR '#' id_default* '#' id_optional*
-        = $find_constructorDef_overloaded(TC, _BARE nameIR, argumentIR*)
-    -- if (constructorTypeIR, typeId_impl*)
-        = $specialize_constructorTypeDefIR(constructorTypeDefIR, typeArgumentIR*)
+        = $find_constructorDef_overloaded(TC, _BARE x, arg*)
+    -- if (constructorTypeIR, tid_impl*)
+        = $specialize_constructorTypeDefIR(constructorTypeDefIR, targ*)
 
 }
 
@@ -125,95 +125,95 @@ dec $instantiable(cursor, typingContext, instctxt, typeIR) : bool
   hint(prose_true "an object of type" %3 "can be instantiated in the" %0 "layer of" %1 "for instantiation site context" %2)
   hint(prose_false "an object of type" %3 "cannot be instantiated in the" %0 "layer of" %1 "for instantiation site context" %2)
 
-def $instantiable(p, TC, instctxt, typeIR)
+def $instantiable(p, TC, instctxt, ty)
   = $instantiable_extern(p, TC, instctxt)
-  -- if typeIR_unroll = $unroll_typeIR(typeIR)
-  -- if typeIR_unroll <: externObjectTypeIR
-def $instantiable(p, TC, instctxt, typeIR)
+  -- if ty_unroll = $unroll_typeIR(ty)
+  -- if ty_unroll <: externObjectTypeIR
+def $instantiable(p, TC, instctxt, ty)
   = $instantiable_parser(p, TC, instctxt)
-  -- if typeIR_unroll = $unroll_typeIR(typeIR)
-  -- if typeIR_unroll <: parserObjectTypeIR
-def $instantiable(p, TC, instctxt, typeIR)
+  -- if ty_unroll = $unroll_typeIR(ty)
+  -- if ty_unroll <: parserObjectTypeIR
+def $instantiable(p, TC, instctxt, ty)
   = $instantiable_control(p, TC, instctxt)
-  -- if typeIR_unroll = $unroll_typeIR(typeIR)
-  -- if typeIR_unroll <: controlObjectTypeIR
-def $instantiable(p, TC, instctxt, typeIR)
+  -- if ty_unroll = $unroll_typeIR(ty)
+  -- if ty_unroll <: controlObjectTypeIR
+def $instantiable(p, TC, instctxt, ty)
   = $instantiable_package(p, TC, instctxt)
-  -- if typeIR_unroll = $unroll_typeIR(typeIR)
-  -- if typeIR_unroll <: packageObjectTypeIR
-def $instantiable(p, TC, instctxt, typeIR)
+  -- if ty_unroll = $unroll_typeIR(ty)
+  -- if ty_unroll <: packageObjectTypeIR
+def $instantiable(p, TC, instctxt, ty)
   = $instantiable_table(p, TC, instctxt)
-  -- if typeIR_unroll = $unroll_typeIR(typeIR)
-  -- if typeIR_unroll <: tableObjectTypeIR
+  -- if ty_unroll = $unroll_typeIR(ty)
+  -- if ty_unroll <: tableObjectTypeIR
 
 rulegroup Inst {
 
   rule Inst/package:
     p TC instctxt
-    |- constructorTypeIR `< typeArgumentIR* '#' typeId_infer* `> 
-        `( argumentIR* '#' id_default* '#' id_optional* `)
-     : typeIR_object_inferred `< typeArgumentIR_inferred* `>
-        `( argumentIR_cast* `)
+    |- constructorTypeIR `< targ* '#' tid_infer* `> 
+        `( arg* '#' id_default* '#' id_optional* `)
+     : ty_object_inferred `< targ_inferred* `>
+        `( arg_cast* `)
     ---- ;; unpack constructor type
-    -- if CONSTRUCTOR `( parameterIR* `) ':' typeIR_object = constructorTypeIR
+    -- if CONSTRUCTOR `( param* `) ':' ty_object = constructorTypeIR
     ---- ;; align parameters with arguments
-    -- if GIVEN parameterIR_aligned* DEFAULT _ OPTIONAL parameterIR_optional*
-        = $align_parameterListIR(parameterIR*, argumentIR*, id_default*, id_optional*)
+    -- if GIVEN param_aligned* DEFAULT _ OPTIONAL param_optional*
+        = $align_parameterListIR(param*, arg*, id_default*, id_optional*)
     ---- ;; perform type inference
     -- if inference
-        = $infer(typeId_infer*, parameterIR_aligned*, parameterIR_optional*, argumentIR*)
-    -- if (typeArgumentIR_inferred = $subst_typeIR(inference, typeArgumentIR))*
+        = $infer(tid_infer*, param_aligned*, param_optional*, arg*)
+    -- if (targ_inferred = $subst_typeIR(inference, targ))*
     ---- ;; substitute inferred types
-    -- if (parameterIR_aligned_inferred
-        = $subst_parameterIR(inference, parameterIR_aligned))*
-    -- if typeIR_object_inferred
-        = $subst_typeIR(inference, typeIR_object)
+    -- if (param_aligned_inferred
+        = $subst_parameterIR(inference, param_aligned))*
+    -- if ty_object_inferred
+        = $subst_typeIR(inference, ty_object)
     ---- ;; check that the substituted constructor is still well-formed
     -- if constructorTypeIR_inferred
-        = CONSTRUCTOR `( parameterIR_aligned_inferred* `) ':' typeIR_object_inferred
+        = CONSTRUCTOR `( param_aligned_inferred* `) ':' ty_object_inferred
     -- Wf#ConstructorType: $bound(p, TC) |- constructorTypeIR_inferred
     ---- ;; check instantiation site
-    -- if $instantiable(p, TC, instctxt, typeIR_object_inferred)
+    -- if $instantiable(p, TC, instctxt, ty_object_inferred)
     ---- ;; package objects can only be instantiated at the global scope
-    -- if typeIR_object_unroll = $unroll_typeIR(typeIR_object)
-    -- if typeIR_object_unroll <: packageObjectTypeIR
+    -- if ty_object_unroll = $unroll_typeIR(ty_object)
+    -- if ty_object_unroll <: packageObjectTypeIR
     -- if p = GLOBAL
     ---- ;; check call convention
     -- Call_convention:
-        BLOCK TC NOACTION |- parameterIR_aligned_inferred* '@' argumentIR*
-                           : argumentIR_cast*
+        BLOCK TC NOACTION |- param_aligned_inferred* '@' arg*
+                           : arg_cast*
 
   rule Inst/non-package:
-    p TC instctxt |- constructorTypeIR `< typeArgumentIR* '#' typeId_infer* `> 
-                                       `( argumentIR* '#' id_default* '#' id_optional* `)
-                   : typeIR_object_inferred `< typeArgumentIR_inferred* `>
-                                            `( argumentIR_cast* `)
+    p TC instctxt |- constructorTypeIR `< targ* '#' tid_infer* `> 
+                                       `( arg* '#' id_default* '#' id_optional* `)
+                   : ty_object_inferred `< targ_inferred* `>
+                                            `( arg_cast* `)
     ---- ;; unpack constructor type
-    -- if CONSTRUCTOR `( parameterIR* `) ':' typeIR_object = constructorTypeIR
+    -- if CONSTRUCTOR `( param* `) ':' ty_object = constructorTypeIR
     ---- ;; align parameters with arguments
-    -- if GIVEN parameterIR_aligned* DEFAULT _ OPTIONAL parameterIR_optional*
-        = $align_parameterListIR(parameterIR*, argumentIR*, id_default*, id_optional*)
+    -- if GIVEN param_aligned* DEFAULT _ OPTIONAL param_optional*
+        = $align_parameterListIR(param*, arg*, id_default*, id_optional*)
     ---- ;; perform type inference
     -- if inference
-        = $infer(typeId_infer*, parameterIR_aligned*, parameterIR_optional*, argumentIR*)
-    -- if (typeArgumentIR_inferred = $subst_typeIR(inference, typeArgumentIR))*
+        = $infer(tid_infer*, param_aligned*, param_optional*, arg*)
+    -- if (targ_inferred = $subst_typeIR(inference, targ))*
     ---- ;; substitute inferred types
-    -- if (parameterIR_aligned_inferred
-        = $subst_parameterIR(inference, parameterIR_aligned))*
-    -- if typeIR_object_inferred
-        = $subst_typeIR(inference, typeIR_object)
+    -- if (param_aligned_inferred
+        = $subst_parameterIR(inference, param_aligned))*
+    -- if ty_object_inferred
+        = $subst_typeIR(inference, ty_object)
     ---- ;; check that the substituted constructor is still well-formed
     -- if constructorTypeIR_inferred
-        = CONSTRUCTOR `( parameterIR_aligned_inferred* `) ':' typeIR_object_inferred
+        = CONSTRUCTOR `( param_aligned_inferred* `) ':' ty_object_inferred
     -- Wf#ConstructorType: $bound(p, TC) |- constructorTypeIR_inferred
     ---- ;; check instantiation site
-    -- if $instantiable(p, TC, instctxt, typeIR_object_inferred)
+    -- if $instantiable(p, TC, instctxt, ty_object_inferred)
     ---- ;; if not a package object
-    -- if typeIR_object_unroll = $unroll_typeIR(typeIR_object)
-    -- if ~(typeIR_object_unroll <: packageObjectTypeIR)
+    -- if ty_object_unroll = $unroll_typeIR(ty_object)
+    -- if ~(ty_object_unroll <: packageObjectTypeIR)
     ---- ;; check call convention
     -- Call_convention:
-        p TC NOACTION |- parameterIR_aligned_inferred* '@' argumentIR*
-                       : argumentIR_cast*
+        p TC NOACTION |- param_aligned_inferred* '@' arg*
+                       : arg_cast*
 
 }
