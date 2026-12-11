@@ -5599,8 +5599,6 @@ source: test-driver/tests/speclang.rs
 \mathrm{TypOps\#empty\_theta}\left(\right) & = & \mathrm{Stdlib\#empty\_map}\left\langle\mathsf{typeId}, \mathsf{typeIR}\right\rangle\left(\right)
 \end{aligned}
 
-\mathrm{TypOps\#capture\_avoiding\_}\left(\mathsf{theta}, {\mathsf{typeParameterIR}}^{\ast}, \mathsf{bound}\right) : \left(\mathsf{theta}, {\mathsf{typeParameterIR}}^{\ast}\right)
-
 \mathrm{TypOps\#capture\_avoiding}\left(\mathsf{theta}, {\mathsf{typeId}}^{\ast}, {\mathsf{typeId}}^{\ast}, \mathsf{bound}\right) : \left(\mathsf{theta}, {\mathsf{typeId}}^{\ast}, {\mathsf{typeId}}^{\ast}\right)
 
 \mathrm{TypOps\#subst\_typeIR}\left(\mathsf{theta}, \mathsf{typeIR}\right) : \mathsf{typeIR}
@@ -5624,48 +5622,6 @@ source: test-driver/tests/speclang.rs
 \mathrm{TypOps\#subst\_constructorTypeIR'}\left(\mathsf{theta}, \mathsf{constructorTypeIR}\right) : \mathsf{constructorTypeIR}
 
 
-
-\mathrlap{\displaystyle \begin{array}{rcl}
-\mathrm{TypOps\#capture\_avoiding\_}\left(\mathsf{theta}, {\mathsf{typeParameterIR}}^{\ast}, \mathsf{B}\right) & = & \left({\mathsf{theta}}_{\mathsf{fresh}}, {{\mathsf{typeParameterIR}}_{\mathsf{fresh}}}^{\ast}\right) \\
-\mathrlap{\displaystyle \quad\text{if}\,\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \left\{{{\mathsf{typeId}}_{\mathsf{free}}}^{\ast}\right\} = \mathrm{Stdlib\#diff\_set}\left\langle\mathsf{typeId}\right\rangle\left(\mathsf{B}, \left\{{\mathsf{typeParameterIR}}^{\ast}\right\}\right) \\
-{\scriptstyle\mathtt{(2)}} & {\left(\left({\mathsf{typeIR}}_{\mathsf{free}} = \mathrm{Stdlib\#find\_map}\left\langle\mathsf{typeId}, \mathsf{typeIR}\right\rangle\left(\mathsf{theta}, {\mathsf{typeId}}_{\mathsf{free}}\right)\right)\right)}^{\ast} \\
-{\scriptstyle\mathtt{(3)}} & {\mathsf{B}}_{\mathsf{capture}} = \mathrm{Stdlib\#unions\_set}\left\langle\mathsf{typeId}\right\rangle\left({\mathrm{TypOps\#free\_typeIR}\left({\mathsf{typeIR}}_{\mathsf{free}}\right)}^{\ast}\right) \\
-{\scriptstyle\mathtt{(4)}} & {{\mathsf{typeParameterIR}}_{\mathsf{fresh}}}^{\ast} = \mathrm{IR\#fresh\_typeIds}\left(\left|{\mathsf{typeParameterIR}}^{\ast}\right|\right) \\
-{\scriptstyle\mathtt{(5)}} & {\left(\left(\neg \mathrm{Stdlib\#in\_set}\left\langle\mathsf{typeId}\right\rangle\left({\mathsf{typeParameterIR}}_{\mathsf{fresh}}, {\mathsf{B}}_{\mathsf{capture}}\right)\right)\right)}^{\ast} \\
-{\scriptstyle\mathtt{(6)}} & {\mathsf{theta}}_{\mathsf{fresh}} \\
- & \quad\quad= \mathrm{Stdlib\#adds\_map}\left\langle\begin{array}{l}
-\mathsf{typeId}, \\
-\quad\quad\mathsf{typeIR}
-\end{array}\right\rangle\left(\begin{array}{l}
-\mathsf{theta}, \\
-\quad\quad{\mathsf{typeParameterIR}}^{\ast}, \\
-\quad\quad{\left({\,}_{\mathsf{NAME}}\,{\mathsf{typeParameterIR}}_{\mathsf{fresh}}\right)}^{\ast}
-\end{array}\right)
-\end{array}}\smash{\hphantom{\begin{array}{r}
-\mathrm{TypOps\#capture\_avoiding\_}\left(\mathsf{theta}, {\mathsf{typeParameterIR}}^{\ast}, \mathsf{B}\right)
-\end{array}}} &  &
-\end{array}}\smash{\hphantom{\begin{array}{l}
-\begin{array}{rcl}
-\mathrm{TypOps\#capture\_avoiding\_}\left(\mathsf{theta}, {\mathsf{typeParameterIR}}^{\ast}, \mathsf{B}\right) & = & \left({\mathsf{theta}}_{\mathsf{fresh}}, {{\mathsf{typeParameterIR}}_{\mathsf{fresh}}}^{\ast}\right)
-\end{array} \\
-\quad\text{if}\,\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \left\{{{\mathsf{typeId}}_{\mathsf{free}}}^{\ast}\right\} = \mathrm{Stdlib\#diff\_set}\left\langle\mathsf{typeId}\right\rangle\left(\mathsf{B}, \left\{{\mathsf{typeParameterIR}}^{\ast}\right\}\right) \\
-{\scriptstyle\mathtt{(2)}} & {\left(\left({\mathsf{typeIR}}_{\mathsf{free}} = \mathrm{Stdlib\#find\_map}\left\langle\mathsf{typeId}, \mathsf{typeIR}\right\rangle\left(\mathsf{theta}, {\mathsf{typeId}}_{\mathsf{free}}\right)\right)\right)}^{\ast} \\
-{\scriptstyle\mathtt{(3)}} & {\mathsf{B}}_{\mathsf{capture}} = \mathrm{Stdlib\#unions\_set}\left\langle\mathsf{typeId}\right\rangle\left({\mathrm{TypOps\#free\_typeIR}\left({\mathsf{typeIR}}_{\mathsf{free}}\right)}^{\ast}\right) \\
-{\scriptstyle\mathtt{(4)}} & {{\mathsf{typeParameterIR}}_{\mathsf{fresh}}}^{\ast} = \mathrm{IR\#fresh\_typeIds}\left(\left|{\mathsf{typeParameterIR}}^{\ast}\right|\right) \\
-{\scriptstyle\mathtt{(5)}} & {\left(\left(\neg \mathrm{Stdlib\#in\_set}\left\langle\mathsf{typeId}\right\rangle\left({\mathsf{typeParameterIR}}_{\mathsf{fresh}}, {\mathsf{B}}_{\mathsf{capture}}\right)\right)\right)}^{\ast} \\
-{\scriptstyle\mathtt{(6)}} & {\mathsf{theta}}_{\mathsf{fresh}} \\
- & \quad\quad= \mathrm{Stdlib\#adds\_map}\left\langle\begin{array}{l}
-\mathsf{typeId}, \\
-\quad\quad\mathsf{typeIR}
-\end{array}\right\rangle\left(\begin{array}{l}
-\mathsf{theta}, \\
-\quad\quad{\mathsf{typeParameterIR}}^{\ast}, \\
-\quad\quad{\left({\,}_{\mathsf{NAME}}\,{\mathsf{typeParameterIR}}_{\mathsf{fresh}}\right)}^{\ast}
-\end{array}\right)
-\end{array}
-\end{array}}}
 
 \mathrlap{\displaystyle \begin{array}{rcl}
 \mathrm{TypOps\#capture\_avoiding}\left(\mathsf{theta}, {{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast}, {{\mathsf{typeParameterIR}}_{\mathsf{impl}}}^{\ast}, \mathsf{B}\right) & = & \left({\mathsf{theta}}_{\mathsf{fresh}}, {{\mathsf{typeParameterIR}}_{\mathsf{expl\_fresh}}}^{\ast}, {{\mathsf{typeParameterIR}}_{\mathsf{impl\_fresh}}}^{\ast}\right) \\

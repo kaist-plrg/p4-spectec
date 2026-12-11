@@ -4988,18 +4988,6 @@ def $TypOps#empty_theta : TypOps#theta =
 
   clause 0 :  = $Stdlib#empty_map<IR#typeId, IR#typeIR>
 
-def $TypOps#capture_avoiding_(TypOps#theta, IR#typeParameterIR*, TypOps#bound) : (TypOps#theta, IR#typeParameterIR*) =
-
-  clause 0 : (TypOps#theta, IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*}, TypOps#B) = (TypOps#theta_fresh, IR#typeParameterIR_fresh*{IR#typeParameterIR_fresh <- IR#typeParameterIR_fresh*})
-  -- let `{ IR#typeId_free*{IR#typeId_free <- IR#typeId_free*} `} = $Stdlib#diff_set<IR#typeId>(TypOps#B, `{ IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*} `})
-  -- (let IR#typeIR?{IR#typeIR <- IR#typeIR?} = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, IR#typeId_free))*{IR#typeId_free <- IR#typeId_free*, IR#typeIR? -> IR#typeIR?*}
-  -- (if IR#typeIR?{IR#typeIR <- IR#typeIR?} matches (_))*{IR#typeIR? <- IR#typeIR?*}
-  -- (let ?(IR#typeIR_free) = IR#typeIR?{IR#typeIR <- IR#typeIR?})*{IR#typeIR? <- IR#typeIR?*, IR#typeIR_free -> IR#typeIR_free*}
-  -- let TypOps#B_capture = $Stdlib#unions_set<IR#typeId>($TypOps#free_typeIR(IR#typeIR_free)*{IR#typeIR_free <- IR#typeIR_free*})
-  -- let IR#typeParameterIR_fresh*{IR#typeParameterIR_fresh <- IR#typeParameterIR_fresh*} = $IR#fresh_typeIds(|IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*}|)
-  -- (if ~$Stdlib#in_set<IR#typeId>(IR#typeParameterIR_fresh, TypOps#B_capture))*{IR#typeParameterIR_fresh <- IR#typeParameterIR_fresh*}
-  -- let TypOps#theta_fresh = $Stdlib#adds_map<IR#typeId, IR#typeIR>(TypOps#theta, IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*}, _NAME IR#typeParameterIR_fresh as IR#typeIR*{IR#typeParameterIR_fresh <- IR#typeParameterIR_fresh*})
-
 def $TypOps#capture_avoiding(TypOps#theta, IR#typeId*, IR#typeId*, TypOps#bound) : (TypOps#theta, IR#typeId*, IR#typeId*) =
 
   clause 0 : (TypOps#theta, IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}, IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}, TypOps#B) = (TypOps#theta_fresh, IR#typeParameterIR_expl_fresh*{IR#typeParameterIR_expl_fresh <- IR#typeParameterIR_expl_fresh*}, IR#typeParameterIR_impl_fresh*{IR#typeParameterIR_impl_fresh <- IR#typeParameterIR_impl_fresh*})

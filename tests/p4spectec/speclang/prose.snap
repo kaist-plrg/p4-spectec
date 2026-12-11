@@ -5733,28 +5733,6 @@ def $TypOps#empty_theta
 
 1. Return $Stdlib#empty_map<IR#typeId, IR#typeIR> [FAIL]
 
-def $TypOps#capture_avoiding_(TypOps#theta, (IR#typeParameterIR)*{IR#typeParameterIR <- IR#typeParameterIR*}, TypOps#B)
-
-1. (Let (`{ (IR#typeId_free)*{IR#typeId_free <- IR#typeId_free*} `}) be $Stdlib#diff_set<IR#typeId>(TypOps#B, (`{ (IR#typeParameterIR)*{IR#typeParameterIR <- IR#typeParameterIR*} `}))) [FAIL]
-
-2. (Let (IR#typeIR)?{IR#typeIR <- IR#typeIR?} be $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, IR#typeId_free))*{IR#typeId_free <- IR#typeId_free*, IR#typeIR? -> IR#typeIR?*} [FAIL]
-
-3. Check (((IR#typeIR)?{IR#typeIR <- IR#typeIR?} matches pattern (_)))*{IR#typeIR? <- IR#typeIR?*}
-
-  1. (Let ?(IR#typeIR_free) be (IR#typeIR)?{IR#typeIR <- IR#typeIR?})*{IR#typeIR? <- IR#typeIR?*, IR#typeIR_free -> IR#typeIR_free*}
-
-  2. (LetEach TypOps#B' be $TypOps#free_typeIR(IR#typeIR_free))*{IR#typeIR_free <- IR#typeIR_free*, TypOps#B' -> TypOps#B'*} [FAIL]
-
-  3. (Let TypOps#B_capture be $Stdlib#unions_set<IR#typeId>((TypOps#B')*{TypOps#B' <- TypOps#B'*})) [FAIL]
-
-  4. (Let (IR#typeParameterIR_fresh)*{IR#typeParameterIR_fresh <- IR#typeParameterIR_fresh*} be $IR#fresh_typeIds(|(IR#typeParameterIR)*{IR#typeParameterIR <- IR#typeParameterIR*}|)) [FAIL]
-
-  5. Check (~$Stdlib#in_set<IR#typeId>(IR#typeParameterIR_fresh, TypOps#B_capture))*{IR#typeParameterIR_fresh <- IR#typeParameterIR_fresh*} [FAIL]
-
-    1. (Let TypOps#theta_fresh be $Stdlib#adds_map<IR#typeId, IR#typeIR>(TypOps#theta, (IR#typeParameterIR)*{IR#typeParameterIR <- IR#typeParameterIR*}, (((_NAME IR#typeParameterIR_fresh) as IR#typeIR))*{IR#typeParameterIR_fresh <- IR#typeParameterIR_fresh*})) [FAIL]
-
-    2. Return (TypOps#theta_fresh, (IR#typeParameterIR_fresh)*{IR#typeParameterIR_fresh <- IR#typeParameterIR_fresh*})
-
 def $TypOps#capture_avoiding(TypOps#theta, (IR#typeParameterIR_expl)*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}, (IR#typeParameterIR_impl)*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}, TypOps#B)
 
 1. (Let (`{ (IR#typeId_free)*{IR#typeId_free <- IR#typeId_free*} `}) be $Stdlib#diff_set<IR#typeId>(TypOps#B, (`{ (IR#typeParameterIR_expl)*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ++ (IR#typeParameterIR_impl)*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*} `}))) [FAIL]

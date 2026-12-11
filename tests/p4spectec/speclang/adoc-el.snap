@@ -4482,9 +4482,6 @@ dec $TypOps#empty_theta : theta
 
 def $TypOps#empty_theta() = $Stdlib#empty_map<typeId, typeIR>()
 
-dec $TypOps#capture_avoiding_(theta, typeParameterIR*, bound)
-  : (theta, typeParameterIR*)
-
 dec $TypOps#capture_avoiding(theta, typeId*, typeId*, bound)
   : (theta, typeId*, typeId*)
 
@@ -4515,20 +4512,6 @@ dec $TypOps#subst_constructorTypeIR'(theta, constructorTypeIR)
 
 
 
-
-def $TypOps#capture_avoiding_(theta, typeParameterIR*, B)
-  = (theta_fresh, typeParameterIR_fresh*)
-  -- if `{ typeId_free* `} = $Stdlib#diff_set<typeId>(B, `{ typeParameterIR* `})
-  -- (if (typeIR_free = $Stdlib#find_map<typeId, typeIR>(theta, typeId_free)))*
-  -- if B_capture
-      = $Stdlib#unions_set<typeId>($TypOps#free_typeIR(typeIR_free)*)
-  -- if typeParameterIR_fresh* = $IR#fresh_typeIds(|typeParameterIR*|)
-  -- (if (~$Stdlib#in_set<typeId>(typeParameterIR_fresh, B_capture)))*
-  -- if theta_fresh
-      = $Stdlib#adds_map<typeId, typeIR>(
-          theta,
-          typeParameterIR*,
-          (_NAME typeParameterIR_fresh)*)
 
 def $TypOps#capture_avoiding(
     theta,

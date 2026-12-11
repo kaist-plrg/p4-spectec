@@ -14,9 +14,6 @@ dec $empty_theta : theta
   hint(prose_in "an empty substitution")
 def $empty_theta = $empty_map<typeId, typeIR>
 
-dec $capture_avoiding_(theta, typeParameterIR*, bound)
-  : (theta, typeParameterIR*)
-  hint(prose_in %0 "extended with a capture-avoiding renaming of the type parameters" %1 "under the bound type variables" %2 "together with the renamed type parameters")
 dec $capture_avoiding(theta, typeId*, typeId*, bound)
   : (theta, typeId*, typeId*)
   hint(prose_in %0 "extended with a capture-avoiding renaming of the explicit type parameters" %1 "and the implicit type parameters" %2 "under the bound type variables" %3 "together with the renamed explicit and implicit type parameters")
@@ -49,23 +46,6 @@ dec $subst_constructorTypeIR'(theta, constructorTypeIR) : constructorTypeIR
 ;;
 ;;;; Capture avoidance
 ;;
-
-def $capture_avoiding_(theta, typeParameterIR*, B)
-  = (theta_fresh, typeParameterIR_fresh*)
-  ---- ;; collect free type variables
-  -- if `{ typeId_free* `}
-      = $diff_set<typeId>(B, `{ typeParameterIR* `})
-  ---- ;; compute captured type variables
-  -- if (typeIR_free = $find_map<typeId, typeIR>(theta, typeId_free))*
-  -- if B_capture
-      = $unions_set<typeId>($free_typeIR(typeIR_free)*)
-  ---- ;; create fresh type variables to avoid capture
-  -- if typeParameterIR_fresh* = $fresh_typeIds(|typeParameterIR*|)
-  -- if (~$in_set<typeId>(typeParameterIR_fresh, B_capture))*
-  ---- ;; update substitution mapping
-  -- if theta_fresh
-      = $adds_map<typeId, typeIR>(
-          theta, typeParameterIR*, (_NAME typeParameterIR_fresh)*)
 
 def $capture_avoiding(theta, typeParameterIR_expl*, typeParameterIR_impl*, B)
   = (theta_fresh, typeParameterIR_expl_fresh*, typeParameterIR_impl_fresh*)
