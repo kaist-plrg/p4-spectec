@@ -110,7 +110,7 @@ pub fn split_text(
         .into_iter()
         .map(|part| value::make::text(arena, part, Span::default()))
         .collect::<Result<Vec<_>, _>>()?;
-    let typ_list = typ::make::list(typ::make::bool());
+    let typ_list = typ::make::list(typ::make::text());
     let value = value::make::list(arena, typ_list.node.into(), parts, Span::default())?;
     Ok(value)
 }
