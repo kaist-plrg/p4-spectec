@@ -1462,12 +1462,27 @@ impl Prose {
 
     // - Iterated expressions
     //
-    //   $e_num(n)*   -> xref:#A.e_num[``$e_num(n)``]``^{asterisk}^``
+    //   $e_num(n)*, unhinted   -> xref:#A.e_num[``$e_num(n)``]``^{asterisk}^``
+    //   $is_x(v)*, hinted      -> (xref:#A.is_x[``v`` is x], for each ``v`` in ``v^{asterisk}^``)
 
     fn of_iter_exp(collisions: &Collisions, exp_inner: &pl::Exp, iter_exp: &pl::ExpIter) -> Prose {
         // Iterations without variables render as their body
         if iter_exp.vars.is_empty() {
             return Prose::of_exp(collisions, exp_inner);
+        }
+        // Hinted calls read as their template over each element
+        let hints = &exp_inner.hints.node;
+        let is_hinted_call = matches!(exp_inner.node.node, ExpKind::Call(..))
+            && (hints.prose_in.is_some() || hints.prose_true.is_some());
+        if is_hinted_call {
+            let prose_vars = Prose::of_in_itervars(collisions, iter_exp.iter, &iter_exp.vars);
+            return Prose::seq([
+                Prose::text("("),
+                Prose::of_exp(collisions, exp_inner),
+                Prose::text(", for each "),
+                prose_vars,
+                Prose::text(")"),
+            ]);
         }
 
         Prose::code(Code::of_iter_exp(collisions, exp_inner, iter_exp))
