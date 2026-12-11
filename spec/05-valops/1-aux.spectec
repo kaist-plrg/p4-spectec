@@ -25,10 +25,14 @@ syntax bit = bool
 syntax bits = bit*
 
 builtin dec $bits_to_int_unsigned(bits) : int
+  hint(prose_in "the unsigned integer represented by the bits" %0)
 builtin dec $bits_to_int_signed(bits) : int
+  hint(prose_in "the signed integer represented by the bits" %0)
 
 builtin dec $int_to_bits_unsigned(nat, int) : bits
+  hint(prose_in "the unsigned encoding of" %1 "in" %0 "bits")
 builtin dec $int_to_bits_signed(nat, int) : bits
+  hint(prose_in "the signed encoding of" %1 "in" %0 "bits")
 
 ;;
 ;; Underlying raw integer of a numeric value
@@ -55,6 +59,7 @@ def $nat_of_integerValue(integerValue) = eps
 ;;
 
 dec $update_fieldValue(fieldValue*, nameIR, value) : fieldValue*
+  hint(prose_in "the fields" %0 "with the value of field" %1 "updated to" %2)
 
 def $update_fieldValue(eps, nameIR, value) = eps
 
@@ -76,6 +81,7 @@ def $update_fieldValue(
 ;;
 
 dec $update_headerUnion(fieldValue*, nameIR) : fieldValue*
+  hint(prose_in "the fields" %0 "with every header other than" %1 "invalidated")
 
 def $update_headerUnion(eps, nameIR) = eps
 def $update_headerUnion(
@@ -100,6 +106,8 @@ def $update_headerUnion(
 ;;
 
 dec $isValid_header(value) : bool
+  hint(prose_true "the header" %0 "is valid")
+  hint(prose_false "the header" %0 "is not valid")
 def $isValid_header(headerValue) = b_valid
   -- if HEADER _ `{ b_valid ';' _ `} = headerValue
 
@@ -108,8 +116,11 @@ def $isValid_header(headerValue) = b_valid
 ;;
 
 dec $invalidate_value(value) : value
+  hint(prose_in %0 "invalidated")
 dec $invalidate_header(headerValue) : headerValue
+  hint(prose_in "the header" %0 "invalidated")
 dec $invalidate_headerUnion(headerUnionValue) : headerUnionValue
+  hint(prose_in "the header union" %0 "with all its headers invalidated")
 
 def $invalidate_header(HEADER typeId `{ _ ';' fieldValue* `})
   = HEADER typeId `{ false ';' fieldValue* `}
@@ -127,6 +138,7 @@ def $invalidate_value(headerUnionValue)
 ;;
 
 dec $write_value_from_bits(value, nat, bool*) : value
+  hint(prose_in %0 "overwritten with the bits" %2 "using" %1 "as the width of variable-size bitstrings")
 dec $write_value_from_bits'(value, nat, bool*) : (value, bool*)
 dec $write_values_from_bits'(value*, nat, bool*) : (value*, bool*)
 dec $write_value_fields_from_bits'(fieldValue*, nat, bool*) : (fieldValue*, bool*)
@@ -210,6 +222,7 @@ def $write_value_from_bits'(
 ;;
 
 dec $write_bits_from_value(value) : bool*
+  hint(prose_in "the bits of" %0)
 
 def $write_bits_from_value(_B b) = [ b ]
 def $write_bits_from_value(w S i)

@@ -277,6 +277,8 @@ rule CallableType/parenthesized:
 ;;;;  ACTION nameIR `( parameterIR* )
 
 dec $callable_action(cursor, typingContext) : bool
+  hint(prose_true "an action" "can be called in the" %0 "layer of" %1)
+  hint(prose_false "an action" "cannot be called in the" %0 "layer of" %1)
 
 def $callable_action(GLOBAL, TC) = false
 def $callable_action(BLOCK, TC) = false
@@ -308,6 +310,8 @@ rule Call/actionTypeIR:
 ;;;;  FUNCTION nameIR `( parameterIR* ) `: typeIR
 
 dec $callable_definedFunction(cursor, typingContext) : bool
+  hint(prose_true "a function" "can be called in the" %0 "layer of" %1)
+  hint(prose_false "a function" "cannot be called in the" %0 "layer of" %1)
 
 def $callable_definedFunction(GLOBAL, TC) = false
 def $callable_definedFunction(BLOCK, TC)
@@ -352,6 +356,8 @@ rule Call/definedFunctionTypeIR:
 ;;;;  EXTERN_FUNCTION nameIR `( parameterIR* ) `: typeIR
 
 dec $callable_externFunction(cursor, typingContext, nameIR) : bool
+  hint(prose_true "extern function" %2 "can be called in the" %0 "layer of" %1)
+  hint(prose_false "extern function" %2 "cannot be called in the" %0 "layer of" %1)
 
 def $callable_externFunction(GLOBAL, TC, nameIR) = false
   -- if nameIR = "verify"
@@ -432,6 +438,8 @@ rule Call/builtinMethodTypeIR:
 ;;;;; EXTERN_METHOD ABSTRACT nameIR `( parameterIR* ) `: typeIR
 
 dec $callable_externMethod(cursor, typingContext) : bool
+  hint(prose_true "an extern method" "can be called in the" %0 "layer of" %1)
+  hint(prose_false "an extern method" "cannot be called in the" %0 "layer of" %1)
 
 def $callable_externMethod(GLOBAL, TC) = false
 def $callable_externMethod(BLOCK, TC)
@@ -509,6 +517,8 @@ rulegroup Call/externMethodTypeIR {
 ;;;;  PARSER_APPLY `( parameterIR* )
 
 dec $callable_parserApplyMethod(cursor, typingContext) : bool
+  hint(prose_true "a parser apply method" "can be called in the" %0 "layer of" %1)
+  hint(prose_false "a parser apply method" "cannot be called in the" %0 "layer of" %1)
 
 def $callable_parserApplyMethod(GLOBAL, TC) = false
 def $callable_parserApplyMethod(BLOCK, TC) = false
@@ -537,6 +547,8 @@ rule Call/parserApplyMethodTypeIR:
 ;;;;  CONTROL_APPLY `( parameterIR* )
 
 dec $callable_controlApplyMethod(cursor, typingContext) : bool
+  hint(prose_true "a control apply method" "can be called in the" %0 "layer of" %1)
+  hint(prose_false "a control apply method" "cannot be called in the" %0 "layer of" %1)
 
 def $callable_controlApplyMethod(GLOBAL, TC) = false
 def $callable_controlApplyMethod(BLOCK, TC) = false
@@ -564,6 +576,8 @@ rule Call/controlApplyMethodTypeIR:
 ;;;; syntax tableApplyMethodTypeIR = TABLE_APPLY `: typeIR
 
 dec $callable_tableApplyMethod(cursor, typingContext) : bool
+  hint(prose_true "a table apply method" "can be called in the" %0 "layer of" %1)
+  hint(prose_false "a table apply method" "cannot be called in the" %0 "layer of" %1)
 
 def $callable_tableApplyMethod(GLOBAL, TC) = false
 def $callable_tableApplyMethod(BLOCK, TC) = false

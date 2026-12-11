@@ -35,6 +35,7 @@ relation Impl_neq: typeIR -> typeIR : castResult
 ;;
 
 dec $chain_casts(typeIR*, (typeIR*)*) : (typeIR*)*
+  hint(prose_in "the step-by-step combination of element cast chains" %1 "starting from element types" %0)
 dec $chain_casts'(typeIR, typeIR*) : (typeIR, typeIR*)
 def $chain_casts(typeIR_cur*, (typeIR_chain*)*) = eps
   -- if eps = $concat_<typeIR>((typeIR_chain*)*)
@@ -47,6 +48,7 @@ def $chain_casts'(typeIR_cur, eps) = (typeIR_cur, eps)
 def $chain_casts'(typeIR_cur, typeIR_h :: typeIR_t*) = (typeIR_h, typeIR_t*)
 
 dec $chain_casts_sequenceTypeIR(typeIR*, typeIR**, typeIR) : typeIR*
+  hint(prose_in "the cast chain of sequence types from element types" %0 "along element cast chains" %1 "ending in" %2)
 def $chain_casts_sequenceTypeIR(typeIR_a*, typeIR_cast_elem**, typeIR_b)
   = typeIR_cast_agg* ++ [ typeIR_b ]
   -- if typeIR_cast_step**
@@ -54,6 +56,7 @@ def $chain_casts_sequenceTypeIR(typeIR_a*, typeIR_cast_elem**, typeIR_b)
   -- if (typeIR_cast_agg = SEQ `< typeIR_cast_step* `>)*
 
 dec $chain_casts_sequenceTypeIR_default(typeIR*, typeIR**, typeIR) : typeIR*
+  hint(prose_in "the cast chain of sequence types with default from element types" %0 "along element cast chains" %1 "ending in" %2)
 def $chain_casts_sequenceTypeIR_default(typeIR_a*, typeIR_cast_elem**, typeIR_b)
   = typeIR_cast_agg* ++ [ typeIR_b ]
   -- if typeIR_cast_step**
@@ -61,6 +64,7 @@ def $chain_casts_sequenceTypeIR_default(typeIR_a*, typeIR_cast_elem**, typeIR_b)
   -- if (typeIR_cast_agg = SEQ `< typeIR_cast_step* ',' '...' `>)*
 
 dec $chain_casts_recordTypeIR(fieldTypeIR*, typeIR**, typeIR) : typeIR*
+  hint(prose_in "the cast chain of record types from fields" %0 "along field cast chains" %1 "ending in" %2)
 def $chain_casts_recordTypeIR(
     (annotationList_a typeIR_a id_a ';')*, typeIR_cast_elem**, typeIR_b)
   = typeIR_cast_agg* ++ [ typeIR_b ]
@@ -70,6 +74,7 @@ def $chain_casts_recordTypeIR(
       = RECORD `{ (annotationList_a typeIR_cast_step id_a ';')* `})*
 
 dec $chain_casts_recordTypeIR_default(fieldTypeIR*, typeIR**, typeIR) : typeIR*
+  hint(prose_in "the cast chain of record types with default from fields" %0 "along field cast chains" %1 "ending in" %2)
 def $chain_casts_recordTypeIR_default(
     (annotationList_a typeIR_a id_a ';')*, typeIR_cast_elem**, typeIR_b)
   = typeIR_cast_agg* ++ [ typeIR_b ]

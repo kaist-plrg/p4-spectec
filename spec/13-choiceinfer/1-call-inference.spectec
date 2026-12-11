@@ -16,6 +16,7 @@ syntax strict =
 syntax strictness = map<typeId, strict>
 
 dec $empty_strictness(typeId*) : strictness
+  hint(prose_in "a strictness map that marks each of" %0 "as strict")
 def $empty_strictness(typeId*) = `{ (typeId ':' STRICT)* `}
 
 syntax infer =
@@ -25,6 +26,7 @@ syntax infer =
 syntax constraint = map<typeId, infer>
 
 dec $empty_constraint(typeId*) : constraint
+  hint(prose_in "a constraint map that leaves each of" %0 "unknown")
 def $empty_constraint(typeId*) = `{ (typeId ':' UNKNOWN)* `}
 
 syntax inference = map<typeId, typeIR>
@@ -34,19 +36,27 @@ syntax inference = map<typeId, typeIR>
 ;;
 
 dec $infer(typeId*, parameterIR*, parameterIR*, argumentIR*) : inference
+  hint(prose_in "the types inferred for" %0 "from parameters" %1 "and arguments" %3@", where unresolved type variables occurring only in optional parameters" %2 "default to bool")
 dec $infer_pair(constraint, parameterIR, argumentIR) : constraint
+  hint(prose_in %0 "refined by matching the type of parameter" %1 "against the type of argument" %2)
 
 dec $resolve_inference(inference) : inference
+  hint(prose_in %0 "with each inferred sequence type resolved to a tuple type")
 dec $resolve_inference'(typeIR) : typeIR
 
 dec $gen_constraint(constraint, typeIR*, typeIR*) : constraint
+  hint(prose_in %0 "refined by matching each of parameter types" %1 "against each of argument types" %2)
 dec $gen_constraint_pair(constraint, typeIR, typeIR) : constraint
+  hint(prose_in %0 "refined by matching parameter type" %1 "against argument type" %2)
 
 dec $merge_constraint(constraint, constraint) : constraint
+  hint(prose_in %0 "merged with" %1)
 dec $merge_constraint'(constraint, constraint, typeId*, constraint) : constraint
 dec $merge_constraints(constraint, constraint*) : constraint
+  hint(prose_in %0 "merged with each of" %1 "in order")
 
 dec $resolve_constraint(strictness, constraint) : inference
+  hint(prose_in "the inference resolved from" %1 "under strictness" %0)
 
 ;;
 ;;;; Type inference

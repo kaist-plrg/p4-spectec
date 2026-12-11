@@ -75,6 +75,7 @@ def $inherit(LOCAL, EC) = EC
 ;;
 
 dec $copy(cursor, evalContext, evalContext) : evalContext
+  hint(prose_in %2 "with the layers up to the" %0 "layer copied from" %1)
 
 def $copy(GLOBAL, EC_from, EC_to)
   = EC_to[ .GLOBAL = EC_from.GLOBAL ]
@@ -95,6 +96,7 @@ def $copy(LOCAL, EC_from, EC_to)
 dec $add_var(cursor, evalContext, prefixedNameIR, value): evalContext
   hint(prose_in %1 "where" %2 "to" %3 "is added to the" %0 "layer")
 dec $add_vars(cursor, evalContext, prefixedNameIR*, value*): evalContext
+  hint(prose_in %1 "where each of" %2 "to each of" %3 "are added to the" %0 "layer")
 
 def $add_var(GLOBAL, EC, '.' id, value) = EC[ .GLOBAL.FRAME = frame ]
   -- if frame = $add_map<id, value>(EC.GLOBAL.FRAME, id, value)
@@ -178,6 +180,7 @@ def $find_var(_BARE id, LOCAL, EC)
 ;;; Finder for type definitions
 
 dec $find_typeDef(cursor, evalContext, prefixedNameIR) : typeDefIR?
+  hint(prose_in "the type definition of" %2 "from the" %0 "layer of" %1)
 
 def $find_typeDef(_, EC, _BARE nameIR)
   = $find_map<typeId, typeDefIR>(EC.GLOBAL.TYPE, nameIR)
@@ -187,6 +190,7 @@ def $find_typeDef(_, EC, '.' nameIR)
 ;;; Finder for types
 
 dec $find_type(cursor, evalContext, nameIR) : typeIR?
+  hint(prose_in "the type bound to type variable" %2 "from the" %0 "layer of" %1)
 
 def $find_type(BLOCK, EC, nameIR)
   = $find_map<typeId, typeIR>(EC.BLOCK.TYPE, nameIR)
@@ -261,6 +265,7 @@ def $find_callableDef_overloaded(LOCAL, EC, '.' nameIR, argumentIR*)
 
 dec $find_constructorDef(evalContext, prefixedNameIR, argumentIR*)
   : callResolution<constructorDef>?
+  hint(prose_in "the overloaded constructor definition of" %1 `( %2 `) "in" %0)
 
 def $find_constructorDef(EC, _BARE nameIR, argumentIR*)
   = $find_overloaded<constructorDef>(

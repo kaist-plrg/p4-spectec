@@ -53,8 +53,11 @@ builtin dec $min_int(int*) : int
 ;;
 
 builtin dec $text_to_int(text) : int
+  hint(prose_in "the integer denoted by the text" %0)
 builtin dec $int_to_text(int) : text
+  hint(prose_in "the text representation of" %0)
 builtin dec $split_text(text, text) : text*
+  hint(prose_in "the pieces of" %0 "split at the separator" %1)
 
 dec $concat_text(text*) : text
   hint(prose_in "the concatenation of" %0)
@@ -149,10 +152,13 @@ def $contains'(n, n_len, t, t_c)
 ;;
 
 dec $is_some_<X>(X?) : bool
+  hint(prose_true %0 "is present")
+  hint(prose_false %0 "is absent")
 def $is_some_<X>(eps) = false
 def $is_some_<X>(X) = true
 
 dec $opt_as_seq_<X>(X?) : X*
+  hint(prose_in "the list of the elements of the option" %0)
 def $opt_as_seq_<X>(eps) = eps
 def $opt_as_seq_<X>(X) = [ X ]
 
@@ -190,8 +196,10 @@ builtin dec $rev_<X>(X*) : X*
   hint(prose_in "the reversal of" %0)
 
 builtin dec $concat_<X>((X*)*) : X*
+  hint(prose_in "the concatenation of the lists" %0)
 
 builtin dec $partition_<X>(X*, nat) : (X*, X*)
+  hint(prose_in %0 "split into its prefix of length" %1 "and the remaining suffix")
 
 dec $filter_<X>(X*, bool*) : X*
   hint(prose_in %0 "filtered by" %1)
@@ -207,6 +215,7 @@ builtin dec $assoc_<X, Y>(X, (X, Y)*) : Y?
   hint(prose_in "the value associated to" %0 "in" %1)
 
 builtin dec $sort_<X>((nat, X)*) : (nat, X)*
+  hint(prose_in %0 "stably sorted by ascending key")
 
 builtin dec $distinct_<K>(K*) : bool
   hint(prose_true "the elements of" %0 "are distinct")
@@ -219,6 +228,7 @@ builtin dec $distinct_<K>(K*) : bool
 syntax set<K> = `{ K* `}
 
 dec $empty_set<K> : set<K>
+  hint(prose_in "an empty set")
 def $empty_set<K> = `{ eps `}
 
 dec $in_set<K>(K, set<K>) : bool
@@ -282,6 +292,7 @@ builtin dec $update_map<K, V>(map<K, V>, K, V) : map<K, V>
   hint(prose_in "the map" %0 "with the value for" %1 "is updated to" %2)
 
 dec $extend_map<K, V>(map<K, V>, map<K, V>) : map<K, V>
+  hint(prose_in %0 "where each entry of" %1 "is added")
 def $extend_map<K, V>(`{ (K_a ':' V_a)* `}, `{ (K_b ':' V_b)* `})
   = `{ (K_c ':' V_c)* `}
   -- if `{ (K_c ':' V_c)* `}

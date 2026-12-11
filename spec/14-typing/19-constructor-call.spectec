@@ -68,12 +68,16 @@ rulegroup ConstructorType {
 ;;
 
 dec $instantiable_extern(cursor, typingContext, instctxt) : bool
+  hint(prose_true "an extern object" "can be instantiated in the" %0 "layer of" %1 "for instantiation site context" %2)
+  hint(prose_false "an extern object" "cannot be instantiated in the" %0 "layer of" %1 "for instantiation site context" %2)
 
 def $instantiable_extern(GLOBAL, TC, instctxt) = true
 def $instantiable_extern(BLOCK, TC, instctxt) = true
 def $instantiable_extern(LOCAL, TC, instctxt) = true
 
 dec $instantiable_parser(cursor, typingContext, instctxt) : bool
+  hint(prose_true "a parser" "can be instantiated in the" %0 "layer of" %1 "for instantiation site context" %2)
+  hint(prose_false "a parser" "cannot be instantiated in the" %0 "layer of" %1 "for instantiation site context" %2)
 
 def $instantiable_parser(GLOBAL, TC, instctxt)
   = instctxt = ANON
@@ -85,6 +89,8 @@ def $instantiable_parser(LOCAL, TC, instctxt)
   -- if localKind = TC.LOCAL.KIND
 
 dec $instantiable_control(cursor, typingContext, instctxt) : bool
+  hint(prose_true "a control" "can be instantiated in the" %0 "layer of" %1 "for instantiation site context" %2)
+  hint(prose_false "a control" "cannot be instantiated in the" %0 "layer of" %1 "for instantiation site context" %2)
 
 def $instantiable_control(GLOBAL, TC, instctxt)
   = instctxt = ANON
@@ -96,6 +102,8 @@ def $instantiable_control(LOCAL, TC, instctxt)
   -- if localKind = TC.LOCAL.KIND
 
 dec $instantiable_package(cursor, typingContext, instctxt) : bool
+  hint(prose_true "a package" "can be instantiated in the" %0 "layer of" %1 "for instantiation site context" %2)
+  hint(prose_false "a package" "cannot be instantiated in the" %0 "layer of" %1 "for instantiation site context" %2)
 
 def $instantiable_package(GLOBAL, TC, instctxt) = true
 def $instantiable_package(BLOCK, TC, instctxt)
@@ -104,6 +112,8 @@ def $instantiable_package(BLOCK, TC, instctxt)
 def $instantiable_package(LOCAL, TC, instctxt) = false
 
 dec $instantiable_table(cursor, typingContext, instctxt) : bool
+  hint(prose_true "a table" "can be instantiated in the" %0 "layer of" %1 "for instantiation site context" %2)
+  hint(prose_false "a table" "cannot be instantiated in the" %0 "layer of" %1 "for instantiation site context" %2)
 
 def $instantiable_table(GLOBAL, TC, instctxt) = false
 def $instantiable_table(BLOCK, TC, instctxt)
@@ -112,6 +122,8 @@ def $instantiable_table(BLOCK, TC, instctxt)
 def $instantiable_table(LOCAL, TC, instctxt) = false
 
 dec $instantiable(cursor, typingContext, instctxt, typeIR) : bool
+  hint(prose_true "an object of type" %3 "can be instantiated in the" %0 "layer of" %1 "for instantiation site context" %2)
+  hint(prose_false "an object of type" %3 "cannot be instantiated in the" %0 "layer of" %1 "for instantiation site context" %2)
 
 def $instantiable(p, TC, instctxt, typeIR)
   = $instantiable_extern(p, TC, instctxt)

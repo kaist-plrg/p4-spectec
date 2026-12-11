@@ -151,6 +151,8 @@ rule Expr/unaryExpression-uplusminus:
 ;;;; `+ | `- | `*
 
 dec $compat_plusminusmult(typeIR, typeIR) : bool
+  hint(prose_true %0 "and" %1 "are compatible operand types for" '+'@"," '-'@", or" '*')
+  hint(prose_false %0 "and" %1 "are not compatible operand types for" '+'@"," '-'@", or" '*')
 def $compat_plusminusmult(INT, INT) = true
 def $compat_plusminusmult(INT `< w_l `>, INT `< w_r `>) = $(w_l = w_r)
 def $compat_plusminusmult(BIT `< w_l `>, BIT `< w_r `>) = $(w_l = w_r)
@@ -190,6 +192,8 @@ rule Expr/binaryExpression-plusminusmult:
 ;;;; `|+| | `|-|
 
 dec $compat_satplusminus(typeIR, typeIR) : bool
+  hint(prose_true %0 "and" %1 "are compatible operand types for" '|+|' "or" '|-|')
+  hint(prose_false %0 "and" %1 "are not compatible operand types for" '|+|' "or" '|-|')
 def $compat_satplusminus(INT `< w_l `>, INT `< w_r `>) = $(w_l = w_r)
 def $compat_satplusminus(BIT `< w_l `>, BIT `< w_r `>) = $(w_l = w_r)
 def $compat_satplusminus(TYPEDEF _ typeIR_l, typeIR_r)
@@ -228,6 +232,8 @@ rule Expr/binaryExpression-satplusminus:
 ;;;; `/ | `%
 
 dec $compat_divmod(typeIR, typeIR) : bool
+  hint(prose_true %0 "and" %1 "are compatible operand types for" '/' "or" '%')
+  hint(prose_false %0 "and" %1 "are not compatible operand types for" '/' "or" '%')
 def $compat_divmod(INT, INT) = true
 def $compat_divmod(BIT `< w_l `>, BIT `< w_r `>) = $(w_l = w_r)
 def $compat_divmod(TYPEDEF _ typeIR_l, typeIR_r)
@@ -303,6 +309,8 @@ rulegroup Expr/binaryExpression-divmod {
 ;;;; `<< | `>>
 
 dec $compat_shift(typeIR, typeIR) : bool
+  hint(prose_true %0 "and" %1 "are compatible operand types for" '<<' "or" '>>')
+  hint(prose_false %0 "and" %1 "are not compatible operand types for" '<<' "or" '>>')
 def $compat_shift(INT, INT) = true
 def $compat_shift(INT, INT `< _ `>) = true
 def $compat_shift(INT, BIT `< _ `>) = true
@@ -407,6 +415,8 @@ rule Expr/binaryExpression-equality:
 ;;;; `<= | `>= | ``< | ``>
 
 dec $compat_compare(typeIR, typeIR) : bool
+  hint(prose_true %0 "and" %1 "are compatible operand types for" '<='@"," '>='@"," '<'@", or" '>')
+  hint(prose_false %0 "and" %1 "are not compatible operand types for" '<='@"," '>='@"," '<'@", or" '>')
 def $compat_compare(INT, INT) = true
 def $compat_compare(INT `< w_l `>, INT `< w_r `>) = $(w_l = w_r)
 def $compat_compare(BIT `< w_l `>, BIT `< w_r `>) = $(w_l = w_r)
@@ -446,6 +456,8 @@ rule Expr/binaryExpression-comparison:
 ;;;; `& | `^ | `|
 
 dec $compat_bitwise(typeIR, typeIR) : bool
+  hint(prose_true %0 "and" %1 "are compatible operand types for" '&'@"," '^'@", or" '|')
+  hint(prose_false %0 "and" %1 "are not compatible operand types for" '&'@"," '^'@", or" '|')
 def $compat_bitwise(INT `< w_l `>, INT `< w_r `>) = $(w_l = w_r)
 def $compat_bitwise(BIT `< w_l `>, BIT `< w_r `>) = $(w_l = w_r)
 def $compat_bitwise(TYPEDEF _ typeIR_l, typeIR_r)
@@ -484,6 +496,8 @@ rule Expr/binaryExpression-bitwise:
 ;;;; `++
 
 dec $compat_concat(typeIR, typeIR) : bool
+  hint(prose_true %0 "and" %1 "are compatible operand types for" '++')
+  hint(prose_false %0 "and" %1 "are not compatible operand types for" '++')
 def $compat_concat(STRING, STRING) = true
 def $compat_concat(INT `< _ `>, INT `< _ `>) = true
 def $compat_concat(INT `< _ `>, BIT `< _ `>) = true
@@ -498,6 +512,7 @@ def $compat_concat(_, _) = false
   -- otherwise
 
 dec $result_concat(typeIR, typeIR) : typeIR
+  hint(prose_in "the result type of" %0 '++' %1)
 
 def $result_concat(STRING, STRING) = STRING
 def $result_concat(INT `< w_a `>, INT `< w_b `>) = INT `< $(w_a + w_b) `>
@@ -541,6 +556,8 @@ rule Expr/binaryExpression-concat:
 ;;;; `&& | `||
 
 dec $compat_logical(typeIR, typeIR) : bool
+  hint(prose_true %0 "and" %1 "are compatible operand types for" '&&' "or" '||')
+  hint(prose_false %0 "and" %1 "are not compatible operand types for" '&&' "or" '||')
 def $compat_logical(BOOL, BOOL) = true
 def $compat_logical(TYPEDEF _ typeIR_l, typeIR_r)
   = $compat_logical(typeIR_l, typeIR_r)

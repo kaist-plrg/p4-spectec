@@ -23,6 +23,7 @@ var ARCH : arch
 ;;
 
 dec $add_object(arch, objectId, object) : arch
+  hint(prose_in %0 "where" %1 "to" %2 "is added")
 
 def $add_object(ARCH, objectId, object)
   = ARCH[ .STORE = STO ]
@@ -34,6 +35,7 @@ def $add_object(ARCH, objectId, object)
 ;;
 
 dec $find_archState(arch) : archState
+  hint(prose_in "the architecture state of" %0)
 def $find_archState(ARCH) = ARCH.STATE
 
 dec $find_object(arch, objectId) : object?
@@ -42,6 +44,7 @@ def $find_object(ARCH, objectId)
   = $find_map<objectId, object>(ARCH.STORE, objectId)
 
 dec $find_object_qualified(arch, objectId) : object?
+  hint(prose_in "the object of qualified identifier" %1 "in" %0)
 def $find_object_qualified(ARCH, objectId)
   = $find_object(ARCH, objectId)
 
@@ -54,6 +57,7 @@ def $is_table_named(objectId, object, id) = false
   -- otherwise
 
 dec $find_table_qualified(arch, objectId) : object?
+  hint(prose_in "the table object of qualified identifier" %1 "in" %0)
 def $find_table_qualified(ARCH, objectId) = object
   -- if object = $find_object(ARCH, objectId)
   -- if object <: tableObject
@@ -72,12 +76,14 @@ def $find_table_ids(STO, id) = eps
   -- otherwise
 
 dec $find_table_unqualified(arch, id) : object?
+  hint(prose_in "the unique table object whose name ends with" %1 "in" %0)
 def $find_table_unqualified(ARCH, id) = $find_object(ARCH, objectId)
   -- if [ objectId ] = $find_table_ids(ARCH.STORE, id)
 def $find_table_unqualified(ARCH, id) = eps
   -- otherwise
 
 dec $find_objectState(arch, objectId) : objectState?
+  hint(prose_in "the state of extern object" %1 "in" %0)
 
 def $find_objectState(ARCH, objectId) = objectState
   -- if externObject = $find_object(ARCH, objectId)
@@ -90,21 +96,25 @@ def $find_objectState(ARCH, objectId) = eps
 ;;
 
 dec $update_archState(arch, archState) : arch
+  hint(prose_in %0 "where the architecture state is updated to" %1)
 def $update_archState(ARCH, archState) = ARCH[ .STATE = archState ]
 
 dec $update_object_qualified(arch, objectId, object) : arch
+  hint(prose_in %0 "where the existing object of qualified identifier" %1 "is updated to" %2)
 
 def $update_object_qualified(ARCH_0, objectId, object) = ARCH_1
   -- if eps =/= $find_object_qualified(ARCH_0, objectId)
   -- if ARCH_1 = $add_object(ARCH_0, objectId, object)
 
 dec $update_table_unqualified(arch, id, object) : arch
+  hint(prose_in %0 "where the unique table whose name ends with" %1 "is updated to" %2)
 
 def $update_table_unqualified(ARCH_0, id, object) = ARCH_1
   -- if [ objectId ] = $find_table_ids(ARCH_0.STORE, id)
   -- if ARCH_1 = $add_object(ARCH_0, objectId, object)
 
 dec $update_objectState(arch, objectId, objectState) : arch?
+  hint(prose_in %0 "where the state of extern object" %1 "is updated to" %2)
 
 def $update_objectState(ARCH_0, objectId, objectState) = ARCH_1
   -- if externObject = $find_object(ARCH_0, objectId)

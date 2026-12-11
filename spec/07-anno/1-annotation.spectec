@@ -10,8 +10,11 @@ use IR
 ;;; Name annotation helpers
 
 dec $name_annotation(annotationList) : nameIR*
+  hint(prose_in "the names given by the @name annotations in" %0)
 dec $name_annotation_opt(annotation) : nameIR?
+  hint(prose_in "the name given by" %0 "if it is a @name annotation")
 dec $name_annotation_default(annotationList, nameIR) : nameIR
+  hint(prose_in "the name given by the @name annotation in" %0 "or" %1 "if there is none")
 
 def $name_annotation(annotationList)
   = $concat_<nameIR>(nameIR_found**)
@@ -36,6 +39,7 @@ def $name_annotation_default(annotationList, nameIR) = nameIR
 ;;; Qualifying a control-plane name
 
 dec $qualify_objectId(objectId, nameIR) : objectId
+  hint(prose_in "the control-plane name" %1 "qualified by" %0)
 
 def $qualify_objectId(objectId, nameIR) = $split_text($strip_prefix(nameIR, "."), ".")
   -- if $starts_with(nameIR, ".")
@@ -53,6 +57,7 @@ def $has_at_most_one_name_annotation(annotationList)
 ;;; Finding name annotation
 
 dec $find_name_annotation_opt(annotationList) : annotation?
+  hint(prose_in "the @name annotation in" %0)
 def $find_name_annotation_opt(_EMPTY) = eps
 def $find_name_annotation_opt(annotation) = annotation
   -- if '@' name `( annotationBody `) = annotation
@@ -72,6 +77,7 @@ def $find_name_annotation_opt(_) = eps
 ;;; Adding annotations
 
 dec $add_annotationList(annotationList, annotation?) : annotationList
+  hint(prose_in %0 "with" %1 "appended")
 
 def $add_annotationList(annotationList, eps) = annotationList
 def $add_annotationList(_EMPTY, annotation) = annotation

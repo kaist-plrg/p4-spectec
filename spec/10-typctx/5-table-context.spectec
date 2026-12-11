@@ -55,6 +55,7 @@ var TBLS : tableEntryState
 ;;
 
 dec $empty_tableContext: tableContext
+  hint(prose_in "an empty table context")
 def $empty_tableContext
     = { KEYS eps,
         ACTIONS eps,
@@ -161,6 +162,7 @@ def $update_mode(TBLC, tableKeyIR*)
 ;;; Finder for actions
 
 dec $find_action(tableContext, prefixedNameIR) : (parameterIR*, argumentListIR)?
+  hint(prose_in "the parameters and arguments of match action" %1 "in table context" %0)
 dec $find_action'(matchAction*, prefixedNameIR) : (parameterIR*, argumentListIR)?
 
 def $find_action(TBLC, prefixedNameIR) = $find_action'(TBLC.ACTIONS, prefixedNameIR)
@@ -192,6 +194,7 @@ dec $set_priorities_of_tableEntryListIR'(
     tableEntryIR*)
   : tableEntryIR*
 dec $set_priority_of_tableEntryIR(tableEntryIR, nat) : tableEntryIR
+  hint(prose_in %0 "with priority set to" %1)
 
 def $set_priorities_of_tableEntryListIR(TBLC, TBLS*, tableEntryIR*)
   = tableEntryIR*
@@ -294,12 +297,14 @@ def $set_priority_of_tableEntryIR(tableEntryIR, n) = tableEntryIR_updated
 ;;
 
 dec $join_tableEntryState(tableEntryState, tableEntryState) : tableEntryState
+  hint(prose_in "the join of table entry states" %0 "and" %1)
 
 def $join_tableEntryState(NON_LPM, LPM n) = LPM n
 def $join_tableEntryState(LPM n, NON_LPM) = LPM n
 def $join_tableEntryState(NON_LPM, NON_LPM) = NON_LPM
 
 dec $tableEntry_lpm_prefix(value) : nat
+  hint(prose_in "the prefix length of lpm mask" %0)
 dec $tableEntry_lpm_prefix'(value, nat) : nat
 
 def $tableEntry_lpm_prefix(value) = $tableEntry_lpm_prefix'(value, 0)

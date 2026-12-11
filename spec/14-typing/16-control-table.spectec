@@ -950,22 +950,30 @@ rulegroup TableProperties {
 ;;
 
 dec $is_tableKeysProperty(tableProperty) : bool
+  hint(prose_true %0 "is a key table property")
+  hint(prose_false %0 "is not a key table property")
 def $is_tableKeysProperty(KEY '=' `{ _ `}) = true
 def $is_tableKeysProperty(_) = false
   -- otherwise
 
 dec $is_tableActionsProperty(tableProperty) : bool
+  hint(prose_true %0 "is an actions table property")
+  hint(prose_false %0 "is not an actions table property")
 def $is_tableActionsProperty(ACTIONS '=' `{ _ `}) = true
 def $is_tableActionsProperty(_) = false
   -- otherwise
 
 dec $is_tableDefaultActionProperty(tableProperty) : bool
+  hint(prose_true %0 "is a default_action table property")
+  hint(prose_false %0 "is not a default_action table property")
 def $is_tableDefaultActionProperty(_ _ tableCustomName _ ';') = true
   -- if "default_action" = $tableCustomName(tableCustomName)
 def $is_tableDefaultActionProperty(_) = false
   -- otherwise
 
 dec $is_tableLargestPriorityWinsProperty(tableProperty) : bool
+  hint(prose_true %0 "is a largest_priority_wins table property")
+  hint(prose_false %0 "is not a largest_priority_wins table property")
 def $is_tableLargestPriorityWinsProperty(_ _ tableCustomName _ ';') = true
   -- if "largest_priority_wins" = $tableCustomName(tableCustomName)
 def $is_tableLargestPriorityWinsProperty(_) = false
@@ -975,6 +983,7 @@ dec $insert_NoAction_tablePropertyIR(
     tableContext,
     tablePropertyIR*)
   : (tableContext, tablePropertyIR*)
+  hint(prose_in %0 "and" %1 "with the NoAction action added to the first actions property and to the table context, if not already listed there")
 
 def $insert_NoAction_tablePropertyIR(TBLC, eps) = (TBLC, eps)
 def $insert_NoAction_tablePropertyIR(
