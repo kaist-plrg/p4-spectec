@@ -65,6 +65,8 @@ syntax prefixedNonTypeName =
 
 syntax typeName = typeIdentifier
 
+var tid : typeName
+
 syntax prefixedTypeName =
   | typeName 
   | _TID '.' typeName
@@ -86,6 +88,8 @@ syntax name =
   | nonTypeName
   | typeName
   | LIST
+
+var x : name
 
 syntax nameList =
   | name
@@ -160,6 +164,8 @@ syntax type =
   | listType
   | tupleType
 
+var ty : type
+
 syntax typeOrVoid =
   | type
   | VOID
@@ -170,6 +176,8 @@ syntax typeOrVoid =
 ;;
 
 syntax typeParameter = name
+
+var tparam : typeParameter
 
 syntax typeParameterList =
   | typeParameter
@@ -186,6 +194,8 @@ syntax typeParameterListOpt =
 syntax parameter =
   annotationList direction type name initializerOpt
 
+var param : parameter
+
 syntax nonEmptyParameterList =
   | parameter
   | nonEmptyParameterList ',' parameter
@@ -199,6 +209,8 @@ syntax parameterList =
 ;;
 
 syntax constructorParameter = parameter
+
+var cparam : constructorParameter
 
 syntax constructorParameterList = parameterList
 
@@ -360,6 +372,8 @@ syntax expression =
   | callExpression
   | parenthesizedExpression
 
+var e : expression
+
 ;;; (TODO) Why allow (EMPTY `, expression)?
 syntax expressionList =
   | _EMPTY
@@ -383,7 +397,11 @@ syntax sequenceOrRecordElementExpression =
   | recordElementExpression
 
 syntax callableTarget = expression
+
+var ftgt : callableTarget
 syntax constructorTarget = namedType
+
+var ctgt : constructorTarget
 
 syntax callTarget =
   | callableTarget
@@ -425,6 +443,8 @@ syntax simpleKeysetExpression =
   | DEFAULT
   | '_'
 
+var skeyset : simpleKeysetExpression
+
 syntax simpleKeysetExpressionList = 
   | simpleKeysetExpression
   | simpleKeysetExpressionList ',' simpleKeysetExpression
@@ -439,6 +459,8 @@ syntax tupleKeysetExpression =
 syntax keysetExpression =
   | simpleKeysetExpression
   | tupleKeysetExpression
+
+var keyset : keysetExpression
 
 ;;
 ;; Type arguments
@@ -457,6 +479,8 @@ syntax typeArgument =
   | realTypeArgument
   | nonTypeName
 
+var targ : typeArgument
+
 syntax typeArgumentList =
   | _EMPTY
   | typeArgument
@@ -471,6 +495,8 @@ syntax argument =
   | name '=' expression
   | name '=' '_'
   | '_'
+
+var arg : argument
 
 syntax argumentListNonEmpty =
   | argument
@@ -490,6 +516,8 @@ syntax lvalue =
   | lvalue `[ expression `]
   | lvalue `[ expression sliceop expression `]
   | `( lvalue `)
+
+var lv : lvalue
 
 ;;
 ;; Statements
@@ -545,6 +573,8 @@ syntax exitStatement = EXIT ';'
 ;;
 
 syntax blockStatement = annotationList `{ blockElementStatementList `}
+
+var block : blockStatement
 
 ;;
 ;;;; Conditional statements
@@ -603,9 +633,13 @@ syntax switchLabel =
   | DEFAULT
   | expressionNonBrace
 
+var swlabel : switchLabel
+
 syntax switchCase =
   | switchLabel ':' blockStatement
   | switchLabel ':' 
+
+var swcase : switchCase
 
 syntax switchCaseList =
   | _EMPTY
@@ -639,6 +673,8 @@ syntax statement =
   | continueStatement
   | switchStatement
 
+var stmt : statement
+
 ;;
 ;; Declarations
 ;;
@@ -652,12 +688,16 @@ syntax initializer = '=' expression
 syntax constantDeclaration =
   annotationList CONST type name initializer ';'
 
+var constdecl : constantDeclaration
+
 syntax initializerOpt =
   | _EMPTY
   | initializer
 
 syntax variableDeclaration =
   annotationList type name initializerOpt ';'
+
+var vardecl : variableDeclaration
 
 syntax blockElementStatement =
   | constantDeclaration
@@ -695,6 +735,8 @@ syntax objectInitializer = '=' `{ objectDeclarationList `}
 syntax instantiation =
   | annotationList type `( argumentList `) name ';'
   | annotationList type `( argumentList `) name objectInitializer ';'
+
+var inst : instantiation
 
 syntax objectDeclaration =
   | functionDeclaration
@@ -865,13 +907,19 @@ syntax parserStatement =
   | parserBlockStatement
   | parserConditionalStatement
 
+var pstmt : parserStatement
+
 syntax parserBlockElementStatement =
   | constantDeclaration
   | variableDeclaration
   | parserStatement
 
+var pelem : parserBlockElementStatement
+
 syntax parserState =
   annotationList STATE name `{ parserBlockElementStatementList transitionStatement `}
+
+var pstate : parserState
 
 syntax parserStateList =
   | parserState
@@ -912,6 +960,8 @@ syntax constOpt =
 
 syntax tableKey = expression ':' name annotationList ';'
 
+var key : tableKey
+
 syntax tableKeyList =
   | _EMPTY
   | tableKeyList tableKey
@@ -924,7 +974,11 @@ syntax tableActionReference =
   | prefixedNonTypeName
   | prefixedNonTypeName `( argumentList `)
 
+var aref : tableActionReference
+
 syntax tableAction = annotationList tableActionReference ';'
+
+var act : tableAction
 
 syntax tableActionList =
   | _EMPTY
@@ -942,6 +996,8 @@ syntax tableEntry =
   | constOpt tableEntryPriority keysetExpression ':' tableActionReference annotationList ';' 
   | constOpt keysetExpression ':' tableActionReference annotationList ';' 
 
+var entry : tableEntry
+
 syntax tableEntryList =
   | _EMPTY
   | tableEntryList tableEntry
@@ -955,6 +1011,8 @@ syntax tableProperty =
   | ACTIONS '=' `{ tableActionList `}
   | annotationList constOpt ENTRIES '=' `{ tableEntryList `}
   | annotationList constOpt tableCustomName initializer ';'
+
+var prop : tableProperty
 
 syntax tablePropertyList =
   | _EMPTY
@@ -982,6 +1040,8 @@ syntax controlLocalDeclaration =
   | variableDeclaration
   | actionDeclaration
   | tableDeclaration
+
+var ctrldecl : controlLocalDeclaration
 
 syntax controlLocalDeclarationList =
   | _EMPTY

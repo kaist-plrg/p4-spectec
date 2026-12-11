@@ -17,23 +17,23 @@ dec $name_annotation_default(annotationList, nameIR) : nameIR
   hint(prose_in "the name given by the @name annotation in" %0 "or" %1 "if there is none")
 
 def $name_annotation(annotationList)
-  = $concat_<nameIR>(nameIR_found**)
+  = $concat_<nameIR>(x_found**)
   -- if annotation* = $flatten_annotationList(annotationList)
-  -- if (nameIR_opt? = $name_annotation_opt(annotation))*
-  -- if nameIR_found**
-      = $opt_as_seq_<nameIR>(nameIR_opt?)*
+  -- if (x_opt? = $name_annotation_opt(annotation))*
+  -- if x_found**
+      = $opt_as_seq_<nameIR>(x_opt?)*
 
-def $name_annotation_opt('@' name `( annotationBody `))
-  = $strip_prefix($strip_suffix(nameIR, "\""), "\"")
-  -- if "name" = $name(name)
+def $name_annotation_opt('@' P4#x `( annotationBody `))
+  = $strip_prefix($strip_suffix(x, "\""), "\"")
+  -- if "name" = $name(P4#x)
   -- if _EMPTY annotationToken = annotationBody
-  -- if nameIR = $print_<annotationToken>(annotationToken)
+  -- if x = $print_<annotationToken>(annotationToken)
 def $name_annotation_opt(annotation) = eps
   -- otherwise
 
-def $name_annotation_default(annotationList, nameIR) = nameIR_found
-  -- if nameIR_found = $name_annotation(annotationList)
-def $name_annotation_default(annotationList, nameIR) = nameIR
+def $name_annotation_default(annotationList, x) = x_found
+  -- if x_found = $name_annotation(annotationList)
+def $name_annotation_default(annotationList, x) = x
   -- if eps = $name_annotation(annotationList)
 
 ;;; Qualifying a control-plane name
@@ -41,9 +41,9 @@ def $name_annotation_default(annotationList, nameIR) = nameIR
 dec $qualify_objectId(objectId, nameIR) : objectId
   hint(prose_in "the control-plane name" %1 "qualified by" %0)
 
-def $qualify_objectId(objectId, nameIR) = $split_text($strip_prefix(nameIR, "."), ".")
-  -- if $starts_with(nameIR, ".")
-def $qualify_objectId(objectId, nameIR) = objectId ++ nameIR
+def $qualify_objectId(oid, x) = $split_text($strip_prefix(x, "."), ".")
+  -- if $starts_with(x, ".")
+def $qualify_objectId(oid, x) = oid ++ x
   -- otherwise
 
 ;;; Checking name annotation multiplicity
@@ -60,11 +60,11 @@ dec $find_name_annotation_opt(annotationList) : annotation?
   hint(prose_in "the @name annotation in" %0)
 def $find_name_annotation_opt(_EMPTY) = eps
 def $find_name_annotation_opt(annotation) = annotation
-  -- if '@' name `( annotationBody `) = annotation
-  -- if "name" = $name(name)
+  -- if '@' P4#x `( annotationBody `) = annotation
+  -- if "name" = $name(P4#x)
 def $find_name_annotation_opt(annotation) = eps
-  -- if '@' name `( annotationBody `) = annotation
-  -- if "name" =/= $name(name)
+  -- if '@' P4#x `( annotationBody `) = annotation
+  -- if "name" =/= $name(P4#x)
 def $find_name_annotation_opt(annotationListNonEmpty annotation)
   = $find_name_annotation_opt(annotationListNonEmpty)
   -- if eps = $find_name_annotation_opt(annotation)

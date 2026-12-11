@@ -12,25 +12,25 @@ use TypCtx
 ;;
 
 rule ParserState:
-  TC_0 x_state* |- parserState : parserStateIR
-  -- if annotationList STATE name
+  TC_0 x_state* |- P4#pstate : pstate
+  -- if annotationList STATE P4#x
           `{ parserBlockElementStatementList transitionStatement `}
-      = parserState
+      = P4#pstate
   ----
-  -- if x = $name(name)
+  -- if x = $name(P4#x)
   ---- ;; enter block scope
   -- if TC_1 = $enter(TC_0)
   ---- ;; check parser statements
   -- ParserBlockElementStmtList:
-      TC_1 |- parserBlockElementStatementList : TC_2 parserBlockElementStatementIR*
+      TC_1 |- parserBlockElementStatementList : TC_2 pelem*
   ---- ;; check transition statement
   -- ParserTransition: TC_2 x_state* |- transitionStatement
                                               : transitionStatementIR
   ---- ;; exit block scope
   -- if TC_3 = $exit(TC_2)
   ---- ;; create IR
-  -- if parserStateIR
-      = annotationList STATE x `{ parserBlockElementStatementIR* transitionStatementIR `}
+  -- if pstate
+      = annotationList STATE x `{ pelem* transitionStatementIR `}
 
 ;;
 ;; Parser state list typing
@@ -39,12 +39,12 @@ rule ParserState:
 ;;
 
 rule ParserStateList:
-  TC |- parserStateList : parserStateIR*
-  -- if parserState*
+  TC |- parserStateList : pstate*
+  -- if P4#pstate*
       = $flatten_parserStateList(parserStateList)
   ---- ;; check that state names are distinct
-  -- if (_ STATE name_state `{ _ _ `} = parserState)*
-  -- if (x_state = $name(name_state))*
+  -- if (_ STATE P4#x_state `{ _ _ `} = P4#pstate)*
+  -- if (x_state = $name(P4#x_state))*
   -- if $distinct_<nameIR>(x_state*)
   ---- ;; check that a "start" state exists
   ---- ;; and "accept"/"reject" are reserved
@@ -52,4 +52,4 @@ rule ParserStateList:
   -- if ~("accept" <- x_state*) /\ ~("reject" <- x_state*)
   -- if x_state_impl* = "accept" :: "reject" :: x_state*
   ---- ;; check each parser state
-  -- (ParserState: TC x_state_impl* |- parserState : parserStateIR)*
+  -- (ParserState: TC x_state_impl* |- P4#pstate : pstate)*

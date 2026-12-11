@@ -13,23 +13,23 @@ use InstCtx
 ;;
 
 rule ParserState:
-  IC_0 STO_0 |- parserStateIR : IC_4 STO_1
-  -- if annotationList STATE nameIR
-          `{ parserBlockElementStatementListIR transitionStatementIR `}
-      = parserStateIR
+  IC_0 STO_0 |- pstate : IC_4 STO_1
+  -- if annotationList STATE x
+          `{ pelem* transitionStatementIR `}
+      = pstate
   ---- ;; enter the state's local scope
   -- if IC_1 = $enter(IC_0)
   ---- ;; instantiate parser statements
   -- ParserBlockElementStmtList:
-      IC_1 STO_0 |- parserBlockElementStatementListIR
-                  : IC_2 STO_1 parserBlockElementStatementListIR_inst
+      IC_1 STO_0 |- pelem*
+                  : IC_2 STO_1 pelem_inst*
   ---- ;; discard the state's local bindings
   -- if IC_3 = $exit(IC_2)
   ---- ;; bind parser state to state environment
-  -- if parserStateIR_inst
-      = annotationList STATE nameIR
-          `{ parserBlockElementStatementListIR_inst transitionStatementIR `}
-  -- if IC_4 = $add_parserState(IC_3, nameIR, parserStateIR_inst)
+  -- if pstate_inst
+      = annotationList STATE x
+          `{ pelem_inst* transitionStatementIR `}
+  -- if IC_4 = $add_parserState(IC_3, x, pstate_inst)
 
 ;;
 ;; Parser state list instantiation
@@ -43,11 +43,11 @@ rulegroup ParserStates {
     IC STO |- eps : IC STO
 
   rule ParserStates/cons:
-    IC_0 STO_0 |- parserStateIR_h :: parserStateIR_t*
+    IC_0 STO_0 |- pstate_h :: pstate_t*
                 : IC_2 STO_2
-    -- ParserState: IC_0 STO_0 |- parserStateIR_h
+    -- ParserState: IC_0 STO_0 |- pstate_h
                                      : IC_1 STO_1
-    -- ParserStates: IC_1 STO_1 |- parserStateIR_t*
+    -- ParserStates: IC_1 STO_1 |- pstate_t*
                                       : IC_2 STO_2
 
 }

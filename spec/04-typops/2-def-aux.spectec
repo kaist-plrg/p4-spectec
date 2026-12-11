@@ -12,28 +12,28 @@ dec $typeId_of_typeDefIR(typeDefIR) : typeId
 
 ;;; Name type definitions
 
-def $typeId_of_typeDefIR(_NAME typeId) = typeId
+def $typeId_of_typeDefIR(_NAME tid) = tid
 
 ;;; Alias type definitions
 
-def $typeId_of_typeDefIR(TYPEDEF typeId _) = typeId
-def $typeId_of_typeDefIR(TYPE typeId _) = typeId
+def $typeId_of_typeDefIR(TYPEDEF tid _) = tid
+def $typeId_of_typeDefIR(TYPE tid _) = tid
 
 ;;; Data type definitions
 
-def $typeId_of_typeDefIR(STRUCT typeId `< _ `> `{ _ `}) = typeId
-def $typeId_of_typeDefIR(HEADER typeId `< _ `> `{ _ `}) = typeId
-def $typeId_of_typeDefIR(HEADER_UNION typeId `< _ `> `{ _ `}) = typeId
-def $typeId_of_typeDefIR(ENUM typeId `{ _ `}) = typeId
-def $typeId_of_typeDefIR(ENUM typeId `< _ `> `{ _ `}) = typeId
+def $typeId_of_typeDefIR(STRUCT tid `< _ `> `{ _ `}) = tid
+def $typeId_of_typeDefIR(HEADER tid `< _ `> `{ _ `}) = tid
+def $typeId_of_typeDefIR(HEADER_UNION tid `< _ `> `{ _ `}) = tid
+def $typeId_of_typeDefIR(ENUM tid `{ _ `}) = tid
+def $typeId_of_typeDefIR(ENUM tid `< _ `> `{ _ `}) = tid
 
 ;;; Object type definitions
 
-def $typeId_of_typeDefIR(EXTERN typeId `< _ ',' _ `> `{ _ `}) = typeId
-def $typeId_of_typeDefIR(PARSER typeId `< _ ',' _ `> `( _ `)) = typeId
-def $typeId_of_typeDefIR(CONTROL typeId `< _ ',' _ `> `( _ `)) = typeId
-def $typeId_of_typeDefIR(PACKAGE typeId `< _ ',' _ `> `{ _ `}) = typeId
-def $typeId_of_typeDefIR(TABLE typeId `{ _ `}) = typeId
+def $typeId_of_typeDefIR(EXTERN tid `< _ ',' _ `> `{ _ `}) = tid
+def $typeId_of_typeDefIR(PARSER tid `< _ ',' _ `> `( _ `)) = tid
+def $typeId_of_typeDefIR(CONTROL tid `< _ ',' _ `> `( _ `)) = tid
+def $typeId_of_typeDefIR(PACKAGE tid `< _ ',' _ `> `{ _ `}) = tid
+def $typeId_of_typeDefIR(TABLE tid `{ _ `}) = tid
 
 ;;
 ;; Base type of a type definition
@@ -53,41 +53,41 @@ def $typeIR_of_typeDefIR(aliasTypeDefIR) = aliasTypeDefIR
 ;;; Data type definitions
 
 def $typeIR_of_typeDefIR(
-    STRUCT typeId `< typeParameterIR* `> `{ fieldTypeIR* `})
-  = STRUCT typeId `< (_NAME typeParameterIR)* `> `{ fieldTypeIR* `}
+    STRUCT tid `< tparam* `> `{ fldty* `})
+  = STRUCT tid `< (_NAME tparam)* `> `{ fldty* `}
 
 def $typeIR_of_typeDefIR(
-    HEADER typeId `< typeParameterIR* `> `{ fieldTypeIR* `})
-  = HEADER typeId `< (_NAME typeParameterIR)* `> `{ fieldTypeIR* `}
+    HEADER tid `< tparam* `> `{ fldty* `})
+  = HEADER tid `< (_NAME tparam)* `> `{ fldty* `}
 
 def $typeIR_of_typeDefIR(
-    HEADER_UNION typeId `< typeParameterIR* `> `{ fieldTypeIR* `})
-  = HEADER_UNION typeId `< (_NAME typeParameterIR)* `> `{ fieldTypeIR* `}
+    HEADER_UNION tid `< tparam* `> `{ fldty* `})
+  = HEADER_UNION tid `< (_NAME tparam)* `> `{ fldty* `}
 
 def $typeIR_of_typeDefIR(enumTypeDefIR) = enumTypeDefIR
 
 ;;; Object type definitions
 
 def $typeIR_of_typeDefIR(
-    EXTERN typeId `< typeParameterIR_expl* ',' typeParameterIR_impl* `>
-      `{ (callableId ':' externMethodTypeDefIR)* `})
-  = EXTERN typeId `< (_NAME typeParameterIR)* `> `{ (callableId ':' externMethodTypeDefIR)* `}
-  -- if typeParameterIR* = typeParameterIR_expl* ++ typeParameterIR_impl*
+    EXTERN tid `< tparam_expl* ',' tparam_impl* `>
+      `{ (fid ':' mtd)* `})
+  = EXTERN tid `< (_NAME tparam)* `> `{ (fid ':' mtd)* `}
+  -- if tparam* = tparam_expl* ++ tparam_impl*
 
 def $typeIR_of_typeDefIR(
-    PARSER typeId `< typeParameterIR_expl* ',' typeParameterIR_impl* `> `( parameterIR* `))
-  = PARSER typeId `< (_NAME typeParameterIR)* `> `( parameterIR* `)
-  -- if typeParameterIR* = typeParameterIR_expl* ++ typeParameterIR_impl*
+    PARSER tid `< tparam_expl* ',' tparam_impl* `> `( param* `))
+  = PARSER tid `< (_NAME tparam)* `> `( param* `)
+  -- if tparam* = tparam_expl* ++ tparam_impl*
 
 def $typeIR_of_typeDefIR(
-    CONTROL typeId `< typeParameterIR_expl* ',' typeParameterIR_impl* `> `( parameterIR* `))
-  = CONTROL typeId `< (_NAME typeParameterIR)* `> `( parameterIR* `)
-  -- if typeParameterIR* = typeParameterIR_expl* ++ typeParameterIR_impl*
+    CONTROL tid `< tparam_expl* ',' tparam_impl* `> `( param* `))
+  = CONTROL tid `< (_NAME tparam)* `> `( param* `)
+  -- if tparam* = tparam_expl* ++ tparam_impl*
 
 def $typeIR_of_typeDefIR(
-    PACKAGE typeId `< typeParameterIR_expl* ',' typeParameterIR_impl* `> `{ typeIR* `})
-  = PACKAGE typeId `< (_NAME typeParameterIR)* `> `{ typeIR* `}
-  -- if typeParameterIR* = typeParameterIR_expl* ++ typeParameterIR_impl*
+    PACKAGE tid `< tparam_expl* ',' tparam_impl* `> `{ ty* `})
+  = PACKAGE tid `< (_NAME tparam)* `> `{ ty* `}
+  -- if tparam* = tparam_expl* ++ tparam_impl*
 
 def $typeIR_of_typeDefIR(tableObjectTypeDefIR) = tableObjectTypeDefIR
 
@@ -110,36 +110,36 @@ def $typeParameterListIR_of_typeDefIR(aliasTypeDefIR) = (eps, eps)
 ;;; Data type definitions
 
 def $typeParameterListIR_of_typeDefIR(
-    STRUCT _ `< typeParameterIR* `> `{ _ `})
-  = (typeParameterIR* , eps)
+    STRUCT _ `< tparam* `> `{ _ `})
+  = (tparam* , eps)
 
 def $typeParameterListIR_of_typeDefIR(
-    HEADER _ `< typeParameterIR* `> `{ _ `})
-  = (typeParameterIR* , eps)
+    HEADER _ `< tparam* `> `{ _ `})
+  = (tparam* , eps)
 
 def $typeParameterListIR_of_typeDefIR(
-    HEADER_UNION _ `< typeParameterIR* `> `{ _ `})
-  = (typeParameterIR* , eps)
+    HEADER_UNION _ `< tparam* `> `{ _ `})
+  = (tparam* , eps)
 
 def $typeParameterListIR_of_typeDefIR(enumTypeDefIR) = (eps, eps)
 
 ;;; Object type definitions
 
 def $typeParameterListIR_of_typeDefIR(
-    EXTERN _ `< typeParameterIR_expl* ',' typeParameterIR_impl* `> `{ _ `})
-  = (typeParameterIR_expl* , typeParameterIR_impl*)
+    EXTERN _ `< tparam_expl* ',' tparam_impl* `> `{ _ `})
+  = (tparam_expl* , tparam_impl*)
 
 def $typeParameterListIR_of_typeDefIR(
-    PARSER _ `< typeParameterIR_expl* ',' typeParameterIR_impl* `> `( _ `))
-  = (typeParameterIR_expl* , typeParameterIR_impl*)
+    PARSER _ `< tparam_expl* ',' tparam_impl* `> `( _ `))
+  = (tparam_expl* , tparam_impl*)
 
 def $typeParameterListIR_of_typeDefIR(
-    CONTROL _ `< typeParameterIR_expl* ',' typeParameterIR_impl* `> `( _ `))
-  = (typeParameterIR_expl* , typeParameterIR_impl*)
+    CONTROL _ `< tparam_expl* ',' tparam_impl* `> `( _ `))
+  = (tparam_expl* , tparam_impl*)
 
 def $typeParameterListIR_of_typeDefIR(
-    PACKAGE _ `< typeParameterIR_expl* ',' typeParameterIR_impl* `> `{ _ `})
-  = (typeParameterIR_expl* , typeParameterIR_impl*)
+    PACKAGE _ `< tparam_expl* ',' tparam_impl* `> `{ _ `})
+  = (tparam_expl* , tparam_impl*)
 
 def $typeParameterListIR_of_typeDefIR(tableObjectTypeDefIR) = (eps, eps)
 
@@ -158,8 +158,8 @@ def $is_monomorphic_typeDefIR(nameTypeDefIR) = true
 def $is_monomorphic_typeDefIR(aliasTypeDefIR) = true
 def $is_monomorphic_typeDefIR(enumTypeDefIR) = true
 def $is_monomorphic_typeDefIR(tableObjectTypeDefIR) = true
-def $is_monomorphic_typeDefIR(typeDefIR) = false
+def $is_monomorphic_typeDefIR(td) = false
   -- otherwise
 
-def $is_polymorphic_typeDefIR(typeDefIR)
-  = ~$is_monomorphic_typeDefIR(typeDefIR)
+def $is_polymorphic_typeDefIR(td)
+  = ~$is_monomorphic_typeDefIR(td)

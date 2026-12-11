@@ -15,19 +15,19 @@ use TypCtx
 rulegroup Argument {
 
   rule Argument/expression:
-    p TC |- expression : e
-    -- Expr: p TC |- expression : e
+    p TC |- P4#e : e
+    -- Expr: p TC |- P4#e : e
 
 
   rule Argument/name-expression:
-    p TC |- (name '=' expression) : (x '=' e)
-    -- if x = $name(name)
-    -- Expr: p TC |- expression : e
+    p TC |- (P4#x '=' P4#e) : (x '=' e)
+    -- if x = $name(P4#x)
+    -- Expr: p TC |- P4#e : e
 
 
   rule Argument/name-dontcare:
-    p TC |- (name '=' '_') : (x '=' '_')
-    -- if x = $name(name)
+    p TC |- (P4#x '=' '_') : (x '=' '_')
+    -- if x = $name(P4#x)
 
   rule Argument/dontcare:
     p TC |- '_' : '_'
@@ -42,5 +42,5 @@ rulegroup Argument {
 
 rule ArgumentList:
   p TC |- argumentList : arg*
-  -- if argument* = $flatten_argumentList(argumentList)
-  -- (Argument: p TC |- argument : arg)*
+  -- if P4#arg* = $flatten_argumentList(argumentList)
+  -- (Argument: p TC |- P4#arg : arg)*

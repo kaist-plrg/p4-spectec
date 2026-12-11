@@ -18,8 +18,8 @@ use Wf
 rulegroup TypeArgument {
 
   rule TypeArgument/type:
-    p TC |- type : ty '#' tid_impl*
-    -- Type: p TC |- type : ty '#' tid_impl*
+    p TC |- P4#ty : ty '#' tid_impl*
+    -- Type: p TC |- P4#ty : ty '#' tid_impl*
 
   rule TypeArgument/void:
     p TC |- VOID : VOID '#' eps
@@ -47,11 +47,11 @@ rulegroup TypeArguments {
     p TC |- eps : eps '#' eps
 
   rule TypeArguments/cons:
-    p TC |- typeArgument_h :: typeArgument_t*
+    p TC |- P4#targ_h :: P4#targ_t*
           : (targ_h :: targ_t*) '#' tid_impl*
-    -- TypeArgument: p TC |- typeArgument_h
+    -- TypeArgument: p TC |- P4#targ_h
                               : targ_h '#' tid_impl_h*
-    -- TypeArguments: p TC |- typeArgument_t*
+    -- TypeArguments: p TC |- P4#targ_t*
                                : targ_t* '#' tid_impl_t*
     -- if tid_impl* = tid_impl_h* ++ tid_impl_t*
 
@@ -59,6 +59,6 @@ rulegroup TypeArguments {
 
 rule TypeArgumentList:
   p TC |- typeArgumentList : targ* '#' tid_impl*
-  -- if typeArgument* = $flatten_typeArgumentList(typeArgumentList)
+  -- if P4#targ* = $flatten_typeArgumentList(typeArgumentList)
   -- TypeArguments:
-      p TC |- typeArgument* : targ* '#' tid_impl*
+      p TC |- P4#targ* : targ* '#' tid_impl*

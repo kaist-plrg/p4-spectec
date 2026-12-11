@@ -68,12 +68,18 @@ syntax headerStackTypeIR = HEADER_STACK typeIR `[ nat `]
 
 syntax fieldTypeIR = annotationList typeIR nameIR ';'
 
+var fldty : fieldTypeIR
+
 syntax structTypeIR =
   STRUCT typeId `< typeArgumentIR* `> `{ fieldTypeIR* `}
   hint(print %0@"<"@%1@">")
+
+var structty : structTypeIR
 syntax headerTypeIR =
   HEADER typeId `< typeArgumentIR* `> `{ fieldTypeIR* `}
   hint(print %0@"<"@%1@">")
+
+var hdrty : headerTypeIR
 syntax headerUnionTypeIR =
   HEADER_UNION typeId `< typeArgumentIR* `> `{ fieldTypeIR* `}
   hint(print %0@"<"@%1@">")
@@ -106,6 +112,8 @@ syntax dataTypeIR =
 
 syntax externMethodTypeDefEnv =
   map<callableId, externMethodTypeDefIR>
+
+var mtdenv : externMethodTypeDefEnv
 
 syntax externObjectTypeIR =
   EXTERN typeId `< typeArgumentIR* `> externMethodTypeDefEnv

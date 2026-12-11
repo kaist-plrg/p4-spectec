@@ -78,9 +78,9 @@ def $empty_tableContext
 dec $add_key(tableContext, id, typeIR) : tableContext
   hint(prose_in %0 "with match key" %1 "of type" %2 "added")
 
-def $add_key(TBLC, id, typeIR)
+def $add_key(TBLC, id, ty)
   = TBLC[ .KEYS = TBLC.KEYS ++ [ matchKey ] ]
-  -- if matchKey = typeIR ':' id
+  -- if matchKey = ty ':' id
 
 ;;; Adder for actions
 
@@ -88,9 +88,9 @@ dec $add_action(tableContext, prefixedNameIR, parameterIR*, argumentListIR)
   : tableContext
   hint(prose_in %0 "with match action" %1 `( %2 `) "applied using" %3 "added")
 
-def $add_action(TBLC, prefixedNameIR, parameterIR*, argumentListIR)
+def $add_action(TBLC, pname, param*, arg*)
   = TBLC[ .ACTIONS = TBLC.ACTIONS ++ [ matchAction ] ]
-  -- if matchAction = prefixedNameIR `( parameterIR* '@' argumentListIR `)
+  -- if matchAction = pname `( param* '@' arg* `)
 
 ;;
 ;; Checkers
@@ -102,10 +102,10 @@ dec $is_lpm_key(tableKeyIR) : bool
   hint(prose_false "match kind of table key" %0 "is not lpm")
 dec $is_lpm_key'(nameIR) : bool
 
-def $is_lpm_key(_ '#' _ ':' nameIR _ ';') = $is_lpm_key'(nameIR)
+def $is_lpm_key(_ '#' _ ':' x _ ';') = $is_lpm_key'(x)
 
 def $is_lpm_key'("lpm") = true
-def $is_lpm_key'(nameIR) = false
+def $is_lpm_key'(x) = false
   -- otherwise
 
 ;;; Checker for keys that require a priority
@@ -115,12 +115,12 @@ dec $requires_priority(tableKeyIR) : bool
   hint(prose_false "match kind of table key" %0 "does not require a priority")
 dec $requires_priority'(nameIR) : bool
 
-def $requires_priority(_ '#' _ ':' nameIR _ ';') = $requires_priority'(nameIR)
+def $requires_priority(_ '#' _ ':' x _ ';') = $requires_priority'(x)
 
 def $requires_priority'("range") = true
 def $requires_priority'("ternary") = true
 def $requires_priority'("optional") = true
-def $requires_priority'(nameIR) = false
+def $requires_priority'(x) = false
   -- otherwise
 
 ;;
@@ -132,27 +132,27 @@ def $requires_priority'(nameIR) = false
 dec $update_mode(tableContext, tableKeyIR*) : tableContext
   hint(prose_in %0 "with match mode updated based on keys" %1)
 
-def $update_mode(TBLC, tableKeyIR*)
+def $update_mode(TBLC, key*)
   = TBLC[ .MODE = PRI ]
-  -- (if b_pri = $requires_priority(tableKeyIR))*
+  -- (if b_pri = $requires_priority(key))*
   -- if $exists_(b_pri*)
 
-def $update_mode(TBLC, tableKeyIR*)
+def $update_mode(TBLC, key*)
   = TBLC[ .MODE = LPM n ]
-  -- (if b_pri = $requires_priority(tableKeyIR))*
+  -- (if b_pri = $requires_priority(key))*
   -- if ~$exists_(b_pri*)
-  -- (if b_lpm = $is_lpm_key(tableKeyIR))*
-  -- if tableKeyIR_lpm = $filter_<tableKeyIR>(tableKeyIR*, b_lpm*)
-  -- if typedExpressionIR '#' _ ':' "lpm" _ ';' = tableKeyIR_lpm
-  -- if typeIR = $type_of_typedExpressionIR(typedExpressionIR)
-  -- if integerTypeIR = $unroll_aliasTypeIR(typeIR)
+  -- (if b_lpm = $is_lpm_key(key))*
+  -- if key_lpm = $filter_<tableKeyIR>(key*, b_lpm*)
+  -- if e '#' _ ':' "lpm" _ ';' = key_lpm
+  -- if ty = $type_of_typedExpressionIR(e)
+  -- if integerTypeIR = $unroll_aliasTypeIR(ty)
   -- if n = $width_of_integerTypeIR(integerTypeIR)
 
-def $update_mode(TBLC, tableKeyIR*)
+def $update_mode(TBLC, key*)
   = TBLC[ .MODE = NONE ]
-  -- (if b_pri = $requires_priority(tableKeyIR))*
+  -- (if b_pri = $requires_priority(key))*
   -- if ~$exists_(b_pri*)
-  -- (if b_lpm = $is_lpm_key(tableKeyIR))*
+  -- (if b_lpm = $is_lpm_key(key))*
   -- if ~$exists_(b_lpm*)
 
 ;;
@@ -165,18 +165,18 @@ dec $find_action(tableContext, prefixedNameIR) : (parameterIR*, argumentListIR)?
   hint(prose_in "the parameters and arguments of match action" %1 "in table context" %0)
 dec $find_action'(matchAction*, prefixedNameIR) : (parameterIR*, argumentListIR)?
 
-def $find_action(TBLC, prefixedNameIR) = $find_action'(TBLC.ACTIONS, prefixedNameIR)
+def $find_action(TBLC, pname) = $find_action'(TBLC.ACTIONS, pname)
 
-def $find_action'(eps, prefixedNameIR) = eps
+def $find_action'(eps, pname) = eps
 
-def $find_action'(matchAction_h :: matchAction_t*, prefixedNameIR)
-  = (parameterIR*, argumentListIR)
-  -- if prefixedNameIR `( parameterIR* '@' argumentListIR `) = matchAction_h
+def $find_action'(matchAction_h :: matchAction_t*, pname)
+  = (param*, arg*)
+  -- if pname `( param* '@' arg* `) = matchAction_h
 
-def $find_action'(matchAction_h :: matchAction_t*, prefixedNameIR)
-  = $find_action'(matchAction_t*, prefixedNameIR)
-  -- if prefixedNameIR_h `(  _ '@' _ `) = matchAction_h
-  -- if prefixedNameIR_h =/= prefixedNameIR
+def $find_action'(matchAction_h :: matchAction_t*, pname)
+  = $find_action'(matchAction_t*, pname)
+  -- if pname_h `(  _ '@' _ `) = matchAction_h
+  -- if pname_h =/= pname
 
 ;;
 ;; Priority of entries
@@ -196,101 +196,101 @@ dec $set_priorities_of_tableEntryListIR'(
 dec $set_priority_of_tableEntryIR(tableEntryIR, nat) : tableEntryIR
   hint(prose_in %0 "with priority set to" %1)
 
-def $set_priorities_of_tableEntryListIR(TBLC, TBLS*, tableEntryIR*)
-  = tableEntryIR*
+def $set_priorities_of_tableEntryListIR(TBLC, TBLS*, entry*)
+  = entry*
   ---- ;; check match mode
   -- if TBLC.MODE = NONE 
   ---- ;; priority should not be explicitly provided
-  -- (if eps = $tableEntryPriorityOptIR_of_tableEntryIR(tableEntryIR))*
+  -- (if eps = $tableEntryPriorityOptIR_of_tableEntryIR(entry))*
 
-def $set_priorities_of_tableEntryListIR(TBLC, TBLS*, tableEntryIR*)
-  = tableEntryIR_updated*
+def $set_priorities_of_tableEntryListIR(TBLC, TBLS*, entry*)
+  = entry_updated*
   ---- ;; check match mode
   -- if TBLC.MODE = LPM n
   -- (if LPM n_prefix = TBLS)*
   ---- ;; priority should not be explicitly provided
-  -- (if eps = $tableEntryPriorityOptIR_of_tableEntryIR(tableEntryIR))*
-  -- (if tableEntryIR_updated
-      = $set_priority_of_tableEntryIR(tableEntryIR, n_prefix))*
+  -- (if eps = $tableEntryPriorityOptIR_of_tableEntryIR(entry))*
+  -- (if entry_updated
+      = $set_priority_of_tableEntryIR(entry, n_prefix))*
 
 def $set_priorities_of_tableEntryListIR(TBLC, TBLS*, eps) = eps
   ---- ;; check match mode
   -- if TBLC.MODE = PRI
 
 def $set_priorities_of_tableEntryListIR(
-    TBLC, TBLS*, tableEntryIR_h :: tableEntryIR_t*
+    TBLC, TBLS*, entry_h :: entry_t*
   )
-  = tableEntryIR_h_updated :: tableEntryIR_t_updated*
+  = entry_h_updated :: entry_t_updated*
   ---- ;; check match mode
   -- if TBLC.MODE = PRI
   ---- ;; if no priority is explicitly provided
-  -- if eps = $tableEntryPriorityOptIR_of_tableEntryIR(tableEntryIR_h)
-  -- (if eps = $tableEntryPriorityOptIR_of_tableEntryIR(tableEntryIR_t))*
+  -- if eps = $tableEntryPriorityOptIR_of_tableEntryIR(entry_h)
+  -- (if eps = $tableEntryPriorityOptIR_of_tableEntryIR(entry_t))*
   ---- ;; if largest wins
   -- if b_lw = TBLC.PRIORITIES.LARGEST_WINS
   ---- ;; infer and initialize the priority
   -- if n_size = TBLC.ENTRIES.SIZE
   -- if n_delta = TBLC.PRIORITIES.DELTA
   -- if n = $ite<int>(b_lw, $((n_size - 1) * n_delta + 1), 1)
-  -- if tableEntryIR_h_updated
-      = $set_priority_of_tableEntryIR(tableEntryIR_h, n)
-  -- if tableEntryIR_t_updated*
-      = $set_priorities_of_tableEntryListIR'(TBLC, n, tableEntryIR_t*)
+  -- if entry_h_updated
+      = $set_priority_of_tableEntryIR(entry_h, n)
+  -- if entry_t_updated*
+      = $set_priorities_of_tableEntryListIR'(TBLC, n, entry_t*)
 
 def $set_priorities_of_tableEntryListIR(
-    TBLC, TBLS*, tableEntryIR_h :: tableEntryIR_t*
-  ) = tableEntryIR_h_updated :: tableEntryIR_t_updated*
+    TBLC, TBLS*, entry_h :: entry_t*
+  ) = entry_h_updated :: entry_t_updated*
   ---- ;; check match mode
   -- if TBLC.MODE = PRI
   -- if ~TBLC.ENTRIES.CONST
   ---- ;; if at least one priority is explicitly provided
   -- if PRIORITY '=' integerLiteral ':'
-      = $tableEntryPriorityOptIR_of_tableEntryIR(tableEntryIR_h)
+      = $tableEntryPriorityOptIR_of_tableEntryIR(entry_h)
   ---- ;; evaluate and initialize the priority
   -- if n = $nat_of_integerValue(integerLiteral)
-  -- if tableEntryIR_h_updated
-      = $set_priority_of_tableEntryIR(tableEntryIR_h, n)
-  -- if tableEntryIR_t_updated*
-      = $set_priorities_of_tableEntryListIR'(TBLC, n, tableEntryIR_t*)
+  -- if entry_h_updated
+      = $set_priority_of_tableEntryIR(entry_h, n)
+  -- if entry_t_updated*
+      = $set_priorities_of_tableEntryListIR'(TBLC, n, entry_t*)
 
 def $set_priorities_of_tableEntryListIR'(TBLC, n_last, eps) = eps
 
 def $set_priorities_of_tableEntryListIR'(
-    TBLC, n_last, tableEntryIR_h :: tableEntryIR_t*
-  ) = tableEntryIR_h_updated :: tableEntryIR_t_updated*
+    TBLC, n_last, entry_h :: entry_t*
+  ) = entry_h_updated :: entry_t_updated*
   ---- ;; if no priority is explicitly provided
-  -- if eps = $tableEntryPriorityOptIR_of_tableEntryIR(tableEntryIR_h)
+  -- if eps = $tableEntryPriorityOptIR_of_tableEntryIR(entry_h)
   ---- ;; if largest wins
   -- if b_lw = TBLC.PRIORITIES.LARGEST_WINS
   ---- ;; infer the priority
   -- if n_delta = TBLC.PRIORITIES.DELTA
   -- if n = $ite<int>(b_lw, $(n_last - n_delta), $(n_last + n_delta))
-  -- if tableEntryIR_h_updated
-      = $set_priority_of_tableEntryIR(tableEntryIR_h, n)
-  -- if tableEntryIR_t_updated*
-      = $set_priorities_of_tableEntryListIR'(TBLC, n, tableEntryIR_t*)
+  -- if entry_h_updated
+      = $set_priority_of_tableEntryIR(entry_h, n)
+  -- if entry_t_updated*
+      = $set_priorities_of_tableEntryListIR'(TBLC, n, entry_t*)
 
 def $set_priorities_of_tableEntryListIR'(
-    TBLC, n_last, tableEntryIR_h :: tableEntryIR_t*
-  ) = tableEntryIR_h_updated :: tableEntryIR_t_updated*
+    TBLC, n_last, entry_h :: entry_t*
+  ) = entry_h_updated :: entry_t_updated*
   ---- ;; if the priority is explicitly provided
   -- if PRIORITY '=' integerLiteral ':'
-      = $tableEntryPriorityOptIR_of_tableEntryIR(tableEntryIR_h)
+      = $tableEntryPriorityOptIR_of_tableEntryIR(entry_h)
   ---- ;; set the priority
   -- if n = $nat_of_integerValue(integerLiteral)
-  -- if tableEntryIR_h_updated
-      = $set_priority_of_tableEntryIR(tableEntryIR_h, n)
-  -- if tableEntryIR_t_updated*
-      = $set_priorities_of_tableEntryListIR'(TBLC, n, tableEntryIR_t*)
+  -- if entry_h_updated
+      = $set_priority_of_tableEntryIR(entry_h, n)
+  -- if entry_t_updated*
+      = $set_priorities_of_tableEntryListIR'(TBLC, n, entry_t*)
 
-def $set_priority_of_tableEntryIR(tableEntryIR, n) = tableEntryIR_updated
-  -- if constOptIR _ keysetExpressionIR
-      ':' tableActionReferenceIR annotationList ';'
-      = tableEntryIR
+def $set_priority_of_tableEntryIR(entry, n) = entry_updated
+  -- if constOptIR _ keyset
+      ':' aref annotationList ';'
+      = entry
   -- if tableEntryPriorityIR = PRIORITY '=' (D n) ':'
-  -- if tableEntryIR_updated
-      = constOptIR tableEntryPriorityIR keysetExpressionIR
-      ':' tableActionReferenceIR annotationList ';'
+  -- if entry_updated
+      = constOptIR tableEntryPriorityIR keyset
+      ':' aref annotationList ';'
 
 ;;
 ;; State management
@@ -307,18 +307,18 @@ dec $tableEntry_lpm_prefix(value) : nat
   hint(prose_in "the prefix length of lpm mask" %0)
 dec $tableEntry_lpm_prefix'(value, nat) : nat
 
-def $tableEntry_lpm_prefix(value) = $tableEntry_lpm_prefix'(value, 0)
+def $tableEntry_lpm_prefix(v) = $tableEntry_lpm_prefix'(v, 0)
 def $tableEntry_lpm_prefix'(0 W _, n_prefix) = n_prefix
 def $tableEntry_lpm_prefix'(w W n, n_prefix)
-  = $tableEntry_lpm_prefix'(value', $(n_prefix + 1))
+  = $tableEntry_lpm_prefix'(v', $(n_prefix + 1))
   -- if $(w > 0)
   -- if w' = $(w - 1)
   -- if $(n \ 2 =/= 0)
   -- if n' = $((n - 1) / 2)
-  -- if value' = w' W n'
+  -- if v' = w' W n'
 def $tableEntry_lpm_prefix'(w W n, 0)
-  = $tableEntry_lpm_prefix'(value', 0)
+  = $tableEntry_lpm_prefix'(v', 0)
   -- if $(w > 0)
   -- if w' = $(w - 1)
   -- if $(n \ 2 = 0)
-  -- if value' = w' W $(n / 2)
+  -- if v' = w' W $(n / 2)

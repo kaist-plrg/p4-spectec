@@ -24,26 +24,26 @@ use Cast
 rulegroup Parameter {
 
   rule Parameter/non-initializer:
-    p TC |- annotationList direction type name _EMPTY
+    p TC |- annotationList direction P4#ty P4#x _EMPTY
           : param '#' tid_fresh*
     ---- ;; check parameter type
-    -- Type: p TC |- type : ty '#' tid_fresh*
+    -- Type: p TC |- P4#ty : ty '#' tid_fresh*
     -- if B = $union_set<typeId>($bound(p, TC), `{ tid_fresh* `})
     -- Wf#Type: B |- ty
     ---- ;; construct parameter IR
-    -- if x = $name(name)
+    -- if x = $name(P4#x)
     -- if param
         = annotationList direction ty x eps
 
   rule Parameter/initializer-ctk:
-    p TC |- annotationList direction type name ('=' expression_init)
+    p TC |- annotationList direction P4#ty P4#x ('=' P4#e_init)
           : param '#' tid_fresh*
     ---- ;; check parameter type
-    -- Type: p TC |- type : ty '#' tid_fresh*
+    -- Type: p TC |- P4#ty : ty '#' tid_fresh*
     -- if B = $union_set<typeId>($bound(p, TC), `{ tid_fresh* `})
     -- Wf#Type: B |- ty
     ---- ;; check initializer
-    -- Expr: p TC |- expression_init : e_init
+    -- Expr: p TC |- P4#e_init : e_init
     -- if ty_init = $type_of_typedExpressionIR(e_init)
     -- if CTK = $ctk_of_typedExpressionIR(e_init)
     ---- ;; check that the initializer type is
@@ -51,21 +51,21 @@ rulegroup Parameter {
     ---- ;; while inserting implicit casts if necessary
     -- if e_init_cast
         = $cast_unary(e_init, ty)
-    -- if x = $name(name)
+    -- if x = $name(P4#x)
     ---- ;; construct parameter IR
     -- if parameterInitializerIR = '=' e_init_cast
     -- if param
         = annotationList direction ty x parameterInitializerIR
 
   rule Parameter/initializer-lctk:
-    p TC |- annotationList direction type name ('=' expression_init)
+    p TC |- annotationList direction P4#ty P4#x ('=' P4#e_init)
           : param '#' tid_fresh*
     ---- ;; check parameter type
-    -- Type: p TC |- type : ty '#' tid_fresh*
+    -- Type: p TC |- P4#ty : ty '#' tid_fresh*
     -- if B = $union_set<typeId>($bound(p, TC), `{ tid_fresh* `})
     -- Wf#Type: B |- ty
     ---- ;; check initializer
-    -- Expr: p TC |- expression_init : e_init
+    -- Expr: p TC |- P4#e_init : e_init
     -- if ty_init = $type_of_typedExpressionIR(e_init)
     -- if LCTK = $ctk_of_typedExpressionIR(e_init)
     ---- ;; check that the initializer type is
@@ -73,7 +73,7 @@ rulegroup Parameter {
     ---- ;; while inserting implicit casts if necessary
     -- if e_init_cast
         = $cast_unary(e_init, ty)
-    -- if x = $name(name)
+    -- if x = $name(P4#x)
     ---- ;; evaluate the initializer
     -- StaticEval#Expr: p TC |- e_init_cast ~> v_init
     ---- ;; construct parameter IR
@@ -102,15 +102,15 @@ rulegroup Parameters {
     p TC |- eps : eps '#' eps
 
   rule Parameters/cons:
-    p TC |- parameter_h :: parameter_t*
+    p TC |- P4#param_h :: P4#param_t*
           : param* '#' tid_fresh*
     ---- ;; every parameter is checked under the same context, so a default
     ---- ;; cannot alias a sibling parameter
     -- Parameter:
-        p TC |- parameter_h
+        p TC |- P4#param_h
               : param_h '#' tid_fresh_h*
     -- Parameters:
-        p TC |- parameter_t*
+        p TC |- P4#param_t*
               : param_t* '#' tid_fresh_t*
     -- if param* = param_h :: param_t*
     -- if tid_fresh* = tid_fresh_h* ++ tid_fresh_t*
@@ -120,9 +120,9 @@ rulegroup Parameters {
 rule ParameterList:
   p TC_0 |- parameterList
           : TC_1 param* '#' tid_fresh*
-  -- if parameter* = $flatten_parameterList(parameterList)
+  -- if P4#param* = $flatten_parameterList(parameterList)
   -- Parameters:
-      p TC_0 |- parameter*
+      p TC_0 |- P4#param*
               : param* '#' tid_fresh*
   -- if TC_1 = $add_parameters(p, TC_0, param*)
 
@@ -135,9 +135,9 @@ rule ParameterList:
 rule ConstructorParameterListOpt:
   TC_0 |- constructorParameterListOpt
         : TC_1 cparam* '#' tid_fresh*
-  -- if constructorParameter*
+  -- if P4#cparam*
       = $flatten_constructorParameterListOpt(constructorParameterListOpt)
   -- Parameters:
-      BLOCK TC_0 |- constructorParameter*
+      BLOCK TC_0 |- P4#cparam*
                   : cparam* '#' tid_fresh*
   -- if TC_1 = $add_parameters(BLOCK, TC_0, cparam*)

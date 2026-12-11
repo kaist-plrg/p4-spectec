@@ -145,11 +145,11 @@ dec $callableId_of_externMethodPrototype(
   hint(prose_in "callable id of " %0)
 
 def $callableId_of_externMethodPrototype(
-    _ (_ name _ `( parameterList `)) ';')
-  = $callableId(name, parameterList)
+    _ (_ P4#x _ `( parameterList `)) ';')
+  = $callableId(P4#x, parameterList)
 def $callableId_of_externMethodPrototype(
-    _ ABSTRACT (_ name _ `( parameterList `)) ';')
-  = $callableId(name, parameterList)
+    _ ABSTRACT (_ P4#x _ `( parameterList `)) ';')
+  = $callableId(P4#x, parameterList)
 
 dec $type_of_externMethodPrototypeIR(externMethodPrototypeIR)
   : externMethodTypeDefIR
@@ -157,21 +157,21 @@ dec $type_of_externMethodPrototypeIR(externMethodPrototypeIR)
 
 def $type_of_externMethodPrototypeIR(
     _ (ty_ret x
-      `< typeParameterListIR_expl ',' typeParameterListIR_impl `>
+      `< tparam_expl* ',' tparam_impl* `>
       `( param* `)) ';')
-  = externMethodTypeDefIR
-  -- if externMethodTypeDefIR
+  = mtd
+  -- if mtd
       = EXTERN_METHOD x
-          `< typeParameterListIR_expl ',' typeParameterListIR_impl `>
+          `< tparam_expl* ',' tparam_impl* `>
           `( param* `) ':' ty_ret
 def $type_of_externMethodPrototypeIR(
     _ ABSTRACT (ty_ret x
-      `< typeParameterListIR_expl ',' typeParameterListIR_impl `>
+      `< tparam_expl* ',' tparam_impl* `>
       `( param* `)) ';')
-  = externMethodTypeDefIR
-  -- if externMethodTypeDefIR
+  = mtd
+  -- if mtd
       = EXTERN_METHOD ABSTRACT x
-          `< typeParameterListIR_expl ',' typeParameterListIR_impl `>
+          `< tparam_expl* ',' tparam_impl* `>
           `( param* `) ':' ty_ret
 
 dec $constructorId_of_externConstructorPrototype(

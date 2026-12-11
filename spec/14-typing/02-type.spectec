@@ -56,11 +56,11 @@ rulegroup Type/fixedInt {
     -- if $(n > 0)
 
   rule Type/expression:
-    p TC |- INT `< `( expression `) `> : (INT `< n `>) '#' eps
-    -- Expr: p TC |- expression : e
+    p TC |- INT `< `( P4#e `) `> : (INT `< n `>) '#' eps
+    -- Expr: p TC |- P4#e : e
     -- if LCTK = $ctk_of_typedExpressionIR(e)
-    -- StaticEval#Expr: p TC |- e ~> integerValue
-    -- if n = $nat_of_integerValue(integerValue)
+    -- StaticEval#Expr: p TC |- e ~> intv
+    -- if n = $nat_of_integerValue(intv)
     -- if $(n > 0)
 
 }
@@ -78,11 +78,11 @@ rulegroup Type/fixedBit {
     p TC |- BIT `< n `> : (BIT `< n `>) '#' eps
 
   rule Type/expression:
-    p TC |- BIT `< `( expression `) `> : (BIT `< n `>) '#' eps
-    -- Expr: p TC |- expression : e
+    p TC |- BIT `< `( P4#e `) `> : (BIT `< n `>) '#' eps
+    -- Expr: p TC |- P4#e : e
     -- if LCTK = $ctk_of_typedExpressionIR(e)
-    -- StaticEval#Expr: p TC |- e ~> integerValue
-    -- if n = $nat_of_integerValue(integerValue)
+    -- StaticEval#Expr: p TC |- e ~> intv
+    -- if n = $nat_of_integerValue(intv)
 
 }
 
@@ -95,11 +95,11 @@ rulegroup Type/variableBit {
     p TC |- VARBIT `< n `> : (VARBIT `< n `>) '#' eps
 
   rule Type/expression:
-    p TC |- VARBIT `< `( expression `) `> : (VARBIT `< n `>) '#' eps
-    -- Expr: p TC |- expression : e
+    p TC |- VARBIT `< `( P4#e `) `> : (VARBIT `< n `>) '#' eps
+    -- Expr: p TC |- P4#e : e
     -- if LCTK = $ctk_of_typedExpressionIR(e)
-    -- StaticEval#Expr: p TC |- e ~> integerValue
-    -- if n = $nat_of_integerValue(integerValue)
+    -- StaticEval#Expr: p TC |- e ~> intv
+    -- if n = $nat_of_integerValue(intv)
 
 }
 
@@ -149,43 +149,43 @@ rule Type/specializedType:
 ;;;; syntax arrayType = type `[ expression ]
 
 rule Type/headerStackType:
-  p TC |- type `[ expression_size `]
+  p TC |- P4#ty `[ P4#e_size `]
         : (HEADER_STACK ty_base `[ n_size `]) '#' tid_fresh*
   ---- ;; check base type
-  -- Type: p TC |- type : ty_base '#' tid_fresh*
+  -- Type: p TC |- P4#ty : ty_base '#' tid_fresh*
   -- if ty_base' = $unroll_typeIR(ty_base)
   -- if ty_base' <: headerTypeIR \/ ty_base' <: headerUnionTypeIR
   ---- ;; check size
-  -- Expr: p TC |- expression_size : e_size
+  -- Expr: p TC |- P4#e_size : e_size
   -- if LCTK = $ctk_of_typedExpressionIR(e_size)
   -- StaticEval#Expr:
-      p TC |- e_size ~> integerValue_size
-  -- if n_size = $nat_of_integerValue(integerValue_size)
+      p TC |- e_size ~> intv_size
+  -- if n_size = $nat_of_integerValue(intv_size)
   -- if $(n_size > 0)
 
 rule Type/arrayType:
-  p TC |- type `[ expression_size `]
+  p TC |- P4#ty `[ P4#e_size `]
         : (ARRAY ty_base `[ n_size `]) '#' tid_fresh*
   ---- ;; check base type
-  -- Type: p TC |- type : ty_base '#' tid_fresh*
+  -- Type: p TC |- P4#ty : ty_base '#' tid_fresh*
   -- if ty_base' = $unroll_typeIR(ty_base)
   -- if ~(ty_base' <: headerTypeIR \/ ty_base' <: headerUnionTypeIR)
   ---- ;; check size
-  -- Expr: p TC |- expression_size : e_size
+  -- Expr: p TC |- P4#e_size : e_size
   -- if LCTK = $ctk_of_typedExpressionIR(e_size)
   -- StaticEval#Expr:
-      p TC |- e_size ~> integerValue_size
-  -- if n_size = $nat_of_integerValue(integerValue_size)
+      p TC |- e_size ~> intv_size
+  -- if n_size = $nat_of_integerValue(intv_size)
   -- if $(n_size > 0)
 
 ;;;; listType
 ;;;; syntax listType = LIST `< typeArgument >
 
 rule Type/listType:
-  p TC |- LIST `< typeArgument `>
+  p TC |- LIST `< P4#targ `>
        : (LIST `< ty_arg `>) '#' tid_fresh*
   ---- ;; check type argument
-  -- TypeArgument: p TC |- typeArgument : ty_arg '#' tid_fresh*
+  -- TypeArgument: p TC |- P4#targ : ty_arg '#' tid_fresh*
 
 ;;;; tupleType
 ;;;; syntax tupleType = TUPLE `< typeArgumentList >

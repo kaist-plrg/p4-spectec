@@ -46,13 +46,13 @@ rulegroup CallableTarget {
     -- if x = $name(member)
 
   rule CallableTarget/memberAccessExpression-expression:
-    p TC |- expression_base '.' member : e_base '.' x
+    p TC |- P4#e_base '.' member : e_base '.' x
     -- if x = $name(member)
-    -- Expr: p TC |- expression_base : e_base
+    -- Expr: p TC |- P4#e_base : e_base
 
   rule CallableTarget/parenthesizedExpression:
-    p TC |- `( expression `) : `( callableTargetIR `)
-    -- CallableTarget: p TC |- expression : callableTargetIR
+    p TC |- `( P4#e `) : `( ftgt `)
+    -- CallableTarget: p TC |- P4#e : ftgt
 
 }
 
@@ -63,9 +63,9 @@ rulegroup CallableTarget {
 ;;
 
 rule CallableTarget_lvalue:
-  p TC |- lvalue : callableTargetIR
-  -- if expression = $lvalue_as_expression(lvalue)
-  -- CallableTarget: p TC |- expression : callableTargetIR
+  p TC |- P4#lv : ftgt
+  -- if P4#e = $lvalue_as_expression(P4#lv)
+  -- CallableTarget: p TC |- P4#e : ftgt
 
 ;;
 ;; Callable call typing
@@ -80,7 +80,7 @@ rule CallableType/actionTypeIR:
   p TC |- pname `< eps `> `( arg* `)
         : actionTypeIR `< '#' eps `> `( '#' id_default* '#' id_optional* `)
   ---- ;; find the action type definition
-  -- if callableId ':' actionTypeIR '#' id_default* '#' id_optional*
+  -- if fid ':' actionTypeIR '#' id_default* '#' id_optional*
       = $find_callableDef_overloaded(
           p, TC, pname, arg*)
 
@@ -88,7 +88,7 @@ rule CallableType/functionTypeIR:
   p TC |- pname `< targ* `> `( arg* `)
         : functionTypeIR `< '#' tid_impl* `> `( '#' id_default* '#' id_optional* `)
   ---- ;; find and specialize the function type definition
-  -- if callableId ':' functionTypeDefIR '#' id_default* '#' id_optional*
+  -- if fid ':' functionTypeDefIR '#' id_default* '#' id_optional*
       = $find_callableDef_overloaded(
           p, TC, pname, arg*)
   -- if (functionTypeIR, tid_impl*)
@@ -116,9 +116,9 @@ rule CallableType/builtinMethodTypeIR-header-stack-push-front:
   -- if ty_base = $type_of_typedExpressionIR(e_base)
   -- if HEADER_STACK ty `[ _ `] = $unroll_typeIR(ty_base)
   ---- ;; check that the base is a writable l-value
-  -- if typedLvalueIR_base = $typedExpressionIR_as_typedLvalueIR(e_base)
-  -- if lvalue_base = $lift_typedLvalueIR(typedLvalueIR_base)
-  -- Lvalue: p TC |- lvalue_base : _
+  -- if lv_base = $typedExpressionIR_as_typedLvalueIR(e_base)
+  -- if P4#lv_base = $lift_typedLvalueIR(lv_base)
+  -- Lvalue: p TC |- P4#lv_base : _
   ---- ;; (TODO) check if the argument is named
   ---- ;; create callable type
   -- if methodTypeIR = BUILTIN_PUSH_FRONT
@@ -130,9 +130,9 @@ rule CallableType/builtinMethodTypeIR-header-stack-pop-front:
   -- if ty_base = $type_of_typedExpressionIR(e_base)
   -- if HEADER_STACK ty `[ _ `] = $unroll_typeIR(ty_base)
   ---- ;; check that the base is a writable l-value
-  -- if typedLvalueIR_base = $typedExpressionIR_as_typedLvalueIR(e_base)
-  -- if lvalue_base = $lift_typedLvalueIR(typedLvalueIR_base)
-  -- Lvalue: p TC |- lvalue_base : _
+  -- if lv_base = $typedExpressionIR_as_typedLvalueIR(e_base)
+  -- if P4#lv_base = $lift_typedLvalueIR(lv_base)
+  -- Lvalue: p TC |- P4#lv_base : _
   ---- ;; (TODO) check if the argument is named
   ---- ;; create callable type
   -- if methodTypeIR = BUILTIN_POP_FRONT
@@ -155,9 +155,9 @@ rulegroup CallableType/builtinMethodTypeIR-header {
     -- if ty_base = $type_of_typedExpressionIR(e_base)
     -- if HEADER _ `< _ `> `{ _ `} = $unroll_typeIR(ty_base)
     ---- ;; check that the base is a writable l-value
-    -- if typedLvalueIR_base = $typedExpressionIR_as_typedLvalueIR(e_base)
-    -- if lvalue_base = $lift_typedLvalueIR(typedLvalueIR_base)
-    -- Lvalue: p TC |- lvalue_base : _
+    -- if lv_base = $typedExpressionIR_as_typedLvalueIR(e_base)
+    -- if P4#lv_base = $lift_typedLvalueIR(lv_base)
+    -- Lvalue: p TC |- P4#lv_base : _
     ---- ;; create callable type
     -- if methodTypeIR = BUILTIN_SET_VALID
 
@@ -168,9 +168,9 @@ rulegroup CallableType/builtinMethodTypeIR-header {
     -- if ty_base = $type_of_typedExpressionIR(e_base)
     -- if HEADER _ `< _ `> `{ _ `} = $unroll_typeIR(ty_base)
     ---- ;; check that the base is a writable l-value
-    -- if typedLvalueIR_base = $typedExpressionIR_as_typedLvalueIR(e_base)
-    -- if lvalue_base = $lift_typedLvalueIR(typedLvalueIR_base)
-    -- Lvalue: p TC |- lvalue_base : _
+    -- if lv_base = $typedExpressionIR_as_typedLvalueIR(e_base)
+    -- if P4#lv_base = $lift_typedLvalueIR(lv_base)
+    -- Lvalue: p TC |- P4#lv_base : _
     ---- ;; create callable type
     -- if methodTypeIR = BUILTIN_SET_INVALID
 
@@ -195,19 +195,19 @@ rule CallableType/externMethodTypeIR:
   ---- ;; if the base type is an extern
   -- if ty_base = $type_of_typedExpressionIR(e_base)
   -- if EXTERN tid `< _ `>
-        `{ (callableId_extern ':' externMethodTypeDefIR_extern)* `}
+        `{ (fid_extern ':' mtd_extern)* `}
       = $unroll_typeIR(ty_base)
   ---- ;; find method type
-  -- if callTargetKey = $callTargetKey(x, arg*)
-  -- if _ ':' externMethodTypeDefIR '#' id_default* '#' id_optional*
+  -- if fkey = $callTargetKey(x, arg*)
+  -- if _ ':' mtd '#' id_default* '#' id_optional*
       = $find_overloaded<externMethodTypeDefIR>(
-          `{ (callableId_extern ':' externMethodTypeDefIR_extern)* `},
-          callTargetKey,
+          `{ (fid_extern ':' mtd_extern)* `},
+          fkey,
           def $parameterListIR_of_externMethodTypeDefIR)
   ---- ;; specialize callable type
   -- if (externMethodTypeIR, tid_impl*)
       = $specialize_callableTypeDefIR(
-          externMethodTypeDefIR, targ*)
+          mtd, targ*)
 
 rule CallableType/parserApplyMethodTypeIR:
   p TC |- (e_base '.' "apply") `< eps `> `( arg* `)
@@ -219,13 +219,13 @@ rule CallableType/parserApplyMethodTypeIR:
   -- if parserApplyMethodTypeIR = PARSER_APPLY `( param* `)
   ---- ;; create callable id
   -- if (_ _ _ id_param _ = param)*
-  -- if callableId = "apply" `( id_param* `)
+  -- if fid = "apply" `( id_param* `)
   ---- ;; perform overload resoultion
-  -- if callTargetKey = $callTargetKey("apply", arg*)
+  -- if fkey = $callTargetKey("apply", arg*)
   -- if _ ':' _ '#' id_default* '#' id_optional*
       = $find_overloaded<parserApplyMethodTypeIR>(
-          `{ (callableId ':' parserApplyMethodTypeIR) `},
-          callTargetKey,
+          `{ (fid ':' parserApplyMethodTypeIR) `},
+          fkey,
           def $parameterListIR_of_parserApplyMethodTypeIR)
 
 rule CallableType/controlApplyMethodTypeIR:
@@ -238,13 +238,13 @@ rule CallableType/controlApplyMethodTypeIR:
   -- if controlApplyMethodTypeIR = CONTROL_APPLY `( param* `)
   ---- ;; create callable id
   -- if (_ _ _ id_param _ = param)*
-  -- if callableId = "apply" `( id_param* `)
+  -- if fid = "apply" `( id_param* `)
   ---- ;; perform default resoultion
-  -- if callTargetKey = $callTargetKey("apply", arg*)
+  -- if fkey = $callTargetKey("apply", arg*)
   -- if _ ':' _ '#' id_default* '#' id_optional*
       = $find_overloaded<controlApplyMethodTypeDefIR>(
-          `{ (callableId ':' controlApplyMethodTypeIR) `},
-          callTargetKey,
+          `{ (fid ':' controlApplyMethodTypeIR) `},
+          fkey,
           def $parameterListIR_of_controlApplyMethodTypeIR)
 
 rule CallableType/tableApplyMethodTypeIR:
@@ -261,11 +261,11 @@ rule CallableType/tableApplyMethodTypeIR:
 ;;; `( callableTargetIR )
 
 rule CallableType/parenthesized:
-  p TC |- (`( callableTargetIR `)) `< targ* `> `( arg* `)
-        : callableTypeIR `< '#' tid_inserted* `> `( '#' id_default* '#' id_optional* `)
+  p TC |- (`( ftgt `)) `< targ* `> `( arg* `)
+        : fty `< '#' tid_inserted* `> `( '#' id_default* '#' id_optional* `)
   -- CallableType:
-      p TC |- callableTargetIR `< targ* `> `( arg* `)
-            : callableTypeIR `< '#' tid_inserted* `> `( '#' id_default* '#' id_optional* `)
+      p TC |- ftgt `< targ* `> `( arg* `)
+            : fty `< '#' tid_inserted* `> `( '#' id_default* '#' id_optional* `)
 
 ;;
 ;; Call typing

@@ -281,27 +281,27 @@ rulegroup Expr/indexAccessExpressionIR {
     p TC |- (e_base `[ e_index `]) '#' _
          ~> v
     -- Expr: p TC |- e_base ~> v_base
-    -- Expr: p TC |- e_index ~> integerValue_index
+    -- Expr: p TC |- e_index ~> intv_index
     -- if TUPLE `( v_e* `) = v_base
-    -- if n_index = $nat_of_integerValue(integerValue_index)
+    -- if n_index = $nat_of_integerValue(intv_index)
     -- if v = v_e*[n_index]
 
   rule Expr/array:
     p TC |- (e_base `[ e_index `]) '#' _
          ~> v
     -- Expr: p TC |- e_base ~> v_base
-    -- Expr: p TC |- e_index ~> integerValue_index
+    -- Expr: p TC |- e_index ~> intv_index
     -- if ARRAY `[ v_e* `] = v_base
-    -- if n_index = $nat_of_integerValue(integerValue_index)
+    -- if n_index = $nat_of_integerValue(intv_index)
     -- if v = v_e*[n_index]
 
   rule Expr/stack:
     p TC |- (e_base `[ e_index `]) '#' _
          ~> v
     -- Expr: p TC |- e_base ~> v_base
-    -- Expr: p TC |- e_index ~> integerValue_index
+    -- Expr: p TC |- e_index ~> intv_index
     -- if HEADER_STACK `[ v_e* `( _ `) `] = v_base
-    -- if n_index = $nat_of_integerValue(integerValue_index)
+    -- if n_index = $nat_of_integerValue(intv_index)
     -- if v = v_e*[n_index]
 
 }
@@ -368,10 +368,10 @@ rulegroup Expr/callExpressionIR {
     ---- ;; add arguments to callee context
     -- (if _ direction_param_aligned ty_param_aligned x_param_aligned _
         = param_aligned)*
-    -- if (varTypeIR
+    -- if (vty
         = direction_param_aligned ty_param_aligned LCTK v_argument)*
     -- if TC_callee_1
-        = $add_vars(LOCAL, TC_callee_0, x_param_aligned*, varTypeIR*)
+        = $add_vars(LOCAL, TC_callee_0, x_param_aligned*, vty*)
     ---- ;; call the extern
     -- ExternFunctionCall:
         TC_callee_1 |- "static_assert" `( x_param* `) ~> boolValue
@@ -405,11 +405,11 @@ rulegroup Expr/callExpressionIR {
                       "maxSizeInBits", "maxSizeInBytes" ]
 
   rule Expr/callExpressionIR-parenthesized:
-    p TC |- ((`( callableTargetIR `)) `< targ* `> `( arg* `))
+    p TC |- ((`( ftgt `)) `< targ* `> `( arg* `))
             '#' `( ty ctk `)
           ~> v
     -- Expr:
-        p TC |- (callableTargetIR `< targ* `> `( arg* `))
+        p TC |- (ftgt `< targ* `> `( arg* `))
                 '#' `( ty ctk `)
               ~> v
 

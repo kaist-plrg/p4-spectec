@@ -19,41 +19,41 @@ use Cast
 rulegroup VarDecl {
 
   rule VarDecl/non-initializer:
-    p TC_0 |- annotationList type name _EMPTY ';'
-            : TC_1 variableDeclarationIR
+    p TC_0 |- annotationList P4#ty P4#x _EMPTY ';'
+            : TC_1 vardecl
     ---- ;; check type
-    -- Type: p TC_0 |- type : ty '#' eps
+    -- Type: p TC_0 |- P4#ty : ty '#' eps
     -- Wf#Type: $bound(p, TC_0) |- ty
     ---- ;; check that the type is assignable
     -- if $is_assignable_typeIR(ty)
     ---- ;; update the context
-    -- if x = $name(name)
+    -- if x = $name(P4#x)
     -- if TC_1 = $add_var(p, TC_0, x, INOUT ty DYN eps)
     ---- ;; create IR
-    -- if variableDeclarationIR
+    -- if vardecl
         = annotationList ty x eps ';'
 
   rule VarDecl/initializer:
-    p TC_0 |- annotationList type name ('=' expression_init) ';'
-            : TC_1 variableDeclarationIR
+    p TC_0 |- annotationList P4#ty P4#x ('=' P4#e_init) ';'
+            : TC_1 vardecl
     ---- ;; check type
-    -- Type: p TC_0 |- type : ty '#' eps
+    -- Type: p TC_0 |- P4#ty : ty '#' eps
     -- Wf#Type: $bound(p, TC_0) |- ty
     ---- ;; check that the type is assignable
     -- if $is_assignable_typeIR(ty)
     ---- ;; check expression
     -- Expr:
-        p TC_0 |- expression_init
+        p TC_0 |- P4#e_init
                 : e_init
     ---- ;; check that the expression matches the type
     ---- ;; while inserting implicit casts if necessary
     -- if e_init_cast
         = $cast_unary(e_init, ty)
     ---- ;; update the context
-    -- if x = $name(name)
+    -- if x = $name(P4#x)
     -- if TC_1 = $add_var(p, TC_0, x, INOUT ty DYN eps)
     ---- ;; create IR
-    -- if variableDeclarationIR
+    -- if vardecl
         = annotationList ty x ('=' e_init_cast) ';'
 
 }
@@ -67,13 +67,13 @@ rulegroup VarDecl {
 ;;;   annotationList CONST type name initializer `;
 
 rule ConstDecl:
-  p TC_0 |- annotationList CONST type name ('=' expression_value) ';'
-          : TC_1 constantDeclarationIR
+  p TC_0 |- annotationList CONST P4#ty P4#x ('=' P4#e_value) ';'
+          : TC_1 constdecl
   ---- ;; check type
-  -- Type: p TC_0 |- type : ty '#' eps
+  -- Type: p TC_0 |- P4#ty : ty '#' eps
   -- Wf#Type: $bound(p, TC_0) |- ty
   ---- ;; check expression
-  -- Expr: p TC_0 |- expression_value : e_value
+  -- Expr: p TC_0 |- P4#e_value : e_value
   -- if LCTK = $ctk_of_typedExpressionIR(e_value)
   ---- ;; check that the expression matches the type
   ---- ;; while inserting implicit casts if necessary
@@ -82,18 +82,18 @@ rule ConstDecl:
   ---- ;; evaluate the expression
   -- StaticEval#Expr: p TC_0 |- e_value_cast ~> v
   ---- ;; update the context
-  -- if x = $name(name) 
+  -- if x = $name(P4#x) 
   -- if TC_1 = $add_var(p, TC_0, x, _EMPTY ty LCTK v)
   ---- ;; create IR
-  -- if constantDeclarationIR
+  -- if constdecl
       = annotationList CONST ty x ('=' _VALUE v) ';'
 
 rule Decl/constantDeclaration:
-  TC_0 |- constantDeclaration
-        : TC_1 constantDeclarationIR
+  TC_0 |- P4#constdecl
+        : TC_1 constdecl
   -- ConstDecl:
-      GLOBAL TC_0 |- constantDeclaration
-                   : TC_1 constantDeclarationIR
+      GLOBAL TC_0 |- P4#constdecl
+                   : TC_1 constdecl
 
 ;;; instantiation
 ;;; syntax instantiation
@@ -110,8 +110,8 @@ relation InstDecl_non_objectInitializer:
 
 rule InstDecl_non_objectInitializer:
   p TC_0 |- annotationList prefixedTypeName `< typeArgumentList `>
-              `( argumentList `) name ';'
-          : TC_1 instantiationIR
+              `( argumentList `) P4#x ';'
+          : TC_1 inst
   ---- ;; check that there is at most one name annotation
   -- if $has_at_most_one_name_annotation(annotationList)
   ---- ;; check type arguments
@@ -122,25 +122,25 @@ rule InstDecl_non_objectInitializer:
       p TC_0 |- argumentList : arg*
   ---- ;; check constructor type
   -- if pname = $prefixedTypeName(prefixedTypeName)
-  -- if constructorTargetIR = pname `< targ* `>
+  -- if ctgt = pname `< targ* `>
   -- ConstructorType:
-      p TC_0 |- constructorTargetIR `( arg* `)
-              : constructorTypeIR `< '#' tid_inserted* `> `( '#' id_default* '#' id_optional* `)
+      p TC_0 |- ctgt `( arg* `)
+              : cty `< '#' tid_inserted* `> `( '#' id_default* '#' id_optional* `)
   ---- ;; check instantiation convention
   -- if targ_infer* = targ* ++ (_NAME tid_inserted)*
   -- if tid_infer* = tid_impl* ++ tid_inserted*
   -- Inst:
-      p TC_0 NAMED |- constructorTypeIR `< targ_infer* '#' tid_infer* `>
+      p TC_0 NAMED |- cty `< targ_infer* '#' tid_infer* `>
                         `( arg* '#' id_default* '#' id_optional* `)
                     : ty_object `< targ_inferred* `> `( arg_cast* `)
   -- if $is_concrete_extern_object(ty_object)
   ---- ;; update the context with the instantiated object
-  -- if x = $name(name)
+  -- if x = $name(P4#x)
   -- if TC_1 = $add_var(p, TC_0, x, _EMPTY ty_object CTK eps)
   ---- ;; create IR
-  -- if constructorTargetIR_inferred = pname `< targ_inferred* `>
-  -- if instantiationIR
-      = annotationList ty_object constructorTargetIR_inferred
+  -- if ctgt_inferred = pname `< targ_inferred* `>
+  -- if inst
+      = annotationList ty_object ctgt_inferred
           `( arg_cast* `) x eps ';'
 
 ;;;; annotationList type `( argumentList ) name objectInitializer `;
@@ -162,30 +162,30 @@ relation ObjectDecl:
 rulegroup ObjectDecl {
 
   rule ObjectDecl/instantiation:
-    p TC_0 typeFrame
-    externMethodTypeDefEnv |- instantiation
-                            : typeFrame_init externMethodTypeDefEnv instantiationIR
+    p TC_0 tframe
+    mtdenv |- P4#inst
+                            : tframe_init mtdenv inst
     ---- ;; check instantiation
-    -- if TC_block = TC_0[ .BLOCK.FRAME = typeFrame ]
+    -- if TC_block = TC_0[ .BLOCK.FRAME = tframe ]
     -- InstDecl:
-        BLOCK TC_block |- instantiation
-                        : TC_block_post instantiationIR
+        BLOCK TC_block |- P4#inst
+                        : TC_block_post inst
     ---- ;; add instance
-    -- if _ _ _ `( _ `) x _ ';' = instantiationIR
-    -- if varTypeIR = $find_var(_BARE x, BLOCK, TC_block_post)
-    -- if ~$in_set<id>(x, $dom_map<id, varTypeIR>(typeFrame))
-    -- if typeFrame_init
-        = $add_map<id, varTypeIR>(typeFrame, x, varTypeIR)
+    -- if _ _ _ `( _ `) x _ ';' = inst
+    -- if vty = $find_var(_BARE x, BLOCK, TC_block_post)
+    -- if ~$in_set<id>(x, $dom_map<id, varTypeIR>(tframe))
+    -- if tframe_init
+        = $add_map<id, varTypeIR>(tframe, x, vty)
 
   rule ObjectDecl/functionDeclaration:
-    p TC_0 typeFrame externMethodTypeDefEnv
+    p TC_0 tframe mtdenv
     |- annotationList
-        (typeOrVoid name typeParameterListOpt `( parameterList `))
-        blockStatement
-     : typeFrame externMethodTypeDefEnv_init functionDeclarationIR
+        (typeOrVoid P4#x typeParameterListOpt `( parameterList `))
+        P4#block
+     : tframe mtdenv_init functionDeclarationIR
     ---- ;; set dummy context for enclosing extern block
     -- if TC_1 = TC_0[ .BLOCK.KIND = EXTERN ]
-    -- if TC_2 = TC_1[ .BLOCK.FRAME = typeFrame ]
+    -- if TC_2 = TC_1[ .BLOCK.FRAME = tframe ]
     ---- ;; check type parameters
     -- TypeParameterListOpt:
         LOCAL TC_2 |- typeParameterListOpt : TC_3 tid_expl*
@@ -197,28 +197,28 @@ rulegroup ObjectDecl {
     ---- ;; check body
     -- if TC_5 = TC_4[ .LOCAL.KIND = (EXTERN_METHOD ':' ty_ret) ]
     -- if TC_6 = TC_5[ .CONTROL = CONT][ .LOOP = OUT ]
-    -- Block: TC_6 |- blockStatement : TC_7 blockStatementIR
+    -- Block: TC_6 |- P4#block : TC_7 block
     ---- ;; check that the function returns on all paths, if it is not void
     -- if TC_7.CONTROL = RET \/ ty_ret = VOID
     ---- ;; add function
-    -- if callableId = $callableId(name, parameterList)
-    -- if x = $name(name)
-    -- if externMethodTypeDefIR
+    -- if fid = $callableId(P4#x, parameterList)
+    -- if x = $name(P4#x)
+    -- if mtd
         = EXTERN_METHOD x
             `< tid_expl* ',' tid_impl* `>
             `( param* `) ':' ty_ret
-    -- CallableTypeDef: $bound(p, TC_0) |- externMethodTypeDefIR
-    -- if ~$in_set<callableId>(callableId,
-            $dom_map<callableId, externMethodTypeDefIR>(externMethodTypeDefEnv))
-    -- if externMethodTypeDefEnv_init
+    -- CallableTypeDef: $bound(p, TC_0) |- mtd
+    -- if ~$in_set<callableId>(fid,
+            $dom_map<callableId, externMethodTypeDefIR>(mtdenv))
+    -- if mtdenv_init
         = $add_map<callableId, externMethodTypeDefIR>(
-            externMethodTypeDefEnv,
-            callableId, externMethodTypeDefIR)
+            mtdenv,
+            fid, mtd)
     ---- ;; create IR
     -- if functionDeclarationIR
         = annotationList
             (ty_ret x `< tid_expl* ',' tid_impl* `> `( param* `))
-            blockStatementIR
+            block
 
 }
 
@@ -235,21 +235,21 @@ relation ObjectDecls:
 rulegroup ObjectDecls {
 
   rule ObjectDecls/nil:
-    p TC typeFrame externMethodTypeDefEnv
-    |- eps : typeFrame externMethodTypeDefEnv eps
+    p TC tframe mtdenv
+    |- eps : tframe mtdenv eps
 
   rule ObjectDecls/cons:
-    p TC typeFrame_0 externMethodTypeDefEnv_0
+    p TC tframe_0 mtdenv_0
     |- objectDeclaration_h :: objectDeclaration_t*
-     : typeFrame_2 externMethodTypeDefEnv_2 (objectDeclarationIR_h :: objectDeclarationIR_t*)
+     : tframe_2 mtdenv_2 (objectDeclarationIR_h :: objectDeclarationIR_t*)
     -- ObjectDecl:
-        p TC typeFrame_0 externMethodTypeDefEnv_0
+        p TC tframe_0 mtdenv_0
         |- objectDeclaration_h
-         : typeFrame_1 externMethodTypeDefEnv_1 objectDeclarationIR_h
+         : tframe_1 mtdenv_1 objectDeclarationIR_h
     -- ObjectDecls:
-        p TC typeFrame_1 externMethodTypeDefEnv_1
+        p TC tframe_1 mtdenv_1
         |- objectDeclaration_t*
-         : typeFrame_2 externMethodTypeDefEnv_2 objectDeclarationIR_t*
+         : tframe_2 mtdenv_2 objectDeclarationIR_t*
 
 }
 
@@ -264,13 +264,13 @@ relation ObjectDeclList:
 
 rule ObjectDeclList:
   p TC |- objectDeclarationList
-        : typeFrame externMethodTypeDefEnv objectDeclarationListIR
+        : tframe mtdenv objectDeclarationListIR
   -- if objectDeclaration*
       = $flatten_objectDeclarationList(objectDeclarationList)
   -- ObjectDecls:
       p TC `{ eps `} `{ eps `}
       |- objectDeclaration*
-       : typeFrame externMethodTypeDefEnv objectDeclarationListIR
+       : tframe mtdenv objectDeclarationListIR
 
 dec $subst_externMethodTypeDefEnv(
     externMethodTypeDefEnv, externMethodTypeDefEnv)
@@ -278,36 +278,36 @@ dec $subst_externMethodTypeDefEnv(
   hint(prose_in "substitution of abstract methods in" %0 "by implementations in" %1)
 
 def $subst_externMethodTypeDefEnv(
-    externMethodTypeDefEnv_extern, `{ eps `})
-  = externMethodTypeDefEnv_extern
+    mtdenv_extern, `{ eps `})
+  = mtdenv_extern
 
 def $subst_externMethodTypeDefEnv(
-    externMethodTypeDefEnv_extern,
-    `{ (callableId_init_h ':' externMethodTypeDefIR_init_h)
-       :: (callableId_init_t ':' externMethodTypeDefIR_init_t)* `})
+    mtdenv_extern,
+    `{ (fid_init_h ':' mtd_init_h)
+       :: (fid_init_t ':' mtd_init_t)* `})
   = $subst_externMethodTypeDefEnv(
-      externMethodTypeDefEnv_extern_subst,
-      `{ (callableId_init_t ':' externMethodTypeDefIR_init_t)* `})
+      mtdenv_extern_subst,
+      `{ (fid_init_t ':' mtd_init_t)* `})
   ---- ;; find abstract extern method by name
-  -- if x_init_h `( _ `) = callableId_init_h
-  -- if (callableId, externMethodTypeDefIR_abstract)
+  -- if x_init_h `( _ `) = fid_init_h
+  -- if (fid, mtd_abstract)
       = $find_non_overloaded<externMethodTypeDefIR>(
-          externMethodTypeDefEnv_extern, x_init_h)
+          mtdenv_extern, x_init_h)
   -- if EXTERN_METHOD ABSTRACT x `< tid_expl* ',' tid_impl* `>
           `( param* `) ':' ty_ret
-      = externMethodTypeDefIR_abstract
+      = mtd_abstract
   ---- ;; concretize abstract extern method
-  -- if externMethodTypeDefIR_concrete
+  -- if mtd_concrete
       = EXTERN_METHOD x `< tid_expl* ',' tid_impl* `>
           `( param* `) ':' ty_ret
   ---- ;; concretized extern method should be the same as the one initialized
   -- ExternMethodTypeDef_alpha:
-      externMethodTypeDefIR_concrete ~~ externMethodTypeDefIR_init_h
+      mtd_concrete ~~ mtd_init_h
   ---- ;; update the map
-  -- if externMethodTypeDefEnv_extern_subst
+  -- if mtdenv_extern_subst
       = $update_map<callableId, externMethodTypeDefIR>(
-          externMethodTypeDefEnv_extern,
-          callableId, externMethodTypeDefIR_concrete)
+          mtdenv_extern,
+          fid, mtd_concrete)
 
 relation InstDecl_objectInitializer:
   cursor typingContext |- annotationList prefixedTypeName `< typeArgumentList `>
@@ -320,8 +320,8 @@ relation InstDecl_objectInitializer:
 rule InstDecl_objectInitializer:
   p TC_0 |- annotationList
               prefixedTypeName `< typeArgumentList `> `( argumentList `)
-              name '=' `{ objectDeclarationList `} ';'
-          : TC_2 instantiationIR
+              P4#x '=' `{ objectDeclarationList `} ';'
+          : TC_2 inst
   ---- ;; check that there is at most one name annotation
   -- if $has_at_most_one_name_annotation(annotationList)
   ---- ;; check type arguments
@@ -332,93 +332,93 @@ rule InstDecl_objectInitializer:
       p TC_0 |- argumentList : arg*
   ---- ;; check constructor type
   -- if pname = $prefixedTypeName(prefixedTypeName)
-  -- if constructorTargetIR = pname `< targ* `>
+  -- if ctgt = pname `< targ* `>
   -- ConstructorType:
-      p TC_0 |- constructorTargetIR `( arg* `)
-              : constructorTypeIR `< '#' tid_inserted* `>
+      p TC_0 |- ctgt `( arg* `)
+              : cty `< '#' tid_inserted* `>
                   `( '#' id_default* '#' id_optional* `)
   ---- ;; check instantiation convention
   -- if targ_infer* = targ* ++ (_NAME tid_inserted)*
   -- if tid_infer* = tid_impl* ++ tid_inserted*
   -- Inst:
-      p TC_0 NAMED |- constructorTypeIR `< targ_infer* '#' tid_infer* `>
+      p TC_0 NAMED |- cty `< targ_infer* '#' tid_infer* `>
                         `( arg* '#' id_default* '#' id_optional* `)
                     : ty_object `< targ_inferred* `> `( arg_cast* `)
   ---- ;; object initializer can be specified for an extern object
-  -- if EXTERN tid_extern `< ty_arg* `> externMethodTypeDefEnv_extern
+  -- if EXTERN tid_extern `< ty_arg* `> mtdenv_extern
       = $unroll_typeIR(ty_object)
   ---- ;; temporarily add "this" to the context
   -- if TC_1 = $add_var(LOCAL, TC_0, "this", _EMPTY ty_object CTK eps)
   ---- ;; check object initializer
   -- ObjectDeclList:
       p TC_1 |- objectDeclarationList
-              : typeFrame_init externMethodTypeDefEnv_init objectDeclarationIR*
+              : tframe_init mtdenv_init objectDeclarationIR*
   ---- ;; create updated extern type
-  -- if externMethodTypeDefEnv_init_subst
+  -- if mtdenv_init_subst
       = $subst_externMethodTypeDefEnv(
-          externMethodTypeDefEnv_extern, externMethodTypeDefEnv_init)
+          mtdenv_extern, mtdenv_init)
   -- if ty_object_init
-      = EXTERN tid_extern `< ty_arg* `> externMethodTypeDefEnv_init_subst
+      = EXTERN tid_extern `< ty_arg* `> mtdenv_init_subst
   ---- ;; constructed object may not contain an abstract method
   -- if $is_concrete_extern_object(ty_object_init)
   ---- ;; update the context with the instantiated object
-  -- if x = $name(name)
+  -- if x = $name(P4#x)
   -- if TC_2 = $add_var(p, TC_0, x, _EMPTY ty_object_init CTK eps)
   ---- ;; create IR
-  -- if constructorTargetIR_inferred = pname `< targ_inferred* `>
-  -- if instantiationIR
-      = annotationList ty_object_init constructorTargetIR_inferred
+  -- if ctgt_inferred = pname `< targ_inferred* `>
+  -- if inst
+      = annotationList ty_object_init ctgt_inferred
           `( arg_cast* `)
           x ('=' `{ objectDeclarationIR* `}) ';'
 
 rulegroup InstDecl {
 
   rule InstDecl/non-objectInitializer-prefixedTypeName:
-    p TC_0 |- annotationList prefixedTypeName `( argumentList `) name ';'
-            : TC_1 instantiationIR
+    p TC_0 |- annotationList prefixedTypeName `( argumentList `) P4#x ';'
+            : TC_1 inst
     -- InstDecl_non_objectInitializer:
         p TC_0 |- annotationList
-                    prefixedTypeName `< _EMPTY `> `( argumentList `) name ';'
-                : TC_1 instantiationIR
+                    prefixedTypeName `< _EMPTY `> `( argumentList `) P4#x ';'
+                : TC_1 inst
 
   rule InstDecl/non-objectInitializer-specializedType:
     p TC_0 |- annotationList
-              (prefixedTypeName `< typeArgumentList `>) `( argumentList `) name ';'
-            : TC_1 instantiationIR
+              (prefixedTypeName `< typeArgumentList `>) `( argumentList `) P4#x ';'
+            : TC_1 inst
     -- InstDecl_non_objectInitializer:
         p TC_0 |- annotationList prefixedTypeName `< typeArgumentList `>
-                    `( argumentList `) name ';'
-                : TC_1 instantiationIR
+                    `( argumentList `) P4#x ';'
+                : TC_1 inst
 
   rule InstDecl/objectInitializer-prefixedTypeName:
     p TC_0 |- annotationList
-                prefixedTypeName `( argumentList `) name ('=' `{ objectDeclarationList `}) ';'
-            : TC_1 instantiationIR
+                prefixedTypeName `( argumentList `) P4#x ('=' `{ objectDeclarationList `}) ';'
+            : TC_1 inst
     -- InstDecl_objectInitializer:
         p TC_0 |- annotationList
-                    prefixedTypeName `< _EMPTY `> `( argumentList `) name
+                    prefixedTypeName `< _EMPTY `> `( argumentList `) P4#x
                     '=' `{ objectDeclarationList `} ';'
-                : TC_1 instantiationIR
+                : TC_1 inst
 
   rule InstDecl/objectInitializer-specializedType:
     p TC_0 |- annotationList
                 (prefixedTypeName `< typeArgumentList `>) `( argumentList `)
-                name ('=' `{ objectDeclarationList `}) ';'
-            : TC_1 instantiationIR
+                P4#x ('=' `{ objectDeclarationList `}) ';'
+            : TC_1 inst
     -- InstDecl_objectInitializer:
         p TC_0 |- annotationList
                     prefixedTypeName `< typeArgumentList `>
-                    `( argumentList `) name '=' `{ objectDeclarationList `} ';'
-                : TC_1 instantiationIR
+                    `( argumentList `) P4#x '=' `{ objectDeclarationList `} ';'
+                : TC_1 inst
 
 }
 
 rule Decl/instantiation:
-  TC_0 |- instantiation
-         : TC_1 instantiationIR
+  TC_0 |- P4#inst
+         : TC_1 inst
   -- InstDecl:
-      GLOBAL TC_0 |- instantiation
-                   : TC_1 instantiationIR
+      GLOBAL TC_0 |- P4#inst
+                   : TC_1 inst
 
 ;;; functionDeclaration
 ;;; syntax functionDeclaration =
@@ -428,7 +428,7 @@ rule Decl/instantiation:
 
 rule FuncDecl:
   p TC_0 |- annotationList
-            (typeOrVoid name typeParameterListOpt `( parameterList `)) blockStatement
+            (typeOrVoid P4#x typeParameterListOpt `( parameterList `)) P4#block
           : TC_6 functionDeclarationIR
   ---- ;; check type parameters
   -- TypeParameterListOpt:
@@ -442,12 +442,12 @@ rule FuncDecl:
   ---- ;; check body
   -- if TC_3 = TC_2[ .LOCAL.KIND = FUNCTION ':' ty_ret ]
   -- if TC_4 = TC_3[ .CONTROL = CONT][ .LOOP = OUT ]
-  -- Block: TC_4 |- blockStatement : TC_5 blockStatementIR
+  -- Block: TC_4 |- P4#block : TC_5 block
   ---- ;; check that the function returns on all paths, if it is not void
   -- if TC_5.CONTROL = RET \/ ty_ret = VOID
   ---- ;; add function to the context
-  -- if callableId = $callableId(name, parameterList)
-  -- if x = $name(name)
+  -- if fid = $callableId(P4#x, parameterList)
+  -- if x = $name(P4#x)
   -- if definedFunctionTypeDefIR
       = FUNCTION x
           `< tid_expl* ',' tid_impl* `>
@@ -455,12 +455,12 @@ rule FuncDecl:
   -- CallableTypeDef: $bound(p, TC_0) |- definedFunctionTypeDefIR
   -- if TC_6
       = $add_callableDef_overload(
-          p, TC_0, callableId, definedFunctionTypeDefIR)
+          p, TC_0, fid, definedFunctionTypeDefIR)
   ---- ;; create IR
   -- if functionDeclarationIR
       = annotationList
           (ty_ret x `< tid_expl* ',' tid_impl* `> `( param* `))
-          blockStatementIR
+          block
 
 rule Decl/functionDeclaration:
   TC_0 |- functionDeclaration
@@ -474,7 +474,7 @@ rule Decl/functionDeclaration:
 ;;;   annotationList ACTION name `( parameterList ) blockStatement
 
 rule ActionDecl:
-  p TC_0 |- annotationList ACTION name `( parameterList `) blockStatement
+  p TC_0 |- annotationList ACTION P4#x `( parameterList `) P4#block
           : TC_4 actionDeclarationIR
   ---- ;; check that there is at most one name annotation
   -- if $has_at_most_one_name_annotation(annotationList)
@@ -485,16 +485,16 @@ rule ActionDecl:
   -- ParameterList:
       LOCAL TC_2 |- parameterList : TC_3 param* '#' eps
   ---- ;; check body
-  -- Block: TC_3 |- blockStatement : _ blockStatementIR
+  -- Block: TC_3 |- P4#block : _ block
   ---- ;; add action to the context
-  -- if callableId = $callableId(name, parameterList)
-  -- if x = $name(name)
+  -- if fid = $callableId(P4#x, parameterList)
+  -- if x = $name(P4#x)
   -- if actionTypeDefIR = annotationList ACTION x `( param* `)
   -- CallableTypeDef: $bound(p, TC_0) |- actionTypeDefIR
-  -- if TC_4 = $add_callableDef_non_overload(p, TC_0, callableId, actionTypeDefIR)
+  -- if TC_4 = $add_callableDef_non_overload(p, TC_0, fid, actionTypeDefIR)
   ---- ;; create IR
   -- if actionDeclarationIR
-      = annotationList ACTION x `( param* `) blockStatementIR
+      = annotationList ACTION x `( param* `) block
 
 rule Decl/actionDeclaration:
   TC_0 |- actionDeclaration
@@ -510,14 +510,14 @@ rule Decl/errorDeclaration:
   TC_0 |- ERROR `{ nameList `}
         : TC_1 (ERROR `{ x* `})
   ---- ;; check that error names are distinct
-  -- if name* = $flatten_nameList(nameList)
-  -- if (x = $name(name))*
+  -- if P4#x* = $flatten_nameList(nameList)
+  -- if (x = $name(P4#x))*
   -- if $distinct_<nameIR>(x*)
   ---- ;; update the context
   -- if (x_error = "error." ++ x)*
   -- if (v_error = ERROR '.' x)*
-  -- if (varTypeIR = _EMPTY ERROR LCTK v_error)*
-  -- if TC_1 = $add_vars(GLOBAL, TC_0, x_error*, varTypeIR*)
+  -- if (vty = _EMPTY ERROR LCTK v_error)*
+  -- if TC_1 = $add_vars(GLOBAL, TC_0, x_error*, vty*)
 
 ;;; matchKindDeclaration
 ;;; syntax matchKindDeclaration = MATCH_KIND `{ nameList trailingCommaOpt }
@@ -526,13 +526,13 @@ rule Decl/matchKindDeclaration:
   TC_0 |- MATCH_KIND `{ nameList _ `}
         : TC_1 (MATCH_KIND `{ x* `})
   ---- ;; check that match kind names are distinct
-  -- if name* = $flatten_nameList(nameList)
-  -- if (x = $name(name))*
+  -- if P4#x* = $flatten_nameList(nameList)
+  -- if (x = $name(P4#x))*
   -- if $distinct_<nameIR>(x*)
   ---- ;; update the context
   -- if (v_match_kind = MATCH_KIND '.' x)*
-  -- if (varTypeIR = _EMPTY MATCH_KIND LCTK v_match_kind)*
-  -- if TC_1 = $add_vars(GLOBAL, TC_0, x*, varTypeIR*)
+  -- if (vty = _EMPTY MATCH_KIND LCTK v_match_kind)*
+  -- if TC_1 = $add_vars(GLOBAL, TC_0, x*, vty*)
 
 ;;; externDeclaration
 ;;; syntax externDeclaration
@@ -543,7 +543,7 @@ rule Decl/matchKindDeclaration:
 
 rule Decl/externFunctionDeclaration:
   TC_0 |- annotationList EXTERN
-                  (typeOrVoid name typeParameterListOpt `( parameterList `)) ';'
+                  (typeOrVoid P4#x typeParameterListOpt `( parameterList `)) ';'
         : TC_4 externFunctionDeclarationIR
   ---- ;; check type parameters
   -- TypeParameterListOpt:
@@ -556,14 +556,14 @@ rule Decl/externFunctionDeclaration:
   ---- ;; set local context
   -- if TC_3 = TC_2[ .LOCAL.KIND = EXTERN_FUNCTION ':' ty_ret ]
   ---- ;; check extern function type and add to context
-  -- if callableId = $callableId(name, parameterList)
-  -- if x = $name(name)
+  -- if fid = $callableId(P4#x, parameterList)
+  -- if x = $name(P4#x)
   -- if externFunctionTypeDefIR
       = EXTERN_FUNCTION x
           `< tid_expl* ',' tid_impl* `>
           `( param* `) ':' ty_ret
   -- CallableTypeDef: $bound(GLOBAL, TC_0) |- externFunctionTypeDefIR
-  -- if TC_4 = $add_callableDef_overload(GLOBAL, TC_0, callableId, externFunctionTypeDefIR)
+  -- if TC_4 = $add_callableDef_overload(GLOBAL, TC_0, fid, externFunctionTypeDefIR)
   ---- ;; create IR
   -- if externFunctionDeclarationIR
       = annotationList EXTERN
@@ -604,14 +604,14 @@ dec $constructorTypeDef_of_externConstructorPrototypeIR(
                 "with type parameters" %0 "and type" %1)
 
 def $constructorTypeDef_of_externConstructorPrototypeIR(
-    typeParameterListIR_expl,
+    tparam_expl*,
     ty,
-    _ x `< ',' typeParameterListIR_impl `> `( param* `) ';')
-  = constructorTypeDefIR
-  -- if typeParameterListIR
-      = typeParameterListIR_expl ++ typeParameterListIR_impl
-  -- if constructorTypeDefIR
-      = CONSTRUCTOR `< typeParameterListIR_expl ',' typeParameterListIR_impl `>
+    _ x `< ',' tparam_impl* `> `( param* `) ';')
+  = ctd
+  -- if tparam*
+      = tparam_expl* ++ tparam_impl*
+  -- if ctd
+      = CONSTRUCTOR `< tparam_expl* ',' tparam_impl* `>
           `( param* `) ':' ty
 
 rule Decl/externObjectDeclaration:
@@ -633,16 +633,16 @@ rule Decl/externObjectDeclaration:
   -- (ExternMethod:
       TC_2 x |- externMethodPrototype
                    : externMethodPrototypeIR)*
-  -- if (callableId_method
+  -- if (fid_method
       = $callableId_of_externMethodPrototype(externMethodPrototype))*
-  -- if $distinct_<callableId>(callableId_method*)
-  -- if (externMethodTypeDefIR
+  -- if $distinct_<callableId>(fid_method*)
+  -- if (mtd
       = $type_of_externMethodPrototypeIR(externMethodPrototypeIR))*
-  -- if externMethodTypeDefEnv
-      = `{ (callableId_method ':' externMethodTypeDefIR)* `}
+  -- if mtdenv
+      = `{ (fid_method ':' mtd)* `}
   ---- ;; create extern object type and add to context
   -- if td_extern
-      = EXTERN x `< tid_expl* ',' eps `> externMethodTypeDefEnv
+      = EXTERN x `< tid_expl* ',' eps `> mtdenv
   -- if TC_3 = $add_typeDef(GLOBAL, TC_0, x, td_extern)
   ---- ;; set block context again
   -- if TC_4 = TC_3[ .BLOCK.KIND = EXTERN ]
@@ -656,7 +656,7 @@ rule Decl/externObjectDeclaration:
       = $constructorId_of_externConstructorPrototype(
           externConstructorPrototype))*
   -- if ty_extern = $typeIR_of_typeDefIR(td_extern)
-  -- if (constructorTypeDefIR
+  -- if (ctd
       = $constructorTypeDef_of_externConstructorPrototypeIR(
           tid_expl*,
           ty_extern,
@@ -664,7 +664,7 @@ rule Decl/externObjectDeclaration:
   -- if TC_6 = $add_constructorDefs(
           TC_3,
           constructorId*,
-          constructorTypeDefIR*)
+          ctd*)
   ---- ;; create IR
   -- if externObjectDeclarationIR
       = annotationList EXTERN x `< tid_expl* ',' `>
@@ -677,7 +677,7 @@ rule Decl/externObjectDeclaration:
 ;;;     `{ parserLocalDeclarationList parserStateList }
 
 rule Decl/parserDeclaration:
-  TC_0 |- annotationList PARSER name typeParameterListOpt
+  TC_0 |- annotationList PARSER P4#x typeParameterListOpt
            `( parameterList `) constructorParameterListOpt
            `{ parserLocalDeclarationList parserStateList `}
         : TC_6 parserDeclarationIR
@@ -701,27 +701,27 @@ rule Decl/parserDeclaration:
   -- if TC_5 = TC_4[ .LOCAL.KIND = PARSER_STATE ]
   ---- ;; check parser states
   -- ParserStateList:
-      TC_5 |- parserStateList : parserStateIR*
+      TC_5 |- parserStateList : pstate*
   ---- ;; check apply method
-  -- if callableTypeDefIR = PARSER_APPLY `( param* `)
-  -- CallableTypeDef: $bound(BLOCK, TC_1) |- callableTypeDefIR
+  -- if ftd = PARSER_APPLY `( param* `)
+  -- CallableTypeDef: $bound(BLOCK, TC_1) |- ftd
   ---- ;; create parser object constructor and add to context
-  -- if x = $name(name)
-  -- if constructorId = $constructorId(name, constructorParameterListOpt)
+  -- if x = $name(P4#x)
+  -- if constructorId = $constructorId(P4#x, constructorParameterListOpt)
   -- if td_parser
       = PARSER x `< eps ',' eps `> `( param* `)
   -- if ty_parser
       = $typeIR_of_typeDefIR(td_parser)
-  -- if constructorTypeDefIR
+  -- if ctd
       = CONSTRUCTOR `< eps ',' eps `>
           `( cparam* `) ':' ty_parser
-  -- ConstructorTypeDef: $bound(GLOBAL, TC_0) |- constructorTypeDefIR
-  -- if TC_6 = $add_constructorDef(TC_0, constructorId, constructorTypeDefIR)
+  -- ConstructorTypeDef: $bound(GLOBAL, TC_0) |- ctd
+  -- if TC_6 = $add_constructorDef(TC_0, constructorId, ctd)
   ---- ;; create IR
   -- if parserDeclarationIR
       = annotationList PARSER x `< eps ',' eps `>
           `( param* `) `( cparam* `)
-          `{ parserLocalDeclarationIR* parserStateIR* `}
+          `{ parserLocalDeclarationIR* pstate* `}
 
 ;;; controlDeclaration 
 ;;; syntax controlDeclaration =
@@ -730,7 +730,7 @@ rule Decl/parserDeclaration:
 ;;;     `{ controlLocalDeclarationList APPLY controlBody }
 
 rule Decl/controlDeclaration:
-  TC_0 |- annotationList CONTROL name typeParameterListOpt
+  TC_0 |- annotationList CONTROL P4#x typeParameterListOpt
            `( parameterList `) constructorParameterListOpt
            `{ controlLocalDeclarationList APPLY controlBody `}
         : TC_7 controlDeclarationIR
@@ -749,32 +749,32 @@ rule Decl/controlDeclaration:
   ---- ;; check control local declarations
   -- ControlLocalDeclList:
       TC_3 |- controlLocalDeclarationList
-            : TC_4 controlLocalDeclarationIR*
+            : TC_4 ctrldecl*
   ---- ;; set local context
   -- if TC_5 = TC_4[ .LOCAL.KIND = CONTROL_APPLY_METHOD ]
   -- if TC_6 = TC_5[ .CONTROL = CONT][ .LOOP = OUT ]
   ---- ;; check control body
   -- Block: TC_6 |- controlBody : _ controlBodyIR
   ---- ;; check apply method
-  -- if callableTypeDefIR = CONTROL_APPLY `( param* `)
-  -- CallableTypeDef: $bound(BLOCK, TC_1) |- callableTypeDefIR
+  -- if ftd = CONTROL_APPLY `( param* `)
+  -- CallableTypeDef: $bound(BLOCK, TC_1) |- ftd
   ---- ;; create control object constructor and add to context
-  -- if x = $name(name)
-  -- if constructorId = $constructorId(name, constructorParameterListOpt)
+  -- if x = $name(P4#x)
+  -- if constructorId = $constructorId(P4#x, constructorParameterListOpt)
   -- if td_control
       = CONTROL x `< eps ',' eps `> `( param* `)
   -- if ty_control
       = $typeIR_of_typeDefIR(td_control)
-  -- if constructorTypeDefIR
+  -- if ctd
       = CONSTRUCTOR `< eps ',' eps `>
           `( cparam* `) ':' ty_control
-  -- ConstructorTypeDef: $bound(GLOBAL, TC_0) |- constructorTypeDefIR
-  -- if TC_7 = $add_constructorDef(TC_0, constructorId, constructorTypeDefIR)
+  -- ConstructorTypeDef: $bound(GLOBAL, TC_0) |- ctd
+  -- if TC_7 = $add_constructorDef(TC_0, constructorId, ctd)
   ---- ;; create IR
   -- if controlDeclarationIR
       = annotationList CONTROL x `< eps ',' eps `>
         `( param* `) `( cparam* `)
-        `{ controlLocalDeclarationIR* APPLY controlBodyIR `}
+        `{ ctrldecl* APPLY controlBodyIR `}
 
 ;;; typeDeclaration
 ;;; syntax typeDeclaration
@@ -788,21 +788,21 @@ rule Decl/controlDeclaration:
 ;;;;;; annotationList ENUM name `{ nameList trailingCommaOpt }
 
 rule Decl/enumTypeDeclaration-non-serializable:
-  TC_0 |- annotationList ENUM name `{ nameList_field _ `}
+  TC_0 |- annotationList ENUM P4#x `{ nameList_field _ `}
         : TC_2 enumTypeDeclarationIR
   ---- ;; create enum type and add to context
-  -- if x = $name(name)
-  -- if name_field* = $flatten_nameList(nameList_field)
-  -- if (x_field = $name(name_field))*
+  -- if x = $name(P4#x)
+  -- if P4#x_field* = $flatten_nameList(nameList_field)
+  -- if (x_field = $name(P4#x_field))*
   -- if enumTypeDefIR = ENUM x `{ x_field* `}
   -- TypeDef: $bound(GLOBAL, TC_0) |- enumTypeDefIR
   -- if TC_1 = $add_typeDef(GLOBAL, TC_0, x, enumTypeDefIR)
   ---- ;; add enum field values to the context
   -- if (id_field = x ++ "." ++ x_field)*
   -- if (v_field = x '.' x_field)*
-  -- if (varTypeIR = _EMPTY enumTypeDefIR LCTK v_field)*
+  -- if (vty = _EMPTY enumTypeDefIR LCTK v_field)*
   -- if TC_2
-      = $add_vars(GLOBAL, TC_1, id_field*, varTypeIR*)
+      = $add_vars(GLOBAL, TC_1, id_field*, vty*)
   ---- ;; create IR
   -- if enumTypeDeclarationIR
       = annotationList ENUM x `{ x_field* `}
@@ -818,19 +818,19 @@ relation Enum_serializable_field:
   hint(prose_out "context" %4 "and field value" %5)
 
 rule Enum_serializable_field:
-  TC_0 x_enum ty |- name '=' expression
+  TC_0 x_enum ty |- P4#x '=' P4#e
                            : TC_1 (x '=' v)
   ---- ;; check expression
-  -- Expr: BLOCK TC_0 |- expression : e
+  -- Expr: BLOCK TC_0 |- P4#e : e
   ---- ;; cast expression to type
   -- if e_cast = $cast_unary(e, ty)
   ---- ;; perform compile-time evaluation
   -- if LCTK = $ctk_of_typedExpressionIR(e_cast)
   -- StaticEval#Expr: BLOCK TC_0 |- e_cast ~> v
   ---- ;; temporarily add value to block context
-  -- if x = $name(name)
-  -- if varTypeIR = _EMPTY ty LCTK v
-  -- if TC_1 = $add_var(BLOCK, TC_0, x, varTypeIR)
+  -- if x = $name(P4#x)
+  -- if vty = _EMPTY ty LCTK v
+  -- if TC_1 = $add_var(BLOCK, TC_0, x, vty)
 
 relation Enum_serializable_fields:
   typingContext nameIR typeIR |- namedExpression*
@@ -876,15 +876,15 @@ rule Enum_serializable_fieldList:
                                : TC_1 namedValueIR*
 
 rule Decl/enumTypeDeclaration-serializable:
-  TC_0 |- annotationList ENUM type name `{ namedExpressionList_field _ `}
+  TC_0 |- annotationList ENUM P4#ty P4#x `{ namedExpressionList_field _ `}
         : TC_3 enumTypeDeclarationIR
   ---- ;; collect bound variables
   -- if B = $bound(GLOBAL, TC_0)
   ---- ;; check underlying type
-  -- Type: GLOBAL TC_0 |- type : ty '#' eps
+  -- Type: GLOBAL TC_0 |- P4#ty : ty '#' eps
   -- Wf#Type: B |- ty
   ---- ;; evaluate expressions
-  -- if x = $name(name)
+  -- if x = $name(P4#x)
   -- Enum_serializable_fieldList:
       TC_0 x ty |- namedExpressionList_field
                           : TC_1 namedValueIR_field*
@@ -893,9 +893,9 @@ rule Decl/enumTypeDeclaration-serializable:
   -- if (id_field = x ++ "." ++ x_field)*
   -- if enumTypeDefIR
       = ENUM x `< ty `> `{ (x_field '=' v_field ';')* `}
-  -- if (varTypeIR = _EMPTY enumTypeDefIR LCTK v_field)*
+  -- if (vty = _EMPTY enumTypeDefIR LCTK v_field)*
   -- if TC_2
-      = $add_vars(GLOBAL, TC_0, id_field*, varTypeIR*)
+      = $add_vars(GLOBAL, TC_0, id_field*, vty*)
   ---- ;; add enum type to context
   -- TypeDef: B |- enumTypeDefIR
   -- if TC_3 = $add_typeDef(GLOBAL, TC_2, x, enumTypeDefIR)
@@ -908,18 +908,18 @@ rule Decl/enumTypeDeclaration-serializable:
 ;;;;;   annotationList STRUCT name typeParameterListOpt `{ typeFieldList }
 
 rule Decl/structTypeDeclaration:
-  TC_0 |- annotationList STRUCT name typeParameterListOpt `{ typeFieldList `}
+  TC_0 |- annotationList STRUCT P4#x typeParameterListOpt `{ typeFieldList `}
         : TC_2 structTypeDeclarationIR
   ---- ;; check type parameters
   -- TypeParameterListOpt:
       BLOCK TC_0 |- typeParameterListOpt : TC_1 tid*
   ---- ;; check type fields
-  -- if (annotationList_field type_field name_field ';')*
+  -- if (annotationList_field P4#ty_field P4#x_field ';')*
       = $flatten_typeFieldList(typeFieldList)
-  -- (Type: BLOCK TC_1 |- type_field : ty_field '#' eps)*
+  -- (Type: BLOCK TC_1 |- P4#ty_field : ty_field '#' eps)*
   ---- ;; create struct type and add to context
-  -- if x = $name(name)
-  -- if (x_field = $name(name_field))*
+  -- if x = $name(P4#x)
+  -- if (x_field = $name(P4#x_field))*
   -- if structTypeDefIR
       = STRUCT x `< tid* `> `{ (annotationList_field ty_field x_field ';')* `}
   -- TypeDef: $bound(GLOBAL, TC_0) |- structTypeDefIR
@@ -934,18 +934,18 @@ rule Decl/structTypeDeclaration:
 ;;;;;   annotationList HEADER name typeParameterListOpt `{ typeFieldList }
 
 rule Decl/headerTypeDeclaration:
-  TC_0 |- annotationList HEADER name typeParameterListOpt `{ typeFieldList `}
+  TC_0 |- annotationList HEADER P4#x typeParameterListOpt `{ typeFieldList `}
         : TC_2 headerTypeDeclarationIR
   ---- ;; check type parameters
   -- TypeParameterListOpt:
       BLOCK TC_0 |- typeParameterListOpt : TC_1 tid*
   ---- ;; check type fields
-  -- if (annotationList_f type_f name_f ';')*
+  -- if (annotationList_f P4#ty_f P4#x_f ';')*
       = $flatten_typeFieldList(typeFieldList)
-  -- (Type: BLOCK TC_1 |- type_f : ty_f '#' eps)*
+  -- (Type: BLOCK TC_1 |- P4#ty_f : ty_f '#' eps)*
   ---- ;; create struct type and add to context
-  -- if x = $name(name)
-  -- if (x_f = $name(name_f))*
+  -- if x = $name(P4#x)
+  -- if (x_f = $name(P4#x_f))*
   -- if headerTypeDefIR
       = HEADER x `< tid* `> `{ (annotationList_f ty_f x_f ';')* `}
   -- TypeDef: $bound(GLOBAL, TC_0) |- headerTypeDefIR
@@ -960,18 +960,18 @@ rule Decl/headerTypeDeclaration:
 ;;;;;   annotationList HEADER_UNION name typeParameterListOpt `{ typeFieldList }
 
 rule Decl/headerUnionTypeDeclaration:
-  TC_0 |- annotationList HEADER_UNION name typeParameterListOpt `{ typeFieldList `}
+  TC_0 |- annotationList HEADER_UNION P4#x typeParameterListOpt `{ typeFieldList `}
         : TC_2 headerUnionTypeDeclarationIR
   ---- ;; check type parameters
   -- TypeParameterListOpt:
       BLOCK TC_0 |- typeParameterListOpt : TC_1 tid*
   ---- ;; check type fields
-  -- if (annotationList_f type_f name_f ';')*
+  -- if (annotationList_f P4#ty_f P4#x_f ';')*
       = $flatten_typeFieldList(typeFieldList)
-  -- (Type: BLOCK TC_1 |- type_f : ty_f '#' eps)*
+  -- (Type: BLOCK TC_1 |- P4#ty_f : ty_f '#' eps)*
   ---- ;; create struct type and add to context
-  -- if x = $name(name)
-  -- if (x_f = $name(name_f))*
+  -- if x = $name(P4#x)
+  -- if (x_f = $name(P4#x_f))*
   -- if headerUnionTypeDefIR
       = HEADER_UNION x `< tid* `> `{ (annotationList_f ty_f x_f ';')* `}
   -- TypeDef: $bound(GLOBAL, TC_0) |- headerUnionTypeDefIR
@@ -993,15 +993,15 @@ rule Decl/headerUnionTypeDeclaration:
 rulegroup Decl/typedefDeclaration-typedef {
 
   rule Decl/type:
-    TC_0 |- annotationList TYPEDEF type name ';'
+    TC_0 |- annotationList TYPEDEF P4#ty P4#x ';'
           : TC_1 typedefDeclarationIR
     ---- ;; collect bound variables
     -- if B = $bound(GLOBAL, TC_0)
     ---- ;; check type
-    -- Type: GLOBAL TC_0 |- type : ty '#' eps
+    -- Type: GLOBAL TC_0 |- P4#ty : ty '#' eps
     -- Wf#Type: B |- ty
     ---- ;; create typedef and add to context
-    -- if x = $name(name)
+    -- if x = $name(P4#x)
     -- if td_typedef = TYPEDEF x ty
     -- TypeDef: B |- td_typedef
     -- if TC_1 = $add_typeDef(GLOBAL, TC_0, x, td_typedef)
@@ -1010,7 +1010,7 @@ rulegroup Decl/typedefDeclaration-typedef {
         = annotationList TYPEDEF ty x ';'
 
   rule Decl/derivedTypeDeclaration-mono:
-    TC_0 |- annotationList TYPEDEF derivedTypeDeclaration name ';'
+    TC_0 |- annotationList TYPEDEF derivedTypeDeclaration P4#x ';'
           : TC_2 typedefDeclarationIR
     ---- ;; check type
     -- Decl: TC_0 |- derivedTypeDeclaration
@@ -1024,7 +1024,7 @@ rulegroup Decl/typedefDeclaration-typedef {
     -- if $is_monomorphic_typeDefIR(td)
     -- if ty = $typeIR_of_typeDefIR(td)
     ---- ;; create typedef and add to context
-    -- if x = $name(name)
+    -- if x = $name(P4#x)
     -- if typedefTypeIR = TYPEDEF x ty
     -- TypeDef: $bound(GLOBAL, TC_0) |- typedefTypeIR
     -- if TC_2 = $add_typeDef(GLOBAL, TC_1, x, typedefTypeIR)
@@ -1033,7 +1033,7 @@ rulegroup Decl/typedefDeclaration-typedef {
         = annotationList TYPEDEF derivedTypeDeclarationIR x ';'
 
   rule Decl/derivedTypeDeclaration-poly:
-    TC_0 |- annotationList TYPEDEF derivedTypeDeclaration name ';'
+    TC_0 |- annotationList TYPEDEF derivedTypeDeclaration P4#x ';'
           : TC_2 typedefDeclarationIR
     ---- ;; check type
     -- Decl: TC_0 |- derivedTypeDeclaration
@@ -1047,7 +1047,7 @@ rulegroup Decl/typedefDeclaration-typedef {
     -- if ~$is_monomorphic_typeDefIR(td)
     -- if (eps, eps) = $typeParameterListIR_of_typeDefIR(td)
     ---- ;; create typedef and add to context
-    -- if x = $name(name)
+    -- if x = $name(P4#x)
     -- if ty = $specialize_typeDefIR(td, eps)
     -- if typedefTypeIR = TYPEDEF x ty
     -- TypeDef: $bound(GLOBAL, TC_0) |- typedefTypeIR
@@ -1061,15 +1061,15 @@ rulegroup Decl/typedefDeclaration-typedef {
 ;;;;; annotationList TYPE type name `;
 
 rule Decl/typedefDeclaration-newtype:
-  TC_0 |- annotationList TYPE type name ';'
+  TC_0 |- annotationList TYPE P4#ty P4#x ';'
         : TC_1 typedefDeclarationIR
   ---- ;; collect bound variables
   -- if B = $bound(GLOBAL, TC_0)
   ---- ;; check type
-  -- Type: GLOBAL TC_0 |- type : ty '#' eps
+  -- Type: GLOBAL TC_0 |- P4#ty : ty '#' eps
   -- Wf#Type: B |- ty
   ---- ;; create new type and add to context
-  -- if x = $name(name)
+  -- if x = $name(P4#x)
   -- if newTypeIR = TYPE x ty
   -- TypeDef: B |- newTypeIR
   -- if TC_1 = $add_typeDef(GLOBAL, TC_0, x, newTypeIR)
@@ -1082,7 +1082,7 @@ rule Decl/typedefDeclaration-newtype:
 ;;;;   annotationList PARSER name typeParameterListOpt `( parameterList ) `;
 
 rule Decl/parserTypeDeclaration:
-  TC_0 |- annotationList PARSER name typeParameterListOpt `( parameterList `) ';'
+  TC_0 |- annotationList PARSER P4#x typeParameterListOpt `( parameterList `) ';'
         : TC_4 parserTypeDeclarationIR
   ---- ;; set block context
   -- if TC_1 = TC_0 [ .BLOCK.KIND = PARSER ]
@@ -1093,7 +1093,7 @@ rule Decl/parserTypeDeclaration:
   -- ParameterList:
       BLOCK TC_2 |- parameterList : TC_3 param* '#' tid_impl*
   ---- ;; update the context with parser type
-  -- if x = $name(name)
+  -- if x = $name(P4#x)
   -- if parserObjectTypeDefIR
       = PARSER x `< tid_expl* ',' tid_impl* `> `( param* `)
   -- TypeDef: $bound(GLOBAL, TC_0) |- parserObjectTypeDefIR
@@ -1107,7 +1107,7 @@ rule Decl/parserTypeDeclaration:
 ;;;;   annotationList CONTROL name typeParameterListOpt `( parameterList ) `;
 
 rule Decl/controlTypeDeclaration:
-  TC_0 |- annotationList CONTROL name typeParameterListOpt `( parameterList `) ';'
+  TC_0 |- annotationList CONTROL P4#x typeParameterListOpt `( parameterList `) ';'
         : TC_4 controlTypeDeclarationIR
   ---- ;; set block context
   -- if TC_1 = TC_0 [ .BLOCK.KIND = CONTROL ]
@@ -1118,7 +1118,7 @@ rule Decl/controlTypeDeclaration:
   -- ParameterList:
       BLOCK TC_2 |- parameterList : TC_3 param* '#' tid_impl*
   ---- ;; update the context with control type
-  -- if x = $name(name)
+  -- if x = $name(P4#x)
   -- if controlObjectTypeDefIR
       = CONTROL x `< tid_expl* ',' tid_impl* `> `( param* `)
   -- TypeDef: $bound(GLOBAL, TC_0) |- controlObjectTypeDefIR
@@ -1132,7 +1132,7 @@ rule Decl/controlTypeDeclaration:
 ;;;;   annotationList PACKAGE name typeParameterListOpt `( parameterList ) `;
 
 rule Decl/packageTypeDeclaration:
-  TC_0 |- annotationList PACKAGE name typeParameterListOpt `( parameterList `) ';'
+  TC_0 |- annotationList PACKAGE P4#x typeParameterListOpt `( parameterList `) ';'
         : TC_5 packageTypeDeclarationIR
   ---- ;; collect bound variables
   -- if B = $bound(GLOBAL, TC_0)
@@ -1146,20 +1146,20 @@ rule Decl/packageTypeDeclaration:
       TC_2 |- `( parameterList `)
             : TC_3 cparam* '#' tid_impl*
   ---- ;; update the context with package type
-  -- if x = $name(name)
+  -- if x = $name(P4#x)
   -- if (_ _ ty_package_inner _ _ = cparam)*
   -- if packageObjectTypeDefIR
       = PACKAGE x `< tid_expl* ',' tid_impl* `> `{ ty_package_inner* `}
   -- TypeDef: B |- packageObjectTypeDefIR
   -- if TC_4 = $add_typeDef(GLOBAL, TC_0, x, packageObjectTypeDefIR)
   ---- ;; update the context with package constructor
-  -- if constructorId = $constructorId(name, `( parameterList `))
+  -- if constructorId = $constructorId(P4#x, `( parameterList `))
   -- if ty_package = $typeIR_of_typeDefIR(packageObjectTypeDefIR)
-  -- if constructorTypeDefIR
+  -- if ctd
       = CONSTRUCTOR `< tid_expl* ',' tid_impl* `>
           `( cparam* `) ':' ty_package
-  -- ConstructorTypeDef: B |- constructorTypeDefIR
-  -- if TC_5 = $add_constructorDef_non_overload(TC_4, constructorId, constructorTypeDefIR)
+  -- ConstructorTypeDef: B |- ctd
+  -- if TC_5 = $add_constructorDef_non_overload(TC_4, constructorId, ctd)
   ---- ;; create IR
   -- if packageTypeDeclarationIR
       = annotationList PACKAGE x `< tid_expl* ',' tid_impl* `>

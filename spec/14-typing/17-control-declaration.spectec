@@ -14,26 +14,26 @@ use TypCtx
 ;;; constantDeclaration
 
 rule ControlLocalDecl/constantDeclaration:
-  TC_0 |- constantDeclaration : TC_1 constantDeclarationIR
+  TC_0 |- P4#constdecl : TC_1 constdecl
   -- ConstDecl:
-      BLOCK TC_0 |- constantDeclaration
-                  : TC_1 constantDeclarationIR
+      BLOCK TC_0 |- P4#constdecl
+                  : TC_1 constdecl
 
 ;;; instantiation
 
 rule ControlLocalDecl/instantiation:
-  TC_0 |- instantiation : TC_1 instantiationIR
+  TC_0 |- P4#inst : TC_1 inst
   -- InstDecl:
-      BLOCK TC_0 |- instantiation
-                  : TC_1 instantiationIR
+      BLOCK TC_0 |- P4#inst
+                  : TC_1 inst
 
 ;;; variableDeclaration
 
 rule ControlLocalDecl/variableDeclaration:
-  TC_0 |- variableDeclaration
-        : TC_1 variableDeclarationIR
-  -- VarDecl: BLOCK TC_0 |- variableDeclaration
-                               : TC_1 variableDeclarationIR
+  TC_0 |- P4#vardecl
+        : TC_1 vardecl
+  -- VarDecl: BLOCK TC_0 |- P4#vardecl
+                               : TC_1 vardecl
 
 ;;; actionDeclaration
 
@@ -48,23 +48,23 @@ rule ControlLocalDecl/actionDeclaration:
 ;;;   annotationList TABLE name `{ tablePropertyList }
 
 rule ControlLocalDecl/tableDeclaration:
-  TC_0 |- annotationList TABLE name `{ tablePropertyList `}
+  TC_0 |- annotationList TABLE P4#x `{ tablePropertyList `}
        : TC_3 tableDeclarationIR
   ---- ;; check that there is at most one name annotation
   -- if $has_at_most_one_name_annotation(annotationList)
   ---- ;; set local context
   -- if TC_1 = TC_0 [ .LOCAL.KIND = TABLE_APPLY_METHOD ]
   ---- ;; check table properties
-  -- if tableProperty* = $flatten_tablePropertyList(tablePropertyList)
-  -- Table: TC_1 |- tableProperty* : TBLC tablePropertyIR*
+  -- if P4#prop* = $flatten_tablePropertyList(tablePropertyList)
+  -- Table: TC_1 |- P4#prop* : TBLC prop*
   ---- ;; update the context with synthesized table
-  -- if x = $name(name)
-  -- TableType: TC_1 TBLC |- name : TC_2 ty_table
-  -- if varTypeIR = _EMPTY ty_table DYN eps
-  -- if TC_3 = $add_var(BLOCK, TC_2, x, varTypeIR)
+  -- if x = $name(P4#x)
+  -- TableType: TC_1 TBLC |- P4#x : TC_2 ty_table
+  -- if vty = _EMPTY ty_table DYN eps
+  -- if TC_3 = $add_var(BLOCK, TC_2, x, vty)
   ---- ;; create IR
   -- if tableDeclarationIR
-      = annotationList TABLE ty_table x `{ tablePropertyIR* `}
+      = annotationList TABLE ty_table x `{ prop* `}
 
 ;;
 ;; Control local declaration list typing
@@ -85,20 +85,20 @@ rulegroup ControlLocalDecls {
     TC |- eps : TC eps
 
   rule ControlLocalDecls/cons:
-    TC_0 |- controlLocalDeclaration_h :: controlLocalDeclaration_t*
-          : TC_2 (controlLocalDeclarationIR_h :: controlLocalDeclarationIR_t*)
-    -- ControlLocalDecl: TC_0 |- controlLocalDeclaration_h
-                                  : TC_1 controlLocalDeclarationIR_h
-    -- ControlLocalDecls: TC_1 |- controlLocalDeclaration_t*
-                                   : TC_2 controlLocalDeclarationIR_t*
+    TC_0 |- P4#ctrldecl_h :: P4#ctrldecl_t*
+          : TC_2 (ctrldecl_h :: ctrldecl_t*)
+    -- ControlLocalDecl: TC_0 |- P4#ctrldecl_h
+                                  : TC_1 ctrldecl_h
+    -- ControlLocalDecls: TC_1 |- P4#ctrldecl_t*
+                                   : TC_2 ctrldecl_t*
 
 }
 
 rule ControlLocalDeclList:
   TC_0 |- controlLocalDeclarationList
-        : TC_1 controlLocalDeclarationIR*
-  -- if controlLocalDeclaration*
+        : TC_1 ctrldecl*
+  -- if P4#ctrldecl*
       = $flatten_controlLocalDeclarationList(controlLocalDeclarationList)
   -- ControlLocalDecls:
-      TC_0 |- controlLocalDeclaration*
-            : TC_1 controlLocalDeclarationIR*
+      TC_0 |- P4#ctrldecl*
+            : TC_1 ctrldecl*

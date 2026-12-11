@@ -19,6 +19,8 @@ syntax integerValue =
   | integerLiteral
   | nat '.' nat V int
 
+var intv : integerValue
+
 syntax baseValue =
   | boolValue
   | errorValue
@@ -35,7 +37,11 @@ syntax tupleValue = TUPLE `( value* `)
 syntax arrayValue = ARRAY `[ value* `]
 syntax headerStackValue = HEADER_STACK `[ value* `( nat `) `]
 
+var stackv : headerStackValue
+
 syntax fieldValue = value nameIR ';'
+
+var fldv : fieldValue
 
 syntax structValue = STRUCT typeId `{ fieldValue* `}
 syntax headerValue = HEADER typeId `{ bool ';' fieldValue* `}
@@ -83,6 +89,8 @@ syntax setValue =
   | SET `{ value '&&&' value `}
   | SET `{ value '..' value `}
   | SET `{ '...' `}
+
+var setv : setValue
 
 syntax tableMetadataEnumValue = TABLE_ENUM typeId '.' nameIR
 

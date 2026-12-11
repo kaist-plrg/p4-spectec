@@ -22,10 +22,10 @@ rulegroup ExternMethod {
     TC_0 tid_extern |- annotationList functionPrototype ';'
                         : externMethodPrototypeIR
     ---- ;; unpack function prototype
-    -- if typeOrVoid name typeParameterListOpt `( parameterList `)
+    -- if typeOrVoid P4#x typeParameterListOpt `( parameterList `)
         = functionPrototype
     ---- ;; check that method name does not overlap with the extern name
-    -- if x = $name(name)
+    -- if x = $name(P4#x)
     -- if x =/= tid_extern
     ---- ;; check type parameters and add to context
     -- TypeParameterListOpt:
@@ -38,11 +38,11 @@ rulegroup ExternMethod {
     -- ParameterList:
         LOCAL TC_2 |- parameterList : TC_3 param* '#' tid_impl*
     ---- ;; create method type and add it to the environment
-    -- if externMethodTypeDefIR
+    -- if mtd
         = EXTERN_METHOD x
             `< tid_expl* ',' tid_impl* `>
             `( param* `) ':' ty_ret
-    -- CallableTypeDef: $bound(BLOCK, TC_0) |- externMethodTypeDefIR
+    -- CallableTypeDef: $bound(BLOCK, TC_0) |- mtd
     ---- ;; create IR
     -- if externMethodPrototypeIR
         = annotationList
@@ -52,10 +52,10 @@ rulegroup ExternMethod {
     TC_0 tid_extern |- annotationList ABSTRACT functionPrototype ';'
                         : externMethodPrototypeIR
     ---- ;; unpack function prototype
-    -- if typeOrVoid name typeParameterListOpt `( parameterList `)
+    -- if typeOrVoid P4#x typeParameterListOpt `( parameterList `)
         = functionPrototype
     ---- ;; check that method name does not overlap with the extern name
-    -- if x = $name(name)
+    -- if x = $name(P4#x)
     -- if x =/= tid_extern
     ---- ;; check type parameters and add them to the context
     -- TypeParameterListOpt:
@@ -68,11 +68,11 @@ rulegroup ExternMethod {
     -- ParameterList:
         LOCAL TC_2 |- parameterList : TC_3 param* '#' tid_impl*
     ---- ;; create method type and add it to the context
-    -- if externMethodTypeDefIR
+    -- if mtd
         = EXTERN_METHOD ABSTRACT x
             `< tid_expl* ',' tid_impl* `>
             `( param* `) ':' ty_ret
-    -- CallableTypeDef: $bound(BLOCK, TC_0) |- externMethodTypeDefIR
+    -- CallableTypeDef: $bound(BLOCK, TC_0) |- mtd
     ---- ;; create IR
     -- if externMethodPrototypeIR
         = annotationList ABSTRACT
@@ -106,10 +106,10 @@ rule ExternConstructor:
   ---- ;; add implicit type parameters to the constructor
   ---- ;; and add it to the context
   -- if ty_extern = $typeIR_of_typeDefIR(externObjectTypeDefIR)
-  -- if constructorTypeDefIR
+  -- if ctd
       = CONSTRUCTOR `< tid_expl* ',' tid_impl* `>
           `( cparam* `) ':' ty_extern
-  -- ConstructorTypeDef: $bound(BLOCK, TC_0) |- constructorTypeDefIR
+  -- ConstructorTypeDef: $bound(BLOCK, TC_0) |- ctd
   ---- ;; create IR
   -- if externConstructorPrototypeIR
       = annotationList x `< ',' tid_impl* `> `( cparam* `) ';'

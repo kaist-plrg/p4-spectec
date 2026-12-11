@@ -32,10 +32,10 @@ rule Lvalue/referenceExpression:
 rulegroup Lvalue/memberAccess {
 
   rule Lvalue/headerStackTypeIR-next-last:
-    p TC |- lvalue_base '.' member : typedLvalueIR
+    p TC |- P4#lv_base '.' member : lv
     ---- ;; check base lvaue
-    -- Lvalue: p TC |- lvalue_base : typedLvalueIR_base
-    -- if _ '#' `( ty_base `) = typedLvalueIR_base
+    -- Lvalue: p TC |- P4#lv_base : lv_base
+    -- if _ '#' `( ty_base `) = lv_base
     ---- ;; check that the lvalue is a header stack
     -- if HEADER_STACK ty `[ _ `] = $unroll_typeIR(ty_base)
     ---- ;; check that the field is "next" or "last"
@@ -45,14 +45,14 @@ rulegroup Lvalue/memberAccess {
     -- if (p = BLOCK /\ TC.BLOCK.KIND = PARSER)
           \/ (p = LOCAL /\ TC.LOCAL.KIND = PARSER_STATE)
     ---- ;; create typed lvalue
-    -- if typedLvalueIR
-        = (typedLvalueIR_base '.' x) '#' `( ty `)
+    -- if lv
+        = (lv_base '.' x) '#' `( ty `)
 
   rule Lvalue/structTypeIR:
-    p TC |- lvalue_base '.' member : typedLvalueIR
+    p TC |- P4#lv_base '.' member : lv
     ---- ;; check base lvaue
-    -- Lvalue: p TC |- lvalue_base : typedLvalueIR_base
-    -- if _ '#' `( ty_base `) = typedLvalueIR_base
+    -- Lvalue: p TC |- P4#lv_base : lv_base
+    -- if _ '#' `( ty_base `) = lv_base
     ---- ;; check that the lvalue is a struct
     -- if STRUCT _ `< _ `> `{ (_ ty_field x_field ';')* `}
         = $unroll_typeIR(ty_base)
@@ -60,14 +60,14 @@ rulegroup Lvalue/memberAccess {
     -- if x = $name(member)
     -- if ty = $assoc_<nameIR, typeIR>(x, (x_field, ty_field)*)
     ---- ;; create typed lvalue
-    -- if typedLvalueIR
-        = (typedLvalueIR_base '.' x) '#' `( ty `)
+    -- if lv
+        = (lv_base '.' x) '#' `( ty `)
 
   rule Lvalue/headerTypeIR:
-    p TC |- lvalue_base '.' member : typedLvalueIR
+    p TC |- P4#lv_base '.' member : lv
     ---- ;; check base lvaue
-    -- Lvalue: p TC |- lvalue_base : typedLvalueIR_base
-    -- if _ '#' `( ty_base `) = typedLvalueIR_base
+    -- Lvalue: p TC |- P4#lv_base : lv_base
+    -- if _ '#' `( ty_base `) = lv_base
     ---- ;; check that the lvalue is a header
     -- if HEADER _ `< _ `> `{ (_ ty_field x_field ';')* `}
         = $unroll_typeIR(ty_base)
@@ -75,14 +75,14 @@ rulegroup Lvalue/memberAccess {
     -- if x = $name(member)
     -- if ty = $assoc_<nameIR, typeIR>(x, (x_field, ty_field)*)
     ---- ;; create typed lvalue
-    -- if typedLvalueIR
-        = (typedLvalueIR_base '.' x) '#' `( ty `)
+    -- if lv
+        = (lv_base '.' x) '#' `( ty `)
 
   rule Lvalue/headerUnionTypeIR:
-    p TC |- lvalue_base '.' member : typedLvalueIR
+    p TC |- P4#lv_base '.' member : lv
     ---- ;; check base lvaue
-    -- Lvalue: p TC |- lvalue_base : typedLvalueIR_base
-    -- if _ '#' `( ty_base `) = typedLvalueIR_base
+    -- Lvalue: p TC |- P4#lv_base : lv_base
+    -- if _ '#' `( ty_base `) = lv_base
     ---- ;; check that the lvalue is a header
     -- if HEADER_UNION _ `< _ `> `{ (_ ty_field x_field ';')* `}
         = $unroll_typeIR(ty_base)
@@ -90,8 +90,8 @@ rulegroup Lvalue/memberAccess {
     -- if x = $name(member)
     -- if ty = $assoc_<nameIR, typeIR>(x, (x_field, ty_field)*)
     ---- ;; create typed lvalue
-    -- if typedLvalueIR
-        = (typedLvalueIR_base '.' x) '#' `( ty `)
+    -- if lv
+        = (lv_base '.' x) '#' `( ty `)
 
 }
 
@@ -100,14 +100,14 @@ rulegroup Lvalue/memberAccess {
 rulegroup Lvalue/indexAccess {
 
   rule Lvalue/array-lctk:
-    p TC |- lvalue_base `[ expression_index `] : typedLvalueIR
+    p TC |- P4#lv_base `[ P4#e_index `] : lv
     ---- ;; check base lvalue
-    -- Lvalue: p TC |- lvalue_base : typedLvalueIR_base
-    -- if _ '#' `( ty_base `) = typedLvalueIR_base
+    -- Lvalue: p TC |- P4#lv_base : lv_base
+    -- if _ '#' `( ty_base `) = lv_base
     ---- ;; check that the lvalue is an array
     -- if ARRAY ty `[ n_size `] = $unroll_typeIR(ty_base)
     ---- ;; check index expression
-    -- Expr: p TC |- expression_index : e_index
+    -- Expr: p TC |- P4#e_index : e_index
     -- if _ '#' `( ty_index ctk_index `) = e_index
     ---- ;; check that the index is compatible
     ---- ;; while inserting implicit casts if necessary
@@ -117,23 +117,23 @@ rulegroup Lvalue/indexAccess {
             def $compat_array_index)
     ---- ;; if the index is local compile-time known, then it must be in range
     -- if ctk_index = LCTK
-    -- StaticEval#Expr: p TC |- e_index_reduced ~> integerValue_index
-    -- if n_index = $nat_of_integerValue(integerValue_index)
+    -- StaticEval#Expr: p TC |- e_index_reduced ~> intv_index
+    -- if n_index = $nat_of_integerValue(intv_index)
     -- if $(n_index < n_size)
     ---- ;; create typed lvalue
-    -- if typedLvalueIR
-        = (typedLvalueIR_base `[ e_index_reduced `])
+    -- if lv
+        = (lv_base `[ e_index_reduced `])
             '#' `( ty `)
 
   rule Lvalue/array-non-lctk:
-    p TC |- lvalue_base `[ expression_index `] : typedLvalueIR
+    p TC |- P4#lv_base `[ P4#e_index `] : lv
     ---- ;; check base lvalue
-    -- Lvalue: p TC |- lvalue_base : typedLvalueIR_base
-    -- if _ '#' `( ty_base `) = typedLvalueIR_base
+    -- Lvalue: p TC |- P4#lv_base : lv_base
+    -- if _ '#' `( ty_base `) = lv_base
     ---- ;; check that the lvalue is an array
     -- if ARRAY ty `[ n_size `] = $unroll_typeIR(ty_base)
     ---- ;; check index expression
-    -- Expr: p TC |- expression_index : e_index
+    -- Expr: p TC |- P4#e_index : e_index
     -- if _ '#' `( ty_index ctk_index `) = e_index
     ---- ;; check that the index is compatible
     ---- ;; while inserting implicit casts if necessary
@@ -144,19 +144,19 @@ rulegroup Lvalue/indexAccess {
     ---- ;; if the index is not local compile-time known, no range check is done
     -- if ctk_index =/= LCTK
     ---- ;; create typed lvalue
-    -- if typedLvalueIR
-        = (typedLvalueIR_base `[ e_index_reduced `])
+    -- if lv
+        = (lv_base `[ e_index_reduced `])
             '#' `( ty `)
 
   rule Lvalue/headerStack-lctk:
-    p TC |- lvalue_base `[ expression_index `] : typedLvalueIR
+    p TC |- P4#lv_base `[ P4#e_index `] : lv
     ---- ;; check base lvalue
-    -- Lvalue: p TC |- lvalue_base : typedLvalueIR_base
-    -- if _ '#' `( ty_base `) = typedLvalueIR_base
+    -- Lvalue: p TC |- P4#lv_base : lv_base
+    -- if _ '#' `( ty_base `) = lv_base
     ---- ;; check that the lvalue is a header stack
     -- if HEADER_STACK ty `[ n_size `] = $unroll_typeIR(ty_base)
     ---- ;; check index expression
-    -- Expr: p TC |- expression_index : e_index
+    -- Expr: p TC |- P4#e_index : e_index
     -- if _ '#' `( ty_index ctk_index `) = e_index
     ---- ;; check that the index is compatible
     ---- ;; while inserting implicit casts if necessary
@@ -166,23 +166,23 @@ rulegroup Lvalue/indexAccess {
             def $compat_array_index)
     ---- ;; if the index is local compile-time known, then it must be in range
     -- if ctk_index = LCTK
-    -- StaticEval#Expr: p TC |- e_index_reduced ~> integerValue_index
-    -- if n_index = $nat_of_integerValue(integerValue_index)
+    -- StaticEval#Expr: p TC |- e_index_reduced ~> intv_index
+    -- if n_index = $nat_of_integerValue(intv_index)
     -- if $(n_index < n_size)
     ---- ;; create typed lvalue
-    -- if typedLvalueIR
-        = (typedLvalueIR_base `[ e_index_reduced `])
+    -- if lv
+        = (lv_base `[ e_index_reduced `])
             '#' `( ty `)
 
   rule Lvalue/headerStack-non-lctk:
-    p TC |- lvalue_base `[ expression_index `] : typedLvalueIR
+    p TC |- P4#lv_base `[ P4#e_index `] : lv
     ---- ;; check base lvalue
-    -- Lvalue: p TC |- lvalue_base : typedLvalueIR_base
-    -- if _ '#' `( ty_base `) = typedLvalueIR_base
+    -- Lvalue: p TC |- P4#lv_base : lv_base
+    -- if _ '#' `( ty_base `) = lv_base
     ---- ;; check that the lvalue is a header stack
     -- if HEADER_STACK ty `[ n_size `] = $unroll_typeIR(ty_base)
     ---- ;; check index expression
-    -- Expr: p TC |- expression_index : e_index
+    -- Expr: p TC |- P4#e_index : e_index
     -- if _ '#' `( ty_index ctk_index `) = e_index
     ---- ;; check that the index is compatible
     ---- ;; while inserting implicit casts if necessary
@@ -193,8 +193,8 @@ rulegroup Lvalue/indexAccess {
     ---- ;; if the index is not local compile-time known, no range check is done
     -- if ctk_index =/= LCTK
     ---- ;; create typed lvalue
-    -- if typedLvalueIR
-        = (typedLvalueIR_base `[ e_index_reduced `])
+    -- if lv
+        = (lv_base `[ e_index_reduced `])
             '#' `( ty `)
 
 }
@@ -204,15 +204,15 @@ rulegroup Lvalue/indexAccess {
 rulegroup Lvalue/sliceAccess {
 
   rule Lvalue/range:
-    p TC |- lvalue_base `[ expression_hi ':' expression_lo `] : typedLvalueIR
+    p TC |- P4#lv_base `[ P4#e_hi ':' P4#e_lo `] : lv
     ---- ;; check base lvalue
-    -- Lvalue: p TC |- lvalue_base : typedLvalueIR_base
-    -- if _ '#' `( ty_base `) = typedLvalueIR_base
+    -- Lvalue: p TC |- P4#lv_base : lv_base
+    -- if _ '#' `( ty_base `) = lv_base
     ---- ;; check that the base lvalue is compatible
     -- if $compat_bitslice_base(ty_base)
     ---- ;; check index expressions
-    -- Expr: p TC |- expression_hi : e_hi
-    -- Expr: p TC |- expression_lo : e_lo
+    -- Expr: p TC |- P4#e_hi : e_hi
+    -- Expr: p TC |- P4#e_lo : e_lo
     ---- ;; check that the indices are compatible
     ---- ;; while inserting implicit casts if necessary
     -- if e_hi_reduced
@@ -230,31 +230,31 @@ rulegroup Lvalue/sliceAccess {
         = e_lo_reduced
     ---- ;; check that the indices are local compile-time known
     -- if ctk_hi_reduced = LCTK
-    -- StaticEval#Expr: p TC |- e_hi_reduced ~> integerValue_hi
-    -- if n_hi = $nat_of_integerValue(integerValue_hi)
+    -- StaticEval#Expr: p TC |- e_hi_reduced ~> intv_hi
+    -- if n_hi = $nat_of_integerValue(intv_hi)
     -- if ctk_lo_reduced = LCTK
-    -- StaticEval#Expr: p TC |- e_lo_reduced ~> integerValue_lo
-    -- if n_lo = $nat_of_integerValue(integerValue_lo)
+    -- StaticEval#Expr: p TC |- e_lo_reduced ~> intv_lo
+    -- if n_lo = $nat_of_integerValue(intv_lo)
     ---- ;; check that the slice is valid
     -- if $is_valid_bitslice(ty_base, n_lo, n_hi)
     ---- ;; create typed lvalue
     -- if n_slice = $(n_hi - n_lo + 1)
     -- if ty = BIT `< n_slice `>
-    -- if typedLvalueIR
-        = (typedLvalueIR_base
+    -- if lv
+        = (lv_base
             `[ e_hi_reduced ':' e_lo_reduced `])
             '#' `( ty `)
 
   rule Lvalue/offset:
-    p TC |- lvalue_base `[ expression_l '+:' expression_w `] : typedLvalueIR
+    p TC |- P4#lv_base `[ P4#e_l '+:' P4#e_w `] : lv
     ---- ;; check base lvalue
-    -- Lvalue: p TC |- lvalue_base : typedLvalueIR_base
-    -- if _ '#' `( ty_base `) = typedLvalueIR_base
+    -- Lvalue: p TC |- P4#lv_base : lv_base
+    -- if _ '#' `( ty_base `) = lv_base
     ---- ;; check that the base lvalue is compatible
     -- if $compat_bitslice_base(ty_base)
     ---- ;; check index expressions
-    -- Expr: p TC |- expression_l : e_l
-    -- Expr: p TC |- expression_w : e_w
+    -- Expr: p TC |- P4#e_l : e_l
+    -- Expr: p TC |- P4#e_w : e_w
     ---- ;; check that the indices are compatible
     ---- ;; wlle inserting implicit casts if necessary
     -- if e_l_reduced
@@ -272,12 +272,12 @@ rulegroup Lvalue/sliceAccess {
         = e_w_reduced
     ---- ;; check that the indices are local compile-time known
     -- if ctk_w_reduced = LCTK
-    -- StaticEval#Expr: p TC |- e_w_reduced ~> integerValue_w
-    -- if n_w = $nat_of_integerValue(integerValue_w)
+    -- StaticEval#Expr: p TC |- e_w_reduced ~> intv_w
+    -- if n_w = $nat_of_integerValue(intv_w)
     ---- ;; create typed lvalue
     -- if ty = BIT `< n_w `>
-    -- if typedLvalueIR
-        = (typedLvalueIR_base
+    -- if lv
+        = (lv_base
             `[ e_l_reduced '+:' e_w_reduced `])
             '#' `( ty `)
 
@@ -286,10 +286,10 @@ rulegroup Lvalue/sliceAccess {
 ;;; `( lvalue )
 
 rule Lvalue/parenthesized:
-  p TC |- `( lvalue_base `) : typedLvalueIR
+  p TC |- `( P4#lv_base `) : lv
   ---- ;; check base lvalue
-  -- Lvalue: p TC |- lvalue_base : typedLvalueIR_base
-  -- if _ '#' `( ty_base `) = typedLvalueIR_base
+  -- Lvalue: p TC |- P4#lv_base : lv_base
+  -- if _ '#' `( ty_base `) = lv_base
   ---- ;; create typed lvalue
-  -- if typedLvalueIR
-      = (`( typedLvalueIR_base `)) '#' `( ty_base `)
+  -- if lv
+      = (`( lv_base `)) '#' `( ty_base `)

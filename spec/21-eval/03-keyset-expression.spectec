@@ -16,31 +16,31 @@ dec $match_keyset(setValue, value) : bool
   hint(prose_false %1 "does not match" %0)
 
 def $match_keysets(eps, eps) = true
-def $match_keysets(SET `{ '...' `}, value_key*) = true
-def $match_keysets(setValue, value_key) = $match_keyset(setValue, value_key)
-  -- if setValue =/= SET `{ '...' `}
-def $match_keysets(setValue_h :: setValue_t*, value_key_h :: value_key_t*)
-  = $match_keysets(setValue_t*, value_key_t*)
-  -- if setValue_t* =/= eps
-  -- if value_key_t* =/= eps
-  -- if $match_keyset(setValue_h, value_key_h)
-def $match_keysets(setValue_h :: setValue_t*, value_key_h :: value_key_t*)
+def $match_keysets(SET `{ '...' `}, v_key*) = true
+def $match_keysets(setv, v_key) = $match_keyset(setv, v_key)
+  -- if setv =/= SET `{ '...' `}
+def $match_keysets(setv_h :: setv_t*, v_key_h :: v_key_t*)
+  = $match_keysets(setv_t*, v_key_t*)
+  -- if setv_t* =/= eps
+  -- if v_key_t* =/= eps
+  -- if $match_keyset(setv_h, v_key_h)
+def $match_keysets(setv_h :: setv_t*, v_key_h :: v_key_t*)
   = false
-  -- if setValue_t* =/= eps
-  -- if value_key_t* =/= eps
-  -- if ~$match_keyset(setValue_h, value_key_h)
+  -- if setv_t* =/= eps
+  -- if v_key_t* =/= eps
+  -- if ~$match_keyset(setv_h, v_key_h)
 
-def $match_keyset(SET `{ '...' `}, value_key) = true
-def $match_keyset(SET `{ value `}, value_key) = $bin_eq(value, value_key)
-def $match_keyset(SET `{ value* `( _ `) `}, value_key)
-  = $exists_($bin_eq(value, value_key)*)
-def $match_keyset(SET `{ value_base '&&&' value_mask `}, value_key)
+def $match_keyset(SET `{ '...' `}, v_key) = true
+def $match_keyset(SET `{ v `}, v_key) = $bin_eq(v, v_key)
+def $match_keyset(SET `{ v* `( _ `) `}, v_key)
+  = $exists_($bin_eq(v, v_key)*)
+def $match_keyset(SET `{ v_base '&&&' v_mask `}, v_key)
   = $bin_eq(
-      $bin_band(value_base, value_mask),
-      $bin_band(value_key, value_mask))
-def $match_keyset(SET `{ value_base '..' value_limit `}, value_key)
-  = $bin_le(value_base, value_key)
-    /\ $bin_le(value_key, value_limit)
+      $bin_band(v_base, v_mask),
+      $bin_band(v_key, v_mask))
+def $match_keyset(SET `{ v_base '..' v_limit `}, v_key)
+  = $bin_le(v_base, v_key)
+    /\ $bin_le(v_key, v_limit)
 
 ;;
 ;; Simple keyset expression evaluation
@@ -64,25 +64,25 @@ relation Eval_keyset_simple:
 rulegroup Eval_keyset_simple/typedExpressionIR {
 
   rule Eval_keyset_simple/abort:
-    EC_0 ARCH_0 |- typedExpressionIR : EC_1 ARCH_1 abortResult
+    EC_0 ARCH_0 |- e : EC_1 ARCH_1 ares
     -- Expr:
-        LOCAL EC_0 ARCH_0 |- typedExpressionIR
-                           : EC_1 ARCH_1 abortResult
+        LOCAL EC_0 ARCH_0 |- e
+                           : EC_1 ARCH_1 ares
 
   rule Eval_keyset_simple/cont-setValue:
-    EC_0 ARCH_0 |- typedExpressionIR : EC_1 ARCH_1 (_CONT setValue)
+    EC_0 ARCH_0 |- e : EC_1 ARCH_1 (_CONT setv)
     -- Expr:
-        LOCAL EC_0 ARCH_0 |- typedExpressionIR
-                           : EC_1 ARCH_1 (_CONT setValue)
+        LOCAL EC_0 ARCH_0 |- e
+                           : EC_1 ARCH_1 (_CONT setv)
 
   rule Eval_keyset_simple/cont-objectReferenceValue:
-    EC_0 ARCH_0 |- typedExpressionIR : EC_1 ARCH_1 (_CONT setValue)
+    EC_0 ARCH_0 |- e : EC_1 ARCH_1 (_CONT setv)
     -- Expr:
-        LOCAL EC_0 ARCH_0 |- typedExpressionIR
-                           : EC_1 ARCH_1 (_CONT (REF objectId))
-    -- if VALUE_SET `{ value* `( n_size `) `}
-        = $find_object(ARCH_1, objectId)
-    -- if setValue = SET `{ value* `( n_size `) `}
+        LOCAL EC_0 ARCH_0 |- e
+                           : EC_1 ARCH_1 (_CONT (REF oid))
+    -- if VALUE_SET `{ v* `( n_size `) `}
+        = $find_object(ARCH_1, oid)
+    -- if setv = SET `{ v* `( n_size `) `}
 
 }
 
@@ -91,32 +91,32 @@ rulegroup Eval_keyset_simple/typedExpressionIR {
 rulegroup Eval_keyset_simple/mask {
 
   rule Eval_keyset_simple/left-abort:
-    EC_0 ARCH_0 |- typedExpressionIR_l '&&&' typedExpressionIR_r
-                 : EC_1 ARCH_1 abortResult
+    EC_0 ARCH_0 |- e_l '&&&' e_r
+                 : EC_1 ARCH_1 ares
     -- Expr:
-        LOCAL EC_0 ARCH_0 |- typedExpressionIR_l
-                           : EC_1 ARCH_1 abortResult
+        LOCAL EC_0 ARCH_0 |- e_l
+                           : EC_1 ARCH_1 ares
 
   rule Eval_keyset_simple/left-cont-right-abort:
-    EC_0 ARCH_0 |- typedExpressionIR_l '&&&' typedExpressionIR_r
-                 : EC_2 ARCH_2 abortResult
+    EC_0 ARCH_0 |- e_l '&&&' e_r
+                 : EC_2 ARCH_2 ares
     -- Expr:
-        LOCAL EC_0 ARCH_0 |- typedExpressionIR_l
-                           : EC_1 ARCH_1 (_CONT value_l)
+        LOCAL EC_0 ARCH_0 |- e_l
+                           : EC_1 ARCH_1 (_CONT v_l)
     -- Expr:
-        LOCAL EC_1 ARCH_1 |- typedExpressionIR_r
-                           : EC_2 ARCH_2 abortResult
+        LOCAL EC_1 ARCH_1 |- e_r
+                           : EC_2 ARCH_2 ares
 
   rule Eval_keyset_simple/left-cont-right-cont:
-    EC_0 ARCH_0 |- typedExpressionIR_l '&&&' typedExpressionIR_r
-                 : EC_2 ARCH_2 (_CONT setValue)
+    EC_0 ARCH_0 |- e_l '&&&' e_r
+                 : EC_2 ARCH_2 (_CONT setv)
     -- Expr:
-        LOCAL EC_0 ARCH_0 |- typedExpressionIR_l
-                           : EC_1 ARCH_1 (_CONT value_l)
+        LOCAL EC_0 ARCH_0 |- e_l
+                           : EC_1 ARCH_1 (_CONT v_l)
     -- Expr:
-        LOCAL EC_1 ARCH_1 |- typedExpressionIR_r
-                           : EC_2 ARCH_2 (_CONT value_r)
-    -- if setValue = SET `{ value_l '&&&' value_r `}
+        LOCAL EC_1 ARCH_1 |- e_r
+                           : EC_2 ARCH_2 (_CONT v_r)
+    -- if setv = SET `{ v_l '&&&' v_r `}
 
 }
 
@@ -125,42 +125,42 @@ rulegroup Eval_keyset_simple/mask {
 rulegroup Eval_keyset_simple/range {
 
   rule Eval_keyset_simple/left-abort:
-    EC_0 ARCH_0 |- typedExpressionIR_l '..' typedExpressionIR_r
-                 : EC_1 ARCH_1 abortResult
+    EC_0 ARCH_0 |- e_l '..' e_r
+                 : EC_1 ARCH_1 ares
     -- Expr:
-        LOCAL EC_0 ARCH_0 |- typedExpressionIR_l
-                           : EC_1 ARCH_1 abortResult
+        LOCAL EC_0 ARCH_0 |- e_l
+                           : EC_1 ARCH_1 ares
 
   rule Eval_keyset_simple/left-cont-right-abort:
-    EC_0 ARCH_0 |- typedExpressionIR_l '..' typedExpressionIR_r
-                 : EC_2 ARCH_2 abortResult
+    EC_0 ARCH_0 |- e_l '..' e_r
+                 : EC_2 ARCH_2 ares
     -- Expr:
-        LOCAL EC_0 ARCH_0 |- typedExpressionIR_l
-                           : EC_1 ARCH_1 (_CONT value_l)
+        LOCAL EC_0 ARCH_0 |- e_l
+                           : EC_1 ARCH_1 (_CONT v_l)
     -- Expr:
-        LOCAL EC_1 ARCH_1 |- typedExpressionIR_r
-                           : EC_2 ARCH_2 abortResult
+        LOCAL EC_1 ARCH_1 |- e_r
+                           : EC_2 ARCH_2 ares
 
   rule Eval_keyset_simple/left-cont-right-cont:
-    EC_0 ARCH_0 |- typedExpressionIR_l '..' typedExpressionIR_r
-                 : EC_2 ARCH_2 (_CONT setValue)
+    EC_0 ARCH_0 |- e_l '..' e_r
+                 : EC_2 ARCH_2 (_CONT setv)
     -- Expr:
-        LOCAL EC_0 ARCH_0 |- typedExpressionIR_l
-                           : EC_1 ARCH_1 (_CONT value_l)
+        LOCAL EC_0 ARCH_0 |- e_l
+                           : EC_1 ARCH_1 (_CONT v_l)
     -- Expr:
-        LOCAL EC_1 ARCH_1 |- typedExpressionIR_r
-                           : EC_2 ARCH_2 (_CONT value_r)
-    -- if setValue = SET `{ value_l '..' value_r `}
+        LOCAL EC_1 ARCH_1 |- e_r
+                           : EC_2 ARCH_2 (_CONT v_r)
+    -- if setv = SET `{ v_l '..' v_r `}
 
 }
 
 ;;; DEFAULT | `_
 
 rule Eval_keyset_simple/default-any:
-  EC ARCH |- simpleKeysetExpressionIR : EC ARCH (_CONT setValue)
-  -- if simpleKeysetExpressionIR
-      = DEFAULT \/ simpleKeysetExpressionIR = '_'
-  -- if setValue = SET `{ '...' `}
+  EC ARCH |- skeyset : EC ARCH (_CONT setv)
+  -- if skeyset
+      = DEFAULT \/ skeyset = '_'
+  -- if setv = SET `{ '...' `}
 
 ;;
 ;; Simple keyset expression list evaluation
@@ -181,32 +181,32 @@ rulegroup Eval_keysets_simple {
     EC ARCH |- eps : EC ARCH (_CONT eps)
 
   rule Eval_keysets_simple/cons-head-abort:
-    EC_0 ARCH_0 |- simpleKeysetExpressionIR_h :: simpleKeysetExpressionIR_t*
-                 : EC_1 ARCH_1 abortResult
+    EC_0 ARCH_0 |- skeyset_h :: skeyset_t*
+                 : EC_1 ARCH_1 ares
     -- Eval_keyset_simple:
-        EC_0 ARCH_0 |- simpleKeysetExpressionIR_h
-                    : EC_1 ARCH_1 abortResult
+        EC_0 ARCH_0 |- skeyset_h
+                    : EC_1 ARCH_1 ares
 
   rule Eval_keysets_simple/cons-head-cont-tail-abort:
-    EC_0 ARCH_0 |- simpleKeysetExpressionIR_h :: simpleKeysetExpressionIR_t*
-                 : EC_2 ARCH_2 abortResult
+    EC_0 ARCH_0 |- skeyset_h :: skeyset_t*
+                 : EC_2 ARCH_2 ares
     -- Eval_keyset_simple:
-        EC_0 ARCH_0 |- simpleKeysetExpressionIR_h
-                     : EC_1 ARCH_1 (_CONT setValue_h)
+        EC_0 ARCH_0 |- skeyset_h
+                     : EC_1 ARCH_1 (_CONT setv_h)
     -- Eval_keysets_simple:
-        EC_1 ARCH_1 |- simpleKeysetExpressionIR_t*
-                     : EC_2 ARCH_2 abortResult
+        EC_1 ARCH_1 |- skeyset_t*
+                     : EC_2 ARCH_2 ares
 
   rule Eval_keysets_simple/cons-head-cont-tail-cont:
-    EC_0 ARCH_0 |- simpleKeysetExpressionIR_h :: simpleKeysetExpressionIR_t*
+    EC_0 ARCH_0 |- skeyset_h :: skeyset_t*
                  : EC_2 ARCH_2 keysetExpressionResult
     -- Eval_keyset_simple:
-        EC_0 ARCH_0 |- simpleKeysetExpressionIR_h
-                     : EC_1 ARCH_1 (_CONT setValue_h)
+        EC_0 ARCH_0 |- skeyset_h
+                     : EC_1 ARCH_1 (_CONT setv_h)
     -- Eval_keysets_simple:
-        EC_1 ARCH_1 |- simpleKeysetExpressionIR_t*
-                     : EC_2 ARCH_2 (_CONT setValue_t*)
-    -- if keysetExpressionResult = _CONT (setValue_h :: setValue_t*)
+        EC_1 ARCH_1 |- skeyset_t*
+                     : EC_2 ARCH_2 (_CONT setv_t*)
+    -- if keysetExpressionResult = _CONT (setv_h :: setv_t*)
 
 }
 
@@ -217,12 +217,12 @@ rulegroup Eval_keysets_simple {
 ;;
 
 rule Eval_keyset:
-  EC_0 ARCH_0 |- keysetExpressionIR
+  EC_0 ARCH_0 |- keyset
                : EC_1 ARCH_1 keysetExpressionResult
   ---- ;; flatten keyset expression
-  -- if simpleKeysetExpressionListIR
-      = $flatten_keysetExpressionIR(keysetExpressionIR)
+  -- if skeyset*
+      = $flatten_keysetExpressionIR(keyset)
   ---- ;; evaluate simple keyset expression list
   -- Eval_keysets_simple:
-      EC_0 ARCH_0 |- simpleKeysetExpressionListIR
+      EC_0 ARCH_0 |- skeyset*
                    : EC_1 ARCH_1 keysetExpressionResult

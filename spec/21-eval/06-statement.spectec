@@ -25,79 +25,79 @@ rule Stmt/emptyStatementIR:
 rulegroup Stmt/assignmentStatementIR {
 
   rule Stmt/typedLvalueIR-abort:
-    p EC_0 ARCH_0 |- typedLvalueIR assignop typedExpressionIR ';'
-                   : EC_1 ARCH_1 abortResult
+    p EC_0 ARCH_0 |- lv assignop e ';'
+                   : EC_1 ARCH_1 ares
     ---- ;; evaluate l-value
     -- Lvalue:
-        p EC_0 ARCH_0 |- typedLvalueIR
-                       : EC_1 ARCH_1 abortResult
+        p EC_0 ARCH_0 |- lv
+                       : EC_1 ARCH_1 ares
 
   rule Stmt/typedLvalueIR-cont-eq-typedExpressionIR-abort:
-    p EC_0 ARCH_0 |- typedLvalueIR assignop typedExpressionIR ';'
-                   : EC_2 ARCH_2 abortResult
+    p EC_0 ARCH_0 |- lv assignop e ';'
+                   : EC_2 ARCH_2 ares
     ---- ;; evaluate l-value
     -- Lvalue:
-        p EC_0 ARCH_0 |- typedLvalueIR
-                       : EC_1 ARCH_1 (_CONT storageReference)
+        p EC_0 ARCH_0 |- lv
+                       : EC_1 ARCH_1 (_CONT ref)
     ---- ;; if simple assignment
     -- if assignop = '='
     ---- ;; evaluate expression
     -- Expr:
-        p EC_1 ARCH_1 |- typedExpressionIR
-                       : EC_2 ARCH_2 abortResult
+        p EC_1 ARCH_1 |- e
+                       : EC_2 ARCH_2 ares
 
   rule Stmt/typedLvalueIR-cont-compound-typedExpressionIR-abort:
-    p EC_0 ARCH_0 |- typedLvalueIR assignop typedExpressionIR ';'
-                   : EC_2 ARCH_2 abortResult
+    p EC_0 ARCH_0 |- lv assignop e ';'
+                   : EC_2 ARCH_2 ares
     ---- ;; evaluate l-value
     -- Lvalue:
-        p EC_0 ARCH_0 |- typedLvalueIR
-                       : EC_1 ARCH_1 (_CONT storageReference)
+        p EC_0 ARCH_0 |- lv
+                       : EC_1 ARCH_1 (_CONT ref)
     ---- ;; if compound assignment
     -- if assignop =/= '='
     ---- ;; evaluate expression
     -- Expr:
-        p EC_1 ARCH_1 |- typedExpressionIR
-                       : EC_2 ARCH_2 abortResult
+        p EC_1 ARCH_1 |- e
+                       : EC_2 ARCH_2 ares
 
   rule Stmt/typedLvalueIR-cont-eq-typedExpressionIR-cont:
-    p EC_0 ARCH_0 |- typedLvalueIR assignop typedExpressionIR ';'
+    p EC_0 ARCH_0 |- lv assignop e ';'
                    : EC_3 ARCH_2 _EMPTY
     ---- ;; evaluate l-value
     -- Lvalue:
-        p EC_0 ARCH_0 |- typedLvalueIR
-                       : EC_1 ARCH_1 (_CONT storageReference)
+        p EC_0 ARCH_0 |- lv
+                       : EC_1 ARCH_1 (_CONT ref)
     ---- ;; if simple assignment
     -- if assignop = '='
     ---- ;; evaluate expression
     -- Expr:
-        p EC_1 ARCH_1 |- typedExpressionIR
-                       : EC_2 ARCH_2 (_CONT value)
+        p EC_1 ARCH_1 |- e
+                       : EC_2 ARCH_2 (_CONT v)
     ---- ;; perform assignment
     -- Lvalue_write:
-        p EC_2 ARCH_2 |- storageReference := value : EC_3
+        p EC_2 ARCH_2 |- ref := v : EC_3
 
   rule Stmt/typedLvalueIR-cont-compound-typedExpressionIR-cont:
-    p EC_0 ARCH_0 |- typedLvalueIR assignop typedExpressionIR ';'
+    p EC_0 ARCH_0 |- lv assignop e ';'
                    : EC_3 ARCH_2 _EMPTY
     ---- ;; evaluate l-value
     -- Lvalue:
-        p EC_0 ARCH_0 |- typedLvalueIR
-                       : EC_1 ARCH_1 (_CONT storageReference)
+        p EC_0 ARCH_0 |- lv
+                       : EC_1 ARCH_1 (_CONT ref)
     ---- ;; if compound assignment
     -- if assignop =/= '='
     ---- ;; evaluate expression
     -- Expr:
-        p EC_1 ARCH_1 |- typedExpressionIR
-                       : EC_2 ARCH_2 (_CONT value)
+        p EC_1 ARCH_1 |- e
+                       : EC_2 ARCH_2 (_CONT v)
     ---- ;; compute new value
     -- Lvalue_read:
-        p EC_2 ARCH_2 |- storageReference : value_lvalue
+        p EC_2 ARCH_2 |- ref : v_lvalue
     -- if binop = $assignop_as_binop(assignop)
-    -- if value_new = $bin_op(binop, value_lvalue, value)
+    -- if v_new = $bin_op(binop, v_lvalue, v)
     ---- ;; perform assignment
     -- Lvalue_write:
-        p EC_2 ARCH_2 |- storageReference := value_new : EC_3
+        p EC_2 ARCH_2 |- ref := v_new : EC_3
 
 }
 
@@ -108,30 +108,30 @@ rulegroup Stmt/assignmentStatementIR {
 rulegroup Stmt/callStatementIR {
 
   rule Stmt/callee-abort:
-    p EC_0 ARCH_0 |- callableTargetIR `< typeArgumentIR* `> `( argumentIR* `) ';'
-                   : EC_1 ARCH_1 abortResult
+    p EC_0 ARCH_0 |- ftgt `< targ* `> `( arg* `) ';'
+                   : EC_1 ARCH_1 ares
     -- Callee:
-        p EC_0 ARCH_0 |- callableTargetIR `< '_' `> `( argumentIR* `)
-                       : EC_1 ARCH_1 abortResult
+        p EC_0 ARCH_0 |- ftgt `< '_' `> `( arg* `)
+                       : EC_1 ARCH_1 ares
 
   rule Stmt/callee-cont-call-abort:
-    p EC_0 ARCH_0 |- callableTargetIR `< typeArgumentIR* `> `( argumentIR* `) ';'
-                   : EC_2 ARCH_2 abortResult
+    p EC_0 ARCH_0 |- ftgt `< targ* `> `( arg* `) ';'
+                   : EC_2 ARCH_2 ares
     -- Callee:
-        p EC_0 ARCH_0 |- callableTargetIR `< '_' `> `( argumentIR* `)
+        p EC_0 ARCH_0 |- ftgt `< '_' `> `( arg* `)
                        : EC_1 ARCH_1 (_CONT callee)
     -- Call:
-        p EC_1 ARCH_1 |- callee '@' `< typeArgumentIR* `> `( argumentIR* `)
-                       : EC_2 ARCH_2 abortResult
+        p EC_1 ARCH_1 |- callee '@' `< targ* `> `( arg* `)
+                       : EC_2 ARCH_2 ares
 
   rule Stmt/callee-cont-call-return:
-    p EC_0 ARCH_0 |- callableTargetIR `< typeArgumentIR* `> `( argumentIR* `) ';'
+    p EC_0 ARCH_0 |- ftgt `< targ* `> `( arg* `) ';'
                    : EC_2 ARCH_2 _EMPTY
     -- Callee:
-        p EC_0 ARCH_0 |- callableTargetIR `< '_' `> `( argumentIR* `)
+        p EC_0 ARCH_0 |- ftgt `< '_' `> `( arg* `)
                        : EC_1 ARCH_1 (_CONT callee)
     -- Call:
-        p EC_1 ARCH_1 |- callee '@' `< typeArgumentIR* `> `( argumentIR* `)
+        p EC_1 ARCH_1 |- callee '@' `< targ* `> `( arg* `)
                        : EC_2 ARCH_2 returnResult
 
 }
@@ -151,18 +151,18 @@ rulegroup Stmt/returnStatementIR {
     LOCAL EC ARCH |- RETURN ';' : EC ARCH (RETURN eps)
 
   rule Stmt/expression-abort:
-    LOCAL EC_0 ARCH_0 |- RETURN typedExpressionIR ';'
-                       : EC_1 ARCH_1 abortResult
+    LOCAL EC_0 ARCH_0 |- RETURN e ';'
+                       : EC_1 ARCH_1 ares
     -- Expr:
-        LOCAL EC_0 ARCH_0 |- typedExpressionIR
-                           : EC_1 ARCH_1 abortResult
+        LOCAL EC_0 ARCH_0 |- e
+                           : EC_1 ARCH_1 ares
 
   rule Stmt/expression-cont:
-    LOCAL EC_0 ARCH_0 |- RETURN typedExpressionIR ';'
-                       : EC_1 ARCH_1 (RETURN value)
+    LOCAL EC_0 ARCH_0 |- RETURN e ';'
+                       : EC_1 ARCH_1 (RETURN v)
     -- Expr:
-        LOCAL EC_0 ARCH_0 |- typedExpressionIR
-                           : EC_1 ARCH_1 (_CONT value)
+        LOCAL EC_0 ARCH_0 |- e
+                           : EC_1 ARCH_1 (_CONT v)
 
 }
 
@@ -176,12 +176,12 @@ rule Stmt/exitStatementIR:
 ;;;   annotationList `{ blockElementStatementListIR }
 
 rule Stmt/blockStatementIR:
-  p EC_0 ARCH_0 |- blockStatementIR
-                 : EC_3 ARCH_1 statementResult
+  p EC_0 ARCH_0 |- block
+                 : EC_3 ARCH_1 sres
   -- if EC_1 = $enter(EC_0)
   -- Block:
-      EC_1 ARCH_0 |- blockStatementIR
-                   : EC_2 ARCH_1 statementResult
+      EC_1 ARCH_0 |- block
+                   : EC_2 ARCH_1 sres
   -- if EC_3 = $exit(EC_2)
 
 ;;; conditionalStatementIR
@@ -193,58 +193,58 @@ rule Stmt/blockStatementIR:
 rulegroup Stmt/conditionalStatementIR {
 
   rule Stmt/non-else-abort:
-    p EC ARCH |- IF `( typedExpressionIR_cond `) statementIR_then
-               : EC_cond ARCH_cond abortResult
+    p EC ARCH |- IF `( e_cond `) stmt_then
+               : EC_cond ARCH_cond ares
     -- Expr:
-        p EC ARCH |- typedExpressionIR_cond
-                   : EC_cond ARCH_cond abortResult
+        p EC ARCH |- e_cond
+                   : EC_cond ARCH_cond ares
 
   rule Stmt/non-else-cont-true:
-    p EC ARCH |- IF `( typedExpressionIR_cond `) statementIR_then
-               : EC_then ARCH_then statementResult
+    p EC ARCH |- IF `( e_cond `) stmt_then
+               : EC_then ARCH_then sres
     -- Expr:
-        p EC ARCH |- typedExpressionIR_cond
+        p EC ARCH |- e_cond
                    : EC_cond ARCH_cond (_CONT (_B true))
     -- Stmt:
-        p EC_cond ARCH_cond |- statementIR_then
-                             : EC_then ARCH_then statementResult
+        p EC_cond ARCH_cond |- stmt_then
+                             : EC_then ARCH_then sres
 
   rule Stmt/non-else-cont-false:
-    p EC ARCH |- IF `( typedExpressionIR_cond `) statementIR_then
+    p EC ARCH |- IF `( e_cond `) stmt_then
                : EC_cond ARCH_cond _EMPTY
     -- Expr:
-        p EC ARCH |- typedExpressionIR_cond
+        p EC ARCH |- e_cond
                    : EC_cond ARCH_cond (_CONT (_B false))
 
   rule Stmt/else-abort:
-    p EC ARCH |- IF `( typedExpressionIR_cond `) statementIR_then
-                ELSE statementIR_else
-               : EC_cond ARCH_cond abortResult
+    p EC ARCH |- IF `( e_cond `) stmt_then
+                ELSE stmt_else
+               : EC_cond ARCH_cond ares
     -- Expr:
-        p EC ARCH |- typedExpressionIR_cond
-                   : EC_cond ARCH_cond abortResult
+        p EC ARCH |- e_cond
+                   : EC_cond ARCH_cond ares
 
   rule Stmt/else-cont-true:
-    p EC ARCH |- IF `( typedExpressionIR_cond `) statementIR_then
-                ELSE statementIR_else
-               : EC_then ARCH_then statementResult
+    p EC ARCH |- IF `( e_cond `) stmt_then
+                ELSE stmt_else
+               : EC_then ARCH_then sres
     -- Expr:
-        p EC ARCH |- typedExpressionIR_cond
+        p EC ARCH |- e_cond
                    : EC_cond ARCH_cond (_CONT (_B true))
     -- Stmt:
-        p EC_cond ARCH_cond |- statementIR_then
-                             : EC_then ARCH_then statementResult
+        p EC_cond ARCH_cond |- stmt_then
+                             : EC_then ARCH_then sres
 
   rule Stmt/else-cont-false:
-    p EC ARCH |- IF `( typedExpressionIR_cond `) statementIR_then
-                ELSE statementIR_else
-               : EC_else ARCH_else statementResult
+    p EC ARCH |- IF `( e_cond `) stmt_then
+                ELSE stmt_else
+               : EC_else ARCH_else sres
     -- Expr:
-        p EC ARCH |- typedExpressionIR_cond
+        p EC ARCH |- e_cond
                    : EC_cond ARCH_cond (_CONT (_B false))
     -- Stmt:
-        p EC_cond ARCH_cond |- statementIR_else
-                             : EC_else ARCH_else statementResult
+        p EC_cond ARCH_cond |- stmt_else
+                             : EC_else ARCH_else sres
 
 }
 
@@ -272,17 +272,17 @@ relation ForUpdateStmt:
 rulegroup ForUpdateStmt {
 
   rule ForUpdateStmt/call:
-    EC_0 ARCH_0 |- callableTargetIR `< typeArgumentListIR `> `( argumentListIR `)
-                 : EC_1 ARCH_1 statementResult
+    EC_0 ARCH_0 |- ftgt `< targ* `> `( arg* `)
+                 : EC_1 ARCH_1 sres
     -- Stmt: 
-        LOCAL EC_0 ARCH_0 |- callableTargetIR `< typeArgumentListIR `> `( argumentListIR `) ';'
-                           : EC_1 ARCH_1 statementResult
+        LOCAL EC_0 ARCH_0 |- ftgt `< targ* `> `( arg* `) ';'
+                           : EC_1 ARCH_1 sres
 
   rule ForUpdateStmt/assign:
-    EC_0 ARCH_0 |- typedLvalueIR assignop typedExpressionIR
-                 : EC_1 ARCH_1 statementResult
-    -- Stmt: LOCAL EC_0 ARCH_0 |- typedLvalueIR assignop typedExpressionIR ';'
-                                     : EC_1 ARCH_1 statementResult
+    EC_0 ARCH_0 |- lv assignop e
+                 : EC_1 ARCH_1 sres
+    -- Stmt: LOCAL EC_0 ARCH_0 |- lv assignop e ';'
+                                     : EC_1 ARCH_1 sres
 
 }
 
@@ -310,11 +310,11 @@ rulegroup ForUpdateStmts {
 
   rule ForUpdateStmts/cons-head-cont:
     EC_0 ARCH_0 |- forUpdateStatementIR_h :: forUpdateStatementIR_t*
-                 : EC_2 ARCH_2 statementResult
+                 : EC_2 ARCH_2 sres
     -- ForUpdateStmt:
         EC_0 ARCH_0 |- forUpdateStatementIR_h : EC_1 ARCH_1 _EMPTY
     -- ForUpdateStmts:
-        EC_1 ARCH_1 |- forUpdateStatementIR_t* : EC_2 ARCH_2 statementResult
+        EC_1 ARCH_1 |- forUpdateStatementIR_t* : EC_2 ARCH_2 sres
 
 }
 
@@ -334,38 +334,38 @@ relation ForInitStmt:
 rulegroup ForInitStmt {
 
   rule ForInitStmt/variableDeclarationIR-non-initializer:
-    EC_0 ARCH |- annotationList typeIR nameIR eps
+    EC_0 ARCH |- annotationList ty x eps
                : EC_1 ARCH _EMPTY
     ---- ;; get initial value
-    -- if typeIR_subst = $subst_type(LOCAL, EC_0, typeIR)
-    -- if value_init = $uninit(typeIR_subst)
+    -- if ty_subst = $subst_type(LOCAL, EC_0, ty)
+    -- if v_init = $uninit(ty_subst)
     ---- ;; update evaluation context
-    -- if EC_1 = $add_var(LOCAL, EC_0, _BARE nameIR, value_init)
+    -- if EC_1 = $add_var(LOCAL, EC_0, _BARE x, v_init)
 
   rule ForInitStmt/variableDeclarationIR-initializer-abort:
-    EC_0 ARCH_0 |- annotationList typeIR nameIR ('=' typedExpressionIR_init)
-                 : EC_1 ARCH_1 abortResult
+    EC_0 ARCH_0 |- annotationList ty x ('=' e_init)
+                 : EC_1 ARCH_1 ares
     ---- ;; evaluate initializer
     -- Expr:
-        LOCAL EC_0 ARCH_0 |- typedExpressionIR_init 
-                           : EC_1 ARCH_1 abortResult
+        LOCAL EC_0 ARCH_0 |- e_init 
+                           : EC_1 ARCH_1 ares
 
   rule ForInitStmt/variableDeclarationIR-initializer-cont:
-    EC_0 ARCH_0 |- annotationList typeIR nameIR ('=' typedExpressionIR_init)
+    EC_0 ARCH_0 |- annotationList ty x ('=' e_init)
                  : EC_2 ARCH_1 _EMPTY
     ---- ;; evaluate initializer
     -- Expr:
-        LOCAL EC_0 ARCH_0 |- typedExpressionIR_init
-                           : EC_1 ARCH_1 (_CONT value_init)
+        LOCAL EC_0 ARCH_0 |- e_init
+                           : EC_1 ARCH_1 (_CONT v_init)
     ---- ;; update evaluation context
-    -- if EC_2 = $add_var(LOCAL, EC_1, _BARE nameIR, value_init)
+    -- if EC_2 = $add_var(LOCAL, EC_1, _BARE x, v_init)
 
   rule ForInitStmt/forUpdateStatementIR:
     EC_0 ARCH_0 |- forUpdateStatementIR
-                 : EC_1 ARCH_1 statementResult
+                 : EC_1 ARCH_1 sres
     -- ForUpdateStmt: 
         EC_0 ARCH_0 |- forUpdateStatementIR
-                     : EC_1 ARCH_1 statementResult
+                     : EC_1 ARCH_1 sres
 
 }
 
@@ -389,17 +389,17 @@ rulegroup ForInitStmts {
 
   rule ForInitStmts/cons-head-abort:
     EC_0 ARCH_0 |- forInitStatementIR_h :: forInitStatementIR_t*
-                 : EC_1 ARCH_1 abortResult
+                 : EC_1 ARCH_1 ares
     -- ForInitStmt: 
-        EC_0 ARCH_0 |- forInitStatementIR_h : EC_1 ARCH_1 abortResult
+        EC_0 ARCH_0 |- forInitStatementIR_h : EC_1 ARCH_1 ares
 
   rule ForInitStmts/cons-head-cont:
     EC_0 ARCH_0 |- forInitStatementIR_h :: forInitStatementIR_t*
-                 : EC_2 ARCH_2 statementResult
+                 : EC_2 ARCH_2 sres
     -- ForInitStmt:
         EC_0 ARCH_0 |- forInitStatementIR_h : EC_1 ARCH_1 _EMPTY
     -- ForInitStmts:
-        EC_1 ARCH_1 |- forInitStatementIR_t* : EC_2 ARCH_2 statementResult
+        EC_1 ARCH_1 |- forInitStatementIR_t* : EC_2 ARCH_2 sres
 
 }
 
@@ -419,81 +419,81 @@ relation ForThreeClauseStmt:
 rulegroup ForThreeClauseStmt {
 
   rule ForThreeClauseStmt/cond-abort:
-    EC_0 ARCH_0 |- typedExpressionIR statementIR forUpdateStatementListIR
-                 : EC_1 ARCH_1 abortResult
+    EC_0 ARCH_0 |- e stmt forUpdateStatementListIR
+                 : EC_1 ARCH_1 ares
     -- Expr: 
-        LOCAL EC_0 ARCH_0 |- typedExpressionIR
-                           : EC_1 ARCH_1 abortResult
+        LOCAL EC_0 ARCH_0 |- e
+                           : EC_1 ARCH_1 ares
 
   rule ForThreeClauseStmt/cond-false:
-    EC_0 ARCH_0 |- typedExpressionIR statementIR forUpdateStatementListIR
+    EC_0 ARCH_0 |- e stmt forUpdateStatementListIR
                  : EC_1 ARCH_1 _EMPTY
     -- Expr:
-        LOCAL EC_0 ARCH_0 |- typedExpressionIR
+        LOCAL EC_0 ARCH_0 |- e
                            : EC_1 ARCH_1 (_CONT (_B false))
 
   rule ForThreeClauseStmt/cond-true-loop-abort:
-    EC_0 ARCH_0 |- typedExpressionIR statementIR forUpdateStatementListIR
-                 : EC_2 ARCH_2 abortResult
+    EC_0 ARCH_0 |- e stmt forUpdateStatementListIR
+                 : EC_2 ARCH_2 ares
     -- Expr:
-        LOCAL EC_0 ARCH_0 |- typedExpressionIR
+        LOCAL EC_0 ARCH_0 |- e
                            : EC_1 ARCH_1 (_CONT (_B true))
     -- Stmt:
-        LOCAL EC_1 ARCH_1 |- statementIR
-                           : EC_2 ARCH_2 abortResult
+        LOCAL EC_1 ARCH_1 |- stmt
+                           : EC_2 ARCH_2 ares
 
   rule ForThreeClauseStmt/cond-true-loop-return:
-    EC_0 ARCH_0 |- typedExpressionIR statementIR forUpdateStatementListIR
+    EC_0 ARCH_0 |- e stmt forUpdateStatementListIR
                  : EC_2 ARCH_2 returnResult
     -- Expr:
-        LOCAL EC_0 ARCH_0 |- typedExpressionIR
+        LOCAL EC_0 ARCH_0 |- e
                            : EC_1 ARCH_1 (_CONT (_B true))
     -- Stmt:
-        LOCAL EC_1 ARCH_1 |- statementIR
+        LOCAL EC_1 ARCH_1 |- stmt
                            : EC_2 ARCH_2 returnResult
 
   rule ForThreeClauseStmt/cond-true-loop-break:
-    EC_0 ARCH_0 |- typedExpressionIR statementIR forUpdateStatementListIR
+    EC_0 ARCH_0 |- e stmt forUpdateStatementListIR
                  : EC_2 ARCH_2 _EMPTY
     -- Expr:
-        LOCAL EC_0 ARCH_0 |- typedExpressionIR
+        LOCAL EC_0 ARCH_0 |- e
                            : EC_1 ARCH_1 (_CONT (_B true))
     -- Stmt:
-        LOCAL EC_1 ARCH_1 |- statementIR
+        LOCAL EC_1 ARCH_1 |- stmt
                            : EC_2 ARCH_2 BREAK
 
   rule ForThreeClauseStmt/cond-true-loop-cont-update-exit:
-    EC_0 ARCH_0 |- typedExpressionIR statementIR forUpdateStatementListIR
+    EC_0 ARCH_0 |- e stmt forUpdateStatementListIR
                  : EC_3 ARCH_3 EXIT
     -- Expr:
-        LOCAL EC_0 ARCH_0 |- typedExpressionIR
+        LOCAL EC_0 ARCH_0 |- e
                            : EC_1 ARCH_1 (_CONT (_B true))
     -- Stmt:
-        LOCAL EC_1 ARCH_1 |- statementIR
-                           : EC_2 ARCH_2 statementResult_loop
-    -- if statementResult_loop = _EMPTY
-          \/ statementResult_loop = CONTINUE
+        LOCAL EC_1 ARCH_1 |- stmt
+                           : EC_2 ARCH_2 sres_loop
+    -- if sres_loop = _EMPTY
+          \/ sres_loop = CONTINUE
     -- ForUpdateStmts: 
         EC_2 ARCH_2 |- forUpdateStatementListIR
                      : EC_3 ARCH_3 EXIT
 
   rule ForThreeClauseStmt/cond-true-loop-cont-update-cont:
-    EC_0 ARCH_0 |- typedExpressionIR statementIR forUpdateStatementListIR
-                 : EC_4 ARCH_4 statementResult
+    EC_0 ARCH_0 |- e stmt forUpdateStatementListIR
+                 : EC_4 ARCH_4 sres
     -- Expr:
-        LOCAL EC_0 ARCH_0 |- typedExpressionIR
+        LOCAL EC_0 ARCH_0 |- e
                            : EC_1 ARCH_1 (_CONT (_B true))
     -- Stmt:
-        LOCAL EC_1 ARCH_1 |- statementIR
-                           : EC_2 ARCH_2 statementResult_loop
-    -- if statementResult_loop = _EMPTY
-          \/ statementResult_loop = CONTINUE
+        LOCAL EC_1 ARCH_1 |- stmt
+                           : EC_2 ARCH_2 sres_loop
+    -- if sres_loop = _EMPTY
+          \/ sres_loop = CONTINUE
     -- ForUpdateStmts:
         EC_2 ARCH_2 |- forUpdateStatementListIR
                      : EC_3 ARCH_3 _EMPTY
     -- ForThreeClauseStmt: 
-        EC_3 ARCH_3 |- typedExpressionIR statementIR forUpdateStatementListIR
-                     : EC_4 ARCH_4 statementResult
+        EC_3 ARCH_3 |- e stmt forUpdateStatementListIR
+                     : EC_4 ARCH_4 sres
 
 }
 
@@ -502,28 +502,28 @@ rulegroup Stmt/forStatementIR-three-clause {
   rule Stmt/init-abort:
     LOCAL EC_0 ARCH_0 |- annotationList FOR
                           `( forInitStatementListIR ';'
-                             typedExpressionIR ';'
-                             forUpdateStatementListIR `) statementIR
-                       : EC_3 ARCH_1 abortResult
+                             e ';'
+                             forUpdateStatementListIR `) stmt
+                       : EC_3 ARCH_1 ares
     -- if EC_1 = $enter(EC_0)
     -- ForInitStmts:
         EC_1 ARCH_0 |- forInitStatementListIR
-                     : EC_2 ARCH_1 abortResult
+                     : EC_2 ARCH_1 ares
     -- if EC_3 = $exit(EC_2)
 
   rule Stmt/init-cont:
     LOCAL EC_0 ARCH_0 |- annotationList FOR
                           `( forInitStatementListIR ';'
-                             typedExpressionIR ';'
-                             forUpdateStatementListIR `) statementIR
-                       : EC_4 ARCH_2 statementResult
+                             e ';'
+                             forUpdateStatementListIR `) stmt
+                       : EC_4 ARCH_2 sres
     -- if EC_1 = $enter(EC_0)
     -- ForInitStmts:
         EC_1 ARCH_0 |- forInitStatementListIR
                      : EC_2 ARCH_1 _EMPTY
     -- ForThreeClauseStmt:
-        EC_2 ARCH_1 |- typedExpressionIR statementIR forUpdateStatementListIR
-                     : EC_3 ARCH_2 statementResult
+        EC_2 ARCH_1 |- e stmt forUpdateStatementListIR
+                     : EC_3 ARCH_2 sres
     -- if EC_4 = $exit(EC_3)
 
 }
@@ -551,35 +551,35 @@ relation ForCollectionExpr:
 rulegroup ForCollectionExpr/typedExpressionIR {
 
   rule ForCollectionExpr/abort:
-    EC_0 ARCH_0 |- typedExpressionIR
-                 : EC_1 ARCH_1 abortResult
+    EC_0 ARCH_0 |- e
+                 : EC_1 ARCH_1 ares
     -- Expr:
-        LOCAL EC_0 ARCH_0 |- typedExpressionIR
-                           : EC_1 ARCH_1 abortResult
+        LOCAL EC_0 ARCH_0 |- e
+                           : EC_1 ARCH_1 ares
 
   rule ForCollectionExpr/list:
-    EC_0 ARCH_0 |- typedExpressionIR
-                 : EC_1 ARCH_1 (_CONT value*)
+    EC_0 ARCH_0 |- e
+                 : EC_1 ARCH_1 (_CONT v*)
     -- Expr:
-        LOCAL EC_0 ARCH_0 |- typedExpressionIR
+        LOCAL EC_0 ARCH_0 |- e
                            : EC_1 ARCH_1 (_CONT listValue)
-    -- if LIST `[ value* `] = listValue
+    -- if LIST `[ v* `] = listValue
 
   rule ForCollectionExpr/array:
-    EC_0 ARCH_0 |- typedExpressionIR
-                 : EC_1 ARCH_1 (_CONT value*)
+    EC_0 ARCH_0 |- e
+                 : EC_1 ARCH_1 (_CONT v*)
     -- Expr:
-        LOCAL EC_0 ARCH_0 |- typedExpressionIR
+        LOCAL EC_0 ARCH_0 |- e
                            : EC_1 ARCH_1 (_CONT arrayValue)
-  -- if ARRAY `[ value* `] = arrayValue
+  -- if ARRAY `[ v* `] = arrayValue
 
   rule ForCollectionExpr/header-stack:
-    EC_0 ARCH_0 |- typedExpressionIR
-                 : EC_1 ARCH_1 (_CONT value*)
+    EC_0 ARCH_0 |- e
+                 : EC_1 ARCH_1 (_CONT v*)
     -- Expr:
-        LOCAL EC_0 ARCH_0 |- typedExpressionIR
-                           : EC_1 ARCH_1 (_CONT headerStackValue)
-  -- if HEADER_STACK `[ value* `( _ `) `] = headerStackValue
+        LOCAL EC_0 ARCH_0 |- e
+                           : EC_1 ARCH_1 (_CONT stackv)
+  -- if HEADER_STACK `[ v* `( _ `) `] = stackv
 
 }
 
@@ -588,48 +588,48 @@ rulegroup ForCollectionExpr/typedExpressionIR {
 dec $values_of_setValue(setTypeIR, setValue) : value*
   hint(prose_in "the values in" %1 "of type" %0)
 
-def $values_of_setValue(SET `< typeIR `>, SET `{ value_l '..' value_r `})
-  = value_l :: $values_of_setValue(SET `< typeIR `>,
-                                   SET `{ value_l_inc '..' value_r `})
-  -- if $bin_lt(value_l, value_r)
-  -- if value_one = $cast_op(typeIR, D 1)
-  -- if value_l_inc = $bin_plus(value_l, value_one)
-def $values_of_setValue(SET `< typeIR `>, SET `{ value_l '..' value_r `}) = value_l
-  -- if $bin_eq(value_l, value_r)
-def $values_of_setValue(SET `< typeIR `>, SET `{ value_l '..' value_r `}) = eps
-  -- if $bin_gt(value_l, value_r)
+def $values_of_setValue(SET `< ty `>, SET `{ v_l '..' v_r `})
+  = v_l :: $values_of_setValue(SET `< ty `>,
+                                   SET `{ v_l_inc '..' v_r `})
+  -- if $bin_lt(v_l, v_r)
+  -- if v_one = $cast_op(ty, D 1)
+  -- if v_l_inc = $bin_plus(v_l, v_one)
+def $values_of_setValue(SET `< ty `>, SET `{ v_l '..' v_r `}) = v_l
+  -- if $bin_eq(v_l, v_r)
+def $values_of_setValue(SET `< ty `>, SET `{ v_l '..' v_r `}) = eps
+  -- if $bin_gt(v_l, v_r)
 
 rulegroup ForCollectionExpr/range {
 
   rule ForCollectionExpr/left-abort:
-    EC_0 ARCH_0 |- typedExpressionIR_l '..' typedExpressionIR_r 
-                 : EC_1 ARCH_1 abortResult
+    EC_0 ARCH_0 |- e_l '..' e_r 
+                 : EC_1 ARCH_1 ares
     -- Expr: 
-        LOCAL EC_0 ARCH_0 |- typedExpressionIR_l
-                           : EC_1 ARCH_1 abortResult
+        LOCAL EC_0 ARCH_0 |- e_l
+                           : EC_1 ARCH_1 ares
 
   rule ForCollectionExpr/left-cont-right-abort:
-    EC_0 ARCH_0 |- typedExpressionIR_l '..' typedExpressionIR_r 
-                 : EC_2 ARCH_2 abortResult
+    EC_0 ARCH_0 |- e_l '..' e_r 
+                 : EC_2 ARCH_2 ares
     -- Expr: 
-        LOCAL EC_0 ARCH_0 |- typedExpressionIR_l
-                           : EC_1 ARCH_1 (_CONT value_l)
+        LOCAL EC_0 ARCH_0 |- e_l
+                           : EC_1 ARCH_1 (_CONT v_l)
     -- Expr:
-        LOCAL EC_1 ARCH_1 |- typedExpressionIR_r
-                           : EC_2 ARCH_2 abortResult
+        LOCAL EC_1 ARCH_1 |- e_r
+                           : EC_2 ARCH_2 ares
 
   rule ForCollectionExpr/left-cont-right-cont:
-    EC_0 ARCH_0 |- typedExpressionIR_l '..' typedExpressionIR_r 
-                 : EC_2 ARCH_2 (_CONT value*)
+    EC_0 ARCH_0 |- e_l '..' e_r 
+                 : EC_2 ARCH_2 (_CONT v*)
     -- Expr: 
-        LOCAL EC_0 ARCH_0 |- typedExpressionIR_l
-                           : EC_1 ARCH_1 (_CONT value_l)
+        LOCAL EC_0 ARCH_0 |- e_l
+                           : EC_1 ARCH_1 (_CONT v_l)
     -- Expr:
-        LOCAL EC_1 ARCH_1 |- typedExpressionIR_r
-                           : EC_2 ARCH_2 (_CONT value_r)
-    -- if typeIR = $type_of_typedExpressionIR(typedExpressionIR_l)
-    -- if value*
-        = $values_of_setValue(SET `< typeIR `>, SET `{ value_l '..' value_r `})
+        LOCAL EC_1 ARCH_1 |- e_r
+                           : EC_2 ARCH_2 (_CONT v_r)
+    -- if ty = $type_of_typedExpressionIR(e_l)
+    -- if v*
+        = $values_of_setValue(SET `< ty `>, SET `{ v_l '..' v_r `})
 
 }
 
@@ -645,44 +645,44 @@ relation ForInStmt:
 rulegroup ForInStmt {
 
   rule ForInStmt/nil:
-    EC ARCH |- nameIR eps statementIR : EC ARCH _EMPTY
+    EC ARCH |- x eps stmt : EC ARCH _EMPTY
 
   rule ForInStmt/cons-loop-abort:
-    EC_0 ARCH_0 |- nameIR (value_h :: value_t*) statementIR
-                 : EC_2 ARCH_1 abortResult
-    -- if EC_1 = $update_var(LOCAL, EC_0, _BARE nameIR, value_h)
+    EC_0 ARCH_0 |- x (v_h :: v_t*) stmt
+                 : EC_2 ARCH_1 ares
+    -- if EC_1 = $update_var(LOCAL, EC_0, _BARE x, v_h)
     -- Stmt:
-        LOCAL EC_1 ARCH_0 |- statementIR
-                           : EC_2 ARCH_1 abortResult
+        LOCAL EC_1 ARCH_0 |- stmt
+                           : EC_2 ARCH_1 ares
 
   rule ForInStmt/cons-loop-return:
-    EC_0 ARCH_0 |- nameIR (value_h :: value_t*) statementIR
+    EC_0 ARCH_0 |- x (v_h :: v_t*) stmt
                  : EC_2 ARCH_1 returnResult
-    -- if EC_1 = $update_var(LOCAL, EC_0, _BARE nameIR, value_h)
+    -- if EC_1 = $update_var(LOCAL, EC_0, _BARE x, v_h)
     -- Stmt:
-        LOCAL EC_1 ARCH_0 |- statementIR
+        LOCAL EC_1 ARCH_0 |- stmt
                            : EC_2 ARCH_1 returnResult
 
   rule ForInStmt/cons-loop-break:
-    EC_0 ARCH_0 |- nameIR (value_h :: value_t*) statementIR
+    EC_0 ARCH_0 |- x (v_h :: v_t*) stmt
                  : EC_2 ARCH_1 _EMPTY
-    -- if EC_1 = $update_var(LOCAL, EC_0, _BARE nameIR, value_h)
+    -- if EC_1 = $update_var(LOCAL, EC_0, _BARE x, v_h)
     -- Stmt:
-        LOCAL EC_1 ARCH_0 |- statementIR
+        LOCAL EC_1 ARCH_0 |- stmt
                            : EC_2 ARCH_1 BREAK
 
   rule ForInStmt/cons-loop-cont:
-    EC_0 ARCH_0 |- nameIR (value_h :: value_t*) statementIR
-                 : EC_3 ARCH_2 statementResult
-    -- if EC_1 = $update_var(LOCAL, EC_0, _BARE nameIR, value_h)
+    EC_0 ARCH_0 |- x (v_h :: v_t*) stmt
+                 : EC_3 ARCH_2 sres
+    -- if EC_1 = $update_var(LOCAL, EC_0, _BARE x, v_h)
     -- Stmt:
-        LOCAL EC_1 ARCH_0 |- statementIR
-                           : EC_2 ARCH_1 statementResult_loop
-    -- if statementResult_loop = _EMPTY
-          \/ statementResult_loop = CONTINUE
+        LOCAL EC_1 ARCH_0 |- stmt
+                           : EC_2 ARCH_1 sres_loop
+    -- if sres_loop = _EMPTY
+          \/ sres_loop = CONTINUE
     -- ForInStmt:
-        EC_2 ARCH_1 |- nameIR value_t* statementIR
-                     : EC_3 ARCH_2 statementResult
+        EC_2 ARCH_1 |- x v_t* stmt
+                     : EC_3 ARCH_2 sres
 
 }
 
@@ -690,46 +690,46 @@ rulegroup Stmt/forStatementIR-in {
 
   rule Stmt/no-annotations-collection-abort:
     LOCAL EC_0 ARCH_0 |- annotationList FOR
-                          `( typeIR nameIR IN forCollectionExpressionIR `) 
-                          statementIR
-                       : EC_3 ARCH_1 abortResult
+                          `( ty x IN forCollectionExpressionIR `) 
+                          stmt
+                       : EC_3 ARCH_1 ares
     -- if EC_1 = $enter(EC_0)
     -- ForCollectionExpr:
         EC_1 ARCH_0 |- forCollectionExpressionIR
-                     : EC_2 ARCH_1 abortResult
+                     : EC_2 ARCH_1 ares
     -- if EC_3 = $exit(EC_2)
 
   rule Stmt/no-annotations-collection-loop:
     LOCAL EC_0 ARCH_0 |- annotationList FOR
-                          `( typeIR nameIR IN forCollectionExpressionIR `) 
-                          statementIR
-                       : EC_5 ARCH_2 statementResult
+                          `( ty x IN forCollectionExpressionIR `) 
+                          stmt
+                       : EC_5 ARCH_2 sres
     -- if EC_1 = $enter(EC_0)
     ---- ;; evaluate collection
     -- ForCollectionExpr:
         EC_1 ARCH_0 |- forCollectionExpressionIR
-                     : EC_2 ARCH_1 (_CONT value*)
+                     : EC_2 ARCH_1 (_CONT v*)
     ---- ;; update evaluation context
-    -- if typeIR_subst = $subst_type(LOCAL, EC_0, typeIR)
-    -- if value_init = $uninit(typeIR_subst)
-    -- if EC_3 = $add_var(LOCAL, EC_2, _BARE nameIR, value_init)
+    -- if ty_subst = $subst_type(LOCAL, EC_0, ty)
+    -- if v_init = $uninit(ty_subst)
+    -- if EC_3 = $add_var(LOCAL, EC_2, _BARE x, v_init)
     ---- ;; evaluate loop
     -- ForInStmt:
-        EC_3 ARCH_1 |- nameIR value* statementIR
-                     : EC_4 ARCH_2 statementResult
+        EC_3 ARCH_1 |- x v* stmt
+                     : EC_4 ARCH_2 sres
     -- if EC_5 = $exit(EC_4)
 
   rule Stmt/annotations:
     LOCAL EC_0 ARCH_0 |- annotationList FOR
                           `( annotationList_in
-                             typeIR nameIR IN forCollectionExpressionIR `)
-                          statementIR
-                       : EC_1 ARCH_1 statementResult
+                             ty x IN forCollectionExpressionIR `)
+                          stmt
+                       : EC_1 ARCH_1 sres
     -- Stmt:
         LOCAL EC_0 ARCH_0 |- annotationList FOR
-                              `( typeIR nameIR IN forCollectionExpressionIR `)
-                              statementIR
-                           : EC_1 ARCH_1 statementResult
+                              `( ty x IN forCollectionExpressionIR `)
+                              stmt
+                           : EC_1 ARCH_1 sres
 
 }
 
@@ -782,9 +782,9 @@ relation SwitchCases_table:
 dec $first_block_switchCaseIR(switchCaseIR*) : blockStatementIR?
   hint(prose_in "the first block in" %0)
 def $first_block_switchCaseIR(eps) = eps
-def $first_block_switchCaseIR((_ ':' blockStatementIR) :: _) = blockStatementIR
-def $first_block_switchCaseIR((_ ':') :: switchCaseIR_t*)
-  = $first_block_switchCaseIR(switchCaseIR_t*)
+def $first_block_switchCaseIR((_ ':' block) :: _) = block
+def $first_block_switchCaseIR((_ ':') :: swcase_t*)
+  = $first_block_switchCaseIR(swcase_t*)
 
 rulegroup SwitchCases_table {
 
@@ -792,41 +792,41 @@ rulegroup SwitchCases_table {
     id |- eps : eps
 
   rule SwitchCases_table/cons-match:
-    id |- switchCaseIR_h :: switchCaseIR_t* : blockStatementIR?
+    id |- swcase_h :: swcase_t* : block?
     -- if $match_switchLabelIR_table(id,
-          $switchLabelIR_of_switchCaseIR(switchCaseIR_h))
+          $switchLabelIR_of_switchCaseIR(swcase_h))
     ---- ;; a fall-through case runs the next block
-    -- if blockStatementIR?
-        = $first_block_switchCaseIR(switchCaseIR_h :: switchCaseIR_t*)
+    -- if block?
+        = $first_block_switchCaseIR(swcase_h :: swcase_t*)
 
   rule SwitchCases_table/cons-no-match:
-    id |- switchCaseIR_h :: switchCaseIR_t* : blockStatementIR?
+    id |- swcase_h :: swcase_t* : block?
     -- if ~$match_switchLabelIR_table(id,
-          $switchLabelIR_of_switchCaseIR(switchCaseIR_h))
+          $switchLabelIR_of_switchCaseIR(swcase_h))
     -- SwitchCases_table:
-        id |- switchCaseIR_t* : blockStatementIR?
+        id |- swcase_t* : block?
 
 }
 
 rulegroup Switch_table {
 
   rule Switch_table/no-match:
-    EC_0 ARCH_0 |- SWITCH `( id_enum `) `{ switchCaseIR* `}
+    EC_0 ARCH_0 |- SWITCH `( id_enum `) `{ swcase* `}
                  : EC_0 ARCH_0 _EMPTY
     ---- ;; find matching case
     -- SwitchCases_table:
-        id_enum |- switchCaseIR* : eps
+        id_enum |- swcase* : eps
 
   rule Switch_table/match:
-    EC_0 ARCH_0 |- SWITCH `( id_enum `) `{ switchCaseIR* `}
-                 : EC_1 ARCH_1 statementResult
+    EC_0 ARCH_0 |- SWITCH `( id_enum `) `{ swcase* `}
+                 : EC_1 ARCH_1 sres
     ---- ;; find matching case
     -- SwitchCases_table:
-        id_enum |- switchCaseIR* : blockStatementIR
+        id_enum |- swcase* : block
     ---- ;; evaluate matching case
     -- Stmt:
-        LOCAL EC_0 ARCH_0 |- blockStatementIR
-                           : EC_1 ARCH_1 statementResult
+        LOCAL EC_0 ARCH_0 |- block
+                           : EC_1 ARCH_1 sres
 
 }
 
@@ -859,20 +859,20 @@ rulegroup SwitchLabel_general {
                        : EC_0 ARCH_0 (_CONT DEFAULT)
 
   rule SwitchLabel_general/typedExpressionIR:
-    LOCAL EC_0 ARCH_0 |- typedExpressionIR
-                       : EC_1 ARCH_1 expressionResult
+    LOCAL EC_0 ARCH_0 |- e
+                       : EC_1 ARCH_1 eres
     -- Expr:
-        LOCAL EC_0 ARCH_0 |- typedExpressionIR
-                           : EC_1 ARCH_1 expressionResult
+        LOCAL EC_0 ARCH_0 |- e
+                           : EC_1 ARCH_1 eres
 
 }
 
 dec $match_switchLabelIR_general(value, value) : bool
   hint(prose_true %0 "matches" %1)
   hint(prose_false %0 "does not match" %1)
-def $match_switchLabelIR_general(value, DEFAULT) = true
-def $match_switchLabelIR_general(value_a, value_b) = $bin_eq(value_a, value_b)
-  -- if value_b =/= DEFAULT
+def $match_switchLabelIR_general(v, DEFAULT) = true
+def $match_switchLabelIR_general(v_a, v_b) = $bin_eq(v_a, v_b)
+  -- if v_b =/= DEFAULT
 
 relation SwitchCases_general:
   cursor evalContext arch value |- switchCaseListIR
@@ -885,93 +885,93 @@ relation SwitchCases_general:
 rulegroup SwitchCases_general {
 
   rule SwitchCases_general/nil:
-    LOCAL EC_0 ARCH_0 value |- eps : EC_0 ARCH_0 eps
+    LOCAL EC_0 ARCH_0 v |- eps : EC_0 ARCH_0 eps
 
   rule SwitchCases_general/cons-match:
-    LOCAL EC_0 ARCH_0 value |- (switchCaseIR_h :: switchCaseIR_t*)
-                             : EC_1 ARCH_1 blockStatementIR?
+    LOCAL EC_0 ARCH_0 v |- (swcase_h :: swcase_t*)
+                             : EC_1 ARCH_1 block?
     -- SwitchLabel_general:
-        LOCAL EC_0 ARCH_0 |- $switchLabelIR_of_switchCaseIR(switchCaseIR_h)
-                           : EC_1 ARCH_1 (_CONT value_label)
-    -- if $match_switchLabelIR_general(value, value_label)
+        LOCAL EC_0 ARCH_0 |- $switchLabelIR_of_switchCaseIR(swcase_h)
+                           : EC_1 ARCH_1 (_CONT v_label)
+    -- if $match_switchLabelIR_general(v, v_label)
     ---- ;; a fall-through case runs the next block
-    -- if blockStatementIR?
-        = $first_block_switchCaseIR(switchCaseIR_h :: switchCaseIR_t*)
+    -- if block?
+        = $first_block_switchCaseIR(swcase_h :: swcase_t*)
 
   rule SwitchCases_general/cons-no-match:
-    LOCAL EC_0 ARCH_0 value |- (switchCaseIR_h :: switchCaseIR_t*)
-                             : EC_2 ARCH_2 blockStatementIR?
+    LOCAL EC_0 ARCH_0 v |- (swcase_h :: swcase_t*)
+                             : EC_2 ARCH_2 block?
     -- SwitchLabel_general:
-        LOCAL EC_0 ARCH_0 |- $switchLabelIR_of_switchCaseIR(switchCaseIR_h)
-                           : EC_1 ARCH_1 (_CONT value_label)
-    -- if ~$match_switchLabelIR_general(value, value_label)
+        LOCAL EC_0 ARCH_0 |- $switchLabelIR_of_switchCaseIR(swcase_h)
+                           : EC_1 ARCH_1 (_CONT v_label)
+    -- if ~$match_switchLabelIR_general(v, v_label)
     -- SwitchCases_general:
-        LOCAL EC_1 ARCH_1 value |- switchCaseIR_t*
-                                 : EC_2 ARCH_2 blockStatementIR?
+        LOCAL EC_1 ARCH_1 v |- swcase_t*
+                                 : EC_2 ARCH_2 block?
 
 }
 
 rulegroup Switch_general {
 
   rule Switch_general/no-match:
-    EC_0 ARCH_0 |- SWITCH `( value `) `{ switchCaseIR* `}
+    EC_0 ARCH_0 |- SWITCH `( v `) `{ swcase* `}
                  : EC_1 ARCH_1 _EMPTY
     ---- ;; find matching case
     -- SwitchCases_general:
-        LOCAL EC_0 ARCH_0 value |- switchCaseIR*
+        LOCAL EC_0 ARCH_0 v |- swcase*
                                  : EC_1 ARCH_1 eps
 
   rule Switch_general/match:
-    EC_0 ARCH_0 |- SWITCH `( value `) `{ switchCaseIR* `}
-                 : EC_2 ARCH_2 statementResult
+    EC_0 ARCH_0 |- SWITCH `( v `) `{ swcase* `}
+                 : EC_2 ARCH_2 sres
     ---- ;; find matching case
     -- SwitchCases_general:
-        LOCAL EC_0 ARCH_0 value |- switchCaseIR*
-                                 : EC_1 ARCH_1 blockStatementIR
+        LOCAL EC_0 ARCH_0 v |- swcase*
+                                 : EC_1 ARCH_1 block
     ---- ;; evaluate matching case
     -- Stmt:
-        LOCAL EC_1 ARCH_1 |- blockStatementIR
-                           : EC_2 ARCH_2 statementResult
+        LOCAL EC_1 ARCH_1 |- block
+                           : EC_2 ARCH_2 sres
 
 }
 
 rulegroup Stmt/switchStatementIR {
 
   rule Stmt/target-abort:
-    LOCAL EC_0 ARCH_0 |- SWITCH `( typedExpressionIR `) `{ switchCaseIR* `}
-                       : EC_1 ARCH_1 abortResult
+    LOCAL EC_0 ARCH_0 |- SWITCH `( e `) `{ swcase* `}
+                       : EC_1 ARCH_1 ares
     ---- ;; evaluate switch target
     -- Expr:
-        LOCAL EC_0 ARCH_0 |- typedExpressionIR
-                           : EC_1 ARCH_1 abortResult
+        LOCAL EC_0 ARCH_0 |- e
+                           : EC_1 ARCH_1 ares
 
   rule Stmt/target-cont-table:
-    LOCAL EC_0 ARCH_0 |- SWITCH `( typedExpressionIR `) `{ switchCaseIR* `}
-                       : EC_2 ARCH_2 statementResult
+    LOCAL EC_0 ARCH_0 |- SWITCH `( e `) `{ swcase* `}
+                       : EC_2 ARCH_2 sres
     ---- ;; evaluate switch target
     -- Expr:
-        LOCAL EC_0 ARCH_0 |- typedExpressionIR
-                           : EC_1 ARCH_1 (_CONT value)
+        LOCAL EC_0 ARCH_0 |- e
+                           : EC_1 ARCH_1 (_CONT v)
     ---- ;; if switch on table apply result
-    -- if TABLE_ENUM _ '.' id_enum = value
+    -- if TABLE_ENUM _ '.' id_enum = v
     ---- ;; find matching case
     -- Switch_table:
-        EC_1 ARCH_1 |- SWITCH `( id_enum `) `{ switchCaseIR* `}
-                     : EC_2 ARCH_2 statementResult
+        EC_1 ARCH_1 |- SWITCH `( id_enum `) `{ swcase* `}
+                     : EC_2 ARCH_2 sres
 
   rule Stmt/target-cont-general:
-    LOCAL EC_0 ARCH_0 |- SWITCH `( typedExpressionIR `) `{ switchCaseIR* `}
-                       : EC_2 ARCH_2 statementResult
+    LOCAL EC_0 ARCH_0 |- SWITCH `( e `) `{ swcase* `}
+                       : EC_2 ARCH_2 sres
     ---- ;; evaluate switch target
     -- Expr:
-        LOCAL EC_0 ARCH_0 |- typedExpressionIR
-                           : EC_1 ARCH_1 (_CONT value)
+        LOCAL EC_0 ARCH_0 |- e
+                           : EC_1 ARCH_1 (_CONT v)
     ---- ;; if switch on table apply result
-    -- if ~(value <: tableMetadataEnumValue)
+    -- if ~(v <: tableMetadataEnumValue)
     ---- ;; find matching case
     -- Switch_general:
-        EC_1 ARCH_1 |- SWITCH `( value `) `{ switchCaseIR* `}
-                     : EC_2 ARCH_2 statementResult
+        EC_1 ARCH_1 |- SWITCH `( v `) `{ swcase* `}
+                     : EC_2 ARCH_2 sres
 
 }
 
@@ -990,24 +990,24 @@ rulegroup Stmt/switchStatementIR {
 rulegroup BlockElementStmt {
 
   rule BlockElementStmt/constantDeclarationIR:
-    EC_0 ARCH |- constantDeclarationIR
+    EC_0 ARCH |- constdecl
                : EC_1 ARCH _EMPTY
     -- ConstDecl:
-        LOCAL EC_0 |- constantDeclarationIR : EC_1
+        LOCAL EC_0 |- constdecl : EC_1
 
   rule BlockElementStmt/variableDeclarationIR:
-    EC_0 ARCH_0 |- variableDeclarationIR
+    EC_0 ARCH_0 |- vardecl
                  : EC_1 ARCH_1 declarationResult
     -- VarDecl:
-        LOCAL EC_0 ARCH_0 |- variableDeclarationIR
+        LOCAL EC_0 ARCH_0 |- vardecl
                            : EC_1 ARCH_1 declarationResult
 
   rule BlockElementStmt/statementIR:
-    EC_0 ARCH_0 |- statementIR
-                 : EC_1 ARCH_1 statementResult
+    EC_0 ARCH_0 |- stmt
+                 : EC_1 ARCH_1 sres
     -- Stmt:
-        LOCAL EC_0 ARCH_0 |- statementIR
-                           : EC_1 ARCH_1 statementResult
+        LOCAL EC_0 ARCH_0 |- stmt
+                           : EC_1 ARCH_1 sres
 
 }
 
@@ -1022,21 +1022,21 @@ rulegroup BlockElementStmtList {
 
   rule BlockElementStmtList/cons-head-non-cont:
     EC_0 ARCH_0 |- blockElementStatementIR_h :: blockElementStatementIR_t*
-                 : EC_1 ARCH_1 statementResult
+                 : EC_1 ARCH_1 sres
     -- BlockElementStmt:
         EC_0 ARCH_0 |- blockElementStatementIR_h
-                     : EC_1 ARCH_1 statementResult
-    -- if statementResult =/= _EMPTY
+                     : EC_1 ARCH_1 sres
+    -- if sres =/= _EMPTY
 
   rule BlockElementStmtList/cons-head-cont:
     EC_0 ARCH_0 |- blockElementStatementIR_h :: blockElementStatementIR_t*
-                 : EC_2 ARCH_2 statementResult
+                 : EC_2 ARCH_2 sres
     -- BlockElementStmt:
         EC_0 ARCH_0 |- blockElementStatementIR_h
                      : EC_1 ARCH_1 _EMPTY
     -- BlockElementStmtList:
         EC_1 ARCH_1 |- blockElementStatementIR_t*
-                     : EC_2 ARCH_2 statementResult
+                     : EC_2 ARCH_2 sres
 
 }
 
@@ -1046,7 +1046,7 @@ rulegroup BlockElementStmtList {
 
 rule Block:
   EC_0 ARCH_0 |- annotationList `{ blockElementStatementListIR `}
-               : EC_1 ARCH_1 statementResult
+               : EC_1 ARCH_1 sres
   -- BlockElementStmtList:
       EC_0 ARCH_0 |- blockElementStatementListIR
-                   : EC_1 ARCH_1 statementResult
+                   : EC_1 ARCH_1 sres

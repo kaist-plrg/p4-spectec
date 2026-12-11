@@ -8,6 +8,8 @@ use TypOps
 ;;
 
 syntax callTargetKey = nameIR `( id?* `)
+
+var fkey : callTargetKey
 syntax namedCallTargetKey = nameIR `( id* `)
 syntax unnamedCallTargetKey = nameIR `( nat `)
 
@@ -26,11 +28,11 @@ dec $callTargetKey(nameIR, argumentListIR) : callTargetKey
   hint(prose_in "the call target key for" %0 `( %1 `))
 dec $callTargetKey'(argumentIR) : id?
 
-def $callTargetKey(nameIR_f, argumentIR*)
-  = nameIR_f `( id_arg?* `)
-  -- if (id_arg? = $callTargetKey'(argumentIR))*
+def $callTargetKey(x_f, arg*)
+  = x_f `( id_arg?* `)
+  -- if (id_arg? = $callTargetKey'(arg))*
 
-def $callTargetKey'(typedExpressionIR) = eps
+def $callTargetKey'(e) = eps
 def $callTargetKey'(id_arg '=' _) = id_arg
 def $callTargetKey'(id_arg '=' '_') = id_arg
 def $callTargetKey'('_') = eps
@@ -51,16 +53,16 @@ dec $match_overloaded_named<V>(
 
 def $match_overloaded_named<V>(
     (callTargetId ':' V),
-    nameIR_f `( id_arg* `),
+    x_f `( id_arg* `),
     def $get_parameterListIR)
   = $ite<callTargetMatch>(
       $eq_set<id>(`{ id_param* `}, `{ id_arg* `}),
       MATCH eps eps, NOMATCH)
   ----
-  -- if nameIR_f `( id_param* `) = callTargetId
+  -- if x_f `( id_param* `) = callTargetId
   ----
-  -- if parameterIR* = $get_parameterListIR(V)
-  -- if (id_param = $id_of_parameterIR(parameterIR))*
+  -- if param* = $get_parameterListIR(V)
+  -- if (id_param = $id_of_parameterIR(param))*
   ----
   -- if |id_param*| = |id_arg*|
 
@@ -69,16 +71,16 @@ def $match_overloaded_named<V>(
 
 def $match_overloaded_named<V>(
     (callTargetId ':' V),
-    nameIR_f `( id_arg* `),
+    x_f `( id_arg* `),
     def $get_parameterListIR)
   = MATCH id_default* id_optional*
   ----
-  -- if nameIR_f `( id_param* `) = callTargetId
+  -- if x_f `( id_param* `) = callTargetId
   ----
-  -- if parameterIR* = $get_parameterListIR(V)
-  -- if (id_param = $id_of_parameterIR(parameterIR))*
-  -- if (b_default = $is_default_parameterIR(parameterIR))*
-  -- if (b_optional = $is_optional_parameterIR(parameterIR))*
+  -- if param* = $get_parameterListIR(V)
+  -- if (id_param = $id_of_parameterIR(param))*
+  -- if (b_default = $is_default_parameterIR(param))*
+  -- if (b_optional = $is_optional_parameterIR(param))*
   ----
   -- if $(|id_param*| > |id_arg*|)
   ---- ;; every parameter is given, default, or optional
@@ -92,7 +94,7 @@ def $match_overloaded_named<V>(
 
 def $match_overloaded_named<V>(
     (callTargetId ':' V),
-    nameIR_f `( id_arg* `),
+    x_f `( id_arg* `),
     def $get_parameterListIR)
   = NOMATCH
   -- otherwise
@@ -115,15 +117,15 @@ dec $match_overloaded_unnamed<V>(
 
 def $match_overloaded_unnamed<V>(
     (callTargetId ':' V),
-    nameIR_f `( n_arg `),
+    x_f `( n_arg `),
     def $get_parameterListIR)
   = MATCH eps eps
   ----
-  -- if nameIR_f `( id_param* `) = callTargetId
+  -- if x_f `( id_param* `) = callTargetId
   ----
-  -- if parameterIR* = $get_parameterListIR(V)
-  -- if (b_default = $is_default_parameterIR(parameterIR))*
-  -- if (b_optional = $is_optional_parameterIR(parameterIR))*
+  -- if param* = $get_parameterListIR(V)
+  -- if (b_default = $is_default_parameterIR(param))*
+  -- if (b_optional = $is_optional_parameterIR(param))*
   -- if ~($exists_(b_default*) /\ $exists_(b_optional*))
   ----
   -- if |id_param*| = n_arg
@@ -133,54 +135,54 @@ def $match_overloaded_unnamed<V>(
 
 def $match_overloaded_unnamed<V>(
     (callTargetId ':' V),
-    nameIR_f `( n_arg `),
+    x_f `( n_arg `),
     def $get_parameterListIR)
   = MATCH id_default* eps
   ----
-  -- if nameIR_f `( id_param* `) = callTargetId
+  -- if x_f `( id_param* `) = callTargetId
   ----
-  -- if parameterIR* = $get_parameterListIR(V)
-  -- if (b_default = $is_default_parameterIR(parameterIR))*
-  -- if (b_optional = $is_optional_parameterIR(parameterIR))*
+  -- if param* = $get_parameterListIR(V)
+  -- if (b_default = $is_default_parameterIR(param))*
+  -- if (b_optional = $is_optional_parameterIR(param))*
   -- if ~($exists_(b_default*) /\ $exists_(b_optional*))
   ----
   -- if $(|id_param*| > n_arg)
   ----
-  -- if (parameterIR_given*, parameterIR_omitted*)
-      = $partition_<parameterIR>(parameterIR*, n_arg)
-  -- if (~$is_optional_parameterIR(parameterIR_omitted))*
-  -- if $is_default_parameterIR(parameterIR_omitted)*
-  -- if (id_default = $id_of_parameterIR(parameterIR_omitted))*
+  -- if (param_given*, param_omitted*)
+      = $partition_<parameterIR>(param*, n_arg)
+  -- if (~$is_optional_parameterIR(param_omitted))*
+  -- if $is_default_parameterIR(param_omitted)*
+  -- if (id_default = $id_of_parameterIR(param_omitted))*
 
 ;;; When call target names match, arity is less than parameters,
 ;;; and some optional parameters omitted
 
 def $match_overloaded_unnamed<V>(
     (callTargetId ':' V),
-    nameIR_f `( n_arg `),
+    x_f `( n_arg `),
     def $get_parameterListIR)
   = MATCH eps id_optional*
   ----
-  -- if nameIR_f `( id_param* `) = callTargetId
+  -- if x_f `( id_param* `) = callTargetId
   ----
-  -- if parameterIR* = $get_parameterListIR(V)
-  -- if (b_default = $is_default_parameterIR(parameterIR))*
-  -- if (b_optional = $is_optional_parameterIR(parameterIR))*
+  -- if param* = $get_parameterListIR(V)
+  -- if (b_default = $is_default_parameterIR(param))*
+  -- if (b_optional = $is_optional_parameterIR(param))*
   -- if ~($exists_(b_default*) /\ $exists_(b_optional*))
   ----
   -- if $(|id_param*| > n_arg)
   ----
-  -- if (parameterIR_given*, parameterIR_omitted*)
-      = $partition_<parameterIR>(parameterIR*, n_arg)
-  -- if (~$is_default_parameterIR(parameterIR_given))*
-  -- if $is_optional_parameterIR(parameterIR_omitted)*
-  -- if (id_optional = $id_of_parameterIR(parameterIR_omitted))*
+  -- if (param_given*, param_omitted*)
+      = $partition_<parameterIR>(param*, n_arg)
+  -- if (~$is_default_parameterIR(param_given))*
+  -- if $is_optional_parameterIR(param_omitted)*
+  -- if (id_optional = $id_of_parameterIR(param_omitted))*
 
 ;;; Otherwise
 
 def $match_overloaded_unnamed<V>(
     (callTargetId ':' V),
-    nameIR_f `( n_arg `),
+    x_f `( n_arg `),
     def $get_parameterListIR)
   = NOMATCH
   -- otherwise
@@ -198,39 +200,39 @@ dec $find_overloadeds_named<V>(
 
 def $find_overloadeds_named<V>(
     `{ eps `},
-    nameIR_f `( id_arg* `),
+    x_f `( id_arg* `),
     def $get_parameterListIR)
   = eps
 
 def $find_overloadeds_named<V>(
     `{ target_h :: target_t* `},
-    nameIR_f `( id_arg* `),
+    x_f `( id_arg* `),
     def $get_parameterListIR)
   = $find_overloadeds_named<V>(
       `{ target_t* `},
-      nameIR_f `( id_arg* `),
+      x_f `( id_arg* `),
       def $get_parameterListIR)
   -- var target : pair<callTargetId, V>
   -- if NOMATCH
       = $match_overloaded_named<V>(
           target_h,
-          nameIR_f `( id_arg* `),
+          x_f `( id_arg* `),
           def $get_parameterListIR)
 
 def $find_overloadeds_named<V>(
     `{ (callTargetId_h ':' V_h) :: target_t* `},
-    nameIR_f `( id_arg* `),
+    x_f `( id_arg* `),
     def $get_parameterListIR)
   =  (callTargetId_h ':' V_h '#' id_default* '#' id_optional*) ::
       $find_overloadeds_named<V>(
         `{ target_t* `},
-        nameIR_f `( id_arg* `),
+        x_f `( id_arg* `),
         def $get_parameterListIR)
   -- var target : pair<callTargetId, V>
   -- if MATCH id_default* id_optional*
       = $match_overloaded_named<V>(
           (callTargetId_h ':' V_h),
-          nameIR_f `( id_arg* `),
+          x_f `( id_arg* `),
           def $get_parameterListIR)
 
 ;;
@@ -246,39 +248,39 @@ dec $find_overloadeds_unnamed<V>(
 
 def $find_overloadeds_unnamed<V>(
     `{ eps `},
-    nameIR_f `( nat `),
+    x_f `( nat `),
     def $get_parameterListIR)
   = eps
 
 def $find_overloadeds_unnamed<V>(
     `{ target_h :: target_t* `},
-    nameIR_f `( n_arg `),
+    x_f `( n_arg `),
     def $get_parameterListIR)
   = $find_overloadeds_unnamed<V>(
       `{ target_t* `},
-      nameIR_f `( n_arg `),
+      x_f `( n_arg `),
       def $get_parameterListIR)
   -- var target : pair<callTargetId, V>
   -- if NOMATCH
       = $match_overloaded_unnamed<V>(
           target_h,
-          nameIR_f `( n_arg `),
+          x_f `( n_arg `),
           def $get_parameterListIR)
 
 def $find_overloadeds_unnamed<V>(
     `{ (callTargetId_h ':' V_h) :: target_t* `},
-    nameIR_f `( n_arg `),
+    x_f `( n_arg `),
     def $get_parameterListIR)
   = (callTargetId_h ':' V_h '#' id_default* '#' id_optional*) ::
       $find_overloadeds_unnamed<V>(
         `{ target_t* `},
-        nameIR_f `( n_arg `),
+        x_f `( n_arg `),
         def $get_parameterListIR)
   -- var target : pair<callTargetId, V>
   -- if MATCH id_default* id_optional*
       = $match_overloaded_unnamed<V>(
           (callTargetId_h ':' V_h),
-          nameIR_f `( n_arg `),
+          x_f `( n_arg `),
           def $get_parameterListIR)
 
 ;;
@@ -296,7 +298,7 @@ dec $find_overloaded<V>(
 
 def $find_overloaded<V>(
     targets,
-    nameIR_f `( id_arg?* `),
+    x_f `( id_arg?* `),
     def $get_parameterListIR)
   = eps
   -- var targets : map<callableId, V>
@@ -305,28 +307,28 @@ def $find_overloaded<V>(
   -- if eps
       = $find_overloadeds_named<V>(
           targets,
-          nameIR_f `( id_arg_inner* `),
+          x_f `( id_arg_inner* `),
           def $get_parameterListIR)
 
 def $find_overloaded<V>(
     targets,
-    nameIR_f `( id_arg?* `),
+    x_f `( id_arg?* `),
     def $get_parameterListIR)
-  = callableId_found ':' V_found '#' id_default* '#' id_optional*
+  = fid_found ':' V_found '#' id_default* '#' id_optional*
   -- var targets : map<callableId, V>
   -- if $(|(id_arg?)*| > 0)
   -- if (id_arg_inner = id_arg?)*
-  -- if callableId_found ':' V_found '#' id_default* '#' id_optional*
+  -- if fid_found ':' V_found '#' id_default* '#' id_optional*
       = $find_overloadeds_named<V>(
           targets,
-          nameIR_f `( id_arg_inner* `),
+          x_f `( id_arg_inner* `),
           def $get_parameterListIR)
 
 ;;; When all arguments are unnamed
 
 def $find_overloaded<V>(
     targets,
-    nameIR_f `( id_arg?* `),
+    x_f `( id_arg?* `),
     def $get_parameterListIR)
   = eps
   -- var targets : map<callableId, V>
@@ -334,20 +336,20 @@ def $find_overloaded<V>(
   -- if eps
       = $find_overloadeds_unnamed<V>(
           targets,
-          nameIR_f `( |id_arg?*| `),
+          x_f `( |id_arg?*| `),
           def $get_parameterListIR)
 
 def $find_overloaded<V>(
     targets,
-    nameIR_f `( id_arg?* `),
+    x_f `( id_arg?* `),
     def $get_parameterListIR)
-  = callableId_found ':' V_found '#' id_omitted* '#' id_optional*
+  = fid_found ':' V_found '#' id_omitted* '#' id_optional*
   -- var targets : map<callableId, V>
   -- if (id_arg? = eps)*
-  -- if callableId_found ':' V_found '#' id_omitted* '#' id_optional*
+  -- if fid_found ':' V_found '#' id_omitted* '#' id_optional*
       = $find_overloadeds_unnamed<V>(
           targets,
-          nameIR_f `( |id_arg?*| `),
+          x_f `( |id_arg?*| `),
           def $get_parameterListIR)
 
 ;;
@@ -362,26 +364,26 @@ dec $find_non_overloadeds<V>(map<callableId, V>, nameIR)
   hint(prose_in "finding all items in" %0 "named" %1)
 
 def $find_non_overloaded<V>(
-    `{ (callableId ':' V)* `}, nameIR_f)
-  = (callableId_found, V_found)
-  -- if (callableId_found, V_found)
-      = $find_non_overloadeds<V>(`{ (callableId ':' V)* `}, nameIR_f)
+    `{ (fid ':' V)* `}, x_f)
+  = (fid_found, V_found)
+  -- if (fid_found, V_found)
+      = $find_non_overloadeds<V>(`{ (fid ':' V)* `}, x_f)
 def $find_non_overloaded<V>(
-    `{ (callableId ':' V)* `}, nameIR_f)
+    `{ (fid ':' V)* `}, x_f)
   = eps
   -- otherwise
 
-def $find_non_overloadeds<V>(`{ eps `}, nameIR_f) = eps
+def $find_non_overloadeds<V>(`{ eps `}, x_f) = eps
 def $find_non_overloadeds<V>(
-    `{ (callableId_h ':' V_h) :: (callableId_t ':' V_t)* `}, nameIR_f)
-  = (callableId_h, V_h) :: (callableId_t_found, V_t_found)*
-  -- if nameIR_f `( _ `) = callableId_h
-  -- if (callableId_t_found, V_t_found)*
-      = $find_non_overloadeds<V>(`{ (callableId_t ':' V_t)* `}, nameIR_f)
+    `{ (fid_h ':' V_h) :: (fid_t ':' V_t)* `}, x_f)
+  = (fid_h, V_h) :: (fid_t_found, V_t_found)*
+  -- if x_f `( _ `) = fid_h
+  -- if (fid_t_found, V_t_found)*
+      = $find_non_overloadeds<V>(`{ (fid_t ':' V_t)* `}, x_f)
 def $find_non_overloadeds<V>(
-    `{ (callableId_h ':' V_h) :: (callableId_t ':' V_t)* `}, nameIR_f)
-  = (callableId_t_found, V_t_found)*
-  -- if nameIR_f_h `( _ `) = callableId_h
-  -- if nameIR_f =/= nameIR_f_h
-  -- if (callableId_t_found, V_t_found)*
-      = $find_non_overloadeds<V>(`{ (callableId_t ':' V_t)* `}, nameIR_f)
+    `{ (fid_h ':' V_h) :: (fid_t ':' V_t)* `}, x_f)
+  = (fid_t_found, V_t_found)*
+  -- if x_f_h `( _ `) = fid_h
+  -- if x_f =/= x_f_h
+  -- if (fid_t_found, V_t_found)*
+      = $find_non_overloadeds<V>(`{ (fid_t ':' V_t)* `}, x_f)

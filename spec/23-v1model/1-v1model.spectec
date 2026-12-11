@@ -44,13 +44,13 @@ rule Init_packet_in:
   ---- ;; add packet_in to context
   -- if EC_1 = $add_var(GLOBAL, EC_0, _BARE "$packet_in", REF "$packet_in")
   ---- ;; initialize packet_in state and update arch
-  -- if externObject_packet_in = $find_object(ARCH_1, [ "$packet_in" ])
-  -- if EXTERN typeId `< theta `> `{ _ frame externMethodDefEnv `}
-      = externObject_packet_in
-  -- if externObject_packet_in_init
-      = EXTERN typeId `< theta `> `{ objectState_packet_in frame externMethodDefEnv `}
+  -- if eobj_packet_in = $find_object(ARCH_1, [ "$packet_in" ])
+  -- if EXTERN tid `< theta `> `{ _ frame mdenv `}
+      = eobj_packet_in
+  -- if eobj_packet_in_init
+      = EXTERN tid `< theta `> `{ objectState_packet_in frame mdenv `}
   -- if ARCH_2
-      = $add_object(ARCH_1, [ "$packet_in" ], externObject_packet_in_init)
+      = $add_object(ARCH_1, [ "$packet_in" ], eobj_packet_in_init)
 
 relation Init_packet_out:
   evalContext arch |- objectState : evalContext arch
@@ -63,13 +63,13 @@ rule Init_packet_out:
   ---- ;; add packet_out to context
   -- if EC_1 = $add_var(GLOBAL, EC_0, _BARE "$packet_out", REF "$packet_out")
   ---- ;; initialize packet_out state and update arch
-  -- if externObject_packet_out = $find_object(ARCH_1, [ "$packet_out" ])
-  -- if EXTERN typeId `< theta `> `{ _ frame externMethodDefEnv `}
-      = externObject_packet_out
-  -- if externObject_packet_out_init
-      = EXTERN typeId `< theta `> `{ objectState_packet_out frame externMethodDefEnv `}
+  -- if eobj_packet_out = $find_object(ARCH_1, [ "$packet_out" ])
+  -- if EXTERN tid `< theta `> `{ _ frame mdenv `}
+      = eobj_packet_out
+  -- if eobj_packet_out_init
+      = EXTERN tid `< theta `> `{ objectState_packet_out frame mdenv `}
   -- if ARCH_2
-      = $add_object(ARCH_1, [ "$packet_out" ], externObject_packet_out_init)
+      = $add_object(ARCH_1, [ "$packet_out" ], eobj_packet_out_init)
 
 relation Init_globals:
   evalContext arch |- int : evalContext
@@ -80,202 +80,202 @@ rule Init_globals:
   ---- ;; hdr and meta
   -- if PACKAGE `< theta `> `{ _ `}
       = $find_object(ARCH, [ "main" ])
-  -- if typeIR_hdr = $find_map<typeId, typeIR>(theta, "H")
-  -- if typeIR_meta = $find_map<typeId, typeIR>(theta, "M")
-  -- Var_init: EC_0 |- typeIR_hdr "$hdr" : EC_1
-  -- Var_init: EC_1 |- typeIR_meta "$meta" : EC_2
+  -- if ty_hdr = $find_map<typeId, typeIR>(theta, "H")
+  -- if ty_meta = $find_map<typeId, typeIR>(theta, "M")
+  -- Var_init: EC_0 |- ty_hdr "$hdr" : EC_1
+  -- Var_init: EC_1 |- ty_meta "$meta" : EC_2
   ---- ;; standard_metadata
-  -- if typeDefIR_standard_metadata
+  -- if td_standard_metadata
       = $find_typeDef(EC_2, _BARE "standard_metadata_t")
-  -- if typeIR_std_meta
-      = $specialize_typeDefIR(typeDefIR_standard_metadata, eps)
-  -- Var_init: EC_2 |- typeIR_std_meta "$standard_metadata" : EC_3
+  -- if ty_std_meta
+      = $specialize_typeDefIR(td_standard_metadata, eps)
+  -- Var_init: EC_2 |- ty_std_meta "$standard_metadata" : EC_3
   ---- ;; setup port
-  -- if storageReference_port = (_BARE "$standard_metadata") '.' "ingress_port"
-  -- if value_port = 9 W $int_to_bitstr(9, i_port)
+  -- if ref_port = (_BARE "$standard_metadata") '.' "ingress_port"
+  -- if v_port = 9 W $int_to_bitstr(9, i_port)
   -- Lvalue_write:
-      GLOBAL EC_3 ARCH |- storageReference_port := value_port : EC_4
+      GLOBAL EC_3 ARCH |- ref_port := v_port : EC_4
 
 ;;
 ;; Setup helpers
 ;;
 
 dec $setup_packet_in_argument(evalContext) : argumentIR
-def $setup_packet_in_argument(EC) = argumentIR_packet_in
-  -- if typeDefIR_packet_in
+def $setup_packet_in_argument(EC) = arg_packet_in
+  -- if td_packet_in
       = $find_typeDef(EC, _BARE "packet_in")
-  -- if typeIR_packet_in
-      = $specialize_typeDefIR(typeDefIR_packet_in, eps)
-  -- if argumentIR_packet_in
-      = ('.' "$packet_in") '#' `( typeIR_packet_in CTK `)
+  -- if ty_packet_in
+      = $specialize_typeDefIR(td_packet_in, eps)
+  -- if arg_packet_in
+      = ('.' "$packet_in") '#' `( ty_packet_in CTK `)
 
 dec $setup_packet_out_argument(evalContext) : argumentIR
-def $setup_packet_out_argument(EC) = argumentIR_packet_out
-  -- if typeDefIR_packet_out
+def $setup_packet_out_argument(EC) = arg_packet_out
+  -- if td_packet_out
       = $find_typeDef(EC, _BARE "packet_out")
-  -- if typeIR_packet_out
-      = $specialize_typeDefIR(typeDefIR_packet_out, eps)
-  -- if argumentIR_packet_out
-      = ('.' "$packet_out") '#' `( typeIR_packet_out CTK `)
+  -- if ty_packet_out
+      = $specialize_typeDefIR(td_packet_out, eps)
+  -- if arg_packet_out
+      = ('.' "$packet_out") '#' `( ty_packet_out CTK `)
 
 dec $setup_hdr_argument(arch) : argumentIR
-def $setup_hdr_argument(ARCH) = argumentIR_hdr
+def $setup_hdr_argument(ARCH) = arg_hdr
   -- if PACKAGE `< theta `> `{ _ `}
       = $find_object(ARCH, [ "main" ])
-  -- if typeIR_hdr = $find_map<typeId, typeIR>(theta, "H") 
-  -- if argumentIR_hdr
-      = ('.' "$hdr") '#' `( typeIR_hdr DYN `)
+  -- if ty_hdr = $find_map<typeId, typeIR>(theta, "H") 
+  -- if arg_hdr
+      = ('.' "$hdr") '#' `( ty_hdr DYN `)
 
 dec $setup_meta_argument(arch) : argumentIR
-def $setup_meta_argument(ARCH) = argumentIR_meta
+def $setup_meta_argument(ARCH) = arg_meta
   -- if PACKAGE `< theta `> `{ _ `}
       = $find_object(ARCH, [ "main" ])
-  -- if typeIR_meta = $find_map<typeId, typeIR>(theta, "M") 
-  -- if argumentIR_meta
-      = ('.' "$meta") '#' `( typeIR_meta DYN `)
+  -- if ty_meta = $find_map<typeId, typeIR>(theta, "M") 
+  -- if arg_meta
+      = ('.' "$meta") '#' `( ty_meta DYN `)
 
 dec $setup_standard_metadata_argument(evalContext) : argumentIR
-def $setup_standard_metadata_argument(EC) = argumentIR_standard_metadata
-  -- if typeDefIR_standard_metadata
+def $setup_standard_metadata_argument(EC) = arg_standard_metadata
+  -- if td_standard_metadata
       = $find_typeDef(EC, _BARE "standard_metadata_t")
-  -- if typeIR_std_meta
-      = $specialize_typeDefIR(typeDefIR_standard_metadata, eps)
-  -- if argumentIR_standard_metadata
-      = ('.' "$standard_metadata") '#' `( typeIR_std_meta DYN `)
+  -- if ty_std_meta
+      = $specialize_typeDefIR(td_standard_metadata, eps)
+  -- if arg_standard_metadata
+      = ('.' "$standard_metadata") '#' `( ty_std_meta DYN `)
 
 dec $setup_main_callee(evalContext, arch) : typedExpressionIR
-def $setup_main_callee(EC, ARCH) = typedExpressionIR_main
+def $setup_main_callee(EC, ARCH) = e_main
   ---- ;; get package type definition
-  -- if typeDefIR_package
+  -- if td_package
       = $find_typeDef(EC, _BARE "V1Switch")
   ---- ;; get package type arguments
   -- if PACKAGE `< theta `> `{ _ `}
       = $find_object(ARCH, [ "main" ])
-  -- if typeIR_hdr = $find_map<typeId, typeIR>(theta, "H")
-  -- if typeIR_meta = $find_map<typeId, typeIR>(theta, "M")
+  -- if ty_hdr = $find_map<typeId, typeIR>(theta, "H")
+  -- if ty_meta = $find_map<typeId, typeIR>(theta, "M")
   ---- ;; create callee
-  -- if typeIR_package
-      = $specialize_typeDefIR(typeDefIR_package, [ typeIR_hdr, typeIR_meta ])
-  -- if typedExpressionIR_main
-      = (_BARE "main") '#' `( typeIR_package CTK `)
+  -- if ty_package
+      = $specialize_typeDefIR(td_package, [ ty_hdr, ty_meta ])
+  -- if e_main
+      = (_BARE "main") '#' `( ty_package CTK `)
 
 dec $setup_parser_callee(
     evalContext, arch, typedExpressionIR)
   : typedExpressionIR
 def $setup_parser_callee(
-    EC, ARCH, typedExpressionIR_main)
-  = typedExpressionIR_parser
+    EC, ARCH, e_main)
+  = e_parser
   ---- ;; get parser type definition
-  -- if typeDefIR_parser = $find_typeDef(EC, _BARE "Parser")
+  -- if td_parser = $find_typeDef(EC, _BARE "Parser")
   ---- ;; get package type arguments
   -- if PACKAGE `< theta `> `{ _ `}
       = $find_object(ARCH, [ "main" ])
-  -- if typeIR_hdr = $find_map<typeId, typeIR>(theta, "H")
-  -- if typeIR_meta = $find_map<typeId, typeIR>(theta, "M")
+  -- if ty_hdr = $find_map<typeId, typeIR>(theta, "H")
+  -- if ty_meta = $find_map<typeId, typeIR>(theta, "M")
   ---- ;; create callee
-  -- if typeIR_parser
-      = $specialize_typeDefIR(typeDefIR_parser, [ typeIR_hdr, typeIR_meta ])
-  -- if typedExpressionIR_parser
-      = (typedExpressionIR_main '.' "p") '#' `( typeIR_parser CTK `)
+  -- if ty_parser
+      = $specialize_typeDefIR(td_parser, [ ty_hdr, ty_meta ])
+  -- if e_parser
+      = (e_main '.' "p") '#' `( ty_parser CTK `)
 
 dec $setup_verify_callee(
     evalContext, arch, typedExpressionIR)
   : typedExpressionIR
 def $setup_verify_callee(
-    EC, ARCH, typedExpressionIR_main)
-  = typedExpressionIR_verify
+    EC, ARCH, e_main)
+  = e_verify
   ---- ;; get parser type definition
-  -- if typeDefIR_verify
+  -- if td_verify
       = $find_typeDef(EC, _BARE "VerifyChecksum")
   ---- ;; get package type arguments
   -- if PACKAGE `< theta `> `{ _ `}
       = $find_object(ARCH, [ "main" ])
-  -- if typeIR_hdr = $find_map<typeId, typeIR>(theta, "H")
-  -- if typeIR_meta = $find_map<typeId, typeIR>(theta, "M")
+  -- if ty_hdr = $find_map<typeId, typeIR>(theta, "H")
+  -- if ty_meta = $find_map<typeId, typeIR>(theta, "M")
   ---- ;; create callee
-  -- if typeIR_verify
-      = $specialize_typeDefIR(typeDefIR_verify, [ typeIR_hdr, typeIR_meta ])
-  -- if typedExpressionIR_verify
-      = (typedExpressionIR_main '.' "vr") '#' `( typeIR_verify CTK `)
+  -- if ty_verify
+      = $specialize_typeDefIR(td_verify, [ ty_hdr, ty_meta ])
+  -- if e_verify
+      = (e_main '.' "vr") '#' `( ty_verify CTK `)
 
 dec $setup_ingress_callee(
     evalContext, arch, typedExpressionIR)
   : typedExpressionIR
 def $setup_ingress_callee(
-    EC, ARCH, typedExpressionIR_main)
-  = typedExpressionIR_ingress
+    EC, ARCH, e_main)
+  = e_ingress
   ---- ;; get parser type definition
-  -- if typeDefIR_ingress
+  -- if td_ingress
       = $find_typeDef(EC, _BARE "Ingress")
   ---- ;; get package type arguments
   -- if PACKAGE `< theta `> `{ _ `}
       = $find_object(ARCH, [ "main" ])
-  -- if typeIR_hdr = $find_map<typeId, typeIR>(theta, "H")
-  -- if typeIR_meta = $find_map<typeId, typeIR>(theta, "M")
+  -- if ty_hdr = $find_map<typeId, typeIR>(theta, "H")
+  -- if ty_meta = $find_map<typeId, typeIR>(theta, "M")
   ---- ;; create callee
-  -- if typeIR_ingress
-      = $specialize_typeDefIR(typeDefIR_ingress, [ typeIR_hdr, typeIR_meta ])
-  -- if typedExpressionIR_ingress
-      = (typedExpressionIR_main '.' "ig") '#' `( typeIR_ingress CTK `)
+  -- if ty_ingress
+      = $specialize_typeDefIR(td_ingress, [ ty_hdr, ty_meta ])
+  -- if e_ingress
+      = (e_main '.' "ig") '#' `( ty_ingress CTK `)
 
 dec $setup_egress_callee(
     evalContext, arch, typedExpressionIR)
   : typedExpressionIR
 def $setup_egress_callee(
-    EC, ARCH, typedExpressionIR_main)
-  = typedExpressionIR_egress
+    EC, ARCH, e_main)
+  = e_egress
   ---- ;; get parser type definition
-  -- if typeDefIR_egress
+  -- if td_egress
       = $find_typeDef(EC, _BARE "Egress")
   ---- ;; get package type arguments
   -- if PACKAGE `< theta `> `{ _ `}
       = $find_object(ARCH, [ "main" ])
-  -- if typeIR_hdr = $find_map<typeId, typeIR>(theta, "H")
-  -- if typeIR_meta = $find_map<typeId, typeIR>(theta, "M")
+  -- if ty_hdr = $find_map<typeId, typeIR>(theta, "H")
+  -- if ty_meta = $find_map<typeId, typeIR>(theta, "M")
   ---- ;; create callee
-  -- if typeIR_egress
-      = $specialize_typeDefIR(typeDefIR_egress, [ typeIR_hdr, typeIR_meta ])
-  -- if typedExpressionIR_egress
-      = (typedExpressionIR_main '.' "eg") '#' `( typeIR_egress CTK `)
+  -- if ty_egress
+      = $specialize_typeDefIR(td_egress, [ ty_hdr, ty_meta ])
+  -- if e_egress
+      = (e_main '.' "eg") '#' `( ty_egress CTK `)
 
 dec $setup_check_callee(
     evalContext, arch, typedExpressionIR)
   : typedExpressionIR
 def $setup_check_callee(
-    EC, ARCH, typedExpressionIR_main)
-  = typedExpressionIR_check
+    EC, ARCH, e_main)
+  = e_check
   ---- ;; get parser type definition
-  -- if typeDefIR_check
+  -- if td_check
       = $find_typeDef(EC, _BARE "ComputeChecksum")
   ---- ;; get package type arguments
   -- if PACKAGE `< theta `> `{ _ `}
       = $find_object(ARCH, [ "main" ])
-  -- if typeIR_hdr = $find_map<typeId, typeIR>(theta, "H")
-  -- if typeIR_meta = $find_map<typeId, typeIR>(theta, "M")
+  -- if ty_hdr = $find_map<typeId, typeIR>(theta, "H")
+  -- if ty_meta = $find_map<typeId, typeIR>(theta, "M")
   ---- ;; create callee
-  -- if typeIR_check
-      = $specialize_typeDefIR(typeDefIR_check, [ typeIR_hdr, typeIR_meta ])
-  -- if typedExpressionIR_check
-      = (typedExpressionIR_main '.' "ck") '#' `( typeIR_check CTK `)
+  -- if ty_check
+      = $specialize_typeDefIR(td_check, [ ty_hdr, ty_meta ])
+  -- if e_check
+      = (e_main '.' "ck") '#' `( ty_check CTK `)
 
 dec $setup_deparse_callee(
     evalContext, arch, typedExpressionIR)
   : typedExpressionIR
 def $setup_deparse_callee(
-    EC, ARCH, typedExpressionIR_main)
-  = typedExpressionIR_deparse
+    EC, ARCH, e_main)
+  = e_deparse
   ---- ;; get parser type definition
-  -- if typeDefIR_deparse
+  -- if td_deparse
       = $find_typeDef(EC, _BARE "Deparser")
   ---- ;; get package type arguments
   -- if PACKAGE `< theta `> `{ _ `}
       = $find_object(ARCH, [ "main" ])
-  -- if typeIR_hdr = $find_map<typeId, typeIR>(theta, "H")
+  -- if ty_hdr = $find_map<typeId, typeIR>(theta, "H")
   ---- ;; create callee
-  -- if typeIR_deparse
-      = $specialize_typeDefIR(typeDefIR_deparse, [ typeIR_hdr ])
-  -- if typedExpressionIR_deparse
-      = (typedExpressionIR_main '.' "dep") '#' `( typeIR_deparse CTK `)
+  -- if ty_deparse
+      = $specialize_typeDefIR(td_deparse, [ ty_hdr ])
+  -- if e_deparse
+      = (e_main '.' "dep") '#' `( ty_deparse CTK `)
 
 ;;
 ;; V1Model parser invocation
@@ -290,50 +290,50 @@ rulegroup Parser {
   rule Parser/cont:
     EC_0 ARCH_0 |- EC_1 ARCH_1 ACCEPT
     ---- ;; prepare the arguments
-    -- if argumentIR_packet_in
+    -- if arg_packet_in
         = $setup_packet_in_argument(EC_0)
-    -- if argumentIR_hdr
+    -- if arg_hdr
         = $setup_hdr_argument(ARCH_0)
-    -- if argumentIR_meta
+    -- if arg_meta
         = $setup_meta_argument(ARCH_0)
-    -- if argumentIR_standard_metadata
+    -- if arg_standard_metadata
         = $setup_standard_metadata_argument(EC_0)
-    -- if argumentIR*
-        = [ argumentIR_packet_in, argumentIR_hdr,
-            argumentIR_meta, argumentIR_standard_metadata ]
+    -- if arg*
+        = [ arg_packet_in, arg_hdr,
+            arg_meta, arg_standard_metadata ]
     ---- ;; invoke the parser object (main.p)
-    -- if typedExpressionIR_main
+    -- if e_main
         = $setup_main_callee(EC_0, ARCH_0)
-    -- if typedExpressionIR_p
-        = $setup_parser_callee(EC_0, ARCH_0, typedExpressionIR_main)
-    -- if callableTargetIR = typedExpressionIR_p '.' "apply"
+    -- if e_p
+        = $setup_parser_callee(EC_0, ARCH_0, e_main)
+    -- if ftgt = e_p '.' "apply"
     -- Stmt:
-        GLOBAL EC_0 ARCH_0 |- callableTargetIR `< eps `> `( argumentIR* `) ';'
+        GLOBAL EC_0 ARCH_0 |- ftgt `< eps `> `( arg* `) ';'
                             : EC_1 ARCH_1 _EMPTY
 
   rule Parser/reject:
-    EC_0 ARCH_0 |- EC_1 ARCH_1 rejectTransitionResult
+    EC_0 ARCH_0 |- EC_1 ARCH_1 rres
     ---- ;; prepare the arguments
-    -- if argumentIR_packet_in
+    -- if arg_packet_in
         = $setup_packet_in_argument(EC_0)
-    -- if argumentIR_hdr
+    -- if arg_hdr
         = $setup_hdr_argument(ARCH_0)
-    -- if argumentIR_meta
+    -- if arg_meta
         = $setup_meta_argument(ARCH_0)
-    -- if argumentIR_standard_metadata
+    -- if arg_standard_metadata
         = $setup_standard_metadata_argument(EC_0)
-    -- if argumentIR*
-        = [ argumentIR_packet_in, argumentIR_hdr,
-            argumentIR_meta, argumentIR_standard_metadata ]
+    -- if arg*
+        = [ arg_packet_in, arg_hdr,
+            arg_meta, arg_standard_metadata ]
     ---- ;; invoke the parser object (main.p)
-    -- if typedExpressionIR_main
+    -- if e_main
         = $setup_main_callee(EC_0, ARCH_0)
-    -- if typedExpressionIR_p
-        = $setup_parser_callee(EC_0, ARCH_0, typedExpressionIR_main)
-    -- if callableTargetIR = typedExpressionIR_p '.' "apply"
+    -- if e_p
+        = $setup_parser_callee(EC_0, ARCH_0, e_main)
+    -- if ftgt = e_p '.' "apply"
     -- Stmt:
-        GLOBAL EC_0 ARCH_0 |- callableTargetIR `< eps `> `( argumentIR* `) ';'
-                            : EC_1 ARCH_1 rejectTransitionResult
+        GLOBAL EC_0 ARCH_0 |- ftgt `< eps `> `( arg* `) ';'
+                            : EC_1 ARCH_1 rres
 
 }
 
@@ -350,37 +350,37 @@ rulegroup Verify {
   rule Verify/continueEmptyResult:
     EC_0 ARCH_0 |- EC_1 ARCH_1 (RETURN eps)
     ---- ;; prepare the arguments
-    -- if argumentIR_hdr
+    -- if arg_hdr
         = $setup_hdr_argument(ARCH_0)
-    -- if argumentIR_meta
+    -- if arg_meta
         = $setup_meta_argument(ARCH_0)
-    -- if argumentIR* = [ argumentIR_hdr, argumentIR_meta ]
+    -- if arg* = [ arg_hdr, arg_meta ]
     ---- ;; invoke the verify object (main.vr)
-    -- if typedExpressionIR_main
+    -- if e_main
         = $setup_main_callee(EC_0, ARCH_0)
-    -- if typedExpressionIR_vr
-        = $setup_verify_callee(EC_0, ARCH_0, typedExpressionIR_main)
-    -- if callableTargetIR = typedExpressionIR_vr '.' "apply"
+    -- if e_vr
+        = $setup_verify_callee(EC_0, ARCH_0, e_main)
+    -- if ftgt = e_vr '.' "apply"
     -- Stmt:
-        GLOBAL EC_0 ARCH_0 |- callableTargetIR `< eps `> `( argumentIR* `) ';'
+        GLOBAL EC_0 ARCH_0 |- ftgt `< eps `> `( arg* `) ';'
                             : EC_1 ARCH_1 _EMPTY
 
   rule Verify/exit:
     EC_0 ARCH_0 |- EC_1 ARCH_1 EXIT
     ---- ;; prepare the arguments
-    -- if argumentIR_hdr
+    -- if arg_hdr
         = $setup_hdr_argument(ARCH_0)
-    -- if argumentIR_meta
+    -- if arg_meta
         = $setup_meta_argument(ARCH_0)
-    -- if argumentIR* = [ argumentIR_hdr, argumentIR_meta ]
+    -- if arg* = [ arg_hdr, arg_meta ]
     ---- ;; invoke the verify object (main.vr)
-    -- if typedExpressionIR_main
+    -- if e_main
         = $setup_main_callee(EC_0, ARCH_0)
-    -- if typedExpressionIR_vr
-        = $setup_verify_callee(EC_0, ARCH_0, typedExpressionIR_main)
-    -- if callableTargetIR = typedExpressionIR_vr '.' "apply"
+    -- if e_vr
+        = $setup_verify_callee(EC_0, ARCH_0, e_main)
+    -- if ftgt = e_vr '.' "apply"
     -- Stmt:
-        GLOBAL EC_0 ARCH_0 |- callableTargetIR `< eps `> `( argumentIR* `) ';'
+        GLOBAL EC_0 ARCH_0 |- ftgt `< eps `> `( arg* `) ';'
                             : EC_1 ARCH_1 EXIT
 
 }
@@ -398,43 +398,43 @@ rulegroup Ingress {
   rule Ingress/exit:
     EC_0 ARCH_0 |- EC_1 ARCH_1 EXIT
     ---- ;; prepare the arguments
-    -- if argumentIR_hdr
+    -- if arg_hdr
         = $setup_hdr_argument(ARCH_0)
-    -- if argumentIR_meta
+    -- if arg_meta
         = $setup_meta_argument(ARCH_0)
-    -- if argumentIR_standard_metadata
+    -- if arg_standard_metadata
         = $setup_standard_metadata_argument(EC_0)
-    -- if argumentIR*
-        = [ argumentIR_hdr, argumentIR_meta, argumentIR_standard_metadata ]
+    -- if arg*
+        = [ arg_hdr, arg_meta, arg_standard_metadata ]
     ---- ;; invoke the ingress object (main.ig)
-    -- if typedExpressionIR_main
+    -- if e_main
         = $setup_main_callee(EC_0, ARCH_0)
-    -- if typedExpressionIR_ig
-        = $setup_ingress_callee(EC_0, ARCH_0, typedExpressionIR_main)
-    -- if callableTargetIR = typedExpressionIR_ig '.' "apply"
+    -- if e_ig
+        = $setup_ingress_callee(EC_0, ARCH_0, e_main)
+    -- if ftgt = e_ig '.' "apply"
     -- Stmt:
-        GLOBAL EC_0 ARCH_0 |- callableTargetIR `< eps `> `( argumentIR* `) ';'
+        GLOBAL EC_0 ARCH_0 |- ftgt `< eps `> `( arg* `) ';'
                             : EC_1 ARCH_1 EXIT
 
   rule Ingress/cont:
     EC_0 ARCH_0 |- EC_1 ARCH_1 (RETURN eps)
     ---- ;; prepare the arguments
-    -- if argumentIR_hdr
+    -- if arg_hdr
         = $setup_hdr_argument(ARCH_0)
-    -- if argumentIR_meta
+    -- if arg_meta
         = $setup_meta_argument(ARCH_0)
-    -- if argumentIR_standard_metadata
+    -- if arg_standard_metadata
         = $setup_standard_metadata_argument(EC_0)
-    -- if argumentIR*
-        = [ argumentIR_hdr, argumentIR_meta, argumentIR_standard_metadata ]
+    -- if arg*
+        = [ arg_hdr, arg_meta, arg_standard_metadata ]
     ---- ;; invoke the ingress object (main.ig)
-    -- if typedExpressionIR_main
+    -- if e_main
         = $setup_main_callee(EC_0, ARCH_0)
-    -- if typedExpressionIR_ig
-        = $setup_ingress_callee(EC_0, ARCH_0, typedExpressionIR_main)
-    -- if callableTargetIR = typedExpressionIR_ig '.' "apply"
+    -- if e_ig
+        = $setup_ingress_callee(EC_0, ARCH_0, e_main)
+    -- if ftgt = e_ig '.' "apply"
     -- Stmt:
-        GLOBAL EC_0 ARCH_0 |- callableTargetIR `< eps `> `( argumentIR* `) ';'
+        GLOBAL EC_0 ARCH_0 |- ftgt `< eps `> `( arg* `) ';'
                             : EC_1 ARCH_1 _EMPTY
 }
 
@@ -451,43 +451,43 @@ rulegroup Egress {
   rule Egress/continueEmptyResult:
     EC_0 ARCH_0 |- EC_1 ARCH_1 (RETURN eps)
     ---- ;; prepare the arguments
-    -- if argumentIR_hdr
+    -- if arg_hdr
         = $setup_hdr_argument(ARCH_0)
-    -- if argumentIR_meta
+    -- if arg_meta
         = $setup_meta_argument(ARCH_0)
-    -- if argumentIR_standard_metadata
+    -- if arg_standard_metadata
         = $setup_standard_metadata_argument(EC_0)
-    -- if argumentIR*
-        = [ argumentIR_hdr, argumentIR_meta, argumentIR_standard_metadata ]
+    -- if arg*
+        = [ arg_hdr, arg_meta, arg_standard_metadata ]
     ---- ;; invoke the egress object (main.eg)
-    -- if typedExpressionIR_main
+    -- if e_main
         = $setup_main_callee(EC_0, ARCH_0)
-    -- if typedExpressionIR_eg
-        = $setup_egress_callee(EC_0, ARCH_0, typedExpressionIR_main)
-    -- if callableTargetIR = typedExpressionIR_eg '.' "apply"
+    -- if e_eg
+        = $setup_egress_callee(EC_0, ARCH_0, e_main)
+    -- if ftgt = e_eg '.' "apply"
     -- Stmt:
-        GLOBAL EC_0 ARCH_0 |- callableTargetIR `< eps `> `( argumentIR* `) ';'
+        GLOBAL EC_0 ARCH_0 |- ftgt `< eps `> `( arg* `) ';'
                             : EC_1 ARCH_1 _EMPTY
 
   rule Egress/exit:
     EC_0 ARCH_0 |- EC_1 ARCH_1 EXIT
     ---- ;; prepare the arguments
-    -- if argumentIR_hdr
+    -- if arg_hdr
         = $setup_hdr_argument(ARCH_0)
-    -- if argumentIR_meta
+    -- if arg_meta
         = $setup_meta_argument(ARCH_0)
-    -- if argumentIR_standard_metadata
+    -- if arg_standard_metadata
         = $setup_standard_metadata_argument(EC_0)
-    -- if argumentIR*
-        = [ argumentIR_hdr, argumentIR_meta, argumentIR_standard_metadata ]
+    -- if arg*
+        = [ arg_hdr, arg_meta, arg_standard_metadata ]
     ---- ;; invoke the egress object (main.eg)
-    -- if typedExpressionIR_main
+    -- if e_main
         = $setup_main_callee(EC_0, ARCH_0)
-    -- if typedExpressionIR_eg
-        = $setup_egress_callee(EC_0, ARCH_0, typedExpressionIR_main)
-    -- if callableTargetIR = typedExpressionIR_eg '.' "apply"
+    -- if e_eg
+        = $setup_egress_callee(EC_0, ARCH_0, e_main)
+    -- if ftgt = e_eg '.' "apply"
     -- Stmt:
-        GLOBAL EC_0 ARCH_0 |- callableTargetIR `< eps `> `( argumentIR* `) ';'
+        GLOBAL EC_0 ARCH_0 |- ftgt `< eps `> `( arg* `) ';'
                             : EC_1 ARCH_1 EXIT
 
 }
@@ -505,37 +505,37 @@ rulegroup Check {
   rule Check/continueEmptyResult:
     EC_0 ARCH_0 |- EC_1 ARCH_1 (RETURN eps)
     ---- ;; prepare the arguments
-    -- if argumentIR_hdr
+    -- if arg_hdr
         = $setup_hdr_argument(ARCH_0)
-    -- if argumentIR_meta
+    -- if arg_meta
         = $setup_meta_argument(ARCH_0)
-    -- if argumentIR* = [ argumentIR_hdr, argumentIR_meta ]
+    -- if arg* = [ arg_hdr, arg_meta ]
     ---- ;; invoke the check object (main.ck)
-    -- if typedExpressionIR_main
+    -- if e_main
         = $setup_main_callee(EC_0, ARCH_0)
-    -- if typedExpressionIR_ck
-        = $setup_check_callee(EC_0, ARCH_0, typedExpressionIR_main)
-    -- if callableTargetIR = typedExpressionIR_ck '.' "apply"
+    -- if e_ck
+        = $setup_check_callee(EC_0, ARCH_0, e_main)
+    -- if ftgt = e_ck '.' "apply"
     -- Stmt:
-        GLOBAL EC_0 ARCH_0 |- callableTargetIR `< eps `> `( argumentIR* `) ';'
+        GLOBAL EC_0 ARCH_0 |- ftgt `< eps `> `( arg* `) ';'
                             : EC_1 ARCH_1 _EMPTY
 
   rule Check/exit:
     EC_0 ARCH_0 |- EC_1 ARCH_1 EXIT
     ---- ;; prepare the arguments
-    -- if argumentIR_hdr
+    -- if arg_hdr
         = $setup_hdr_argument(ARCH_0)
-    -- if argumentIR_meta
+    -- if arg_meta
         = $setup_meta_argument(ARCH_0)
-    -- if argumentIR* = [ argumentIR_hdr, argumentIR_meta ]
+    -- if arg* = [ arg_hdr, arg_meta ]
     ---- ;; invoke the check object (main.ck)
-    -- if typedExpressionIR_main
+    -- if e_main
         = $setup_main_callee(EC_0, ARCH_0)
-    -- if typedExpressionIR_ck
-        = $setup_check_callee(EC_0, ARCH_0, typedExpressionIR_main)
-    -- if callableTargetIR = typedExpressionIR_ck '.' "apply"
+    -- if e_ck
+        = $setup_check_callee(EC_0, ARCH_0, e_main)
+    -- if ftgt = e_ck '.' "apply"
     -- Stmt:
-        GLOBAL EC_0 ARCH_0 |- callableTargetIR `< eps `> `( argumentIR* `) ';'
+        GLOBAL EC_0 ARCH_0 |- ftgt `< eps `> `( arg* `) ';'
                             : EC_1 ARCH_1 EXIT
 
 }
@@ -553,37 +553,37 @@ rulegroup Deparse {
   rule Deparse/continueEmptyResult:
     EC_0 ARCH_0 |- EC_1 ARCH_1 (RETURN eps)
     ---- ;; prepare the arguments
-    -- if argumentIR_packet_out
+    -- if arg_packet_out
         = $setup_packet_out_argument(EC_0)
-    -- if argumentIR_hdr
+    -- if arg_hdr
         = $setup_hdr_argument(ARCH_0)
-    -- if argumentIR* = [ argumentIR_packet_out, argumentIR_hdr ]
+    -- if arg* = [ arg_packet_out, arg_hdr ]
     ---- ;; invoke the deparse object (main.dep)
-    -- if typedExpressionIR_main
+    -- if e_main
         = $setup_main_callee(EC_0, ARCH_0)
-    -- if typedExpressionIR_dep
-        = $setup_deparse_callee(EC_0, ARCH_0, typedExpressionIR_main)
-    -- if callableTargetIR = typedExpressionIR_dep '.' "apply"
+    -- if e_dep
+        = $setup_deparse_callee(EC_0, ARCH_0, e_main)
+    -- if ftgt = e_dep '.' "apply"
     -- Stmt:
-        GLOBAL EC_0 ARCH_0 |- callableTargetIR `< eps `> `( argumentIR* `) ';'
+        GLOBAL EC_0 ARCH_0 |- ftgt `< eps `> `( arg* `) ';'
                             : EC_1 ARCH_1 _EMPTY
 
   rule Deparse/exit:
     EC_0 ARCH_0 |- EC_1 ARCH_1 EXIT
     ---- ;; prepare the arguments
-    -- if argumentIR_packet_out
+    -- if arg_packet_out
         = $setup_packet_out_argument(EC_0)
-    -- if argumentIR_hdr
+    -- if arg_hdr
         = $setup_hdr_argument(ARCH_0)
-    -- if argumentIR* = [ argumentIR_packet_out, argumentIR_hdr ]
+    -- if arg* = [ arg_packet_out, arg_hdr ]
     ---- ;; invoke the deparse object (main.dep)
-    -- if typedExpressionIR_main
+    -- if e_main
         = $setup_main_callee(EC_0, ARCH_0)
-    -- if typedExpressionIR_dep
-        = $setup_deparse_callee(EC_0, ARCH_0, typedExpressionIR_main)
-    -- if callableTargetIR = typedExpressionIR_dep '.' "apply"
+    -- if e_dep
+        = $setup_deparse_callee(EC_0, ARCH_0, e_main)
+    -- if ftgt = e_dep '.' "apply"
     -- Stmt:
-        GLOBAL EC_0 ARCH_0 |- callableTargetIR `< eps `> `( argumentIR* `) ';'
+        GLOBAL EC_0 ARCH_0 |- ftgt `< eps `> `( arg* `) ';'
                             : EC_1 ARCH_1 EXIT
 
 }
@@ -604,8 +604,8 @@ def $field_list_annotation_index(annotationList) = integerLiteral_fixbit
 def $field_list_annotation_index(annotationList) = eps
   -- otherwise
 
-def $field_list_annotation_index'('@' name `( annotationBody `)) = integerLiteral
-  -- if "field_list" = $name(name)
+def $field_list_annotation_index'('@' P4#x `( annotationBody `)) = integerLiteral
+  -- if "field_list" = $name(P4#x)
   -- if _EMPTY integerLiteral = annotationBody
 def $field_list_annotation_index'(annotation) = eps
   -- otherwise
@@ -613,15 +613,15 @@ def $field_list_annotation_index'(annotation) = eps
 dec $fields_with_field_list_index(fieldTypeIR*, integerLiteral) : fieldTypeIR*
 dec $field_has_field_list_index(fieldTypeIR, integerLiteral) : bool
 
-def $fields_with_field_list_index(fieldTypeIR_h :: fieldTypeIR_t*, integerLiteral) = fieldTypeIR*
-  -- if $field_has_field_list_index(fieldTypeIR_h, integerLiteral)
-  -- if fieldTypeIR* = fieldTypeIR_h :: $fields_with_field_list_index(fieldTypeIR_t*, integerLiteral)
-def $fields_with_field_list_index(fieldTypeIR_h :: fieldTypeIR_t*, integerLiteral) = fieldTypeIR*
-  -- if ~$field_has_field_list_index(fieldTypeIR_h, integerLiteral)
-  -- if fieldTypeIR* = $fields_with_field_list_index(fieldTypeIR_t*, integerLiteral)
+def $fields_with_field_list_index(fldty_h :: fldty_t*, integerLiteral) = fldty*
+  -- if $field_has_field_list_index(fldty_h, integerLiteral)
+  -- if fldty* = fldty_h :: $fields_with_field_list_index(fldty_t*, integerLiteral)
+def $fields_with_field_list_index(fldty_h :: fldty_t*, integerLiteral) = fldty*
+  -- if ~$field_has_field_list_index(fldty_h, integerLiteral)
+  -- if fldty* = $fields_with_field_list_index(fldty_t*, integerLiteral)
 def $fields_with_field_list_index(eps, integerLiteral) = eps
 
-def $field_has_field_list_index(annotationList typeIR nameIR ';', integerLiteral)
+def $field_has_field_list_index(annotationList ty x ';', integerLiteral)
   = $bin_eq(integerLiteral, integerLiteral_found)
   -- if integerLiteral_found = $field_list_annotation_index(annotationList)
 def $field_has_field_list_index(_, _) = false
@@ -632,12 +632,12 @@ def $field_has_field_list_index(_, _) = false
 ;;
 
 dec $meta_fields_of_index(arch, integerLiteral) : nameIR*
-def $meta_fields_of_index(ARCH, integerLiteral_index) = nameIR_field*
+def $meta_fields_of_index(ARCH, integerLiteral_index) = x_field*
   -- if PACKAGE `< theta `> `{ _ `} = $find_object(ARCH, [ "main" ])
-  -- if typeIR_meta = $find_map<typeId, typeIR>(theta, "M")
-  -- if STRUCT _ `< _ `> `{ fieldTypeIR* `} = typeIR_meta
-  -- if (_ _ nameIR ';')* = fieldTypeIR*
-  -- if (_ _ nameIR_field ';')* = $fields_with_field_list_index(fieldTypeIR*, integerLiteral_index)
+  -- if ty_meta = $find_map<typeId, typeIR>(theta, "M")
+  -- if STRUCT _ `< _ `> `{ fldty* `} = ty_meta
+  -- if (_ _ x ';')* = fldty*
+  -- if (_ _ x_field ';')* = $fields_with_field_list_index(fldty*, integerLiteral_index)
 
 relation Copy_meta_fields:
   evalContext evalContext arch |- nameIR* : evalContext
@@ -649,14 +649,14 @@ rulegroup Copy_meta_fields {
     EC_capture EC_0 ARCH |- eps : EC_0
 
   rule Copy_meta_fields/cons:
-    EC_capture EC_0 ARCH |- (nameIR_h :: nameIR_t*) : EC_2
-    -- if storageReference_h = (_BARE "$meta") '.' nameIR_h
+    EC_capture EC_0 ARCH |- (x_h :: x_t*) : EC_2
+    -- if ref_h = (_BARE "$meta") '.' x_h
     -- Lvalue_read: 
-        GLOBAL EC_capture ARCH |- storageReference_h : value_h
+        GLOBAL EC_capture ARCH |- ref_h : v_h
     -- Lvalue_write:
-        GLOBAL EC_0 ARCH |- storageReference_h := value_h : EC_1
+        GLOBAL EC_0 ARCH |- ref_h := v_h : EC_1
     -- Copy_meta_fields:
-        EC_capture EC_1 ARCH |- nameIR_t* : EC_2
+        EC_capture EC_1 ARCH |- x_t* : EC_2
 
 }
 
@@ -667,9 +667,9 @@ relation Setup_preserved_meta_fields:
 rule Setup_preserved_meta_fields:
   EC_0 ARCH |- integerLiteral_index : EC_2
   -- if PACKAGE `< theta `> `{ _ `} = $find_object(ARCH, [ "main" ])
-  -- if typeIR_meta = $find_map<typeId, typeIR>(theta, "M")
-  -- Var_init: EC_0 |- typeIR_meta "$meta" : EC_1
-  -- if nameIR_field*
+  -- if ty_meta = $find_map<typeId, typeIR>(theta, "M")
+  -- Var_init: EC_0 |- ty_meta "$meta" : EC_1
+  -- if x_field*
       = $meta_fields_of_index(ARCH, integerLiteral_index)
   -- Copy_meta_fields:
-      EC_0 EC_1 ARCH |- nameIR_field* : EC_2
+      EC_0 EC_1 ARCH |- x_field* : EC_2

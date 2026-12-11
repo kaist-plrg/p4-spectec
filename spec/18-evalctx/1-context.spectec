@@ -98,24 +98,24 @@ dec $add_var(cursor, evalContext, prefixedNameIR, value): evalContext
 dec $add_vars(cursor, evalContext, prefixedNameIR*, value*): evalContext
   hint(prose_in %1 "where each of" %2 "to each of" %3 "are added to the" %0 "layer")
 
-def $add_var(GLOBAL, EC, '.' id, value) = EC[ .GLOBAL.FRAME = frame ]
-  -- if frame = $add_map<id, value>(EC.GLOBAL.FRAME, id, value)
-def $add_var(GLOBAL, EC, _BARE id, value) = EC[ .GLOBAL.FRAME = frame ]
-  -- if frame = $add_map<id, value>(EC.GLOBAL.FRAME, id, value)
-def $add_var(BLOCK, EC, _BARE id, value) = EC[ .BLOCK.FRAME = frame ]
-  -- if frame = $add_map<id, value>(EC.BLOCK.FRAME, id, value)
-def $add_var(LOCAL, EC, _BARE id, value) = EC[ .LOCAL.FRAMES = frame_h' :: frame_t* ]
+def $add_var(GLOBAL, EC, '.' id, v) = EC[ .GLOBAL.FRAME = frame ]
+  -- if frame = $add_map<id, value>(EC.GLOBAL.FRAME, id, v)
+def $add_var(GLOBAL, EC, _BARE id, v) = EC[ .GLOBAL.FRAME = frame ]
+  -- if frame = $add_map<id, value>(EC.GLOBAL.FRAME, id, v)
+def $add_var(BLOCK, EC, _BARE id, v) = EC[ .BLOCK.FRAME = frame ]
+  -- if frame = $add_map<id, value>(EC.BLOCK.FRAME, id, v)
+def $add_var(LOCAL, EC, _BARE id, v) = EC[ .LOCAL.FRAMES = frame_h' :: frame_t* ]
   -- if EC.LOCAL.FRAMES = frame_h :: frame_t*
-  -- if frame_h' = $add_map<id, value>(frame_h, id, value)
+  -- if frame_h' = $add_map<id, value>(frame_h, id, v)
 
 def $add_vars(p, EC, eps, eps) = EC
 def $add_vars(
     p, EC,
-    prefixedNameIR_h :: prefixedNameIR_t*,
-    value_h :: value_t*)
+    pname_h :: pname_t*,
+    v_h :: v_t*)
   = EC''
-  -- if EC' = $add_var(p, EC, prefixedNameIR_h, value_h)
-  -- if EC'' = $add_vars(p, EC', prefixedNameIR_t*, value_t*)
+  -- if EC' = $add_var(p, EC, pname_h, v_h)
+  -- if EC'' = $add_vars(p, EC', pname_t*, v_t*)
 
 ;;
 ;; Updaters
@@ -124,34 +124,34 @@ def $add_vars(
 dec $update_var(cursor, evalContext, prefixedNameIR, value) : evalContext
   hint(prose_in %1 "where" %2 "is updated to" %3 "from the" %0 "layer")
 
-def $update_var(p, EC, '.' id, value) = EC[ .GLOBAL.FRAME = frame ]
-  -- if frame = $update_map<id, value>(EC.GLOBAL.FRAME, id, value)
-def $update_var(GLOBAL, EC, _BARE id, value) = EC[ .GLOBAL.FRAME = frame' ]
+def $update_var(p, EC, '.' id, v) = EC[ .GLOBAL.FRAME = frame ]
+  -- if frame = $update_map<id, value>(EC.GLOBAL.FRAME, id, v)
+def $update_var(GLOBAL, EC, _BARE id, v) = EC[ .GLOBAL.FRAME = frame' ]
   -- if frame = EC.GLOBAL.FRAME
   -- if $in_set<id>(id, $dom_map<id, value>(frame))
-  -- if frame' = $update_map<id, value>(frame, id, value)
-def $update_var(BLOCK, EC, _BARE id, value) = EC[ .BLOCK.FRAME = frame' ]
+  -- if frame' = $update_map<id, value>(frame, id, v)
+def $update_var(BLOCK, EC, _BARE id, v) = EC[ .BLOCK.FRAME = frame' ]
   -- if frame = EC.BLOCK.FRAME
   -- if $in_set<id>(id, $dom_map<id, value>(frame))
-  -- if frame' = $update_map<id, value>(frame, id, value)
-def $update_var(BLOCK, EC, _BARE id, value)
-  = $update_var(GLOBAL, EC, _BARE id, value)
+  -- if frame' = $update_map<id, value>(frame, id, v)
+def $update_var(BLOCK, EC, _BARE id, v)
+  = $update_var(GLOBAL, EC, _BARE id, v)
   -- if frame = EC.BLOCK.FRAME
   -- if ~$in_set<id>(id, $dom_map<id, value>(frame))
-def $update_var(LOCAL, EC, _BARE id, value)
-  = $update_var(BLOCK, EC, _BARE id, value)
+def $update_var(LOCAL, EC, _BARE id, v)
+  = $update_var(BLOCK, EC, _BARE id, v)
   -- if eps = EC.LOCAL.FRAMES
-def $update_var(LOCAL, EC, _BARE id, value)
+def $update_var(LOCAL, EC, _BARE id, v)
   = EC[ .LOCAL.FRAMES = frame_h' :: frame_t* ]
   -- if frame_h :: frame_t* = EC.LOCAL.FRAMES
   -- if $in_set<id>(id, $dom_map<id, value>(frame_h))
-  -- if frame_h' = $update_map<id, value>(frame_h, id, value)
-def $update_var(LOCAL, EC, _BARE id, value)
+  -- if frame_h' = $update_map<id, value>(frame_h, id, v)
+def $update_var(LOCAL, EC, _BARE id, v)
   = EC_pop'[ .LOCAL.FRAMES = frame_h :: EC_pop'.LOCAL.FRAMES ]
   -- if frame_h :: frame_t* = EC.LOCAL.FRAMES
   -- if ~$in_set<id>(id, $dom_map<id, value>(frame_h))
   -- if EC_pop = EC[ .LOCAL.FRAMES = frame_t* ]
-  -- if EC_pop' = $update_var(LOCAL, EC_pop, _BARE id, value)
+  -- if EC_pop' = $update_var(LOCAL, EC_pop, _BARE id, v)
 
 ;;
 ;; Finders
@@ -162,17 +162,17 @@ def $update_var(LOCAL, EC, _BARE id, value)
 dec $find_var(prefixedNameIR, cursor, evalContext) : value
   hint(prose_in "the value of" %0 "from the" %1 "layer of" %2)
 
-def $find_var('.' id, p, EC) = value
-  -- if value = $find_map<id, value>(EC.GLOBAL.FRAME, id)
-def $find_var(_BARE id, GLOBAL, EC) = value
-  -- if value = $find_map<id, value>(EC.GLOBAL.FRAME, id)
-def $find_var(_BARE id, BLOCK, EC) = value
-  -- if value = $find_map<id, value>(EC.BLOCK.FRAME, id)
+def $find_var('.' id, p, EC) = v
+  -- if v = $find_map<id, value>(EC.GLOBAL.FRAME, id)
+def $find_var(_BARE id, GLOBAL, EC) = v
+  -- if v = $find_map<id, value>(EC.GLOBAL.FRAME, id)
+def $find_var(_BARE id, BLOCK, EC) = v
+  -- if v = $find_map<id, value>(EC.BLOCK.FRAME, id)
 def $find_var(_BARE id, BLOCK, EC)
   = $find_var(_BARE id, GLOBAL, EC)
   -- if eps = $find_map<id, value>(EC.BLOCK.FRAME, id)
-def $find_var(_BARE id, LOCAL, EC) = value
-  -- if value = $find_maps<id, value>(EC.LOCAL.FRAMES, id)
+def $find_var(_BARE id, LOCAL, EC) = v
+  -- if v = $find_maps<id, value>(EC.LOCAL.FRAMES, id)
 def $find_var(_BARE id, LOCAL, EC)
   = $find_var(_BARE id, BLOCK, EC)
   -- if eps = $find_maps<id, value>(EC.LOCAL.FRAMES, id)
@@ -182,23 +182,23 @@ def $find_var(_BARE id, LOCAL, EC)
 dec $find_typeDef(evalContext, prefixedNameIR) : typeDefIR?
   hint(prose_in "the type definition of" %1 "in the global layer of" %0)
 
-def $find_typeDef(EC, _BARE nameIR)
-  = $find_map<typeId, typeDefIR>(EC.GLOBAL.TYPE, nameIR)
-def $find_typeDef(EC, '.' nameIR)
-  = $find_map<typeId, typeDefIR>(EC.GLOBAL.TYPE, nameIR)
+def $find_typeDef(EC, _BARE x)
+  = $find_map<typeId, typeDefIR>(EC.GLOBAL.TYPE, x)
+def $find_typeDef(EC, '.' x)
+  = $find_map<typeId, typeDefIR>(EC.GLOBAL.TYPE, x)
 
 ;;; Finder for types
 
 dec $find_type(cursor, evalContext, nameIR) : typeIR?
   hint(prose_in "the type bound to type variable" %2 "from the" %0 "layer of" %1)
 
-def $find_type(BLOCK, EC, nameIR)
-  = $find_map<typeId, typeIR>(EC.BLOCK.TYPE, nameIR)
-def $find_type(LOCAL, EC, nameIR) = typeIR
-  -- if typeIR = $find_map<typeId, typeIR>(EC.LOCAL.TYPE, nameIR)
-def $find_type(LOCAL, EC, nameIR)
-  = $find_type(BLOCK, EC, nameIR)
-  -- if eps = $find_map<typeId, typeIR>(EC.LOCAL.TYPE, nameIR)
+def $find_type(BLOCK, EC, x)
+  = $find_map<typeId, typeIR>(EC.BLOCK.TYPE, x)
+def $find_type(LOCAL, EC, x) = ty
+  -- if ty = $find_map<typeId, typeIR>(EC.LOCAL.TYPE, x)
+def $find_type(LOCAL, EC, x)
+  = $find_type(BLOCK, EC, x)
+  -- if eps = $find_map<typeId, typeIR>(EC.LOCAL.TYPE, x)
 
 ;;; Finder for callable definitions
 
@@ -206,60 +206,60 @@ dec $find_callableDef_overloaded(cursor, evalContext, prefixedNameIR, argumentIR
   : callResolution<(cursor, callableDef)>?
   hint(prose_in "the overloaded callable definition of" %2@"("@%3@")" "in the" %0 "layer of" %1)
 
-def $find_callableDef_overloaded(GLOBAL, EC, _BARE nameIR, argumentIR*)
-  = callableId ':' (GLOBAL, callableDef) '#' id_default* '#' id_optional*
-  -- if callTargetKey = $callTargetKey(nameIR, argumentIR*)
-  -- if callableId ':' callableDef '#' id_default* '#' id_optional*
+def $find_callableDef_overloaded(GLOBAL, EC, _BARE x, arg*)
+  = fid ':' (GLOBAL, callableDef) '#' id_default* '#' id_optional*
+  -- if fkey = $callTargetKey(x, arg*)
+  -- if fid ':' callableDef '#' id_default* '#' id_optional*
       = $find_overloaded<callableDef>(
           EC.GLOBAL.CALLABLE,
-          callTargetKey,
+          fkey,
           def $parameterListIR_of_callableDef)
-def $find_callableDef_overloaded(GLOBAL, EC, _BARE nameIR, argumentIR*)
+def $find_callableDef_overloaded(GLOBAL, EC, _BARE x, arg*)
   = eps
-  -- if callTargetKey = $callTargetKey(nameIR, argumentIR*)
+  -- if fkey = $callTargetKey(x, arg*)
   -- if eps
       = $find_overloaded<callableDef>(
           EC.GLOBAL.CALLABLE,
-          callTargetKey,
+          fkey,
           def $parameterListIR_of_callableDef)
-def $find_callableDef_overloaded(GLOBAL, EC, '.' nameIR, argumentIR*)
-  = callableId ':' (GLOBAL, callableDef) '#' id_default* '#' id_optional*
-  -- if callTargetKey = $callTargetKey(nameIR, argumentIR*)
-  -- if callableId ':' callableDef '#' id_default* '#' id_optional*
+def $find_callableDef_overloaded(GLOBAL, EC, '.' x, arg*)
+  = fid ':' (GLOBAL, callableDef) '#' id_default* '#' id_optional*
+  -- if fkey = $callTargetKey(x, arg*)
+  -- if fid ':' callableDef '#' id_default* '#' id_optional*
       = $find_overloaded<callableDef>(
           EC.GLOBAL.CALLABLE,
-          callTargetKey,
+          fkey,
           def $parameterListIR_of_callableDef)
-def $find_callableDef_overloaded(GLOBAL, EC, '.' nameIR, argumentIR*)
+def $find_callableDef_overloaded(GLOBAL, EC, '.' x, arg*)
   = eps
-  -- if callTargetKey = $callTargetKey(nameIR, argumentIR*)
+  -- if fkey = $callTargetKey(x, arg*)
   -- if eps
       = $find_overloaded<callableDef>(
           EC.GLOBAL.CALLABLE,
-          callTargetKey,
+          fkey,
           def $parameterListIR_of_callableDef)
-def $find_callableDef_overloaded(BLOCK, EC, _BARE nameIR, argumentIR*)
-  = callableId ':' (BLOCK, callableDef) '#' id_default* '#' id_optional*
-  -- if callTargetKey = $callTargetKey(nameIR, argumentIR*)
-  -- if callableId ':' callableDef '#' id_default* '#' id_optional*
+def $find_callableDef_overloaded(BLOCK, EC, _BARE x, arg*)
+  = fid ':' (BLOCK, callableDef) '#' id_default* '#' id_optional*
+  -- if fkey = $callTargetKey(x, arg*)
+  -- if fid ':' callableDef '#' id_default* '#' id_optional*
       = $find_overloaded<callableDef>(
           EC.BLOCK.CALLABLE,
-          callTargetKey,
+          fkey,
           def $parameterListIR_of_callableDef)
-def $find_callableDef_overloaded(BLOCK, EC, _BARE nameIR, argumentIR*)
-  = $find_callableDef_overloaded(GLOBAL, EC, _BARE nameIR, argumentIR*)
-  -- if callTargetKey = $callTargetKey(nameIR, argumentIR*)
+def $find_callableDef_overloaded(BLOCK, EC, _BARE x, arg*)
+  = $find_callableDef_overloaded(GLOBAL, EC, _BARE x, arg*)
+  -- if fkey = $callTargetKey(x, arg*)
   -- if eps
       = $find_overloaded<callableDef>(
           EC.BLOCK.CALLABLE,
-          callTargetKey,
+          fkey,
           def $parameterListIR_of_callableDef)
-def $find_callableDef_overloaded(LOCAL, EC, _BARE nameIR, argumentIR*)
-  = $find_callableDef_overloaded(BLOCK, EC, _BARE nameIR, argumentIR*)
-def $find_callableDef_overloaded(BLOCK, EC, '.' nameIR, argumentIR*)
-  = $find_callableDef_overloaded(GLOBAL, EC, '.' nameIR, argumentIR*)
-def $find_callableDef_overloaded(LOCAL, EC, '.' nameIR, argumentIR*)
-  = $find_callableDef_overloaded(GLOBAL, EC, '.' nameIR, argumentIR*)
+def $find_callableDef_overloaded(LOCAL, EC, _BARE x, arg*)
+  = $find_callableDef_overloaded(BLOCK, EC, _BARE x, arg*)
+def $find_callableDef_overloaded(BLOCK, EC, '.' x, arg*)
+  = $find_callableDef_overloaded(GLOBAL, EC, '.' x, arg*)
+def $find_callableDef_overloaded(LOCAL, EC, '.' x, arg*)
+  = $find_callableDef_overloaded(GLOBAL, EC, '.' x, arg*)
 
 ;;; Finder for constructors 
 
@@ -267,26 +267,26 @@ dec $find_constructorDef(evalContext, prefixedNameIR, argumentIR*)
   : callResolution<constructorDef>?
   hint(prose_in "the overloaded constructor definition of" %1 `( %2 `) "in" %0)
 
-def $find_constructorDef(EC, _BARE nameIR, argumentIR*)
+def $find_constructorDef(EC, _BARE x, arg*)
   = $find_overloaded<constructorDef>(
       EC.GLOBAL.CONSTRUCTOR,
-      callTargetKey,
+      fkey,
       def $parameterListIR_of_constructorDef)
-  -- if callTargetKey = $callTargetKey(nameIR, argumentIR*)
-def $find_constructorDef(EC, '.' nameIR, argumentIR*)
+  -- if fkey = $callTargetKey(x, arg*)
+def $find_constructorDef(EC, '.' x, arg*)
   = $find_overloaded<constructorDef>(
       EC.GLOBAL.CONSTRUCTOR,
-      callTargetKey,
+      fkey,
       def $parameterListIR_of_constructorDef)
-  -- if callTargetKey = $callTargetKey(nameIR, argumentIR*)
+  -- if fkey = $callTargetKey(x, arg*)
 
 ;;; Finder for parser states
 
 dec $find_parserState(evalContext, nameIR) : parserStateIR?
   hint(prose_in "the parser state of" %1 "in" %0)
 
-def $find_parserState(EC, nameIR)
-  = $find_map<nameIR, parserStateIR>(EC.BLOCK.STATE, nameIR)
+def $find_parserState(EC, x)
+  = $find_map<nameIR, parserStateIR>(EC.BLOCK.STATE, x)
 
 ;;
 ;; Type substitutions
@@ -295,12 +295,12 @@ def $find_parserState(EC, nameIR)
 dec $subst_type(cursor, evalContext, typeIR) : typeIR
   hint(prose_in %2 "substituted by bound type variables in" %1 "from the" %0 "layer")
 
-def $subst_type(GLOBAL, EC, typeIR) = typeIR
-def $subst_type(BLOCK, EC, typeIR) = typeIR_subst
+def $subst_type(GLOBAL, EC, ty) = ty
+def $subst_type(BLOCK, EC, ty) = ty_subst
   -- if theta = EC.BLOCK.TYPE
-  -- if typeIR_subst = $subst_typeIR(theta, typeIR)
-def $subst_type(LOCAL, EC, typeIR) = typeIR_subst
+  -- if ty_subst = $subst_typeIR(theta, ty)
+def $subst_type(LOCAL, EC, ty) = ty_subst
   -- if theta_block = EC.BLOCK.TYPE
   -- if theta_local = EC.LOCAL.TYPE
   -- if theta = $extend_map<typeId, typeIR>(theta_block, theta_local)
-  -- if typeIR_subst = $subst_typeIR(theta, typeIR)
+  -- if ty_subst = $subst_typeIR(theta, ty)

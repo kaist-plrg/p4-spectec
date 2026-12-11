@@ -26,18 +26,18 @@ relation SelectCase_keyset_simple:
 rulegroup SelectCase_keyset_simple/expression {
 
   rule SelectCase_keyset_simple/set-alpha:
-    TC ty_key |- expression : e
+    TC ty_key |- P4#e : e
     ---- ;; check keyset expression
-    -- Expr: LOCAL TC |- expression : e
+    -- Expr: LOCAL TC |- P4#e : e
     -- if ty = $type_of_typedExpressionIR(e)
     -- if SET `< ty_base `> = $unroll_typeIR(ty)
     ---- ;; if the keyset type equals the key type
     -- Type_alpha: ty_base ~~ ty_key
 
   rule SelectCase_keyset_simple/set-subtype:
-    TC ty_key |- expression : e_cast
+    TC ty_key |- P4#e : e_cast
     ---- ;; check keyset expression
-    -- Expr: LOCAL TC |- expression : e
+    -- Expr: LOCAL TC |- P4#e : e
     -- if ty = $type_of_typedExpressionIR(e)
     -- if SET `< ty_base `> = $unroll_typeIR(ty)
     ---- ;; if the keyset type is a subtype of the key type
@@ -49,9 +49,9 @@ rulegroup SelectCase_keyset_simple/expression {
         = (`( ty_cast `) e) '#' `( ty_cast DYN `)
 
   rule SelectCase_keyset_simple/non-set:
-    TC ty_key |- expression : e_cast
+    TC ty_key |- P4#e : e_cast
     ---- ;; check keyset expression
-    -- Expr: LOCAL TC |- expression : e
+    -- Expr: LOCAL TC |- P4#e : e
     -- if ty = $type_of_typedExpressionIR(e)
     ---- ;; if the keyset type is not a set type
     -- if ty_unroll = $unroll_typeIR(ty)
@@ -82,11 +82,11 @@ def $compat_mask(_, _) = false
   -- otherwise
 
 rule SelectCase_keyset_simple/mask:
-  TC ty_key |- expression_l '&&&' expression_r
+  TC ty_key |- P4#e_l '&&&' P4#e_r
                 : e_l_casted '&&&' e_r_casted
   ---- ;; check both sides
-  -- Expr: LOCAL TC |- expression_l : e_l
-  -- Expr: LOCAL TC |- expression_r : e_r
+  -- Expr: LOCAL TC |- P4#e_l : e_l
+  -- Expr: LOCAL TC |- P4#e_r : e_r
   ---- ;; check that the types are compatible
   ---- ;; while inserting implicit casts if necessary
   -- if (e_l_cast, e_r_cast)
@@ -108,11 +108,11 @@ rule SelectCase_keyset_simple/mask:
 ;;;;;; expression `.. expression
 
 rule SelectCase_keyset_simple/range:
-  TC ty_key |- expression_l '..' expression_r
+  TC ty_key |- P4#e_l '..' P4#e_r
                 : e_l_casted '..' e_r_casted
   ---- ;; check both sides
-  -- Expr: LOCAL TC |- expression_l : e_l
-  -- Expr: LOCAL TC |- expression_r : e_r
+  -- Expr: LOCAL TC |- P4#e_l : e_l
+  -- Expr: LOCAL TC |- P4#e_r : e_r
   ---- ;; check that the types are compatible
   ---- ;; while inserting implicit casts if necessary
   -- if (e_l_cast, e_r_cast)
@@ -163,54 +163,54 @@ relation SelectCase_keyset:
 rulegroup SelectCase_keyset/simpleKeysetExpression {
 
   rule SelectCase_keyset/expression:
-    TC ty_key |- expression : simpleKeysetExpressionIR
+    TC ty_key |- P4#e : skeyset
     -- SelectCase_keyset_simple:
-        TC ty_key |- expression : simpleKeysetExpressionIR
+        TC ty_key |- P4#e : skeyset
 
   rule SelectCase_keyset/expression-list:
-    TC ty_key* |- expression : simpleKeysetExpressionIR
+    TC ty_key* |- P4#e : skeyset
     -- if $(|ty_key*| > 1)
     -- if ty_key_tuple = TUPLE `< ty_key* `>
     -- SelectCase_keyset_simple:
-        TC ty_key_tuple |- expression : simpleKeysetExpressionIR
+        TC ty_key_tuple |- P4#e : skeyset
 
   rule SelectCase_keyset/mask:
-    TC ty_key |- expression_l '&&&' expression_r : simpleKeysetExpressionIR
+    TC ty_key |- P4#e_l '&&&' P4#e_r : skeyset
     -- SelectCase_keyset_simple:
-        TC ty_key |- expression_l '&&&' expression_r : simpleKeysetExpressionIR
+        TC ty_key |- P4#e_l '&&&' P4#e_r : skeyset
 
   rule SelectCase_keyset/range:
-    TC ty_key |- expression_l '..' expression_r : simpleKeysetExpressionIR
+    TC ty_key |- P4#e_l '..' P4#e_r : skeyset
     -- SelectCase_keyset_simple:
-        TC ty_key |- expression_l '..' expression_r : simpleKeysetExpressionIR
+        TC ty_key |- P4#e_l '..' P4#e_r : skeyset
 
   rule SelectCase_keyset/default-zero-to-one:
     TC eps |- DEFAULT : DEFAULT
 
   rule SelectCase_keyset/default-one-to-one:
-    TC ty_key |- DEFAULT : simpleKeysetExpressionIR
+    TC ty_key |- DEFAULT : skeyset
     -- SelectCase_keyset_simple:
-        TC ty_key |- DEFAULT : simpleKeysetExpressionIR
+        TC ty_key |- DEFAULT : skeyset
 
   rule SelectCase_keyset/default-many-to-one:
-    TC ty_key* |- DEFAULT : simpleKeysetExpressionIR
+    TC ty_key* |- DEFAULT : skeyset
     -- if $(|ty_key*| > 1)
     -- SelectCase_keyset_simple:
-        TC (SEQ `< ty_key* `>) |- DEFAULT : simpleKeysetExpressionIR
+        TC (SEQ `< ty_key* `>) |- DEFAULT : skeyset
 
   rule SelectCase_keyset/dontcare-zero-to-one:
     TC eps |- '_' : '_'
 
   rule SelectCase_keyset/dontcare-one-to-one:
-    TC ty_key |- '_' : simpleKeysetExpressionIR
+    TC ty_key |- '_' : skeyset
     -- SelectCase_keyset_simple:
-        TC ty_key |- '_' : simpleKeysetExpressionIR
+        TC ty_key |- '_' : skeyset
 
   rule SelectCase_keyset/dontcare-many-to-one:
-    TC ty_key* |- '_' : simpleKeysetExpressionIR
+    TC ty_key* |- '_' : skeyset
     -- if $(|ty_key*| > 1)
     -- SelectCase_keyset_simple:
-        TC (SEQ `< ty_key* `>) |- '_' : simpleKeysetExpressionIR
+        TC (SEQ `< ty_key* `>) |- '_' : skeyset
 
 }
 
@@ -226,54 +226,54 @@ rulegroup SelectCase_keyset/simpleKeysetExpression {
 rulegroup SelectCase_keyset/tupleKeysetExpression {
 
   rule SelectCase_keyset/mask:
-    TC ty_key |- `( expression_l '&&&' expression_r `) : `( simpleKeysetExpressionIR `)
+    TC ty_key |- `( P4#e_l '&&&' P4#e_r `) : `( skeyset `)
     -- SelectCase_keyset_simple:
-        TC ty_key |- expression_l '&&&' expression_r : simpleKeysetExpressionIR
+        TC ty_key |- P4#e_l '&&&' P4#e_r : skeyset
 
   rule SelectCase_keyset/range:
-    TC ty_key |- `( expression_l '..' expression_r `) : `( simpleKeysetExpressionIR `)
+    TC ty_key |- `( P4#e_l '..' P4#e_r `) : `( skeyset `)
     -- SelectCase_keyset_simple:
-        TC ty_key |- expression_l '..' expression_r : simpleKeysetExpressionIR
+        TC ty_key |- P4#e_l '..' P4#e_r : skeyset
 
   rule SelectCase_keyset/default-zero-to-one:
     TC eps |- `( DEFAULT `) : `( DEFAULT `)
 
   rule SelectCase_keyset/default-one-to-one:
-    TC ty_key |- `( DEFAULT `) : `( simpleKeysetExpressionIR `)
+    TC ty_key |- `( DEFAULT `) : `( skeyset `)
     -- SelectCase_keyset_simple:
-        TC ty_key |- DEFAULT : simpleKeysetExpressionIR
+        TC ty_key |- DEFAULT : skeyset
 
   rule SelectCase_keyset/default-many-to-one:
-    TC ty_key* |- `( DEFAULT `) : `( simpleKeysetExpressionIR `)
+    TC ty_key* |- `( DEFAULT `) : `( skeyset `)
     -- if $(|ty_key*| > 1)
     -- SelectCase_keyset_simple:
-        TC (SEQ `< ty_key* `>) |- DEFAULT : simpleKeysetExpressionIR
+        TC (SEQ `< ty_key* `>) |- DEFAULT : skeyset
 
   rule SelectCase_keyset/dontcare-zero-to-one:
     TC eps |- `( '_' `) : `( '_' `)
 
   rule SelectCase_keyset/dontcare-one-to-one:
-    TC ty_key |- `( '_' `) : `( simpleKeysetExpressionIR `)
+    TC ty_key |- `( '_' `) : `( skeyset `)
     -- SelectCase_keyset_simple:
-        TC ty_key |- '_' : simpleKeysetExpressionIR
+        TC ty_key |- '_' : skeyset
 
   rule SelectCase_keyset/dontcare-many-to-one:
-    TC ty_key* |- `( '_' `) : `( simpleKeysetExpressionIR `)
+    TC ty_key* |- `( '_' `) : `( skeyset `)
     -- if $(|ty_key*| > 1)
     -- SelectCase_keyset_simple:
-        TC (SEQ `< ty_key* `>) |- '_' : simpleKeysetExpressionIR
+        TC (SEQ `< ty_key* `>) |- '_' : skeyset
 
   rule SelectCase_keyset/list:
-    TC ty_key* |- `( simpleKeysetExpression_h ',' simpleKeysetExpressionList_t `)
-                    : `( simpleKeysetExpressionIR* `)
+    TC ty_key* |- `( P4#skeyset_h ',' simpleKeysetExpressionList_t `)
+                    : `( skeyset* `)
     ---- ;; flatten keysets
-    -- if simpleKeysetExpression_t*
+    -- if P4#skeyset_t*
         = $flatten_simpleKeysetExpressionList(simpleKeysetExpressionList_t)
-    -- if simpleKeysetExpression*
-        = simpleKeysetExpression_h :: simpleKeysetExpression_t*
+    -- if P4#skeyset*
+        = P4#skeyset_h :: P4#skeyset_t*
     ---- ;; check keysets pairwise
     -- (SelectCase_keyset_simple:
-        TC ty_key |- simpleKeysetExpression : simpleKeysetExpressionIR)*
+        TC ty_key |- P4#skeyset : skeyset)*
 
 }
 
@@ -286,13 +286,13 @@ relation SelectCase:
   hint(prose_out %4)
 
 rule SelectCase:
-  TC x_state* ty_key* |- keysetExpression ':' name ';'
-                                : keysetExpressionIR ':' x ';'
+  TC x_state* ty_key* |- P4#keyset ':' P4#x ';'
+                                : keyset ':' x ';'
   ---- ;; check keyset expression
   -- SelectCase_keyset:
-      TC ty_key* |- keysetExpression : keysetExpressionIR
+      TC ty_key* |- P4#keyset : keyset
   ---- ;; check that name is a valid state name
-  -- if x = $name(name)
+  -- if x = $name(P4#x)
   -- if x <- x_state*
 
 ;;; syntax selectExpression = SELECT `( expressionList ) `{ selectCaseList }
@@ -301,8 +301,8 @@ rule ParserSelect:
   TC_0 x_state* |- SELECT `( expressionList_key `) `{ selectCaseList `}
                       : selectExpressionIR
   ---- ;; check select key expressions
-  -- if expression_key* = $flatten_expressionList(expressionList_key)
-  -- (Expr: LOCAL TC_0 |- expression_key : e_key)*
+  -- if P4#e_key* = $flatten_expressionList(expressionList_key)
+  -- (Expr: LOCAL TC_0 |- P4#e_key : e_key)*
   ---- ;; reduce serializable enums
   -- if (e_key_reduced = $reduce_serenum(e_key))*
   -- if (ty_key_reduced = $type_of_typedExpressionIR(e_key_reduced))*
@@ -330,10 +330,10 @@ rulegroup ParserTransition {
     ---- ;; transition to the reject state
 
   rule ParserTransition/name:
-    TC_0 x_state* |- TRANSITION (name ';')
+    TC_0 x_state* |- TRANSITION (P4#x ';')
                         : transitionStatementIR
     ---- ;; check that name is a valid state name
-    -- if x = $name(name)
+    -- if x = $name(P4#x)
     -- if x <- x_state*
     ---- ;; create IR
     -- if transitionStatementIR = TRANSITION (x ';')
@@ -406,34 +406,34 @@ rule ParserStmt/parserBlockStatement:
 rulegroup ParserStmt/parserConditionalStatement {
 
   rule ParserStmt/non-else:
-    TC |- IF `( expression_cond `) parserStatement_then
-         : TC (IF `( e_cond `) parserStatementIR_then)
+    TC |- IF `( P4#e_cond `) P4#pstmt_then
+         : TC (IF `( e_cond `) pstmt_then)
     ---- ;; check condition expression
-    -- Expr: LOCAL TC |- expression_cond : e_cond
+    -- Expr: LOCAL TC |- P4#e_cond : e_cond
     ---- ;; fetch annotation
     ---- ;; the condition must be a boolean type
     -- if ty_cond = $type_of_typedExpressionIR(e_cond)
     -- if BOOL = $unroll_typeIR(ty_cond)
     ---- ;; check then statement
-    -- ParserStmt: TC |- parserStatement_then
-                          : TC_then parserStatementIR_then
+    -- ParserStmt: TC |- P4#pstmt_then
+                          : TC_then pstmt_then
 
   rule ParserStmt/else:
-    TC |- IF `( expression_cond `) parserStatement_then
-          ELSE parserStatement_else
-        : TC (IF `( e_cond `) parserStatementIR_then
-              ELSE parserStatementIR_else)
+    TC |- IF `( P4#e_cond `) P4#pstmt_then
+          ELSE P4#pstmt_else
+        : TC (IF `( e_cond `) pstmt_then
+              ELSE pstmt_else)
     ---- ;; check condition expression
-    -- Expr: LOCAL TC |- expression_cond : e_cond
+    -- Expr: LOCAL TC |- P4#e_cond : e_cond
     ---- ;; fetch annotation
     ---- ;; the condition must be a boolean type
     -- if ty_cond = $type_of_typedExpressionIR(e_cond)
     -- if BOOL = $unroll_typeIR(ty_cond)
     ---- ;; check then and else statements
-    -- ParserStmt: TC |- parserStatement_then
-                          : TC_then parserStatementIR_then
-    -- ParserStmt: TC |- parserStatement_else
-                          : TC_else parserStatementIR_else
+    -- ParserStmt: TC |- P4#pstmt_then
+                          : TC_then pstmt_then
+    -- ParserStmt: TC |- P4#pstmt_else
+                          : TC_else pstmt_else
 
 }
 
@@ -448,21 +448,21 @@ rulegroup ParserStmt/parserConditionalStatement {
 rulegroup ParserBlockElementStmt {
 
   rule ParserBlockElementStmt/constantDeclaration:
-    TC_0 |- constantDeclaration : TC_1 constantDeclarationIR
+    TC_0 |- P4#constdecl : TC_1 constdecl
     -- ConstDecl:
-        LOCAL TC_0 |- constantDeclaration
-                    : TC_1 constantDeclarationIR
+        LOCAL TC_0 |- P4#constdecl
+                    : TC_1 constdecl
 
   rule ParserBlockElementStmt/variableDeclaration:
-    TC_0 |- variableDeclaration : TC_1 variableDeclarationIR
+    TC_0 |- P4#vardecl : TC_1 vardecl
     -- VarDecl:
-        LOCAL TC_0 |- variableDeclaration
-                    : TC_1 variableDeclarationIR
+        LOCAL TC_0 |- P4#vardecl
+                    : TC_1 vardecl
 
   rule ParserBlockElementStmt/parserStatement:
-    TC_0 |- parserStatement : TC_1 parserStatementIR
+    TC_0 |- P4#pstmt : TC_1 pstmt
     -- ParserStmt:
-        TC_0 |- parserStatement : TC_1 parserStatementIR
+        TC_0 |- P4#pstmt : TC_1 pstmt
 
 }
 
@@ -484,24 +484,24 @@ rulegroup ParserBlockElementStmts {
     TC |- eps : TC eps
 
   rule ParserBlockElementStmts/cons:
-    TC_0 |- parserBlockElementStatement_h :: parserBlockElementStatement_t*
-          : TC_2 (parserBlockElementStatementIR_h :: parserBlockElementStatementIR_t*)
+    TC_0 |- P4#pelem_h :: P4#pelem_t*
+          : TC_2 (pelem_h :: pelem_t*)
     -- ParserBlockElementStmt:
-        TC_0 |- parserBlockElementStatement_h
-              : TC_1 parserBlockElementStatementIR_h
+        TC_0 |- P4#pelem_h
+              : TC_1 pelem_h
     -- ParserBlockElementStmts:
-        TC_1 |- parserBlockElementStatement_t*
-              : TC_2 parserBlockElementStatementIR_t*
+        TC_1 |- P4#pelem_t*
+              : TC_2 pelem_t*
 
 }
 
 rule ParserBlockElementStmtList:
   TC_0 |- parserBlockElementStatementList
-        : TC_1 parserBlockElementStatementIR*
-  -- if parserBlockElementStatement*
+        : TC_1 pelem*
+  -- if P4#pelem*
       = $flatten_parserBlockElementStatementList(parserBlockElementStatementList)
   -- ParserBlockElementStmts:
-      TC_0 |- parserBlockElementStatement* : TC_1 parserBlockElementStatementIR*
+      TC_0 |- P4#pelem* : TC_1 pelem*
 
 ;;
 ;; syntax parserBlockStatement
@@ -516,7 +516,7 @@ rule ParserBlock:
   ---- ;; check block element statements in nested context
   -- ParserBlockElementStmtList:
       TC_0 |- parserBlockElementStatementList
-            : TC_1 parserBlockElementStatementIR*
+            : TC_1 pelem*
   ---- ;; create IR
   -- if parserBlockStatementIR
-      = annotationList `{ parserBlockElementStatementIR* `}
+      = annotationList `{ pelem* `}

@@ -27,39 +27,39 @@ rulegroup ConstructorType {
 
   rule ConstructorType/non-aliased-none-type:
     p TC |- (pname `< targ* `>) `( arg* `)
-          : constructorTypeIR `< '#' tid_impl* `> `( '#' id_default* '#' id_optional* `)
+          : cty `< '#' tid_impl* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; if not aliased
     -- if eps = $find_typeDef(p, TC, pname)
     ---- ;; find and specialize the constructor type definition
-    -- if callableId ':' constructorTypeDefIR '#' id_default* '#' id_optional*
+    -- if fid ':' ctd '#' id_default* '#' id_optional*
         = $find_constructorDef_overloaded(TC, pname, arg*)
-    -- if (constructorTypeIR, tid_impl*)
-        = $specialize_constructorTypeDefIR(constructorTypeDefIR, targ*)
+    -- if (cty, tid_impl*)
+        = $specialize_constructorTypeDefIR(ctd, targ*)
 
   rule ConstructorType/non-aliased-some-type:
     p TC |- (pname `< targ* `>) `( arg* `)
-          : constructorTypeIR `< '#' tid_impl* `> `( '#' id_default* '#' id_optional* `)
+          : cty `< '#' tid_impl* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; if not aliased
     -- if td = $find_typeDef(p, TC, pname)
     -- if ~(td <: typedefTypeIR)
     ---- ;; find and specialize the constructor type definition
-    -- if callableId ':' constructorTypeDefIR '#' id_default* '#' id_optional*
+    -- if fid ':' ctd '#' id_default* '#' id_optional*
         = $find_constructorDef_overloaded(TC, pname, arg*)
-    -- if (constructorTypeIR, tid_impl*)
-        = $specialize_constructorTypeDefIR(constructorTypeDefIR, targ*)
+    -- if (cty, tid_impl*)
+        = $specialize_constructorTypeDefIR(ctd, targ*)
 
   rule ConstructorType/aliased:
     p TC |- (pname `< eps `>) `( arg* `)
-          : constructorTypeIR `< '#' tid_impl* `> `( '#' id_default* '#' id_optional* `)
+          : cty `< '#' tid_impl* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; if aliased, resolve the alias
     -- if TYPEDEF x_alias ty_alias
         = $find_typeDef(p, TC, pname)
     -- if (x, targ*) = $resolve_type_alias(ty_alias)
     ---- ;; find and specialize the constructor type definition
-    -- if callableId ':' constructorTypeDefIR '#' id_default* '#' id_optional*
+    -- if fid ':' ctd '#' id_default* '#' id_optional*
         = $find_constructorDef_overloaded(TC, _BARE x, arg*)
-    -- if (constructorTypeIR, tid_impl*)
-        = $specialize_constructorTypeDefIR(constructorTypeDefIR, targ*)
+    -- if (cty, tid_impl*)
+        = $specialize_constructorTypeDefIR(ctd, targ*)
 
 }
 
@@ -150,12 +150,12 @@ rulegroup Inst {
 
   rule Inst/package:
     p TC instctxt
-    |- constructorTypeIR `< targ* '#' tid_infer* `> 
+    |- cty `< targ* '#' tid_infer* `> 
         `( arg* '#' id_default* '#' id_optional* `)
      : ty_object_inferred `< targ_inferred* `>
         `( arg_cast* `)
     ---- ;; unpack constructor type
-    -- if CONSTRUCTOR `( param* `) ':' ty_object = constructorTypeIR
+    -- if CONSTRUCTOR `( param* `) ':' ty_object = cty
     ---- ;; align parameters with arguments
     -- if GIVEN param_aligned* DEFAULT _ OPTIONAL param_optional*
         = $align_parameterListIR(param*, arg*, id_default*, id_optional*)
@@ -169,9 +169,9 @@ rulegroup Inst {
     -- if ty_object_inferred
         = $subst_typeIR(inference, ty_object)
     ---- ;; check that the substituted constructor is still well-formed
-    -- if constructorTypeIR_inferred
+    -- if cty_inferred
         = CONSTRUCTOR `( param_aligned_inferred* `) ':' ty_object_inferred
-    -- Wf#ConstructorType: $bound(p, TC) |- constructorTypeIR_inferred
+    -- Wf#ConstructorType: $bound(p, TC) |- cty_inferred
     ---- ;; check instantiation site
     -- if $instantiable(p, TC, instctxt, ty_object_inferred)
     ---- ;; package objects can only be instantiated at the global scope
@@ -184,12 +184,12 @@ rulegroup Inst {
                            : arg_cast*
 
   rule Inst/non-package:
-    p TC instctxt |- constructorTypeIR `< targ* '#' tid_infer* `> 
+    p TC instctxt |- cty `< targ* '#' tid_infer* `> 
                                        `( arg* '#' id_default* '#' id_optional* `)
                    : ty_object_inferred `< targ_inferred* `>
                                             `( arg_cast* `)
     ---- ;; unpack constructor type
-    -- if CONSTRUCTOR `( param* `) ':' ty_object = constructorTypeIR
+    -- if CONSTRUCTOR `( param* `) ':' ty_object = cty
     ---- ;; align parameters with arguments
     -- if GIVEN param_aligned* DEFAULT _ OPTIONAL param_optional*
         = $align_parameterListIR(param*, arg*, id_default*, id_optional*)
@@ -203,9 +203,9 @@ rulegroup Inst {
     -- if ty_object_inferred
         = $subst_typeIR(inference, ty_object)
     ---- ;; check that the substituted constructor is still well-formed
-    -- if constructorTypeIR_inferred
+    -- if cty_inferred
         = CONSTRUCTOR `( param_aligned_inferred* `) ':' ty_object_inferred
-    -- Wf#ConstructorType: $bound(p, TC) |- constructorTypeIR_inferred
+    -- Wf#ConstructorType: $bound(p, TC) |- cty_inferred
     ---- ;; check instantiation site
     -- if $instantiable(p, TC, instctxt, ty_object_inferred)
     ---- ;; if not a package object

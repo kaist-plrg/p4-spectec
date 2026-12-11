@@ -7,8 +7,8 @@ use Stdlib
 
 dec $flatten_prefixedNameIR(prefixedNameIR) : nameIR
   hint(prose_in "the string form of " %0)
-def $flatten_prefixedNameIR(_BARE nameIR) = nameIR
-def $flatten_prefixedNameIR('.' nameIR) = "." ++ nameIR
+def $flatten_prefixedNameIR(_BARE x) = x
+def $flatten_prefixedNameIR('.' x) = "." ++ x
 
 ;;
 ;; Keyset expressions
@@ -18,10 +18,10 @@ dec $flatten_keysetExpressionIR(keysetExpressionIR)
   : simpleKeysetExpressionListIR
   hint(prose_in "the flattened keyset expression list of " %0)
 
-def $flatten_keysetExpressionIR(simpleKeysetExpressionIR)
-  = [ simpleKeysetExpressionIR ]
-def $flatten_keysetExpressionIR(`( simpleKeysetExpressionListIR `))
-  = simpleKeysetExpressionListIR
+def $flatten_keysetExpressionIR(skeyset)
+  = [ skeyset ]
+def $flatten_keysetExpressionIR(`( skeyset* `))
+  = skeyset*
 
 ;;
 ;; Declarations

@@ -15,50 +15,50 @@ use InstCtx
 ;;; constantDeclarationIR
 
 rule ParserLocalDecl/constantDeclarationIR:
-  IC_0 STO |- constantDeclarationIR
-            : IC_1 STO constantDeclarationIR
+  IC_0 STO |- constdecl
+            : IC_1 STO constdecl
   -- ConstDecl:
-      BLOCK IC_0 |- constantDeclarationIR : IC_1
+      BLOCK IC_0 |- constdecl : IC_1
 
 ;;; instantiationIR
 
 rule ParserLocalDecl/instantiationIR:
-  IC_0 STO_0 |- instantiationIR
-              : IC_1 STO_1 constantDeclarationIR_inst
+  IC_0 STO_0 |- inst
+              : IC_1 STO_1 constdecl_inst
   -- InstDecl:
-      BLOCK IC_0 STO_0 |- instantiationIR
-                        : IC_1 STO_1 constantDeclarationIR_inst
+      BLOCK IC_0 STO_0 |- inst
+                        : IC_1 STO_1 constdecl_inst
 
 ;;; variableDeclarationIR
 
 rule ParserLocalDecl/variableDeclarationIR:
-  IC STO |- variableDeclarationIR
-          : IC STO variableDeclarationIR
+  IC STO |- vardecl
+          : IC STO vardecl
 
 ;;; valueSetDeclarationIR
 ;;; syntax valueSetDeclarationIR =
 ;;;   annotationList VALUE_SET `< typeIR > `( typedExpressionIR ) nameIR `;
 
 rule ParserLocalDecl/valueSetDeclarationIR:
-  IC STO_0 |- annotationList VALUE_SET `< typeIR `>
-                  `( typedExpressionIR_size `) nameIR ';'
-            : IC STO_2 constantDeclarationIR
+  IC STO_0 |- annotationList VALUE_SET `< ty `>
+                  `( e_size `) x ';'
+            : IC STO_2 constdecl
   ---- ;; evaluate the size of the value set
   -- Expr:
-      BLOCK IC STO_0 |- typedExpressionIR_size
-                      : STO_1 integerValue_size
-  -- if n_size = $nat_of_integerValue(integerValue_size)
+      BLOCK IC STO_0 |- e_size
+                      : STO_1 intv_size
+  -- if n_size = $nat_of_integerValue(intv_size)
   ---- ;; create the value set object
-  -- if typeIR_subst = $subst_type(BLOCK, IC, typeIR)
+  -- if ty_subst = $subst_type(BLOCK, IC, ty)
   -- if valueSetObject
       = VALUE_SET `{ eps `( n_size `) `}
   ---- ;; add the value set object to the store
-  -- if objectId = IC.PATH ++ nameIR
-  -- if STO_2 = $add_store(STO_1, objectId, valueSetObject)
+  -- if oid = IC.PATH ++ x
+  -- if STO_2 = $add_store(STO_1, oid, valueSetObject)
   ---- ;; create the constant declaration
-  -- if typeIR_set = SET `< typeIR `>
-  -- if constantDeclarationIR
-      = _EMPTY CONST typeIR_set nameIR ('=' _VALUE (REF objectId)) ';'
+  -- if ty_set = SET `< ty `>
+  -- if constdecl
+      = _EMPTY CONST ty_set x ('=' _VALUE (REF oid)) ';'
 
 ;;
 ;; Parser local declaration list instantiation

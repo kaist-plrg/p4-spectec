@@ -15,34 +15,34 @@ use InstCtx
 rulegroup Constructor {
 
   rule Constructor/non-aliased-none-type:
-    p IC |- prefixedNameIR `< typeArgumentIR* `> `( argumentIR* `)
-          : constructorDef `< typeArgumentIR* `> `( '#' id_default* '#' id_optional* `)
+    p IC |- pname `< targ* `> `( arg* `)
+          : cdef `< targ* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; if not aliased
-    -- if eps = $find_typeDef(IC, prefixedNameIR)
+    -- if eps = $find_typeDef(IC, pname)
     ---- ;; find and specialize the constructor type definition
-    -- if _ ':' constructorDef '#' id_default* '#' id_optional*
-        = $find_constructorDef(IC, prefixedNameIR, argumentIR*)
+    -- if _ ':' cdef '#' id_default* '#' id_optional*
+        = $find_constructorDef(IC, pname, arg*)
 
   rule Constructor/non-aliased-some-type:
-    p IC |- prefixedNameIR `< typeArgumentIR* `> `( argumentIR* `)
-          : constructorDef `< typeArgumentIR* `> `( '#' id_default* '#' id_optional* `)
+    p IC |- pname `< targ* `> `( arg* `)
+          : cdef `< targ* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; if not aliased
-    -- if typeDefIR = $find_typeDef(IC, prefixedNameIR)
-    -- if ~(typeDefIR <: typedefTypeIR)
+    -- if td = $find_typeDef(IC, pname)
+    -- if ~(td <: typedefTypeIR)
     ---- ;; find and specialize the constructor type definition
-    -- if _ ':' constructorDef '#' id_default* '#' id_optional*
-        = $find_constructorDef(IC, prefixedNameIR, argumentIR*)
+    -- if _ ':' cdef '#' id_default* '#' id_optional*
+        = $find_constructorDef(IC, pname, arg*)
 
   rule Constructor/aliased:
-    p IC |- prefixedNameIR `< eps `> `( argumentIR* `)
-          : constructorDef `< typeArgumentIR* `> `( '#' id_default* '#' id_optional* `)
+    p IC |- pname `< eps `> `( arg* `)
+          : cdef `< targ* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; if aliased, resolve the alias
-    -- if TYPEDEF nameIR_alias typeIR_alias
-        = $find_typeDef(IC, prefixedNameIR)
-    -- if (nameIR, typeArgumentIR*)
-        = $resolve_type_alias(typeIR_alias)
+    -- if TYPEDEF x_alias ty_alias
+        = $find_typeDef(IC, pname)
+    -- if (x, targ*)
+        = $resolve_type_alias(ty_alias)
     ---- ;; find and specialize the constructor type definition
-    -- if _ ':' constructorDef '#' id_default* '#' id_optional*
-        = $find_constructorDef(IC, _BARE nameIR, argumentIR*)
+    -- if _ ':' cdef '#' id_default* '#' id_optional*
+        = $find_constructorDef(IC, _BARE x, arg*)
 
 }

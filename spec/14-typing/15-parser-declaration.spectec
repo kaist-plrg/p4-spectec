@@ -14,46 +14,46 @@ use Wf
 ;;; constantDeclaration
 
 rule ParserLocalDecl/constantDeclaration:
-  TC_0 |- constantDeclaration
-        : TC_1 constantDeclarationIR
-  -- ConstDecl: BLOCK TC_0 |- constantDeclaration
-                               : TC_1 constantDeclarationIR
+  TC_0 |- P4#constdecl
+        : TC_1 constdecl
+  -- ConstDecl: BLOCK TC_0 |- P4#constdecl
+                               : TC_1 constdecl
 
 ;;; instantiation
 
 rule ParserLocalDecl/instantiation:
-  TC_0 |- instantiation
-        : TC_1 instantiationIR
-  -- InstDecl: BLOCK TC_0 |- instantiation
-                              : TC_1 instantiationIR
+  TC_0 |- P4#inst
+        : TC_1 inst
+  -- InstDecl: BLOCK TC_0 |- P4#inst
+                              : TC_1 inst
 
 ;;; variableDeclaration
 
 rule ParserLocalDecl/variableDeclaration:
-  TC_0 |- variableDeclaration
-        : TC_1 variableDeclarationIR
-  -- VarDecl: BLOCK TC_0 |- variableDeclaration
-                               : TC_1 variableDeclarationIR
+  TC_0 |- P4#vardecl
+        : TC_1 vardecl
+  -- VarDecl: BLOCK TC_0 |- P4#vardecl
+                               : TC_1 vardecl
 
 ;;; valueSetDeclaration
 ;;; syntax valueSetDeclaration =
 ;;;   annotationList VALUE_SET `< valueSetType > `( expression ) name `;
 
 rule ParserLocalDecl/valueSetDeclaration:
-  TC_0 |- annotationList VALUE_SET `< valueSetType `> `( expression `) name ';'
+  TC_0 |- annotationList VALUE_SET `< valueSetType `> `( P4#e `) P4#x ';'
        : TC_1 valueSetDeclarationIR
   ---- ;; check type
   -- Type: BLOCK TC_0 |- valueSetType : ty '#' eps
   ---- ;; check that the type can be embedded in a set
   -- Wf#Type: $bound(BLOCK, TC_0) |- SET `< ty `>
   ---- ;; check expression
-  -- Expr: BLOCK TC_0 |- expression : e
+  -- Expr: BLOCK TC_0 |- P4#e : e
   ---- ;; check that the expression is compile-time known
   -- if DYN =/= $ctk_of_typedExpressionIR(e)
   ---- ;; add the value set to the context
-  -- if x = $name(name)
-  -- if varTypeIR = _EMPTY (SET `< ty `>) CTK eps
-  -- if TC_1 = $add_var(BLOCK, TC_0, x, varTypeIR)
+  -- if x = $name(P4#x)
+  -- if vty = _EMPTY (SET `< ty `>) CTK eps
+  -- if TC_1 = $add_var(BLOCK, TC_0, x, vty)
   ---- ;; create IR
   -- if valueSetDeclarationIR
       = annotationList VALUE_SET `< ty `> `( e `) x ';'

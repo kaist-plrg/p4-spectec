@@ -26,11 +26,15 @@ syntax returnResult = RETURN value?
 
 syntax acceptTransitionResult = ACCEPT
 syntax rejectTransitionResult = REJECT errorValue
+
+var rres : rejectTransitionResult
 syntax stateTransitionResult = STATE id
 
 syntax abortResult =
   | exitResult
   | rejectTransitionResult
+
+var ares : abortResult
 
 ;;
 ;;;; Expression evaluation
@@ -39,6 +43,8 @@ syntax abortResult =
 syntax expressionResult =
   | continueResult<value>
   | abortResult
+
+var eres : expressionResult
 
 relation Expr:
   cursor evalContext arch |- typedExpressionIR
@@ -135,6 +141,8 @@ syntax statementResult =
   | continueEmptyResult
   | callResult
   | forResult
+
+var sres : statementResult
 
 relation Stmt:
   cursor evalContext arch |- statementIR
