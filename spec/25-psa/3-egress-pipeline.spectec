@@ -172,7 +172,7 @@ rule Egress_init_globals:
   -- Var_init: EC_1 |- typeIR_user_meta "$egress_user_meta" : EC_2
   ---- ;; psa egress parser input metadata
   -- if typeDefIR_psa_egress_parser_input_metadata
-      = $find_typeDef(GLOBAL, EC_2, _BARE "psa_egress_parser_input_metadata_t")
+      = $find_typeDef(EC_2, _BARE "psa_egress_parser_input_metadata_t")
   -- if typeIR_psa_egress_parser_input_metadata
       = $specialize_typeDefIR(typeDefIR_psa_egress_parser_input_metadata, eps)
   -- Var_init:
@@ -181,7 +181,7 @@ rule Egress_init_globals:
             : EC_3
   ---- ;; psa egress input metadata
   -- if typeDefIR_psa_egress_input_metadata
-      = $find_typeDef(GLOBAL, EC_3, _BARE "psa_egress_input_metadata_t")
+      = $find_typeDef(EC_3, _BARE "psa_egress_input_metadata_t")
   -- if typeIR_psa_egress_input_metadata
       = $specialize_typeDefIR(typeDefIR_psa_egress_input_metadata, eps)
   -- Var_init:
@@ -190,7 +190,7 @@ rule Egress_init_globals:
             : EC_4
   ---- ;; psa egress output metadata
   -- if typeDefIR_psa_egress_output_metadata
-      = $find_typeDef(GLOBAL, EC_4, _BARE "psa_egress_output_metadata_t")
+      = $find_typeDef(EC_4, _BARE "psa_egress_output_metadata_t")
   -- if typeIR_psa_egress_output_metadata
       = $specialize_typeDefIR(typeDefIR_psa_egress_output_metadata, eps)
   -- Var_init:
@@ -199,7 +199,7 @@ rule Egress_init_globals:
             : EC_5
   ---- ;; psa egress deparser input metadata
   -- if typeDefIR_psa_egress_deparser_input_metadata
-      = $find_typeDef(GLOBAL, EC_5, _BARE "psa_egress_deparser_input_metadata_t")
+      = $find_typeDef(EC_5, _BARE "psa_egress_deparser_input_metadata_t")
   -- if typeIR_psa_egress_deparser_input_metadata
       = $specialize_typeDefIR(typeDefIR_psa_egress_deparser_input_metadata, eps)
   -- Var_init:
@@ -223,7 +223,7 @@ rule Egress_init_globals:
 dec $setup_egress_packet_in_argument(evalContext) : argumentIR
 def $setup_egress_packet_in_argument(EC) = argumentIR_packet_in
   -- if typeDefIR_packet_in
-      = $find_typeDef(GLOBAL, EC, _BARE "packet_in")
+      = $find_typeDef(EC, _BARE "packet_in")
   -- if typeIR_packet_in
       = $specialize_typeDefIR(typeDefIR_packet_in, eps)
   -- if argumentIR_packet_in
@@ -232,7 +232,7 @@ def $setup_egress_packet_in_argument(EC) = argumentIR_packet_in
 dec $setup_egress_packet_out_argument(evalContext) : argumentIR
 def $setup_egress_packet_out_argument(EC) = argumentIR_packet_out
   -- if typeDefIR_packet_out
-      = $find_typeDef(GLOBAL, EC, _BARE "packet_out")
+      = $find_typeDef(EC, _BARE "packet_out")
   -- if typeIR_packet_out
       = $specialize_typeDefIR(typeDefIR_packet_out, eps)
   -- if argumentIR_packet_out
@@ -258,7 +258,7 @@ dec $setup_egress_parser_input_metadata_argument(evalContext) : argumentIR
 def $setup_egress_parser_input_metadata_argument(EC)
   = argumentIR_parser_input_metadata
   -- if typeDefIR_parser_input_metadata
-      = $find_typeDef(GLOBAL, EC, _BARE "psa_egress_parser_input_metadata_t")
+      = $find_typeDef(EC, _BARE "psa_egress_parser_input_metadata_t")
   -- if typeIR_parser_input_metadata
       = $specialize_typeDefIR(typeDefIR_parser_input_metadata, eps)
   -- if argumentIR_parser_input_metadata
@@ -268,7 +268,7 @@ dec $setup_egress_input_metadata_argument(evalContext) : argumentIR
 def $setup_egress_input_metadata_argument(EC)
   = argumentIR_input_metadata
   -- if typeDefIR_input_metadata
-      = $find_typeDef(GLOBAL, EC, _BARE "psa_egress_input_metadata_t")
+      = $find_typeDef(EC, _BARE "psa_egress_input_metadata_t")
   -- if typeIR_input_metadata
       = $specialize_typeDefIR(typeDefIR_input_metadata, eps)
   -- if argumentIR_input_metadata
@@ -278,7 +278,7 @@ dec $setup_egress_output_metadata_argument(evalContext) : argumentIR
 def $setup_egress_output_metadata_argument(EC)
   = argumentIR_output_metadata
   -- if typeDefIR_output_metadata
-      = $find_typeDef(GLOBAL, EC, _BARE "psa_egress_output_metadata_t")
+      = $find_typeDef(EC, _BARE "psa_egress_output_metadata_t")
   -- if typeIR_output_metadata
       = $specialize_typeDefIR(typeDefIR_output_metadata, eps)
   -- if argumentIR_output_metadata
@@ -288,7 +288,7 @@ dec $setup_egress_deparser_input_metadata_argument(evalContext) : argumentIR
 def $setup_egress_deparser_input_metadata_argument(EC)
   = argumentIR_deparser_input_metadata
   -- if typeDefIR_deparser_input_metadata
-      = $find_typeDef(GLOBAL, EC, _BARE "psa_egress_deparser_input_metadata_t")
+      = $find_typeDef(EC, _BARE "psa_egress_deparser_input_metadata_t")
   -- if typeIR_deparser_input_metadata
       = $specialize_typeDefIR(typeDefIR_deparser_input_metadata, eps)
   -- if argumentIR_deparser_input_metadata
@@ -304,7 +304,7 @@ def $setup_egress_pipeline_callee(
   = typedExpressionIR_egress_pipeline
   ---- ;; get package type definition
   -- if typeDefIR_package
-      = $find_typeDef(GLOBAL, EC, _BARE "EgressPipeline")
+      = $find_typeDef(EC, _BARE "EgressPipeline")
   ---- ;; get package type arguments
   -- if PACKAGE `< theta `> `{ _ `}
       = $find_object(ARCH, [ "main" ])
@@ -332,7 +332,7 @@ def $setup_egress_parser_callee(
   )
   = typedExpressionIR_egress_parser
   ---- ;; get parser type definition
-  -- if typeDefIR_egress_parser = $find_typeDef(GLOBAL, EC, _BARE "EgressParser")
+  -- if typeDefIR_egress_parser = $find_typeDef(EC, _BARE "EgressParser")
   ---- ;; get package type arguments
   -- if PACKAGE `< theta `> `{ _ `}
       = $find_object(ARCH, [ "main" ])
@@ -361,7 +361,7 @@ def $setup_egress_callee(
   )
   = typedExpressionIR_egress
   ---- ;; get egress type definition
-  -- if typeDefIR_egress = $find_typeDef(GLOBAL, EC, _BARE "Egress")
+  -- if typeDefIR_egress = $find_typeDef(EC, _BARE "Egress")
   ---- ;; get package type arguments
   -- if PACKAGE `< theta `> `{ _ `}
       = $find_object(ARCH, [ "main" ])
@@ -384,7 +384,7 @@ def $setup_egress_deparser_callee(
   )
   = typedExpressionIR_egress_deparser
   ---- ;; get egress deparser type definition
-  -- if typeDefIR_egress_deparser = $find_typeDef(GLOBAL, EC, _BARE "EgressDeparser")
+  -- if typeDefIR_egress_deparser = $find_typeDef(EC, _BARE "EgressDeparser")
   ---- ;; get package type arguments
   -- if PACKAGE `< theta `> `{ _ `}
       = $find_object(ARCH, [ "main" ])

@@ -292,12 +292,12 @@ def $find_var(_BARE id, LOCAL, IC)
 
 ;;; Finder for type definitions
 
-dec $find_typeDef(cursor, instContext, prefixedNameIR) : typeDefIR?
-  hint(prose_in "the type definition of" %2 "from the" %0 "layer of" %1)
+dec $find_typeDef(instContext, prefixedNameIR) : typeDefIR?
+  hint(prose_in "the type definition of" %1 "in the global layer of" %0)
 
-def $find_typeDef(_, IC, _BARE nameIR)
+def $find_typeDef(IC, _BARE nameIR)
   = $find_map<typeId, typeDefIR>(IC.GLOBAL.TYPE, nameIR)
-def $find_typeDef(_, IC, '.' nameIR)
+def $find_typeDef(IC, '.' nameIR)
   = $find_map<typeId, typeDefIR>(IC.GLOBAL.TYPE, nameIR)
 
 ;;; Finder for constructor definitions

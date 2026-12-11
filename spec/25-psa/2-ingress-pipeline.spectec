@@ -165,7 +165,7 @@ rule Ingress_init_globals:
   -- Var_init: EC_1 |- typeIR_user_meta "$ingress_user_meta" : EC_2
   ---- ;; psa ingress parser input metadata
   -- if typeDefIR_psa_ingress_parser_input_metadata
-      = $find_typeDef(GLOBAL, EC_2, _BARE "psa_ingress_parser_input_metadata_t")
+      = $find_typeDef(EC_2, _BARE "psa_ingress_parser_input_metadata_t")
   -- if typeIR_psa_ingress_parser_input_metadata
       = $specialize_typeDefIR(typeDefIR_psa_ingress_parser_input_metadata, eps)
   -- Var_init:
@@ -174,7 +174,7 @@ rule Ingress_init_globals:
             : EC_3
   ---- ;; psa ingress input metadata
   -- if typeDefIR_psa_ingress_input_metadata
-      = $find_typeDef(GLOBAL, EC_3, _BARE "psa_ingress_input_metadata_t")
+      = $find_typeDef(EC_3, _BARE "psa_ingress_input_metadata_t")
   -- if typeIR_psa_ingress_input_metadata
       = $specialize_typeDefIR(typeDefIR_psa_ingress_input_metadata, eps)
   -- Var_init:
@@ -183,7 +183,7 @@ rule Ingress_init_globals:
             : EC_4
   ---- ;; psa ingress output metadata
   -- if typeDefIR_psa_ingress_output_metadata
-      = $find_typeDef(GLOBAL, EC_4, _BARE "psa_ingress_output_metadata_t")
+      = $find_typeDef(EC_4, _BARE "psa_ingress_output_metadata_t")
   -- if typeIR_psa_ingress_output_metadata
       = $specialize_typeDefIR(typeDefIR_psa_ingress_output_metadata, eps)
   -- Var_init:
@@ -209,7 +209,7 @@ rule Ingress_init_globals:
 dec $setup_ingress_packet_in_argument(evalContext) : argumentIR
 def $setup_ingress_packet_in_argument(EC) = argumentIR_packet_in
   -- if typeDefIR_packet_in
-      = $find_typeDef(GLOBAL, EC, _BARE "packet_in")
+      = $find_typeDef(EC, _BARE "packet_in")
   -- if typeIR_packet_in
       = $specialize_typeDefIR(typeDefIR_packet_in, eps)
   -- if argumentIR_packet_in
@@ -218,7 +218,7 @@ def $setup_ingress_packet_in_argument(EC) = argumentIR_packet_in
 dec $setup_ingress_packet_out_argument(evalContext) : argumentIR
 def $setup_ingress_packet_out_argument(EC) = argumentIR_packet_out
   -- if typeDefIR_packet_out
-      = $find_typeDef(GLOBAL, EC, _BARE "packet_out")
+      = $find_typeDef(EC, _BARE "packet_out")
   -- if typeIR_packet_out
       = $specialize_typeDefIR(typeDefIR_packet_out, eps)
   -- if argumentIR_packet_out
@@ -244,7 +244,7 @@ dec $setup_ingress_parser_input_metadata_argument(evalContext) : argumentIR
 def $setup_ingress_parser_input_metadata_argument(EC)
   = argumentIR_parser_input_metadata
   -- if typeDefIR_parser_input_metadata
-      = $find_typeDef(GLOBAL, EC, _BARE "psa_ingress_parser_input_metadata_t")
+      = $find_typeDef(EC, _BARE "psa_ingress_parser_input_metadata_t")
   -- if typeIR_parser_input_metadata
       = $specialize_typeDefIR(typeDefIR_parser_input_metadata, eps)
   -- if argumentIR_parser_input_metadata
@@ -254,7 +254,7 @@ dec $setup_ingress_input_metadata_argument(evalContext) : argumentIR
 def $setup_ingress_input_metadata_argument(EC)
   = argumentIR_input_metadata
   -- if typeDefIR_input_metadata
-      = $find_typeDef(GLOBAL, EC, _BARE "psa_ingress_input_metadata_t")
+      = $find_typeDef(EC, _BARE "psa_ingress_input_metadata_t")
   -- if typeIR_input_metadata
       = $specialize_typeDefIR(typeDefIR_input_metadata, eps)
   -- if argumentIR_input_metadata
@@ -264,7 +264,7 @@ dec $setup_ingress_output_metadata_argument(evalContext) : argumentIR
 def $setup_ingress_output_metadata_argument(EC)
   = argumentIR_output_metadata
   -- if typeDefIR_output_metadata
-      = $find_typeDef(GLOBAL, EC, _BARE "psa_ingress_output_metadata_t")
+      = $find_typeDef(EC, _BARE "psa_ingress_output_metadata_t")
   -- if typeIR_output_metadata
       = $specialize_typeDefIR(typeDefIR_output_metadata, eps)
   -- if argumentIR_output_metadata
@@ -280,7 +280,7 @@ def $setup_ingress_pipeline_callee(
   = typedExpressionIR_ingress_pipeline
   ---- ;; get package type definition
   -- if typeDefIR_package
-      = $find_typeDef(GLOBAL, EC, _BARE "IngressPipeline")
+      = $find_typeDef(EC, _BARE "IngressPipeline")
   ---- ;; get package type arguments
   -- if PACKAGE `< theta `> `{ _ `}
       = $find_object(ARCH, [ "main" ])
@@ -308,7 +308,7 @@ def $setup_ingress_parser_callee(
   )
   = typedExpressionIR_ingress_parser
   ---- ;; get parser type definition
-  -- if typeDefIR_ingress_parser = $find_typeDef(GLOBAL, EC, _BARE "IngressParser")
+  -- if typeDefIR_ingress_parser = $find_typeDef(EC, _BARE "IngressParser")
   ---- ;; get package type arguments
   -- if PACKAGE `< theta `> `{ _ `}
       = $find_object(ARCH, [ "main" ])
@@ -335,7 +335,7 @@ def $setup_ingress_callee(
   )
   = typedExpressionIR_ingress
   ---- ;; get ingress type definition
-  -- if typeDefIR_ingress = $find_typeDef(GLOBAL, EC, _BARE "Ingress")
+  -- if typeDefIR_ingress = $find_typeDef(EC, _BARE "Ingress")
   ---- ;; get package type arguments
   -- if PACKAGE `< theta `> `{ _ `}
       = $find_object(ARCH, [ "main" ])
@@ -358,7 +358,7 @@ def $setup_ingress_deparser_callee(
   )
   = typedExpressionIR_ingress_deparser
   ---- ;; get ingress deparser type definition
-  -- if typeDefIR_ingress_deparser = $find_typeDef(GLOBAL, EC, _BARE "IngressDeparser")
+  -- if typeDefIR_ingress_deparser = $find_typeDef(EC, _BARE "IngressDeparser")
   ---- ;; get package type arguments
   -- if PACKAGE `< theta `> `{ _ `}
       = $find_object(ARCH, [ "main" ])

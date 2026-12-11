@@ -24946,13 +24946,13 @@ def $InstCtx#find_var(IR#prefixedNameIR, Common#cursor, InstCtx#instContext) : I
   -- if Common#p matches LOCAL
   -- if (?() = $Stdlib#find_maps<IR#id, IR#value>(InstCtx#IC.LOCAL.FRAMES, IR#id))
 
-def $InstCtx#find_typeDef(Common#cursor, InstCtx#instContext, IR#prefixedNameIR) : Static#typeDefIR? =
+def $InstCtx#find_typeDef(InstCtx#instContext, IR#prefixedNameIR) : Static#typeDefIR? =
 
-  clause 0 : (Common#_p, InstCtx#IC, IR#prefixedNameIR) = $Stdlib#find_map<IR#typeId, Static#typeDefIR>(InstCtx#IC.GLOBAL.TYPE, IR#nameIR)
+  clause 0 : (InstCtx#IC, IR#prefixedNameIR) = $Stdlib#find_map<IR#typeId, Static#typeDefIR>(InstCtx#IC.GLOBAL.TYPE, IR#nameIR)
   -- if IR#prefixedNameIR matches _BARE %
   -- let _BARE IR#nameIR = IR#prefixedNameIR
 
-  clause 1 : (Common#_p, InstCtx#IC, IR#prefixedNameIR) = $Stdlib#find_map<IR#typeId, Static#typeDefIR>(InstCtx#IC.GLOBAL.TYPE, IR#nameIR)
+  clause 1 : (InstCtx#IC, IR#prefixedNameIR) = $Stdlib#find_map<IR#typeId, Static#typeDefIR>(InstCtx#IC.GLOBAL.TYPE, IR#nameIR)
   -- if IR#prefixedNameIR matches '.' %
   -- let '.' IR#nameIR = IR#prefixedNameIR
 
@@ -25242,7 +25242,7 @@ relation Inst#Expr: Common#cursor InstCtx#instContext InstCtx#store |- IR#typedE
    paths
 
     rulepath enum
-    -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $InstCtx#find_typeDef(Common#p, InstCtx#IC, IR#prefixedNameIR)
+    -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $InstCtx#find_typeDef(InstCtx#IC, IR#prefixedNameIR)
     -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
     -- let ?(Static#typeDefIR_base) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
     -- let IR#typeIR_base = $TypOps#typeIR_of_typeDefIR(Static#typeDefIR_base)
@@ -25252,7 +25252,7 @@ relation Inst#Expr: Common#cursor InstCtx#instContext InstCtx#store |- IR#typedE
     -- output: % % % |- % : InstCtx#STO IR#typeId '.' IR#nameIR as IR#value
 
     rulepath serenum
-    -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $InstCtx#find_typeDef(Common#p, InstCtx#IC, IR#prefixedNameIR)
+    -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $InstCtx#find_typeDef(InstCtx#IC, IR#prefixedNameIR)
     -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
     -- let ?(Static#typeDefIR_base) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
     -- let IR#typeIR_base = $TypOps#typeIR_of_typeDefIR(Static#typeDefIR_base)
@@ -25449,7 +25449,7 @@ relation Inst#Expr: Common#cursor InstCtx#instContext InstCtx#store |- IR#typedE
     -- let IR#callableTargetIR' = IR#callableTargetIR
     -- if IR#callableTargetIR' matches TYPE % '.' %
     -- let TYPE IR#prefixedNameIR '.' IR#nameIR = IR#callableTargetIR'
-    -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $InstCtx#find_typeDef(Common#p, InstCtx#IC, IR#prefixedNameIR)
+    -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $InstCtx#find_typeDef(InstCtx#IC, IR#prefixedNameIR)
     -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
     -- let ?(Static#typeDefIR_base) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
     -- if $TypOps#is_monomorphic_typeDefIR(Static#typeDefIR_base)
@@ -25461,7 +25461,7 @@ relation Inst#Expr: Common#cursor InstCtx#instContext InstCtx#store |- IR#typedE
     -- let IR#callableTargetIR' = IR#callableTargetIR
     -- if IR#callableTargetIR' matches TYPE % '.' %
     -- let TYPE IR#prefixedNameIR '.' IR#nameIR = IR#callableTargetIR'
-    -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $InstCtx#find_typeDef(Common#p, InstCtx#IC, IR#prefixedNameIR)
+    -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $InstCtx#find_typeDef(InstCtx#IC, IR#prefixedNameIR)
     -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
     -- let ?(Static#typeDefIR_base) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
     -- if ~$TypOps#is_monomorphic_typeDefIR(Static#typeDefIR_base)
@@ -26966,7 +26966,7 @@ relation Inst#Decl: InstCtx#instContext InstCtx#store |- IR#declarationIR : Inst
     -- let `{ IR#typeId*{IR#typeId <- IR#typeId*} `} = $Stdlib#diff_set<IR#typeId>($Stdlib#dom_map<IR#typeId, Static#typeDefIR>(InstCtx#IC_1.GLOBAL.TYPE), $Stdlib#dom_map<IR#typeId, Static#typeDefIR>(InstCtx#IC_0.GLOBAL.TYPE))
     -- if IR#typeId*{IR#typeId <- IR#typeId*} matches [ _/1 ]
     -- let [IR#typeId_newtype] = IR#typeId*{IR#typeId <- IR#typeId*}
-    -- let Static#typeDefIR'?{Static#typeDefIR' <- Static#typeDefIR'?} = $InstCtx#find_typeDef(GLOBAL, InstCtx#IC_1, '.' IR#typeId_newtype)
+    -- let Static#typeDefIR'?{Static#typeDefIR' <- Static#typeDefIR'?} = $InstCtx#find_typeDef(InstCtx#IC_1, '.' IR#typeId_newtype)
     -- if Static#typeDefIR'?{Static#typeDefIR' <- Static#typeDefIR'?} matches (_)
     -- let ?(Static#typeDefIR) = Static#typeDefIR'?{Static#typeDefIR' <- Static#typeDefIR'?}
     -- if $TypOps#is_monomorphic_typeDefIR(Static#typeDefIR)
@@ -26983,7 +26983,7 @@ relation Inst#Decl: InstCtx#instContext InstCtx#store |- IR#declarationIR : Inst
     -- let `{ IR#typeId*{IR#typeId <- IR#typeId*} `} = $Stdlib#diff_set<IR#typeId>($Stdlib#dom_map<IR#typeId, Static#typeDefIR>(InstCtx#IC_1.GLOBAL.TYPE), $Stdlib#dom_map<IR#typeId, Static#typeDefIR>(InstCtx#IC_0.GLOBAL.TYPE))
     -- if IR#typeId*{IR#typeId <- IR#typeId*} matches [ _/1 ]
     -- let [IR#typeId_newtype] = IR#typeId*{IR#typeId <- IR#typeId*}
-    -- let Static#typeDefIR'?{Static#typeDefIR' <- Static#typeDefIR'?} = $InstCtx#find_typeDef(GLOBAL, InstCtx#IC_1, '.' IR#typeId_newtype)
+    -- let Static#typeDefIR'?{Static#typeDefIR' <- Static#typeDefIR'?} = $InstCtx#find_typeDef(InstCtx#IC_1, '.' IR#typeId_newtype)
     -- if Static#typeDefIR'?{Static#typeDefIR' <- Static#typeDefIR'?} matches (_)
     -- let ?(Static#typeDefIR) = Static#typeDefIR'?{Static#typeDefIR' <- Static#typeDefIR'?}
     -- if ~$TypOps#is_monomorphic_typeDefIR(Static#typeDefIR)
@@ -27229,7 +27229,7 @@ relation Inst#Constructor: Common#cursor InstCtx#instContext |- IR#prefixedNameI
 
     rulepath non-aliased-none-type
     -- let IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} = IR#typeArgumentIR'*{IR#typeArgumentIR' <- IR#typeArgumentIR'*}
-    -- if (?() = $InstCtx#find_typeDef(Common#p, InstCtx#IC, IR#prefixedNameIR))
+    -- if (?() = $InstCtx#find_typeDef(InstCtx#IC, IR#prefixedNameIR))
     -- let Overload#callResolution?{Overload#callResolution <- Overload#callResolution?} = $InstCtx#find_constructorDef(InstCtx#IC, IR#prefixedNameIR, IR#argumentIR*{IR#argumentIR <- IR#argumentIR*})
     -- if Overload#callResolution?{Overload#callResolution <- Overload#callResolution?} matches (_)
     -- let ?(IR#_callableId ':' Dynamic#constructorDef '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*}) = Overload#callResolution?{Overload#callResolution <- Overload#callResolution?}
@@ -27237,7 +27237,7 @@ relation Inst#Constructor: Common#cursor InstCtx#instContext |- IR#prefixedNameI
 
     rulepath non-aliased-some-type
     -- let IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} = IR#typeArgumentIR'*{IR#typeArgumentIR' <- IR#typeArgumentIR'*}
-    -- let Static#typeDefIR'?{Static#typeDefIR' <- Static#typeDefIR'?} = $InstCtx#find_typeDef(Common#p, InstCtx#IC, IR#prefixedNameIR)
+    -- let Static#typeDefIR'?{Static#typeDefIR' <- Static#typeDefIR'?} = $InstCtx#find_typeDef(InstCtx#IC, IR#prefixedNameIR)
     -- if Static#typeDefIR'?{Static#typeDefIR' <- Static#typeDefIR'?} matches (_)
     -- let ?(Static#typeDefIR) = Static#typeDefIR'?{Static#typeDefIR' <- Static#typeDefIR'?}
     -- if ~Static#typeDefIR <: IR#typedefTypeIR
@@ -27248,7 +27248,7 @@ relation Inst#Constructor: Common#cursor InstCtx#instContext |- IR#prefixedNameI
 
     rulepath aliased
     -- if (IR#typeArgumentIR'*{IR#typeArgumentIR' <- IR#typeArgumentIR'*} = [])
-    -- let Static#typeDefIR''?{Static#typeDefIR'' <- Static#typeDefIR''?} = $InstCtx#find_typeDef(Common#p, InstCtx#IC, IR#prefixedNameIR)
+    -- let Static#typeDefIR''?{Static#typeDefIR'' <- Static#typeDefIR''?} = $InstCtx#find_typeDef(InstCtx#IC, IR#prefixedNameIR)
     -- if Static#typeDefIR''?{Static#typeDefIR'' <- Static#typeDefIR''?} matches (_)
     -- let ?(Static#typeDefIR') = Static#typeDefIR''?{Static#typeDefIR'' <- Static#typeDefIR''?}
     -- if Static#typeDefIR' <: IR#typedefTypeIR
@@ -27783,13 +27783,13 @@ def $EvalCtx#find_var(IR#prefixedNameIR, Common#cursor, EvalCtx#evalContext) : I
   -- if Common#p matches LOCAL
   -- if (?() = $Stdlib#find_maps<IR#id, IR#value>(EvalCtx#EC.LOCAL.FRAMES, IR#id))
 
-def $EvalCtx#find_typeDef(Common#cursor, EvalCtx#evalContext, IR#prefixedNameIR) : Static#typeDefIR? =
+def $EvalCtx#find_typeDef(EvalCtx#evalContext, IR#prefixedNameIR) : Static#typeDefIR? =
 
-  clause 0 : (Common#_p, EvalCtx#EC, IR#prefixedNameIR) = $Stdlib#find_map<IR#typeId, Static#typeDefIR>(EvalCtx#EC.GLOBAL.TYPE, IR#nameIR)
+  clause 0 : (EvalCtx#EC, IR#prefixedNameIR) = $Stdlib#find_map<IR#typeId, Static#typeDefIR>(EvalCtx#EC.GLOBAL.TYPE, IR#nameIR)
   -- if IR#prefixedNameIR matches _BARE %
   -- let _BARE IR#nameIR = IR#prefixedNameIR
 
-  clause 1 : (Common#_p, EvalCtx#EC, IR#prefixedNameIR) = $Stdlib#find_map<IR#typeId, Static#typeDefIR>(EvalCtx#EC.GLOBAL.TYPE, IR#nameIR)
+  clause 1 : (EvalCtx#EC, IR#prefixedNameIR) = $Stdlib#find_map<IR#typeId, Static#typeDefIR>(EvalCtx#EC.GLOBAL.TYPE, IR#nameIR)
   -- if IR#prefixedNameIR matches '.' %
   -- let '.' IR#nameIR = IR#prefixedNameIR
 
@@ -28543,7 +28543,7 @@ relation Eval#Expr: Common#cursor EvalCtx#evalContext EvalCtx#arch |- IR#typedEx
    paths
 
     rulepath enum
-    -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(Common#p, EvalCtx#EC, IR#prefixedNameIR)
+    -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(EvalCtx#EC, IR#prefixedNameIR)
     -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
     -- let ?(Static#typeDefIR_base) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
     -- let IR#typeIR_base = $TypOps#typeIR_of_typeDefIR(Static#typeDefIR_base)
@@ -28554,7 +28554,7 @@ relation Eval#Expr: Common#cursor EvalCtx#evalContext EvalCtx#arch |- IR#typedEx
     -- output: % % % |- % : EvalCtx#EC EvalCtx#ARCH Eval#expressionResult
 
     rulepath serenum
-    -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(Common#p, EvalCtx#EC, IR#prefixedNameIR)
+    -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(EvalCtx#EC, IR#prefixedNameIR)
     -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
     -- let ?(Static#typeDefIR_base) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
     -- let IR#typeIR_base = $TypOps#typeIR_of_typeDefIR(Static#typeDefIR_base)
@@ -34417,7 +34417,7 @@ relation V1model#Init_globals: EvalCtx#evalContext EvalCtx#arch |- int : EvalCtx
     -- let ?(IR#typeIR_meta) = IR#typeIR'?{IR#typeIR' <- IR#typeIR'?}
     -- Arch#Var_init: EvalCtx#EC_0 |- IR#typeIR_hdr "$hdr" : EvalCtx#EC_1
     -- Arch#Var_init: EvalCtx#EC_1 |- IR#typeIR_meta "$meta" : EvalCtx#EC_2
-    -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC_2, _BARE "standard_metadata_t")
+    -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(EvalCtx#EC_2, _BARE "standard_metadata_t")
     -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
     -- let ?(Static#typeDefIR_standard_metadata) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
     -- let IR#typeIR_std_meta = $TypOps#specialize_typeDefIR(Static#typeDefIR_standard_metadata, [])
@@ -34430,7 +34430,7 @@ relation V1model#Init_globals: EvalCtx#evalContext EvalCtx#arch |- int : EvalCtx
 def $V1model#setup_packet_in_argument(EvalCtx#evalContext) : IR#argumentIR =
 
   clause 0 : (EvalCtx#EC) = IR#argumentIR_packet_in
-  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "packet_in")
+  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "packet_in")
   -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
   -- let ?(Static#typeDefIR_packet_in) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
   -- let IR#typeIR_packet_in = $TypOps#specialize_typeDefIR(Static#typeDefIR_packet_in, [])
@@ -34439,7 +34439,7 @@ def $V1model#setup_packet_in_argument(EvalCtx#evalContext) : IR#argumentIR =
 def $V1model#setup_packet_out_argument(EvalCtx#evalContext) : IR#argumentIR =
 
   clause 0 : (EvalCtx#EC) = IR#argumentIR_packet_out
-  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "packet_out")
+  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "packet_out")
   -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
   -- let ?(Static#typeDefIR_packet_out) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
   -- let IR#typeIR_packet_out = $TypOps#specialize_typeDefIR(Static#typeDefIR_packet_out, [])
@@ -34474,7 +34474,7 @@ def $V1model#setup_meta_argument(EvalCtx#arch) : IR#argumentIR =
 def $V1model#setup_standard_metadata_argument(EvalCtx#evalContext) : IR#argumentIR =
 
   clause 0 : (EvalCtx#EC) = IR#argumentIR_standard_metadata
-  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "standard_metadata_t")
+  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "standard_metadata_t")
   -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
   -- let ?(Static#typeDefIR_standard_metadata) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
   -- let IR#typeIR_std_meta = $TypOps#specialize_typeDefIR(Static#typeDefIR_standard_metadata, [])
@@ -34483,7 +34483,7 @@ def $V1model#setup_standard_metadata_argument(EvalCtx#evalContext) : IR#argument
 def $V1model#setup_main_callee(EvalCtx#evalContext, EvalCtx#arch) : IR#typedExpressionIR =
 
   clause 0 : (EvalCtx#EC, EvalCtx#ARCH) = IR#typedExpressionIR_main
-  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "V1Switch")
+  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "V1Switch")
   -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
   -- let ?(Static#typeDefIR_package) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
   -- let Dynamic#object'?{Dynamic#object' <- Dynamic#object'?} = $EvalCtx#find_object(EvalCtx#ARCH, ["main"])
@@ -34503,7 +34503,7 @@ def $V1model#setup_main_callee(EvalCtx#evalContext, EvalCtx#arch) : IR#typedExpr
 def $V1model#setup_parser_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpressionIR) : IR#typedExpressionIR =
 
   clause 0 : (EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main) = IR#typedExpressionIR_parser
-  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "Parser")
+  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "Parser")
   -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
   -- let ?(Static#typeDefIR_parser) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
   -- let Dynamic#object'?{Dynamic#object' <- Dynamic#object'?} = $EvalCtx#find_object(EvalCtx#ARCH, ["main"])
@@ -34523,7 +34523,7 @@ def $V1model#setup_parser_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpr
 def $V1model#setup_verify_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpressionIR) : IR#typedExpressionIR =
 
   clause 0 : (EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main) = IR#typedExpressionIR_verify
-  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "VerifyChecksum")
+  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "VerifyChecksum")
   -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
   -- let ?(Static#typeDefIR_verify) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
   -- let Dynamic#object'?{Dynamic#object' <- Dynamic#object'?} = $EvalCtx#find_object(EvalCtx#ARCH, ["main"])
@@ -34543,7 +34543,7 @@ def $V1model#setup_verify_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpr
 def $V1model#setup_ingress_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpressionIR) : IR#typedExpressionIR =
 
   clause 0 : (EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main) = IR#typedExpressionIR_ingress
-  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "Ingress")
+  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "Ingress")
   -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
   -- let ?(Static#typeDefIR_ingress) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
   -- let Dynamic#object'?{Dynamic#object' <- Dynamic#object'?} = $EvalCtx#find_object(EvalCtx#ARCH, ["main"])
@@ -34563,7 +34563,7 @@ def $V1model#setup_ingress_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExp
 def $V1model#setup_egress_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpressionIR) : IR#typedExpressionIR =
 
   clause 0 : (EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main) = IR#typedExpressionIR_egress
-  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "Egress")
+  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "Egress")
   -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
   -- let ?(Static#typeDefIR_egress) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
   -- let Dynamic#object'?{Dynamic#object' <- Dynamic#object'?} = $EvalCtx#find_object(EvalCtx#ARCH, ["main"])
@@ -34583,7 +34583,7 @@ def $V1model#setup_egress_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpr
 def $V1model#setup_check_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpressionIR) : IR#typedExpressionIR =
 
   clause 0 : (EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main) = IR#typedExpressionIR_check
-  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "ComputeChecksum")
+  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "ComputeChecksum")
   -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
   -- let ?(Static#typeDefIR_check) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
   -- let Dynamic#object'?{Dynamic#object' <- Dynamic#object'?} = $EvalCtx#find_object(EvalCtx#ARCH, ["main"])
@@ -34603,7 +34603,7 @@ def $V1model#setup_check_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpre
 def $V1model#setup_deparse_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpressionIR) : IR#typedExpressionIR =
 
   clause 0 : (EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main) = IR#typedExpressionIR_deparse
-  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "Deparser")
+  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "Deparser")
   -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
   -- let ?(Static#typeDefIR_deparse) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
   -- let Dynamic#object'?{Dynamic#object' <- Dynamic#object'?} = $EvalCtx#find_object(EvalCtx#ARCH, ["main"])
@@ -35039,7 +35039,7 @@ relation Ebpf#Init_globals: EvalCtx#evalContext EvalCtx#arch |- EvalCtx#evalCont
 def $Ebpf#setup_packet_in_argument(EvalCtx#evalContext) : IR#argumentIR =
 
   clause 0 : (EvalCtx#EC) = IR#argumentIR_packet_in
-  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "packet_in")
+  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "packet_in")
   -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
   -- let ?(Static#typeDefIR_packet_in) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
   -- let IR#typeIR_packet_in = $TypOps#specialize_typeDefIR(Static#typeDefIR_packet_in, [])
@@ -35061,7 +35061,7 @@ def $Ebpf#setup_headers_argument(EvalCtx#arch) : IR#argumentIR =
 def $Ebpf#setup_main_callee(EvalCtx#evalContext, EvalCtx#arch) : IR#typedExpressionIR =
 
   clause 0 : (EvalCtx#EC, EvalCtx#ARCH) = IR#typedExpressionIR_main
-  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "ebpfFilter")
+  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "ebpfFilter")
   -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
   -- let ?(Static#typeDefIR_package) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
   -- let Dynamic#object'?{Dynamic#object' <- Dynamic#object'?} = $EvalCtx#find_object(EvalCtx#ARCH, ["main"])
@@ -35078,7 +35078,7 @@ def $Ebpf#setup_main_callee(EvalCtx#evalContext, EvalCtx#arch) : IR#typedExpress
 def $Ebpf#setup_parse_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpressionIR) : IR#typedExpressionIR =
 
   clause 0 : (EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main) = IR#typedExpressionIR_parse
-  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "parse")
+  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "parse")
   -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
   -- let ?(Static#typeDefIR_parse) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
   -- let Dynamic#object'?{Dynamic#object' <- Dynamic#object'?} = $EvalCtx#find_object(EvalCtx#ARCH, ["main"])
@@ -35095,7 +35095,7 @@ def $Ebpf#setup_parse_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpressi
 def $Ebpf#setup_filter_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpressionIR) : IR#typedExpressionIR =
 
   clause 0 : (EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main) = IR#typedExpressionIR_filter
-  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "filter")
+  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "filter")
   -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
   -- let ?(Static#typeDefIR_filter) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
   -- let Dynamic#object'?{Dynamic#object' <- Dynamic#object'?} = $EvalCtx#find_object(EvalCtx#ARCH, ["main"])
@@ -35268,7 +35268,7 @@ def $Psa#setup_recirculate_meta_argument(EvalCtx#arch) : IR#argumentIR =
 def $Psa#setup_main_callee(EvalCtx#evalContext, EvalCtx#arch) : IR#typedExpressionIR =
 
   clause 0 : (EvalCtx#EC, EvalCtx#ARCH) = IR#typedExpressionIR_main
-  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "PSA_Switch")
+  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "PSA_Switch")
   -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
   -- let ?(Static#typeDefIR_package) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
   -- let Dynamic#object'?{Dynamic#object' <- Dynamic#object'?} = $EvalCtx#find_object(EvalCtx#ARCH, ["main"])
@@ -35469,17 +35469,17 @@ relation Psa#Ingress_init_globals: EvalCtx#evalContext EvalCtx#arch |- int : Eva
     -- let ?(IR#typeIR_user_meta) = IR#typeIR'?{IR#typeIR' <- IR#typeIR'?}
     -- Arch#Var_init: EvalCtx#EC_0 |- IR#typeIR_hdr "$ingress_hdr" : EvalCtx#EC_1
     -- Arch#Var_init: EvalCtx#EC_1 |- IR#typeIR_user_meta "$ingress_user_meta" : EvalCtx#EC_2
-    -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC_2, _BARE "psa_ingress_parser_input_metadata_t")
+    -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(EvalCtx#EC_2, _BARE "psa_ingress_parser_input_metadata_t")
     -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
     -- let ?(Static#typeDefIR_psa_ingress_parser_input_metadata) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
     -- let IR#typeIR_psa_ingress_parser_input_metadata = $TypOps#specialize_typeDefIR(Static#typeDefIR_psa_ingress_parser_input_metadata, [])
     -- Arch#Var_init: EvalCtx#EC_2 |- IR#typeIR_psa_ingress_parser_input_metadata "$ingress_parser_input_metadata" : EvalCtx#EC_3
-    -- let Static#typeDefIR'?{Static#typeDefIR' <- Static#typeDefIR'?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC_3, _BARE "psa_ingress_input_metadata_t")
+    -- let Static#typeDefIR'?{Static#typeDefIR' <- Static#typeDefIR'?} = $EvalCtx#find_typeDef(EvalCtx#EC_3, _BARE "psa_ingress_input_metadata_t")
     -- if Static#typeDefIR'?{Static#typeDefIR' <- Static#typeDefIR'?} matches (_)
     -- let ?(Static#typeDefIR_psa_ingress_input_metadata) = Static#typeDefIR'?{Static#typeDefIR' <- Static#typeDefIR'?}
     -- let IR#typeIR_psa_ingress_input_metadata = $TypOps#specialize_typeDefIR(Static#typeDefIR_psa_ingress_input_metadata, [])
     -- Arch#Var_init: EvalCtx#EC_3 |- IR#typeIR_psa_ingress_input_metadata "$ingress_input_metadata" : EvalCtx#EC_4
-    -- let Static#typeDefIR''?{Static#typeDefIR'' <- Static#typeDefIR''?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC_4, _BARE "psa_ingress_output_metadata_t")
+    -- let Static#typeDefIR''?{Static#typeDefIR'' <- Static#typeDefIR''?} = $EvalCtx#find_typeDef(EvalCtx#EC_4, _BARE "psa_ingress_output_metadata_t")
     -- if Static#typeDefIR''?{Static#typeDefIR'' <- Static#typeDefIR''?} matches (_)
     -- let ?(Static#typeDefIR_psa_ingress_output_metadata) = Static#typeDefIR''?{Static#typeDefIR'' <- Static#typeDefIR''?}
     -- let IR#typeIR_psa_ingress_output_metadata = $TypOps#specialize_typeDefIR(Static#typeDefIR_psa_ingress_output_metadata, [])
@@ -35506,7 +35506,7 @@ relation Psa#Ingress_init_globals: EvalCtx#evalContext EvalCtx#arch |- int : Eva
 def $Psa#setup_ingress_packet_in_argument(EvalCtx#evalContext) : IR#argumentIR =
 
   clause 0 : (EvalCtx#EC) = IR#argumentIR_packet_in
-  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "packet_in")
+  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "packet_in")
   -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
   -- let ?(Static#typeDefIR_packet_in) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
   -- let IR#typeIR_packet_in = $TypOps#specialize_typeDefIR(Static#typeDefIR_packet_in, [])
@@ -35515,7 +35515,7 @@ def $Psa#setup_ingress_packet_in_argument(EvalCtx#evalContext) : IR#argumentIR =
 def $Psa#setup_ingress_packet_out_argument(EvalCtx#evalContext) : IR#argumentIR =
 
   clause 0 : (EvalCtx#EC) = IR#argumentIR_packet_out
-  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "packet_out")
+  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "packet_out")
   -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
   -- let ?(Static#typeDefIR_packet_out) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
   -- let IR#typeIR_packet_out = $TypOps#specialize_typeDefIR(Static#typeDefIR_packet_out, [])
@@ -35550,7 +35550,7 @@ def $Psa#setup_ingress_user_meta_argument(EvalCtx#arch) : IR#argumentIR =
 def $Psa#setup_ingress_parser_input_metadata_argument(EvalCtx#evalContext) : IR#argumentIR =
 
   clause 0 : (EvalCtx#EC) = IR#argumentIR_parser_input_metadata
-  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "psa_ingress_parser_input_metadata_t")
+  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "psa_ingress_parser_input_metadata_t")
   -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
   -- let ?(Static#typeDefIR_parser_input_metadata) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
   -- let IR#typeIR_parser_input_metadata = $TypOps#specialize_typeDefIR(Static#typeDefIR_parser_input_metadata, [])
@@ -35559,7 +35559,7 @@ def $Psa#setup_ingress_parser_input_metadata_argument(EvalCtx#evalContext) : IR#
 def $Psa#setup_ingress_input_metadata_argument(EvalCtx#evalContext) : IR#argumentIR =
 
   clause 0 : (EvalCtx#EC) = IR#argumentIR_input_metadata
-  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "psa_ingress_input_metadata_t")
+  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "psa_ingress_input_metadata_t")
   -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
   -- let ?(Static#typeDefIR_input_metadata) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
   -- let IR#typeIR_input_metadata = $TypOps#specialize_typeDefIR(Static#typeDefIR_input_metadata, [])
@@ -35568,7 +35568,7 @@ def $Psa#setup_ingress_input_metadata_argument(EvalCtx#evalContext) : IR#argumen
 def $Psa#setup_ingress_output_metadata_argument(EvalCtx#evalContext) : IR#argumentIR =
 
   clause 0 : (EvalCtx#EC) = IR#argumentIR_output_metadata
-  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "psa_ingress_output_metadata_t")
+  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "psa_ingress_output_metadata_t")
   -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
   -- let ?(Static#typeDefIR_output_metadata) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
   -- let IR#typeIR_output_metadata = $TypOps#specialize_typeDefIR(Static#typeDefIR_output_metadata, [])
@@ -35577,7 +35577,7 @@ def $Psa#setup_ingress_output_metadata_argument(EvalCtx#evalContext) : IR#argume
 def $Psa#setup_ingress_pipeline_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpressionIR) : IR#typedExpressionIR =
 
   clause 0 : (EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main) = IR#typedExpressionIR_ingress_pipeline
-  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "IngressPipeline")
+  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "IngressPipeline")
   -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
   -- let ?(Static#typeDefIR_package) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
   -- let Dynamic#object'?{Dynamic#object' <- Dynamic#object'?} = $EvalCtx#find_object(EvalCtx#ARCH, ["main"])
@@ -35610,7 +35610,7 @@ def $Psa#setup_ingress_pipeline_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typ
 def $Psa#setup_ingress_parser_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpressionIR) : IR#typedExpressionIR =
 
   clause 0 : (EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_ingress_pipeline) = IR#typedExpressionIR_ingress_parser
-  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "IngressParser")
+  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "IngressParser")
   -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
   -- let ?(Static#typeDefIR_ingress_parser) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
   -- let Dynamic#object'?{Dynamic#object' <- Dynamic#object'?} = $EvalCtx#find_object(EvalCtx#ARCH, ["main"])
@@ -35637,7 +35637,7 @@ def $Psa#setup_ingress_parser_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typed
 def $Psa#setup_ingress_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpressionIR) : IR#typedExpressionIR =
 
   clause 0 : (EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_ingress_pipeline) = IR#typedExpressionIR_ingress
-  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "Ingress")
+  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "Ingress")
   -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
   -- let ?(Static#typeDefIR_ingress) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
   -- let Dynamic#object'?{Dynamic#object' <- Dynamic#object'?} = $EvalCtx#find_object(EvalCtx#ARCH, ["main"])
@@ -35658,7 +35658,7 @@ def $Psa#setup_ingress_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpress
 def $Psa#setup_ingress_deparser_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpressionIR) : IR#typedExpressionIR =
 
   clause 0 : (EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_ingress_pipeline) = IR#typedExpressionIR_ingress_deparser
-  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "IngressDeparser")
+  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "IngressDeparser")
   -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
   -- let ?(Static#typeDefIR_ingress_deparser) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
   -- let Dynamic#object'?{Dynamic#object' <- Dynamic#object'?} = $EvalCtx#find_object(EvalCtx#ARCH, ["main"])
@@ -36000,22 +36000,22 @@ relation Psa#Egress_init_globals: EvalCtx#evalContext EvalCtx#arch |- int : Eval
     -- let ?(IR#typeIR_user_meta) = IR#typeIR'?{IR#typeIR' <- IR#typeIR'?}
     -- Arch#Var_init: EvalCtx#EC_0 |- IR#typeIR_hdr "$egress_hdr" : EvalCtx#EC_1
     -- Arch#Var_init: EvalCtx#EC_1 |- IR#typeIR_user_meta "$egress_user_meta" : EvalCtx#EC_2
-    -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC_2, _BARE "psa_egress_parser_input_metadata_t")
+    -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(EvalCtx#EC_2, _BARE "psa_egress_parser_input_metadata_t")
     -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
     -- let ?(Static#typeDefIR_psa_egress_parser_input_metadata) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
     -- let IR#typeIR_psa_egress_parser_input_metadata = $TypOps#specialize_typeDefIR(Static#typeDefIR_psa_egress_parser_input_metadata, [])
     -- Arch#Var_init: EvalCtx#EC_2 |- IR#typeIR_psa_egress_parser_input_metadata "$egress_parser_input_metadata" : EvalCtx#EC_3
-    -- let Static#typeDefIR'?{Static#typeDefIR' <- Static#typeDefIR'?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC_3, _BARE "psa_egress_input_metadata_t")
+    -- let Static#typeDefIR'?{Static#typeDefIR' <- Static#typeDefIR'?} = $EvalCtx#find_typeDef(EvalCtx#EC_3, _BARE "psa_egress_input_metadata_t")
     -- if Static#typeDefIR'?{Static#typeDefIR' <- Static#typeDefIR'?} matches (_)
     -- let ?(Static#typeDefIR_psa_egress_input_metadata) = Static#typeDefIR'?{Static#typeDefIR' <- Static#typeDefIR'?}
     -- let IR#typeIR_psa_egress_input_metadata = $TypOps#specialize_typeDefIR(Static#typeDefIR_psa_egress_input_metadata, [])
     -- Arch#Var_init: EvalCtx#EC_3 |- IR#typeIR_psa_egress_input_metadata "$egress_input_metadata" : EvalCtx#EC_4
-    -- let Static#typeDefIR''?{Static#typeDefIR'' <- Static#typeDefIR''?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC_4, _BARE "psa_egress_output_metadata_t")
+    -- let Static#typeDefIR''?{Static#typeDefIR'' <- Static#typeDefIR''?} = $EvalCtx#find_typeDef(EvalCtx#EC_4, _BARE "psa_egress_output_metadata_t")
     -- if Static#typeDefIR''?{Static#typeDefIR'' <- Static#typeDefIR''?} matches (_)
     -- let ?(Static#typeDefIR_psa_egress_output_metadata) = Static#typeDefIR''?{Static#typeDefIR'' <- Static#typeDefIR''?}
     -- let IR#typeIR_psa_egress_output_metadata = $TypOps#specialize_typeDefIR(Static#typeDefIR_psa_egress_output_metadata, [])
     -- Arch#Var_init: EvalCtx#EC_4 |- IR#typeIR_psa_egress_output_metadata "$egress_output_metadata" : EvalCtx#EC_5
-    -- let Static#typeDefIR'''?{Static#typeDefIR''' <- Static#typeDefIR'''?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC_5, _BARE "psa_egress_deparser_input_metadata_t")
+    -- let Static#typeDefIR'''?{Static#typeDefIR''' <- Static#typeDefIR'''?} = $EvalCtx#find_typeDef(EvalCtx#EC_5, _BARE "psa_egress_deparser_input_metadata_t")
     -- if Static#typeDefIR'''?{Static#typeDefIR''' <- Static#typeDefIR'''?} matches (_)
     -- let ?(Static#typeDefIR_psa_egress_deparser_input_metadata) = Static#typeDefIR'''?{Static#typeDefIR''' <- Static#typeDefIR'''?}
     -- let IR#typeIR_psa_egress_deparser_input_metadata = $TypOps#specialize_typeDefIR(Static#typeDefIR_psa_egress_deparser_input_metadata, [])
@@ -36035,7 +36035,7 @@ relation Psa#Egress_init_globals: EvalCtx#evalContext EvalCtx#arch |- int : Eval
 def $Psa#setup_egress_packet_in_argument(EvalCtx#evalContext) : IR#argumentIR =
 
   clause 0 : (EvalCtx#EC) = IR#argumentIR_packet_in
-  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "packet_in")
+  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "packet_in")
   -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
   -- let ?(Static#typeDefIR_packet_in) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
   -- let IR#typeIR_packet_in = $TypOps#specialize_typeDefIR(Static#typeDefIR_packet_in, [])
@@ -36044,7 +36044,7 @@ def $Psa#setup_egress_packet_in_argument(EvalCtx#evalContext) : IR#argumentIR =
 def $Psa#setup_egress_packet_out_argument(EvalCtx#evalContext) : IR#argumentIR =
 
   clause 0 : (EvalCtx#EC) = IR#argumentIR_packet_out
-  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "packet_out")
+  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "packet_out")
   -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
   -- let ?(Static#typeDefIR_packet_out) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
   -- let IR#typeIR_packet_out = $TypOps#specialize_typeDefIR(Static#typeDefIR_packet_out, [])
@@ -36079,7 +36079,7 @@ def $Psa#setup_egress_user_meta_argument(EvalCtx#arch) : IR#argumentIR =
 def $Psa#setup_egress_parser_input_metadata_argument(EvalCtx#evalContext) : IR#argumentIR =
 
   clause 0 : (EvalCtx#EC) = IR#argumentIR_parser_input_metadata
-  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "psa_egress_parser_input_metadata_t")
+  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "psa_egress_parser_input_metadata_t")
   -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
   -- let ?(Static#typeDefIR_parser_input_metadata) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
   -- let IR#typeIR_parser_input_metadata = $TypOps#specialize_typeDefIR(Static#typeDefIR_parser_input_metadata, [])
@@ -36088,7 +36088,7 @@ def $Psa#setup_egress_parser_input_metadata_argument(EvalCtx#evalContext) : IR#a
 def $Psa#setup_egress_input_metadata_argument(EvalCtx#evalContext) : IR#argumentIR =
 
   clause 0 : (EvalCtx#EC) = IR#argumentIR_input_metadata
-  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "psa_egress_input_metadata_t")
+  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "psa_egress_input_metadata_t")
   -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
   -- let ?(Static#typeDefIR_input_metadata) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
   -- let IR#typeIR_input_metadata = $TypOps#specialize_typeDefIR(Static#typeDefIR_input_metadata, [])
@@ -36097,7 +36097,7 @@ def $Psa#setup_egress_input_metadata_argument(EvalCtx#evalContext) : IR#argument
 def $Psa#setup_egress_output_metadata_argument(EvalCtx#evalContext) : IR#argumentIR =
 
   clause 0 : (EvalCtx#EC) = IR#argumentIR_output_metadata
-  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "psa_egress_output_metadata_t")
+  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "psa_egress_output_metadata_t")
   -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
   -- let ?(Static#typeDefIR_output_metadata) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
   -- let IR#typeIR_output_metadata = $TypOps#specialize_typeDefIR(Static#typeDefIR_output_metadata, [])
@@ -36106,7 +36106,7 @@ def $Psa#setup_egress_output_metadata_argument(EvalCtx#evalContext) : IR#argumen
 def $Psa#setup_egress_deparser_input_metadata_argument(EvalCtx#evalContext) : IR#argumentIR =
 
   clause 0 : (EvalCtx#EC) = IR#argumentIR_deparser_input_metadata
-  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "psa_egress_deparser_input_metadata_t")
+  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "psa_egress_deparser_input_metadata_t")
   -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
   -- let ?(Static#typeDefIR_deparser_input_metadata) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
   -- let IR#typeIR_deparser_input_metadata = $TypOps#specialize_typeDefIR(Static#typeDefIR_deparser_input_metadata, [])
@@ -36115,7 +36115,7 @@ def $Psa#setup_egress_deparser_input_metadata_argument(EvalCtx#evalContext) : IR
 def $Psa#setup_egress_pipeline_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpressionIR) : IR#typedExpressionIR =
 
   clause 0 : (EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main) = IR#typedExpressionIR_egress_pipeline
-  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "EgressPipeline")
+  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "EgressPipeline")
   -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
   -- let ?(Static#typeDefIR_package) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
   -- let Dynamic#object'?{Dynamic#object' <- Dynamic#object'?} = $EvalCtx#find_object(EvalCtx#ARCH, ["main"])
@@ -36148,7 +36148,7 @@ def $Psa#setup_egress_pipeline_callee(EvalCtx#evalContext, EvalCtx#arch, IR#type
 def $Psa#setup_egress_parser_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpressionIR) : IR#typedExpressionIR =
 
   clause 0 : (EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_egress_pipeline) = IR#typedExpressionIR_egress_parser
-  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "EgressParser")
+  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "EgressParser")
   -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
   -- let ?(Static#typeDefIR_egress_parser) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
   -- let Dynamic#object'?{Dynamic#object' <- Dynamic#object'?} = $EvalCtx#find_object(EvalCtx#ARCH, ["main"])
@@ -36178,7 +36178,7 @@ def $Psa#setup_egress_parser_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedE
 def $Psa#setup_egress_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpressionIR) : IR#typedExpressionIR =
 
   clause 0 : (EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_egress_pipeline) = IR#typedExpressionIR_egress
-  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "Egress")
+  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "Egress")
   -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
   -- let ?(Static#typeDefIR_egress) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
   -- let Dynamic#object'?{Dynamic#object' <- Dynamic#object'?} = $EvalCtx#find_object(EvalCtx#ARCH, ["main"])
@@ -36199,7 +36199,7 @@ def $Psa#setup_egress_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpressi
 def $Psa#setup_egress_deparser_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpressionIR) : IR#typedExpressionIR =
 
   clause 0 : (EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_egress_pipeline) = IR#typedExpressionIR_egress_deparser
-  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "EgressDeparser")
+  -- let Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "EgressDeparser")
   -- if Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?} matches (_)
   -- let ?(Static#typeDefIR_egress_deparser) = Static#typeDefIR?{Static#typeDefIR <- Static#typeDefIR?}
   -- let Dynamic#object'?{Dynamic#object' <- Dynamic#object'?} = $EvalCtx#find_object(EvalCtx#ARCH, ["main"])

@@ -29669,7 +29669,7 @@ def $InstCtx#find_var(IR#prefixedNameIR, Common#p, InstCtx#IC)
 
             1. Return $InstCtx#find_var((_BARE IR#id), (BLOCK), InstCtx#IC) [FAIL]
 
-def $InstCtx#find_typeDef(Common#_p, InstCtx#IC, IR#prefixedNameIR)
+def $InstCtx#find_typeDef(InstCtx#IC, IR#prefixedNameIR)
 
 1. Case analysis on IR#prefixedNameIR (total)
 
@@ -29935,7 +29935,7 @@ Arm 2:
 
           1. Group memberAccessExpressionIR-type: Common#p InstCtx#IC InstCtx#STO |- ((((TYPE IR#prefixedNameIR) '.' IR#nameIR) as IR#expressionIR) '#' IR#expressionNoteIR) : % %
 
-            1. Check let ?(Static#typeDefIR_base) be $InstCtx#find_typeDef(Common#p, InstCtx#IC, IR#prefixedNameIR) matching pattern (_) [FAIL]
+            1. Check let ?(Static#typeDefIR_base) be $InstCtx#find_typeDef(InstCtx#IC, IR#prefixedNameIR) matching pattern (_) [FAIL]
 
               1. (Let IR#typeIR_base be $TypOps#typeIR_of_typeDefIR(Static#typeDefIR_base)) [FAIL]
 
@@ -30121,7 +30121,7 @@ Arm 2:
 
                 2. Case (% matches pattern TYPE % '.' %, let (TYPE IR#prefixedNameIR '.' IR#nameIR) = %)
 
-                  1. If let ?(Static#typeDefIR_base) be $InstCtx#find_typeDef(Common#p, InstCtx#IC, IR#prefixedNameIR) matching pattern (_), then [→ group callExpressionIR-parenthesized]
+                  1. If let ?(Static#typeDefIR_base) be $InstCtx#find_typeDef(InstCtx#IC, IR#prefixedNameIR) matching pattern (_), then [→ group callExpressionIR-parenthesized]
 
                     1. Case analysis on $TypOps#is_monomorphic_typeDefIR(Static#typeDefIR_base) (total) [→ group callExpressionIR-parenthesized]
 
@@ -31303,7 +31303,7 @@ relation Inst#Decl: InstCtx#IC_0 InstCtx#STO |- IR#declarationIR : % %
 
                 1. (Let [IR#typeId_newtype] be (IR#typeId)*{IR#typeId <- IR#typeId*})
 
-                2. Check let ?(Static#typeDefIR) be $InstCtx#find_typeDef((GLOBAL), InstCtx#IC_1, ('.' IR#typeId_newtype)) matching pattern (_) [FAIL]
+                2. Check let ?(Static#typeDefIR) be $InstCtx#find_typeDef(InstCtx#IC_1, ('.' IR#typeId_newtype)) matching pattern (_) [FAIL]
 
                   1. Case analysis on $TypOps#is_monomorphic_typeDefIR(Static#typeDefIR) (total) [FAIL]
 
@@ -31505,7 +31505,7 @@ relation Inst#Constructor: Common#p InstCtx#IC |- IR#prefixedNameIR `< (IR#typeA
 
   Arm 1:
 
-    1. If (($InstCtx#find_typeDef(Common#p, InstCtx#IC, IR#prefixedNameIR) matches pattern ())), then [→ next]
+    1. If (($InstCtx#find_typeDef(InstCtx#IC, IR#prefixedNameIR) matches pattern ())), then [→ next]
 
       1. If let ?((IR#_callableId ':' Dynamic#constructorDef '#' (IR#id_default)*{IR#id_default <- IR#id_default*} '#' (IR#id_optional)*{IR#id_optional <- IR#id_optional*})) be $InstCtx#find_constructorDef(InstCtx#IC, IR#prefixedNameIR, (IR#argumentIR)*{IR#argumentIR <- IR#argumentIR*}) matching pattern (_), then [→ next]
 
@@ -31517,7 +31517,7 @@ relation Inst#Constructor: Common#p InstCtx#IC |- IR#prefixedNameIR `< (IR#typeA
 
   Arm 2:
 
-    1. If let ?(Static#typeDefIR) be $InstCtx#find_typeDef(Common#p, InstCtx#IC, IR#prefixedNameIR) matching pattern (_), then [→ next]
+    1. If let ?(Static#typeDefIR) be $InstCtx#find_typeDef(InstCtx#IC, IR#prefixedNameIR) matching pattern (_), then [→ next]
 
       1. If (~(Static#typeDefIR has type IR#typedefTypeIR)), then
 
@@ -31535,7 +31535,7 @@ relation Inst#Constructor: Common#p InstCtx#IC |- IR#prefixedNameIR `< (IR#typeA
 
     1. Check (((IR#typeArgumentIR')*{IR#typeArgumentIR' <- IR#typeArgumentIR'*} matches pattern []))
 
-      1. Check let ?(Static#typeDefIR') be $InstCtx#find_typeDef(Common#p, InstCtx#IC, IR#prefixedNameIR) matching pattern (_) [FAIL]
+      1. Check let ?(Static#typeDefIR') be $InstCtx#find_typeDef(InstCtx#IC, IR#prefixedNameIR) matching pattern (_) [FAIL]
 
         1. Check ((Static#typeDefIR' has type IR#typedefTypeIR))
 
@@ -32239,7 +32239,7 @@ def $EvalCtx#find_var(IR#prefixedNameIR, Common#p, EvalCtx#EC)
 
             1. Return $EvalCtx#find_var((_BARE IR#id), (BLOCK), EvalCtx#EC) [FAIL]
 
-def $EvalCtx#find_typeDef(Common#_p, EvalCtx#EC, IR#prefixedNameIR)
+def $EvalCtx#find_typeDef(EvalCtx#EC, IR#prefixedNameIR)
 
 1. Case analysis on IR#prefixedNameIR (total)
 
@@ -33071,7 +33071,7 @@ Arm 2:
 
           1. Group memberAccessExpressionIR-type: Common#p EvalCtx#EC EvalCtx#ARCH |- ((((TYPE IR#prefixedNameIR) '.' IR#nameIR) as IR#expressionIR) '#' IR#expressionNoteIR) : % % %
 
-            1. Check let ?(Static#typeDefIR_base) be $EvalCtx#find_typeDef(Common#p, EvalCtx#EC, IR#prefixedNameIR) matching pattern (_) [FAIL]
+            1. Check let ?(Static#typeDefIR_base) be $EvalCtx#find_typeDef(EvalCtx#EC, IR#prefixedNameIR) matching pattern (_) [FAIL]
 
               1. (Let IR#typeIR_base be $TypOps#typeIR_of_typeDefIR(Static#typeDefIR_base)) [FAIL]
 
@@ -38883,7 +38883,7 @@ relation V1model#Init_globals: EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port : %
 
           2. (Arch#Var_init: EvalCtx#EC_1 |- IR#typeIR_meta "$meta" : EvalCtx#EC_2) [FAIL]
 
-          3. Check let ?(Static#typeDefIR_standard_metadata) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC_2, (_BARE "standard_metadata_t")) matching pattern (_) [FAIL]
+          3. Check let ?(Static#typeDefIR_standard_metadata) be $EvalCtx#find_typeDef(EvalCtx#EC_2, (_BARE "standard_metadata_t")) matching pattern (_) [FAIL]
 
             1. (Let IR#typeIR_std_meta be $TypOps#specialize_typeDefIR(Static#typeDefIR_standard_metadata, [])) [FAIL]
 
@@ -38901,7 +38901,7 @@ relation V1model#Init_globals: EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port : %
 
 def $V1model#setup_packet_in_argument(EvalCtx#EC)
 
-1. Check let ?(Static#typeDefIR_packet_in) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "packet_in")) matching pattern (_) [FAIL]
+1. Check let ?(Static#typeDefIR_packet_in) be $EvalCtx#find_typeDef(EvalCtx#EC, (_BARE "packet_in")) matching pattern (_) [FAIL]
 
   1. (Let IR#typeIR_packet_in be $TypOps#specialize_typeDefIR(Static#typeDefIR_packet_in, [])) [FAIL]
 
@@ -38911,7 +38911,7 @@ def $V1model#setup_packet_in_argument(EvalCtx#EC)
 
 def $V1model#setup_packet_out_argument(EvalCtx#EC)
 
-1. Check let ?(Static#typeDefIR_packet_out) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "packet_out")) matching pattern (_) [FAIL]
+1. Check let ?(Static#typeDefIR_packet_out) be $EvalCtx#find_typeDef(EvalCtx#EC, (_BARE "packet_out")) matching pattern (_) [FAIL]
 
   1. (Let IR#typeIR_packet_out be $TypOps#specialize_typeDefIR(Static#typeDefIR_packet_out, [])) [FAIL]
 
@@ -38949,7 +38949,7 @@ def $V1model#setup_meta_argument(EvalCtx#ARCH)
 
 def $V1model#setup_standard_metadata_argument(EvalCtx#EC)
 
-1. Check let ?(Static#typeDefIR_standard_metadata) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "standard_metadata_t")) matching pattern (_) [FAIL]
+1. Check let ?(Static#typeDefIR_standard_metadata) be $EvalCtx#find_typeDef(EvalCtx#EC, (_BARE "standard_metadata_t")) matching pattern (_) [FAIL]
 
   1. (Let IR#typeIR_std_meta be $TypOps#specialize_typeDefIR(Static#typeDefIR_standard_metadata, [])) [FAIL]
 
@@ -38959,7 +38959,7 @@ def $V1model#setup_standard_metadata_argument(EvalCtx#EC)
 
 def $V1model#setup_main_callee(EvalCtx#EC, EvalCtx#ARCH)
 
-1. Check let ?(Static#typeDefIR_package) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "V1Switch")) matching pattern (_) [FAIL]
+1. Check let ?(Static#typeDefIR_package) be $EvalCtx#find_typeDef(EvalCtx#EC, (_BARE "V1Switch")) matching pattern (_) [FAIL]
 
   1. Check let ?(Dynamic#object) be $EvalCtx#find_object(EvalCtx#ARCH, ["main"]) matching pattern (_) [FAIL]
 
@@ -38979,7 +38979,7 @@ def $V1model#setup_main_callee(EvalCtx#EC, EvalCtx#ARCH)
 
 def $V1model#setup_parser_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main)
 
-1. Check let ?(Static#typeDefIR_parser) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "Parser")) matching pattern (_) [FAIL]
+1. Check let ?(Static#typeDefIR_parser) be $EvalCtx#find_typeDef(EvalCtx#EC, (_BARE "Parser")) matching pattern (_) [FAIL]
 
   1. Check let ?(Dynamic#object) be $EvalCtx#find_object(EvalCtx#ARCH, ["main"]) matching pattern (_) [FAIL]
 
@@ -38999,7 +38999,7 @@ def $V1model#setup_parser_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_
 
 def $V1model#setup_verify_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main)
 
-1. Check let ?(Static#typeDefIR_verify) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "VerifyChecksum")) matching pattern (_) [FAIL]
+1. Check let ?(Static#typeDefIR_verify) be $EvalCtx#find_typeDef(EvalCtx#EC, (_BARE "VerifyChecksum")) matching pattern (_) [FAIL]
 
   1. Check let ?(Dynamic#object) be $EvalCtx#find_object(EvalCtx#ARCH, ["main"]) matching pattern (_) [FAIL]
 
@@ -39019,7 +39019,7 @@ def $V1model#setup_verify_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_
 
 def $V1model#setup_ingress_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main)
 
-1. Check let ?(Static#typeDefIR_ingress) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "Ingress")) matching pattern (_) [FAIL]
+1. Check let ?(Static#typeDefIR_ingress) be $EvalCtx#find_typeDef(EvalCtx#EC, (_BARE "Ingress")) matching pattern (_) [FAIL]
 
   1. Check let ?(Dynamic#object) be $EvalCtx#find_object(EvalCtx#ARCH, ["main"]) matching pattern (_) [FAIL]
 
@@ -39039,7 +39039,7 @@ def $V1model#setup_ingress_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR
 
 def $V1model#setup_egress_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main)
 
-1. Check let ?(Static#typeDefIR_egress) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "Egress")) matching pattern (_) [FAIL]
+1. Check let ?(Static#typeDefIR_egress) be $EvalCtx#find_typeDef(EvalCtx#EC, (_BARE "Egress")) matching pattern (_) [FAIL]
 
   1. Check let ?(Dynamic#object) be $EvalCtx#find_object(EvalCtx#ARCH, ["main"]) matching pattern (_) [FAIL]
 
@@ -39059,7 +39059,7 @@ def $V1model#setup_egress_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_
 
 def $V1model#setup_check_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main)
 
-1. Check let ?(Static#typeDefIR_check) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "ComputeChecksum")) matching pattern (_) [FAIL]
+1. Check let ?(Static#typeDefIR_check) be $EvalCtx#find_typeDef(EvalCtx#EC, (_BARE "ComputeChecksum")) matching pattern (_) [FAIL]
 
   1. Check let ?(Dynamic#object) be $EvalCtx#find_object(EvalCtx#ARCH, ["main"]) matching pattern (_) [FAIL]
 
@@ -39079,7 +39079,7 @@ def $V1model#setup_check_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_m
 
 def $V1model#setup_deparse_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main)
 
-1. Check let ?(Static#typeDefIR_deparse) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "Deparser")) matching pattern (_) [FAIL]
+1. Check let ?(Static#typeDefIR_deparse) be $EvalCtx#find_typeDef(EvalCtx#EC, (_BARE "Deparser")) matching pattern (_) [FAIL]
 
   1. Check let ?(Dynamic#object) be $EvalCtx#find_object(EvalCtx#ARCH, ["main"]) matching pattern (_) [FAIL]
 
@@ -39483,7 +39483,7 @@ relation Ebpf#Init_globals: EvalCtx#EC_0 EvalCtx#ARCH |- %
 
 def $Ebpf#setup_packet_in_argument(EvalCtx#EC)
 
-1. Check let ?(Static#typeDefIR_packet_in) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "packet_in")) matching pattern (_) [FAIL]
+1. Check let ?(Static#typeDefIR_packet_in) be $EvalCtx#find_typeDef(EvalCtx#EC, (_BARE "packet_in")) matching pattern (_) [FAIL]
 
   1. (Let IR#typeIR_packet_in be $TypOps#specialize_typeDefIR(Static#typeDefIR_packet_in, [])) [FAIL]
 
@@ -39507,7 +39507,7 @@ def $Ebpf#setup_headers_argument(EvalCtx#ARCH)
 
 def $Ebpf#setup_main_callee(EvalCtx#EC, EvalCtx#ARCH)
 
-1. Check let ?(Static#typeDefIR_package) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "ebpfFilter")) matching pattern (_) [FAIL]
+1. Check let ?(Static#typeDefIR_package) be $EvalCtx#find_typeDef(EvalCtx#EC, (_BARE "ebpfFilter")) matching pattern (_) [FAIL]
 
   1. Check let ?(Dynamic#object) be $EvalCtx#find_object(EvalCtx#ARCH, ["main"]) matching pattern (_) [FAIL]
 
@@ -39525,7 +39525,7 @@ def $Ebpf#setup_main_callee(EvalCtx#EC, EvalCtx#ARCH)
 
 def $Ebpf#setup_parse_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main)
 
-1. Check let ?(Static#typeDefIR_parse) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "parse")) matching pattern (_) [FAIL]
+1. Check let ?(Static#typeDefIR_parse) be $EvalCtx#find_typeDef(EvalCtx#EC, (_BARE "parse")) matching pattern (_) [FAIL]
 
   1. Check let ?(Dynamic#object) be $EvalCtx#find_object(EvalCtx#ARCH, ["main"]) matching pattern (_) [FAIL]
 
@@ -39543,7 +39543,7 @@ def $Ebpf#setup_parse_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main
 
 def $Ebpf#setup_filter_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main)
 
-1. Check let ?(Static#typeDefIR_filter) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "filter")) matching pattern (_) [FAIL]
+1. Check let ?(Static#typeDefIR_filter) be $EvalCtx#find_typeDef(EvalCtx#EC, (_BARE "filter")) matching pattern (_) [FAIL]
 
   1. Check let ?(Dynamic#object) be $EvalCtx#find_object(EvalCtx#ARCH, ["main"]) matching pattern (_) [FAIL]
 
@@ -39703,7 +39703,7 @@ def $Psa#setup_recirculate_meta_argument(EvalCtx#ARCH)
 
 def $Psa#setup_main_callee(EvalCtx#EC, EvalCtx#ARCH)
 
-1. Check let ?(Static#typeDefIR_package) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "PSA_Switch")) matching pattern (_) [FAIL]
+1. Check let ?(Static#typeDefIR_package) be $EvalCtx#find_typeDef(EvalCtx#EC, (_BARE "PSA_Switch")) matching pattern (_) [FAIL]
 
   1. Check let ?(Dynamic#object) be $EvalCtx#find_object(EvalCtx#ARCH, ["main"]) matching pattern (_) [FAIL]
 
@@ -39893,19 +39893,19 @@ relation Psa#Ingress_init_globals: EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port : 
 
           2. (Arch#Var_init: EvalCtx#EC_1 |- IR#typeIR_user_meta "$ingress_user_meta" : EvalCtx#EC_2) [FAIL]
 
-          3. Check let ?(Static#typeDefIR_psa_ingress_parser_input_metadata) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC_2, (_BARE "psa_ingress_parser_input_metadata_t")) matching pattern (_) [FAIL]
+          3. Check let ?(Static#typeDefIR_psa_ingress_parser_input_metadata) be $EvalCtx#find_typeDef(EvalCtx#EC_2, (_BARE "psa_ingress_parser_input_metadata_t")) matching pattern (_) [FAIL]
 
             1. (Let IR#typeIR_psa_ingress_parser_input_metadata be $TypOps#specialize_typeDefIR(Static#typeDefIR_psa_ingress_parser_input_metadata, [])) [FAIL]
 
             2. (Arch#Var_init: EvalCtx#EC_2 |- IR#typeIR_psa_ingress_parser_input_metadata "$ingress_parser_input_metadata" : EvalCtx#EC_3) [FAIL]
 
-            3. Check let ?(Static#typeDefIR_psa_ingress_input_metadata) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC_3, (_BARE "psa_ingress_input_metadata_t")) matching pattern (_) [FAIL]
+            3. Check let ?(Static#typeDefIR_psa_ingress_input_metadata) be $EvalCtx#find_typeDef(EvalCtx#EC_3, (_BARE "psa_ingress_input_metadata_t")) matching pattern (_) [FAIL]
 
               1. (Let IR#typeIR_psa_ingress_input_metadata be $TypOps#specialize_typeDefIR(Static#typeDefIR_psa_ingress_input_metadata, [])) [FAIL]
 
               2. (Arch#Var_init: EvalCtx#EC_3 |- IR#typeIR_psa_ingress_input_metadata "$ingress_input_metadata" : EvalCtx#EC_4) [FAIL]
 
-              3. Check let ?(Static#typeDefIR_psa_ingress_output_metadata) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC_4, (_BARE "psa_ingress_output_metadata_t")) matching pattern (_) [FAIL]
+              3. Check let ?(Static#typeDefIR_psa_ingress_output_metadata) be $EvalCtx#find_typeDef(EvalCtx#EC_4, (_BARE "psa_ingress_output_metadata_t")) matching pattern (_) [FAIL]
 
                 1. (Let IR#typeIR_psa_ingress_output_metadata be $TypOps#specialize_typeDefIR(Static#typeDefIR_psa_ingress_output_metadata, [])) [FAIL]
 
@@ -39933,7 +39933,7 @@ relation Psa#Ingress_init_globals: EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port : 
 
 def $Psa#setup_ingress_packet_in_argument(EvalCtx#EC)
 
-1. Check let ?(Static#typeDefIR_packet_in) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "packet_in")) matching pattern (_) [FAIL]
+1. Check let ?(Static#typeDefIR_packet_in) be $EvalCtx#find_typeDef(EvalCtx#EC, (_BARE "packet_in")) matching pattern (_) [FAIL]
 
   1. (Let IR#typeIR_packet_in be $TypOps#specialize_typeDefIR(Static#typeDefIR_packet_in, [])) [FAIL]
 
@@ -39943,7 +39943,7 @@ def $Psa#setup_ingress_packet_in_argument(EvalCtx#EC)
 
 def $Psa#setup_ingress_packet_out_argument(EvalCtx#EC)
 
-1. Check let ?(Static#typeDefIR_packet_out) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "packet_out")) matching pattern (_) [FAIL]
+1. Check let ?(Static#typeDefIR_packet_out) be $EvalCtx#find_typeDef(EvalCtx#EC, (_BARE "packet_out")) matching pattern (_) [FAIL]
 
   1. (Let IR#typeIR_packet_out be $TypOps#specialize_typeDefIR(Static#typeDefIR_packet_out, [])) [FAIL]
 
@@ -39981,7 +39981,7 @@ def $Psa#setup_ingress_user_meta_argument(EvalCtx#ARCH)
 
 def $Psa#setup_ingress_parser_input_metadata_argument(EvalCtx#EC)
 
-1. Check let ?(Static#typeDefIR_parser_input_metadata) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "psa_ingress_parser_input_metadata_t")) matching pattern (_) [FAIL]
+1. Check let ?(Static#typeDefIR_parser_input_metadata) be $EvalCtx#find_typeDef(EvalCtx#EC, (_BARE "psa_ingress_parser_input_metadata_t")) matching pattern (_) [FAIL]
 
   1. (Let IR#typeIR_parser_input_metadata be $TypOps#specialize_typeDefIR(Static#typeDefIR_parser_input_metadata, [])) [FAIL]
 
@@ -39991,7 +39991,7 @@ def $Psa#setup_ingress_parser_input_metadata_argument(EvalCtx#EC)
 
 def $Psa#setup_ingress_input_metadata_argument(EvalCtx#EC)
 
-1. Check let ?(Static#typeDefIR_input_metadata) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "psa_ingress_input_metadata_t")) matching pattern (_) [FAIL]
+1. Check let ?(Static#typeDefIR_input_metadata) be $EvalCtx#find_typeDef(EvalCtx#EC, (_BARE "psa_ingress_input_metadata_t")) matching pattern (_) [FAIL]
 
   1. (Let IR#typeIR_input_metadata be $TypOps#specialize_typeDefIR(Static#typeDefIR_input_metadata, [])) [FAIL]
 
@@ -40001,7 +40001,7 @@ def $Psa#setup_ingress_input_metadata_argument(EvalCtx#EC)
 
 def $Psa#setup_ingress_output_metadata_argument(EvalCtx#EC)
 
-1. Check let ?(Static#typeDefIR_output_metadata) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "psa_ingress_output_metadata_t")) matching pattern (_) [FAIL]
+1. Check let ?(Static#typeDefIR_output_metadata) be $EvalCtx#find_typeDef(EvalCtx#EC, (_BARE "psa_ingress_output_metadata_t")) matching pattern (_) [FAIL]
 
   1. (Let IR#typeIR_output_metadata be $TypOps#specialize_typeDefIR(Static#typeDefIR_output_metadata, [])) [FAIL]
 
@@ -40011,7 +40011,7 @@ def $Psa#setup_ingress_output_metadata_argument(EvalCtx#EC)
 
 def $Psa#setup_ingress_pipeline_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main)
 
-1. Check let ?(Static#typeDefIR_package) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "IngressPipeline")) matching pattern (_) [FAIL]
+1. Check let ?(Static#typeDefIR_package) be $EvalCtx#find_typeDef(EvalCtx#EC, (_BARE "IngressPipeline")) matching pattern (_) [FAIL]
 
   1. Check let ?(Dynamic#object) be $EvalCtx#find_object(EvalCtx#ARCH, ["main"]) matching pattern (_) [FAIL]
 
@@ -40041,7 +40041,7 @@ def $Psa#setup_ingress_pipeline_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpress
 
 def $Psa#setup_ingress_parser_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_ingress_pipeline)
 
-1. Check let ?(Static#typeDefIR_ingress_parser) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "IngressParser")) matching pattern (_) [FAIL]
+1. Check let ?(Static#typeDefIR_ingress_parser) be $EvalCtx#find_typeDef(EvalCtx#EC, (_BARE "IngressParser")) matching pattern (_) [FAIL]
 
   1. Check let ?(Dynamic#object) be $EvalCtx#find_object(EvalCtx#ARCH, ["main"]) matching pattern (_) [FAIL]
 
@@ -40067,7 +40067,7 @@ def $Psa#setup_ingress_parser_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressio
 
 def $Psa#setup_ingress_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_ingress_pipeline)
 
-1. Check let ?(Static#typeDefIR_ingress) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "Ingress")) matching pattern (_) [FAIL]
+1. Check let ?(Static#typeDefIR_ingress) be $EvalCtx#find_typeDef(EvalCtx#EC, (_BARE "Ingress")) matching pattern (_) [FAIL]
 
   1. Check let ?(Dynamic#object) be $EvalCtx#find_object(EvalCtx#ARCH, ["main"]) matching pattern (_) [FAIL]
 
@@ -40089,7 +40089,7 @@ def $Psa#setup_ingress_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_ing
 
 def $Psa#setup_ingress_deparser_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_ingress_pipeline)
 
-1. Check let ?(Static#typeDefIR_ingress_deparser) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "IngressDeparser")) matching pattern (_) [FAIL]
+1. Check let ?(Static#typeDefIR_ingress_deparser) be $EvalCtx#find_typeDef(EvalCtx#EC, (_BARE "IngressDeparser")) matching pattern (_) [FAIL]
 
   1. Check let ?(Dynamic#object) be $EvalCtx#find_object(EvalCtx#ARCH, ["main"]) matching pattern (_) [FAIL]
 
@@ -40403,25 +40403,25 @@ relation Psa#Egress_init_globals: EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port : %
 
           2. (Arch#Var_init: EvalCtx#EC_1 |- IR#typeIR_user_meta "$egress_user_meta" : EvalCtx#EC_2) [FAIL]
 
-          3. Check let ?(Static#typeDefIR_psa_egress_parser_input_metadata) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC_2, (_BARE "psa_egress_parser_input_metadata_t")) matching pattern (_) [FAIL]
+          3. Check let ?(Static#typeDefIR_psa_egress_parser_input_metadata) be $EvalCtx#find_typeDef(EvalCtx#EC_2, (_BARE "psa_egress_parser_input_metadata_t")) matching pattern (_) [FAIL]
 
             1. (Let IR#typeIR_psa_egress_parser_input_metadata be $TypOps#specialize_typeDefIR(Static#typeDefIR_psa_egress_parser_input_metadata, [])) [FAIL]
 
             2. (Arch#Var_init: EvalCtx#EC_2 |- IR#typeIR_psa_egress_parser_input_metadata "$egress_parser_input_metadata" : EvalCtx#EC_3) [FAIL]
 
-            3. Check let ?(Static#typeDefIR_psa_egress_input_metadata) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC_3, (_BARE "psa_egress_input_metadata_t")) matching pattern (_) [FAIL]
+            3. Check let ?(Static#typeDefIR_psa_egress_input_metadata) be $EvalCtx#find_typeDef(EvalCtx#EC_3, (_BARE "psa_egress_input_metadata_t")) matching pattern (_) [FAIL]
 
               1. (Let IR#typeIR_psa_egress_input_metadata be $TypOps#specialize_typeDefIR(Static#typeDefIR_psa_egress_input_metadata, [])) [FAIL]
 
               2. (Arch#Var_init: EvalCtx#EC_3 |- IR#typeIR_psa_egress_input_metadata "$egress_input_metadata" : EvalCtx#EC_4) [FAIL]
 
-              3. Check let ?(Static#typeDefIR_psa_egress_output_metadata) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC_4, (_BARE "psa_egress_output_metadata_t")) matching pattern (_) [FAIL]
+              3. Check let ?(Static#typeDefIR_psa_egress_output_metadata) be $EvalCtx#find_typeDef(EvalCtx#EC_4, (_BARE "psa_egress_output_metadata_t")) matching pattern (_) [FAIL]
 
                 1. (Let IR#typeIR_psa_egress_output_metadata be $TypOps#specialize_typeDefIR(Static#typeDefIR_psa_egress_output_metadata, [])) [FAIL]
 
                 2. (Arch#Var_init: EvalCtx#EC_4 |- IR#typeIR_psa_egress_output_metadata "$egress_output_metadata" : EvalCtx#EC_5) [FAIL]
 
-                3. Check let ?(Static#typeDefIR_psa_egress_deparser_input_metadata) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC_5, (_BARE "psa_egress_deparser_input_metadata_t")) matching pattern (_) [FAIL]
+                3. Check let ?(Static#typeDefIR_psa_egress_deparser_input_metadata) be $EvalCtx#find_typeDef(EvalCtx#EC_5, (_BARE "psa_egress_deparser_input_metadata_t")) matching pattern (_) [FAIL]
 
                   1. (Let IR#typeIR_psa_egress_deparser_input_metadata be $TypOps#specialize_typeDefIR(Static#typeDefIR_psa_egress_deparser_input_metadata, [])) [FAIL]
 
@@ -40447,7 +40447,7 @@ relation Psa#Egress_init_globals: EvalCtx#EC_0 EvalCtx#ARCH |- Stdlib#i_port : %
 
 def $Psa#setup_egress_packet_in_argument(EvalCtx#EC)
 
-1. Check let ?(Static#typeDefIR_packet_in) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "packet_in")) matching pattern (_) [FAIL]
+1. Check let ?(Static#typeDefIR_packet_in) be $EvalCtx#find_typeDef(EvalCtx#EC, (_BARE "packet_in")) matching pattern (_) [FAIL]
 
   1. (Let IR#typeIR_packet_in be $TypOps#specialize_typeDefIR(Static#typeDefIR_packet_in, [])) [FAIL]
 
@@ -40457,7 +40457,7 @@ def $Psa#setup_egress_packet_in_argument(EvalCtx#EC)
 
 def $Psa#setup_egress_packet_out_argument(EvalCtx#EC)
 
-1. Check let ?(Static#typeDefIR_packet_out) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "packet_out")) matching pattern (_) [FAIL]
+1. Check let ?(Static#typeDefIR_packet_out) be $EvalCtx#find_typeDef(EvalCtx#EC, (_BARE "packet_out")) matching pattern (_) [FAIL]
 
   1. (Let IR#typeIR_packet_out be $TypOps#specialize_typeDefIR(Static#typeDefIR_packet_out, [])) [FAIL]
 
@@ -40495,7 +40495,7 @@ def $Psa#setup_egress_user_meta_argument(EvalCtx#ARCH)
 
 def $Psa#setup_egress_parser_input_metadata_argument(EvalCtx#EC)
 
-1. Check let ?(Static#typeDefIR_parser_input_metadata) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "psa_egress_parser_input_metadata_t")) matching pattern (_) [FAIL]
+1. Check let ?(Static#typeDefIR_parser_input_metadata) be $EvalCtx#find_typeDef(EvalCtx#EC, (_BARE "psa_egress_parser_input_metadata_t")) matching pattern (_) [FAIL]
 
   1. (Let IR#typeIR_parser_input_metadata be $TypOps#specialize_typeDefIR(Static#typeDefIR_parser_input_metadata, [])) [FAIL]
 
@@ -40505,7 +40505,7 @@ def $Psa#setup_egress_parser_input_metadata_argument(EvalCtx#EC)
 
 def $Psa#setup_egress_input_metadata_argument(EvalCtx#EC)
 
-1. Check let ?(Static#typeDefIR_input_metadata) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "psa_egress_input_metadata_t")) matching pattern (_) [FAIL]
+1. Check let ?(Static#typeDefIR_input_metadata) be $EvalCtx#find_typeDef(EvalCtx#EC, (_BARE "psa_egress_input_metadata_t")) matching pattern (_) [FAIL]
 
   1. (Let IR#typeIR_input_metadata be $TypOps#specialize_typeDefIR(Static#typeDefIR_input_metadata, [])) [FAIL]
 
@@ -40515,7 +40515,7 @@ def $Psa#setup_egress_input_metadata_argument(EvalCtx#EC)
 
 def $Psa#setup_egress_output_metadata_argument(EvalCtx#EC)
 
-1. Check let ?(Static#typeDefIR_output_metadata) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "psa_egress_output_metadata_t")) matching pattern (_) [FAIL]
+1. Check let ?(Static#typeDefIR_output_metadata) be $EvalCtx#find_typeDef(EvalCtx#EC, (_BARE "psa_egress_output_metadata_t")) matching pattern (_) [FAIL]
 
   1. (Let IR#typeIR_output_metadata be $TypOps#specialize_typeDefIR(Static#typeDefIR_output_metadata, [])) [FAIL]
 
@@ -40525,7 +40525,7 @@ def $Psa#setup_egress_output_metadata_argument(EvalCtx#EC)
 
 def $Psa#setup_egress_deparser_input_metadata_argument(EvalCtx#EC)
 
-1. Check let ?(Static#typeDefIR_deparser_input_metadata) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "psa_egress_deparser_input_metadata_t")) matching pattern (_) [FAIL]
+1. Check let ?(Static#typeDefIR_deparser_input_metadata) be $EvalCtx#find_typeDef(EvalCtx#EC, (_BARE "psa_egress_deparser_input_metadata_t")) matching pattern (_) [FAIL]
 
   1. (Let IR#typeIR_deparser_input_metadata be $TypOps#specialize_typeDefIR(Static#typeDefIR_deparser_input_metadata, [])) [FAIL]
 
@@ -40535,7 +40535,7 @@ def $Psa#setup_egress_deparser_input_metadata_argument(EvalCtx#EC)
 
 def $Psa#setup_egress_pipeline_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main)
 
-1. Check let ?(Static#typeDefIR_package) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "EgressPipeline")) matching pattern (_) [FAIL]
+1. Check let ?(Static#typeDefIR_package) be $EvalCtx#find_typeDef(EvalCtx#EC, (_BARE "EgressPipeline")) matching pattern (_) [FAIL]
 
   1. Check let ?(Dynamic#object) be $EvalCtx#find_object(EvalCtx#ARCH, ["main"]) matching pattern (_) [FAIL]
 
@@ -40565,7 +40565,7 @@ def $Psa#setup_egress_pipeline_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressi
 
 def $Psa#setup_egress_parser_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_egress_pipeline)
 
-1. Check let ?(Static#typeDefIR_egress_parser) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "EgressParser")) matching pattern (_) [FAIL]
+1. Check let ?(Static#typeDefIR_egress_parser) be $EvalCtx#find_typeDef(EvalCtx#EC, (_BARE "EgressParser")) matching pattern (_) [FAIL]
 
   1. Check let ?(Dynamic#object) be $EvalCtx#find_object(EvalCtx#ARCH, ["main"]) matching pattern (_) [FAIL]
 
@@ -40593,7 +40593,7 @@ def $Psa#setup_egress_parser_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpression
 
 def $Psa#setup_egress_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_egress_pipeline)
 
-1. Check let ?(Static#typeDefIR_egress) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "Egress")) matching pattern (_) [FAIL]
+1. Check let ?(Static#typeDefIR_egress) be $EvalCtx#find_typeDef(EvalCtx#EC, (_BARE "Egress")) matching pattern (_) [FAIL]
 
   1. Check let ?(Dynamic#object) be $EvalCtx#find_object(EvalCtx#ARCH, ["main"]) matching pattern (_) [FAIL]
 
@@ -40615,7 +40615,7 @@ def $Psa#setup_egress_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_egre
 
 def $Psa#setup_egress_deparser_callee(EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_egress_pipeline)
 
-1. Check let ?(Static#typeDefIR_egress_deparser) be $EvalCtx#find_typeDef((GLOBAL), EvalCtx#EC, (_BARE "EgressDeparser")) matching pattern (_) [FAIL]
+1. Check let ?(Static#typeDefIR_egress_deparser) be $EvalCtx#find_typeDef(EvalCtx#EC, (_BARE "EgressDeparser")) matching pattern (_) [FAIL]
 
   1. Check let ?(Dynamic#object) be $EvalCtx#find_object(EvalCtx#ARCH, ["main"]) matching pattern (_) [FAIL]
 

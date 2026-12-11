@@ -73,7 +73,7 @@ rule Init_globals:
 dec $setup_packet_in_argument(evalContext) : argumentIR
 def $setup_packet_in_argument(EC) = argumentIR_packet_in
   -- if typeDefIR_packet_in
-      = $find_typeDef(GLOBAL, EC, _BARE "packet_in")
+      = $find_typeDef(EC, _BARE "packet_in")
   -- if typeIR_packet_in
       = $specialize_typeDefIR(typeDefIR_packet_in, eps)
   -- if argumentIR_packet_in
@@ -91,7 +91,7 @@ dec $setup_main_callee(evalContext, arch) : typedExpressionIR
 def $setup_main_callee(EC, ARCH) = typedExpressionIR_main
   ---- ;; get package type definition
   -- if typeDefIR_package
-      = $find_typeDef(GLOBAL, EC, _BARE "ebpfFilter")
+      = $find_typeDef(EC, _BARE "ebpfFilter")
   ---- ;; get package type arguments
   -- if PACKAGE `< theta `> `{ _ `}
       = $find_object(ARCH, [ "main" ])
@@ -111,7 +111,7 @@ def $setup_parse_callee(
   )
   = typedExpressionIR_parse
   ---- ;; get parser type definition
-  -- if typeDefIR_parse = $find_typeDef(GLOBAL, EC, _BARE "parse")
+  -- if typeDefIR_parse = $find_typeDef(EC, _BARE "parse")
   ---- ;; get package type arguments
   -- if PACKAGE `< theta `> `{ _ `}
       = $find_object(ARCH, [ "main" ])
@@ -132,7 +132,7 @@ def $setup_filter_callee(
   = typedExpressionIR_filter
   ---- ;; get control type definition
   -- if typeDefIR_filter
-      = $find_typeDef(GLOBAL, EC, _BARE "filter")
+      = $find_typeDef(EC, _BARE "filter")
   ---- ;; get package type arguments
   -- if PACKAGE `< theta `> `{ _ `}
       = $find_object(ARCH, [ "main" ])

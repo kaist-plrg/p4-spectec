@@ -86,7 +86,7 @@ rule Init_globals:
   -- Var_init: EC_1 |- typeIR_meta "$meta" : EC_2
   ---- ;; standard_metadata
   -- if typeDefIR_standard_metadata
-      = $find_typeDef(GLOBAL, EC_2, _BARE "standard_metadata_t")
+      = $find_typeDef(EC_2, _BARE "standard_metadata_t")
   -- if typeIR_std_meta
       = $specialize_typeDefIR(typeDefIR_standard_metadata, eps)
   -- Var_init: EC_2 |- typeIR_std_meta "$standard_metadata" : EC_3
@@ -103,7 +103,7 @@ rule Init_globals:
 dec $setup_packet_in_argument(evalContext) : argumentIR
 def $setup_packet_in_argument(EC) = argumentIR_packet_in
   -- if typeDefIR_packet_in
-      = $find_typeDef(GLOBAL, EC, _BARE "packet_in")
+      = $find_typeDef(EC, _BARE "packet_in")
   -- if typeIR_packet_in
       = $specialize_typeDefIR(typeDefIR_packet_in, eps)
   -- if argumentIR_packet_in
@@ -112,7 +112,7 @@ def $setup_packet_in_argument(EC) = argumentIR_packet_in
 dec $setup_packet_out_argument(evalContext) : argumentIR
 def $setup_packet_out_argument(EC) = argumentIR_packet_out
   -- if typeDefIR_packet_out
-      = $find_typeDef(GLOBAL, EC, _BARE "packet_out")
+      = $find_typeDef(EC, _BARE "packet_out")
   -- if typeIR_packet_out
       = $specialize_typeDefIR(typeDefIR_packet_out, eps)
   -- if argumentIR_packet_out
@@ -137,7 +137,7 @@ def $setup_meta_argument(ARCH) = argumentIR_meta
 dec $setup_standard_metadata_argument(evalContext) : argumentIR
 def $setup_standard_metadata_argument(EC) = argumentIR_standard_metadata
   -- if typeDefIR_standard_metadata
-      = $find_typeDef(GLOBAL, EC, _BARE "standard_metadata_t")
+      = $find_typeDef(EC, _BARE "standard_metadata_t")
   -- if typeIR_std_meta
       = $specialize_typeDefIR(typeDefIR_standard_metadata, eps)
   -- if argumentIR_standard_metadata
@@ -147,7 +147,7 @@ dec $setup_main_callee(evalContext, arch) : typedExpressionIR
 def $setup_main_callee(EC, ARCH) = typedExpressionIR_main
   ---- ;; get package type definition
   -- if typeDefIR_package
-      = $find_typeDef(GLOBAL, EC, _BARE "V1Switch")
+      = $find_typeDef(EC, _BARE "V1Switch")
   ---- ;; get package type arguments
   -- if PACKAGE `< theta `> `{ _ `}
       = $find_object(ARCH, [ "main" ])
@@ -166,7 +166,7 @@ def $setup_parser_callee(
     EC, ARCH, typedExpressionIR_main)
   = typedExpressionIR_parser
   ---- ;; get parser type definition
-  -- if typeDefIR_parser = $find_typeDef(GLOBAL, EC, _BARE "Parser")
+  -- if typeDefIR_parser = $find_typeDef(EC, _BARE "Parser")
   ---- ;; get package type arguments
   -- if PACKAGE `< theta `> `{ _ `}
       = $find_object(ARCH, [ "main" ])
@@ -186,7 +186,7 @@ def $setup_verify_callee(
   = typedExpressionIR_verify
   ---- ;; get parser type definition
   -- if typeDefIR_verify
-      = $find_typeDef(GLOBAL, EC, _BARE "VerifyChecksum")
+      = $find_typeDef(EC, _BARE "VerifyChecksum")
   ---- ;; get package type arguments
   -- if PACKAGE `< theta `> `{ _ `}
       = $find_object(ARCH, [ "main" ])
@@ -206,7 +206,7 @@ def $setup_ingress_callee(
   = typedExpressionIR_ingress
   ---- ;; get parser type definition
   -- if typeDefIR_ingress
-      = $find_typeDef(GLOBAL, EC, _BARE "Ingress")
+      = $find_typeDef(EC, _BARE "Ingress")
   ---- ;; get package type arguments
   -- if PACKAGE `< theta `> `{ _ `}
       = $find_object(ARCH, [ "main" ])
@@ -226,7 +226,7 @@ def $setup_egress_callee(
   = typedExpressionIR_egress
   ---- ;; get parser type definition
   -- if typeDefIR_egress
-      = $find_typeDef(GLOBAL, EC, _BARE "Egress")
+      = $find_typeDef(EC, _BARE "Egress")
   ---- ;; get package type arguments
   -- if PACKAGE `< theta `> `{ _ `}
       = $find_object(ARCH, [ "main" ])
@@ -246,7 +246,7 @@ def $setup_check_callee(
   = typedExpressionIR_check
   ---- ;; get parser type definition
   -- if typeDefIR_check
-      = $find_typeDef(GLOBAL, EC, _BARE "ComputeChecksum")
+      = $find_typeDef(EC, _BARE "ComputeChecksum")
   ---- ;; get package type arguments
   -- if PACKAGE `< theta `> `{ _ `}
       = $find_object(ARCH, [ "main" ])
@@ -266,7 +266,7 @@ def $setup_deparse_callee(
   = typedExpressionIR_deparse
   ---- ;; get parser type definition
   -- if typeDefIR_deparse
-      = $find_typeDef(GLOBAL, EC, _BARE "Deparser")
+      = $find_typeDef(EC, _BARE "Deparser")
   ---- ;; get package type arguments
   -- if PACKAGE `< theta `> `{ _ `}
       = $find_object(ARCH, [ "main" ])

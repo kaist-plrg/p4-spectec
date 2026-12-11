@@ -14336,11 +14336,11 @@ def $InstCtx#find_var(IR#prefixedNameIR, Common#cursor, InstCtx#instContext) : I
   clause 5 : (_BARE IR#id, LOCAL, InstCtx#IC) = $InstCtx#find_var(_BARE IR#id, BLOCK, InstCtx#IC)
   -- if (?() = $Stdlib#find_maps<IR#id, IR#value>(InstCtx#IC.LOCAL.FRAMES, IR#id))
 
-def $InstCtx#find_typeDef(Common#cursor, InstCtx#instContext, IR#prefixedNameIR) : Static#typeDefIR? =
+def $InstCtx#find_typeDef(InstCtx#instContext, IR#prefixedNameIR) : Static#typeDefIR? =
 
-  clause 0 : (Common#_p, InstCtx#IC, _BARE IR#nameIR) = $Stdlib#find_map<IR#typeId, Static#typeDefIR>(InstCtx#IC.GLOBAL.TYPE, IR#nameIR)
+  clause 0 : (InstCtx#IC, _BARE IR#nameIR) = $Stdlib#find_map<IR#typeId, Static#typeDefIR>(InstCtx#IC.GLOBAL.TYPE, IR#nameIR)
 
-  clause 1 : (Common#_p, InstCtx#IC, '.' IR#nameIR) = $Stdlib#find_map<IR#typeId, Static#typeDefIR>(InstCtx#IC.GLOBAL.TYPE, IR#nameIR)
+  clause 1 : (InstCtx#IC, '.' IR#nameIR) = $Stdlib#find_map<IR#typeId, Static#typeDefIR>(InstCtx#IC.GLOBAL.TYPE, IR#nameIR)
 
 def $InstCtx#find_constructorDef(InstCtx#instContext, IR#prefixedNameIR, IR#argumentIR*) : Overload#callResolution<Dynamic#constructorDef>? =
 
@@ -14457,12 +14457,12 @@ relation Inst#Expr: Common#cursor InstCtx#instContext InstCtx#store |- IR#typedE
   rulegroup memberAccessExpressionIR-type
 
     rule enum: Common#p InstCtx#IC InstCtx#STO |- TYPE IR#prefixedNameIR '.' IR#nameIR as IR#expressionIR '#' IR#_expressionNoteIR : InstCtx#STO IR#typeId '.' IR#nameIR as IR#value
-    -- if (?(Static#typeDefIR_base) = $InstCtx#find_typeDef(Common#p, InstCtx#IC, IR#prefixedNameIR))
+    -- if (?(Static#typeDefIR_base) = $InstCtx#find_typeDef(InstCtx#IC, IR#prefixedNameIR))
     -- if (IR#typeIR_base = $TypOps#typeIR_of_typeDefIR(Static#typeDefIR_base))
     -- if (ENUM IR#typeId `{ IR#_nameIR*{IR#_nameIR <- IR#_nameIR*} `} as IR#typeIR = $TypOps#unroll_typeIR(IR#typeIR_base))
 
     rule serenum: Common#p InstCtx#IC InstCtx#STO |- TYPE IR#prefixedNameIR '.' IR#nameIR as IR#expressionIR '#' IR#_expressionNoteIR : InstCtx#STO IR#typeId '.' IR#nameIR '.' IR#value as IR#value
-    -- if (?(Static#typeDefIR_base) = $InstCtx#find_typeDef(Common#p, InstCtx#IC, IR#prefixedNameIR))
+    -- if (?(Static#typeDefIR_base) = $InstCtx#find_typeDef(InstCtx#IC, IR#prefixedNameIR))
     -- if (IR#typeIR_base = $TypOps#typeIR_of_typeDefIR(Static#typeDefIR_base))
     -- if (ENUM IR#typeId `< IR#_typeIR `> `{ IR#id_member '=' IR#value_member ';'*{IR#id_member <- IR#id_member*, IR#value_member <- IR#value_member*} `} as IR#typeIR = $TypOps#unroll_typeIR(IR#typeIR_base))
     -- if (?(IR#value) = $Stdlib#assoc_<IR#nameIR, IR#value>(IR#nameIR, (IR#id_member, IR#value_member)*{IR#id_member <- IR#id_member*, IR#value_member <- IR#value_member*}))
@@ -14539,13 +14539,13 @@ relation Inst#Expr: Common#cursor InstCtx#instContext InstCtx#store |- IR#typedE
     -- if IR#nameIR <- ["minSizeInBits", "minSizeInBytes", "maxSizeInBits", "maxSizeInBytes"]
 
     rule type-monomorphic: Common#p InstCtx#IC InstCtx#STO |- TYPE IR#prefixedNameIR '.' IR#nameIR `< IR#_typeArgumentListIR `> `( IR#_argumentListIR `) as IR#expressionIR '#' IR#_expressionNoteIR : InstCtx#STO $ValOps#sizeof(IR#typeIR_base, IR#nameIR)
-    -- if (?(Static#typeDefIR_base) = $InstCtx#find_typeDef(Common#p, InstCtx#IC, IR#prefixedNameIR))
+    -- if (?(Static#typeDefIR_base) = $InstCtx#find_typeDef(InstCtx#IC, IR#prefixedNameIR))
     -- if $TypOps#is_monomorphic_typeDefIR(Static#typeDefIR_base)
     -- if (IR#typeIR_base = $TypOps#typeIR_of_typeDefIR(Static#typeDefIR_base))
     -- if IR#nameIR <- ["minSizeInBits", "minSizeInBytes", "maxSizeInBits", "maxSizeInBytes"]
 
     rule type-polymorphic: Common#p InstCtx#IC InstCtx#STO |- TYPE IR#prefixedNameIR '.' IR#nameIR `< IR#_typeArgumentListIR `> `( IR#_argumentListIR `) as IR#expressionIR '#' IR#_expressionNoteIR : InstCtx#STO $ValOps#sizeof(IR#typeIR_base, IR#nameIR)
-    -- if (?(Static#typeDefIR_base) = $InstCtx#find_typeDef(Common#p, InstCtx#IC, IR#prefixedNameIR))
+    -- if (?(Static#typeDefIR_base) = $InstCtx#find_typeDef(InstCtx#IC, IR#prefixedNameIR))
     -- if ~$TypOps#is_monomorphic_typeDefIR(Static#typeDefIR_base)
     -- if (([], []) = $TypOps#typeParameterListIR_of_typeDefIR(Static#typeDefIR_base))
     -- if (IR#typeIR_base = $TypOps#typeIR_of_typeDefIR(Static#typeDefIR_base))
@@ -15156,7 +15156,7 @@ relation Inst#Decl: InstCtx#instContext InstCtx#store |- IR#declarationIR : Inst
     rule derivedTypeDeclarationIR-monomorphic: InstCtx#IC_0 InstCtx#STO |- P4#annotationList TYPEDEF IR#derivedTypeDeclarationIR as IR#typedefIR IR#nameIR ';' as IR#declarationIR : InstCtx#IC_2 InstCtx#STO
     -- Inst#Decl: InstCtx#IC_0 $InstCtx#empty_store |- IR#derivedTypeDeclarationIR as IR#declarationIR : InstCtx#IC_1 InstCtx#_STO
     -- if (`{ [IR#typeId_newtype] `} = $Stdlib#diff_set<IR#typeId>($Stdlib#dom_map<IR#typeId, Static#typeDefIR>(InstCtx#IC_1.GLOBAL.TYPE), $Stdlib#dom_map<IR#typeId, Static#typeDefIR>(InstCtx#IC_0.GLOBAL.TYPE)))
-    -- if (?(Static#typeDefIR) = $InstCtx#find_typeDef(GLOBAL, InstCtx#IC_1, '.' IR#typeId_newtype))
+    -- if (?(Static#typeDefIR) = $InstCtx#find_typeDef(InstCtx#IC_1, '.' IR#typeId_newtype))
     -- if $TypOps#is_monomorphic_typeDefIR(Static#typeDefIR)
     -- if (IR#typeIR = $TypOps#typeIR_of_typeDefIR(Static#typeDefIR))
     -- if (Static#aliasTypeDefIR = TYPEDEF IR#nameIR IR#typeIR as IR#aliasTypeIR)
@@ -15165,7 +15165,7 @@ relation Inst#Decl: InstCtx#instContext InstCtx#store |- IR#declarationIR : Inst
     rule derivedTypeDeclaration-poly: InstCtx#IC_0 InstCtx#STO |- P4#annotationList TYPEDEF IR#derivedTypeDeclarationIR as IR#typedefIR IR#nameIR ';' as IR#declarationIR : InstCtx#IC_2 InstCtx#STO
     -- Inst#Decl: InstCtx#IC_0 $InstCtx#empty_store |- IR#derivedTypeDeclarationIR as IR#declarationIR : InstCtx#IC_1 InstCtx#_STO
     -- if (`{ [IR#typeId_newtype] `} = $Stdlib#diff_set<IR#typeId>($Stdlib#dom_map<IR#typeId, Static#typeDefIR>(InstCtx#IC_1.GLOBAL.TYPE), $Stdlib#dom_map<IR#typeId, Static#typeDefIR>(InstCtx#IC_0.GLOBAL.TYPE)))
-    -- if (?(Static#typeDefIR) = $InstCtx#find_typeDef(GLOBAL, InstCtx#IC_1, '.' IR#typeId_newtype))
+    -- if (?(Static#typeDefIR) = $InstCtx#find_typeDef(InstCtx#IC_1, '.' IR#typeId_newtype))
     -- if ~$TypOps#is_monomorphic_typeDefIR(Static#typeDefIR)
     -- if (([], []) = $TypOps#typeParameterListIR_of_typeDefIR(Static#typeDefIR))
     -- if (IR#typeIR = $TypOps#specialize_typeDefIR(Static#typeDefIR, []))
@@ -15268,16 +15268,16 @@ relation Inst#Constructor: Common#cursor InstCtx#instContext |- IR#prefixedNameI
   rulegroup
 
     rule non-aliased-none-type: Common#p InstCtx#IC |- IR#prefixedNameIR `< IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Dynamic#constructorDef `< IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
-    -- if (?() = $InstCtx#find_typeDef(Common#p, InstCtx#IC, IR#prefixedNameIR))
+    -- if (?() = $InstCtx#find_typeDef(InstCtx#IC, IR#prefixedNameIR))
     -- if (?(IR#_callableId ':' Dynamic#constructorDef '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*}) = $InstCtx#find_constructorDef(InstCtx#IC, IR#prefixedNameIR, IR#argumentIR*{IR#argumentIR <- IR#argumentIR*}))
 
     rule non-aliased-some-type: Common#p InstCtx#IC |- IR#prefixedNameIR `< IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Dynamic#constructorDef `< IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
-    -- if (?(Static#typeDefIR) = $InstCtx#find_typeDef(Common#p, InstCtx#IC, IR#prefixedNameIR))
+    -- if (?(Static#typeDefIR) = $InstCtx#find_typeDef(InstCtx#IC, IR#prefixedNameIR))
     -- if ~Static#typeDefIR <: IR#typedefTypeIR
     -- if (?(IR#_callableId ':' Dynamic#constructorDef '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*}) = $InstCtx#find_constructorDef(InstCtx#IC, IR#prefixedNameIR, IR#argumentIR*{IR#argumentIR <- IR#argumentIR*}))
 
     rule aliased: Common#p InstCtx#IC |- IR#prefixedNameIR `< [] `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Dynamic#constructorDef `< IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
-    -- if (?(TYPEDEF IR#nameIR_alias IR#typeIR_alias as Static#typeDefIR) = $InstCtx#find_typeDef(Common#p, InstCtx#IC, IR#prefixedNameIR))
+    -- if (?(TYPEDEF IR#nameIR_alias IR#typeIR_alias as Static#typeDefIR) = $InstCtx#find_typeDef(InstCtx#IC, IR#prefixedNameIR))
     -- if ((IR#nameIR, IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*}) = $Typing#resolve_type_alias(IR#typeIR_alias))
     -- if (?(IR#_callableId ':' Dynamic#constructorDef '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*}) = $InstCtx#find_constructorDef(InstCtx#IC, _BARE IR#nameIR, IR#argumentIR*{IR#argumentIR <- IR#argumentIR*}))
 
@@ -15583,11 +15583,11 @@ def $EvalCtx#find_var(IR#prefixedNameIR, Common#cursor, EvalCtx#evalContext) : I
   clause 5 : (_BARE IR#id, LOCAL, EvalCtx#EC) = $EvalCtx#find_var(_BARE IR#id, BLOCK, EvalCtx#EC)
   -- if (?() = $Stdlib#find_maps<IR#id, IR#value>(EvalCtx#EC.LOCAL.FRAMES, IR#id))
 
-def $EvalCtx#find_typeDef(Common#cursor, EvalCtx#evalContext, IR#prefixedNameIR) : Static#typeDefIR? =
+def $EvalCtx#find_typeDef(EvalCtx#evalContext, IR#prefixedNameIR) : Static#typeDefIR? =
 
-  clause 0 : (Common#_p, EvalCtx#EC, _BARE IR#nameIR) = $Stdlib#find_map<IR#typeId, Static#typeDefIR>(EvalCtx#EC.GLOBAL.TYPE, IR#nameIR)
+  clause 0 : (EvalCtx#EC, _BARE IR#nameIR) = $Stdlib#find_map<IR#typeId, Static#typeDefIR>(EvalCtx#EC.GLOBAL.TYPE, IR#nameIR)
 
-  clause 1 : (Common#_p, EvalCtx#EC, '.' IR#nameIR) = $Stdlib#find_map<IR#typeId, Static#typeDefIR>(EvalCtx#EC.GLOBAL.TYPE, IR#nameIR)
+  clause 1 : (EvalCtx#EC, '.' IR#nameIR) = $Stdlib#find_map<IR#typeId, Static#typeDefIR>(EvalCtx#EC.GLOBAL.TYPE, IR#nameIR)
 
 def $EvalCtx#find_type(Common#cursor, EvalCtx#evalContext, IR#nameIR) : IR#typeIR? =
 
@@ -16045,13 +16045,13 @@ relation Eval#Expr: Common#cursor EvalCtx#evalContext EvalCtx#arch |- IR#typedEx
   rulegroup memberAccessExpressionIR-type
 
     rule enum: Common#p EvalCtx#EC EvalCtx#ARCH |- TYPE IR#prefixedNameIR '.' IR#nameIR as IR#expressionIR '#' IR#_expressionNoteIR : EvalCtx#EC EvalCtx#ARCH Eval#expressionResult
-    -- if (?(Static#typeDefIR_base) = $EvalCtx#find_typeDef(Common#p, EvalCtx#EC, IR#prefixedNameIR))
+    -- if (?(Static#typeDefIR_base) = $EvalCtx#find_typeDef(EvalCtx#EC, IR#prefixedNameIR))
     -- if (IR#typeIR_base = $TypOps#typeIR_of_typeDefIR(Static#typeDefIR_base))
     -- if (ENUM IR#typeId `{ IR#_nameIR*{IR#_nameIR <- IR#_nameIR*} `} as IR#typeIR = $TypOps#unroll_typeIR(IR#typeIR_base))
     -- if (Eval#expressionResult = _CONT IR#typeId '.' IR#nameIR as IR#value as Eval#expressionResult)
 
     rule serenum: Common#p EvalCtx#EC EvalCtx#ARCH |- TYPE IR#prefixedNameIR '.' IR#nameIR as IR#expressionIR '#' IR#_expressionNoteIR : EvalCtx#EC EvalCtx#ARCH Eval#expressionResult
-    -- if (?(Static#typeDefIR_base) = $EvalCtx#find_typeDef(Common#p, EvalCtx#EC, IR#prefixedNameIR))
+    -- if (?(Static#typeDefIR_base) = $EvalCtx#find_typeDef(EvalCtx#EC, IR#prefixedNameIR))
     -- if (IR#typeIR_base = $TypOps#typeIR_of_typeDefIR(Static#typeDefIR_base))
     -- if (ENUM IR#typeId `< IR#_typeIR `> `{ IR#nameIR_member '=' IR#value_member ';'*{IR#nameIR_member <- IR#nameIR_member*, IR#value_member <- IR#value_member*} `} as IR#typeIR = $TypOps#unroll_typeIR(IR#typeIR_base))
     -- if (?(IR#value) = $Stdlib#assoc_<IR#nameIR, IR#value>(IR#nameIR, (IR#nameIR_member, IR#value_member)*{IR#nameIR_member <- IR#nameIR_member*, IR#value_member <- IR#value_member*}))
@@ -18653,7 +18653,7 @@ relation V1model#Init_globals: EvalCtx#evalContext EvalCtx#arch |- int : EvalCtx
     -- if (?(IR#typeIR_meta) = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, "M"))
     -- Arch#Var_init: EvalCtx#EC_0 |- IR#typeIR_hdr "$hdr" : EvalCtx#EC_1
     -- Arch#Var_init: EvalCtx#EC_1 |- IR#typeIR_meta "$meta" : EvalCtx#EC_2
-    -- if (?(Static#typeDefIR_standard_metadata) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC_2, _BARE "standard_metadata_t"))
+    -- if (?(Static#typeDefIR_standard_metadata) = $EvalCtx#find_typeDef(EvalCtx#EC_2, _BARE "standard_metadata_t"))
     -- if (IR#typeIR_std_meta = $TypOps#specialize_typeDefIR(Static#typeDefIR_standard_metadata, []))
     -- Arch#Var_init: EvalCtx#EC_2 |- IR#typeIR_std_meta "$standard_metadata" : EvalCtx#EC_3
     -- if (Dynamic#storageReference_port = _BARE "$standard_metadata" as Dynamic#storageReference '.' "ingress_port")
@@ -18663,14 +18663,14 @@ relation V1model#Init_globals: EvalCtx#evalContext EvalCtx#arch |- int : EvalCtx
 def $V1model#setup_packet_in_argument(EvalCtx#evalContext) : IR#argumentIR =
 
   clause 0 : (EvalCtx#EC) = IR#argumentIR_packet_in
-  -- if (?(Static#typeDefIR_packet_in) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "packet_in"))
+  -- if (?(Static#typeDefIR_packet_in) = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "packet_in"))
   -- if (IR#typeIR_packet_in = $TypOps#specialize_typeDefIR(Static#typeDefIR_packet_in, []))
   -- if (IR#argumentIR_packet_in = '.' "$packet_in" as IR#expressionIR '#' `( IR#typeIR_packet_in CTK `) as IR#argumentIR)
 
 def $V1model#setup_packet_out_argument(EvalCtx#evalContext) : IR#argumentIR =
 
   clause 0 : (EvalCtx#EC) = IR#argumentIR_packet_out
-  -- if (?(Static#typeDefIR_packet_out) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "packet_out"))
+  -- if (?(Static#typeDefIR_packet_out) = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "packet_out"))
   -- if (IR#typeIR_packet_out = $TypOps#specialize_typeDefIR(Static#typeDefIR_packet_out, []))
   -- if (IR#argumentIR_packet_out = '.' "$packet_out" as IR#expressionIR '#' `( IR#typeIR_packet_out CTK `) as IR#argumentIR)
 
@@ -18691,14 +18691,14 @@ def $V1model#setup_meta_argument(EvalCtx#arch) : IR#argumentIR =
 def $V1model#setup_standard_metadata_argument(EvalCtx#evalContext) : IR#argumentIR =
 
   clause 0 : (EvalCtx#EC) = IR#argumentIR_standard_metadata
-  -- if (?(Static#typeDefIR_standard_metadata) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "standard_metadata_t"))
+  -- if (?(Static#typeDefIR_standard_metadata) = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "standard_metadata_t"))
   -- if (IR#typeIR_std_meta = $TypOps#specialize_typeDefIR(Static#typeDefIR_standard_metadata, []))
   -- if (IR#argumentIR_standard_metadata = '.' "$standard_metadata" as IR#expressionIR '#' `( IR#typeIR_std_meta DYN `) as IR#argumentIR)
 
 def $V1model#setup_main_callee(EvalCtx#evalContext, EvalCtx#arch) : IR#typedExpressionIR =
 
   clause 0 : (EvalCtx#EC, EvalCtx#ARCH) = IR#typedExpressionIR_main
-  -- if (?(Static#typeDefIR_package) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "V1Switch"))
+  -- if (?(Static#typeDefIR_package) = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "V1Switch"))
   -- if (?(PACKAGE `< TypOps#theta `> `{ Dynamic#_frame `} as Dynamic#object) = $EvalCtx#find_object(EvalCtx#ARCH, ["main"]))
   -- if (?(IR#typeIR_hdr) = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, "H"))
   -- if (?(IR#typeIR_meta) = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, "M"))
@@ -18708,7 +18708,7 @@ def $V1model#setup_main_callee(EvalCtx#evalContext, EvalCtx#arch) : IR#typedExpr
 def $V1model#setup_parser_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpressionIR) : IR#typedExpressionIR =
 
   clause 0 : (EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main) = IR#typedExpressionIR_parser
-  -- if (?(Static#typeDefIR_parser) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "Parser"))
+  -- if (?(Static#typeDefIR_parser) = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "Parser"))
   -- if (?(PACKAGE `< TypOps#theta `> `{ Dynamic#_frame `} as Dynamic#object) = $EvalCtx#find_object(EvalCtx#ARCH, ["main"]))
   -- if (?(IR#typeIR_hdr) = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, "H"))
   -- if (?(IR#typeIR_meta) = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, "M"))
@@ -18718,7 +18718,7 @@ def $V1model#setup_parser_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpr
 def $V1model#setup_verify_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpressionIR) : IR#typedExpressionIR =
 
   clause 0 : (EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main) = IR#typedExpressionIR_verify
-  -- if (?(Static#typeDefIR_verify) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "VerifyChecksum"))
+  -- if (?(Static#typeDefIR_verify) = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "VerifyChecksum"))
   -- if (?(PACKAGE `< TypOps#theta `> `{ Dynamic#_frame `} as Dynamic#object) = $EvalCtx#find_object(EvalCtx#ARCH, ["main"]))
   -- if (?(IR#typeIR_hdr) = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, "H"))
   -- if (?(IR#typeIR_meta) = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, "M"))
@@ -18728,7 +18728,7 @@ def $V1model#setup_verify_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpr
 def $V1model#setup_ingress_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpressionIR) : IR#typedExpressionIR =
 
   clause 0 : (EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main) = IR#typedExpressionIR_ingress
-  -- if (?(Static#typeDefIR_ingress) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "Ingress"))
+  -- if (?(Static#typeDefIR_ingress) = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "Ingress"))
   -- if (?(PACKAGE `< TypOps#theta `> `{ Dynamic#_frame `} as Dynamic#object) = $EvalCtx#find_object(EvalCtx#ARCH, ["main"]))
   -- if (?(IR#typeIR_hdr) = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, "H"))
   -- if (?(IR#typeIR_meta) = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, "M"))
@@ -18738,7 +18738,7 @@ def $V1model#setup_ingress_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExp
 def $V1model#setup_egress_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpressionIR) : IR#typedExpressionIR =
 
   clause 0 : (EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main) = IR#typedExpressionIR_egress
-  -- if (?(Static#typeDefIR_egress) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "Egress"))
+  -- if (?(Static#typeDefIR_egress) = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "Egress"))
   -- if (?(PACKAGE `< TypOps#theta `> `{ Dynamic#_frame `} as Dynamic#object) = $EvalCtx#find_object(EvalCtx#ARCH, ["main"]))
   -- if (?(IR#typeIR_hdr) = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, "H"))
   -- if (?(IR#typeIR_meta) = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, "M"))
@@ -18748,7 +18748,7 @@ def $V1model#setup_egress_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpr
 def $V1model#setup_check_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpressionIR) : IR#typedExpressionIR =
 
   clause 0 : (EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main) = IR#typedExpressionIR_check
-  -- if (?(Static#typeDefIR_check) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "ComputeChecksum"))
+  -- if (?(Static#typeDefIR_check) = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "ComputeChecksum"))
   -- if (?(PACKAGE `< TypOps#theta `> `{ Dynamic#_frame `} as Dynamic#object) = $EvalCtx#find_object(EvalCtx#ARCH, ["main"]))
   -- if (?(IR#typeIR_hdr) = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, "H"))
   -- if (?(IR#typeIR_meta) = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, "M"))
@@ -18758,7 +18758,7 @@ def $V1model#setup_check_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpre
 def $V1model#setup_deparse_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpressionIR) : IR#typedExpressionIR =
 
   clause 0 : (EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main) = IR#typedExpressionIR_deparse
-  -- if (?(Static#typeDefIR_deparse) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "Deparser"))
+  -- if (?(Static#typeDefIR_deparse) = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "Deparser"))
   -- if (?(PACKAGE `< TypOps#theta `> `{ Dynamic#_frame `} as Dynamic#object) = $EvalCtx#find_object(EvalCtx#ARCH, ["main"]))
   -- if (?(IR#typeIR_hdr) = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, "H"))
   -- if (IR#typeIR_deparse = $TypOps#specialize_typeDefIR(Static#typeDefIR_deparse, [IR#typeIR_hdr]))
@@ -19008,7 +19008,7 @@ relation Ebpf#Init_globals: EvalCtx#evalContext EvalCtx#arch |- EvalCtx#evalCont
 def $Ebpf#setup_packet_in_argument(EvalCtx#evalContext) : IR#argumentIR =
 
   clause 0 : (EvalCtx#EC) = IR#argumentIR_packet_in
-  -- if (?(Static#typeDefIR_packet_in) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "packet_in"))
+  -- if (?(Static#typeDefIR_packet_in) = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "packet_in"))
   -- if (IR#typeIR_packet_in = $TypOps#specialize_typeDefIR(Static#typeDefIR_packet_in, []))
   -- if (IR#argumentIR_packet_in = '.' "$packet_in" as IR#expressionIR '#' `( IR#typeIR_packet_in CTK `) as IR#argumentIR)
 
@@ -19022,7 +19022,7 @@ def $Ebpf#setup_headers_argument(EvalCtx#arch) : IR#argumentIR =
 def $Ebpf#setup_main_callee(EvalCtx#evalContext, EvalCtx#arch) : IR#typedExpressionIR =
 
   clause 0 : (EvalCtx#EC, EvalCtx#ARCH) = IR#typedExpressionIR_main
-  -- if (?(Static#typeDefIR_package) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "ebpfFilter"))
+  -- if (?(Static#typeDefIR_package) = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "ebpfFilter"))
   -- if (?(PACKAGE `< TypOps#theta `> `{ Dynamic#_frame `} as Dynamic#object) = $EvalCtx#find_object(EvalCtx#ARCH, ["main"]))
   -- if (?(IR#typeIR_headers) = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, "H"))
   -- if (IR#typeIR_package = $TypOps#specialize_typeDefIR(Static#typeDefIR_package, [IR#typeIR_headers]))
@@ -19031,7 +19031,7 @@ def $Ebpf#setup_main_callee(EvalCtx#evalContext, EvalCtx#arch) : IR#typedExpress
 def $Ebpf#setup_parse_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpressionIR) : IR#typedExpressionIR =
 
   clause 0 : (EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main) = IR#typedExpressionIR_parse
-  -- if (?(Static#typeDefIR_parse) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "parse"))
+  -- if (?(Static#typeDefIR_parse) = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "parse"))
   -- if (?(PACKAGE `< TypOps#theta `> `{ Dynamic#_frame `} as Dynamic#object) = $EvalCtx#find_object(EvalCtx#ARCH, ["main"]))
   -- if (?(IR#typeIR_headers) = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, "H"))
   -- if (IR#typeIR_parse = $TypOps#specialize_typeDefIR(Static#typeDefIR_parse, [IR#typeIR_headers]))
@@ -19040,7 +19040,7 @@ def $Ebpf#setup_parse_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpressi
 def $Ebpf#setup_filter_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpressionIR) : IR#typedExpressionIR =
 
   clause 0 : (EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main) = IR#typedExpressionIR_filter
-  -- if (?(Static#typeDefIR_filter) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "filter"))
+  -- if (?(Static#typeDefIR_filter) = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "filter"))
   -- if (?(PACKAGE `< TypOps#theta `> `{ Dynamic#_frame `} as Dynamic#object) = $EvalCtx#find_object(EvalCtx#ARCH, ["main"]))
   -- if (?(IR#typeIR_headers) = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, "H"))
   -- if (IR#typeIR_filter = $TypOps#specialize_typeDefIR(Static#typeDefIR_filter, [IR#typeIR_headers]))
@@ -19138,7 +19138,7 @@ def $Psa#setup_recirculate_meta_argument(EvalCtx#arch) : IR#argumentIR =
 def $Psa#setup_main_callee(EvalCtx#evalContext, EvalCtx#arch) : IR#typedExpressionIR =
 
   clause 0 : (EvalCtx#EC, EvalCtx#ARCH) = IR#typedExpressionIR_main
-  -- if (?(Static#typeDefIR_package) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "PSA_Switch"))
+  -- if (?(Static#typeDefIR_package) = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "PSA_Switch"))
   -- if (?(PACKAGE `< TypOps#theta `> `{ Dynamic#_frame `} as Dynamic#object) = $EvalCtx#find_object(EvalCtx#ARCH, ["main"]))
   -- if (?(IR#typeIR_ingress_hdr) = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, "IH"))
   -- if (?(IR#typeIR_ingress_user_meta) = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, "IM"))
@@ -19244,13 +19244,13 @@ relation Psa#Ingress_init_globals: EvalCtx#evalContext EvalCtx#arch |- int : Eva
     -- if (?(IR#typeIR_user_meta) = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, "IM"))
     -- Arch#Var_init: EvalCtx#EC_0 |- IR#typeIR_hdr "$ingress_hdr" : EvalCtx#EC_1
     -- Arch#Var_init: EvalCtx#EC_1 |- IR#typeIR_user_meta "$ingress_user_meta" : EvalCtx#EC_2
-    -- if (?(Static#typeDefIR_psa_ingress_parser_input_metadata) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC_2, _BARE "psa_ingress_parser_input_metadata_t"))
+    -- if (?(Static#typeDefIR_psa_ingress_parser_input_metadata) = $EvalCtx#find_typeDef(EvalCtx#EC_2, _BARE "psa_ingress_parser_input_metadata_t"))
     -- if (IR#typeIR_psa_ingress_parser_input_metadata = $TypOps#specialize_typeDefIR(Static#typeDefIR_psa_ingress_parser_input_metadata, []))
     -- Arch#Var_init: EvalCtx#EC_2 |- IR#typeIR_psa_ingress_parser_input_metadata "$ingress_parser_input_metadata" : EvalCtx#EC_3
-    -- if (?(Static#typeDefIR_psa_ingress_input_metadata) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC_3, _BARE "psa_ingress_input_metadata_t"))
+    -- if (?(Static#typeDefIR_psa_ingress_input_metadata) = $EvalCtx#find_typeDef(EvalCtx#EC_3, _BARE "psa_ingress_input_metadata_t"))
     -- if (IR#typeIR_psa_ingress_input_metadata = $TypOps#specialize_typeDefIR(Static#typeDefIR_psa_ingress_input_metadata, []))
     -- Arch#Var_init: EvalCtx#EC_3 |- IR#typeIR_psa_ingress_input_metadata "$ingress_input_metadata" : EvalCtx#EC_4
-    -- if (?(Static#typeDefIR_psa_ingress_output_metadata) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC_4, _BARE "psa_ingress_output_metadata_t"))
+    -- if (?(Static#typeDefIR_psa_ingress_output_metadata) = $EvalCtx#find_typeDef(EvalCtx#EC_4, _BARE "psa_ingress_output_metadata_t"))
     -- if (IR#typeIR_psa_ingress_output_metadata = $TypOps#specialize_typeDefIR(Static#typeDefIR_psa_ingress_output_metadata, []))
     -- Arch#Var_init: EvalCtx#EC_4 |- IR#typeIR_psa_ingress_output_metadata "$ingress_output_metadata" : EvalCtx#EC_5
     -- Psa#Ingress_init_metadata: EvalCtx#EC_5 EvalCtx#ARCH |- Stdlib#i_port "NORMAL" : EvalCtx#EC_6
@@ -19266,14 +19266,14 @@ relation Psa#Ingress_init_globals: EvalCtx#evalContext EvalCtx#arch |- int : Eva
 def $Psa#setup_ingress_packet_in_argument(EvalCtx#evalContext) : IR#argumentIR =
 
   clause 0 : (EvalCtx#EC) = IR#argumentIR_packet_in
-  -- if (?(Static#typeDefIR_packet_in) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "packet_in"))
+  -- if (?(Static#typeDefIR_packet_in) = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "packet_in"))
   -- if (IR#typeIR_packet_in = $TypOps#specialize_typeDefIR(Static#typeDefIR_packet_in, []))
   -- if (IR#argumentIR_packet_in = '.' "$ingress_packet_in" as IR#expressionIR '#' `( IR#typeIR_packet_in CTK `) as IR#argumentIR)
 
 def $Psa#setup_ingress_packet_out_argument(EvalCtx#evalContext) : IR#argumentIR =
 
   clause 0 : (EvalCtx#EC) = IR#argumentIR_packet_out
-  -- if (?(Static#typeDefIR_packet_out) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "packet_out"))
+  -- if (?(Static#typeDefIR_packet_out) = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "packet_out"))
   -- if (IR#typeIR_packet_out = $TypOps#specialize_typeDefIR(Static#typeDefIR_packet_out, []))
   -- if (IR#argumentIR_packet_out = '.' "$ingress_packet_out" as IR#expressionIR '#' `( IR#typeIR_packet_out CTK `) as IR#argumentIR)
 
@@ -19294,28 +19294,28 @@ def $Psa#setup_ingress_user_meta_argument(EvalCtx#arch) : IR#argumentIR =
 def $Psa#setup_ingress_parser_input_metadata_argument(EvalCtx#evalContext) : IR#argumentIR =
 
   clause 0 : (EvalCtx#EC) = IR#argumentIR_parser_input_metadata
-  -- if (?(Static#typeDefIR_parser_input_metadata) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "psa_ingress_parser_input_metadata_t"))
+  -- if (?(Static#typeDefIR_parser_input_metadata) = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "psa_ingress_parser_input_metadata_t"))
   -- if (IR#typeIR_parser_input_metadata = $TypOps#specialize_typeDefIR(Static#typeDefIR_parser_input_metadata, []))
   -- if (IR#argumentIR_parser_input_metadata = '.' "$ingress_parser_input_metadata" as IR#expressionIR '#' `( IR#typeIR_parser_input_metadata DYN `) as IR#argumentIR)
 
 def $Psa#setup_ingress_input_metadata_argument(EvalCtx#evalContext) : IR#argumentIR =
 
   clause 0 : (EvalCtx#EC) = IR#argumentIR_input_metadata
-  -- if (?(Static#typeDefIR_input_metadata) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "psa_ingress_input_metadata_t"))
+  -- if (?(Static#typeDefIR_input_metadata) = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "psa_ingress_input_metadata_t"))
   -- if (IR#typeIR_input_metadata = $TypOps#specialize_typeDefIR(Static#typeDefIR_input_metadata, []))
   -- if (IR#argumentIR_input_metadata = '.' "$ingress_input_metadata" as IR#expressionIR '#' `( IR#typeIR_input_metadata DYN `) as IR#argumentIR)
 
 def $Psa#setup_ingress_output_metadata_argument(EvalCtx#evalContext) : IR#argumentIR =
 
   clause 0 : (EvalCtx#EC) = IR#argumentIR_output_metadata
-  -- if (?(Static#typeDefIR_output_metadata) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "psa_ingress_output_metadata_t"))
+  -- if (?(Static#typeDefIR_output_metadata) = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "psa_ingress_output_metadata_t"))
   -- if (IR#typeIR_output_metadata = $TypOps#specialize_typeDefIR(Static#typeDefIR_output_metadata, []))
   -- if (IR#argumentIR_output_metadata = '.' "$ingress_output_metadata" as IR#expressionIR '#' `( IR#typeIR_output_metadata DYN `) as IR#argumentIR)
 
 def $Psa#setup_ingress_pipeline_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpressionIR) : IR#typedExpressionIR =
 
   clause 0 : (EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main) = IR#typedExpressionIR_ingress_pipeline
-  -- if (?(Static#typeDefIR_package) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "IngressPipeline"))
+  -- if (?(Static#typeDefIR_package) = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "IngressPipeline"))
   -- if (?(PACKAGE `< TypOps#theta `> `{ Dynamic#_frame `} as Dynamic#object) = $EvalCtx#find_object(EvalCtx#ARCH, ["main"]))
   -- if (?(IR#typeIR_ingress_hdr) = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, "IH"))
   -- if (?(IR#typeIR_ingress_user_meta) = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, "IM"))
@@ -19330,7 +19330,7 @@ def $Psa#setup_ingress_pipeline_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typ
 def $Psa#setup_ingress_parser_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpressionIR) : IR#typedExpressionIR =
 
   clause 0 : (EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_ingress_pipeline) = IR#typedExpressionIR_ingress_parser
-  -- if (?(Static#typeDefIR_ingress_parser) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "IngressParser"))
+  -- if (?(Static#typeDefIR_ingress_parser) = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "IngressParser"))
   -- if (?(PACKAGE `< TypOps#theta `> `{ Dynamic#_frame `} as Dynamic#object) = $EvalCtx#find_object(EvalCtx#ARCH, ["main"]))
   -- if (?(IR#typeIR_ingress_hdr) = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, "IH"))
   -- if (?(IR#typeIR_ingress_user_meta) = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, "IM"))
@@ -19343,7 +19343,7 @@ def $Psa#setup_ingress_parser_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typed
 def $Psa#setup_ingress_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpressionIR) : IR#typedExpressionIR =
 
   clause 0 : (EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_ingress_pipeline) = IR#typedExpressionIR_ingress
-  -- if (?(Static#typeDefIR_ingress) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "Ingress"))
+  -- if (?(Static#typeDefIR_ingress) = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "Ingress"))
   -- if (?(PACKAGE `< TypOps#theta `> `{ Dynamic#_frame `} as Dynamic#object) = $EvalCtx#find_object(EvalCtx#ARCH, ["main"]))
   -- if (?(IR#typeIR_ingress_hdr) = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, "IH"))
   -- if (?(IR#typeIR_ingress_user_meta) = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, "IM"))
@@ -19354,7 +19354,7 @@ def $Psa#setup_ingress_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpress
 def $Psa#setup_ingress_deparser_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpressionIR) : IR#typedExpressionIR =
 
   clause 0 : (EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_ingress_pipeline) = IR#typedExpressionIR_ingress_deparser
-  -- if (?(Static#typeDefIR_ingress_deparser) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "IngressDeparser"))
+  -- if (?(Static#typeDefIR_ingress_deparser) = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "IngressDeparser"))
   -- if (?(PACKAGE `< TypOps#theta `> `{ Dynamic#_frame `} as Dynamic#object) = $EvalCtx#find_object(EvalCtx#ARCH, ["main"]))
   -- if (?(IR#typeIR_ingress_hdr) = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, "IH"))
   -- if (?(IR#typeIR_ingress_user_meta) = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, "IM"))
@@ -19557,16 +19557,16 @@ relation Psa#Egress_init_globals: EvalCtx#evalContext EvalCtx#arch |- int : Eval
     -- if (?(IR#typeIR_user_meta) = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, "EM"))
     -- Arch#Var_init: EvalCtx#EC_0 |- IR#typeIR_hdr "$egress_hdr" : EvalCtx#EC_1
     -- Arch#Var_init: EvalCtx#EC_1 |- IR#typeIR_user_meta "$egress_user_meta" : EvalCtx#EC_2
-    -- if (?(Static#typeDefIR_psa_egress_parser_input_metadata) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC_2, _BARE "psa_egress_parser_input_metadata_t"))
+    -- if (?(Static#typeDefIR_psa_egress_parser_input_metadata) = $EvalCtx#find_typeDef(EvalCtx#EC_2, _BARE "psa_egress_parser_input_metadata_t"))
     -- if (IR#typeIR_psa_egress_parser_input_metadata = $TypOps#specialize_typeDefIR(Static#typeDefIR_psa_egress_parser_input_metadata, []))
     -- Arch#Var_init: EvalCtx#EC_2 |- IR#typeIR_psa_egress_parser_input_metadata "$egress_parser_input_metadata" : EvalCtx#EC_3
-    -- if (?(Static#typeDefIR_psa_egress_input_metadata) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC_3, _BARE "psa_egress_input_metadata_t"))
+    -- if (?(Static#typeDefIR_psa_egress_input_metadata) = $EvalCtx#find_typeDef(EvalCtx#EC_3, _BARE "psa_egress_input_metadata_t"))
     -- if (IR#typeIR_psa_egress_input_metadata = $TypOps#specialize_typeDefIR(Static#typeDefIR_psa_egress_input_metadata, []))
     -- Arch#Var_init: EvalCtx#EC_3 |- IR#typeIR_psa_egress_input_metadata "$egress_input_metadata" : EvalCtx#EC_4
-    -- if (?(Static#typeDefIR_psa_egress_output_metadata) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC_4, _BARE "psa_egress_output_metadata_t"))
+    -- if (?(Static#typeDefIR_psa_egress_output_metadata) = $EvalCtx#find_typeDef(EvalCtx#EC_4, _BARE "psa_egress_output_metadata_t"))
     -- if (IR#typeIR_psa_egress_output_metadata = $TypOps#specialize_typeDefIR(Static#typeDefIR_psa_egress_output_metadata, []))
     -- Arch#Var_init: EvalCtx#EC_4 |- IR#typeIR_psa_egress_output_metadata "$egress_output_metadata" : EvalCtx#EC_5
-    -- if (?(Static#typeDefIR_psa_egress_deparser_input_metadata) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC_5, _BARE "psa_egress_deparser_input_metadata_t"))
+    -- if (?(Static#typeDefIR_psa_egress_deparser_input_metadata) = $EvalCtx#find_typeDef(EvalCtx#EC_5, _BARE "psa_egress_deparser_input_metadata_t"))
     -- if (IR#typeIR_psa_egress_deparser_input_metadata = $TypOps#specialize_typeDefIR(Static#typeDefIR_psa_egress_deparser_input_metadata, []))
     -- Arch#Var_init: EvalCtx#EC_5 |- IR#typeIR_psa_egress_deparser_input_metadata "$egress_deparser_input_metadata" : EvalCtx#EC_6
     -- if (Dynamic#storageReference_cos = _BARE "$ingress_output_metadata" as Dynamic#storageReference '.' "class_of_service")
@@ -19579,14 +19579,14 @@ relation Psa#Egress_init_globals: EvalCtx#evalContext EvalCtx#arch |- int : Eval
 def $Psa#setup_egress_packet_in_argument(EvalCtx#evalContext) : IR#argumentIR =
 
   clause 0 : (EvalCtx#EC) = IR#argumentIR_packet_in
-  -- if (?(Static#typeDefIR_packet_in) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "packet_in"))
+  -- if (?(Static#typeDefIR_packet_in) = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "packet_in"))
   -- if (IR#typeIR_packet_in = $TypOps#specialize_typeDefIR(Static#typeDefIR_packet_in, []))
   -- if (IR#argumentIR_packet_in = '.' "$egress_packet_in" as IR#expressionIR '#' `( IR#typeIR_packet_in CTK `) as IR#argumentIR)
 
 def $Psa#setup_egress_packet_out_argument(EvalCtx#evalContext) : IR#argumentIR =
 
   clause 0 : (EvalCtx#EC) = IR#argumentIR_packet_out
-  -- if (?(Static#typeDefIR_packet_out) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "packet_out"))
+  -- if (?(Static#typeDefIR_packet_out) = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "packet_out"))
   -- if (IR#typeIR_packet_out = $TypOps#specialize_typeDefIR(Static#typeDefIR_packet_out, []))
   -- if (IR#argumentIR_packet_out = '.' "$egress_packet_out" as IR#expressionIR '#' `( IR#typeIR_packet_out CTK `) as IR#argumentIR)
 
@@ -19607,35 +19607,35 @@ def $Psa#setup_egress_user_meta_argument(EvalCtx#arch) : IR#argumentIR =
 def $Psa#setup_egress_parser_input_metadata_argument(EvalCtx#evalContext) : IR#argumentIR =
 
   clause 0 : (EvalCtx#EC) = IR#argumentIR_parser_input_metadata
-  -- if (?(Static#typeDefIR_parser_input_metadata) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "psa_egress_parser_input_metadata_t"))
+  -- if (?(Static#typeDefIR_parser_input_metadata) = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "psa_egress_parser_input_metadata_t"))
   -- if (IR#typeIR_parser_input_metadata = $TypOps#specialize_typeDefIR(Static#typeDefIR_parser_input_metadata, []))
   -- if (IR#argumentIR_parser_input_metadata = '.' "$egress_parser_input_metadata" as IR#expressionIR '#' `( IR#typeIR_parser_input_metadata DYN `) as IR#argumentIR)
 
 def $Psa#setup_egress_input_metadata_argument(EvalCtx#evalContext) : IR#argumentIR =
 
   clause 0 : (EvalCtx#EC) = IR#argumentIR_input_metadata
-  -- if (?(Static#typeDefIR_input_metadata) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "psa_egress_input_metadata_t"))
+  -- if (?(Static#typeDefIR_input_metadata) = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "psa_egress_input_metadata_t"))
   -- if (IR#typeIR_input_metadata = $TypOps#specialize_typeDefIR(Static#typeDefIR_input_metadata, []))
   -- if (IR#argumentIR_input_metadata = '.' "$egress_input_metadata" as IR#expressionIR '#' `( IR#typeIR_input_metadata DYN `) as IR#argumentIR)
 
 def $Psa#setup_egress_output_metadata_argument(EvalCtx#evalContext) : IR#argumentIR =
 
   clause 0 : (EvalCtx#EC) = IR#argumentIR_output_metadata
-  -- if (?(Static#typeDefIR_output_metadata) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "psa_egress_output_metadata_t"))
+  -- if (?(Static#typeDefIR_output_metadata) = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "psa_egress_output_metadata_t"))
   -- if (IR#typeIR_output_metadata = $TypOps#specialize_typeDefIR(Static#typeDefIR_output_metadata, []))
   -- if (IR#argumentIR_output_metadata = '.' "$egress_output_metadata" as IR#expressionIR '#' `( IR#typeIR_output_metadata DYN `) as IR#argumentIR)
 
 def $Psa#setup_egress_deparser_input_metadata_argument(EvalCtx#evalContext) : IR#argumentIR =
 
   clause 0 : (EvalCtx#EC) = IR#argumentIR_deparser_input_metadata
-  -- if (?(Static#typeDefIR_deparser_input_metadata) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "psa_egress_deparser_input_metadata_t"))
+  -- if (?(Static#typeDefIR_deparser_input_metadata) = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "psa_egress_deparser_input_metadata_t"))
   -- if (IR#typeIR_deparser_input_metadata = $TypOps#specialize_typeDefIR(Static#typeDefIR_deparser_input_metadata, []))
   -- if (IR#argumentIR_deparser_input_metadata = '.' "$egress_deparser_input_metadata" as IR#expressionIR '#' `( IR#typeIR_deparser_input_metadata DYN `) as IR#argumentIR)
 
 def $Psa#setup_egress_pipeline_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpressionIR) : IR#typedExpressionIR =
 
   clause 0 : (EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_main) = IR#typedExpressionIR_egress_pipeline
-  -- if (?(Static#typeDefIR_package) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "EgressPipeline"))
+  -- if (?(Static#typeDefIR_package) = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "EgressPipeline"))
   -- if (?(PACKAGE `< TypOps#theta `> `{ Dynamic#_frame `} as Dynamic#object) = $EvalCtx#find_object(EvalCtx#ARCH, ["main"]))
   -- if (?(IR#typeIR_egress_hdr) = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, "EH"))
   -- if (?(IR#typeIR_egress_user_meta) = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, "EM"))
@@ -19650,7 +19650,7 @@ def $Psa#setup_egress_pipeline_callee(EvalCtx#evalContext, EvalCtx#arch, IR#type
 def $Psa#setup_egress_parser_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpressionIR) : IR#typedExpressionIR =
 
   clause 0 : (EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_egress_pipeline) = IR#typedExpressionIR_egress_parser
-  -- if (?(Static#typeDefIR_egress_parser) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "EgressParser"))
+  -- if (?(Static#typeDefIR_egress_parser) = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "EgressParser"))
   -- if (?(PACKAGE `< TypOps#theta `> `{ Dynamic#_frame `} as Dynamic#object) = $EvalCtx#find_object(EvalCtx#ARCH, ["main"]))
   -- if (?(IR#typeIR_egress_hdr) = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, "EH"))
   -- if (?(IR#typeIR_egress_user_meta) = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, "EM"))
@@ -19664,7 +19664,7 @@ def $Psa#setup_egress_parser_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedE
 def $Psa#setup_egress_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpressionIR) : IR#typedExpressionIR =
 
   clause 0 : (EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_egress_pipeline) = IR#typedExpressionIR_egress
-  -- if (?(Static#typeDefIR_egress) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "Egress"))
+  -- if (?(Static#typeDefIR_egress) = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "Egress"))
   -- if (?(PACKAGE `< TypOps#theta `> `{ Dynamic#_frame `} as Dynamic#object) = $EvalCtx#find_object(EvalCtx#ARCH, ["main"]))
   -- if (?(IR#typeIR_egress_hdr) = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, "EH"))
   -- if (?(IR#typeIR_egress_user_meta) = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, "EM"))
@@ -19675,7 +19675,7 @@ def $Psa#setup_egress_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpressi
 def $Psa#setup_egress_deparser_callee(EvalCtx#evalContext, EvalCtx#arch, IR#typedExpressionIR) : IR#typedExpressionIR =
 
   clause 0 : (EvalCtx#EC, EvalCtx#ARCH, IR#typedExpressionIR_egress_pipeline) = IR#typedExpressionIR_egress_deparser
-  -- if (?(Static#typeDefIR_egress_deparser) = $EvalCtx#find_typeDef(GLOBAL, EvalCtx#EC, _BARE "EgressDeparser"))
+  -- if (?(Static#typeDefIR_egress_deparser) = $EvalCtx#find_typeDef(EvalCtx#EC, _BARE "EgressDeparser"))
   -- if (?(PACKAGE `< TypOps#theta `> `{ Dynamic#_frame `} as Dynamic#object) = $EvalCtx#find_object(EvalCtx#ARCH, ["main"]))
   -- if (?(IR#typeIR_egress_hdr) = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, "EH"))
   -- if (?(IR#typeIR_egress_user_meta) = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, "EM"))
