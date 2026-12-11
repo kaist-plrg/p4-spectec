@@ -315,6 +315,25 @@ impl Code {
     }
 }
 
+impl Prose {
+    // - Code-only prose
+    //
+    //   Link(link, Code(``$f(b)``))                     -> code only
+    //   Seq([Code(``a == b``), HintName(link, "$f")])   -> code only
+    //   Seq([Code(``n``), Text(" is equal to "), ...])   -> has words
+
+    /// Tests whether the prose is code alone, with no words of its own;
+    /// a hinted definition's name annotates the code without adding words.
+    pub fn is_code(&self) -> bool {
+        match self {
+            Prose::Code(_) | Prose::PlainCode(_) | Prose::HintName(..) | Prose::Empty => true,
+            Prose::Link(_, prose) => prose.is_code(),
+            Prose::Seq(proses) => proses.iter().all(Prose::is_code),
+            Prose::Text(_) | Prose::Fallthrough(..) => false,
+        }
+    }
+}
+
 impl Block {
     // - Block constructors
     //

@@ -1003,6 +1003,36 @@ impl Prose {
         Prose::of_list(proses)
     }
 
+    // - Values
+    //
+    //   n = m         -> whether ``n`` is equal to ``m``
+    //   b \/ b'       -> ``b \/ b'``
+    //   b, $f(b), n   -> ``b``, xref:#A.f[``$A#f(b)``], ``n``
+
+    /// Renders an expression bound or returned as a value.
+    ///
+    /// A boolean rendered in words reads as a condition,
+    /// so it is introduced by "whether" to read as the value it denotes.
+    /// A connective in words reads as a choice between its operands,
+    /// as in "Return b or b'", so it stays in code as one value.
+    fn of_value_exp(collisions: &Collisions, exp: &pl::Exp) -> Prose {
+        let prose_exp = Prose::of_exp(collisions, exp);
+        let is_bool = matches!(*exp.node.note, pl::TypKind::Bool);
+        if !is_bool || prose_exp.is_code() {
+            return prose_exp;
+        }
+        // Keep connectives in code as one value
+        let is_connective = matches!(
+            exp.node.node,
+            ExpKind::Un(pl::UnOp::Bool(_), ..) | ExpKind::Bin(pl::BinOp::Bool(_), ..)
+        );
+        if is_connective {
+            return Prose::code(Code::of_exp(collisions, exp));
+        }
+
+        Prose::seq([Prose::text("whether "), prose_exp])
+    }
+
     // - Boolean expressions
     //
     //   true   -> ``true``
@@ -2523,7 +2553,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         // Keep output-free bindings inline with their iterator suffix
         if !has_output {
             let code_l = Code::of_exp(collisions, &let_instr.exp_l);
-            let prose_r = Prose::of_exp(collisions, &let_instr.exp_r);
+            let prose_r = Prose::of_value_exp(collisions, &let_instr.exp_r);
             let prose_suffix = Prose::of_iterinstr_suffix(collisions, &let_instr.iter_instrs);
             let prose_head = Prose::seq([
                 Prose::text("Let "),
@@ -2545,7 +2575,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             &let_instr.iter_instrs,
             &|level| {
                 let code_l = Code::of_exp(collisions, &let_instr.exp_l);
-                let prose_r = Prose::of_exp(collisions, &let_instr.exp_r);
+                let prose_r = Prose::of_value_exp(collisions, &let_instr.exp_r);
                 let prose_head = Prose::seq([
                     Prose::text("Let "),
                     Prose::code(code_l),
@@ -2575,7 +2605,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             Prose::text("Let "),
             Prose::of_out_itervars(collisions, iter.iter, &[var]),
             Prose::text(" be "),
-            Prose::of_exp(collisions, exp_r),
+            Prose::of_value_exp(collisions, exp_r),
             Prose::of_eachiter_suffix(collisions, iter),
             Prose::text("."),
             prose_fallthrough,
@@ -2748,7 +2778,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         prose_fallthrough: Prose,
         return_instr: &pl::ReturnInstr,
     ) -> Rendered {
-        let prose_exp = Prose::of_exp(collisions, &return_instr.exp);
+        let prose_exp = Prose::of_value_exp(collisions, &return_instr.exp);
         // A short lone return folds onto its heading
         if singleton && prose_exp.width() <= ADOC_WIDTH_SHORT {
             let prose_tail = Prose::seq([
