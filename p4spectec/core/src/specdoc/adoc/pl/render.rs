@@ -1865,7 +1865,28 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         render_tier: RenderTier<'ctx, 'a, Tier>,
         instr: &pl::Instr<Tier>,
     ) -> Block {
-        let prose_fallthrough = self.of_fallthrough(ctx, instr.node.note.as_ref());
+        // A case renders each arm's destination itself; a tier step carries its own
+        let fallthrough_opt = match &instr.node.node {
+            pl::InstrKind::If(if_instr) => if_instr.fallthrough.as_ref(),
+            pl::InstrKind::IfLetSub(if_let_sub_instr) => if_let_sub_instr.fallthrough.as_ref(),
+            pl::InstrKind::IfLetMatch(if_let_match_instr) => {
+                if_let_match_instr.fallthrough.as_ref()
+            }
+            pl::InstrKind::Check(check_instr) => check_instr.fallthrough.as_ref(),
+            pl::InstrKind::CheckLetMatch(check_let_match_instr) => {
+                check_let_match_instr.fallthrough.as_ref()
+            }
+            pl::InstrKind::Hold(hold_instr) => hold_instr.fallthrough.as_ref(),
+            pl::InstrKind::Let(let_instr) => let_instr.fallthrough.as_ref(),
+            pl::InstrKind::LetEach(let_each_instr) => let_each_instr.fallthrough.as_ref(),
+            pl::InstrKind::Debug(debug_instr) => debug_instr.fallthrough.as_ref(),
+            pl::InstrKind::Destruct(destruct_instr) => destruct_instr.fallthrough.as_ref(),
+            pl::InstrKind::DestructEach(destruct_each_instr) => {
+                destruct_each_instr.fallthrough.as_ref()
+            }
+            pl::InstrKind::Case(_) | pl::InstrKind::Tier(_) => None,
+        };
+        let prose_fallthrough = self.of_fallthrough(ctx, fallthrough_opt);
         match &instr.node.node {
             pl::InstrKind::If(if_instr) => {
                 self.render_if_instr(ctx, level, render_tier, prose_fallthrough, if_instr)
@@ -1891,7 +1912,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
                 hold_instr,
             ),
             pl::InstrKind::Case(case_instr) => {
-                self.render_case_instr(ctx, level, render_tier, instr, case_instr)
+                self.render_case_instr(ctx, level, render_tier, case_instr)
             }
             pl::InstrKind::Let(let_instr) => {
                 Self::render_let_instr(self.collisions, level, prose_fallthrough, let_instr)
@@ -2403,7 +2424,6 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         ctx: &Context,
         level: usize,
         render_tier: RenderTier<'ctx, 'a, Tier>,
-        instr: &pl::Instr<Tier>,
         case_instr: &pl::CaseInstr<Tier>,
     ) -> Block {
         let num_cases = case_instr.cases.len();
@@ -2414,7 +2434,10 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             let keyword = if idx == 0 { "If " } else { "Else if " };
             // The first heading also evaluates the scrutinee
             let fallthrough_opt = if idx == 0 {
-                instr.node.note.as_ref().or(case.fallthrough.as_ref())
+                case_instr
+                    .fallthrough
+                    .as_ref()
+                    .or(case.fallthrough.as_ref())
             } else {
                 case.fallthrough.as_ref()
             };
@@ -2570,7 +2593,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         prose_fallthrough: Prose,
         let_each_instr: &pl::LetEachInstr,
     ) -> Block {
-        let pl::LetEachInstr { var, exp_r, iter } = let_each_instr;
+        let pl::LetEachInstr { var, exp_r, iter, .. } = let_each_instr;
         let prose_head = Prose::seq([
             Prose::text("Let "),
             Prose::of_out_itervars(collisions, iter.iter, &[var]),
@@ -2814,7 +2837,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         prose_fallthrough: Prose,
         destruct_each_instr: &pl::DestructEachInstr,
     ) -> Block {
-        let pl::DestructEachInstr { fields, exp, iter } = destruct_each_instr;
+        let pl::DestructEachInstr { fields, exp, iter, .. } = destruct_each_instr;
         // Show each named field as its collected variable
         let projections = fields
             .iter()
@@ -3136,7 +3159,13 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         instr: &pl::Instr<pl::GroupInstr>,
         tier: &pl::GroupInstr,
     ) -> Rendered {
-        let prose_fallthrough = self.of_fallthrough(ctx, instr.node.note.as_ref());
+        let fallthrough_opt = match tier {
+            pl::GroupInstr::Return(return_instr) => return_instr.fallthrough.as_ref(),
+            pl::GroupInstr::Result(result_instr) => result_instr.fallthrough.as_ref(),
+            pl::GroupInstr::Rule(rule_instr) => rule_instr.fallthrough.as_ref(),
+            pl::GroupInstr::Backtrack(_) => None,
+        };
+        let prose_fallthrough = self.of_fallthrough(ctx, fallthrough_opt);
         match tier {
             pl::GroupInstr::Return(return_instr) => Self::render_return_instr(
                 self.collisions,

@@ -2,8 +2,9 @@
 //!
 //! Types, values, operators, and patterns are re-exported from SL.
 //! Expressions, instructions, and definitions carry prose hints.
-//! Instructions and case arms carry an optional `Fallthrough` note
-//! saying where control goes when they fail and no following instruction recovers.
+//! Instructions that evaluate expressions, and case arms,
+//! carry an optional `Fallthrough` field
+//! saying where control goes when a call in them has no result.
 //! Instructions are generic over a `Tier`, the instruction kind it alone has:
 //! `DispatchInstr` selects a rule group, `GroupInstr` runs its body.
 //! The stage parameter `P` (`stage::Stage`) resolves identifiers,
@@ -231,8 +232,8 @@ pub enum Guard<P: Stage = Source> {
 
 // Instructions
 
-/// An instruction with its fall-through note, before annotation.
-pub type InstrNode<Tier, P = Source> = NotePhrase<InstrKind<Tier, P>, Option<Fallthrough>>;
+/// An instruction before annotation.
+pub type InstrNode<Tier, P = Source> = NotePhrase<InstrKind<Tier, P>, ()>;
 /// An instruction with prose hints.
 pub type Instr<Tier, P = Source> = annot::Annotated<InstrNode<Tier, P>>;
 
@@ -274,6 +275,8 @@ pub struct IfInstr<Tier, P: Stage = Source> {
     pub iter_exps: Vec<ExpIter<P::Var>>,
     pub block: Block<Tier, P>,
     pub dangle: Dangle,
+    /// Where control goes when a call in the condition has no result.
+    pub fallthrough: Option<Fallthrough>,
 }
 #[derive(Clone, Debug, PartialEq)]
 /// Bind a value with the required subtype and run the block.
@@ -283,6 +286,8 @@ pub struct IfLetSubInstr<Tier, P: Stage = Source> {
     pub exp_r: P::Exp,
     pub block: Block<Tier, P>,
     pub dangle: Dangle,
+    /// Where control goes when a call in `exp_r` has no result.
+    pub fallthrough: Option<Fallthrough>,
 }
 #[derive(Clone, Debug, PartialEq)]
 /// Bind a value matching the pattern and run the block.
@@ -292,6 +297,8 @@ pub struct IfLetMatchInstr<Tier, P: Stage = Source> {
     pub exp_r: P::Exp,
     pub block: Block<Tier, P>,
     pub dangle: Dangle,
+    /// Where control goes when a call in `exp_r` has no result.
+    pub fallthrough: Option<Fallthrough>,
 }
 #[derive(Clone, Debug, PartialEq)]
 /// Bind a value required to match the pattern and continue with the block.
@@ -300,6 +307,8 @@ pub struct CheckLetMatchInstr<Tier, P: Stage = Source> {
     pub exp_l: P::Exp,
     pub exp_r: P::Exp,
     pub block: Block<Tier, P>,
+    /// Where control goes when a call in `exp_r` has no result.
+    pub fallthrough: Option<Fallthrough>,
 }
 #[derive(Clone, Debug, PartialEq)]
 /// A condition required to reach the conclusion, with bindings scoped to its block.
@@ -307,6 +316,8 @@ pub struct CheckInstr<Tier, P: Stage = Source> {
     pub exp: P::Exp,
     pub iter_exps: Vec<ExpIter<P::Var>>,
     pub block: Block<Tier, P>,
+    /// Where control goes when a call in the condition has no result.
+    pub fallthrough: Option<Fallthrough>,
 }
 #[derive(Clone, Debug, PartialEq)]
 /// Run a branch by whether the relation applies under its iterations.
@@ -315,6 +326,8 @@ pub struct HoldInstr<Tier, P: Stage = Source> {
     pub not_exp: NotExp<P>,
     pub iter_exps: Vec<ExpIter<P::Var>>,
     pub hold_case: HoldCase<Tier, P>,
+    /// Where control goes when a call in the relation's arguments has no result.
+    pub fallthrough: Option<Fallthrough>,
 }
 #[derive(Clone, Debug, PartialEq)]
 /// Case analysis on an expression.
@@ -323,6 +336,8 @@ pub struct CaseInstr<Tier, P: Stage = Source> {
     pub cases: Vec<Case<Tier, P>>,
     pub dangle: Dangle,
     pub totality: Totality,
+    /// Where control goes when a call in the scrutinee has no result.
+    pub fallthrough: Option<Fallthrough>,
 }
 #[derive(Clone, Debug, PartialEq)]
 /// Bind `exp_l` to `exp_r` under the iterations.
@@ -330,6 +345,8 @@ pub struct LetInstr<P: Stage = Source> {
     pub exp_l: P::Exp,
     pub exp_r: P::Exp,
     pub iter_instrs: Vec<InstrIter<P::Var>>,
+    /// Where control goes when a call in `exp_r` has no result.
+    pub fallthrough: Option<Fallthrough>,
 }
 #[derive(Clone, Debug, PartialEq)]
 /// Bind `var` to `exp_r` once per element, collecting `var` one dimension up.
@@ -337,17 +354,23 @@ pub struct LetEachInstr<P: Stage = Source> {
     pub var: P::Var,
     pub exp_r: P::Exp,
     pub iter: EachIter<P::Var>,
+    /// Where control goes when a call in `exp_r` has no result.
+    pub fallthrough: Option<Fallthrough>,
 }
 #[derive(Clone, Debug, PartialEq)]
 /// Print the expression.
 pub struct DebugInstr<P: Stage = Source> {
     pub exp: P::Exp,
+    /// Where control goes when a call in `exp` has no result.
+    pub fallthrough: Option<Fallthrough>,
 }
 #[derive(Clone, Debug, PartialEq)]
 /// Bind each field expression, named when shown, from `exp`.
 pub struct DestructInstr<P: Stage = Source> {
     pub bindings: Vec<(Option<String>, P::Exp)>,
     pub exp: P::Exp,
+    /// Where control goes when a call in `exp` has no result.
+    pub fallthrough: Option<Fallthrough>,
 }
 #[derive(Clone, Debug, PartialEq)]
 /// Bind each field variable, named when shown, from `exp` once per element,
@@ -356,6 +379,8 @@ pub struct DestructEachInstr<P: Stage = Source> {
     pub fields: Vec<(Option<String>, P::Var)>,
     pub exp: P::Exp,
     pub iter: EachIter<P::Var>,
+    /// Where control goes when a call in `exp` has no result.
+    pub fallthrough: Option<Fallthrough>,
 }
 #[derive(Clone, Debug, PartialEq)]
 /// The tier-specific instruction.
@@ -400,11 +425,15 @@ pub enum GroupInstr<P: Stage = Source> {
 pub struct ResultInstr<P: Stage = Source> {
     pub rel_signature: RelSignature,
     pub exps_output: Vec<P::Exp>,
+    /// Where control goes when a call in the outputs has no result.
+    pub fallthrough: Option<Fallthrough>,
 }
 #[derive(Clone, Debug, PartialEq)]
 /// The function's result.
 pub struct ReturnInstr<P: Stage = Source> {
     pub exp: P::Exp,
+    /// Where control goes when a call in `exp` has no result.
+    pub fallthrough: Option<Fallthrough>,
 }
 #[derive(Clone, Debug, PartialEq)]
 /// A relation call under its iterations; the hint marks the input arguments.
@@ -413,6 +442,8 @@ pub struct RuleInstr<P: Stage = Source> {
     pub not_exp: NotExp<P>,
     pub input_hint: crate::lang::hints::input::InputHint,
     pub iter_instrs: Vec<InstrIter<P::Var>>,
+    /// Where control goes when the relation does not apply.
+    pub fallthrough: Option<Fallthrough>,
 }
 #[derive(Clone, Debug, PartialEq)]
 /// Alternative blocks; the first that concludes wins.

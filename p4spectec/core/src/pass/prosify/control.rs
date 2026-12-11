@@ -22,7 +22,7 @@
 //! Later alternative arms and otherwise clauses also provide continuations
 //! Other arms of a selected `Case` do not
 //!
-//! A `Fallthrough` note marks where control goes on a mismatch:
+//! A `Fallthrough` field marks where control goes on a mismatch:
 //! a mismatch from a relation premise or function call skips every following instruction
 //! A failed condition, hold, or case guard falls through by the block structure alone,
 //! so it is not stamped
@@ -128,19 +128,14 @@ fn exp_of_guard(exp_scrut: pl::Exp, guard: pl::Guard) -> pl::Exp {
 // == Instructions
 
 /// Classifies a tier instruction and stamps its own failure destination.
-type ClassifyTier<Tier> = fn(&Continuation, Tier) -> (Tier, Option<pl::Fallthrough>);
-
-/// A classified instruction with its own failure destination.
-type Classified<Tier> = (pl::InstrKind<Tier>, Option<pl::Fallthrough>);
+type ClassifyTier<Tier> = fn(&Continuation, Tier) -> Tier;
 
 fn classify_instr<Tier>(
     cont: &Continuation,
     classify_tier: ClassifyTier<Tier>,
     mut instr: pl::Instr<Tier>,
 ) -> pl::Instr<Tier> {
-    let (instr_kind, fallthrough) = classify_instr_kind(cont, classify_tier, instr.node.node);
-    instr.node.node = instr_kind;
-    instr.node.note = fallthrough;
+    instr.node.node = classify_instr_kind(cont, classify_tier, instr.node.node);
     instr
 }
 
@@ -148,7 +143,7 @@ fn classify_instr_kind<Tier>(
     cont: &Continuation,
     classify_tier: ClassifyTier<Tier>,
     instr_kind: pl::InstrKind<Tier>,
-) -> Classified<Tier> {
+) -> pl::InstrKind<Tier> {
     match instr_kind {
         pl::InstrKind::IfLetSub(_)
         | pl::InstrKind::IfLetMatch(_)
@@ -179,17 +174,16 @@ fn classify_if_instr<Tier>(
     cont: &Continuation,
     classify_tier: ClassifyTier<Tier>,
     mut instr_if: pl::IfInstr<Tier>,
-) -> Classified<Tier> {
+) -> pl::InstrKind<Tier> {
     instr_if.block = classify_block(cont, classify_tier, instr_if.block);
-    let fallthrough = cont.fallthrough_mismatch(&instr_if.exp);
+    instr_if.fallthrough = cont.fallthrough_mismatch(&instr_if.exp);
     // A failed condition continues when anything recovers
     if cont.recovers() {
-        return (pl::InstrKind::If(instr_if), fallthrough);
+        return pl::InstrKind::If(instr_if);
     }
     // Otherwise the condition is required and fails the definition
-    let instr_check =
-        pl::CheckInstr { exp: instr_if.exp, iter_exps: instr_if.iter_exps, block: instr_if.block };
-    (pl::InstrKind::Check(instr_check), fallthrough)
+    let pl::IfInstr { exp, iter_exps, block, fallthrough, .. } = instr_if;
+    pl::InstrKind::Check(pl::CheckInstr { exp, iter_exps, block, fallthrough })
 }
 
 // - Check instruction
@@ -198,10 +192,10 @@ fn classify_check_instr<Tier>(
     cont: &Continuation,
     classify_tier: ClassifyTier<Tier>,
     mut instr_check: pl::CheckInstr<Tier>,
-) -> Classified<Tier> {
+) -> pl::InstrKind<Tier> {
     instr_check.block = classify_block(cont, classify_tier, instr_check.block);
-    let fallthrough = cont.fallthrough_mismatch(&instr_check.exp);
-    (pl::InstrKind::Check(instr_check), fallthrough)
+    instr_check.fallthrough = cont.fallthrough_mismatch(&instr_check.exp);
+    pl::InstrKind::Check(instr_check)
 }
 
 // - Hold instruction
@@ -211,25 +205,25 @@ fn classify_hold_instr<Tier>(
     cont: &Continuation,
     classify_tier: ClassifyTier<Tier>,
     mut instr_hold: pl::HoldInstr<Tier>,
-) -> Classified<Tier> {
+) -> pl::InstrKind<Tier> {
     instr_hold.hold_case = classify_hold_case(cont, classify_tier, instr_hold.hold_case);
     // The relation's outcome selects a branch, so only its arguments may mismatch
-    let fallthrough = cont.fallthrough_mismatch(instr_hold.not_exp.args());
-    (pl::InstrKind::Hold(instr_hold), fallthrough)
+    instr_hold.fallthrough = cont.fallthrough_mismatch(instr_hold.not_exp.args());
+    pl::InstrKind::Hold(instr_hold)
 }
 
 // - Case instruction
 
 /// Normalizes singleton guards and classifies each selected case body.
 ///
-/// The instruction's note covers its scrutinee;
-/// each arm's note covers its guard.
+/// The instruction's field covers its scrutinee;
+/// each arm's field covers its guard.
 /// A partial case whose guards all fail falls through by the block structure.
 fn classify_case_instr<Tier>(
     cont: &Continuation,
     classify_tier: ClassifyTier<Tier>,
     mut instr_case: pl::CaseInstr<Tier>,
-) -> Classified<Tier> {
+) -> pl::InstrKind<Tier> {
     // Normalize singleton guards before classifying their body once
     if instr_case.cases.len() == 1 {
         let case = instr_case.cases.pop().expect("singleton case");
@@ -238,6 +232,7 @@ fn classify_case_instr<Tier>(
             iter_exps: vec![],
             block: case.block,
             dangle: instr_case.dangle,
+            fallthrough: None,
         };
         return classify_if_instr(cont, classify_tier, instr_if);
     }
@@ -247,55 +242,58 @@ fn classify_case_instr<Tier>(
         .into_iter()
         .map(|case| classify_case(cont, classify_tier, case))
         .collect();
-    let fallthrough = cont.fallthrough_mismatch(&instr_case.exp);
-    (pl::InstrKind::Case(instr_case), fallthrough)
+    instr_case.fallthrough = cont.fallthrough_mismatch(&instr_case.exp);
+    pl::InstrKind::Case(instr_case)
 }
 
 // - Let instruction
 
-fn classify_let_instr<Tier>(cont: &Continuation, instr_let: pl::LetInstr) -> Classified<Tier> {
-    let fallthrough = cont.fallthrough_mismatch(&instr_let.exp_r);
-    (pl::InstrKind::Let(instr_let), fallthrough)
+fn classify_let_instr<Tier>(
+    cont: &Continuation,
+    mut instr_let: pl::LetInstr,
+) -> pl::InstrKind<Tier> {
+    instr_let.fallthrough = cont.fallthrough_mismatch(&instr_let.exp_r);
+    pl::InstrKind::Let(instr_let)
 }
 
 // - Let-each instruction
 
 fn classify_let_each_instr<Tier>(
     cont: &Continuation,
-    instr_let_each: pl::LetEachInstr,
-) -> Classified<Tier> {
-    let fallthrough = cont.fallthrough_mismatch(&instr_let_each.exp_r);
-    (pl::InstrKind::LetEach(instr_let_each), fallthrough)
+    mut instr_let_each: pl::LetEachInstr,
+) -> pl::InstrKind<Tier> {
+    instr_let_each.fallthrough = cont.fallthrough_mismatch(&instr_let_each.exp_r);
+    pl::InstrKind::LetEach(instr_let_each)
 }
 
 // - Debug instruction
 
 fn classify_debug_instr<Tier>(
     cont: &Continuation,
-    instr_debug: pl::DebugInstr,
-) -> Classified<Tier> {
-    let fallthrough = cont.fallthrough_mismatch(&instr_debug.exp);
-    (pl::InstrKind::Debug(instr_debug), fallthrough)
+    mut instr_debug: pl::DebugInstr,
+) -> pl::InstrKind<Tier> {
+    instr_debug.fallthrough = cont.fallthrough_mismatch(&instr_debug.exp);
+    pl::InstrKind::Debug(instr_debug)
 }
 
 // - Destruct instruction
 
 fn classify_destruct_instr<Tier>(
     cont: &Continuation,
-    instr_destruct: pl::DestructInstr,
-) -> Classified<Tier> {
-    let fallthrough = cont.fallthrough_mismatch(&instr_destruct.exp);
-    (pl::InstrKind::Destruct(instr_destruct), fallthrough)
+    mut instr_destruct: pl::DestructInstr,
+) -> pl::InstrKind<Tier> {
+    instr_destruct.fallthrough = cont.fallthrough_mismatch(&instr_destruct.exp);
+    pl::InstrKind::Destruct(instr_destruct)
 }
 
 // - Destruct-each instruction
 
 fn classify_destruct_each_instr<Tier>(
     cont: &Continuation,
-    instr_destruct_each: pl::DestructEachInstr,
-) -> Classified<Tier> {
-    let fallthrough = cont.fallthrough_mismatch(&instr_destruct_each.exp);
-    (pl::InstrKind::DestructEach(instr_destruct_each), fallthrough)
+    mut instr_destruct_each: pl::DestructEachInstr,
+) -> pl::InstrKind<Tier> {
+    instr_destruct_each.fallthrough = cont.fallthrough_mismatch(&instr_destruct_each.exp);
+    pl::InstrKind::DestructEach(instr_destruct_each)
 }
 
 // - Tier instruction
@@ -304,9 +302,9 @@ fn classify_tier_instr<Tier>(
     cont: &Continuation,
     classify_tier: ClassifyTier<Tier>,
     instr_tier: pl::TierInstr<Tier>,
-) -> Classified<Tier> {
-    let (tier, fallthrough) = classify_tier(cont, instr_tier.tier);
-    (pl::InstrKind::Tier(pl::TierInstr { tier }), fallthrough)
+) -> pl::InstrKind<Tier> {
+    let tier = classify_tier(cont, instr_tier.tier);
+    pl::InstrKind::Tier(pl::TierInstr { tier })
 }
 
 // == Holding conditions
@@ -345,24 +343,21 @@ fn classify_case<Tier>(
 
 // == Group instructions
 
-fn classify_group_tier(
-    cont: &Continuation,
-    tier: pl::GroupInstr,
-) -> (pl::GroupInstr, Option<pl::Fallthrough>) {
+fn classify_group_tier(cont: &Continuation, tier: pl::GroupInstr) -> pl::GroupInstr {
     match tier {
-        pl::GroupInstr::Backtrack(instr) => (classify_backtrack_instr(cont, instr), None),
+        pl::GroupInstr::Backtrack(instr) => classify_backtrack_instr(cont, instr),
         // A relation premise mismatches when the relation does not apply
-        pl::GroupInstr::Rule(instr) => {
-            let fallthrough = Some(cont.fallthrough.clone());
-            (pl::GroupInstr::Rule(instr), fallthrough)
+        pl::GroupInstr::Rule(mut instr) => {
+            instr.fallthrough = Some(cont.fallthrough.clone());
+            pl::GroupInstr::Rule(instr)
         }
-        pl::GroupInstr::Result(instr) => {
-            let fallthrough = cont.fallthrough_mismatch(instr.exps_output.as_slice());
-            (pl::GroupInstr::Result(instr), fallthrough)
+        pl::GroupInstr::Result(mut instr) => {
+            instr.fallthrough = cont.fallthrough_mismatch(instr.exps_output.as_slice());
+            pl::GroupInstr::Result(instr)
         }
-        pl::GroupInstr::Return(instr) => {
-            let fallthrough = cont.fallthrough_mismatch(&instr.exp);
-            (pl::GroupInstr::Return(instr), fallthrough)
+        pl::GroupInstr::Return(mut instr) => {
+            instr.fallthrough = cont.fallthrough_mismatch(&instr.exp);
+            pl::GroupInstr::Return(instr)
         }
     }
 }
@@ -379,13 +374,10 @@ fn classify_backtrack_instr(
 
 // == Dispatch instructions
 
-fn classify_dispatch_tier(
-    cont: &Continuation,
-    tier: pl::DispatchInstr,
-) -> (pl::DispatchInstr, Option<pl::Fallthrough>) {
+fn classify_dispatch_tier(cont: &Continuation, tier: pl::DispatchInstr) -> pl::DispatchInstr {
     match tier {
-        pl::DispatchInstr::Group(instr) => (classify_rule_group_instr(cont, instr), None),
-        pl::DispatchInstr::Route(instr) => (classify_route_instr(cont, instr), None),
+        pl::DispatchInstr::Group(instr) => classify_rule_group_instr(cont, instr),
+        pl::DispatchInstr::Route(instr) => classify_route_instr(cont, instr),
     }
 }
 

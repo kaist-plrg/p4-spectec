@@ -1,6 +1,6 @@
 //! PL syntax instantiated with execution slots
 //!
-//! Instructions keep their prose hints and fall-through notes,
+//! Instructions keep their prose hints and fall-through fields,
 //! while expressions are IL's prepared expressions,
 //! so the shared evaluator runs them as it runs AL and SL ones.
 

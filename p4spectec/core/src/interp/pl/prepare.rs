@@ -308,7 +308,7 @@ where
         let exp = self.exp.prepare(&mut ctx.il());
         let iter_exps = self.iter_exps.prepare(&mut ctx.il());
         let block = self.block.prepare(ctx);
-        ast::IfInstr { exp, iter_exps, block, dangle: self.dangle }
+        ast::IfInstr { exp, iter_exps, block, dangle: self.dangle, fallthrough: self.fallthrough }
     }
 }
 
@@ -333,7 +333,14 @@ where
             .prepare(&mut ctx.il_exp_iter_for(ExpIterFor::Assign));
         let exp_r = self.exp_r.prepare(&mut ctx.il());
         let block = self.block.prepare(ctx);
-        ast::IfLetSubInstr { target, exp_l, exp_r, block, dangle: self.dangle }
+        ast::IfLetSubInstr {
+            target,
+            exp_l,
+            exp_r,
+            block,
+            dangle: self.dangle,
+            fallthrough: self.fallthrough,
+        }
     }
 }
 
@@ -352,7 +359,14 @@ where
             .prepare(&mut ctx.il_exp_iter_for(ExpIterFor::Assign));
         let exp_r = self.exp_r.prepare(&mut ctx.il());
         let block = self.block.prepare(ctx);
-        ast::IfLetMatchInstr { pattern, exp_l, exp_r, block, dangle: self.dangle }
+        ast::IfLetMatchInstr {
+            pattern,
+            exp_l,
+            exp_r,
+            block,
+            dangle: self.dangle,
+            fallthrough: self.fallthrough,
+        }
     }
 }
 
@@ -371,7 +385,7 @@ where
             .prepare(&mut ctx.il_exp_iter_for(ExpIterFor::Assign));
         let exp_r = self.exp_r.prepare(&mut ctx.il());
         let block = self.block.prepare(ctx);
-        ast::CheckLetMatchInstr { pattern, exp_l, exp_r, block }
+        ast::CheckLetMatchInstr { pattern, exp_l, exp_r, block, fallthrough: self.fallthrough }
     }
 }
 
@@ -388,7 +402,7 @@ where
         let exp = self.exp.prepare(&mut ctx.il());
         let iter_exps = self.iter_exps.prepare(&mut ctx.il());
         let block = self.block.prepare(ctx);
-        ast::CheckInstr { exp, iter_exps, block }
+        ast::CheckInstr { exp, iter_exps, block, fallthrough: self.fallthrough }
     }
 }
 
@@ -405,7 +419,13 @@ where
         let not_exp = self.not_exp.prepare(&mut ctx.il());
         let iter_exps = self.iter_exps.prepare(&mut ctx.il());
         let hold_case = self.hold_case.prepare(ctx);
-        ast::HoldInstr { qid: self.qid, not_exp, iter_exps, hold_case }
+        ast::HoldInstr {
+            qid: self.qid,
+            not_exp,
+            iter_exps,
+            hold_case,
+            fallthrough: self.fallthrough,
+        }
     }
 }
 
@@ -428,7 +448,13 @@ where
             let block = case.block.prepare(ctx);
             cases.push(ast::Case { guard, block, fallthrough: case.fallthrough });
         }
-        ast::CaseInstr { exp, cases, totality: self.totality, dangle: self.dangle }
+        ast::CaseInstr {
+            exp,
+            cases,
+            totality: self.totality,
+            dangle: self.dangle,
+            fallthrough: self.fallthrough,
+        }
     }
 }
 
@@ -444,7 +470,7 @@ impl Prepare<PrepareContext<'_>> for pl::LetInstr {
             .prepare(&mut ctx.il_exp_iter_for(ExpIterFor::Assign));
         let exp_r = self.exp_r.prepare(&mut ctx.il());
         let iter_instrs = self.iter_instrs.prepare(&mut ctx.il());
-        ast::LetInstr { exp_l, exp_r, iter_instrs }
+        ast::LetInstr { exp_l, exp_r, iter_instrs, fallthrough: self.fallthrough }
     }
 }
 
@@ -460,7 +486,12 @@ impl Prepare<PrepareContext<'_>> for pl::LetEachInstr {
         let iter_instr = pl::InstrIter { iter, vars_bound, vars_bind: vec![self.var] };
         let ast::InstrIter { iter, vars_bound, vars_bind } = iter_instr.prepare(&mut ctx.il());
         let [var] = <[_; 1]>::try_from(vars_bind).expect("a let-each binds one variable");
-        ast::LetEachInstr { var, exp_r, iter: ast::EachIter { iter, vars_bound } }
+        ast::LetEachInstr {
+            var,
+            exp_r,
+            iter: ast::EachIter { iter, vars_bound },
+            fallthrough: self.fallthrough,
+        }
     }
 }
 
@@ -470,7 +501,7 @@ impl Prepare<PrepareContext<'_>> for pl::DebugInstr {
     type Output = ast::DebugInstr;
 
     fn prepare(self, ctx: &mut PrepareContext<'_>) -> Self::Output {
-        ast::DebugInstr { exp: self.exp.prepare(&mut ctx.il()) }
+        ast::DebugInstr { exp: self.exp.prepare(&mut ctx.il()), fallthrough: self.fallthrough }
     }
 }
 
@@ -487,7 +518,7 @@ impl Prepare<PrepareContext<'_>> for pl::DestructInstr {
             bindings.push((name, exp));
         }
         let exp = self.exp.prepare(&mut ctx.il());
-        ast::DestructInstr { bindings, exp }
+        ast::DestructInstr { bindings, exp, fallthrough: self.fallthrough }
     }
 }
 
@@ -504,7 +535,12 @@ impl Prepare<PrepareContext<'_>> for pl::DestructEachInstr {
         let iter_instr = pl::InstrIter { iter, vars_bound, vars_bind: vars };
         let ast::InstrIter { iter, vars_bound, vars_bind } = iter_instr.prepare(&mut ctx.il());
         let fields = names.into_iter().zip(vars_bind).collect();
-        ast::DestructEachInstr { fields, exp, iter: ast::EachIter { iter, vars_bound } }
+        ast::DestructEachInstr {
+            fields,
+            exp,
+            iter: ast::EachIter { iter, vars_bound },
+            fallthrough: self.fallthrough,
+        }
     }
 }
 
