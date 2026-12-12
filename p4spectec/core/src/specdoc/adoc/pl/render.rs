@@ -340,7 +340,7 @@ impl Code {
 //   n       -> ``n``
 //   n_max   -> ``n\u{200a}~max~``
 //   _       -> ``++_++``
-//   A#n     -> ``A#n``
+//   A#n     -> ``A&#35;n``, the module inside the metavariable role
 //   $f      -> $f
 //   $A#f    -> $A#f
 
@@ -350,10 +350,12 @@ fn string_of_defname(name: &impl Print) -> String {
 }
 
 impl Code {
-    /// Renders a variable name with its suffix as a subscript.
+    /// Renders a variable name with its suffix as a subscript,
+    /// after its module prefix, if any.
     ///
-    /// The metavariable role sets the name apart from the code around it, e.g. `TC~3~[`.
-    fn of_id(id: &pl::Id) -> Code {
+    /// The metavariable role sets the name apart from the code around it, e.g. `TC~3~[`,
+    /// and covers the module prefix so `A#n` reads as one name.
+    fn of_id(prefix: &str, id: &pl::Id) -> Code {
         // Preserve the anonymous identifier literally
         if id.node.starts_with('_') {
             return Code::token("++_++");
@@ -364,21 +366,21 @@ impl Code {
         let base = parts.next().unwrap_or_default();
         let subscript = parts.collect::<Vec<_>>().join("_");
         if subscript.is_empty() {
-            Code::role(Role::Metavar, base)
+            Code::role(Role::Metavar, format!("{prefix}{base}"))
         } else {
             // A hair space keeps the italic base off the upright subscript
             let text_subscript = adoc_subscript(&subscript);
-            Code::role(Role::Metavar, format!("{base}\u{200a}{text_subscript}"))
+            Code::role(Role::Metavar, format!("{prefix}{base}\u{200a}{text_subscript}"))
         }
     }
 
     /// Renders a variable, its module before the identifier on a collision.
     fn of_varname(collisions: &Collisions, name: &pl::Name) -> Code {
         match collisions.var(name) {
-            pl::Name::Bare(id) => Code::of_id(&id),
+            pl::Name::Bare(id) => Code::of_id("", &id),
             pl::Name::Qualified(qid) => {
-                let code_module = Code::token(format!("{}#", qid.module.node));
-                Code::seq([code_module, Code::of_id(&qid.id)])
+                // Escape the separator, which would end the role's mark early
+                Code::of_id(&format!("{}&#35;", qid.module.node), &qid.id)
             }
         }
     }
