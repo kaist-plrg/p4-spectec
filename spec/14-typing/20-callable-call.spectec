@@ -34,15 +34,15 @@ use ChoiceInfer
 rulegroup CallableTarget {
 
   rule CallableTarget/prefixedNonTypeName:
-    p TC |- prefixedNonTypeName : pname
-    -- if pname = $prefixedNonTypeName(prefixedNonTypeName)
+    p TC |- pntname : pname
+    -- if pname = $prefixedNonTypeName(pntname)
 
   rule CallableTarget/this:
     p TC |- THIS : (_BARE "this")
 
   rule CallableTarget/memberAccessExpression-prefixedTypeName:
-    p TC |- prefixedTypeName '.' member : TYPE pname '.' x
-    -- if pname = $prefixedTypeName(prefixedTypeName)
+    p TC |- ptname '.' member : TYPE pname '.' x
+    -- if pname = $prefixedTypeName(ptname)
     -- if x = $name(member)
 
   rule CallableTarget/memberAccessExpression-expression:
@@ -252,9 +252,9 @@ rule CallableType/tableApplyMethodTypeIR:
         : tableApplyMethodTypeIR `< '#' eps `> `( '#' eps '#' eps `)
   ---- ;; if the base type is a table
   -- if ty_base = $type_of_typedExpressionIR(e_base)
-  -- if TABLE _ `{ tableMetadataStructTypeIR `} = $unroll_typeIR(ty_base)
+  -- if TABLE _ `{ tmstructty `} = $unroll_typeIR(ty_base)
   ---- ;; create method type
-  -- if tableApplyMethodTypeIR = TABLE_APPLY ':' tableMetadataStructTypeIR
+  -- if tableApplyMethodTypeIR = TABLE_APPLY ':' tmstructty
 
 ;;; TYPE prefixedNameIR `. nameIR
 
@@ -588,8 +588,8 @@ def $callable_tableApplyMethod(LOCAL, TC)
 
 rule Call/tableApplyMethodTypeIR:
   p TC |- tableApplyMethodTypeIR `< eps '#' eps `> `( eps '#' eps '#' eps `)
-        : tableMetadataStructTypeIR `< eps `> `( eps `)
-  -- if TABLE_APPLY ':' tableMetadataStructTypeIR
+        : tmstructty `< eps `> `( eps `)
+  -- if TABLE_APPLY ':' tmstructty
       = tableApplyMethodTypeIR
   ---- ;; check call site
   -- if $callable_tableApplyMethod(p, TC)

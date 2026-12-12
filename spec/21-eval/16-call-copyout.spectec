@@ -14,11 +14,11 @@ use EvalCtx
 
 rule Copy_out_argument/in-directionless:
   ARCH |-
-    p_caller EC_caller_0 (_ direction ty x _)
+    p_caller EC_caller_0 (_ dir ty x _)
    '@' p_callee EC_callee eps
   ~> EC_caller_0
   ---- ;; check parameter direction
-  -- if direction = IN \/ direction = _EMPTY
+  -- if dir = IN \/ dir = _EMPTY
 
 ;;; OUT | INOUT
 
@@ -26,19 +26,19 @@ rulegroup Copy_out_argument/out-inout {
 
   rule Copy_out_argument/dontcare:
     ARCH |-
-      p_caller EC_caller (_ direction ty x _)
+      p_caller EC_caller (_ dir ty x _)
      '@' p_callee EC_callee eps
     ~> EC_caller
     ---- ;; check parameter direction
-    -- if direction = OUT \/ direction = INOUT
+    -- if dir = OUT \/ dir = INOUT
 
   rule Copy_out_argument/non-dontcare:
     ARCH |-
-      p_caller EC_caller_0 (_ direction ty x _)
+      p_caller EC_caller_0 (_ dir ty x _)
      '@' p_callee EC_callee ref
     ~> EC_caller_1
     ---- ;; check parameter direction
-    -- if direction = OUT \/ direction = INOUT
+    -- if dir = OUT \/ dir = INOUT
     ---- ;; find value and write it to storage reference
     -- if v = $find_var(_BARE x, p_callee, EC_callee)
     -- Lvalue_write:

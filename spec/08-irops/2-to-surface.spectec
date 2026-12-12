@@ -51,8 +51,8 @@ dec $lift_prefixedNameIR_as_prefixedNonTypeName(prefixedNameIR)
 def $lift_prefixedNameIR_as_prefixedNonTypeName(_BARE x)
   = $lift_nameIR_as_nonTypeName(x)
 def $lift_prefixedNameIR_as_prefixedNonTypeName('.' x)
-  = _ID '.' nonTypeName
-  -- if nonTypeName = $lift_nameIR_as_nonTypeName(x)
+  = _ID '.' ntname
+  -- if ntname = $lift_nameIR_as_nonTypeName(x)
 
 ;;
 ;;;; Type names
@@ -111,15 +111,15 @@ dec $unflatten_nameList'(nameList, name*) : nameList
 
 def $unflatten_nameList(P4#x_h :: P4#x_t*)
   = $unflatten_nameList'(P4#x_h, P4#x_t*)
-def $unflatten_nameList'(nameList, eps) = nameList
-def $unflatten_nameList'(nameList, P4#x_h :: P4#x_t*)
-  = $unflatten_nameList'(nameList ',' P4#x_h, P4#x_t*)
+def $unflatten_nameList'(P4#xs, eps) = P4#xs
+def $unflatten_nameList'(P4#xs, P4#x_h :: P4#x_t*)
+  = $unflatten_nameList'(P4#xs ',' P4#x_h, P4#x_t*)
 
 def $lift_nameListIR_as_nonTypeNameList(x*)
-  = nameList
-  -- if (nonTypeName = $lift_nameIR_as_nonTypeName(x))*
-  -- if nameList
-      = $unflatten_nameList(nonTypeName*)
+  = P4#xs
+  -- if (ntname = $lift_nameIR_as_nonTypeName(x))*
+  -- if P4#xs
+      = $unflatten_nameList(ntname*)
 
 ;;;;; syntax member = name
 
@@ -163,8 +163,8 @@ def $lift_baseTypeIR(INT) = INT
 def $lift_baseTypeIR(INT `< w `>) = INT `< w `>
 def $lift_baseTypeIR(BIT `< w `>) = BIT `< w `>
 def $lift_baseTypeIR(VARBIT `< w `>) = VARBIT `< w `>
-def $lift_baseTypeIR(baseTypeIR) = eps
-  -- debug baseTypeIR
+def $lift_baseTypeIR(basety) = eps
+  -- debug basety
   -- otherwise
 
 ;;
@@ -215,8 +215,8 @@ def $lift_dataTypeIR(LIST `< ty `>)
   = LIST `< P4#targ `>
   -- if P4#targ = $lift_typeArgumentIR(ty)
 def $lift_dataTypeIR(TUPLE `< ty* `>)
-  = TUPLE `< typeArgumentList `>
-  -- if typeArgumentList = $lift_typeArgumentListIR(ty*)
+  = TUPLE `< P4#targs `>
+  -- if P4#targs = $lift_typeArgumentListIR(ty*)
 def $lift_dataTypeIR(ARRAY ty `[ n `])
   = P4#ty `[ (D n) `]
   -- if P4#ty = $lift_typeIR(ty)
@@ -240,14 +240,14 @@ def $lift_dataTypeIR(ENUM tid `< ty `> `{ _ `})
 dec $lift_typeIR_as_typeOrVoid(typeIR) : typeOrVoid?
   hint(testgen_ignore)
 
-def $lift_typeIR(baseTypeIR)
-  = $lift_baseTypeIR(baseTypeIR)
-def $lift_typeIR(nameTypeIR)
-  = $lift_nameTypeIR(nameTypeIR)
-def $lift_typeIR(aliasTypeIR)
-  = $lift_aliasTypeIR(aliasTypeIR)
-def $lift_typeIR(dataTypeIR)
-  = $lift_dataTypeIR(dataTypeIR)
+def $lift_typeIR(basety)
+  = $lift_baseTypeIR(basety)
+def $lift_typeIR(namety)
+  = $lift_nameTypeIR(namety)
+def $lift_typeIR(aliasty)
+  = $lift_aliasTypeIR(aliasty)
+def $lift_typeIR(dataty)
+  = $lift_dataTypeIR(dataty)
 def $lift_typeIR(ty) = eps
   -- debug ty
   -- otherwise
@@ -343,17 +343,17 @@ def $unflatten_typeParameterListOpt(P4#tparam_h :: P4#tparam_t*)
 def $unflatten_typeParameterList(P4#tparam*)
   = $unflatten_typeParameterList'(P4#tparam_h, P4#tparam_t*)
   -- if P4#tparam_h :: P4#tparam_t* = P4#tparam*
-def $unflatten_typeParameterList'(typeParameterList, eps)
-  = typeParameterList
+def $unflatten_typeParameterList'(P4#tparams, eps)
+  = P4#tparams
 def $unflatten_typeParameterList'(
-    typeParameterList, P4#tparam_h :: P4#tparam_t*)
+    P4#tparams, P4#tparam_h :: P4#tparam_t*)
   = $unflatten_typeParameterList'(
-      typeParameterList ',' P4#tparam_h, P4#tparam_t*)
+      P4#tparams ',' P4#tparam_h, P4#tparam_t*)
 
 def $lift_typeParameterListIR(tparam*)
-  = typeParameterListOpt
+  = tparamsopt
   -- if (P4#tparam = $lift_typeParameterIR(tparam))*
-  -- if typeParameterListOpt
+  -- if tparamsopt
       = $unflatten_typeParameterListOpt(P4#tparam*)
 
 ;;
@@ -370,13 +370,13 @@ dec $lift_parameterIR(parameterIR) : parameter?
   hint(testgen_ignore)
 
 def $lift_parameterIR(
-    annotationList direction ty x constantInitializerIR?
+    annos dir ty x constinit?
   )
-  = annotationList direction P4#ty nonTypeName initializerOpt
+  = annos dir P4#ty ntname P4#initopt
   -- if P4#ty = $lift_typeIR(ty)
-  -- if nonTypeName = $lift_nameIR_as_nonTypeName(x)
-  -- if initializerOpt
-      = $lift_constantInitializerOptIR_as_initializerOpt(constantInitializerIR?)
+  -- if ntname = $lift_nameIR_as_nonTypeName(x)
+  -- if P4#initopt
+      = $lift_constantInitializerOptIR_as_initializerOpt(constinit?)
 
 ;;; parameterListIR
 
@@ -398,16 +398,16 @@ def $unflatten_parameterList(P4#param_h :: P4#param_t*)
 def $unflatten_nonEmptyParameterList(P4#param*)
   = $unflatten_nonEmptyParameterList'(P4#param_h, P4#param_t*)
   -- if P4#param_h :: P4#param_t* = P4#param*
-def $unflatten_nonEmptyParameterList'(nonEmptyParameterList, eps)
-  = nonEmptyParameterList
+def $unflatten_nonEmptyParameterList'(paramsne, eps)
+  = paramsne
 def $unflatten_nonEmptyParameterList'(
-    nonEmptyParameterList, P4#param_h :: P4#param_t*)
+    paramsne, P4#param_h :: P4#param_t*)
   = $unflatten_nonEmptyParameterList'(
-      nonEmptyParameterList ',' P4#param_h, P4#param_t*)
+      paramsne ',' P4#param_h, P4#param_t*)
 
-def $lift_parameterListIR(param*) = parameterList
+def $lift_parameterListIR(param*) = P4#params
   -- if (P4#param = $lift_parameterIR(param))*
-  -- if parameterList = $unflatten_parameterList(P4#param*)
+  -- if P4#params = $unflatten_parameterList(P4#param*)
 
 ;;
 ;; Constructor parameters
@@ -438,10 +438,10 @@ def $unflatten_constructorParameterList(P4#cparam*)
   -- if P4#cparam* =/= eps
 
 def $lift_constructorParameterListIR(cparam*)
-  = constructorParameterListOpt
+  = cparamsopt
   -- if (P4#cparam
       = $lift_constructorParameterIR(cparam))*
-  -- if constructorParameterListOpt
+  -- if cparamsopt
       = $unflatten_constructorParameterList(P4#cparam*)
 
 ;;
@@ -466,8 +466,8 @@ dec $lift_initializerOptIR(initializerIR?) : initializerOpt?
   hint(testgen_ignore)
 
 def $lift_initializerOptIR(eps) = _EMPTY
-def $lift_initializerOptIR(initializerIR)
-  = $lift_initializerIR(initializerIR)
+def $lift_initializerOptIR(init)
+  = $lift_initializerIR(init)
 
 ;;; constantInitializerIR
 
@@ -482,8 +482,8 @@ def $lift_constantInitializerIR_as_initializer('=' _VALUE v)
 ;;; constantInitializerOptIR
 
 def $lift_constantInitializerOptIR_as_initializerOpt(eps) = _EMPTY
-def $lift_constantInitializerOptIR_as_initializerOpt(constantInitializerIR)
-  = $lift_constantInitializerIR_as_initializer(constantInitializerIR)
+def $lift_constantInitializerOptIR_as_initializerOpt(constinit)
+  = $lift_constantInitializerIR_as_initializer(constinit)
 
 ;;
 ;; Expression key-value pairs
@@ -496,8 +496,8 @@ dec $lift_namedExpressionIR(namedExpressionIR) : namedExpression?
 
 def $lift_namedExpressionIR(
     x '=' e)
-  = nonTypeName '=' P4#e
-  -- if nonTypeName = $lift_nameIR_as_nonTypeName(x)
+  = ntname '=' P4#e
+  -- if ntname = $lift_nameIR_as_nonTypeName(x)
   -- if P4#e = $lift_typedExpressionIR(e)
 
 ;;; namedExpressionListIR
@@ -511,23 +511,23 @@ dec $unflatten_namedExpressionList'(namedExpressionList, namedExpression*)
   : namedExpressionList
   hint(testgen_ignore)
 
-def $unflatten_namedExpressionList(namedExpression*)
+def $unflatten_namedExpressionList(P4#nexp*)
   = $unflatten_namedExpressionList'(
-      namedExpression_h, namedExpression_t*)
-  -- if namedExpression_h :: namedExpression_t* = namedExpression*
+      P4#nexp_h, P4#nexp_t*)
+  -- if P4#nexp_h :: P4#nexp_t* = P4#nexp*
 def $unflatten_namedExpressionList'(
-    namedExpressionList, eps) = namedExpressionList
+    P4#nexps, eps) = P4#nexps
 def $unflatten_namedExpressionList'(
-    namedExpressionList, namedExpression_h :: namedExpression_t*)
+    P4#nexps, P4#nexp_h :: P4#nexp_t*)
   = $unflatten_namedExpressionList'(
-      namedExpressionList ',' namedExpression_h, namedExpression_t*)
+      P4#nexps ',' P4#nexp_h, P4#nexp_t*)
 
-def $lift_namedExpressionListIR(namedExpressionIR*)
-  = namedExpressionList
-  -- if (namedExpression
-      = $lift_namedExpressionIR(namedExpressionIR))*
-  -- if namedExpressionList
-      = $unflatten_namedExpressionList(namedExpression*)
+def $lift_namedExpressionListIR(nexp*)
+  = P4#nexps
+  -- if (P4#nexp
+      = $lift_namedExpressionIR(nexp))*
+  -- if P4#nexps
+      = $unflatten_namedExpressionList(P4#nexp*)
 
 ;;; namedValueIR
 
@@ -536,8 +536,8 @@ dec $lift_namedValueIR(namedValueIR) : namedExpression?
 
 def $lift_namedValueIR(
     x '=' v)
-  = nonTypeName '=' P4#e
-  -- if nonTypeName = $lift_nameIR_as_nonTypeName(x)
+  = ntname '=' P4#e
+  -- if ntname = $lift_nameIR_as_nonTypeName(x)
   -- if P4#e = $lift_value(v)
 
 ;;; namedValueListIR
@@ -545,11 +545,11 @@ def $lift_namedValueIR(
 dec $lift_namedValueListIR(namedValueIR*) : namedExpressionList?
   hint(testgen_ignore)
 
-def $lift_namedValueListIR(namedValueIR*)
-  = namedExpressionList
-  -- if (namedExpression = $lift_namedValueIR(namedValueIR))*
-  -- if namedExpressionList
-      = $unflatten_namedExpressionList(namedExpression*)
+def $lift_namedValueListIR(namedv*)
+  = P4#nexps
+  -- if (P4#nexp = $lift_namedValueIR(namedv))*
+  -- if P4#nexps
+      = $unflatten_namedExpressionList(P4#nexp*)
 
 ;;
 ;; Expressions
@@ -567,7 +567,7 @@ dec $lift_typedExpressionListIR(typedExpressionIR*) : expressionList?
 dec $lift_literalExpressionIR(literalExpressionIR) : literalExpression?
   hint(testgen_ignore)
 
-def $lift_literalExpressionIR(literalExpression) = literalExpression
+def $lift_literalExpressionIR(P4#litexp) = P4#litexp
 
 ;;
 ;;;; Reference expressions
@@ -580,11 +580,11 @@ dec $lift_referenceExpressionIR(referenceExpressionIR) : referenceExpression?
 
 def $lift_referenceExpressionIR(_BARE x) = THIS
   -- if x = "this"
-def $lift_referenceExpressionIR(_BARE x) = nonTypeName
+def $lift_referenceExpressionIR(_BARE x) = ntname
   -- if x =/= "this"
-  -- if nonTypeName = $lift_nameIR_as_nonTypeName(x)
-def $lift_referenceExpressionIR('.' x) = _ID '.' nonTypeName
-  -- if nonTypeName = $lift_nameIR_as_nonTypeName(x)
+  -- if ntname = $lift_nameIR_as_nonTypeName(x)
+def $lift_referenceExpressionIR('.' x) = _ID '.' ntname
+  -- if ntname = $lift_nameIR_as_nonTypeName(x)
 
 ;;
 ;;;; Default expressions
@@ -666,31 +666,31 @@ dec $unflatten_recordElementExpression(namedExpression*)
   : recordElementExpression
   hint(testgen_ignore)
 
-def $unflatten_recordElementExpression(namedExpression_h)
+def $unflatten_recordElementExpression(P4#nexp_h)
   = P4#x_h '=' P4#e_h
-  -- if P4#x_h '=' P4#e_h = namedExpression_h
+  -- if P4#x_h '=' P4#e_h = P4#nexp_h
 def $unflatten_recordElementExpression(
-    namedExpression_h :: namedExpression_t*)
-  = P4#x_h '=' P4#e_h ',' namedExpressionList
-  -- if namedExpression_t* =/= eps
-  -- if P4#x_h '=' P4#e_h = namedExpression_h
-  -- if namedExpressionList
-      = $unflatten_namedExpressionList(namedExpression_t*)
+    P4#nexp_h :: P4#nexp_t*)
+  = P4#x_h '=' P4#e_h ',' P4#nexps
+  -- if P4#nexp_t* =/= eps
+  -- if P4#x_h '=' P4#e_h = P4#nexp_h
+  -- if P4#nexps
+      = $unflatten_namedExpressionList(P4#nexp_t*)
 
 dec $unflatten_recordElementExpression_with_default(namedExpression*)
   : recordElementExpression
   hint(testgen_ignore)
 
-def $unflatten_recordElementExpression_with_default(namedExpression_h)
+def $unflatten_recordElementExpression_with_default(P4#nexp_h)
   = P4#x_h '=' P4#e_h ',' '...'
-  -- if P4#x_h '=' P4#e_h = namedExpression_h
+  -- if P4#x_h '=' P4#e_h = P4#nexp_h
 def $unflatten_recordElementExpression_with_default(
-    namedExpression_h :: namedExpression_t*)
-  = P4#x_h '=' P4#e_h ',' namedExpressionList ',' '...'
-  -- if namedExpression_t* =/= eps
-  -- if P4#x_h '=' P4#e_h = namedExpression_h
-  -- if namedExpressionList
-      = $unflatten_namedExpressionList(namedExpression_t*)
+    P4#nexp_h :: P4#nexp_t*)
+  = P4#x_h '=' P4#e_h ',' P4#nexps ',' '...'
+  -- if P4#nexp_t* =/= eps
+  -- if P4#x_h '=' P4#e_h = P4#nexp_h
+  -- if P4#nexps
+      = $unflatten_namedExpressionList(P4#nexp_t*)
 
 ;;; dataExpressionIR
 
@@ -700,29 +700,29 @@ dec $lift_dataExpressionIR(dataExpressionIR) : dataExpression?
 def $lift_dataExpressionIR('{#}') = '{#}'
 
 def $lift_dataExpressionIR(SEQ `{ e* `})
-  = `{ expressionList _EMPTY `}
-  -- if expressionList
+  = `{ P4#es _EMPTY `}
+  -- if P4#es
       = $lift_typedExpressionListIR(e*)
 
 def $lift_dataExpressionIR(SEQ `{ e* ',' '...' `})
-  = `{ expressionList _EMPTY `}
+  = `{ P4#es _EMPTY `}
   -- if (P4#e = $lift_typedExpressionIR(e))*
   -- if P4#e_with_default*
       = P4#e* ++ [ '...' ]
-  -- if expressionList
+  -- if P4#es
       = $lift_typedExpressionListIR(e*)
 
-def $lift_dataExpressionIR(RECORD `{ namedExpressionIR* `})
-  = `{ recordElementExpression _EMPTY `}
-  -- if (namedExpression = $lift_namedExpressionIR(namedExpressionIR))*
-  -- if recordElementExpression
-      = $unflatten_recordElementExpression(namedExpression*)
+def $lift_dataExpressionIR(RECORD `{ nexp* `})
+  = `{ recelemexp _EMPTY `}
+  -- if (P4#nexp = $lift_namedExpressionIR(nexp))*
+  -- if recelemexp
+      = $unflatten_recordElementExpression(P4#nexp*)
 
-def $lift_dataExpressionIR(RECORD `{ namedExpressionIR* ',' '...' `})
-  = `{ recordElementExpression _EMPTY `}
-  -- if (namedExpression = $lift_namedExpressionIR(namedExpressionIR))*
-  -- if recordElementExpression
-      = $unflatten_recordElementExpression_with_default(namedExpression*)
+def $lift_dataExpressionIR(RECORD `{ nexp* ',' '...' `})
+  = `{ recelemexp _EMPTY `}
+  -- if (P4#nexp = $lift_namedExpressionIR(nexp))*
+  -- if recelemexp
+      = $unflatten_recordElementExpression_with_default(P4#nexp*)
 
 ;;
 ;; Member and index access expressions
@@ -755,10 +755,10 @@ dec $lift_memberAccessExpressionIR(memberAccessExpressionIR)
   : memberAccessExpression?
   hint(testgen_ignore)
 
-def $lift_memberAccessExpressionIR(memberAccessBaseIR '.' x)
-  = memberAccessBase '.' member
-  -- if memberAccessBase
-      = $lift_memberAccessBaseIR(memberAccessBaseIR)
+def $lift_memberAccessExpressionIR(mabase '.' x)
+  = P4#mabase '.' member
+  -- if P4#mabase
+      = $lift_memberAccessBaseIR(mabase)
   -- if member = $lift_nameIR_as_member(x)
 
 ;;; indexAccessExpressionIR
@@ -792,14 +792,14 @@ def $lift_sliceAccessExpressionIR(
 dec $lift_accessExpressionIR(accessExpressionIR) : accessExpression?
   hint(testgen_ignore)
 
-def $lift_accessExpressionIR(errorAccessExpressionIR)
-  = $lift_errorAccessExpressionIR(errorAccessExpressionIR)
-def $lift_accessExpressionIR(memberAccessExpressionIR)
-  = $lift_memberAccessExpressionIR(memberAccessExpressionIR)
-def $lift_accessExpressionIR(indexAccessExpressionIR)
-  = $lift_indexAccessExpressionIR(indexAccessExpressionIR)
-def $lift_accessExpressionIR(sliceAccessExpressionIR)
-  = $lift_sliceAccessExpressionIR(sliceAccessExpressionIR)
+def $lift_accessExpressionIR(erraccexp)
+  = $lift_errorAccessExpressionIR(erraccexp)
+def $lift_accessExpressionIR(memexp)
+  = $lift_memberAccessExpressionIR(memexp)
+def $lift_accessExpressionIR(idxexp)
+  = $lift_indexAccessExpressionIR(idxexp)
+def $lift_accessExpressionIR(sliceexp)
+  = $lift_sliceAccessExpressionIR(sliceexp)
 
 ;;
 ;;;; Call expressions
@@ -818,38 +818,38 @@ dec $lift_callExpressionIR(callExpressionIR) : callExpression?
 
 def $lift_callExpressionIR(
     ctgt `( arg* `))
-  = namedType `( argumentList `)
+  = nty `( P4#args `)
   -- if pname `< eps `> = ctgt
-  -- if prefixedTypeName
+  -- if ptname
       = $lift_prefixedNameIR_as_prefixedTypeName(pname)
-  -- if namedType = prefixedTypeName
-  -- if argumentList = $lift_argumentListIR(arg*)
+  -- if nty = ptname
+  -- if P4#args = $lift_argumentListIR(arg*)
 
 def $lift_callExpressionIR(
     ctgt `( arg* `))
-  = namedType `( argumentList `)
+  = nty `( P4#args `)
   -- if pname `< targ* `> = ctgt
   -- if targ* =/= eps
-  -- if prefixedTypeName
+  -- if ptname
       = $lift_prefixedNameIR_as_prefixedTypeName(pname)
-  -- if typeArgumentList = $lift_typeArgumentListIR(targ*)
-  -- if namedType = prefixedTypeName `< typeArgumentList `>
-  -- if argumentList = $lift_argumentListIR(arg*)
+  -- if P4#targs = $lift_typeArgumentListIR(targ*)
+  -- if nty = ptname `< P4#targs `>
+  -- if P4#args = $lift_argumentListIR(arg*)
 
 def $lift_callExpressionIR(
     ftgt `< eps `> `( arg* `))
-  = P4#e `( argumentList `)
+  = P4#e `( P4#args `)
   -- if P4#e = $lift_callableTargetIR_as_expression(ftgt)
-  -- if argumentList = $lift_argumentListIR(arg*)
+  -- if P4#args = $lift_argumentListIR(arg*)
 
 def $lift_callExpressionIR(
     ftgt `< targ* `> `( arg* `))
-  = P4#e `< realTypeArgumentList `> `( argumentList `)
+  = P4#e `< rtargs `> `( P4#args `)
   -- if P4#e = $lift_callableTargetIR_as_expression(ftgt)
   -- if targ* =/= eps
-  -- if realTypeArgumentList
+  -- if rtargs
       = $lift_typeArgumentListIR_as_realTypeArgumentList(targ*)
-  -- if argumentList = $lift_argumentListIR(arg*)
+  -- if P4#args = $lift_argumentListIR(arg*)
 
 ;;
 ;;;; Parenthesized expressions
@@ -874,33 +874,33 @@ def $lift_parenthesizedExpressionIR(`( e `))
 dec $lift_expressionIR(expressionIR) : expression?
   hint(testgen_ignore)
 
-def $lift_expressionIR(literalExpressionIR)
-  = $lift_literalExpressionIR(literalExpressionIR)
-def $lift_expressionIR(referenceExpressionIR)
-  = $lift_referenceExpressionIR(referenceExpressionIR)
-def $lift_expressionIR(defaultExpressionIR)
-  = $lift_defaultExpressionIR(defaultExpressionIR)
-def $lift_expressionIR(unaryExpressionIR)
-  = $lift_unaryExpressionIR(unaryExpressionIR)
-def $lift_expressionIR(binaryExpressionIR)
-  = $lift_binaryExpressionIR(binaryExpressionIR)
-def $lift_expressionIR(ternaryExpressionIR)
-  = $lift_ternaryExpressionIR(ternaryExpressionIR)
-def $lift_expressionIR(castExpressionIR)
-  = $lift_castExpressionIR(castExpressionIR)
-def $lift_expressionIR(dataExpressionIR)
-  = $lift_dataExpressionIR(dataExpressionIR)
-def $lift_expressionIR(accessExpressionIR)
-  = $lift_accessExpressionIR(accessExpressionIR)
-def $lift_expressionIR(callExpressionIR)
-  = $lift_callExpressionIR(callExpressionIR)
-def $lift_expressionIR(parenthesizedExpressionIR)
-  = $lift_parenthesizedExpressionIR(parenthesizedExpressionIR)
+def $lift_expressionIR(litexp)
+  = $lift_literalExpressionIR(litexp)
+def $lift_expressionIR(refexp)
+  = $lift_referenceExpressionIR(refexp)
+def $lift_expressionIR(defexp)
+  = $lift_defaultExpressionIR(defexp)
+def $lift_expressionIR(unexp)
+  = $lift_unaryExpressionIR(unexp)
+def $lift_expressionIR(binexp)
+  = $lift_binaryExpressionIR(binexp)
+def $lift_expressionIR(ternexp)
+  = $lift_ternaryExpressionIR(ternexp)
+def $lift_expressionIR(castexp)
+  = $lift_castExpressionIR(castexp)
+def $lift_expressionIR(dataexp)
+  = $lift_dataExpressionIR(dataexp)
+def $lift_expressionIR(accexp)
+  = $lift_accessExpressionIR(accexp)
+def $lift_expressionIR(callexp)
+  = $lift_callExpressionIR(callexp)
+def $lift_expressionIR(parenexp)
+  = $lift_parenthesizedExpressionIR(parenexp)
 
 ;;; typedExpressionIR
 
-def $lift_typedExpressionIR(expressionIR '#' _)
-  = $lift_expressionIR(expressionIR)
+def $lift_typedExpressionIR(exp '#' _)
+  = $lift_expressionIR(exp)
 
 ;;; typedExpressionListIR
 
@@ -912,15 +912,15 @@ dec $unflatten_expressionList'(expressionList, expression*) : expressionList
 def $unflatten_expressionList(eps) = _EMPTY
 def $unflatten_expressionList(P4#e_h :: P4#e_t*)
   = $unflatten_expressionList'(P4#e_h, P4#e_t*)
-def $unflatten_expressionList'(expressionList, eps) = expressionList
-def $unflatten_expressionList'(expressionList, P4#e_h :: P4#e_t*)
+def $unflatten_expressionList'(P4#es, eps) = P4#es
+def $unflatten_expressionList'(P4#es, P4#e_h :: P4#e_t*)
   = $unflatten_expressionList'(
-      expressionList ',' P4#e_h, P4#e_t*)
+      P4#es ',' P4#e_h, P4#e_t*)
 
 def $lift_typedExpressionListIR(e*)
-  = expressionList
+  = P4#es
   -- if (P4#e = $lift_typedExpressionIR(e))*
-  -- if expressionList
+  -- if P4#es
       = $unflatten_expressionList(P4#e*)
 
 ;;
@@ -972,19 +972,19 @@ def $unflatten_simpleKeysetExpressionList(P4#skeyset*)
       P4#skeyset_h, P4#skeyset_t*)
   -- if P4#skeyset_h :: P4#skeyset_t*
       = P4#skeyset*
-def $unflatten_simpleKeysetExpressionList'(simpleKeysetExpressionList, eps)
-  = simpleKeysetExpressionList
+def $unflatten_simpleKeysetExpressionList'(P4#skeysets, eps)
+  = P4#skeysets
 def $unflatten_simpleKeysetExpressionList'(
-    simpleKeysetExpressionList, P4#skeyset_h :: P4#skeyset_t*)
+    P4#skeysets, P4#skeyset_h :: P4#skeyset_t*)
   = $unflatten_simpleKeysetExpressionList'(
-      simpleKeysetExpressionList ',' P4#skeyset_h,
+      P4#skeysets ',' P4#skeyset_h,
       P4#skeyset_t*)
 
 def $lift_simpleKeysetExpressionListIR(skeyset*)
-  = simpleKeysetExpressionList
+  = P4#skeysets
   -- if (P4#skeyset
       = $lift_simpleKeysetExpressionIR(skeyset))*
-  -- if simpleKeysetExpressionList
+  -- if P4#skeysets
       = $unflatten_simpleKeysetExpressionList(P4#skeyset*)
 
 ;;; tupleKeysetExpressionIR
@@ -1012,13 +1012,13 @@ def $lift_tupleKeysetExpressionIR(`( '_' `))
   = `( '_' `)
 
 def $lift_tupleKeysetExpressionIR(`( skeyset* `))
-  = `( P4#skeyset_h ',' simpleKeysetExpressionList_t `)
+  = `( P4#skeyset_h ',' P4#skeysets_t `)
   -- if $(|skeyset*| > 1)
   -- if skeyset_h :: skeyset_t*
       = skeyset*
   -- if P4#skeyset_h
       = $lift_simpleKeysetExpressionIR(skeyset_h)
-  -- if simpleKeysetExpressionList_t
+  -- if P4#skeysets_t
       = $lift_simpleKeysetExpressionListIR(skeyset_t*)
 
 ;;; keysetExpressionIR
@@ -1028,8 +1028,8 @@ dec $lift_keysetExpressionIR(keysetExpressionIR) : keysetExpression?
 
 def $lift_keysetExpressionIR(skeyset)
   = $lift_simpleKeysetExpressionIR(skeyset)
-def $lift_keysetExpressionIR(tupleKeysetExpressionIR)
-  = $lift_tupleKeysetExpressionIR(tupleKeysetExpressionIR)
+def $lift_keysetExpressionIR(tkeyset)
+  = $lift_tupleKeysetExpressionIR(tkeyset)
 
 ;;
 ;; Type arguments
@@ -1064,32 +1064,32 @@ dec $unflatten_typeArgumentList'(typeArgumentList, typeArgument*)
 def $unflatten_typeArgumentList(eps) = _EMPTY
 def $unflatten_typeArgumentList(P4#targ_h :: P4#targ_t*)
   = $unflatten_typeArgumentList'(P4#targ_h, P4#targ_t*)
-def $unflatten_typeArgumentList'(typeArgumentList, eps) = typeArgumentList
-def $unflatten_typeArgumentList'(typeArgumentList, P4#targ_h :: P4#targ_t*)
-  = $unflatten_typeArgumentList'(typeArgumentList ',' P4#targ_h, P4#targ_t*)
+def $unflatten_typeArgumentList'(P4#targs, eps) = P4#targs
+def $unflatten_typeArgumentList'(P4#targs, P4#targ_h :: P4#targ_t*)
+  = $unflatten_typeArgumentList'(P4#targs ',' P4#targ_h, P4#targ_t*)
 
 def $lift_typeArgumentListIR(targ*)
-  = typeArgumentList
+  = P4#targs
   -- if (P4#targ = $lift_typeArgumentIR(targ))*
-  -- if typeArgumentList = $unflatten_typeArgumentList(P4#targ*)
+  -- if P4#targs = $unflatten_typeArgumentList(P4#targ*)
 
 def $unflatten_realTypeArgumentList(
-    realTypeArgument_h :: realTypeArgument_t*)
+    rtarg_h :: rtarg_t*)
   = $unflatten_realTypeArgumentList'(
-      realTypeArgument_h, realTypeArgument_t*)
-def $unflatten_realTypeArgumentList'(realTypeArgumentList, eps)
-  = realTypeArgumentList
+      rtarg_h, rtarg_t*)
+def $unflatten_realTypeArgumentList'(rtargs, eps)
+  = rtargs
 def $unflatten_realTypeArgumentList'(
-    realTypeArgumentList, realTypeArgument_h :: realTypeArgument_t*)
+    rtargs, rtarg_h :: rtarg_t*)
   = $unflatten_realTypeArgumentList'(
-      realTypeArgumentList ',' realTypeArgument_h, realTypeArgument_t*)
+      rtargs ',' rtarg_h, rtarg_t*)
 
 def $lift_typeArgumentListIR_as_realTypeArgumentList(targ*)
-  = realTypeArgumentList
-  -- if (realTypeArgument
+  = rtargs
+  -- if (rtarg
       = $lift_typeArgumentIR_as_realTypeArgument(targ))*
-  -- if realTypeArgumentList
-      = $unflatten_realTypeArgumentList(realTypeArgument*)
+  -- if rtargs
+      = $unflatten_realTypeArgumentList(rtarg*)
 
 ;;
 ;; Arguments
@@ -1105,13 +1105,13 @@ def $lift_argumentIR(e)
   -- if P4#e = $lift_typedExpressionIR(e)
 
 def $lift_argumentIR(x '=' e)
-  = nonTypeName '=' P4#e
-  -- if nonTypeName = $lift_nameIR_as_nonTypeName(x)
+  = ntname '=' P4#e
+  -- if ntname = $lift_nameIR_as_nonTypeName(x)
   -- if P4#e = $lift_typedExpressionIR(e)
 
 def $lift_argumentIR(x '=' '_')
-  = nonTypeName '=' '_'
-  -- if nonTypeName = $lift_nameIR_as_nonTypeName(x)
+  = ntname '=' '_'
+  -- if ntname = $lift_nameIR_as_nonTypeName(x)
 
 def $lift_argumentIR('_') = '_'
 
@@ -1132,16 +1132,16 @@ def $unflatten_argumentList(P4#arg_h :: P4#arg_t*)
 def $unflatten_argumentListNonEmpty(P4#arg*)
   = $unflatten_argumentListNonEmpty'(P4#arg_h, P4#arg_t*)
   -- if P4#arg_h :: P4#arg_t* = P4#arg*
-def $unflatten_argumentListNonEmpty'(argumentListNonEmpty, eps)
-  = argumentListNonEmpty
+def $unflatten_argumentListNonEmpty'(argsne, eps)
+  = argsne
 def $unflatten_argumentListNonEmpty'(
-    argumentListNonEmpty, P4#arg_h :: P4#arg_t*)
+    argsne, P4#arg_h :: P4#arg_t*)
   = $unflatten_argumentListNonEmpty'(
-      argumentListNonEmpty ',' P4#arg_h, P4#arg_t*)
+      argsne ',' P4#arg_h, P4#arg_t*)
 
-def $lift_argumentListIR(arg*) = argumentList
+def $lift_argumentListIR(arg*) = P4#args
   -- if (P4#arg = $lift_argumentIR(arg))*
-  -- if argumentList = $unflatten_argumentList(P4#arg*)
+  -- if P4#args = $unflatten_argumentList(P4#arg*)
 
 ;;
 ;; Statements
@@ -1194,17 +1194,17 @@ dec $lift_callStatementIR(callStatementIR) : callStatement?
 
 def $lift_callStatementIR(
     ftgt `< eps `> `( arg* `) ';')
-  = P4#lv `( argumentList `) ';'
+  = P4#lv `( P4#args `) ';'
   -- if P4#lv = $lift_callableTargetIR_as_lvalue(ftgt)
-  -- if argumentList = $lift_argumentListIR(arg*)
+  -- if P4#args = $lift_argumentListIR(arg*)
 
 def $lift_callStatementIR(
     ftgt `< targ* `> `( arg* `) ';')
-  = P4#lv `< typeArgumentList `> `( argumentList `) ';'
+  = P4#lv `< P4#targs `> `( P4#args `) ';'
   -- if targ* =/= eps
   -- if P4#lv = $lift_callableTargetIR_as_lvalue(ftgt)
-  -- if typeArgumentList = $lift_typeArgumentListIR(targ*)
-  -- if argumentList = $lift_argumentListIR(arg*)
+  -- if P4#targs = $lift_typeArgumentListIR(targ*)
+  -- if P4#args = $lift_argumentListIR(arg*)
 
 ;;
 ;;;; Direct application statements
@@ -1219,22 +1219,22 @@ dec $lift_directApplicationStatementIR(
 
 def $lift_directApplicationStatementIR(
     ctgt '.' APPLY `( arg* `) ';')
-  = prefixedTypeName '.' APPLY `( argumentList `) ';'
+  = ptname '.' APPLY `( P4#args `) ';'
   -- if pname `< eps `> = ctgt
-  -- if prefixedTypeName
+  -- if ptname
       = $lift_prefixedNameIR_as_prefixedTypeName(pname)
-  -- if argumentList = $lift_argumentListIR(arg*)
+  -- if P4#args = $lift_argumentListIR(arg*)
 
 def $lift_directApplicationStatementIR(
     ctgt '.' APPLY `( arg* `) ';')
-  = namedType '.' APPLY `( argumentList `) ';'
+  = nty '.' APPLY `( P4#args `) ';'
   -- if pname `< targ* `> = ctgt
   -- if $(|targ*| > 0)
-  -- if prefixedTypeName
+  -- if ptname
       = $lift_prefixedNameIR_as_prefixedTypeName(pname)
-  -- if typeArgumentList = $lift_typeArgumentListIR(targ*)
-  -- if namedType = prefixedTypeName `< typeArgumentList `>
-  -- if argumentList = $lift_argumentListIR(arg*)
+  -- if P4#targs = $lift_typeArgumentListIR(targ*)
+  -- if nty = ptname `< P4#targs `>
+  -- if P4#args = $lift_argumentListIR(arg*)
 
 ;;
 ;;;; Return statements
@@ -1297,24 +1297,24 @@ dec $unflatten_blockElementStatementList'(
   : blockElementStatementList
   hint(testgen_ignore)
 
-def $unflatten_blockElementStatementList(blockElementStatement*)
+def $unflatten_blockElementStatementList(P4#belem*)
   = $unflatten_blockElementStatementList'(
-      _EMPTY, blockElementStatement*)
+      _EMPTY, P4#belem*)
 def $unflatten_blockElementStatementList'(
-    blockElementStatementList, eps)
-  = blockElementStatementList
+    P4#belems, eps)
+  = P4#belems
 def $unflatten_blockElementStatementList'(
-    blockElementStatementList,
-    blockElementStatement_h :: blockElementStatement_t*)
+    P4#belems,
+    P4#belem_h :: P4#belem_t*)
   = $unflatten_blockElementStatementList'(
-      blockElementStatementList blockElementStatement_h, blockElementStatement_t*)
+      P4#belems P4#belem_h, P4#belem_t*)
 
-def $lift_blockElementStatementListIR(blockElementStatementIR*)
-  = blockElementStatementList
-  -- if (blockElementStatement
-      = $lift_blockElementStatementIR(blockElementStatementIR))*
-  -- if blockElementStatementList
-      = $unflatten_blockElementStatementList(blockElementStatement*)
+def $lift_blockElementStatementListIR(belem*)
+  = P4#belems
+  -- if (P4#belem
+      = $lift_blockElementStatementIR(belem))*
+  -- if P4#belems
+      = $unflatten_blockElementStatementList(P4#belem*)
 
 ;;; blockStatementIR
 
@@ -1322,12 +1322,12 @@ dec $lift_blockStatementIR(blockStatementIR) : blockStatement?
   hint(testgen_ignore)
 
 def $lift_blockStatementIR(
-    annotationList `{ blockElementStatementIR* `})
-  = annotationList `{ blockElementStatementList `}
-  -- if (blockElementStatement
-      = $lift_blockElementStatementIR(blockElementStatementIR))*
-  -- if blockElementStatementList
-      = $unflatten_blockElementStatementList(blockElementStatement*)
+    annos `{ belem* `})
+  = annos `{ P4#belems `}
+  -- if (P4#belem
+      = $lift_blockElementStatementIR(belem))*
+  -- if P4#belems
+      = $unflatten_blockElementStatementList(P4#belem*)
 
 ;;
 ;;;; Conditional statements
@@ -1368,9 +1368,9 @@ dec $lift_switchLabelIR(switchLabelIR) : switchLabel?
 def $lift_switchLabelIR(DEFAULT) = DEFAULT
 
 def $lift_switchLabelIR(e)
-  = expressionNonBrace
+  = enb
   -- if P4#e = $lift_typedExpressionIR(e)
-  -- if expressionNonBrace
+  -- if enb
       = $expression_as_expressionNonBrace(P4#e)
 
 ;;; switchCaseIR
@@ -1400,17 +1400,17 @@ dec $unflatten_switchCaseList'(switchCaseList, switchCase*)
 
 def $unflatten_switchCaseList(P4#swcase*)
   = $unflatten_switchCaseList'(_EMPTY, P4#swcase*)
-def $unflatten_switchCaseList'(switchCaseList, eps)
-  = switchCaseList
+def $unflatten_switchCaseList'(P4#swcases, eps)
+  = P4#swcases
 def $unflatten_switchCaseList'(
-    switchCaseList, P4#swcase_h :: P4#swcase_t*)
+    P4#swcases, P4#swcase_h :: P4#swcase_t*)
   = $unflatten_switchCaseList'(
-      switchCaseList P4#swcase_h, P4#swcase_t*)
+      P4#swcases P4#swcase_h, P4#swcase_t*)
 
 def $lift_switchCaseListIR(swcase*)
-  = switchCaseList
+  = P4#swcases
   -- if (P4#swcase = $lift_switchCaseIR(swcase))*
-  -- if switchCaseList
+  -- if P4#swcases
       = $unflatten_switchCaseList(P4#swcase*)
 
 ;;; switchStatementIR
@@ -1420,9 +1420,9 @@ dec $lift_switchStatementIR(switchStatementIR) : switchStatement?
 
 def $lift_switchStatementIR(
     SWITCH `( e `) `{ swcase* `})
-  = SWITCH `( P4#e `) `{ switchCaseList `}
+  = SWITCH `( P4#e `) `{ P4#swcases `}
   -- if P4#e = $lift_typedExpressionIR(e)
-  -- if switchCaseList
+  -- if P4#swcases
       = $lift_switchCaseListIR(swcase*)
 
 ;;
@@ -1444,24 +1444,24 @@ def $lift_continueStatementIR(CONTINUE ';') = CONTINUE ';'
 ;;;; Statements
 ;;
 
-def $lift_statementIR(emptyStatementIR)
-  = $lift_emptyStatementIR(emptyStatementIR)
-def $lift_statementIR(assignmentStatementIR)
-  = $lift_assignmentStatementIR(assignmentStatementIR)
-def $lift_statementIR(callStatementIR)
-  = $lift_callStatementIR(callStatementIR)
-def $lift_statementIR(directApplicationStatementIR)
-  = $lift_directApplicationStatementIR(directApplicationStatementIR)
-def $lift_statementIR(returnStatementIR)
-  = $lift_returnStatementIR(returnStatementIR)
-def $lift_statementIR(exitStatementIR)
-  = $lift_exitStatementIR(exitStatementIR)
+def $lift_statementIR(emptystmt)
+  = $lift_emptyStatementIR(emptystmt)
+def $lift_statementIR(assignstmt)
+  = $lift_assignmentStatementIR(assignstmt)
+def $lift_statementIR(callstmt)
+  = $lift_callStatementIR(callstmt)
+def $lift_statementIR(applystmt)
+  = $lift_directApplicationStatementIR(applystmt)
+def $lift_statementIR(retstmt)
+  = $lift_returnStatementIR(retstmt)
+def $lift_statementIR(exitstmt)
+  = $lift_exitStatementIR(exitstmt)
 def $lift_statementIR(block)
   = $lift_blockStatementIR(block)
-def $lift_statementIR(conditionalStatementIR)
-  = $lift_conditionalStatementIR(conditionalStatementIR)
-def $lift_statementIR(switchStatementIR)
-  = $lift_switchStatementIR(switchStatementIR)
+def $lift_statementIR(condstmt)
+  = $lift_conditionalStatementIR(condstmt)
+def $lift_statementIR(switchstmt)
+  = $lift_switchStatementIR(switchstmt)
 def $lift_statementIR(stmt) = eps
   -- debug stmt
   -- otherwise
@@ -1471,11 +1471,11 @@ def $lift_statementIR(stmt) = eps
 ;;
 
 def $lift_typedLvalueIR((_BARE "this") '#' _) = THIS
-def $lift_typedLvalueIR((_BARE x) '#' _) = nonTypeName
+def $lift_typedLvalueIR((_BARE x) '#' _) = ntname
   -- if x =/= "this"
-  -- if nonTypeName = $lift_nameIR_as_nonTypeName(x)
-def $lift_typedLvalueIR(('.' x) '#' _) = _ID '.' nonTypeName
-  -- if nonTypeName = $lift_nameIR_as_nonTypeName(x)
+  -- if ntname = $lift_nameIR_as_nonTypeName(x)
+def $lift_typedLvalueIR(('.' x) '#' _) = _ID '.' ntname
+  -- if ntname = $lift_nameIR_as_nonTypeName(x)
 
 def $lift_typedLvalueIR((lv '.' x) '#' _)
   = P4#lv '.' member
@@ -1506,11 +1506,11 @@ def $lift_typedLvalueIR((`( lv `)) '#' _)
 ;;; callableTargetIR
 
 def $lift_callableTargetIR_as_expression(_BARE "this") = THIS
-def $lift_callableTargetIR_as_expression(_BARE x) = nonTypeName
+def $lift_callableTargetIR_as_expression(_BARE x) = ntname
   -- if x =/= "this"
-  -- if nonTypeName = $lift_nameIR_as_nonTypeName(x)
-def $lift_callableTargetIR_as_expression('.' x) = _ID '.' nonTypeName
-  -- if nonTypeName = $lift_nameIR_as_nonTypeName(x)
+  -- if ntname = $lift_nameIR_as_nonTypeName(x)
+def $lift_callableTargetIR_as_expression('.' x) = _ID '.' ntname
+  -- if ntname = $lift_nameIR_as_nonTypeName(x)
 
 def $lift_callableTargetIR_as_expression(e '.' x)
   = P4#e '.' member
@@ -1521,13 +1521,13 @@ def $lift_callableTargetIR_as_expression(TYPE (_BARE "this") '.' x)
   = THIS '.' member
   -- if member = $lift_nameIR_as_member(x)
 def $lift_callableTargetIR_as_expression(TYPE (_BARE x) '.' x_field)
-  = nonTypeName '.' member
+  = ntname '.' member
   -- if x =/= "this"
-  -- if nonTypeName = $lift_nameIR_as_nonTypeName(x)
+  -- if ntname = $lift_nameIR_as_nonTypeName(x)
   -- if member = $lift_nameIR_as_member(x_field)
 def $lift_callableTargetIR_as_expression(TYPE ('.' x) '.' x_field)
-  = (_ID '.' nonTypeName) '.' member
-  -- if nonTypeName = $lift_nameIR_as_nonTypeName(x)
+  = (_ID '.' ntname) '.' member
+  -- if ntname = $lift_nameIR_as_nonTypeName(x)
   -- if member = $lift_nameIR_as_member(x_field)
 
 def $lift_callableTargetIR_as_expression(`( ftgt `))
@@ -1537,11 +1537,11 @@ def $lift_callableTargetIR_as_expression(`( ftgt `))
 ;;; callableTargetIR
 
 def $lift_callableTargetIR_as_lvalue(_BARE "this") = THIS
-def $lift_callableTargetIR_as_lvalue(_BARE x) = nonTypeName
+def $lift_callableTargetIR_as_lvalue(_BARE x) = ntname
   -- if x =/= "this"
-  -- if nonTypeName = $lift_nameIR_as_nonTypeName(x)
-def $lift_callableTargetIR_as_lvalue('.' x) = _ID '.' nonTypeName
-  -- if nonTypeName = $lift_nameIR_as_nonTypeName(x)
+  -- if ntname = $lift_nameIR_as_nonTypeName(x)
+def $lift_callableTargetIR_as_lvalue('.' x) = _ID '.' ntname
+  -- if ntname = $lift_nameIR_as_nonTypeName(x)
 
 def $lift_callableTargetIR_as_lvalue(e '.' x)
   = P4#lv '.' member
@@ -1554,13 +1554,13 @@ def $lift_callableTargetIR_as_lvalue(TYPE (_BARE "this") '.' x)
   = THIS '.' member
   -- if member = $lift_nameIR_as_member(x)
 def $lift_callableTargetIR_as_lvalue(TYPE (_BARE x) '.' x_field)
-  = nonTypeName '.' member
+  = ntname '.' member
   -- if x =/= "this"
-  -- if nonTypeName = $lift_nameIR_as_nonTypeName(x)
+  -- if ntname = $lift_nameIR_as_nonTypeName(x)
   -- if member = $lift_nameIR_as_member(x_field)
 def $lift_callableTargetIR_as_lvalue(TYPE ('.' x) '.' x_field)
-  = (_ID '.' nonTypeName) '.' member
-  -- if nonTypeName = $lift_nameIR_as_nonTypeName(x)
+  = (_ID '.' ntname) '.' member
+  -- if ntname = $lift_nameIR_as_nonTypeName(x)
   -- if member = $lift_nameIR_as_member(x_field)
 
 def $lift_callableTargetIR_as_lvalue(`( ftgt `))
@@ -1578,22 +1578,22 @@ def $lift_callableTargetIR_as_lvalue(`( ftgt `))
 ;;; constantDeclarationIR
 
 def $lift_constantDeclarationIR(constdecl)
-  = annotationList CONST P4#ty nonTypeName initializer ';'
-  -- if annotationList CONST ty x constantInitializerIR ';'
+  = annos CONST P4#ty ntname P4#init ';'
+  -- if annos CONST ty x constinit ';'
       = constdecl
   -- if P4#ty = $lift_typeIR(ty)
-  -- if nonTypeName = $lift_nameIR_as_nonTypeName(x)
-  -- if initializer
-      = $lift_constantInitializerIR_as_initializer(constantInitializerIR)
+  -- if ntname = $lift_nameIR_as_nonTypeName(x)
+  -- if P4#init
+      = $lift_constantInitializerIR_as_initializer(constinit)
 
 ;;; variableDeclarationIR
 
 def $lift_variableDeclarationIR(
-    annotationList ty x initializerIR? ';')
-  = annotationList P4#ty nonTypeName initializerOpt ';'
+    annos ty x init? ';')
+  = annos P4#ty ntname P4#initopt ';'
   -- if P4#ty = $lift_typeIR(ty)
-  -- if nonTypeName = $lift_nameIR_as_nonTypeName(x)
-  -- if initializerOpt = $lift_initializerOptIR(initializerIR?)
+  -- if ntname = $lift_nameIR_as_nonTypeName(x)
+  -- if P4#initopt = $lift_initializerOptIR(init?)
 
 ;;
 ;;;; Function declarations
@@ -1608,13 +1608,13 @@ def $lift_functionPrototypeIR(
     ty x
       `< tparam_expl* ',' tparam_impl* `>
       `( param* `))
-  = typeOrVoid nonTypeName typeParameterListOpt `( parameterList `)
-  -- if typeOrVoid = $lift_typeIR_as_typeOrVoid(ty)
-  -- if nonTypeName = $lift_nameIR_as_nonTypeName(x)
+  = tyorvoid ntname tparamsopt `( P4#params `)
+  -- if tyorvoid = $lift_typeIR_as_typeOrVoid(ty)
+  -- if ntname = $lift_nameIR_as_nonTypeName(x)
   -- if tparam* = tparam_expl* ++ tparam_impl*
-  -- if typeParameterListOpt
+  -- if tparamsopt
       = $lift_typeParameterListIR(tparam*)
-  -- if parameterList = $lift_parameterListIR(param*)
+  -- if P4#params = $lift_parameterListIR(param*)
 
 ;;; functionDeclarationIR
 
@@ -1622,10 +1622,10 @@ dec $lift_functionDeclarationIR(functionDeclarationIR) : functionDeclaration?
   hint(testgen_ignore)
 
 def $lift_functionDeclarationIR(
-    annotationList functionPrototypeIR block)
-  = annotationList functionPrototype P4#block
-  -- if functionPrototype
-      = $lift_functionPrototypeIR(functionPrototypeIR)
+    annos fproto block)
+  = annos P4#fproto P4#block
+  -- if P4#fproto
+      = $lift_functionPrototypeIR(fproto)
   -- if P4#block
       = $lift_blockStatementIR(block)
 
@@ -1637,10 +1637,10 @@ dec $lift_actionDeclarationIR(actionDeclarationIR) : actionDeclaration?
   hint(testgen_ignore)
 
 def $lift_actionDeclarationIR(
-    annotationList ACTION x `( param* `) block)
-  = annotationList ACTION nonTypeName `( parameterList `) P4#block
-  -- if nonTypeName = $lift_nameIR_as_nonTypeName(x)
-  -- if parameterList = $lift_parameterListIR(param*)
+    annos ACTION x `( param* `) block)
+  = annos ACTION ntname `( P4#params `) P4#block
+  -- if ntname = $lift_nameIR_as_nonTypeName(x)
+  -- if P4#params = $lift_parameterListIR(param*)
   -- if P4#block = $lift_blockStatementIR(block)
 
 ;;
@@ -1656,8 +1656,8 @@ dec $lift_instantiationIR(instantiationIR) : instantiation?
 
 ;;; objectDeclarationIR
 
-def $lift_objectDeclarationIR(functionDeclarationIR)
-  = $lift_functionDeclarationIR(functionDeclarationIR)
+def $lift_objectDeclarationIR(fundecl)
+  = $lift_functionDeclarationIR(fundecl)
 def $lift_objectDeclarationIR(inst)
   = $lift_instantiationIR(inst)
 
@@ -1669,82 +1669,82 @@ dec $unflatten_objectDeclarationList'(objectDeclarationList, objectDeclaration*)
   : objectDeclarationList
   hint(testgen_ignore)
 
-def $unflatten_objectDeclarationList(objectDeclaration*)
+def $unflatten_objectDeclarationList(P4#objdecl*)
   = $unflatten_objectDeclarationList'(
-      _EMPTY, objectDeclaration*)
-def $unflatten_objectDeclarationList'(objectDeclarationList, eps)
-  = objectDeclarationList
+      _EMPTY, P4#objdecl*)
+def $unflatten_objectDeclarationList'(P4#objdecls, eps)
+  = P4#objdecls
 def $unflatten_objectDeclarationList'(
-    objectDeclarationList,
-    objectDeclaration_h :: objectDeclaration_t*)
+    P4#objdecls,
+    P4#objdecl_h :: P4#objdecl_t*)
   = $unflatten_objectDeclarationList'(
-      objectDeclarationList objectDeclaration_h, objectDeclaration_t*)
+      P4#objdecls P4#objdecl_h, P4#objdecl_t*)
 
-def $lift_objectDeclarationListIR(objectDeclarationIR*)
-  = objectDeclarationList
-  -- if (objectDeclaration
-      = $lift_objectDeclarationIR(objectDeclarationIR))*
-  -- if objectDeclarationList
-      = $unflatten_objectDeclarationList(objectDeclaration*)
+def $lift_objectDeclarationListIR(objdecl*)
+  = P4#objdecls
+  -- if (P4#objdecl
+      = $lift_objectDeclarationIR(objdecl))*
+  -- if P4#objdecls
+      = $unflatten_objectDeclarationList(P4#objdecl*)
 
 ;;; instantiationIR
 
 def $lift_instantiationIR(
-    annotationList ty ctgt
+    annos ty ctgt
       `( arg* `) x eps ';')
-  = annotationList P4#ty `( argumentList `) nonTypeName ';'
+  = annos P4#ty `( P4#args `) ntname ';'
   -- if pname `< eps `> = ctgt
-  -- if prefixedTypeName
+  -- if ptname
       = $lift_prefixedNameIR_as_prefixedTypeName(pname)
-  -- if P4#ty = prefixedTypeName
-  -- if argumentList = $lift_argumentListIR(arg*)
-  -- if nonTypeName = $lift_nameIR_as_nonTypeName(x)
+  -- if P4#ty = ptname
+  -- if P4#args = $lift_argumentListIR(arg*)
+  -- if ntname = $lift_nameIR_as_nonTypeName(x)
 
 def $lift_instantiationIR(
-    annotationList ty ctgt
+    annos ty ctgt
       `( arg* `) x eps ';')
-  = annotationList P4#ty `( argumentList `) nonTypeName ';'
+  = annos P4#ty `( P4#args `) ntname ';'
   -- if pname `< targ* `> = ctgt
   -- if $(|targ*| > 0)
-  -- if prefixedTypeName
+  -- if ptname
       = $lift_prefixedNameIR_as_prefixedTypeName(pname)
-  -- if typeArgumentList = $lift_typeArgumentListIR(targ*)
-  -- if P4#ty = prefixedTypeName `< typeArgumentList `>
-  -- if argumentList = $lift_argumentListIR(arg*)
-  -- if nonTypeName = $lift_nameIR_as_nonTypeName(x)
+  -- if P4#targs = $lift_typeArgumentListIR(targ*)
+  -- if P4#ty = ptname `< P4#targs `>
+  -- if P4#args = $lift_argumentListIR(arg*)
+  -- if ntname = $lift_nameIR_as_nonTypeName(x)
 
 def $lift_instantiationIR(
-    annotationList ty ctgt
+    annos ty ctgt
       `( arg* `)
-      x ('=' `{ objectDeclarationIR* `}) ';')
-  = annotationList P4#ty `( argumentList `)
-      nonTypeName ('=' `{ objectDeclarationList `}) ';'
+      x ('=' `{ objdecl* `}) ';')
+  = annos P4#ty `( P4#args `)
+      ntname ('=' `{ P4#objdecls `}) ';'
   -- if pname `< eps `> = ctgt
-  -- if prefixedTypeName
+  -- if ptname
       = $lift_prefixedNameIR_as_prefixedTypeName(pname)
-  -- if P4#ty = prefixedTypeName
-  -- if argumentList = $lift_argumentListIR(arg*)
-  -- if nonTypeName = $lift_nameIR_as_nonTypeName(x)
-  -- if objectDeclarationList
-      = $lift_objectDeclarationListIR(objectDeclarationIR*)
+  -- if P4#ty = ptname
+  -- if P4#args = $lift_argumentListIR(arg*)
+  -- if ntname = $lift_nameIR_as_nonTypeName(x)
+  -- if P4#objdecls
+      = $lift_objectDeclarationListIR(objdecl*)
 
 def $lift_instantiationIR(
-    annotationList ty ctgt
+    annos ty ctgt
       `( arg* `)
-      x ('=' `{ objectDeclarationIR* `}) ';')
-  = annotationList P4#ty `( argumentList `)
-      nonTypeName ('=' `{ objectDeclarationList `}) ';'
+      x ('=' `{ objdecl* `}) ';')
+  = annos P4#ty `( P4#args `)
+      ntname ('=' `{ P4#objdecls `}) ';'
   -- if pname `< targ* `> = ctgt
   -- if $(|targ*| > 0)
-  -- if prefixedTypeName
+  -- if ptname
       = $lift_prefixedNameIR_as_prefixedTypeName(pname)
   -- if targ* =/= eps
-  -- if typeArgumentList = $lift_typeArgumentListIR(targ*)
-  -- if P4#ty = prefixedTypeName `< typeArgumentList `>
-  -- if argumentList = $lift_argumentListIR(arg*)
-  -- if nonTypeName = $lift_nameIR_as_nonTypeName(x)
-  -- if objectDeclarationList
-      = $lift_objectDeclarationListIR(objectDeclarationIR*)
+  -- if P4#targs = $lift_typeArgumentListIR(targ*)
+  -- if P4#ty = ptname `< P4#targs `>
+  -- if P4#args = $lift_argumentListIR(arg*)
+  -- if ntname = $lift_nameIR_as_nonTypeName(x)
+  -- if P4#objdecls
+      = $lift_objectDeclarationListIR(objdecl*)
 
 ;;
 ;;;; Error declarations
@@ -1754,8 +1754,8 @@ dec $lift_errorDeclarationIR(errorDeclarationIR) : errorDeclaration?
   hint(testgen_ignore)
 
 def $lift_errorDeclarationIR(ERROR `{ x* `})
-  = ERROR `{ nameList `}
-  -- if nameList
+  = ERROR `{ P4#xs `}
+  -- if P4#xs
       = $lift_nameListIR_as_nonTypeNameList(x*)
 
 ;;
@@ -1767,8 +1767,8 @@ dec $lift_matchKindDeclarationIR(matchKindDeclarationIR)
   hint(testgen_ignore)
 
 def $lift_matchKindDeclarationIR(MATCH_KIND `{ x* `})
-  = MATCH_KIND `{ nameList _EMPTY `}
-  -- if nameList
+  = MATCH_KIND `{ P4#xs _EMPTY `}
+  -- if P4#xs
       = $lift_nameListIR_as_nonTypeNameList(x*)
 
 ;;
@@ -1784,19 +1784,19 @@ dec $lift_enumTypeDeclarationIR(enumTypeDeclarationIR)
   hint(testgen_ignore)
 
 def $lift_enumTypeDeclarationIR(
-    annotationList ENUM x `{ x_field* `})
-  = annotationList ENUM P4#tid `{ nameList_field _EMPTY `}
+    annos ENUM x `{ x_field* `})
+  = annos ENUM P4#tid `{ P4#xs_field _EMPTY `}
   -- if P4#tid = $lift_nameIR_as_typeName(x)
-  -- if nameList_field
+  -- if P4#xs_field
       = $lift_nameListIR_as_nonTypeNameList(x_field*)
 
 def $lift_enumTypeDeclarationIR(
-    annotationList ENUM ty x `{ namedValueListIR `})
-  = annotationList ENUM P4#ty P4#tid `{ namedExpressionList _EMPTY `}
+    annos ENUM ty x `{ namedv* `})
+  = annos ENUM P4#ty P4#tid `{ P4#nexps _EMPTY `}
   -- if P4#ty = $lift_typeIR(ty)
   -- if P4#tid = $lift_nameIR_as_typeName(x)
-  -- if namedExpressionList
-      = $lift_namedValueListIR(namedValueListIR)
+  -- if P4#nexps
+      = $lift_namedValueListIR(namedv*)
 
 ;;
 ;;;;;; Struct, header, and union type declarations
@@ -1807,10 +1807,10 @@ def $lift_enumTypeDeclarationIR(
 dec $lift_typeFieldIR(typeFieldIR) : typeField?
   hint(testgen_ignore)
 
-def $lift_typeFieldIR(annotationList ty x ';')
-  = annotationList P4#ty nonTypeName ';'
+def $lift_typeFieldIR(annos ty x ';')
+  = annos P4#ty ntname ';'
   -- if P4#ty = $lift_typeIR(ty)
-  -- if nonTypeName = $lift_nameIR_as_nonTypeName(x)
+  -- if ntname = $lift_nameIR_as_nonTypeName(x)
 
 ;;; typeFieldListIR
 
@@ -1822,16 +1822,16 @@ dec $unflatten_typeFieldList(typeField*) : typeFieldList
 dec $unflatten_typeFieldList'(typeFieldList, typeField*) : typeFieldList
   hint(testgen_ignore)
 
-def $unflatten_typeFieldList(typeField*)
-  = $unflatten_typeFieldList'(_EMPTY, typeField*)
-def $unflatten_typeFieldList'(typeFieldList, eps) = typeFieldList
-def $unflatten_typeFieldList'(typeFieldList, typeField_h :: typeField_t*)
-  = $unflatten_typeFieldList'(typeFieldList typeField_h, typeField_t*)
+def $unflatten_typeFieldList(P4#tyfld*)
+  = $unflatten_typeFieldList'(_EMPTY, P4#tyfld*)
+def $unflatten_typeFieldList'(P4#tyflds, eps) = P4#tyflds
+def $unflatten_typeFieldList'(P4#tyflds, P4#tyfld_h :: P4#tyfld_t*)
+  = $unflatten_typeFieldList'(P4#tyflds P4#tyfld_h, P4#tyfld_t*)
 
-def $lift_typeFieldListIR(typeFieldIR*)
-  = typeFieldList
-  -- if (typeField = $lift_typeFieldIR(typeFieldIR))*
-  -- if typeFieldList = $unflatten_typeFieldList(typeField*)
+def $lift_typeFieldListIR(tyfld*)
+  = P4#tyflds
+  -- if (P4#tyfld = $lift_typeFieldIR(tyfld))*
+  -- if P4#tyflds = $unflatten_typeFieldList(P4#tyfld*)
 
 ;;; structTypeDeclarationIR
 
@@ -1840,13 +1840,13 @@ dec $lift_structTypeDeclarationIR(structTypeDeclarationIR)
   hint(testgen_ignore)
 
 def $lift_structTypeDeclarationIR(
-    annotationList STRUCT x
-      `< tparam* `> `{ typeFieldIR* `})
-  = annotationList STRUCT P4#tid typeParameterListOpt `{ typeFieldList `}
+    annos STRUCT x
+      `< tparam* `> `{ tyfld* `})
+  = annos STRUCT P4#tid tparamsopt `{ P4#tyflds `}
   -- if P4#tid = $lift_nameIR_as_typeName(x)
-  -- if typeParameterListOpt
+  -- if tparamsopt
       = $lift_typeParameterListIR(tparam*)
-  -- if typeFieldList = $lift_typeFieldListIR(typeFieldIR*)
+  -- if P4#tyflds = $lift_typeFieldListIR(tyfld*)
 
 ;;; headerTypeDeclarationIR
 
@@ -1855,13 +1855,13 @@ dec $lift_headerTypeDeclarationIR(headerTypeDeclarationIR)
   hint(testgen_ignore)
 
 def $lift_headerTypeDeclarationIR(
-    annotationList HEADER x
-      `< tparam* `> `{ typeFieldIR* `})
-  = annotationList HEADER P4#tid typeParameterListOpt `{ typeFieldList `}
+    annos HEADER x
+      `< tparam* `> `{ tyfld* `})
+  = annos HEADER P4#tid tparamsopt `{ P4#tyflds `}
   -- if P4#tid = $lift_nameIR_as_typeName(x)
-  -- if typeParameterListOpt
+  -- if tparamsopt
       = $lift_typeParameterListIR(tparam*)
-  -- if typeFieldList = $lift_typeFieldListIR(typeFieldIR*)
+  -- if P4#tyflds = $lift_typeFieldListIR(tyfld*)
 
 ;;; headerUnionTypeDeclarationIR
 
@@ -1870,13 +1870,13 @@ dec $lift_headerUnionTypeDeclarationIR(headerUnionTypeDeclarationIR)
   hint(testgen_ignore)
 
 def $lift_headerUnionTypeDeclarationIR(
-    annotationList HEADER_UNION x
-      `< tparam* `> `{ typeFieldIR* `})
-  = annotationList HEADER_UNION P4#tid typeParameterListOpt `{ typeFieldList `}
+    annos HEADER_UNION x
+      `< tparam* `> `{ tyfld* `})
+  = annos HEADER_UNION P4#tid tparamsopt `{ P4#tyflds `}
   -- if P4#tid = $lift_nameIR_as_typeName(x)
-  -- if typeParameterListOpt
+  -- if tparamsopt
       = $lift_typeParameterListIR(tparam*)
-  -- if typeFieldList = $lift_typeFieldListIR(typeFieldIR*)
+  -- if P4#tyflds = $lift_typeFieldListIR(tyfld*)
 
 ;;; derivedTypeDeclarationIR
 
@@ -1884,14 +1884,14 @@ dec $lift_derivedTypeDeclarationIR(derivedTypeDeclarationIR)
   : derivedTypeDeclaration?
   hint(testgen_ignore)
 
-def $lift_derivedTypeDeclarationIR(enumTypeDeclarationIR)
-  = $lift_enumTypeDeclarationIR(enumTypeDeclarationIR)
-def $lift_derivedTypeDeclarationIR(structTypeDeclarationIR)
-  = $lift_structTypeDeclarationIR(structTypeDeclarationIR)
-def $lift_derivedTypeDeclarationIR(headerTypeDeclarationIR)
-  = $lift_headerTypeDeclarationIR(headerTypeDeclarationIR)
-def $lift_derivedTypeDeclarationIR(headerUnionTypeDeclarationIR)
-  = $lift_headerUnionTypeDeclarationIR(headerUnionTypeDeclarationIR)
+def $lift_derivedTypeDeclarationIR(enumdecl)
+  = $lift_enumTypeDeclarationIR(enumdecl)
+def $lift_derivedTypeDeclarationIR(structdecl)
+  = $lift_structTypeDeclarationIR(structdecl)
+def $lift_derivedTypeDeclarationIR(hdrdecl)
+  = $lift_headerTypeDeclarationIR(hdrdecl)
+def $lift_derivedTypeDeclarationIR(uniondecl)
+  = $lift_headerUnionTypeDeclarationIR(uniondecl)
 
 ;;
 ;;;; Typedef and newtype declarations
@@ -1903,8 +1903,8 @@ dec $lift_typedefIR(typedefIR) : typedef?
   hint(testgen_ignore)
 
 def $lift_typedefIR(ty) = $lift_typeIR(ty)
-def $lift_typedefIR(derivedTypeDeclarationIR)
-  = $lift_derivedTypeDeclarationIR(derivedTypeDeclarationIR)
+def $lift_typedefIR(dtdecl)
+  = $lift_derivedTypeDeclarationIR(dtdecl)
 
 ;;; typedefDeclarationIR
 
@@ -1913,21 +1913,21 @@ dec $lift_typedefDeclarationIR(typedefDeclarationIR)
   hint(testgen_ignore)
 
 def $lift_typedefDeclarationIR(
-    annotationList TYPEDEF ty x ';')
-  = annotationList TYPEDEF P4#ty P4#tid ';'
+    annos TYPEDEF ty x ';')
+  = annos TYPEDEF P4#ty P4#tid ';'
   -- if P4#ty = $lift_typeIR(ty)
   -- if P4#tid = $lift_nameIR_as_typeName(x)
 
 def $lift_typedefDeclarationIR(
-    annotationList TYPEDEF derivedTypeDeclarationIR x ';')
-  = annotationList TYPEDEF derivedTypeDeclaration P4#tid ';'
-  -- if derivedTypeDeclaration
-      = $lift_derivedTypeDeclarationIR(derivedTypeDeclarationIR)
+    annos TYPEDEF dtdecl x ';')
+  = annos TYPEDEF P4#dtdecl P4#tid ';'
+  -- if P4#dtdecl
+      = $lift_derivedTypeDeclarationIR(dtdecl)
   -- if P4#tid = $lift_nameIR_as_typeName(x)
 
 def $lift_typedefDeclarationIR(
-    annotationList TYPE ty x ';')
-  = annotationList TYPE P4#ty P4#tid ';'
+    annos TYPE ty x ';')
+  = annos TYPE P4#ty P4#tid ';'
   -- if P4#ty = $lift_typeIR(ty)
   -- if P4#tid = $lift_nameIR_as_typeName(x)
 
@@ -1942,9 +1942,9 @@ dec $lift_externFunctionDeclarationIR(externFunctionDeclarationIR)
   hint(testgen_ignore)
 
 def $lift_externFunctionDeclarationIR(
-    annotationList EXTERN functionPrototypeIR ';')
-  = annotationList EXTERN functionPrototype ';'
-  -- if functionPrototype = $lift_functionPrototypeIR(functionPrototypeIR)
+    annos EXTERN fproto ';')
+  = annos EXTERN P4#fproto ';'
+  -- if P4#fproto = $lift_functionPrototypeIR(fproto)
 
 ;;; externConstructorPrototypeIR
 
@@ -1954,10 +1954,10 @@ dec $lift_externConstructorPrototypeIR(externConstructorPrototypeIR)
 
 ;; (TODO) Handle implicit type parameter
 def $lift_externConstructorPrototypeIR(
-    annotationList x `< ',' tparam_impl* `> `( param* `) ';')
-  = annotationList typeIdentifier `( parameterList `) ';'
-  -- if typeIdentifier = $lift_nameIR_as_typeIdentifier(x)
-  -- if parameterList = $lift_parameterListIR(param*)
+    annos x `< ',' tparam_impl* `> `( param* `) ';')
+  = annos tident `( P4#params `) ';'
+  -- if tident = $lift_nameIR_as_typeIdentifier(x)
+  -- if P4#params = $lift_parameterListIR(param*)
 
 ;;; externMethodPrototypeIR
 
@@ -1966,14 +1966,14 @@ dec $lift_externMethodPrototypeIR(externMethodPrototypeIR)
   hint(testgen_ignore)
 
 def $lift_externMethodPrototypeIR(
-    annotationList functionPrototypeIR ';')
-  = annotationList functionPrototype ';'
-  -- if functionPrototype = $lift_functionPrototypeIR(functionPrototypeIR)
+    annos fproto ';')
+  = annos P4#fproto ';'
+  -- if P4#fproto = $lift_functionPrototypeIR(fproto)
 
 def $lift_externMethodPrototypeIR(
-    annotationList ABSTRACT functionPrototypeIR ';')
-  = annotationList ABSTRACT functionPrototype ';'
-  -- if functionPrototype = $lift_functionPrototypeIR(functionPrototypeIR)
+    annos ABSTRACT fproto ';')
+  = annos ABSTRACT P4#fproto ';'
+  -- if P4#fproto = $lift_functionPrototypeIR(fproto)
 
 ;;; externMethodPrototypeListIR
 
@@ -1987,18 +1987,18 @@ dec $unflatten_externConstructorOrMethodPrototypeList'(
   hint(testgen_ignore)
 
 def $unflatten_externConstructorOrMethodPrototypeList(
-    externConstructorOrMethodPrototype*)
+    extproto*)
   = $unflatten_externConstructorOrMethodPrototypeList'(
-      _EMPTY, externConstructorOrMethodPrototype*)
+      _EMPTY, extproto*)
 def $unflatten_externConstructorOrMethodPrototypeList'(
-    externConstructorOrMethodPrototypeList, eps)
-  = externConstructorOrMethodPrototypeList
+    extprotos, eps)
+  = extprotos
 def $unflatten_externConstructorOrMethodPrototypeList'(
-    externConstructorOrMethodPrototypeList,
-    externConstructorOrMethodPrototype_h :: externConstructorOrMethodPrototype_t*)
+    extprotos,
+    extproto_h :: extproto_t*)
   = $unflatten_externConstructorOrMethodPrototypeList'(
-      externConstructorOrMethodPrototypeList externConstructorOrMethodPrototype_h,
-      externConstructorOrMethodPrototype_t*)
+      extprotos extproto_h,
+      extproto_t*)
 
 ;;; externObjectDeclarationIR
 
@@ -2007,33 +2007,33 @@ dec $lift_externObjectDeclarationIR(externObjectDeclarationIR)
   hint(testgen_ignore)
 
 def $lift_externObjectDeclarationIR(
-    annotationList EXTERN x `< tparam* ',' `>
-      `{ externConstructorPrototypeIR*
-         externMethodPrototypeIR* `})
-  = annotationList EXTERN nonTypeName
-      typeParameterListOpt `{ externConstructorOrMethodPrototypeList `}
-  -- if nonTypeName = $lift_nameIR_as_nonTypeName(x)
-  -- if typeParameterListOpt
+    annos EXTERN x `< tparam* ',' `>
+      `{ ctorproto*
+         mproto* `})
+  = annos EXTERN ntname
+      tparamsopt `{ extprotos `}
+  -- if ntname = $lift_nameIR_as_nonTypeName(x)
+  -- if tparamsopt
       = $lift_typeParameterListIR(tparam*)
-  -- if (externConstructorPrototype
-      = $lift_externConstructorPrototypeIR(externConstructorPrototypeIR))*
-  -- if (externMethodPrototype 
-      = $lift_externMethodPrototypeIR(externMethodPrototypeIR))*
-  -- if externConstructorOrMethodPrototype*
-      = externConstructorPrototype* ++ externMethodPrototype*
-  -- if externConstructorOrMethodPrototypeList
+  -- if (P4#ctorproto
+      = $lift_externConstructorPrototypeIR(ctorproto))*
+  -- if (P4#mproto 
+      = $lift_externMethodPrototypeIR(mproto))*
+  -- if extproto*
+      = P4#ctorproto* ++ P4#mproto*
+  -- if extprotos
       = $unflatten_externConstructorOrMethodPrototypeList(
-          externConstructorOrMethodPrototype*)
+          extproto*)
 
 ;;; externDeclarationIR
 
 dec $lift_externDeclarationIR(externDeclarationIR) : externDeclaration?
   hint(testgen_ignore)
 
-def $lift_externDeclarationIR(externFunctionDeclarationIR)
-  = $lift_externFunctionDeclarationIR(externFunctionDeclarationIR)
-def $lift_externDeclarationIR(externObjectDeclarationIR)
-  = $lift_externObjectDeclarationIR(externObjectDeclarationIR)
+def $lift_externDeclarationIR(extfundecl)
+  = $lift_externFunctionDeclarationIR(extfundecl)
+def $lift_externDeclarationIR(extobjdecl)
+  = $lift_externObjectDeclarationIR(extobjdecl)
 
 ;;
 ;;;; Parser statements and declarations
@@ -2049,10 +2049,10 @@ dec $lift_selectCaseIR(selectCaseIR) : selectCase?
   hint(testgen_ignore)
 
 def $lift_selectCaseIR(keyset ':' x ';')
-  = P4#keyset ':' nonTypeName ';'
+  = P4#keyset ':' ntname ';'
   -- if P4#keyset
       = $lift_keysetExpressionIR(keyset)
-  -- if nonTypeName
+  -- if ntname
       = $lift_nameIR_as_nonTypeName(x)
 
 ;;; selectCaseListIR
@@ -2066,19 +2066,19 @@ dec $unflatten_selectCaseList'(selectCaseList, selectCase*)
   : selectCaseList
   hint(testgen_ignore)
 
-def $unflatten_selectCaseList(selectCase*)
-  = $unflatten_selectCaseList'(_EMPTY, selectCase*)
-def $unflatten_selectCaseList'(selectCaseList, eps)
-  = selectCaseList
+def $unflatten_selectCaseList(P4#selcase*)
+  = $unflatten_selectCaseList'(_EMPTY, P4#selcase*)
+def $unflatten_selectCaseList'(P4#selcases, eps)
+  = P4#selcases
 def $unflatten_selectCaseList'(
-    selectCaseList, selectCase_h :: selectCase_t*)
+    P4#selcases, P4#selcase_h :: P4#selcase_t*)
   = $unflatten_selectCaseList'(
-      selectCaseList selectCase_h, selectCase_t*)
+      P4#selcases P4#selcase_h, P4#selcase_t*)
 
-def $lift_selectCaseListIR(selectCaseIR*)
-  = selectCaseList
-  -- if (selectCase = $lift_selectCaseIR(selectCaseIR))*
-  -- if selectCaseList = $unflatten_selectCaseList(selectCase*)
+def $lift_selectCaseListIR(selcase*)
+  = P4#selcases
+  -- if (P4#selcase = $lift_selectCaseIR(selcase))*
+  -- if P4#selcases = $unflatten_selectCaseList(P4#selcase*)
 
 ;;; selectExpressionIR
 
@@ -2086,12 +2086,12 @@ dec $lift_selectExpressionIR(selectExpressionIR) : selectExpression?
   hint(testgen_ignore)
 
 def $lift_selectExpressionIR(
-    SELECT `( e* `) `{ selectCaseIR* `})
-  = SELECT `( expressionList `) `{ selectCaseList `}
-  -- if expressionList
+    SELECT `( e* `) `{ selcase* `})
+  = SELECT `( P4#es `) `{ P4#selcases `}
+  -- if P4#es
       = $lift_typedExpressionListIR(e*)
-  -- if selectCaseList
-      = $lift_selectCaseListIR(selectCaseIR*)
+  -- if P4#selcases
+      = $lift_selectCaseListIR(selcase*)
 
 ;;
 ;;;;;; Transition statements
@@ -2102,20 +2102,20 @@ def $lift_selectExpressionIR(
 dec $lift_stateExpressionIR(stateExpressionIR) : stateExpression?
   hint(testgen_ignore)
 
-def $lift_stateExpressionIR(x ';') = nonTypeName ';'
-  -- if nonTypeName = $lift_nameIR_as_nonTypeName(x)
-def $lift_stateExpressionIR(selectExpressionIR)
-  = $lift_selectExpressionIR(selectExpressionIR)
+def $lift_stateExpressionIR(x ';') = ntname ';'
+  -- if ntname = $lift_nameIR_as_nonTypeName(x)
+def $lift_stateExpressionIR(selexp)
+  = $lift_selectExpressionIR(selexp)
 
 ;;; transitionStatementIR
 
 dec $lift_transitionStatementIR(transitionStatementIR) : transitionStatement?
   hint(testgen_ignore)
 
-def $lift_transitionStatementIR(TRANSITION stateExpressionIR)
-  = TRANSITION stateExpression
-  -- if stateExpression
-      = $lift_stateExpressionIR(stateExpressionIR)
+def $lift_transitionStatementIR(TRANSITION stateexp)
+  = TRANSITION P4#stateexp
+  -- if P4#stateexp
+      = $lift_stateExpressionIR(stateexp)
 
 ;;
 ;;;;;; Value set declarations
@@ -2126,12 +2126,12 @@ def $lift_transitionStatementIR(TRANSITION stateExpressionIR)
 dec $lift_typeIR_as_valueSetType(typeIR) : valueSetType?
   hint(testgen_ignore)
 
-def $lift_typeIR_as_valueSetType(ty) = baseType
-  -- if baseType = $lift_typeIR(ty)
-def $lift_typeIR_as_valueSetType(ty) = tupleType
-  -- if tupleType = $lift_typeIR(ty)
-def $lift_typeIR_as_valueSetType(ty) = prefixedTypeName
-  -- if prefixedTypeName = $lift_typeIR(ty)
+def $lift_typeIR_as_valueSetType(ty) = P4#basety
+  -- if P4#basety = $lift_typeIR(ty)
+def $lift_typeIR_as_valueSetType(ty) = P4#tuplety
+  -- if P4#tuplety = $lift_typeIR(ty)
+def $lift_typeIR_as_valueSetType(ty) = ptname
+  -- if ptname = $lift_typeIR(ty)
 
 ;;; valueSetDeclarationIR
 
@@ -2140,11 +2140,11 @@ dec $lift_valueSetDeclarationIR(valueSetDeclarationIR)
   hint(testgen_ignore)
 
 def $lift_valueSetDeclarationIR(
-    annotationList VALUE_SET `< ty `> `( e `) x ';')
-  = annotationList VALUE_SET `< valueSetType `> `( P4#e `) nonTypeName ';'
-  -- if valueSetType = $lift_typeIR_as_valueSetType(ty)
+    annos VALUE_SET `< ty `> `( e `) x ';')
+  = annos VALUE_SET `< vsty `> `( P4#e `) ntname ';'
+  -- if vsty = $lift_typeIR_as_valueSetType(ty)
   -- if P4#e = $lift_typedExpressionIR(e)
-  -- if nonTypeName = $lift_nameIR_as_nonTypeName(x)
+  -- if ntname = $lift_nameIR_as_nonTypeName(x)
 
 ;;
 ;;;;;; Parser type declarations
@@ -2155,15 +2155,15 @@ dec $lift_parserTypeDeclarationIR(parserTypeDeclarationIR)
   hint(testgen_ignore)
 
 def $lift_parserTypeDeclarationIR(
-    annotationList PARSER x
+    annos PARSER x
       `< tparam_expl* ',' tparam_impl* `>
       `( param* `) ';')
-  = annotationList PARSER nonTypeName typeParameterListOpt `( parameterList `) ';'
-  -- if nonTypeName = $lift_nameIR_as_nonTypeName(x)
+  = annos PARSER ntname tparamsopt `( P4#params `) ';'
+  -- if ntname = $lift_nameIR_as_nonTypeName(x)
   -- if tparam* = tparam_expl* ++ tparam_impl*
-  -- if typeParameterListOpt
+  -- if tparamsopt
       = $lift_typeParameterListIR(tparam*)
-  -- if parameterList = $lift_parameterListIR(param*)
+  -- if P4#params = $lift_parameterListIR(param*)
 
 ;;
 ;;;;;; Parser declarations
@@ -2202,21 +2202,21 @@ def $unflatten_parserBlockElementStatementList(P4#pelem*)
   = $unflatten_parserBlockElementStatementList'(
       _EMPTY, P4#pelem*)
 def $unflatten_parserBlockElementStatementList'(
-    parserBlockElementStatementList, eps)
-  = parserBlockElementStatementList
+    P4#pelems, eps)
+  = P4#pelems
 def $unflatten_parserBlockElementStatementList'(
-    parserBlockElementStatementList,
+    P4#pelems,
     P4#pelem_h :: P4#pelem_t*)
   = $unflatten_parserBlockElementStatementList'(
-      parserBlockElementStatementList P4#pelem_h,
+      P4#pelems P4#pelem_h,
       P4#pelem_t*)
 
 def $lift_parserBlockElementStatementListIR(pelem*)
-  = parserBlockElementStatementList
+  = P4#pelems
   -- if (P4#pelem
       = $lift_parserBlockElementStatementIR(
           pelem))*
-  -- if parserBlockElementStatementList
+  -- if P4#pelems
       = $unflatten_parserBlockElementStatementList(
           P4#pelem*)
 
@@ -2225,9 +2225,9 @@ dec $lift_parserBlockStatementIR(parserBlockStatementIR)
   hint(testgen_ignore)
 
 def $lift_parserBlockStatementIR(
-    annotationList `{ pelem* `})
-  = annotationList `{ parserBlockElementStatementList `}
-  -- if parserBlockElementStatementList
+    annos `{ pelem* `})
+  = annos `{ P4#pelems `}
+  -- if P4#pelems
       = $lift_parserBlockElementStatementListIR(pelem*)
 
 ;;; parserConditionalStatementIR
@@ -2252,18 +2252,18 @@ def $lift_parserConditionalStatementIR(
 
 ;;; parserStatementIR
 
-def $lift_parserStatementIR(emptyStatementIR)
-  = $lift_emptyStatementIR(emptyStatementIR)
-def $lift_parserStatementIR(assignmentStatementIR)
-  = $lift_assignmentStatementIR(assignmentStatementIR)
-def $lift_parserStatementIR(callStatementIR)
-  = $lift_callStatementIR(callStatementIR)
-def $lift_parserStatementIR(directApplicationStatementIR)
-  = $lift_directApplicationStatementIR(directApplicationStatementIR)
-def $lift_parserStatementIR(parserBlockStatementIR)
-  = $lift_parserBlockStatementIR(parserBlockStatementIR)
-def $lift_parserStatementIR(parserConditionalStatementIR)
-  = $lift_parserConditionalStatementIR(parserConditionalStatementIR)
+def $lift_parserStatementIR(emptystmt)
+  = $lift_emptyStatementIR(emptystmt)
+def $lift_parserStatementIR(assignstmt)
+  = $lift_assignmentStatementIR(assignstmt)
+def $lift_parserStatementIR(callstmt)
+  = $lift_callStatementIR(callstmt)
+def $lift_parserStatementIR(applystmt)
+  = $lift_directApplicationStatementIR(applystmt)
+def $lift_parserStatementIR(pblock)
+  = $lift_parserBlockStatementIR(pblock)
+def $lift_parserStatementIR(pcondstmt)
+  = $lift_parserConditionalStatementIR(pcondstmt)
 
 ;;; parserStateIR
 
@@ -2271,14 +2271,14 @@ dec $lift_parserStateIR(parserStateIR) : parserState?
   hint(testgen_ignore)
 
 def $lift_parserStateIR(
-    annotationList STATE x
-      `{ pelem* transitionStatementIR `})
-  = annotationList STATE nonTypeName `{ parserBlockElementStatementList transitionStatement `}
-  -- if nonTypeName = $lift_nameIR_as_nonTypeName(x)
-  -- if parserBlockElementStatementList
+    annos STATE x
+      `{ pelem* transstmt `})
+  = annos STATE ntname `{ P4#pelems P4#transstmt `}
+  -- if ntname = $lift_nameIR_as_nonTypeName(x)
+  -- if P4#pelems
       = $lift_parserBlockElementStatementListIR(pelem*)
-  -- if transitionStatement
-      = $lift_transitionStatementIR(transitionStatementIR)
+  -- if P4#transstmt
+      = $lift_transitionStatementIR(transstmt)
 
 ;;; parserStateListIR
 
@@ -2293,18 +2293,18 @@ dec $unflatten_parserStateList'(parserStateList, parserState*)
 
 def $unflatten_parserStateList(P4#pstate_h :: P4#pstate_t*)
   = $unflatten_parserStateList'(P4#pstate_h, P4#pstate_t*)
-def $unflatten_parserStateList'(parserStateList, eps)
-  = parserStateList
+def $unflatten_parserStateList'(P4#pstates, eps)
+  = P4#pstates
 def $unflatten_parserStateList'(
-    parserStateList, P4#pstate_h :: P4#pstate_t*)
+    P4#pstates, P4#pstate_h :: P4#pstate_t*)
   = $unflatten_parserStateList'(
-      parserStateList P4#pstate_h, P4#pstate_t*)
+      P4#pstates P4#pstate_h, P4#pstate_t*)
 
 def $lift_parserStateListIR(pstate*)
-  = parserStateList
+  = P4#pstates
   -- if (P4#pstate
       = $lift_parserStateIR(pstate))*
-  -- if parserStateList
+  -- if P4#pstates
       = $unflatten_parserStateList(P4#pstate*)
 
 ;;; parserLocalDeclarationIR
@@ -2319,8 +2319,8 @@ def $lift_parserLocalDeclarationIR(inst)
   = $lift_instantiationIR(inst)
 def $lift_parserLocalDeclarationIR(vardecl)
   = $lift_variableDeclarationIR(vardecl)
-def $lift_parserLocalDeclarationIR(valueSetDeclarationIR)
-  = $lift_valueSetDeclarationIR(valueSetDeclarationIR)
+def $lift_parserLocalDeclarationIR(vsdecl)
+  = $lift_valueSetDeclarationIR(vsdecl)
 
 ;;; parserLocalDeclarationListIR
 
@@ -2335,24 +2335,24 @@ dec $unflatten_parserLocalDeclarationList'(parserLocalDeclarationList, parserLoc
   : parserLocalDeclarationList
   hint(testgen_ignore)
 
-def $unflatten_parserLocalDeclarationList(parserLocalDeclaration*)
+def $unflatten_parserLocalDeclarationList(P4#pdecl*)
   = $unflatten_parserLocalDeclarationList'(
-      _EMPTY, parserLocalDeclaration*)
-def $unflatten_parserLocalDeclarationList'(parserLocalDeclarationList, eps)
-  = parserLocalDeclarationList
+      _EMPTY, P4#pdecl*)
+def $unflatten_parserLocalDeclarationList'(P4#pdecls, eps)
+  = P4#pdecls
 def $unflatten_parserLocalDeclarationList'(
-    parserLocalDeclarationList,
-    parserLocalDeclaration_h :: parserLocalDeclaration_t*)
+    P4#pdecls,
+    P4#pdecl_h :: P4#pdecl_t*)
   = $unflatten_parserLocalDeclarationList'(
-      parserLocalDeclarationList parserLocalDeclaration_h,
-      parserLocalDeclaration_t*)
+      P4#pdecls P4#pdecl_h,
+      P4#pdecl_t*)
 
-def $lift_parserLocalDeclarationListIR(parserLocalDeclarationIR*)
-  = parserLocalDeclarationList
-  -- if (parserLocalDeclaration
-      = $lift_parserLocalDeclarationIR(parserLocalDeclarationIR))*
-  -- if parserLocalDeclarationList
-      = $unflatten_parserLocalDeclarationList(parserLocalDeclaration*)
+def $lift_parserLocalDeclarationListIR(pdecl*)
+  = P4#pdecls
+  -- if (P4#pdecl
+      = $lift_parserLocalDeclarationIR(pdecl))*
+  -- if P4#pdecls
+      = $unflatten_parserLocalDeclarationList(P4#pdecl*)
 
 ;;; parserDeclarationIR
 
@@ -2360,23 +2360,23 @@ dec $lift_parserDeclarationIR(parserDeclarationIR) : parserDeclaration?
   hint(testgen_ignore)
 
 def $lift_parserDeclarationIR(
-    annotationList PARSER x
+    annos PARSER x
       `< tparam_expl* ',' tparam_impl* `>
       `( param* `) `( cparam* `)
-      `{ parserLocalDeclarationIR* pstate* `})
-  = annotationList PARSER nonTypeName typeParameterListOpt
-      `( parameterList `) constructorParameterListOpt
-      `{ parserLocalDeclarationList parserStateList `}
-  -- if nonTypeName = $lift_nameIR_as_nonTypeName(x)
+      `{ pdecl* pstate* `})
+  = annos PARSER ntname tparamsopt
+      `( P4#params `) cparamsopt
+      `{ P4#pdecls P4#pstates `}
+  -- if ntname = $lift_nameIR_as_nonTypeName(x)
   -- if tparam* = tparam_expl* ++ tparam_impl*
-  -- if typeParameterListOpt
+  -- if tparamsopt
       = $lift_typeParameterListIR(tparam*)
-  -- if parameterList = $lift_parameterListIR(param*)
-  -- if constructorParameterListOpt
+  -- if P4#params = $lift_parameterListIR(param*)
+  -- if cparamsopt
       = $lift_constructorParameterListIR(cparam*)
-  -- if parserLocalDeclarationList
-      = $lift_parserLocalDeclarationListIR(parserLocalDeclarationIR*)
-  -- if parserStateList
+  -- if P4#pdecls
+      = $lift_parserLocalDeclarationListIR(pdecl*)
+  -- if P4#pstates
       = $lift_parserStateListIR(pstate*)
 
 ;;
@@ -2406,10 +2406,10 @@ dec $lift_tableKeyIR(tableKeyIR) : tableKey?
   hint(testgen_ignore)
 
 def $lift_tableKeyIR(
-    e '#' _ ':' x annotationList ';')
-  = P4#e ':' nonTypeName annotationList ';'
+    e '#' _ ':' x annos ';')
+  = P4#e ':' ntname annos ';'
   -- if P4#e = $lift_typedExpressionIR(e)
-  -- if nonTypeName = $lift_nameIR_as_nonTypeName(x)
+  -- if ntname = $lift_nameIR_as_nonTypeName(x)
 
 ;;; tableKeyListIR
 
@@ -2423,16 +2423,16 @@ dec $unflatten_tableKeyList'(tableKeyList, tableKey*) : tableKeyList
 
 def $unflatten_tableKeyList(P4#key*)
   = $unflatten_tableKeyList'(_EMPTY, P4#key*)
-def $unflatten_tableKeyList'(tableKeyList, eps)
-  = tableKeyList
+def $unflatten_tableKeyList'(P4#keys, eps)
+  = P4#keys
 def $unflatten_tableKeyList'(
-    tableKeyList, P4#key_h :: P4#key_t*)
+    P4#keys, P4#key_h :: P4#key_t*)
   = $unflatten_tableKeyList'(
-      tableKeyList P4#key_h, P4#key_t*)
+      P4#keys P4#key_h, P4#key_t*)
 
-def $lift_tableKeyListIR(key*) = tableKeyList
+def $lift_tableKeyListIR(key*) = P4#keys
   -- if (P4#key = $lift_tableKeyIR(key))*
-  -- if tableKeyList
+  -- if P4#keys
       = $unflatten_tableKeyList(P4#key*)
 
 ;;
@@ -2449,18 +2449,18 @@ dec $lift_tableActionReferenceIR_as_expression(tableActionReferenceIR)
   hint(testgen_ignore)
 
 def $lift_tableActionReferenceIR(pname _ `( arg* `))
-  = prefixedNonTypeName `( argumentList `)
-  -- if prefixedNonTypeName
+  = pntname `( P4#args `)
+  -- if pntname
       = $lift_prefixedNameIR_as_prefixedNonTypeName(pname)
-  -- if argumentList
+  -- if P4#args
       = $lift_argumentListIR(arg*)
 
 def $lift_tableActionReferenceIR_as_expression(
     pname _ `( arg* `))
-  = prefixedNonTypeName `( argumentList `)
-  -- if prefixedNonTypeName
+  = pntname `( P4#args `)
+  -- if pntname
       = $lift_prefixedNameIR_as_prefixedNonTypeName(pname)
-  -- if argumentList
+  -- if P4#args
       = $lift_argumentListIR(arg*)
 
 ;;; tableActionIR
@@ -2469,8 +2469,8 @@ dec $lift_tableActionIR(tableActionIR) : tableAction?
   hint(testgen_ignore)
 
 def $lift_tableActionIR(
-    annotationList aref '#' `( _ ',' _ `) ';')
-  = annotationList P4#aref ';'
+    annos aref '#' `( _ ',' _ `) ';')
+  = annos P4#aref ';'
   -- if P4#aref
       = $lift_tableActionReferenceIR(aref)
 
@@ -2487,17 +2487,17 @@ dec $unflatten_tableActionList'(tableActionList, tableAction*)
 
 def $unflatten_tableActionList(P4#act*)
   = $unflatten_tableActionList'(_EMPTY, P4#act*)
-def $unflatten_tableActionList'(tableActionList, eps)
-  = tableActionList
+def $unflatten_tableActionList'(P4#acts, eps)
+  = P4#acts
 def $unflatten_tableActionList'(
-    tableActionList, P4#act_h :: P4#act_t*)
+    P4#acts, P4#act_h :: P4#act_t*)
   = $unflatten_tableActionList'(
-      tableActionList P4#act_h, P4#act_t*)
+      P4#acts P4#act_h, P4#act_t*)
 
-def $lift_tableActionListIR(act*) = tableActionList
+def $lift_tableActionListIR(act*) = P4#acts
   -- if (P4#act
       = $lift_tableActionIR(act))*
-  -- if tableActionList
+  -- if P4#acts
       = $unflatten_tableActionList(P4#act*)
 
 ;;
@@ -2510,8 +2510,8 @@ dec $lift_tableEntryPriorityIR(tableEntryPriorityIR) : tableEntryPriority?
   hint(testgen_ignore)
 
 def $lift_tableEntryPriorityIR(
-    PRIORITY '=' integerLiteral ':')
-  = PRIORITY '=' integerLiteral ':'
+    PRIORITY '=' intlit ':')
+  = PRIORITY '=' intlit ':'
 
 ;;; tableEntryIR
 
@@ -2519,23 +2519,23 @@ dec $lift_tableEntryIR(tableEntryIR) : tableEntry?
   hint(testgen_ignore)
 
 def $lift_tableEntryIR(
-    constOptIR eps
-      keyset ':' aref annotationList ';')
-  = constOpt P4#keyset ':' P4#aref annotationList ';'
-  -- if constOpt = $lift_constOptIR(constOptIR)
+    constopt eps
+      keyset ':' aref annos ';')
+  = P4#constopt P4#keyset ':' P4#aref annos ';'
+  -- if P4#constopt = $lift_constOptIR(constopt)
   -- if P4#keyset
       = $lift_keysetExpressionIR(keyset)
   -- if P4#aref
       = $lift_tableActionReferenceIR(aref)
 
 def $lift_tableEntryIR(
-    constOptIR tableEntryPriorityIR
-      keyset ':' aref annotationList ';')
-  = constOpt tableEntryPriority
-      P4#keyset ':' P4#aref annotationList ';'
-  -- if constOpt = $lift_constOptIR(constOptIR)
-  -- if tableEntryPriority
-      = $lift_tableEntryPriorityIR(tableEntryPriorityIR)
+    constopt prio
+      keyset ':' aref annos ';')
+  = P4#constopt P4#prio
+      P4#keyset ':' P4#aref annos ';'
+  -- if P4#constopt = $lift_constOptIR(constopt)
+  -- if P4#prio
+      = $lift_tableEntryPriorityIR(prio)
   -- if P4#keyset
       = $lift_keysetExpressionIR(keyset)
   -- if P4#aref
@@ -2554,19 +2554,19 @@ dec $unflatten_tableEntryList'(tableEntryList, tableEntry*)
 
 def $unflatten_tableEntryList(P4#entry*)
   = $unflatten_tableEntryList'(_EMPTY, P4#entry*)
-def $unflatten_tableEntryList'(tableEntryList, eps)
-  = tableEntryList
+def $unflatten_tableEntryList'(P4#entries, eps)
+  = P4#entries
 def $unflatten_tableEntryList'(
-    tableEntryList, P4#entry_h :: P4#entry_t*)
+    P4#entries, P4#entry_h :: P4#entry_t*)
   = $unflatten_tableEntryList'(
-      tableEntryList P4#entry_h,
+      P4#entries P4#entry_h,
       P4#entry_t*)
 
 def $lift_tableEntryListIR(entry*)
-  = tableEntryList
+  = P4#entries
   -- if (P4#entry
       = $lift_tableEntryIR(entry))*
-  -- if tableEntryList
+  -- if P4#entries
       = $unflatten_tableEntryList(P4#entry*)
 
 ;;
@@ -2578,11 +2578,11 @@ dec $lift_tableCustomPropertyIR(tableCustomPropertyIR)
   hint(testgen_ignore)
 
 def $lift_tableCustomPropertyIR(
-    annotationList constOptIR CUSTOM x initializerIR ';')
-  = annotationList constOpt tableCustomName initializer ';'
-  -- if constOpt = $lift_constOptIR(constOptIR)
-  -- if tableCustomName = $lift_nameIR_as_tableCustomName(x)
-  -- if initializer = $lift_initializerIR(initializerIR)
+    annos constopt CUSTOM x init ';')
+  = annos P4#constopt tcname P4#init ';'
+  -- if P4#constopt = $lift_constOptIR(constopt)
+  -- if tcname = $lift_nameIR_as_tableCustomName(x)
+  -- if P4#init = $lift_initializerIR(init)
 
 ;;
 ;;;;;;;; Table properties
@@ -2595,8 +2595,8 @@ dec $lift_tableKeysPropertyIR(tableKeysPropertyIR)
   hint(testgen_ignore)
 
 def $lift_tableKeysPropertyIR(KEY '=' `{ key* `})
-  = KEY '=' `{ tableKeyList `}
-  -- if tableKeyList = $lift_tableKeyListIR(key*)
+  = KEY '=' `{ P4#keys `}
+  -- if P4#keys = $lift_tableKeyListIR(key*)
 
 ;;; tableActionsPropertyIR
 
@@ -2605,8 +2605,8 @@ dec $lift_tableActionsPropertyIR(tableActionsPropertyIR)
   hint(testgen_ignore)
 
 def $lift_tableActionsPropertyIR(ACTIONS '=' `{ act* `})
-  = ACTIONS '=' `{ tableActionList `}
-  -- if tableActionList = $lift_tableActionListIR(act*)
+  = ACTIONS '=' `{ P4#acts `}
+  -- if P4#acts = $lift_tableActionListIR(act*)
 
 ;;; tableDefaultActionPropertyIR
 
@@ -2615,9 +2615,9 @@ dec $lift_tableDefaultActionPropertyIR(tableDefaultActionPropertyIR)
   hint(testgen_ignore)
 
 def $lift_tableDefaultActionPropertyIR(
-    annotationList constOptIR DEFAULT_ACTION '=' aref ';')
-  = annotationList constOpt (_ID "default_action") ('=' P4#e) ';'
-  -- if constOpt = $lift_constOptIR(constOptIR)
+    annos constopt DEFAULT_ACTION '=' aref ';')
+  = annos P4#constopt (_ID "default_action") ('=' P4#e) ';'
+  -- if P4#constopt = $lift_constOptIR(constopt)
   -- if P4#e
       = $lift_tableActionReferenceIR_as_expression(aref)
 
@@ -2628,10 +2628,10 @@ dec $lift_tableEntriesPropertyIR(tableEntriesPropertyIR)
   hint(testgen_ignore)
 
 def $lift_tableEntriesPropertyIR(
-    annotationList constOptIR ENTRIES '=' `{ entry* `})
-  = annotationList constOpt ENTRIES '=' `{ tableEntryList `}
-  -- if constOpt = $lift_constOptIR(constOptIR)
-  -- if tableEntryList
+    annos constopt ENTRIES '=' `{ entry* `})
+  = annos P4#constopt ENTRIES '=' `{ P4#entries `}
+  -- if P4#constopt = $lift_constOptIR(constopt)
+  -- if P4#entries
       = $lift_tableEntryListIR(entry*)
 
 ;;; tablePropertyIR
@@ -2639,16 +2639,16 @@ def $lift_tableEntriesPropertyIR(
 dec $lift_tablePropertyIR(tablePropertyIR) : tableProperty?
   hint(testgen_ignore)
 
-def $lift_tablePropertyIR(tableKeysPropertyIR)
-  = $lift_tableKeysPropertyIR(tableKeysPropertyIR)
-def $lift_tablePropertyIR(tableActionsPropertyIR)
-  = $lift_tableActionsPropertyIR(tableActionsPropertyIR)
-def $lift_tablePropertyIR(tableDefaultActionPropertyIR)
-  = $lift_tableDefaultActionPropertyIR(tableDefaultActionPropertyIR)
-def $lift_tablePropertyIR(tableEntriesPropertyIR)
-  = $lift_tableEntriesPropertyIR(tableEntriesPropertyIR)
-def $lift_tablePropertyIR(tableCustomPropertyIR)
-  = $lift_tableCustomPropertyIR(tableCustomPropertyIR)
+def $lift_tablePropertyIR(keysprop)
+  = $lift_tableKeysPropertyIR(keysprop)
+def $lift_tablePropertyIR(actsprop)
+  = $lift_tableActionsPropertyIR(actsprop)
+def $lift_tablePropertyIR(defactprop)
+  = $lift_tableDefaultActionPropertyIR(defactprop)
+def $lift_tablePropertyIR(entriesprop)
+  = $lift_tableEntriesPropertyIR(entriesprop)
+def $lift_tablePropertyIR(tcprop)
+  = $lift_tableCustomPropertyIR(tcprop)
 
 ;;; tablePropertyListIR
 
@@ -2663,19 +2663,19 @@ dec $unflatten_tablePropertyList'(tablePropertyList, tableProperty*)
 
 def $unflatten_tablePropertyList(P4#prop*)
   = $unflatten_tablePropertyList'(_EMPTY, P4#prop*)
-def $unflatten_tablePropertyList'(tablePropertyList, eps)
-  = tablePropertyList
+def $unflatten_tablePropertyList'(P4#props, eps)
+  = P4#props
 def $unflatten_tablePropertyList'(
-    tablePropertyList, P4#prop_h :: P4#prop_t*)
+    P4#props, P4#prop_h :: P4#prop_t*)
   = $unflatten_tablePropertyList'(
-      tablePropertyList P4#prop_h,
+      P4#props P4#prop_h,
       P4#prop_t*)
 
 def $lift_tablePropertyListIR(prop*)
-  = tablePropertyList
+  = P4#props
   -- if (P4#prop
       = $lift_tablePropertyIR(prop))*
-  -- if tablePropertyList
+  -- if P4#props
       = $unflatten_tablePropertyList(P4#prop*)
 
 ;;; tableDeclarationIR
@@ -2685,10 +2685,10 @@ dec $lift_tableDeclarationIR(tableDeclarationIR)
   hint(testgen_ignore)
 
 def $lift_tableDeclarationIR(
-    annotationList TABLE ty x `{ prop* `})
-  = annotationList TABLE nonTypeName `{ tablePropertyList `}
-  -- if nonTypeName = $lift_nameIR_as_nonTypeName(x)
-  -- if tablePropertyList
+    annos TABLE ty x `{ prop* `})
+  = annos TABLE ntname `{ P4#props `}
+  -- if ntname = $lift_nameIR_as_nonTypeName(x)
+  -- if P4#props
       = $lift_tablePropertyListIR(prop*)
 
 ;;
@@ -2701,15 +2701,15 @@ dec $lift_controlTypeDeclarationIR(controlTypeDeclarationIR) : controlTypeDeclar
   hint(testgen_ignore)
 
 def $lift_controlTypeDeclarationIR(
-    annotationList CONTROL x
+    annos CONTROL x
       `< tparam_expl* ',' tparam_impl* `>
       `( param* `) ';')
-  = annotationList CONTROL nonTypeName typeParameterListOpt `( parameterList `) ';'
-  -- if nonTypeName = $lift_nameIR_as_nonTypeName(x)
+  = annos CONTROL ntname tparamsopt `( P4#params `) ';'
+  -- if ntname = $lift_nameIR_as_nonTypeName(x)
   -- if tparam* = tparam_expl* ++ tparam_impl*
-  -- if typeParameterListOpt
+  -- if tparamsopt
       = $lift_typeParameterListIR(tparam*)
-  -- if parameterList = $lift_parameterListIR(param*)
+  -- if P4#params = $lift_parameterListIR(param*)
 
 ;;
 ;;;;;; Control declarations
@@ -2720,8 +2720,8 @@ def $lift_controlTypeDeclarationIR(
 dec $lift_controlBodyIR(controlBodyIR) : controlBody?
   hint(testgen_ignore)
 
-def $lift_controlBodyIR(controlBodyIR)
-  = $lift_blockStatementIR(controlBodyIR)
+def $lift_controlBodyIR(ctrlbody)
+  = $lift_blockStatementIR(ctrlbody)
 
 ;;; controlLocalDeclarationIR
 
@@ -2735,10 +2735,10 @@ def $lift_controlLocalDeclarationIR(inst)
   = $lift_instantiationIR(inst)
 def $lift_controlLocalDeclarationIR(vardecl)
   = $lift_variableDeclarationIR(vardecl)
-def $lift_controlLocalDeclarationIR(actionDeclarationIR)
-  = $lift_actionDeclarationIR(actionDeclarationIR)
-def $lift_controlLocalDeclarationIR(tableDeclarationIR)
-  = $lift_tableDeclarationIR(tableDeclarationIR)
+def $lift_controlLocalDeclarationIR(actdecl)
+  = $lift_actionDeclarationIR(actdecl)
+def $lift_controlLocalDeclarationIR(tbldecl)
+  = $lift_tableDeclarationIR(tbldecl)
 
 ;;; controlLocalDeclarationListIR
 
@@ -2759,20 +2759,20 @@ def $unflatten_controlLocalDeclarationList(
   = $unflatten_controlLocalDeclarationList'(
       _EMPTY, P4#ctrldecl*)
 def $unflatten_controlLocalDeclarationList'(
-    controlLocalDeclarationList, eps)
-  = controlLocalDeclarationList
+    P4#ctrldecls, eps)
+  = P4#ctrldecls
 def $unflatten_controlLocalDeclarationList'(
-    controlLocalDeclarationList,
+    P4#ctrldecls,
     P4#ctrldecl_h :: P4#ctrldecl_t*)
   = $unflatten_controlLocalDeclarationList'(
-      controlLocalDeclarationList P4#ctrldecl_h,
+      P4#ctrldecls P4#ctrldecl_h,
       P4#ctrldecl_t*)
 
 def $lift_controlLocalDeclarationListIR(ctrldecl*)
-  = controlLocalDeclarationList
+  = P4#ctrldecls
   -- if (P4#ctrldecl
       = $lift_controlLocalDeclarationIR(ctrldecl))*
-  -- if controlLocalDeclarationList
+  -- if P4#ctrldecls
       = $unflatten_controlLocalDeclarationList(P4#ctrldecl*)
 
 ;;; controlDeclarationIR
@@ -2781,23 +2781,23 @@ dec $lift_controlDeclarationIR(controlDeclarationIR) : controlDeclaration?
   hint(testgen_ignore)
 
 def $lift_controlDeclarationIR(
-    annotationList CONTROL x
+    annos CONTROL x
       `< tparam_expl* ',' tparam_impl*  `>
       `( param* `) `( cparam* `)
-      `{ ctrldecl* APPLY controlBodyIR `})
-  = annotationList CONTROL nonTypeName typeParameterListOpt
-      `( parameterList `) constructorParameterListOpt
-      `{ controlLocalDeclarationList APPLY controlBody `}
-  -- if nonTypeName = $lift_nameIR_as_nonTypeName(x)
+      `{ ctrldecl* APPLY ctrlbody `})
+  = annos CONTROL ntname tparamsopt
+      `( P4#params `) cparamsopt
+      `{ P4#ctrldecls APPLY P4#ctrlbody `}
+  -- if ntname = $lift_nameIR_as_nonTypeName(x)
   -- if tparam* = tparam_expl* ++ tparam_impl*
-  -- if typeParameterListOpt
+  -- if tparamsopt
       = $lift_typeParameterListIR(tparam*)
-  -- if parameterList = $lift_parameterListIR(param*)
-  -- if constructorParameterListOpt
+  -- if P4#params = $lift_parameterListIR(param*)
+  -- if cparamsopt
       = $lift_constructorParameterListIR(cparam*)
-  -- if controlLocalDeclarationList
+  -- if P4#ctrldecls
       = $lift_controlLocalDeclarationListIR(ctrldecl*)
-  -- if controlBody = $lift_controlBodyIR(controlBodyIR)
+  -- if P4#ctrlbody = $lift_controlBodyIR(ctrlbody)
 
 ;;
 ;;;; Package type declarations
@@ -2810,15 +2810,15 @@ dec $lift_packageTypeDeclarationIR(packageTypeDeclarationIR)
   hint(testgen_ignore)
 
 def $lift_packageTypeDeclarationIR(
-    annotationList PACKAGE x
+    annos PACKAGE x
       `< tparam_expl* ',' tparam_impl* `>
       `( param* `) ';')
-  = annotationList PACKAGE nonTypeName typeParameterListOpt `( parameterList `) ';'
-  -- if nonTypeName = $lift_nameIR_as_nonTypeName(x)
+  = annos PACKAGE ntname tparamsopt `( P4#params `) ';'
+  -- if ntname = $lift_nameIR_as_nonTypeName(x)
   -- if tparam* = tparam_expl* ++ tparam_impl*
-  -- if typeParameterListOpt
+  -- if tparamsopt
       = $lift_typeParameterListIR(tparam*)
-  -- if parameterList = $lift_parameterListIR(param*)
+  -- if P4#params = $lift_parameterListIR(param*)
 
 ;;
 ;;;; Type declarations
@@ -2827,16 +2827,16 @@ def $lift_packageTypeDeclarationIR(
 dec $lift_typeDeclarationIR(typeDeclarationIR) : typeDeclaration?
   hint(testgen_ignore)
 
-def $lift_typeDeclarationIR(derivedTypeDeclarationIR)
-  = $lift_derivedTypeDeclarationIR(derivedTypeDeclarationIR)
-def $lift_typeDeclarationIR(typedefDeclarationIR)
-  = $lift_typedefDeclarationIR(typedefDeclarationIR)
-def $lift_typeDeclarationIR(parserTypeDeclarationIR)
-  = $lift_parserTypeDeclarationIR(parserTypeDeclarationIR)
-def $lift_typeDeclarationIR(controlTypeDeclarationIR)
-  = $lift_controlTypeDeclarationIR(controlTypeDeclarationIR)
-def $lift_typeDeclarationIR(packageTypeDeclarationIR)
-  = $lift_packageTypeDeclarationIR(packageTypeDeclarationIR) 
+def $lift_typeDeclarationIR(dtdecl)
+  = $lift_derivedTypeDeclarationIR(dtdecl)
+def $lift_typeDeclarationIR(typedefdecl)
+  = $lift_typedefDeclarationIR(typedefdecl)
+def $lift_typeDeclarationIR(parsertydecl)
+  = $lift_parserTypeDeclarationIR(parsertydecl)
+def $lift_typeDeclarationIR(controltydecl)
+  = $lift_controlTypeDeclarationIR(controltydecl)
+def $lift_typeDeclarationIR(pkgtydecl)
+  = $lift_packageTypeDeclarationIR(pkgtydecl) 
 
 ;;
 ;;;; Declarations
@@ -2849,24 +2849,24 @@ def $lift_declarationIR(constdecl)
   = $lift_constantDeclarationIR(constdecl)
 def $lift_declarationIR(inst)
   = $lift_instantiationIR(inst)
-def $lift_declarationIR(functionDeclarationIR)
-  = $lift_functionDeclarationIR(functionDeclarationIR)
-def $lift_declarationIR(actionDeclarationIR)
-  = $lift_actionDeclarationIR(actionDeclarationIR)
-def $lift_declarationIR(errorDeclarationIR)
-  = $lift_errorDeclarationIR(errorDeclarationIR)
-def $lift_declarationIR(matchKindDeclarationIR)
-  = $lift_matchKindDeclarationIR(matchKindDeclarationIR)
-def $lift_declarationIR(externDeclarationIR)
-  = $lift_externDeclarationIR(externDeclarationIR)
-def $lift_declarationIR(parserDeclarationIR)
-  = $lift_parserDeclarationIR(parserDeclarationIR)
-def $lift_declarationIR(controlDeclarationIR)
-  = $lift_controlDeclarationIR(controlDeclarationIR)
-def $lift_declarationIR(typeDeclarationIR)
-  = $lift_typeDeclarationIR(typeDeclarationIR)
-def $lift_declarationIR(declarationIR) = eps
-  -- debug declarationIR
+def $lift_declarationIR(fundecl)
+  = $lift_functionDeclarationIR(fundecl)
+def $lift_declarationIR(actdecl)
+  = $lift_actionDeclarationIR(actdecl)
+def $lift_declarationIR(errdecl)
+  = $lift_errorDeclarationIR(errdecl)
+def $lift_declarationIR(mkdecl)
+  = $lift_matchKindDeclarationIR(mkdecl)
+def $lift_declarationIR(extdecl)
+  = $lift_externDeclarationIR(extdecl)
+def $lift_declarationIR(parserdecl)
+  = $lift_parserDeclarationIR(parserdecl)
+def $lift_declarationIR(controldecl)
+  = $lift_controlDeclarationIR(controldecl)
+def $lift_declarationIR(tydecl)
+  = $lift_typeDeclarationIR(tydecl)
+def $lift_declarationIR(decl) = eps
+  -- debug decl
   -- otherwise
 
 ;;
@@ -2883,12 +2883,12 @@ dec $unflatten_p4program(declaration*) : p4program
 dec $unflatten_p4program'(p4program, declaration*) : p4program
   hint(testgen_ignore)
 
-def $unflatten_p4program(declaration*)
-  = $unflatten_p4program'(_EMPTY, declaration*)
-def $unflatten_p4program'(p4program, eps) = p4program
-def $unflatten_p4program'(p4program, declaration_h :: declaration_t*)
-  = $unflatten_p4program'(p4program declaration_h, declaration_t*)
+def $unflatten_p4program(P4#decl*)
+  = $unflatten_p4program'(_EMPTY, P4#decl*)
+def $unflatten_p4program'(P4#prog, eps) = P4#prog
+def $unflatten_p4program'(P4#prog, P4#decl_h :: P4#decl_t*)
+  = $unflatten_p4program'(P4#prog P4#decl_h, P4#decl_t*)
 
-def $lift_p4programIR(declarationIR* ';')
-  = $unflatten_p4program(declaration*)
-  -- if (declaration = $lift_declarationIR(declarationIR))*
+def $lift_p4programIR(decl* ';')
+  = $unflatten_p4program(P4#decl*)
+  -- if (P4#decl = $lift_declarationIR(decl))*

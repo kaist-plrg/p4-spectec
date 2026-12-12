@@ -108,8 +108,8 @@ def $update_headerUnion(
 dec $isValid_header(value) : bool
   hint(prose_true "the header" %0 "is valid")
   hint(prose_false "the header" %0 "is not valid")
-def $isValid_header(headerValue) = b_valid
-  -- if HEADER _ `{ b_valid ';' _ `} = headerValue
+def $isValid_header(hdrv) = b_valid
+  -- if HEADER _ `{ b_valid ';' _ `} = hdrv
 
 ;;
 ;;;; Invalidate
@@ -128,10 +128,10 @@ def $invalidate_headerUnion(HEADER_UNION tid `{ (v_field x_field ';')* `})
   = HEADER_UNION tid `{ (v_field_invalidated x_field ';')* `}
   -- if (v_field_invalidated = $invalidate_value(v_field))*
 
-def $invalidate_value(headerValue)
-  = $invalidate_header(headerValue)
-def $invalidate_value(headerUnionValue)
-  = $invalidate_headerUnion(headerUnionValue)
+def $invalidate_value(hdrv)
+  = $invalidate_header(hdrv)
+def $invalidate_value(unionv)
+  = $invalidate_headerUnion(unionv)
 
 ;;
 ;; Write bits to a value

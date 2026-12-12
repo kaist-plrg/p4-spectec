@@ -47,7 +47,7 @@ tbl def $is_defaultable_typeIR =
   | BOOL => true
   | ERROR => true
   | STRING => true
-  | integerTypeIR => true
+  | numty => true
   | TYPEDEF _ ty => $is_defaultable_typeIR(ty)
   | TYPE _ ty => $is_defaultable_typeIR(ty)
   | TUPLE `< ty* `> => $forall_($is_defaultable_typeIR(ty)*)
@@ -69,17 +69,17 @@ tbl def $is_equalable_typeIR =
   | VOID => false
   | _NAME tid => false
   | TYPEDEF _ ty => $is_equalable_typeIR(ty)
-  | externObjectTypeIR => false
-  | parserObjectTypeIR => false
-  | controlObjectTypeIR => false
-  | packageObjectTypeIR => false
-  | tableObjectTypeIR => false
+  | extty => false
+  | parserty => false
+  | controlty => false
+  | pkgty => false
+  | tblty => false
   | DEFAULT => false
-  | sequenceTypeIR => false
-  | recordTypeIR => false
+  | seqty => false
+  | recty => false
   | HEADER_INVALID => false
-  | setTypeIR => false
-  | tableMetadataTypeIR => false
+  | setty => false
+  | tmty => false
   | _ => true
 
 ;;; Assignable
@@ -92,8 +92,8 @@ tbl def $is_assignable_typeIR =
   | STRING => false
   | INT => false
   | TYPEDEF _ ty => $is_assignable_typeIR(ty)
-  | objectTypeIR => false
-  | synthesizedTypeIR => false
+  | objty => false
+  | synthty => false
   | _ => true
 
 ;;; Castable

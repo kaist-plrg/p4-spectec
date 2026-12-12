@@ -40,10 +40,10 @@ rule ParserLocalDecl/variableDeclaration:
 ;;;   annotationList VALUE_SET `< valueSetType > `( expression ) name `;
 
 rule ParserLocalDecl/valueSetDeclaration:
-  TC_0 |- annotationList VALUE_SET `< valueSetType `> `( P4#e `) P4#x ';'
-       : TC_1 valueSetDeclarationIR
+  TC_0 |- annos VALUE_SET `< vsty `> `( P4#e `) P4#x ';'
+       : TC_1 vsdecl
   ---- ;; check type
-  -- Type: BLOCK TC_0 |- valueSetType : ty '#' eps
+  -- Type: BLOCK TC_0 |- vsty : ty '#' eps
   ---- ;; check that the type can be embedded in a set
   -- Wf#Type: $bound(BLOCK, TC_0) |- SET `< ty `>
   ---- ;; check expression
@@ -55,8 +55,8 @@ rule ParserLocalDecl/valueSetDeclaration:
   -- if vty = _EMPTY (SET `< ty `>) CTK eps
   -- if TC_1 = $add_var(BLOCK, TC_0, x, vty)
   ---- ;; create IR
-  -- if valueSetDeclarationIR
-      = annotationList VALUE_SET `< ty `> `( e `) x ';'
+  -- if vsdecl
+      = annos VALUE_SET `< ty `> `( e `) x ';'
 
 ;;
 ;; Parser local declaration list typing
@@ -77,19 +77,19 @@ rulegroup ParserLocalDecls {
     TC |- eps : TC eps
 
   rule ParserLocalDecls/cons:
-    TC_0 |- parserLocalDeclaration_h :: parserLocalDeclaration_t*
-         : TC_2 (parserLocalDeclarationIR_h :: parserLocalDeclarationIR_t*)
-    -- ParserLocalDecl: TC_0 |- parserLocalDeclaration_h
-                                 : TC_1 parserLocalDeclarationIR_h
-    -- ParserLocalDecls: TC_1 |- parserLocalDeclaration_t*
-                                  : TC_2 parserLocalDeclarationIR_t*
+    TC_0 |- P4#pdecl_h :: P4#pdecl_t*
+         : TC_2 (pdecl_h :: pdecl_t*)
+    -- ParserLocalDecl: TC_0 |- P4#pdecl_h
+                                 : TC_1 pdecl_h
+    -- ParserLocalDecls: TC_1 |- P4#pdecl_t*
+                                  : TC_2 pdecl_t*
 
 }
 
 rule ParserLocalDeclList:
-  TC_0 |- parserLocalDeclarationList
-       : TC_1 parserLocalDeclarationIR*
-  -- if parserLocalDeclaration*
-      = $flatten_parserLocalDeclarationList(parserLocalDeclarationList)
-  -- ParserLocalDecls: TC_0 |- parserLocalDeclaration*
-                                : TC_1 parserLocalDeclarationIR*
+  TC_0 |- P4#pdecls
+       : TC_1 pdecl*
+  -- if P4#pdecl*
+      = $flatten_parserLocalDeclarationList(P4#pdecls)
+  -- ParserLocalDecls: TC_0 |- P4#pdecl*
+                                : TC_1 pdecl*

@@ -401,8 +401,8 @@ dec $bin_eq(value, value) : bool
 def $bin_eq(_B b_a, _B b_b) = (b_a = b_b)
 def $bin_eq(ERROR '.' id_a, ERROR '.' id_b) = (id_a = id_b)
 def $bin_eq(MATCH_KIND '.' id_a, MATCH_KIND '.' id_b) = (id_a = id_b)
-def $bin_eq(stringValue_a, stringValue_b)
-  = (stringValue_a = stringValue_b)
+def $bin_eq(strv_a, strv_b)
+  = (strv_a = strv_b)
 
 def $bin_eq(D i_a, D i_b) = (i_a = i_b)
 def $bin_eq(w_a W i_a, w_b W i_b)
@@ -586,18 +586,18 @@ def $cast_to_enum'(tid, ty, eps, v_target)
   -- if v_idx = $cast_op(ty, v_target)
   -- if id_unnamed = "__UNSPECIFIED"
 
-def $cast_to_enum'(tid, ty, valueFieldIR_h :: valueFieldIR_t*, v_target)
+def $cast_to_enum'(tid, ty, valfld_h :: valfld_t*, v_target)
   = tid '.' x '.' v
-  -- if x '=' v ';' = valueFieldIR_h
+  -- if x '=' v ';' = valfld_h
   -- if $bin_eq(v, v_target)
 
-def $cast_to_enum'(tid, ty, valueFieldIR_h :: valueFieldIR_t*, v_target)
-  = $cast_to_enum'(tid, ty, valueFieldIR_t*, v_target)
-  -- if x '=' v ';' = valueFieldIR_h
+def $cast_to_enum'(tid, ty, valfld_h :: valfld_t*, v_target)
+  = $cast_to_enum'(tid, ty, valfld_t*, v_target)
+  -- if x '=' v ';' = valfld_h
   -- if ~$bin_eq(v, v_target)
 
-def $cast_to_enum(ENUM tid `< ty `> `{ valueFieldIR* `}, v)
-  = $cast_to_enum'(tid, ty, valueFieldIR*, v)
+def $cast_to_enum(ENUM tid `< ty `> `{ valfld* `}, v)
+  = $cast_to_enum'(tid, ty, valfld*, v)
 
 ;;; Cast from boolean
 
@@ -608,10 +608,10 @@ dec $cast_bool(typeIR, boolValue) : value
 def $cast_bool(BOOL, _B b) = _B b
 def $cast_bool(BIT `< w `>, _B true) = w W 1
 def $cast_bool(BIT `< w `>, _B false) = w W 0
-def $cast_bool(TYPE _ ty, boolValue) = $cast_op(ty, boolValue)
-def $cast_bool(SET `< ty `>, boolValue) = SET `{ $cast_op(ty, boolValue) `}
+def $cast_bool(TYPE _ ty, boolv) = $cast_op(ty, boolv)
+def $cast_bool(SET `< ty `>, boolv) = SET `{ $cast_op(ty, boolv) `}
 
-def $cast_op(ty, boolValue) = $cast_bool(ty_unroll, boolValue)
+def $cast_op(ty, boolv) = $cast_bool(ty_unroll, boolv)
   -- if ty_unroll = $unroll_typeIR(ty)
 
 ;;; Cast from integer
@@ -650,8 +650,8 @@ def $cast_int(TYPE _ ty, D i) = $cast_op(ty, D i)
 def $cast_int(TYPE _ ty, w W i) = $cast_op(ty, w W i)
 def $cast_int(TYPE _ ty, w S i) = $cast_op(ty, w S i)
 
-def $cast_int(enumTypeIR, w W i) = $cast_to_enum(enumTypeIR, w W i)
-def $cast_int(enumTypeIR, w S i) = $cast_to_enum(enumTypeIR, w S i)
+def $cast_int(enumty, w W i) = $cast_to_enum(enumty, w W i)
+def $cast_int(enumty, w S i) = $cast_to_enum(enumty, w S i)
 
 def $cast_int(SET `< ty `>, D i) = SET `{ $cast_op(ty, D i) `}
 def $cast_int(SET `< ty `>, w W i) = SET `{ $cast_op(ty, w W i) `}
@@ -667,9 +667,9 @@ dec $cast_error(typeIR, errorValue) : value
   hint(testgen_ignore)
 
 def $cast_error(ERROR, ERROR '.' x) = ERROR '.' x
-def $cast_error(SET `< ty `>, errorValue) = SET `{ $cast_op(ty, errorValue) `}
+def $cast_error(SET `< ty `>, errv) = SET `{ $cast_op(ty, errv) `}
 
-def $cast_op(ty, errorValue) = $cast_error(ty_unroll, errorValue)
+def $cast_op(ty, errv) = $cast_error(ty_unroll, errv)
   -- if ty_unroll = $unroll_typeIR(ty)
 
 ;;; Cast from match kind
@@ -683,9 +683,9 @@ dec $cast_string(typeIR, stringValue) : value
   hint(prose_in %1 "casted to type" %0)
   hint(testgen_ignore)
 
-def $cast_string(STRING, stringValue) = stringValue
+def $cast_string(STRING, strv) = strv
 
-def $cast_op(ty, stringValue) = $cast_string(ty_unroll, stringValue)
+def $cast_op(ty, strv) = $cast_string(ty_unroll, strv)
   -- if ty_unroll = $unroll_typeIR(ty)
 
 ;;; Cast from list
@@ -697,7 +697,7 @@ dec $cast_list(typeIR, listValue) : value
 def $cast_list(LIST `< ty `>, LIST `[ v* `])
   = LIST `[ $cast_op(ty, v)* `]
 
-def $cast_op(ty, listValue) = $cast_list(ty_unroll, listValue)
+def $cast_op(ty, listv) = $cast_list(ty_unroll, listv)
   -- if ty_unroll = $unroll_typeIR(ty)
 
 ;;; Cast from tuple
@@ -708,10 +708,10 @@ dec $cast_tuple(typeIR, tupleValue) : value
 
 def $cast_tuple(TUPLE `< ty* `>, TUPLE `( v* `))
   = TUPLE `( $cast_op(ty, v)* `)
-def $cast_tuple(SET `< ty `>, tupleValue)
-  = SET `{ $cast_op(ty, tupleValue) `}
+def $cast_tuple(SET `< ty `>, tuplev)
+  = SET `{ $cast_op(ty, tuplev) `}
 
-def $cast_op(ty, tupleValue) = $cast_tuple(ty_unroll, tupleValue)
+def $cast_op(ty, tuplev) = $cast_tuple(ty_unroll, tuplev)
   -- if ty_unroll = $unroll_typeIR(ty)
 
 ;;; Cast from array
@@ -723,8 +723,8 @@ dec $cast_array(typeIR, arrayValue) : value
 def $cast_array(ARRAY ty `[ n_size `], ARRAY `[ v* `])
   = ARRAY `[ v* `]
 
-def $cast_op(ty, arrayValue)
-  = $cast_array(ty_unroll, arrayValue)
+def $cast_op(ty, arrv)
+  = $cast_array(ty_unroll, arrv)
   -- if ty_unroll = $unroll_typeIR(ty)
 
 ;;; Cast from header stack
@@ -753,7 +753,7 @@ def $cast_struct(
     STRUCT tid `{ (v_field x_field ';')* `})
   = STRUCT tid `{ (v_field x_field ';')* `}
 
-def $cast_op(ty, structValue) = $cast_struct(ty_unroll, structValue)
+def $cast_op(ty, structv) = $cast_struct(ty_unroll, structv)
   -- if ty_unroll = $unroll_typeIR(ty)
 
 ;;; Cast from header
@@ -767,7 +767,7 @@ def $cast_header(
     HEADER tid `{ b ';' (v_field x_field ';')* `})
   = HEADER tid `{ b ';' (v_field x_field ';')* `}
 
-def $cast_op(ty, headerValue) = $cast_header(ty_unroll, headerValue)
+def $cast_op(ty, hdrv) = $cast_header(ty_unroll, hdrv)
   -- if ty_unroll = $unroll_typeIR(ty)
 
 ;; Cast from header union
@@ -781,8 +781,8 @@ def $cast_header_union(
     HEADER_UNION tid `{ (v_field x_field ';')* `})
   = HEADER_UNION tid `{ (v_field x_field ';')* `}
 
-def $cast_op(ty, headerUnionValue)
-  = $cast_header_union(ty_unroll, headerUnionValue)
+def $cast_op(ty, unionv)
+  = $cast_header_union(ty_unroll, unionv)
   -- if ty_unroll = $unroll_typeIR(ty)
 
 ;; Cast from enum field
@@ -793,11 +793,11 @@ dec $cast_enum(typeIR, enumValue) : value
 
 def $cast_enum(ENUM tid `{ _ `}, tid '.' x) = tid '.' x
 def $cast_enum(ENUM tid `< _ `> `{ _ `}, tid '.' x '.' v) = tid '.' x '.' v
-def $cast_enum(SET `< ty `>, enumValue) = SET `{ $cast_op(ty, enumValue) `}
+def $cast_enum(SET `< ty `>, enumv) = SET `{ $cast_op(ty, enumv) `}
 def $cast_enum(ty, _ '.' _ '.' v) = $cast_op(ty, v)
   -- if ~(ty <: serializableEnumTypeIR) /\ ~(ty <: setTypeIR)
 
-def $cast_op(ty, enumValue) = $cast_enum(ty_unroll, enumValue)
+def $cast_op(ty, enumv) = $cast_enum(ty_unroll, enumv)
   -- if ty_unroll = $unroll_typeIR(ty)
 
 ;; Cast from sequence
@@ -806,8 +806,8 @@ dec $cast_sequence(typeIR, sequenceValue) : value
   hint(prose_in %1 "casted to type" %0)
   hint(testgen_ignore)
 
-def $cast_sequence(SET `< ty `>, sequenceValue)
-  = SET `{ $cast_op(ty, sequenceValue) `}
+def $cast_sequence(SET `< ty `>, seqv)
+  = SET `{ $cast_op(ty, seqv) `}
 def $cast_sequence(LIST `< ty `>, SEQ `( v* `))
   = LIST `[ $cast_op(ty, v)* `]
 def $cast_sequence(TUPLE `< ty* `>, SEQ `( v* `))
@@ -875,7 +875,7 @@ def $cast_sequence(
   -- if (v_rest = $default(ty_field_rest))*
   -- if v_cast* = v_given* ++ v_rest*
 
-def $cast_op(ty, sequenceValue) = $cast_sequence(ty_unroll, sequenceValue)
+def $cast_op(ty, seqv) = $cast_sequence(ty_unroll, seqv)
   -- if ty_unroll = $unroll_typeIR(ty)
 
 ;; Cast from record
@@ -947,7 +947,7 @@ def $cast_record(
       = $cast_record_field(ty_t_field, id_t_field,
           `{ (x_field ':' v_field)* `}))*
 
-def $cast_op(ty, recordValue) = $cast_record(ty_unroll, recordValue)
+def $cast_op(ty, recv) = $cast_record(ty_unroll, recv)
   -- if ty_unroll = $unroll_typeIR(ty)
 
 ;; Cast from default
@@ -956,7 +956,7 @@ dec $cast_default(typeIR, defaultValue) : value
   hint(prose_in %1 "casted to type" %0)
   hint(testgen_ignore)
 
-def $cast_default(ty, defaultValue) = $default(ty)
+def $cast_default(ty, defv) = $default(ty)
 
 def $cast_op(ty, DEFAULT) = $cast_default(ty_unroll, DEFAULT)
   -- if ty_unroll = $unroll_typeIR(ty)
@@ -969,9 +969,9 @@ dec $cast_invalid_header(typeIR) : value
 
 def $cast_invalid_header(HEADER_INVALID) = '{#}'
 def $cast_invalid_header(hdrty) = $default(hdrty)
-def $cast_invalid_header(headerUnionTypeIR) = $default(headerUnionTypeIR)
+def $cast_invalid_header(unionty) = $default(unionty)
 
-def $cast_op(ty, invalidHeaderValue) = $cast_invalid_header(ty_unroll)
+def $cast_op(ty, invhdrv) = $cast_invalid_header(ty_unroll)
   -- if ty_unroll = $unroll_typeIR(ty)
 
 ;; Cast from set

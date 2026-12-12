@@ -117,15 +117,15 @@ rulegroup Type/prefixedTypeName-identifier {
     -- Type: p TC |- _TID tid : ty '#' tid_fresh*
 
   rule Type/monomorphic:
-    p TC |- prefixedTypeName : ty '#' eps
-    -- if pname = $prefixedTypeName(prefixedTypeName)
+    p TC |- ptname : ty '#' eps
+    -- if pname = $prefixedTypeName(ptname)
     -- if td = $find_typeDef(p, TC, pname)
     -- if $is_monomorphic_typeDefIR(td)
     -- if ty = $typeIR_of_typeDefIR(td)
 
   rule Type/polymorphic:
-    p TC |- prefixedTypeName : ty '#' eps
-    -- if pname = $prefixedTypeName(prefixedTypeName)
+    p TC |- ptname : ty '#' eps
+    -- if pname = $prefixedTypeName(ptname)
     -- if td = $find_typeDef(p, TC, pname)
     -- if ~$is_monomorphic_typeDefIR(td)
     -- if ty = $specialize_typeDefIR(td, eps)
@@ -136,13 +136,13 @@ rulegroup Type/prefixedTypeName-identifier {
 ;;;;; syntax specializedType = prefixedTypeName `< typeArgumentList >
 
 rule Type/specializedType:
-  p TC |- prefixedTypeName `< typeArgumentList `>
+  p TC |- ptname `< P4#targs `>
         : ty '#' tid_fresh*
-  -- if pname = $prefixedTypeName(prefixedTypeName)
+  -- if pname = $prefixedTypeName(ptname)
   -- if td = $find_typeDef(p, TC, pname)
   -- if $is_polymorphic_typeDefIR(td)
   -- TypeArgumentList:
-      p TC |- typeArgumentList : ty_arg* '#' tid_fresh*
+      p TC |- P4#targs : ty_arg* '#' tid_fresh*
   -- if ty = $specialize_typeDefIR(td, ty_arg*)
 
 ;;;; arrayType
@@ -191,8 +191,8 @@ rule Type/listType:
 ;;;; syntax tupleType = TUPLE `< typeArgumentList >
 
 rule Type/tupleType:
-  p TC |- TUPLE `< typeArgumentList `>
+  p TC |- TUPLE `< P4#targs `>
        : (TUPLE `< ty_arg* `>) '#' tid_fresh*
   ---- ;; check type arguments
   -- TypeArgumentList:
-      p TC |- typeArgumentList : ty_arg* '#' tid_fresh*
+      p TC |- P4#targs : ty_arg* '#' tid_fresh*

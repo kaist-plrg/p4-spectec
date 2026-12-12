@@ -39,7 +39,7 @@ relation ExternMethodTypeDef_alpha:
 ;;; Base types
 
 rule Type_alpha/baseTypeIR:
-  baseTypeIR ~~ baseTypeIR
+  basety ~~ basety
 
 ;;; Name types
 
@@ -133,7 +133,7 @@ rule Type_alpha/packageObjectTypeIR:
   -- (Type_alpha: ty_a ~~ ty_b)*
 
 rule Type_alpha/tableObjectTypeIR:
-  tableObjectTypeIR ~~ tableObjectTypeIR
+  tblty ~~ tblty
 
 ;;; Synthesized types
 
@@ -158,13 +158,13 @@ rulegroup Type_alpha/sequenceTypeIR {
 rulegroup Type_alpha/recordTypeIR {
 
   rule Type_alpha/non-default:
-    (RECORD `{ (annotationList ty_field_a x_field ';')* `})
-    ~~ (RECORD `{ (annotationList ty_field_b x_field ';')* `})
+    (RECORD `{ (annos ty_field_a x_field ';')* `})
+    ~~ (RECORD `{ (annos ty_field_b x_field ';')* `})
     -- (Type_alpha: ty_field_a ~~ ty_field_b)*
 
   rule Type_alpha/default:
-    (RECORD `{ (annotationList ty_field_a x_field ';')* ',' '...' `})
-    ~~ (RECORD `{ (annotationList ty_field_b x_field ';')* ',' '...' `})
+    (RECORD `{ (annos ty_field_a x_field ';')* ',' '...' `})
+    ~~ (RECORD `{ (annos ty_field_b x_field ';')* ',' '...' `})
     -- (Type_alpha: ty_field_a ~~ ty_field_b)*
 
 }
@@ -174,14 +174,14 @@ rule Type_alpha/setTypeIR:
   -- Type_alpha: ty_a ~~ ty_b
 
 rule Type_alpha/tableMetadataTypeIR:
-  tableMetadataTypeIR ~~ tableMetadataTypeIR
+  tmty ~~ tmty
 
 ;;
 ;;;; Alpha-equivalence of parameter types
 ;;
 
 rule ParameterType_alpha:
-  (_ direction ty_a _ _) ~~ (_ direction ty_b _ _)
+  (_ dir ty_a _ _) ~~ (_ dir ty_b _ _)
   -- Type_alpha: ty_a ~~ ty_b
 
 ;;

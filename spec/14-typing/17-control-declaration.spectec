@@ -38,24 +38,24 @@ rule ControlLocalDecl/variableDeclaration:
 ;;; actionDeclaration
 
 rule ControlLocalDecl/actionDeclaration:
-  TC_0 |- actionDeclaration : TC_1 actionDeclarationIR
+  TC_0 |- P4#actdecl : TC_1 actdecl
   -- ActionDecl:
-      BLOCK TC_0 |- actionDeclaration
-                  : TC_1 actionDeclarationIR
+      BLOCK TC_0 |- P4#actdecl
+                  : TC_1 actdecl
 
 ;;; tableDeclaration
 ;;; syntax tableDeclaration =
 ;;;   annotationList TABLE name `{ tablePropertyList }
 
 rule ControlLocalDecl/tableDeclaration:
-  TC_0 |- annotationList TABLE P4#x `{ tablePropertyList `}
-       : TC_3 tableDeclarationIR
+  TC_0 |- annos TABLE P4#x `{ P4#props `}
+       : TC_3 tbldecl
   ---- ;; check that there is at most one name annotation
-  -- if $has_at_most_one_name_annotation(annotationList)
+  -- if $has_at_most_one_name_annotation(annos)
   ---- ;; set local context
   -- if TC_1 = TC_0 [ .LOCAL.KIND = TABLE_APPLY_METHOD ]
   ---- ;; check table properties
-  -- if P4#prop* = $flatten_tablePropertyList(tablePropertyList)
+  -- if P4#prop* = $flatten_tablePropertyList(P4#props)
   -- Table: TC_1 |- P4#prop* : TBLC prop*
   ---- ;; update the context with synthesized table
   -- if x = $name(P4#x)
@@ -63,8 +63,8 @@ rule ControlLocalDecl/tableDeclaration:
   -- if vty = _EMPTY ty_table DYN eps
   -- if TC_3 = $add_var(BLOCK, TC_2, x, vty)
   ---- ;; create IR
-  -- if tableDeclarationIR
-      = annotationList TABLE ty_table x `{ prop* `}
+  -- if tbldecl
+      = annos TABLE ty_table x `{ prop* `}
 
 ;;
 ;; Control local declaration list typing
@@ -95,10 +95,10 @@ rulegroup ControlLocalDecls {
 }
 
 rule ControlLocalDeclList:
-  TC_0 |- controlLocalDeclarationList
+  TC_0 |- P4#ctrldecls
         : TC_1 ctrldecl*
   -- if P4#ctrldecl*
-      = $flatten_controlLocalDeclarationList(controlLocalDeclarationList)
+      = $flatten_controlLocalDeclarationList(P4#ctrldecls)
   -- ControlLocalDecls:
       TC_0 |- P4#ctrldecl*
             : TC_1 ctrldecl*

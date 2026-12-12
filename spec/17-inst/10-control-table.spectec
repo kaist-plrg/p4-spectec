@@ -13,7 +13,7 @@ use InstCtx
 ;;
 
 rule TableAction:
-  IC STO |- annotationList aref
+  IC STO |- annos aref
             '#' `( param* ',' param_control* `) ';'
           : STO act
   -- if aref
@@ -24,7 +24,7 @@ rule TableAction:
   -- if _ ACTION _ x_controlPlane `( _ `) _ = actionDef
   -- if aref'
       = pname x_controlPlane `( arg* `)
-  -- if act = annotationList aref'
+  -- if act = annos aref'
         '#' `( param* ',' param_control* `) ';'
 
 ;;
@@ -57,26 +57,26 @@ rulegroup TableActions {
 ;;; KEY `= `{ tableKeyListIR }
 
 rule TableProperty/tableKeysPropertyIR:
-  IC STO |- tableKeysPropertyIR : STO tableKeysPropertyIR
+  IC STO |- keysprop : STO keysprop
 
 ;;; ACTIONS `= `{ tableActionListIR }
 
 rule TableProperty/tableActionsPropertyIR:
   IC STO_0 |- ACTIONS '=' `{ act* `}
-          : STO_1 tableActionsPropertyIR
+          : STO_1 actsprop
   -- TableActions:
       IC STO_0 |- act* : STO_1 act_inst*
-  -- if tableActionsPropertyIR = ACTIONS '=' `{ act_inst* `}
+  -- if actsprop = ACTIONS '=' `{ act_inst* `}
 
 ;;; annotationList constOptIR DEFAULT_ACTION `= tableActionReferenceIR `;
 
 rule TableProperty/tableDefaultActionPropertyIR:
-  IC STO |- tableDefaultActionPropertyIR : STO tableDefaultActionPropertyIR
+  IC STO |- defactprop : STO defactprop
 
 ;;; annotationList constOptIR ENTRIES `= `{ tableEntryListIR }
 
 rule TableProperty/tableEntriesPropertyIR:
-  IC STO |- tableEntriesPropertyIR : STO tableEntriesPropertyIR
+  IC STO |- entriesprop : STO entriesprop
 
 ;;; annotationList constOptIR CUSTOM nameIR initializerIR `;
 ;;; annotationList constOptIR CUSTOM_CONST nameIR constantInitializerIR `;
@@ -84,19 +84,19 @@ rule TableProperty/tableEntriesPropertyIR:
 rulegroup TableProperty/tableCustomPropertyIR {
 
   rule TableProperty/custom:
-    IC STO_0 |- annotationList constOptIR CUSTOM x ('=' e) ';'
-              : STO_1 tableCustomPropertyIR_inst
+    IC STO_0 |- annos constopt CUSTOM x ('=' e) ';'
+              : STO_1 tcprop_inst
     ---- ;; instantiate expression and replace custom property with evaluated result
     -- if IC_inner = $enter_path(IC, x)
     -- Expr: LOCAL IC_inner STO_0 |- e : STO_1 v
-    -- if tableCustomPropertyIR_inst
-        = annotationList constOptIR CUSTOM_CONST x ('=' _VALUE v) ';'
+    -- if tcprop_inst
+        = annos constopt CUSTOM_CONST x ('=' _VALUE v) ';'
 
   rule TableProperty/custom-const:
-    IC STO |- annotationList constOptIR CUSTOM_CONST x constantInitializerIR ';'
-            : STO tableCustomPropertyIR_inst
-    -- if tableCustomPropertyIR_inst
-        = annotationList constOptIR CUSTOM_CONST x constantInitializerIR ';'
+    IC STO |- annos constopt CUSTOM_CONST x constinit ';'
+            : STO tcprop_inst
+    -- if tcprop_inst
+        = annos constopt CUSTOM_CONST x constinit ';'
 
 }
 
@@ -128,9 +128,9 @@ rulegroup TableProperties {
 dec $objectId_of_table(objectId, annotationList, nameIR) : objectId
   hint(prose_in "the object identifier of table" %2 "with annotations" %1 "qualified by" %0)
 
-def $objectId_of_table(oid, annotationList, x)
+def $objectId_of_table(oid, annos, x)
   = $qualify_objectId(oid, x_local)
-  -- if x_local = $name_annotation_default(annotationList, x)
+  -- if x_local = $name_annotation_default(annos, x)
 
 ;;
 ;; Create runtime representation of table
@@ -143,8 +143,8 @@ dec $init_tableKeys(tablePropertyListIR) : tableKeysPropertyIR
 dec $init_tableEntries(tablePropertyListIR) : tableEntriesPropertyIR
   hint(prose_in "the entries property in" %0 "or an empty one if absent")
 
-def $init_tableKeys(prop*) = tableKeysPropertyIR
-  -- if [ tableKeysPropertyIR ]
+def $init_tableKeys(prop*) = keysprop
+  -- if [ keysprop ]
       = $filter_<tablePropertyIR>(
           prop*,
           (prop <: tableKeysPropertyIR)*)
@@ -154,8 +154,8 @@ def $init_tableKeys(prop*) = KEY '=' `{ eps `}
           prop*,
           (prop <: tableKeysPropertyIR)*)
 
-def $init_tableEntries(prop*) = tableEntriesPropertyIR
-  -- if [ tableEntriesPropertyIR ]
+def $init_tableEntries(prop*) = entriesprop
+  -- if [ entriesprop ]
       = $filter_<tablePropertyIR>(
           prop*,
           (prop <: tableEntriesPropertyIR)*)
@@ -167,22 +167,22 @@ def $init_tableEntries(prop*)
           (prop <: tableEntriesPropertyIR)*)
 
 def $init_table(prop*) = TBL
-  -- if tableKeysPropertyIR = $init_tableKeys(prop*)
-  -- if [ tableActionsPropertyIR ]
+  -- if keysprop = $init_tableKeys(prop*)
+  -- if [ actsprop ]
       = $filter_<tablePropertyIR>(
           prop*,
           (prop <: tableActionsPropertyIR)*)
-  -- if [ tableDefaultActionPropertyIR ]
+  -- if [ defactprop ]
       = $filter_<tablePropertyIR>(
           prop*,
           (prop <: tableDefaultActionPropertyIR)*)
-  -- if tableEntriesPropertyIR = $init_tableEntries(prop*)
-  -- if tableCustomPropertyIR*
+  -- if entriesprop = $init_tableEntries(prop*)
+  -- if tcprop*
       = $filter_<tablePropertyIR>(
           prop*,
           (prop <: tableCustomPropertyIR)*)
-  -- if TBL = { KEYS tableKeysPropertyIR,
-                ACTIONS tableActionsPropertyIR,
-                DEFAULT_ACTION tableDefaultActionPropertyIR,
-                ENTRIES tableEntriesPropertyIR,
-                CUSTOMS tableCustomPropertyIR* }
+  -- if TBL = { KEYS keysprop,
+                ACTIONS actsprop,
+                DEFAULT_ACTION defactprop,
+                ENTRIES entriesprop,
+                CUSTOMS tcprop* }

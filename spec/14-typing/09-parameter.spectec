@@ -24,7 +24,7 @@ use Cast
 rulegroup Parameter {
 
   rule Parameter/non-initializer:
-    p TC |- annotationList direction P4#ty P4#x _EMPTY
+    p TC |- annos dir P4#ty P4#x _EMPTY
           : param '#' tid_fresh*
     ---- ;; check parameter type
     -- Type: p TC |- P4#ty : ty '#' tid_fresh*
@@ -33,10 +33,10 @@ rulegroup Parameter {
     ---- ;; construct parameter IR
     -- if x = $name(P4#x)
     -- if param
-        = annotationList direction ty x eps
+        = annos dir ty x eps
 
   rule Parameter/initializer-ctk:
-    p TC |- annotationList direction P4#ty P4#x ('=' P4#e_init)
+    p TC |- annos dir P4#ty P4#x ('=' P4#e_init)
           : param '#' tid_fresh*
     ---- ;; check parameter type
     -- Type: p TC |- P4#ty : ty '#' tid_fresh*
@@ -53,12 +53,12 @@ rulegroup Parameter {
         = $cast_unary(e_init, ty)
     -- if x = $name(P4#x)
     ---- ;; construct parameter IR
-    -- if parameterInitializerIR = '=' e_init_cast
+    -- if pinit = '=' e_init_cast
     -- if param
-        = annotationList direction ty x parameterInitializerIR
+        = annos dir ty x pinit
 
   rule Parameter/initializer-lctk:
-    p TC |- annotationList direction P4#ty P4#x ('=' P4#e_init)
+    p TC |- annos dir P4#ty P4#x ('=' P4#e_init)
           : param '#' tid_fresh*
     ---- ;; check parameter type
     -- Type: p TC |- P4#ty : ty '#' tid_fresh*
@@ -77,9 +77,9 @@ rulegroup Parameter {
     ---- ;; evaluate the initializer
     -- StaticEval#Expr: p TC |- e_init_cast ~> v_init
     ---- ;; construct parameter IR
-    -- if parameterInitializerIR = '=' _VALUE v_init
+    -- if pinit = '=' _VALUE v_init
     -- if param
-        = annotationList direction ty x parameterInitializerIR
+        = annos dir ty x pinit
 
 }
 
@@ -118,9 +118,9 @@ rulegroup Parameters {
 }
 
 rule ParameterList:
-  p TC_0 |- parameterList
+  p TC_0 |- P4#params
           : TC_1 param* '#' tid_fresh*
-  -- if P4#param* = $flatten_parameterList(parameterList)
+  -- if P4#param* = $flatten_parameterList(P4#params)
   -- Parameters:
       p TC_0 |- P4#param*
               : param* '#' tid_fresh*
@@ -133,10 +133,10 @@ rule ParameterList:
 ;;
 
 rule ConstructorParameterListOpt:
-  TC_0 |- constructorParameterListOpt
+  TC_0 |- cparamsopt
         : TC_1 cparam* '#' tid_fresh*
   -- if P4#cparam*
-      = $flatten_constructorParameterListOpt(constructorParameterListOpt)
+      = $flatten_constructorParameterListOpt(cparamsopt)
   -- Parameters:
       BLOCK TC_0 |- P4#cparam*
                   : cparam* '#' tid_fresh*

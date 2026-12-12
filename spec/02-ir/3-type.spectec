@@ -11,21 +11,41 @@ use P4
 ;;
 
 syntax voidTypeIR = VOID
+
+var voidty : voidTypeIR
 syntax boolTypeIR = BOOL
+
+var boolty : boolTypeIR
 syntax errorTypeIR = ERROR
+
+var errty : errorTypeIR
 syntax matchKindTypeIR = MATCH_KIND
+
+var mkty : matchKindTypeIR
 syntax stringTypeIR = STRING
 
+var strty : stringTypeIR
+
 syntax intTypeIR = INT
+
+var intty : intTypeIR
 syntax fixedIntTypeIR = INT `< nat `>
+
+var fintty : fixedIntTypeIR
 syntax fixedBitTypeIR = BIT `< nat `>
+
+var bitty : fixedBitTypeIR
 syntax varBitTypeIR = VARBIT `< nat `>
+
+var varbitty : varBitTypeIR
 
 syntax integerTypeIR =
   | intTypeIR
   | fixedIntTypeIR
   | fixedBitTypeIR
   | varBitTypeIR
+
+var numty : integerTypeIR
 
 syntax baseTypeIR =
   | voidTypeIR
@@ -35,11 +55,15 @@ syntax baseTypeIR =
   | stringTypeIR
   | integerTypeIR
 
+var basety : baseTypeIR
+
 ;;
 ;;;; Named types
 ;;
 
 syntax nameTypeIR = _NAME typeId hint(print %0)
+
+var namety : nameTypeIR
 
 ;;
 ;;;; Alias types
@@ -49,22 +73,36 @@ syntax typedefTypeIR =
   TYPEDEF typeId typeIR
   hint(print %0)
 
+var typedefty : typedefTypeIR
+
 syntax newTypeIR =
   TYPE typeId typeIR
   hint(print %0)
 
+var newty : newTypeIR
+
 syntax aliasTypeIR =
   | typedefTypeIR
   | newTypeIR
+
+var aliasty : aliasTypeIR
 
 ;;
 ;;;; Data types
 ;;
 
 syntax listTypeIR = LIST `< typeIR `>
+
+var listty : listTypeIR
 syntax tupleTypeIR = TUPLE `< typeIR* `>
+
+var tuplety : tupleTypeIR
 syntax arrayTypeIR = ARRAY typeIR `[ nat `]
+
+var arrty : arrayTypeIR
 syntax headerStackTypeIR = HEADER_STACK typeIR `[ nat `]
+
+var stackty : headerStackTypeIR
 
 syntax fieldTypeIR = annotationList typeIR nameIR ';'
 
@@ -84,17 +122,27 @@ syntax headerUnionTypeIR =
   HEADER_UNION typeId `< typeArgumentIR* `> `{ fieldTypeIR* `}
   hint(print %0@"<"@%1@">")
 
+var unionty : headerUnionTypeIR
+
 syntax valueFieldIR = nameIR '=' value ';'
+
+var valfld : valueFieldIR
 
 syntax simpleEnumTypeIR =
   ENUM typeId `{ nameIR* `} hint(print %0)
 
+var simpenumty : simpleEnumTypeIR
+
 syntax serializableEnumTypeIR =
   ENUM typeId `< typeIR `> `{ valueFieldIR* `} hint(print %0)
+
+var serenumty : serializableEnumTypeIR
 
 syntax enumTypeIR =
   | simpleEnumTypeIR
   | serializableEnumTypeIR
+
+var enumty : enumTypeIR
 
 syntax dataTypeIR =
   | listTypeIR
@@ -105,6 +153,8 @@ syntax dataTypeIR =
   | headerTypeIR
   | headerUnionTypeIR
   | enumTypeIR
+
+var dataty : dataTypeIR
 
 ;;
 ;;;; Object types
@@ -119,21 +169,31 @@ syntax externObjectTypeIR =
   EXTERN typeId `< typeArgumentIR* `> externMethodTypeDefEnv
   hint(print %0@"<"@%1@">")
 
+var extty : externObjectTypeIR
+
 syntax parserObjectTypeIR =
   PARSER typeId `< typeArgumentIR* `> `( parameterIR* `)
   hint(print %0@"<"@%1@">")
+
+var parserty : parserObjectTypeIR
 
 syntax controlObjectTypeIR =
   CONTROL typeId `< typeArgumentIR* `> `( parameterIR* `)
   hint(print %0@"<"@%1@">")
 
+var controlty : controlObjectTypeIR
+
 syntax packageObjectTypeIR =
   PACKAGE typeId `< typeArgumentIR* `> `{ typeIR* `}
   hint(print %0@"<"@%1@">")
 
+var pkgty : packageObjectTypeIR
+
 syntax tableObjectTypeIR =
   TABLE typeId `{ tableMetadataStructTypeIR `}
   hint(print %0)
+
+var tblty : tableObjectTypeIR
 
 syntax objectTypeIR =
   | externObjectTypeIR
@@ -142,27 +202,41 @@ syntax objectTypeIR =
   | packageObjectTypeIR
   | tableObjectTypeIR
 
+var objty : objectTypeIR
+
 ;;
 ;;;; Synthesized types
 ;;
 
 syntax defaultTypeIR = DEFAULT
 
+var defty : defaultTypeIR
+
 syntax invalidHeaderTypeIR = HEADER_INVALID
+
+var invhdrty : invalidHeaderTypeIR
 
 syntax sequenceTypeIR =
   | SEQ `< typeIR* `>
   | SEQ `< typeIR* ',' '...' `>
 
+var seqty : sequenceTypeIR
+
 syntax recordTypeIR =
   | RECORD `{ fieldTypeIR* `}
   | RECORD `{ fieldTypeIR* ',' '...' `}
 
+var recty : recordTypeIR
+
 syntax setTypeIR = SET `< typeIR `>
+
+var setty : setTypeIR
 
 syntax tableMetadataEnumTypeIR =
   TABLE_ENUM typeId `{ nameIR* `}
   hint(print %0)
+
+var tmenumty : tableMetadataEnumTypeIR
 
 syntax tableMetadataStructTypeIR =
   TABLE_STRUCT typeId `{ HIT boolTypeIR ';'
@@ -170,9 +244,13 @@ syntax tableMetadataStructTypeIR =
                          ACTION_RUN tableMetadataEnumTypeIR ';' `}
   hint(print %0)
 
+var tmstructty : tableMetadataStructTypeIR
+
 syntax tableMetadataTypeIR =
   | tableMetadataEnumTypeIR
   | tableMetadataStructTypeIR
+
+var tmty : tableMetadataTypeIR
 
 syntax synthesizedTypeIR =
   | defaultTypeIR
@@ -181,6 +259,8 @@ syntax synthesizedTypeIR =
   | recordTypeIR
   | setTypeIR
   | tableMetadataTypeIR
+
+var synthty : synthesizedTypeIR
 
 ;;
 ;;;; Types

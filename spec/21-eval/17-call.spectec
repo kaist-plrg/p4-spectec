@@ -558,8 +558,8 @@ rule Call/builtinIsValidMethodCallee-header:
       = builtinIsValidMethodCallee
   ---- ;; read the value
   -- Lvalue_read:
-      p EC ARCH |- ref : headerValue
-  -- if HEADER _ `{ b_valid ';' _ `} = headerValue
+      p EC ARCH |- ref : hdrv
+  -- if HEADER _ `{ b_valid ';' _ `} = hdrv
   -- if returnResult = RETURN (_B b_valid)
 
 ;;;; builtinSetValidMethodCallee
@@ -573,8 +573,8 @@ rule Call/builtinSetValidMethodCallee:
       = builtinSetValidMethodCallee
   ---- ;; read the value
   -- Lvalue_read:
-      p EC_0 ARCH |- ref : headerValue
-  -- if HEADER tid `{ _ ';' fldv* `} = headerValue
+      p EC_0 ARCH |- ref : hdrv
+  -- if HEADER tid `{ _ ';' fldv* `} = hdrv
   -- if v = HEADER tid `{ true ';' fldv* `}
   -- Lvalue_write:
       p EC_0 ARCH |- ref := v : EC_1
@@ -591,8 +591,8 @@ rule Call/builtinSetInvalidMethodCallee:
       = builtinSetInvalidMethodCallee
   ---- ;; read the value
   -- Lvalue_read:
-      p EC_0 ARCH |- ref : headerValue
-  -- if HEADER tid `{ _ ';' fldv* `} = headerValue
+      p EC_0 ARCH |- ref : hdrv
+  -- if HEADER tid `{ _ ';' fldv* `} = hdrv
   -- if v = HEADER tid `{ false ';' fldv* `}
   -- Lvalue_write:
       p EC_0 ARCH |- ref := v : EC_1
@@ -606,8 +606,8 @@ rule Call/builtinIsValidMethodCallee-header-union:
       = builtinIsValidMethodCallee
   ---- ;; read the value
   -- Lvalue_read:
-      p EC ARCH |- ref : headerUnionValue
-  -- if HEADER_UNION tid `{ fldv* `} = headerUnionValue
+      p EC ARCH |- ref : unionv
+  -- if HEADER_UNION tid `{ fldv* `} = unionv
   -- if (v_field _ ';' = fldv)*
   ---- ;; valid if any member header is valid
   -- if b_valid = $exists_($isValid_header(v_field)*)
@@ -843,7 +843,7 @@ rulegroup Call/parserApplyMethodCallee {
     ---- ;; unpack the parser apply method callee
     -- if PARSER _ '.' APPLY `( param* '#' id_default* `)
             `{ theta ';' frame ';'
-               parserLocalDeclarationListIR ';' stateEnv `}
+               pdecl* ';' stateEnv `}
         = parserApplyMethodCallee
     ---- ;; create the callee context
     -- if EC_callee_0 = $inherit(GLOBAL, EC_0)
@@ -871,7 +871,7 @@ rulegroup Call/parserApplyMethodCallee {
                    : EC_2 ARCH_2 rres
     ---- ;; unpack the parser apply method callee
     -- if PARSER _ '.' APPLY `( param* '#' id_default* `)
-            `{ theta ';' frame ';' parserLocalDeclarationListIR ';' stateEnv `}
+            `{ theta ';' frame ';' pdecl* ';' stateEnv `}
         = parserApplyMethodCallee
     ---- ;; create the callee context
     -- if EC_callee_0 = $inherit(GLOBAL, EC_0)
@@ -898,7 +898,7 @@ rulegroup Call/parserApplyMethodCallee {
         param_optional* '@' BLOCK EC_callee_3 ~> EC_callee_4
     ---- ;; evaluate local declarations
     -- ParserLocalDecls:
-        EC_callee_4 ARCH_1 |- parserLocalDeclarationListIR
+        EC_callee_4 ARCH_1 |- pdecl*
                             : EC_callee_5 ARCH_2 rres
     ---- ;; copy-out
     -- Copy_out:
@@ -913,7 +913,7 @@ rulegroup Call/parserApplyMethodCallee {
                    : EC_2 ARCH_3 rres
     ---- ;; unpack the parser apply method callee
     -- if PARSER _ '.' APPLY `( param* '#' id_default* `)
-            `{ theta ';' frame ';' parserLocalDeclarationListIR ';' stateEnv `}
+            `{ theta ';' frame ';' pdecl* ';' stateEnv `}
         = parserApplyMethodCallee
     ---- ;; create the callee context
     -- if EC_callee_0 = $inherit(GLOBAL, EC_0)
@@ -940,7 +940,7 @@ rulegroup Call/parserApplyMethodCallee {
         param_optional* '@' BLOCK EC_callee_3 ~> EC_callee_4
     ---- ;; evaluate local declarations
     -- ParserLocalDecls:
-        EC_callee_4 ARCH_1 |- parserLocalDeclarationListIR
+        EC_callee_4 ARCH_1 |- pdecl*
                             : EC_callee_5 ARCH_2 continueEmptyResult
     ---- ;; execute the parser state machine
     -- ParserState_trans:
@@ -959,7 +959,7 @@ rulegroup Call/parserApplyMethodCallee {
                    : EC_2 ARCH_3 (RETURN eps)
     ---- ;; unpack the parser apply method callee
     -- if PARSER _ '.' APPLY `( param* '#' id_default* `)
-            `{ theta ';' frame ';' parserLocalDeclarationListIR ';' stateEnv `}
+            `{ theta ';' frame ';' pdecl* ';' stateEnv `}
         = parserApplyMethodCallee
     ---- ;; create the callee context
     -- if EC_callee_0 = $inherit(GLOBAL, EC_0)
@@ -986,7 +986,7 @@ rulegroup Call/parserApplyMethodCallee {
         param_optional* '@' BLOCK EC_callee_3 ~> EC_callee_4
     ---- ;; evaluate local declarations
     -- ParserLocalDecls:
-        EC_callee_4 ARCH_1 |- parserLocalDeclarationListIR
+        EC_callee_4 ARCH_1 |- pdecl*
                             : EC_callee_5 ARCH_2 continueEmptyResult
     ---- ;; execute the parser state machine
     -- ParserState_trans:
@@ -1012,7 +1012,7 @@ rulegroup Call/controlApplyMethodCallee {
     ---- ;; unpack the control apply method callee
     -- if CONTROL _ '.' APPLY `( param* '#' id_default* `)
             `{ theta ';' frame ';' ctrldecl* ';'
-               actionDefEnv ';' controlBodyIR `}
+               actionDefEnv ';' ctrlbody `}
         = controlApplyMethodCallee
     ---- ;; create the callee context
     -- if EC_callee_0 = $inherit(GLOBAL, EC_0)
@@ -1042,7 +1042,7 @@ rulegroup Call/controlApplyMethodCallee {
     ---- ;; unpack the control apply method callee
     -- if CONTROL _ '.' APPLY `( param* '#' id_default* `)
             `{ theta ';' frame ';' ctrldecl* ';'
-               actionDefEnv ';' controlBodyIR `}
+               actionDefEnv ';' ctrlbody `}
         = controlApplyMethodCallee
     ---- ;; create the callee context
     -- if EC_callee_0 = $inherit(GLOBAL, EC_0)
@@ -1086,7 +1086,7 @@ rulegroup Call/controlApplyMethodCallee {
     ---- ;; unpack the control apply method callee
     -- if CONTROL _ '.' APPLY `( param* '#' id_default* `)
             `{ theta ';' frame ';' ctrldecl* ';'
-               actionDefEnv ';' controlBodyIR `}
+               actionDefEnv ';' ctrlbody `}
         = controlApplyMethodCallee
     ---- ;; create the callee context
     -- if EC_callee_0 = $inherit(GLOBAL, EC_0)
@@ -1118,7 +1118,7 @@ rulegroup Call/controlApplyMethodCallee {
                             : EC_callee_5 ARCH_2 _EMPTY
     ---- ;; execute the control body
     -- ControlBody:
-        EC_callee_5 ARCH_2 |- controlBodyIR
+        EC_callee_5 ARCH_2 |- ctrlbody
                             : EC_callee_6 ARCH_3 EXIT
     ---- ;; copy-out
     -- Copy_out:
@@ -1134,7 +1134,7 @@ rulegroup Call/controlApplyMethodCallee {
     ---- ;; unpack the control apply method callee
     -- if CONTROL _ '.' APPLY `( param* '#' id_default* `)
             `{ theta ';' frame ';' ctrldecl* ';'
-               actionDefEnv ';' controlBodyIR `}
+               actionDefEnv ';' ctrlbody `}
         = controlApplyMethodCallee
     ---- ;; create the callee context
     -- if EC_callee_0 = $inherit(GLOBAL, EC_0)
@@ -1166,7 +1166,7 @@ rulegroup Call/controlApplyMethodCallee {
                             : EC_callee_5 ARCH_2 _EMPTY
     ---- ;; execute the control body
     -- ControlBody:
-        EC_callee_5 ARCH_2 |- controlBodyIR
+        EC_callee_5 ARCH_2 |- ctrlbody
                             : EC_callee_6 ARCH_3 (RETURN eps)
     ---- ;; copy-out
     -- Copy_out:

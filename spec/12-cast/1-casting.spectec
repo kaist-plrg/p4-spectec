@@ -66,22 +66,22 @@ def $chain_casts_sequenceTypeIR_default(ty_a*, ty_cast_elem**, ty_b)
 dec $chain_casts_recordTypeIR(fieldTypeIR*, typeIR**, typeIR) : typeIR*
   hint(prose_in "the cast chain of record types from fields" %0 "along field cast chains" %1 "ending in" %2)
 def $chain_casts_recordTypeIR(
-    (annotationList_a ty_a id_a ';')*, ty_cast_elem**, ty_b)
+    (annos_a ty_a id_a ';')*, ty_cast_elem**, ty_b)
   = ty_cast_agg* ++ [ ty_b ]
   -- if ty_cast_step**
       = $chain_casts(ty_a*, ty_cast_elem**)
   -- if (ty_cast_agg
-      = RECORD `{ (annotationList_a ty_cast_step id_a ';')* `})*
+      = RECORD `{ (annos_a ty_cast_step id_a ';')* `})*
 
 dec $chain_casts_recordTypeIR_default(fieldTypeIR*, typeIR**, typeIR) : typeIR*
   hint(prose_in "the cast chain of record types with default from fields" %0 "along field cast chains" %1 "ending in" %2)
 def $chain_casts_recordTypeIR_default(
-    (annotationList_a ty_a id_a ';')*, ty_cast_elem**, ty_b)
+    (annos_a ty_a id_a ';')*, ty_cast_elem**, ty_b)
   = ty_cast_agg* ++ [ ty_b ]
   -- if ty_cast_step**
       = $chain_casts(ty_a*, ty_cast_elem**)
   -- if (ty_cast_agg
-      = RECORD `{ (annotationList_a ty_cast_step id_a ';')* ',' '...' `})*
+      = RECORD `{ (annos_a ty_cast_step id_a ';')* ',' '...' `})*
 
 ;;
 ;; Explicit subtyping
@@ -156,50 +156,50 @@ rulegroup Expl_neq/fixBit {
 rulegroup Expl_neq/newTypeIR {
 
   rule Expl_neq/left:
-    newTypeIR_a -> ty_b : OK ty_cast'*
-    -- if TYPE _ ty_a = newTypeIR_a
+    newty_a -> ty_b : OK ty_cast'*
+    -- if TYPE _ ty_a = newty_a
     -- Impl: ty_a -> ty_b : OK ty_cast*
     -- if ty_cast'* = ty_a :: ty_cast*
 
   rule Expl_neq/both:
-    newTypeIR_a -> newTypeIR_b : OK ty_cast'*
-    -- if TYPE _ ty_a = newTypeIR_a
-    -- if TYPE _ ty_b = newTypeIR_b
-    -- Impl: ty_a -> newTypeIR_b : FAIL
-    -- Impl: newTypeIR_a -> ty_b : OK ty_cast*
-    -- if ty_cast'* = ty_cast* ++ [ newTypeIR_b ]
+    newty_a -> newty_b : OK ty_cast'*
+    -- if TYPE _ ty_a = newty_a
+    -- if TYPE _ ty_b = newty_b
+    -- Impl: ty_a -> newty_b : FAIL
+    -- Impl: newty_a -> ty_b : OK ty_cast*
+    -- if ty_cast'* = ty_cast* ++ [ newty_b ]
 
   rule Expl_neq/right:
-    ty_a -> newTypeIR_b : OK ty_cast'*
+    ty_a -> newty_b : OK ty_cast'*
     -- if ~(ty_a <: newTypeIR)
-    -- if TYPE _ ty_b = newTypeIR_b
+    -- if TYPE _ ty_b = newty_b
     -- Impl: ty_a -> ty_b : OK ty_cast*
-    -- if ty_cast'* = ty_cast* ++ [ newTypeIR_b ]
+    -- if ty_cast'* = ty_cast* ++ [ newty_b ]
 
 }
 
 rulegroup Expl_neq/enumTypeIR-serializable {
 
   rule Expl_neq/left:
-    serializableEnumTypeIR_a -> ty_b : OK ty_cast'*
-    -- if ENUM _ `< ty_a `> `{ _ `} = serializableEnumTypeIR_a
+    serenumty_a -> ty_b : OK ty_cast'*
+    -- if ENUM _ `< ty_a `> `{ _ `} = serenumty_a
     -- Impl: ty_a -> ty_b : OK ty_cast*
     -- if ty_cast'* = ty_a :: ty_cast*
 
   rule Expl_neq/both:
-    serializableEnumTypeIR_a -> serializableEnumTypeIR_b : OK ty_cast'*
-    -- if ENUM _ `< ty_a `> `{ _ `} = serializableEnumTypeIR_a
-    -- if ENUM _ `< ty_b `> `{ _ `} = serializableEnumTypeIR_b
-    -- Impl: ty_a -> serializableEnumTypeIR_b : FAIL
-    -- Impl: serializableEnumTypeIR_a -> ty_b : OK ty_cast*
-    -- if ty_cast'* = ty_cast* ++ [ serializableEnumTypeIR_b ]
+    serenumty_a -> serenumty_b : OK ty_cast'*
+    -- if ENUM _ `< ty_a `> `{ _ `} = serenumty_a
+    -- if ENUM _ `< ty_b `> `{ _ `} = serenumty_b
+    -- Impl: ty_a -> serenumty_b : FAIL
+    -- Impl: serenumty_a -> ty_b : OK ty_cast*
+    -- if ty_cast'* = ty_cast* ++ [ serenumty_b ]
 
   rule Expl_neq/right:
-    ty_a -> serializableEnumTypeIR_b : OK ty_cast'*
+    ty_a -> serenumty_b : OK ty_cast'*
     -- if ~(ty_a <: serializableEnumTypeIR)
-    -- if ENUM _ `< ty_b `> `{ _ `} = serializableEnumTypeIR_b
+    -- if ENUM _ `< ty_b `> `{ _ `} = serenumty_b
     -- Impl: ty_a -> ty_b : OK ty_cast*
-    -- if ty_cast'* = ty_cast* ++ [ serializableEnumTypeIR_b ]
+    -- if ty_cast'* = ty_cast* ++ [ serenumty_b ]
 
 }
 
@@ -213,40 +213,40 @@ rulegroup Expl_neq/invalidHeaderTypeIR {
     HEADER_INVALID -> hdrty : OK ([ hdrty ])
 
   rule Expl_neq/headerUnionTypeIR:
-    HEADER_INVALID -> headerUnionTypeIR : OK ([ headerUnionTypeIR ])
+    HEADER_INVALID -> unionty : OK ([ unionty ])
 }
 
 rulegroup Expl_neq/sequenceTypeIR-non-default {
 
   rule Expl_neq/listTypeIR:
-    SEQ `< ty_a* `> -> listTypeIR : OK ty_cast_agg*
-    -- if LIST `< ty_b `> = listTypeIR
+    SEQ `< ty_a* `> -> listty : OK ty_cast_agg*
+    -- if LIST `< ty_b `> = listty
     -- (Expl: ty_a -> ty_b : OK ty_cast*)*
     -- if ty_cast_agg*
-        = $chain_casts_sequenceTypeIR(ty_a*, ty_cast**, listTypeIR)
+        = $chain_casts_sequenceTypeIR(ty_a*, ty_cast**, listty)
 
   rule Expl_neq/tupleTypeIR:
-    SEQ `< ty_a* `> -> tupleTypeIR : OK ty_cast_agg*
-    -- if TUPLE `< ty_b* `> = tupleTypeIR
+    SEQ `< ty_a* `> -> tuplety : OK ty_cast_agg*
+    -- if TUPLE `< ty_b* `> = tuplety
     -- (Expl: ty_a -> ty_b : OK ty_cast*)*
     -- if ty_cast_agg*
-        = $chain_casts_sequenceTypeIR(ty_a*, ty_cast**, tupleTypeIR)
+        = $chain_casts_sequenceTypeIR(ty_a*, ty_cast**, tuplety)
 
   rule Expl_neq/arrayTypeIR:
-    SEQ `< ty_a* `> -> arrayTypeIR : OK ty_cast_agg*
-    -- if ARRAY ty_b `[ n_size `] = arrayTypeIR
+    SEQ `< ty_a* `> -> arrty : OK ty_cast_agg*
+    -- if ARRAY ty_b `[ n_size `] = arrty
     -- if $(|ty_a*| = n_size)
     -- (Expl: ty_a -> ty_b : OK ty_cast*)*
     -- if ty_cast_agg*
-        = $chain_casts_sequenceTypeIR(ty_a*, ty_cast**, arrayTypeIR)
+        = $chain_casts_sequenceTypeIR(ty_a*, ty_cast**, arrty)
 
   rule Expl_neq/headerStackTypeIR:
-    SEQ `< ty_a* `> -> headerStackTypeIR : OK ty_cast_agg*
-    -- if HEADER_STACK ty_b `[ n_size `] = headerStackTypeIR
+    SEQ `< ty_a* `> -> stackty : OK ty_cast_agg*
+    -- if HEADER_STACK ty_b `[ n_size `] = stackty
     -- if $(|ty_a*| = n_size)
     -- (Expl: ty_a -> ty_b : OK ty_cast*)*
     -- if ty_cast_agg*
-        = $chain_casts_sequenceTypeIR(ty_a*, ty_cast**, headerStackTypeIR)
+        = $chain_casts_sequenceTypeIR(ty_a*, ty_cast**, stackty)
 
   rule Expl_neq/structTypeIR:
     SEQ `< ty_a* `> -> structty : OK ty_cast_agg*
@@ -267,34 +267,34 @@ rulegroup Expl_neq/sequenceTypeIR-non-default {
 rulegroup Expl_neq/sequenceTypeIR-default {
 
   rule Expl_neq/tupleTypeIR:
-    SEQ `< ty_a* ',' '...' `> -> tupleTypeIR : OK ty_cast_agg*
-    -- if TUPLE `< ty_b* `> = tupleTypeIR
+    SEQ `< ty_a* ',' '...' `> -> tuplety : OK ty_cast_agg*
+    -- if TUPLE `< ty_b* `> = tuplety
     -- if $(|ty_a*| < |ty_b*|)
     -- if (ty_b_non_default*, ty_b_default*)
         = $partition_<typeIR>(ty_b*, |ty_a*|)
     -- (Expl: ty_a -> ty_b_non_default : OK ty_cast*)*
     -- if $is_defaultable_typeIR(ty_b_default)*
     -- if ty_cast_agg*
-        = $chain_casts_sequenceTypeIR_default(ty_a*, ty_cast**, tupleTypeIR)
+        = $chain_casts_sequenceTypeIR_default(ty_a*, ty_cast**, tuplety)
 
   rule Expl_neq/arrayTypeIR:
-    SEQ `< ty_a* ',' '...' `> -> arrayTypeIR : OK ty_cast_agg*
-    -- if ARRAY ty_b `[ n_size `] = arrayTypeIR
+    SEQ `< ty_a* ',' '...' `> -> arrty : OK ty_cast_agg*
+    -- if ARRAY ty_b `[ n_size `] = arrty
     -- if $(|ty_a*| < n_size)
     -- (Expl: ty_a -> ty_b : OK ty_cast*)*
     -- if $is_defaultable_typeIR(ty_b)
     -- if ty_cast_agg*
-        = $chain_casts_sequenceTypeIR_default(ty_a*, ty_cast**, arrayTypeIR)
+        = $chain_casts_sequenceTypeIR_default(ty_a*, ty_cast**, arrty)
 
   rule Expl_neq/headerStackTypeIR:
-    SEQ `< ty_a* ',' '...' `> -> headerStackTypeIR : OK ty_cast_agg*
-    -- if HEADER_STACK ty_b `[ n_size `] = headerStackTypeIR
+    SEQ `< ty_a* ',' '...' `> -> stackty : OK ty_cast_agg*
+    -- if HEADER_STACK ty_b `[ n_size `] = stackty
     -- if $(|ty_a*| < n_size)
     -- (Expl: ty_a -> ty_b : OK ty_cast*)*
     -- if $is_defaultable_typeIR(ty_b)
     -- if ty_cast_agg*
         = $chain_casts_sequenceTypeIR_default(
-            ty_a*, ty_cast**, headerStackTypeIR)
+            ty_a*, ty_cast**, stackty)
 
   rule Expl_neq/structTypeIR:
     SEQ `< ty_a* ',' '...' `> -> structty : OK ty_cast_agg*
@@ -458,40 +458,40 @@ rulegroup Impl_neq/invalidHeaderTypeIR {
     HEADER_INVALID -> hdrty : OK ([ hdrty ])
 
   rule Impl_neq/headerUnionTypeIR:
-    HEADER_INVALID -> headerUnionTypeIR : OK ([ headerUnionTypeIR ])
+    HEADER_INVALID -> unionty : OK ([ unionty ])
 }
 
 rulegroup Impl_neq/sequenceTypeIR-non-default {
 
   rule Impl_neq/listTypeIR:
-    SEQ `< ty_a* `> -> listTypeIR : OK ty_cast_agg*
-    -- if LIST `< ty_b `> = listTypeIR
+    SEQ `< ty_a* `> -> listty : OK ty_cast_agg*
+    -- if LIST `< ty_b `> = listty
     -- (Impl: ty_a -> ty_b : OK ty_cast*)*
     -- if ty_cast_agg*
-        = $chain_casts_sequenceTypeIR(ty_a*, ty_cast**, listTypeIR)
+        = $chain_casts_sequenceTypeIR(ty_a*, ty_cast**, listty)
 
   rule Impl_neq/tupleTypeIR:
-    SEQ `< ty_a* `> -> tupleTypeIR : OK ty_cast_agg*
-    -- if TUPLE `< ty_b* `> = tupleTypeIR
+    SEQ `< ty_a* `> -> tuplety : OK ty_cast_agg*
+    -- if TUPLE `< ty_b* `> = tuplety
     -- (Impl: ty_a -> ty_b : OK ty_cast*)*
     -- if ty_cast_agg*
-        = $chain_casts_sequenceTypeIR(ty_a*, ty_cast**, tupleTypeIR)
+        = $chain_casts_sequenceTypeIR(ty_a*, ty_cast**, tuplety)
 
   rule Impl_neq/arrayTypeIR:
-    SEQ `< ty_a* `> -> arrayTypeIR : OK ty_cast_agg*
-    -- if ARRAY ty_b `[ n_size `] = arrayTypeIR
+    SEQ `< ty_a* `> -> arrty : OK ty_cast_agg*
+    -- if ARRAY ty_b `[ n_size `] = arrty
     -- if $(|ty_a*| = n_size)
     -- (Impl: ty_a -> ty_b : OK ty_cast*)*
     -- if ty_cast_agg*
-        = $chain_casts_sequenceTypeIR(ty_a*, ty_cast**, arrayTypeIR)
+        = $chain_casts_sequenceTypeIR(ty_a*, ty_cast**, arrty)
 
   rule Impl_neq/headerStackTypeIR:
-    SEQ `< ty_a* `> -> headerStackTypeIR : OK ty_cast_agg*
-    -- if HEADER_STACK ty_b `[ n_size `] = headerStackTypeIR
+    SEQ `< ty_a* `> -> stackty : OK ty_cast_agg*
+    -- if HEADER_STACK ty_b `[ n_size `] = stackty
     -- if $(|ty_a*| = n_size)
     -- (Impl: ty_a -> ty_b : OK ty_cast*)*
     -- if ty_cast_agg*
-        = $chain_casts_sequenceTypeIR(ty_a*, ty_cast**, headerStackTypeIR)
+        = $chain_casts_sequenceTypeIR(ty_a*, ty_cast**, stackty)
 
   rule Impl_neq/structTypeIR:
     SEQ `< ty_a* `> -> structty : OK ty_cast_agg*
@@ -508,45 +508,45 @@ rulegroup Impl_neq/sequenceTypeIR-non-default {
         = $chain_casts_sequenceTypeIR(ty_a*, ty_cast**, hdrty)
 
   rule Impl_neq/sequenceTypeIR:
-    SEQ `< ty_a* `> -> sequenceTypeIR_b : OK ty_cast_agg*
-    -- if sequenceTypeIR_a = SEQ `< ty_a* `>
-    -- if SEQ `< ty_b* `> = sequenceTypeIR_b
+    SEQ `< ty_a* `> -> seqty_b : OK ty_cast_agg*
+    -- if seqty_a = SEQ `< ty_a* `>
+    -- if SEQ `< ty_b* `> = seqty_b
     -- (Impl: ty_a -> ty_b : OK ty_cast*)*
     -- if ty_cast_agg*
-        = $chain_casts_sequenceTypeIR(ty_a*, ty_cast**, sequenceTypeIR_b)
+        = $chain_casts_sequenceTypeIR(ty_a*, ty_cast**, seqty_b)
 
 }
 
 rulegroup Impl_neq/sequenceTypeIR-default {
 
   rule Impl_neq/tupleTypeIR:
-    SEQ `< ty_a* ',' '...' `> -> tupleTypeIR : OK ty_cast_agg*
-    -- if TUPLE `< ty_b* `> = tupleTypeIR
+    SEQ `< ty_a* ',' '...' `> -> tuplety : OK ty_cast_agg*
+    -- if TUPLE `< ty_b* `> = tuplety
     -- if $(|ty_a*| < |ty_b*|)
     -- if (ty_b_non_default*, ty_b_default*)
         = $partition_<typeIR>(ty_b*, |ty_a*|)
     -- (Impl: ty_a -> ty_b_non_default : OK ty_cast*)*
     -- if $is_defaultable_typeIR(ty_b_default)*
     -- if ty_cast_agg*
-        = $chain_casts_sequenceTypeIR_default(ty_a*, ty_cast**, tupleTypeIR)
+        = $chain_casts_sequenceTypeIR_default(ty_a*, ty_cast**, tuplety)
 
   rule Impl_neq/arrayTypeIR:
-    SEQ `< ty_a* ',' '...' `> -> arrayTypeIR : OK ty_cast_agg*
-    -- if ARRAY ty_b `[ n_size `] = arrayTypeIR
+    SEQ `< ty_a* ',' '...' `> -> arrty : OK ty_cast_agg*
+    -- if ARRAY ty_b `[ n_size `] = arrty
     -- if $(|ty_a*| < n_size)
     -- (Impl: ty_a -> ty_b : OK ty_cast*)*
     -- if $is_defaultable_typeIR(ty_b)
     -- if ty_cast_agg*
-        = $chain_casts_sequenceTypeIR_default(ty_a*, ty_cast**, arrayTypeIR)
+        = $chain_casts_sequenceTypeIR_default(ty_a*, ty_cast**, arrty)
 
   rule Impl_neq/headerStackTypeIR:
-    SEQ `< ty_a* ',' '...' `> -> headerStackTypeIR : OK ty_cast_agg*
-    -- if HEADER_STACK ty_b `[ n_size `] = headerStackTypeIR
+    SEQ `< ty_a* ',' '...' `> -> stackty : OK ty_cast_agg*
+    -- if HEADER_STACK ty_b `[ n_size `] = stackty
     -- if $(|ty_a*| < n_size)
     -- (Impl: ty_a -> ty_b : OK ty_cast*)*
     -- if $is_defaultable_typeIR(ty_b)
     -- if ty_cast_agg*
-        = $chain_casts_sequenceTypeIR_default(ty_a*, ty_cast**, headerStackTypeIR)
+        = $chain_casts_sequenceTypeIR_default(ty_a*, ty_cast**, stackty)
 
   rule Impl_neq/structTypeIR:
     SEQ `< ty_a* ',' '...' `> -> structty : OK ty_cast_agg*
@@ -576,7 +576,7 @@ rulegroup Impl_neq/recordTypeIR-non-default {
 
   rule Impl_neq/structTypeIR:
     RECORD `{ fldty_a* `} -> structty : OK ty_cast_agg*
-    -- if (annotationList_a ty_field_a id_field_a ';')* = fldty_a*
+    -- if (annos_a ty_field_a id_field_a ';')* = fldty_a*
     -- if STRUCT _ `< _ `> `{ (_ ty_field_b id_field_b ';')* `} = structty
     -- if $eq_set<id>(`{ id_field_a* `}, `{ id_field_b* `})
     -- if (ty_field_a_aligned
@@ -590,7 +590,7 @@ rulegroup Impl_neq/recordTypeIR-non-default {
 
   rule Impl_neq/headerTypeIR:
     RECORD `{ fldty_a* `} -> hdrty : OK ty_cast_agg*
-    -- if (annotationList_a ty_field_a id_field_a ';')* = fldty_a*
+    -- if (annos_a ty_field_a id_field_a ';')* = fldty_a*
     -- if HEADER _ `< _ `> `{ (_ ty_field_b id_field_b ';')* `} = hdrty
     -- if $eq_set<id>(`{ id_field_a* `}, `{ id_field_b* `})
     -- if (ty_field_a_aligned
@@ -609,7 +609,7 @@ rulegroup Impl_neq/recordTypeIR-default {
   rule Impl_neq/structTypeIR:
     RECORD `{ fldty_a* ',' '...' `}
     -> structty : OK ty_cast_agg*
-    -- if (annotationList_a ty_field_a id_field_a ';')* = fldty_a*
+    -- if (annos_a ty_field_a id_field_a ';')* = fldty_a*
     -- if STRUCT _ `< _ `> `{ (_ ty_field_b id_field_b ';')* `} = structty
     -- if $sub_set<id>(`{ id_field_a* `}, `{ id_field_b* `})
     ----
@@ -632,7 +632,7 @@ rulegroup Impl_neq/recordTypeIR-default {
   rule Impl_neq/headerTypeIR:
     RECORD `{ fldty_a* ',' '...' `}
     -> hdrty : OK ty_cast_agg*
-    -- if (annotationList_a ty_field_a id_field_a ';')* = fldty_a*
+    -- if (annos_a ty_field_a id_field_a ';')* = fldty_a*
     -- if HEADER _ `< _ `> `{ (_ ty_field_b id_field_b ';')* `} = hdrty
     -- if $sub_set<id>(`{ id_field_a* `}, `{ id_field_b* `})
     ----

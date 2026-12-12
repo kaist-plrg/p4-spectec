@@ -95,8 +95,8 @@ rulegroup TableKeys {
 dec $get_tableEntryPriority(tableEntryPriorityIR?) : nat?
   hint(prose_in "the priority of" %0)
 def $get_tableEntryPriority(eps) = eps
-def $get_tableEntryPriority(PRIORITY '=' integerLiteral ':' ) = n
-  -- if n = $nat_of_integerValue(integerLiteral)
+def $get_tableEntryPriority(PRIORITY '=' intlit ':' ) = n
+  -- if n = $nat_of_integerValue(intlit)
 
 syntax tableMatch = nat? ':' tableActionReferenceIR
 
@@ -117,11 +117,11 @@ rulegroup TableMatch {
     EC_0 ARCH_0 |- tableKeyValue* '@' entry
                  : EC_1 ARCH_1 EXIT
     ---- ;; unpack table entry
-    -- if _ tableEntryPriorityIR?
+    -- if _ prio?
             keyset ':' aref _ ';'
         = entry
     ---- ;; get table entry priority
-    -- if n_priority? = $get_tableEntryPriority(tableEntryPriorityIR?)
+    -- if n_priority? = $get_tableEntryPriority(prio?)
     ---- ;; evaluate keyset expression
     -- Eval_keyset:
         EC_0 ARCH_0 |- keyset
@@ -131,11 +131,11 @@ rulegroup TableMatch {
     EC_0 ARCH_0 |- tableKeyValue* '@' entry
                  : EC_1 ARCH_1 (_CONT eps)
     ---- ;; unpack table entry
-    -- if _ tableEntryPriorityIR?
+    -- if _ prio?
             keyset ':' aref _ ';'
         = entry
     ---- ;; get table entry priority
-    -- if n_priority? = $get_tableEntryPriority(tableEntryPriorityIR?)
+    -- if n_priority? = $get_tableEntryPriority(prio?)
     ---- ;; evaluate keyset expression
     -- Eval_keyset:
         EC_0 ARCH_0 |- keyset
@@ -148,11 +148,11 @@ rulegroup TableMatch {
     EC_0 ARCH_0 |- tableKeyValue* '@' entry
                  : EC_1 ARCH_1 (_CONT tableMatch)
     ---- ;; unpack table entry
-    -- if _ tableEntryPriorityIR?
+    -- if _ prio?
             keyset ':' aref _ ';'
         = entry
     ---- ;; get table entry priority
-    -- if n_priority? = $get_tableEntryPriority(tableEntryPriorityIR?)
+    -- if n_priority? = $get_tableEntryPriority(prio?)
     ---- ;; evaluate keyset expression
     -- Eval_keyset:
         EC_0 ARCH_0 |- keyset
@@ -230,17 +230,17 @@ def $is_largest_priority_wins(_) = false
   -- otherwise
 
 def $largest_priority_wins(TBL) = b
-  -- if tableCustomPropertyIR* = TBL.CUSTOMS
+  -- if tcprop* = TBL.CUSTOMS
   -- if _ _ CUSTOM_CONST _ ('=' _VALUE (_B b)) ';'
       = $filter_<tableCustomPropertyIR>(
-          tableCustomPropertyIR*,
-          $is_largest_priority_wins(tableCustomPropertyIR)*)
+          tcprop*,
+          $is_largest_priority_wins(tcprop)*)
 def $largest_priority_wins(TBL) = true
-  -- if tableCustomPropertyIR* = TBL.CUSTOMS
+  -- if tcprop* = TBL.CUSTOMS
   -- if eps
       = $filter_<tableCustomPropertyIR>(
-          tableCustomPropertyIR*,
-          $is_largest_priority_wins(tableCustomPropertyIR)*)
+          tcprop*,
+          $is_largest_priority_wins(tcprop)*)
 
 dec $select_action(tableObjectProperty, tableMatch*)
   : tableActionReferenceIR
@@ -309,7 +309,7 @@ rulegroup Table {
 
   rule Table/keys-cont-matches-cont-action-cont:
     EC_0 ARCH_0 |- tid TBL
-                 : EC_3 ARCH_3 (RETURN tableMetadataStructValue)
+                 : EC_3 ARCH_3 (RETURN tmstructv)
     ---- ;; evaluate table keys
     -- if KEY '=' `{ key* `} = TBL.KEYS
     -- TableKeys:
@@ -329,13 +329,13 @@ rulegroup Table {
     ---- ;; create return result
     -- if b_hit = ~(tableMatch* = eps)
     -- if b_miss = ~b_hit
-    -- if tableMetadataEnumValue
+    -- if tmenumv
         = TABLE_ENUM ("action_list(" ++ tid ++ ")")
               '.' $flatten_prefixedNameIR(pname)
-    -- if tableMetadataStructValue
+    -- if tmstructv
         = TABLE_STRUCT ("apply_result(" ++ tid ++ ")")
               `{ HIT (_B b_hit) ';'
                  MISS (_B b_miss) ';'
-                 ACTION_RUN tableMetadataEnumValue ';' `}
+                 ACTION_RUN tmenumv ';' `}
 
 }

@@ -11,9 +11,17 @@ use P4
 ;;
 
 syntax boolValue = _B bool
+
+var boolv : boolValue
 syntax errorValue = ERROR '.' nameIR
+
+var errv : errorValue
 syntax matchKindValue = MATCH_KIND '.' nameIR
+
+var mkv : matchKindValue
 syntax stringValue = stringLiteral
+
+var strv : stringValue
 
 syntax integerValue =
   | integerLiteral
@@ -28,13 +36,21 @@ syntax baseValue =
   | stringValue
   | integerValue
 
+var basev : baseValue
+
 ;;
 ;;;; Data values
 ;;
 
 syntax listValue = LIST `[ value* `]
+
+var listv : listValue
 syntax tupleValue = TUPLE `( value* `)
+
+var tuplev : tupleValue
 syntax arrayValue = ARRAY `[ value* `]
+
+var arrv : arrayValue
 syntax headerStackValue = HEADER_STACK `[ value* `( nat `) `]
 
 var stackv : headerStackValue
@@ -44,12 +60,20 @@ syntax fieldValue = value nameIR ';'
 var fldv : fieldValue
 
 syntax structValue = STRUCT typeId `{ fieldValue* `}
+
+var structv : structValue
 syntax headerValue = HEADER typeId `{ bool ';' fieldValue* `}
+
+var hdrv : headerValue
 syntax headerUnionValue = HEADER_UNION typeId `{ fieldValue* `}
+
+var unionv : headerUnionValue
 
 syntax enumValue =
   | typeId '.' nameIR
   | typeId '.' nameIR '.' value
+
+var enumv : enumValue
 
 syntax dataValue =
   | listValue
@@ -61,11 +85,15 @@ syntax dataValue =
   | headerUnionValue
   | enumValue
 
+var datav : dataValue
+
 ;;
 ;;;; Object reference values
 ;;
 
 syntax objectReferenceValue = REF objectId
+
+var objrefv : objectReferenceValue
 
 ;;
 ;;;; Synthesized values
@@ -73,15 +101,23 @@ syntax objectReferenceValue = REF objectId
 
 syntax defaultValue = DEFAULT
 
+var defv : defaultValue
+
 syntax invalidHeaderValue = '{#}'
+
+var invhdrv : invalidHeaderValue
 
 syntax sequenceValue =
   | SEQ `( value* `)
   | SEQ `( value* ',' '...' `)
 
+var seqv : sequenceValue
+
 syntax recordValue =
   | RECORD `{ fieldValue* `}
   | RECORD `{ fieldValue* ',' '...' `}
+
+var recv : recordValue
 
 syntax setValue =
   | SET `{ value `}
@@ -94,14 +130,20 @@ var setv : setValue
 
 syntax tableMetadataEnumValue = TABLE_ENUM typeId '.' nameIR
 
+var tmenumv : tableMetadataEnumValue
+
 syntax tableMetadataStructValue =
   TABLE_STRUCT typeId `{ HIT boolValue ';'
                          MISS boolValue ';'
                          ACTION_RUN tableMetadataEnumValue ';' `}
 
+var tmstructv : tableMetadataStructValue
+
 syntax tableMetadataValue =
   | tableMetadataEnumValue
   | tableMetadataStructValue
+
+var tmv : tableMetadataValue
 
 syntax synthesizedValue =
   | defaultValue
@@ -110,6 +152,8 @@ syntax synthesizedValue =
   | recordValue
   | setValue
   | tableMetadataValue
+
+var synthv : synthesizedValue
 
 ;;
 ;;;; Values

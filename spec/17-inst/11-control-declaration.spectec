@@ -37,20 +37,20 @@ rule ControlLocalDecl/variableDeclarationIR:
 ;;; actionDeclarationIR
 
 rule ControlLocalDecl/actionDeclarationIR:
-  IC_0 STO |- actionDeclarationIR
+  IC_0 STO |- actdecl
             : IC_1 STO eps
   -- ActionDecl:
-      BLOCK IC_0 |- actionDeclarationIR : IC_1
+      BLOCK IC_0 |- actdecl : IC_1
 
 ;;; tableDeclarationIR
 ;;; syntax tableDeclaration =
 ;;;   annotationList TABLE name `{ tablePropertyList }
 
 rule ControlLocalDecl/tableDeclarationIR:
-  IC_0 STO_0 |- annotationList TABLE ty x `{ prop* `}
+  IC_0 STO_0 |- annos TABLE ty x `{ prop* `}
               : IC_1 STO_2 constdecl
   ---- ;; determine the table's object id, using name annotation if exists
-  -- if oid = $objectId_of_table(IC_0.PATH, annotationList, x)
+  -- if oid = $objectId_of_table(IC_0.PATH, annos, x)
   ---- ;; initialize callee context
   -- if IC_callee_0 = $inherit(BLOCK, IC_0)
   ---- ;; create table frame at the table's object id

@@ -13,8 +13,8 @@ rulegroup ParserState {
   rule ParserState/reject:
     EC_0 ARCH_0 |- pstate
                 : EC_3 ARCH_1 rres
-    -- if annotationList STATE x
-            `{ pelem* transitionStatementIR `}
+    -- if annos STATE x
+            `{ pelem* transstmt `}
         = pstate
     ---- ;; enter a fresh local frame for the state's locals
     -- if EC_1 = $enter(EC_0)
@@ -27,8 +27,8 @@ rulegroup ParserState {
   rule ParserState/cont:
     EC_0 ARCH_0 |- pstate
                  : EC_4 ARCH_2 transitionResult
-    -- if annotationList STATE x
-            `{ pelem* transitionStatementIR `}
+    -- if annos STATE x
+            `{ pelem* transstmt `}
         = pstate
     ---- ;; enter a fresh local frame for the state's locals
     -- if EC_1 = $enter(EC_0)
@@ -36,7 +36,7 @@ rulegroup ParserState {
         EC_1 ARCH_0 |- pelem*
                      : EC_2 ARCH_1 _EMPTY
     -- ParserTransition:
-        EC_2 ARCH_1 |- transitionStatementIR
+        EC_2 ARCH_1 |- transstmt
                     : EC_3 ARCH_2 transitionResult
     ---- ;; exit the state's local frame so its locals do not leak
     -- if EC_4 = $exit(EC_3)

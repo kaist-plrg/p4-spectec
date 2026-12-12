@@ -27,21 +27,21 @@ use EvalCtx
 rulegroup Expr/literalExpressionIR {
 
   rule Expr/booleanLiteral:
-    p EC ARCH |- booleanLiteral '#' _
+    p EC ARCH |- boollit '#' _
                : EC ARCH eres
-    -- if boolValue
-        = $ite<boolValue>(booleanLiteral = TRUE, _B true, _B false)
-    -- if eres = _CONT boolValue
+    -- if boolv
+        = $ite<boolValue>(boollit = TRUE, _B true, _B false)
+    -- if eres = _CONT boolv
 
   rule Expr/integerLiteral:
-    p EC ARCH |- integerLiteral '#' _
+    p EC ARCH |- intlit '#' _
                : EC ARCH eres
-    -- if eres = _CONT integerLiteral
+    -- if eres = _CONT intlit
 
   rule Expr/stringLiteral:
-    p EC ARCH |- stringLiteral '#' _
+    p EC ARCH |- strlit '#' _
                : EC ARCH eres
-    -- if eres = _CONT stringLiteral
+    -- if eres = _CONT strlit
 
 }
 
@@ -400,8 +400,8 @@ rulegroup Expr/memberAccessExpressionIR-typedExpressionIR {
                    : EC_1 ARCH_1 eres
     -- Expr:
         p EC_0 ARCH_0 |- e_base
-                       : EC_1 ARCH_1 (_CONT structValue_base)
-    -- if STRUCT _ `{ (v_field id_field ';')* `} = structValue_base
+                       : EC_1 ARCH_1 (_CONT structv_base)
+    -- if STRUCT _ `{ (v_field id_field ';')* `} = structv_base
     -- if v_member
         = $assoc_<nameIR, value>(x, (id_field, v_field)*)
     -- if eres = _CONT v_member
@@ -411,8 +411,8 @@ rulegroup Expr/memberAccessExpressionIR-typedExpressionIR {
                    : EC_1 ARCH_1 eres
     -- Expr:
         p EC_0 ARCH_0 |- e_base
-                       : EC_1 ARCH_1 (_CONT headerValue_base)
-    -- if HEADER _ `{ _ ';' (v_field id_field ';')* `} = headerValue_base
+                       : EC_1 ARCH_1 (_CONT hdrv_base)
+    -- if HEADER _ `{ _ ';' (v_field id_field ';')* `} = hdrv_base
     -- if v_member
         = $assoc_<nameIR, value>(x, (id_field, v_field)*)
     -- if eres = _CONT v_member
@@ -422,9 +422,9 @@ rulegroup Expr/memberAccessExpressionIR-typedExpressionIR {
                    : EC_1 ARCH_1 eres
     -- Expr:
         p EC_0 ARCH_0 |- e_base
-                       : EC_1 ARCH_1 (_CONT headerUnionValue_base)
+                       : EC_1 ARCH_1 (_CONT unionv_base)
     -- if HEADER_UNION _ `{ (v_field id_field ';')* `}
-        = headerUnionValue_base
+        = unionv_base
     -- if v_member
         = $assoc_<nameIR, value>(x, (id_field, v_field)*)
     -- if eres = _CONT v_member
@@ -434,33 +434,33 @@ rulegroup Expr/memberAccessExpressionIR-typedExpressionIR {
                    : EC_1 ARCH_1 eres
     -- Expr:
         p EC_0 ARCH_0 |- e_base
-                       : EC_1 ARCH_1 (_CONT tableMetadataStructValue_base)
-    -- if TABLE_STRUCT _ `{ HIT boolValue_hit ';' MISS _ ';' ACTION_RUN _ ';' `}
-        = tableMetadataStructValue_base
+                       : EC_1 ARCH_1 (_CONT tmstructv_base)
+    -- if TABLE_STRUCT _ `{ HIT boolv_hit ';' MISS _ ';' ACTION_RUN _ ';' `}
+        = tmstructv_base
     -- if x = "hit"
-    -- if eres = _CONT boolValue_hit
+    -- if eres = _CONT boolv_hit
 
   rule Expr/tableMetadataStructValue-miss:
     p EC_0 ARCH_0 |- (e_base '.' x) '#' _
                    : EC_1 ARCH_1 eres
     -- Expr:
         p EC_0 ARCH_0 |- e_base
-                       : EC_1 ARCH_1 (_CONT tableMetadataStructValue_base)
-    -- if TABLE_STRUCT _ `{ HIT _ ';' MISS boolValue_miss ';' ACTION_RUN _ ';' `}
-        = tableMetadataStructValue_base
+                       : EC_1 ARCH_1 (_CONT tmstructv_base)
+    -- if TABLE_STRUCT _ `{ HIT _ ';' MISS boolv_miss ';' ACTION_RUN _ ';' `}
+        = tmstructv_base
     -- if x = "miss"
-    -- if eres = _CONT boolValue_miss
+    -- if eres = _CONT boolv_miss
 
   rule Expr/tableMetadataStructValue-action_run:
     p EC_0 ARCH_0 |- (e_base '.' x) '#' _
                    : EC_1 ARCH_1 eres
     -- Expr:
         p EC_0 ARCH_0 |- e_base
-                       : EC_1 ARCH_1 (_CONT tableMetadataStructValue_base)
-    -- if TABLE_STRUCT _ `{ HIT _ ';' MISS _ ';' ACTION_RUN tableMetadataEnumValue ';' `}
-        = tableMetadataStructValue_base
+                       : EC_1 ARCH_1 (_CONT tmstructv_base)
+    -- if TABLE_STRUCT _ `{ HIT _ ';' MISS _ ';' ACTION_RUN tmenumv ';' `}
+        = tmstructv_base
     -- if x = "action_run"
-    -- if eres = _CONT tableMetadataEnumValue
+    -- if eres = _CONT tmenumv
 
 }
 
@@ -482,8 +482,8 @@ rulegroup Expr/indexAccessExpressionIR {
                    : EC_1 ARCH_1 eres
     -- Exprs:
         p EC_0 ARCH_0 |- [ e_base, e_index ]
-                       : EC_1 ARCH_1 (_CONT ([ tupleValue_base, intv_index ]))
-    -- if TUPLE `( v_elem* `) = tupleValue_base
+                       : EC_1 ARCH_1 (_CONT ([ tuplev_base, intv_index ]))
+    -- if TUPLE `( v_elem* `) = tuplev_base
     -- if n_index = $nat_of_integerValue(intv_index)
     -- if eres = _CONT v_elem*[n_index]
 
@@ -492,8 +492,8 @@ rulegroup Expr/indexAccessExpressionIR {
                   : EC_1 ARCH_1 eres
     -- Exprs:
         p EC_0 ARCH_0 |- [ e_base, e_index ]
-                       : EC_1 ARCH_1 (_CONT ([ arrayValue_base, intv_index ]))
-    -- if ARRAY `[ v_elem* `] = arrayValue_base
+                       : EC_1 ARCH_1 (_CONT ([ arrv_base, intv_index ]))
+    -- if ARRAY `[ v_elem* `] = arrv_base
     -- if n_size = |v_elem*|
     -- if i_index = $int_of_integerValue(intv_index)
     -- if b_in_bounds = ($(i_index < n_size) /\ $(i_index >= 0))

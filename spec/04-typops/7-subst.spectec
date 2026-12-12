@@ -78,7 +78,7 @@ def $subst_typeIR(theta, ty) = $subst_typeIR'(theta, ty)
 
 ;;; Base types
 
-def $subst_typeIR'(theta, baseTypeIR) = baseTypeIR
+def $subst_typeIR'(theta, basety) = basety
 
 ;;; Named types
 
@@ -118,87 +118,87 @@ def $subst_typeIR'(theta, HEADER_STACK ty `[ n_size `])
 def $subst_typeIR'(theta, structty)
   = structty_subst
   -- if STRUCT tid `< targ* `>
-          `{ (annotationList ty_field x_field ';')* `}
+          `{ (annos ty_field x_field ';')* `}
       = structty
   -- if (targ_subst = $subst_typeIR'(theta, targ))*
   -- if (ty_field_subst = $subst_typeIR'(theta, ty_field))*
   -- if structty_subst
       = STRUCT tid `< targ_subst* `>
-          `{ (annotationList ty_field_subst x_field ';')* `}
+          `{ (annos ty_field_subst x_field ';')* `}
 
 def $subst_typeIR'(theta, hdrty)
   = hdrty_subst
   -- if HEADER tid `< targ* `>
-          `{ (annotationList ty_field x_field ';')* `}
+          `{ (annos ty_field x_field ';')* `}
       = hdrty
   -- if (targ_subst = $subst_typeIR'(theta, targ))*
   -- if (ty_field_subst = $subst_typeIR'(theta, ty_field))*
   -- if hdrty_subst
       = HEADER tid `< targ_subst* `>
-          `{ (annotationList ty_field_subst x_field ';')* `}
+          `{ (annos ty_field_subst x_field ';')* `}
 
-def $subst_typeIR'(theta, headerUnionTypeIR)
-  = headerUnionTypeIR_subst
+def $subst_typeIR'(theta, unionty)
+  = unionty_subst
   -- if HEADER_UNION tid `< targ* `>
-          `{ (annotationList ty_field x_field ';')* `}
-      = headerUnionTypeIR
+          `{ (annos ty_field x_field ';')* `}
+      = unionty
   -- if (targ_subst = $subst_typeIR'(theta, targ))*
   -- if (ty_field_subst = $subst_typeIR'(theta, ty_field))*
-  -- if headerUnionTypeIR_subst
+  -- if unionty_subst
       = HEADER_UNION tid `< targ_subst* `>
-          `{ (annotationList ty_field_subst x_field ';')* `}
+          `{ (annos ty_field_subst x_field ';')* `}
 
 def $subst_typeIR'(theta, ENUM tid `{ id_field* `})
   = ENUM tid `{ id_field* `}
 
-def $subst_typeIR'(theta, ENUM tid `< ty `> `{ valueFieldIR* `})
-  = ENUM tid `< ty_subst `> `{ valueFieldIR* `}
+def $subst_typeIR'(theta, ENUM tid `< ty `> `{ valfld* `})
+  = ENUM tid `< ty_subst `> `{ valfld* `}
   -- if ty_subst = $subst_typeIR'(theta, ty)
 
 ;;; Object types
 
-def $subst_typeIR'(theta, externObjectTypeIR)
-  = externObjectTypeIR_subst
+def $subst_typeIR'(theta, extty)
+  = extty_subst
   -- if EXTERN tid `< targ* `>
           `{ (fid ':' mtd)* `}
-      = externObjectTypeIR
+      = extty
   -- if (targ_subst = $subst_typeIR'(theta, targ))*
   -- if (mtd_subst
         = $subst_callableTypeDefIR(theta, mtd))*
-  -- if externObjectTypeIR_subst
+  -- if extty_subst
       = EXTERN tid `< targ_subst* `>
           `{ (fid ':' mtd_subst)* `}
 
-def $subst_typeIR'(theta, parserObjectTypeIR)
-  = parserObjectTypeIR_subst
+def $subst_typeIR'(theta, parserty)
+  = parserty_subst
   -- if PARSER tid `< targ* `> `( param* `)
-      = parserObjectTypeIR
+      = parserty
   -- if (targ_subst = $subst_typeIR'(theta, targ))*
   -- if (param_subst
       = $subst_parameterIR'(theta, param))*
-  -- if parserObjectTypeIR_subst
+  -- if parserty_subst
       = PARSER tid `< targ_subst* `> `( param_subst* `)
 
-def $subst_typeIR'(theta, controlObjectTypeIR)
-  = controlObjectTypeIR_subst
+def $subst_typeIR'(theta, controlty)
+  = controlty_subst
   -- if CONTROL tid `< targ* `> `( param* `)
-      = controlObjectTypeIR
+      = controlty
   -- if (targ_subst = $subst_typeIR'(theta, targ))*
   -- if (param_subst
       = $subst_parameterIR'(theta, param))*
-  -- if controlObjectTypeIR_subst
+  -- if controlty_subst
       = CONTROL tid `< targ_subst* `> `( param_subst* `)
 
-def $subst_typeIR'(theta, packageObjectTypeIR)
-  = packageObjectTypeIR_subst
+def $subst_typeIR'(theta, pkgty)
+  = pkgty_subst
   -- if PACKAGE tid `< targ* `> `{ ty* `}
-      = packageObjectTypeIR
+      = pkgty
   -- if (targ_subst = $subst_typeIR'(theta, targ))*
   -- if (ty_subst = $subst_typeIR'(theta, ty))*
-  -- if packageObjectTypeIR_subst
+  -- if pkgty_subst
       = PACKAGE tid `< targ_subst* `> `{ ty_subst* `}
 
-def $subst_typeIR'(theta, tableObjectTypeIR) = tableObjectTypeIR
+def $subst_typeIR'(theta, tblty) = tblty
 
 ;;; Synthesized types
 
@@ -215,20 +215,20 @@ def $subst_typeIR'(theta, SEQ `< ty* ',' '...' `>)
   -- if (ty_subst = $subst_typeIR'(theta, ty))*
 
 def $subst_typeIR'(
-    theta, RECORD `{ (annotationList ty_field id_field ';')* `})
-  = RECORD `{ (annotationList ty_field_subst id_field ';')* `}
+    theta, RECORD `{ (annos ty_field id_field ';')* `})
+  = RECORD `{ (annos ty_field_subst id_field ';')* `}
   -- if (ty_field_subst = $subst_typeIR'(theta, ty_field))*
 
 def $subst_typeIR'(
-    theta, RECORD `{ (annotationList ty_field id_field ';')* ',' '...' `})
-  = RECORD `{ (annotationList ty_field_subst id_field ';')* ',' '...' `}
+    theta, RECORD `{ (annos ty_field id_field ';')* ',' '...' `})
+  = RECORD `{ (annos ty_field_subst id_field ';')* ',' '...' `}
   -- if (ty_field_subst = $subst_typeIR'(theta, ty_field))*
 
 def $subst_typeIR'(theta, SET `< ty `>)
   = SET `< ty_subst `>
   -- if ty_subst = $subst_typeIR'(theta, ty)
 
-def $subst_typeIR'(theta, tableMetadataTypeIR) = tableMetadataTypeIR
+def $subst_typeIR'(theta, tmty) = tmty
 
 ;;
 ;;;; Parameter type substitutions
@@ -240,8 +240,8 @@ def $subst_parameterIR(theta, param)
   -- if theta =/= `{ eps `}
 
 def $subst_parameterIR'(
-  theta, annotationList direction ty id parameterInitializerOptIR)
-  = annotationList direction ty_subst id parameterInitializerOptIR
+  theta, annos dir ty id pinitopt)
+  = annos dir ty_subst id pinitopt
   -- if ty_subst = $subst_typeIR'(theta, ty)
 
 ;;
@@ -255,8 +255,8 @@ def $subst_callableTypeIR(theta, fty)
 
 ;;; Action types
 
-def $subst_callableTypeIR'(theta, annotationList ACTION x `( param* `))
-  = annotationList ACTION x `( param_subst* `)
+def $subst_callableTypeIR'(theta, annos ACTION x `( param* `))
+  = annos ACTION x `( param_subst* `)
   -- if (param_subst
       = $subst_parameterIR'(theta, param))*
 

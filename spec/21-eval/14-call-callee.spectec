@@ -18,13 +18,13 @@ use EvalCtx
 ;;;; Action call
 
 rule Callee/actionCallee:
-  p EC ARCH |- referenceExpressionIR `< '_' `> `( arg* `)
+  p EC ARCH |- refexp `< '_' `> `( arg* `)
              : EC ARCH (_CONT actionCallee)
   ---- ;; find the action definition being called
   ---- ;; (TODO) Is it correct to call overload resolution here
   -- if _ ':' (p_ref, actionDef) '#' id_default* '#' _
       = $find_callableDef_overloaded(
-          p, EC, referenceExpressionIR, arg*)
+          p, EC, refexp, arg*)
   ---- ;; prepare the callee
   -- if _ ACTION x _ `( param* `) block = actionDef
   -- if actionCallee
@@ -33,12 +33,12 @@ rule Callee/actionCallee:
 ;;;; Extern function call
 
 rule Callee/externFunctionCallee:
-  p EC ARCH |- referenceExpressionIR `< '_' `> `( arg* `)
+  p EC ARCH |- refexp `< '_' `> `( arg* `)
              : EC ARCH (_CONT externFunctionCallee)
   ---- ;; find the extern function definition being called
   -- if _ ':' (_, externFunctionDef) '#' id_default* '#' id_optional*
       = $find_callableDef_overloaded(
-          p, EC, referenceExpressionIR, arg*)
+          p, EC, refexp, arg*)
   ---- ;; prepare the callee
   -- if EXTERN_FUNCTION x `< tparam* `> `( param* `)
       = externFunctionDef
@@ -49,11 +49,11 @@ rule Callee/externFunctionCallee:
 ;;;; Defined function call
 
 rule Callee/definedFunctionCallee:
-  p EC ARCH |- referenceExpressionIR `< '_' `> `( arg* `)
+  p EC ARCH |- refexp `< '_' `> `( arg* `)
              : EC ARCH (_CONT definedFunctionCallee)
   ---- ;; find the function definition being called
   -- if _ ':' (_, definedFunctionDef) '#' id_default* '#' _
-      = $find_callableDef_overloaded(p, EC, referenceExpressionIR, arg*)
+      = $find_callableDef_overloaded(p, EC, refexp, arg*)
   ---- ;; prepare the callee
   -- if FUNCTION x `< tparam* `> `( param* `) block
       = definedFunctionDef
@@ -285,13 +285,13 @@ rulegroup Callee/parserApplyMethodCallee {
     -- Lvalue_read:
         p EC_1 ARCH_1 |- ref : (REF oid)
     -- if PARSER `< theta `> `( param* `)
-            `{ frame parserLocalDeclarationListIR stateEnv `}
+            `{ frame pdecl* stateEnv `}
         = $find_object(ARCH_1, oid)
     ---- ;; perform default resolution
     -- if fid = $callableId_IR("apply", param*)
     -- if parserApplyMethodDef
         = PARSER_APPLY `( param* `)
-            `{ parserLocalDeclarationListIR ';' stateEnv `}
+            `{ pdecl* ';' stateEnv `}
     -- if fkey = $callTargetKey("apply", arg*)
     -- if _ ':' _ '#' id_default* '#' _
         = $find_overloaded<parserApplyMethodDef>(
@@ -301,7 +301,7 @@ rulegroup Callee/parserApplyMethodCallee {
     ---- ;; prepare the callee
     -- if parserApplyMethodCallee
         = PARSER oid '.' APPLY `( param* '#' id_default* `)
-            `{ theta ';' frame ';' parserLocalDeclarationListIR ';' stateEnv `}
+            `{ theta ';' frame ';' pdecl* ';' stateEnv `}
 
 }
 
@@ -333,13 +333,13 @@ rulegroup Callee/controlApplyMethodCallee {
     ---- ;; if the value is an object reference to a control
     -- if CONTROL `< theta `> `( param* `)
             `{ frame ctrldecl*
-               actionDefEnv controlBodyIR `}
+               actionDefEnv ctrlbody `}
         = $find_object(ARCH_1, oid)
     ---- ;; perform default resolution
     -- if fid = $callableId_IR("apply", param*)
     -- if controlApplyMethodDef
         = CONTROL_APPLY `( param* `)
-            `{ ctrldecl* ';' actionDefEnv ';' controlBodyIR `}
+            `{ ctrldecl* ';' actionDefEnv ';' ctrlbody `}
     -- if fkey = $callTargetKey("apply", arg*)
     -- if _ ':' _ '#' id_default* '#' _
         = $find_overloaded<controlApplyMethodDef>(
@@ -350,7 +350,7 @@ rulegroup Callee/controlApplyMethodCallee {
     -- if controlApplyMethodCallee
         = CONTROL oid '.' APPLY `( param* '#' id_default* `)
             `{ theta ';' frame ';' ctrldecl* ';'
-               actionDefEnv ';' controlBodyIR `}
+               actionDefEnv ';' ctrlbody `}
 
 }
 

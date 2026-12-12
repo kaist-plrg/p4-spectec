@@ -23,10 +23,10 @@ relation Init:
   hint(prose_out "the resulting evaluation context" %1@" and state" %2)
 
 rule Init:
-  |- p4program : EC ARCH
+  |- P4#prog : EC ARCH
   ---- ;; instantiate the program
   -- Program_init:
-      |- p4program : EC STO
+      |- P4#prog : EC STO
   -- if ARCH = { STATE $init_archState, STORE STO }
 
 ;;
@@ -595,35 +595,35 @@ rulegroup Deparse {
 dec $field_list_annotation_index(annotationList) : integerLiteral?
 dec $field_list_annotation_index'(annotation) : integerLiteral?
 
-def $field_list_annotation_index(annotationList) = integerLiteral_fixbit
-  -- if annotation* = $flatten_annotationList(annotationList)
-  -- if (integerLiteral? = $field_list_annotation_index'(annotation))*
-  -- if integerLiteral_found = integerLiteral?*
+def $field_list_annotation_index(annos) = intlit_fixbit
+  -- if anno* = $flatten_annotationList(annos)
+  -- if (intlit? = $field_list_annotation_index'(anno))*
+  -- if intlit_found = intlit?*
   ---- ;; field list index is bit<8>
-  -- if integerLiteral_fixbit = $cast_op(BIT `< 8 `>, integerLiteral_found)
-def $field_list_annotation_index(annotationList) = eps
+  -- if intlit_fixbit = $cast_op(BIT `< 8 `>, intlit_found)
+def $field_list_annotation_index(annos) = eps
   -- otherwise
 
-def $field_list_annotation_index'('@' P4#x `( annotationBody `)) = integerLiteral
+def $field_list_annotation_index'('@' P4#x `( annobody `)) = intlit
   -- if "field_list" = $name(P4#x)
-  -- if _EMPTY integerLiteral = annotationBody
-def $field_list_annotation_index'(annotation) = eps
+  -- if _EMPTY intlit = annobody
+def $field_list_annotation_index'(anno) = eps
   -- otherwise
 
 dec $fields_with_field_list_index(fieldTypeIR*, integerLiteral) : fieldTypeIR*
 dec $field_has_field_list_index(fieldTypeIR, integerLiteral) : bool
 
-def $fields_with_field_list_index(fldty_h :: fldty_t*, integerLiteral) = fldty*
-  -- if $field_has_field_list_index(fldty_h, integerLiteral)
-  -- if fldty* = fldty_h :: $fields_with_field_list_index(fldty_t*, integerLiteral)
-def $fields_with_field_list_index(fldty_h :: fldty_t*, integerLiteral) = fldty*
-  -- if ~$field_has_field_list_index(fldty_h, integerLiteral)
-  -- if fldty* = $fields_with_field_list_index(fldty_t*, integerLiteral)
-def $fields_with_field_list_index(eps, integerLiteral) = eps
+def $fields_with_field_list_index(fldty_h :: fldty_t*, intlit) = fldty*
+  -- if $field_has_field_list_index(fldty_h, intlit)
+  -- if fldty* = fldty_h :: $fields_with_field_list_index(fldty_t*, intlit)
+def $fields_with_field_list_index(fldty_h :: fldty_t*, intlit) = fldty*
+  -- if ~$field_has_field_list_index(fldty_h, intlit)
+  -- if fldty* = $fields_with_field_list_index(fldty_t*, intlit)
+def $fields_with_field_list_index(eps, intlit) = eps
 
-def $field_has_field_list_index(annotationList ty x ';', integerLiteral)
-  = $bin_eq(integerLiteral, integerLiteral_found)
-  -- if integerLiteral_found = $field_list_annotation_index(annotationList)
+def $field_has_field_list_index(annos ty x ';', intlit)
+  = $bin_eq(intlit, intlit_found)
+  -- if intlit_found = $field_list_annotation_index(annos)
 def $field_has_field_list_index(_, _) = false
   -- otherwise
 
@@ -632,12 +632,12 @@ def $field_has_field_list_index(_, _) = false
 ;;
 
 dec $meta_fields_of_index(arch, integerLiteral) : nameIR*
-def $meta_fields_of_index(ARCH, integerLiteral_index) = x_field*
+def $meta_fields_of_index(ARCH, intlit_index) = x_field*
   -- if PACKAGE `< theta `> `{ _ `} = $find_object(ARCH, [ "main" ])
   -- if ty_meta = $find_map<typeId, typeIR>(theta, "M")
   -- if STRUCT _ `< _ `> `{ fldty* `} = ty_meta
   -- if (_ _ x ';')* = fldty*
-  -- if (_ _ x_field ';')* = $fields_with_field_list_index(fldty*, integerLiteral_index)
+  -- if (_ _ x_field ';')* = $fields_with_field_list_index(fldty*, intlit_index)
 
 relation Copy_meta_fields:
   evalContext evalContext arch |- nameIR* : evalContext
@@ -665,11 +665,11 @@ relation Setup_preserved_meta_fields:
   hint(input %0 %1 %2)
 
 rule Setup_preserved_meta_fields:
-  EC_0 ARCH |- integerLiteral_index : EC_2
+  EC_0 ARCH |- intlit_index : EC_2
   -- if PACKAGE `< theta `> `{ _ `} = $find_object(ARCH, [ "main" ])
   -- if ty_meta = $find_map<typeId, typeIR>(theta, "M")
   -- Var_init: EC_0 |- ty_meta "$meta" : EC_1
   -- if x_field*
-      = $meta_fields_of_index(ARCH, integerLiteral_index)
+      = $meta_fields_of_index(ARCH, intlit_index)
   -- Copy_meta_fields:
       EC_0 EC_1 ARCH |- x_field* : EC_2

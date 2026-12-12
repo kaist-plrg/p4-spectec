@@ -13,52 +13,52 @@ use InstCtx
 ;;; emptyStatementIR
 
 rule ParserStmt/emptyStatementIR:
-  IC_0 STO_0 |- emptyStatementIR
-              : IC_1 STO_1 emptyStatementIR_inst
+  IC_0 STO_0 |- emptystmt
+              : IC_1 STO_1 emptystmt_inst
   -- Stmt:
-      LOCAL IC_0 STO_0 |- emptyStatementIR
-                        : IC_1 STO_1 emptyStatementIR_inst
+      LOCAL IC_0 STO_0 |- emptystmt
+                        : IC_1 STO_1 emptystmt_inst
 
 ;;; assignmentStatementIR
 
 rule ParserStmt/assignmentStatementIR:
-  IC_0 STO_0 |- assignmentStatementIR
-              : IC_1 STO_1 assignmentStatementIR_inst
+  IC_0 STO_0 |- assignstmt
+              : IC_1 STO_1 assignstmt_inst
   -- Stmt:
-      LOCAL IC_0 STO_0 |- assignmentStatementIR
-                        : IC_1 STO_1 assignmentStatementIR_inst
+      LOCAL IC_0 STO_0 |- assignstmt
+                        : IC_1 STO_1 assignstmt_inst
 
 ;;; callStatementIR
 
 rule ParserStmt/callStatementIR:
-  IC_0 STO_0 |- callStatementIR
-              : IC_1 STO_1 callStatementIR_inst
+  IC_0 STO_0 |- callstmt
+              : IC_1 STO_1 callstmt_inst
   -- Stmt:
-      LOCAL IC_0 STO_0 |- callStatementIR
-                        : IC_1 STO_1 callStatementIR_inst
+      LOCAL IC_0 STO_0 |- callstmt
+                        : IC_1 STO_1 callstmt_inst
 
 ;;; directApplicationStatementIR
 ;;; syntax directApplicationStatementIR =
 ;;;   prefixedNameIR `. APPLY `( argumentListIR ) `;
 
 rule ParserStmt/directApplicationStatementIR:
-  IC STO_0 |- directApplicationStatementIR
-            : IC STO_1 parserBlockStatementIR
+  IC STO_0 |- applystmt
+            : IC STO_1 pblock
   -- DirectApplicationStmt:
-      LOCAL IC STO_0 |- directApplicationStatementIR
-                      : STO_1 constdecl callStatementIR
-  -- if parserBlockStatementIR
-      = _EMPTY `{ [ constdecl, callStatementIR ] `}
+      LOCAL IC STO_0 |- applystmt
+                      : STO_1 constdecl callstmt
+  -- if pblock
+      = _EMPTY `{ [ constdecl, callstmt ] `}
 
 ;;; parserBlockStatementIR
 
 rule ParserStmt/parserBlockStatementIR:
-  IC_0 STO_0 |- parserBlockStatementIR
-              : IC_3 STO_1 parserBlockStatementIR_inst
+  IC_0 STO_0 |- pblock
+              : IC_3 STO_1 pblock_inst
   -- if IC_1 = $enter(IC_0)
   -- ParserBlock:
-      IC_1 STO_0 |- parserBlockStatementIR
-                  : IC_2 STO_1 parserBlockStatementIR_inst
+      IC_1 STO_0 |- pblock
+                  : IC_2 STO_1 pblock_inst
   -- if IC_3 = $exit(IC_2)
 
 ;;; parserConditionalStatementIR
@@ -153,8 +153,8 @@ rulegroup ParserBlockElementStmtList {
 ;;;      = annotationList `{ parserBlockElementStatementListIR }
 
 rule ParserBlock:
-  IC_0 STO_0 |- annotationList `{ pelem* `}
-              : IC_1 STO_1 (annotationList `{ pelem_inst* `})
+  IC_0 STO_0 |- annos `{ pelem* `}
+              : IC_1 STO_1 (annos `{ pelem_inst* `})
   -- ParserBlockElementStmtList:
       IC_0 STO_0 |- pelem*
                   : IC_1 STO_1 pelem_inst*

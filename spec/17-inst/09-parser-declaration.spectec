@@ -40,7 +40,7 @@ rule ParserLocalDecl/variableDeclarationIR:
 ;;;   annotationList VALUE_SET `< typeIR > `( typedExpressionIR ) nameIR `;
 
 rule ParserLocalDecl/valueSetDeclarationIR:
-  IC STO_0 |- annotationList VALUE_SET `< ty `>
+  IC STO_0 |- annos VALUE_SET `< ty `>
                   `( e_size `) x ';'
             : IC STO_2 constdecl
   ---- ;; evaluate the size of the value set
@@ -72,14 +72,14 @@ rulegroup ParserLocalDecls {
     IC STO |- eps : IC STO eps
 
   rule ParserLocalDecls/cons:
-    IC_0 STO_0 |- parserLocalDeclarationIR_h :: parserLocalDeclarationIR_t*
-                : IC_2 STO_2 (parserLocalDeclarationIR_h_inst
-                              :: parserLocalDeclarationIR_t_inst*)
+    IC_0 STO_0 |- pdecl_h :: pdecl_t*
+                : IC_2 STO_2 (pdecl_h_inst
+                              :: pdecl_t_inst*)
     -- ParserLocalDecl:
-        IC_0 STO_0 |- parserLocalDeclarationIR_h
-                    : IC_1 STO_1 parserLocalDeclarationIR_h_inst
+        IC_0 STO_0 |- pdecl_h
+                    : IC_1 STO_1 pdecl_h_inst
     -- ParserLocalDecls:
-        IC_1 STO_1 |- parserLocalDeclarationIR_t*
-                    : IC_2 STO_2 parserLocalDeclarationIR_t_inst*
+        IC_1 STO_1 |- pdecl_t*
+                    : IC_2 STO_2 pdecl_t_inst*
 
 }

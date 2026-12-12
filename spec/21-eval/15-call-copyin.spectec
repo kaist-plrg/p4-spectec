@@ -18,11 +18,11 @@ rulegroup Copy_in_arg/directionless-in {
 
   rule Copy_in_arg/abort:
     ARCH_0 |-
-      p_caller EC_caller_0 (_ direction ty x _)
+      p_caller EC_caller_0 (_ dir ty x _)
       '@' p_callee EC_callee_0 arg
     ~> ARCH_1 EC_caller_1 EC_callee_0 '#' ares
     ---- ;; check parameter direction
-    -- if direction = _EMPTY \/ direction = IN
+    -- if dir = _EMPTY \/ dir = IN
     ---- ;; evaluate argument
     -- Argument:
         p_caller EC_caller_0 ARCH_0 |- arg
@@ -30,11 +30,11 @@ rulegroup Copy_in_arg/directionless-in {
 
   rule Copy_in_arg/cont:
     ARCH_0 |-
-      p_caller EC_caller_0 (_ direction ty x _)
+      p_caller EC_caller_0 (_ dir ty x _)
       '@' p_callee EC_callee_0 arg
     ~> ARCH_1 EC_caller_1 EC_callee_1 '#' (_CONT eps)
     ---- ;; check parameter direction
-    -- if direction = _EMPTY \/ direction = IN
+    -- if dir = _EMPTY \/ dir = IN
     ---- ;; evaluate argument
     -- Argument:
         p_caller EC_caller_0 ARCH_0 |- arg
@@ -199,8 +199,8 @@ rulegroup Copy_in_optional {
   rule Copy_in_optional/cons-output:
     (param_h :: param_t*) '@' p_callee EC_callee_0 ~> EC_callee_2
     ---- ;; bind an omitted output to its default value
-    -- if _ direction ty x _ = param_h
-    -- if direction = OUT \/ direction = INOUT
+    -- if _ dir ty x _ = param_h
+    -- if dir = OUT \/ dir = INOUT
     -- if ty_subst = $subst_type(p_callee, EC_callee_0, ty)
     -- if v = $default(ty_subst)
     -- if EC_callee_1 = $add_var(p_callee, EC_callee_0, _BARE x, v)
@@ -211,8 +211,8 @@ rulegroup Copy_in_optional {
   rule Copy_in_optional/cons-non-output:
     (param_h :: param_t*) '@' p_callee EC_callee_0 ~> EC_callee_1
     ---- ;; leave an omitted input or directionless parameter unbound
-    -- if _ direction _ _ _ = param_h
-    -- if direction = _EMPTY \/ direction = IN
+    -- if _ dir _ _ _ = param_h
+    -- if dir = _EMPTY \/ dir = IN
     ----
     -- Copy_in_optional:
         param_t* '@' p_callee EC_callee_0 ~> EC_callee_1

@@ -18,8 +18,8 @@ use EvalCtx
 ;;;; referenceExpressionIR
 
 rule Lvalue/referenceExpressionIR:
-  p EC ARCH |- referenceExpressionIR '#' _
-             : EC ARCH (_CONT referenceExpressionIR)
+  p EC ARCH |- refexp '#' _
+             : EC ARCH (_CONT refexp)
 
 ;;;; typedLvalueIR `. nameIR
 
@@ -247,10 +247,10 @@ rulegroup Lvalue_read/memberAccess {
     p EC_0 ARCH |- ref '.' x : v
     ---- ;; read base value
     -- Lvalue_read:
-        p EC_0 ARCH |- ref : structValue_base
+        p EC_0 ARCH |- ref : structv_base
     ---- ;; if the base value is a struct
     -- if STRUCT _ `{ (v_field x_field ';')* `}
-        = structValue_base
+        = structv_base
     ---- ;; look up the field in the struct
     -- if v
         = $assoc_<id, value>(x, (x_field, v_field)*)
@@ -259,10 +259,10 @@ rulegroup Lvalue_read/memberAccess {
     p EC_0 ARCH |- ref '.' x : v
     ---- ;; read base value
     -- Lvalue_read:
-        p EC_0 ARCH |- ref : headerValue_base
+        p EC_0 ARCH |- ref : hdrv_base
     ---- ;; if the base value is a header 
     -- if HEADER _ `{ _ ';' (v_field x_field ';')* `}
-        = headerValue_base
+        = hdrv_base
     ---- ;; look up the field in the header
     -- if v
         = $assoc_<id, value>(x, (x_field, v_field)*)
@@ -271,10 +271,10 @@ rulegroup Lvalue_read/memberAccess {
     p EC_0 ARCH |- ref '.' x : v
     ---- ;; read base value
     -- Lvalue_read:
-        p EC_0 ARCH |- ref : headerUnionValue_base
+        p EC_0 ARCH |- ref : unionv_base
     ---- ;; if the base value is a struct
     -- if HEADER_UNION _ `{ (v_field x_field ';')* `}
-        = headerUnionValue_base
+        = unionv_base
     ---- ;; look up the field in the struct
     -- if v
         = $assoc_<id, value>(x, (x_field, v_field)*)
@@ -288,9 +288,9 @@ rulegroup Lvalue_read/indexAccess {
   rule Lvalue_read/array-in-bounds:
     p EC_0 ARCH |- ref `[ intv_index `] : v
     -- Lvalue_read:
-        p EC_0 ARCH |- ref : arrayValue_base
+        p EC_0 ARCH |- ref : arrv_base
     -- if ARRAY `[ v_element* `]
-        = arrayValue_base
+        = arrv_base
     -- if n_size = |v_element*|
     -- if i_idx = $int_of_integerValue(intv_index)
     -- if b_in_bounds = ($(i_idx < n_size) /\ $(i_idx >= 0))
@@ -301,9 +301,9 @@ rulegroup Lvalue_read/indexAccess {
   rule Lvalue_read/array-out-of-bounds:
     p EC_0 ARCH |- ref `[ intv_index `] : v
     -- Lvalue_read:
-        p EC_0 ARCH |- ref : arrayValue_base
+        p EC_0 ARCH |- ref : arrv_base
     -- if ARRAY `[ v_element* `]
-        = arrayValue_base
+        = arrv_base
     -- if n_size = |v_element*|
     -- if i_idx = $int_of_integerValue(intv_index)
     -- if b_in_bounds = ($(i_idx < n_size) /\ $(i_idx >= 0))
@@ -411,41 +411,41 @@ rulegroup Lvalue_write/memberAccess {
     p EC_0 ARCH |- (ref '.' x) := v : EC_1
     ---- ;; read base value
     -- Lvalue_read:
-        p EC_0 ARCH |- ref : structValue_base
+        p EC_0 ARCH |- ref : structv_base
     ---- ;; if the base value is a struct
-    -- if STRUCT tid `{ fldv* `} = structValue_base
+    -- if STRUCT tid `{ fldv* `} = structv_base
     ---- ;; update the field and write back
     -- if fldv_update*
         = $update_fieldValue(fldv*, x, v)
-    -- if structValue_base_update
+    -- if structv_base_update
         = STRUCT tid `{ fldv_update* `}
     -- Lvalue_write:
-        p EC_0 ARCH |- ref := structValue_base_update : EC_1
+        p EC_0 ARCH |- ref := structv_base_update : EC_1
 
   rule Lvalue_write/header:
     p EC_0 ARCH |- (ref '.' x) := v : EC_1
     ---- ;; read base value
     -- Lvalue_read:
-        p EC_0 ARCH |- ref : headerValue_base
+        p EC_0 ARCH |- ref : hdrv_base
     ---- ;; if the base value is a header
     -- if HEADER tid `{ b_valid ';' fldv* `}
-        = headerValue_base
+        = hdrv_base
     ---- ;; update the field and write back
     -- if fldv_update*
         = $update_fieldValue(fldv*, x, v)
-    -- if headerValue_base_update
+    -- if hdrv_base_update
         = HEADER tid `{ b_valid ';' fldv_update* `}
     -- Lvalue_write:
-        p EC_0 ARCH |- ref := headerValue_base_update : EC_1
+        p EC_0 ARCH |- ref := hdrv_base_update : EC_1
 
   rule Lvalue_write/header-union-keep-valid-header:
     p EC_0 ARCH |- (ref '.' x) := v : EC_1
     ---- ;; read base value
     -- Lvalue_read:
-        p EC_0 ARCH |- ref : headerUnionValue_base
+        p EC_0 ARCH |- ref : unionv_base
     ---- ;; if the base value is a header union
     -- if HEADER_UNION tid `{ fldv* `}
-        = headerUnionValue_base
+        = unionv_base
     ----
     -- if (v_field x_field ';')* = fldv*
     -- if v_old
@@ -459,19 +459,19 @@ rulegroup Lvalue_write/memberAccess {
     -- if b_toggled
         = ((~b_valid_old /\ b_valid_new) \/ (b_valid_old /\ ~b_valid_new))
     -- if ~b_toggled
-    -- if headerUnionValue_base_update
+    -- if unionv_base_update
         = HEADER_UNION tid `{ fldv_update* `}
     -- Lvalue_write:
-        p EC_0 ARCH |- ref := headerUnionValue_base_update : EC_1
+        p EC_0 ARCH |- ref := unionv_base_update : EC_1
 
   rule Lvalue_write/header-union-replace-valid-header:
     p EC_0 ARCH |- (ref '.' x) := v : EC_1
     ---- ;; read base value
     -- Lvalue_read:
-        p EC_0 ARCH |- ref : headerUnionValue_base
+        p EC_0 ARCH |- ref : unionv_base
     ---- ;; if the base value is a header union
     -- if HEADER_UNION tid `{ fldv* `}
-        = headerUnionValue_base
+        = unionv_base
     ----
     -- if (v_field x_field ';')* = fldv*
     -- if v_old
@@ -487,10 +487,10 @@ rulegroup Lvalue_write/memberAccess {
     -- if b_toggled
     -- if fldv_update'*
         = $update_headerUnion(fldv_update*, x)
-    -- if headerUnionValue_base_update
+    -- if unionv_base_update
         = HEADER_UNION tid `{ fldv_update'* `}
     -- Lvalue_write:
-        p EC_0 ARCH |- ref := headerUnionValue_base_update : EC_1
+        p EC_0 ARCH |- ref := unionv_base_update : EC_1
 
 }
 
@@ -499,9 +499,9 @@ rulegroup Lvalue_write/indexAccess {
   rule Lvalue_write/array-in-bounds:
     p EC_0 ARCH |- (ref `[ intv_index `]) := v : EC_1
     -- Lvalue_read:
-        p EC_0 ARCH |- ref : arrayValue_base
+        p EC_0 ARCH |- ref : arrv_base
     -- if ARRAY `[ v_element* `]
-        = arrayValue_base
+        = arrv_base
     -- if n_size = |v_element*|
     -- if i_idx = $int_of_integerValue(intv_index)
     -- if b_in_bounds = ($(i_idx < n_size) /\ $(i_idx >= 0))
@@ -509,17 +509,17 @@ rulegroup Lvalue_write/indexAccess {
     -- if n_idx = i_idx
     -- if v_element_update*
         = v_element* [ [n_idx] = v ]
-    -- if arrayValue_base_update
+    -- if arrv_base_update
         = ARRAY `[ v_element_update* `]
     -- Lvalue_write:
-        p EC_0 ARCH |- ref := arrayValue_base_update : EC_1
+        p EC_0 ARCH |- ref := arrv_base_update : EC_1
 
   rule Lvalue_write/array-out-of-bounds:
     p EC_0 ARCH |- (ref `[ intv_index `]) := v : EC_0
     -- Lvalue_read:
-        p EC_0 ARCH |- ref : arrayValue_base
+        p EC_0 ARCH |- ref : arrv_base
     -- if ARRAY `[ v_element* `]
-        = arrayValue_base
+        = arrv_base
     -- if n_size = |v_element*|
     -- if i_idx = $int_of_integerValue(intv_index)
     -- if b_in_bounds = ($(i_idx < n_size) /\ $(i_idx >= 0))

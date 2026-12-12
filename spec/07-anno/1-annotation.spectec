@@ -16,25 +16,25 @@ dec $name_annotation_opt(annotation) : nameIR?
 dec $name_annotation_default(annotationList, nameIR) : nameIR
   hint(prose_in "the name given by the @name annotation in" %0 "or" %1 "if there is none")
 
-def $name_annotation(annotationList)
+def $name_annotation(annos)
   = $concat_<nameIR>(x_found**)
-  -- if annotation* = $flatten_annotationList(annotationList)
-  -- if (x_opt? = $name_annotation_opt(annotation))*
+  -- if anno* = $flatten_annotationList(annos)
+  -- if (x_opt? = $name_annotation_opt(anno))*
   -- if x_found**
       = $opt_as_seq_<nameIR>(x_opt?)*
 
-def $name_annotation_opt('@' P4#x `( annotationBody `))
+def $name_annotation_opt('@' P4#x `( annobody `))
   = $strip_prefix($strip_suffix(x, "\""), "\"")
   -- if "name" = $name(P4#x)
-  -- if _EMPTY annotationToken = annotationBody
-  -- if x = $print_<annotationToken>(annotationToken)
-def $name_annotation_opt(annotation) = eps
+  -- if _EMPTY annotok = annobody
+  -- if x = $print_<annotationToken>(annotok)
+def $name_annotation_opt(anno) = eps
   -- otherwise
 
-def $name_annotation_default(annotationList, x) = x_found
-  -- if x_found = $name_annotation(annotationList)
-def $name_annotation_default(annotationList, x) = x
-  -- if eps = $name_annotation(annotationList)
+def $name_annotation_default(annos, x) = x_found
+  -- if x_found = $name_annotation(annos)
+def $name_annotation_default(annos, x) = x
+  -- if eps = $name_annotation(annos)
 
 ;;; Qualifying a control-plane name
 
@@ -51,26 +51,26 @@ def $qualify_objectId(oid, x) = oid ++ x
 dec $has_at_most_one_name_annotation(annotationList) : bool
   hint(prose_true %0 "has at most one name annotation")
   hint(prose_false %0 "has more than one name annotation")
-def $has_at_most_one_name_annotation(annotationList)
-  = $(|$name_annotation(annotationList)| <= 1)
+def $has_at_most_one_name_annotation(annos)
+  = $(|$name_annotation(annos)| <= 1)
 
 ;;; Finding name annotation
 
 dec $find_name_annotation_opt(annotationList) : annotation?
   hint(prose_in "the @name annotation in" %0)
 def $find_name_annotation_opt(_EMPTY) = eps
-def $find_name_annotation_opt(annotation) = annotation
-  -- if '@' P4#x `( annotationBody `) = annotation
+def $find_name_annotation_opt(anno) = anno
+  -- if '@' P4#x `( annobody `) = anno
   -- if "name" = $name(P4#x)
-def $find_name_annotation_opt(annotation) = eps
-  -- if '@' P4#x `( annotationBody `) = annotation
+def $find_name_annotation_opt(anno) = eps
+  -- if '@' P4#x `( annobody `) = anno
   -- if "name" =/= $name(P4#x)
-def $find_name_annotation_opt(annotationListNonEmpty annotation)
-  = $find_name_annotation_opt(annotationListNonEmpty)
-  -- if eps = $find_name_annotation_opt(annotation)
-def $find_name_annotation_opt(annotationListNonEmpty annotation)
-  = annotation_found
-  -- if annotation_found = $find_name_annotation_opt(annotation)
+def $find_name_annotation_opt(annosne anno)
+  = $find_name_annotation_opt(annosne)
+  -- if eps = $find_name_annotation_opt(anno)
+def $find_name_annotation_opt(annosne anno)
+  = anno_found
+  -- if anno_found = $find_name_annotation_opt(anno)
 def $find_name_annotation_opt(_) = eps
   -- otherwise
 
@@ -79,7 +79,7 @@ def $find_name_annotation_opt(_) = eps
 dec $add_annotationList(annotationList, annotation?) : annotationList
   hint(prose_in %0 "with" %1 "appended")
 
-def $add_annotationList(annotationList, eps) = annotationList
-def $add_annotationList(_EMPTY, annotation) = annotation
-def $add_annotationList(annotationListNonEmpty, annotation)
-  = annotationListNonEmpty annotation
+def $add_annotationList(annos, eps) = annos
+def $add_annotationList(_EMPTY, anno) = anno
+def $add_annotationList(annosne, anno)
+  = annosne anno

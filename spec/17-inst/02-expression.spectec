@@ -27,15 +27,15 @@ use InstCtx
 rulegroup Expr/literalExpressionIR {
 
   rule Expr/booleanLiteral:
-    p IC STO |- booleanLiteral '#' _ : STO boolValue
-    -- if boolValue
-        = $ite<boolValue>(booleanLiteral = TRUE, _B true, _B false)
+    p IC STO |- boollit '#' _ : STO boolv
+    -- if boolv
+        = $ite<boolValue>(boollit = TRUE, _B true, _B false)
 
   rule Expr/integerLiteral:
-    p IC STO |- integerLiteral '#' _ : STO integerLiteral
+    p IC STO |- intlit '#' _ : STO intlit
 
   rule Expr/stringLiteral:
-    p IC STO |- stringLiteral '#' _ : STO stringLiteral
+    p IC STO |- strlit '#' _ : STO strlit
 
 }
 
@@ -223,22 +223,22 @@ rulegroup Expr/memberAccessExpressionIR-typedExpressionIR {
   rule Expr/struct:
     p IC STO_0 |- (e_base '.' x) '#' _
                 : STO_1 v
-    -- Expr: p IC STO_0 |- e_base : STO_1 structValue
-    -- if STRUCT _ `{ (v_field id_field ';')* `} = structValue
+    -- Expr: p IC STO_0 |- e_base : STO_1 structv
+    -- if STRUCT _ `{ (v_field id_field ';')* `} = structv
     -- if v = $assoc_<id, value>(x, (id_field, v_field)*)
 
   rule Expr/header:
     p IC STO_0 |- (e_base '.' x) '#' _
                 : STO_1 v
-    -- Expr: p IC STO_0 |- e_base : STO_1 headerValue
-    -- if HEADER _ `{ _ ';' (v_field id_field ';')* `} = headerValue
+    -- Expr: p IC STO_0 |- e_base : STO_1 hdrv
+    -- if HEADER _ `{ _ ';' (v_field id_field ';')* `} = hdrv
     -- if v = $assoc_<id, value>(x, (id_field, v_field)*)
 
   rule Expr/header-union:
     p IC STO_0 |- (e_base '.' x) '#' _
                 : STO_1 v
-    -- Expr: p IC STO_0 |- e_base : STO_1 headerUnionValue
-    -- if HEADER_UNION _ `{ (v_field id_field ';')* `} = headerUnionValue
+    -- Expr: p IC STO_0 |- e_base : STO_1 unionv
+    -- if HEADER_UNION _ `{ (v_field id_field ';')* `} = unionv
     -- if v = $assoc_<id, value>(x, (id_field, v_field)*)
 
 }

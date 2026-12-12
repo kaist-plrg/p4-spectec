@@ -303,18 +303,18 @@ rulegroup ForUpdateStmts {
     EC ARCH |- eps : EC ARCH _EMPTY
 
   rule ForUpdateStmts/cons-head-exit:
-    EC_0 ARCH_0 |- forUpdateStatementIR_h :: forUpdateStatementIR_t*
+    EC_0 ARCH_0 |- forupd_h :: forupd_t*
                  : EC_1 ARCH_1 EXIT
     -- ForUpdateStmt: 
-        EC_0 ARCH_0 |- forUpdateStatementIR_h : EC_1 ARCH_1 EXIT
+        EC_0 ARCH_0 |- forupd_h : EC_1 ARCH_1 EXIT
 
   rule ForUpdateStmts/cons-head-cont:
-    EC_0 ARCH_0 |- forUpdateStatementIR_h :: forUpdateStatementIR_t*
+    EC_0 ARCH_0 |- forupd_h :: forupd_t*
                  : EC_2 ARCH_2 sres
     -- ForUpdateStmt:
-        EC_0 ARCH_0 |- forUpdateStatementIR_h : EC_1 ARCH_1 _EMPTY
+        EC_0 ARCH_0 |- forupd_h : EC_1 ARCH_1 _EMPTY
     -- ForUpdateStmts:
-        EC_1 ARCH_1 |- forUpdateStatementIR_t* : EC_2 ARCH_2 sres
+        EC_1 ARCH_1 |- forupd_t* : EC_2 ARCH_2 sres
 
 }
 
@@ -334,7 +334,7 @@ relation ForInitStmt:
 rulegroup ForInitStmt {
 
   rule ForInitStmt/variableDeclarationIR-non-initializer:
-    EC_0 ARCH |- annotationList ty x eps
+    EC_0 ARCH |- annos ty x eps
                : EC_1 ARCH _EMPTY
     ---- ;; get initial value
     -- if ty_subst = $subst_type(LOCAL, EC_0, ty)
@@ -343,7 +343,7 @@ rulegroup ForInitStmt {
     -- if EC_1 = $add_var(LOCAL, EC_0, _BARE x, v_init)
 
   rule ForInitStmt/variableDeclarationIR-initializer-abort:
-    EC_0 ARCH_0 |- annotationList ty x ('=' e_init)
+    EC_0 ARCH_0 |- annos ty x ('=' e_init)
                  : EC_1 ARCH_1 ares
     ---- ;; evaluate initializer
     -- Expr:
@@ -351,7 +351,7 @@ rulegroup ForInitStmt {
                            : EC_1 ARCH_1 ares
 
   rule ForInitStmt/variableDeclarationIR-initializer-cont:
-    EC_0 ARCH_0 |- annotationList ty x ('=' e_init)
+    EC_0 ARCH_0 |- annos ty x ('=' e_init)
                  : EC_2 ARCH_1 _EMPTY
     ---- ;; evaluate initializer
     -- Expr:
@@ -361,10 +361,10 @@ rulegroup ForInitStmt {
     -- if EC_2 = $add_var(LOCAL, EC_1, _BARE x, v_init)
 
   rule ForInitStmt/forUpdateStatementIR:
-    EC_0 ARCH_0 |- forUpdateStatementIR
+    EC_0 ARCH_0 |- forupd
                  : EC_1 ARCH_1 sres
     -- ForUpdateStmt: 
-        EC_0 ARCH_0 |- forUpdateStatementIR
+        EC_0 ARCH_0 |- forupd
                      : EC_1 ARCH_1 sres
 
 }
@@ -388,18 +388,18 @@ rulegroup ForInitStmts {
     EC ARCH |- eps : EC ARCH _EMPTY
 
   rule ForInitStmts/cons-head-abort:
-    EC_0 ARCH_0 |- forInitStatementIR_h :: forInitStatementIR_t*
+    EC_0 ARCH_0 |- forinit_h :: forinit_t*
                  : EC_1 ARCH_1 ares
     -- ForInitStmt: 
-        EC_0 ARCH_0 |- forInitStatementIR_h : EC_1 ARCH_1 ares
+        EC_0 ARCH_0 |- forinit_h : EC_1 ARCH_1 ares
 
   rule ForInitStmts/cons-head-cont:
-    EC_0 ARCH_0 |- forInitStatementIR_h :: forInitStatementIR_t*
+    EC_0 ARCH_0 |- forinit_h :: forinit_t*
                  : EC_2 ARCH_2 sres
     -- ForInitStmt:
-        EC_0 ARCH_0 |- forInitStatementIR_h : EC_1 ARCH_1 _EMPTY
+        EC_0 ARCH_0 |- forinit_h : EC_1 ARCH_1 _EMPTY
     -- ForInitStmts:
-        EC_1 ARCH_1 |- forInitStatementIR_t* : EC_2 ARCH_2 sres
+        EC_1 ARCH_1 |- forinit_t* : EC_2 ARCH_2 sres
 
 }
 
@@ -419,21 +419,21 @@ relation ForThreeClauseStmt:
 rulegroup ForThreeClauseStmt {
 
   rule ForThreeClauseStmt/cond-abort:
-    EC_0 ARCH_0 |- e stmt forUpdateStatementListIR
+    EC_0 ARCH_0 |- e stmt forupd*
                  : EC_1 ARCH_1 ares
     -- Expr: 
         LOCAL EC_0 ARCH_0 |- e
                            : EC_1 ARCH_1 ares
 
   rule ForThreeClauseStmt/cond-false:
-    EC_0 ARCH_0 |- e stmt forUpdateStatementListIR
+    EC_0 ARCH_0 |- e stmt forupd*
                  : EC_1 ARCH_1 _EMPTY
     -- Expr:
         LOCAL EC_0 ARCH_0 |- e
                            : EC_1 ARCH_1 (_CONT (_B false))
 
   rule ForThreeClauseStmt/cond-true-loop-abort:
-    EC_0 ARCH_0 |- e stmt forUpdateStatementListIR
+    EC_0 ARCH_0 |- e stmt forupd*
                  : EC_2 ARCH_2 ares
     -- Expr:
         LOCAL EC_0 ARCH_0 |- e
@@ -443,7 +443,7 @@ rulegroup ForThreeClauseStmt {
                            : EC_2 ARCH_2 ares
 
   rule ForThreeClauseStmt/cond-true-loop-return:
-    EC_0 ARCH_0 |- e stmt forUpdateStatementListIR
+    EC_0 ARCH_0 |- e stmt forupd*
                  : EC_2 ARCH_2 returnResult
     -- Expr:
         LOCAL EC_0 ARCH_0 |- e
@@ -453,7 +453,7 @@ rulegroup ForThreeClauseStmt {
                            : EC_2 ARCH_2 returnResult
 
   rule ForThreeClauseStmt/cond-true-loop-break:
-    EC_0 ARCH_0 |- e stmt forUpdateStatementListIR
+    EC_0 ARCH_0 |- e stmt forupd*
                  : EC_2 ARCH_2 _EMPTY
     -- Expr:
         LOCAL EC_0 ARCH_0 |- e
@@ -463,7 +463,7 @@ rulegroup ForThreeClauseStmt {
                            : EC_2 ARCH_2 BREAK
 
   rule ForThreeClauseStmt/cond-true-loop-cont-update-exit:
-    EC_0 ARCH_0 |- e stmt forUpdateStatementListIR
+    EC_0 ARCH_0 |- e stmt forupd*
                  : EC_3 ARCH_3 EXIT
     -- Expr:
         LOCAL EC_0 ARCH_0 |- e
@@ -474,11 +474,11 @@ rulegroup ForThreeClauseStmt {
     -- if sres_loop = _EMPTY
           \/ sres_loop = CONTINUE
     -- ForUpdateStmts: 
-        EC_2 ARCH_2 |- forUpdateStatementListIR
+        EC_2 ARCH_2 |- forupd*
                      : EC_3 ARCH_3 EXIT
 
   rule ForThreeClauseStmt/cond-true-loop-cont-update-cont:
-    EC_0 ARCH_0 |- e stmt forUpdateStatementListIR
+    EC_0 ARCH_0 |- e stmt forupd*
                  : EC_4 ARCH_4 sres
     -- Expr:
         LOCAL EC_0 ARCH_0 |- e
@@ -489,10 +489,10 @@ rulegroup ForThreeClauseStmt {
     -- if sres_loop = _EMPTY
           \/ sres_loop = CONTINUE
     -- ForUpdateStmts:
-        EC_2 ARCH_2 |- forUpdateStatementListIR
+        EC_2 ARCH_2 |- forupd*
                      : EC_3 ARCH_3 _EMPTY
     -- ForThreeClauseStmt: 
-        EC_3 ARCH_3 |- e stmt forUpdateStatementListIR
+        EC_3 ARCH_3 |- e stmt forupd*
                      : EC_4 ARCH_4 sres
 
 }
@@ -500,29 +500,29 @@ rulegroup ForThreeClauseStmt {
 rulegroup Stmt/forStatementIR-three-clause {
 
   rule Stmt/init-abort:
-    LOCAL EC_0 ARCH_0 |- annotationList FOR
-                          `( forInitStatementListIR ';'
+    LOCAL EC_0 ARCH_0 |- annos FOR
+                          `( forinit* ';'
                              e ';'
-                             forUpdateStatementListIR `) stmt
+                             forupd* `) stmt
                        : EC_3 ARCH_1 ares
     -- if EC_1 = $enter(EC_0)
     -- ForInitStmts:
-        EC_1 ARCH_0 |- forInitStatementListIR
+        EC_1 ARCH_0 |- forinit*
                      : EC_2 ARCH_1 ares
     -- if EC_3 = $exit(EC_2)
 
   rule Stmt/init-cont:
-    LOCAL EC_0 ARCH_0 |- annotationList FOR
-                          `( forInitStatementListIR ';'
+    LOCAL EC_0 ARCH_0 |- annos FOR
+                          `( forinit* ';'
                              e ';'
-                             forUpdateStatementListIR `) stmt
+                             forupd* `) stmt
                        : EC_4 ARCH_2 sres
     -- if EC_1 = $enter(EC_0)
     -- ForInitStmts:
-        EC_1 ARCH_0 |- forInitStatementListIR
+        EC_1 ARCH_0 |- forinit*
                      : EC_2 ARCH_1 _EMPTY
     -- ForThreeClauseStmt:
-        EC_2 ARCH_1 |- e stmt forUpdateStatementListIR
+        EC_2 ARCH_1 |- e stmt forupd*
                      : EC_3 ARCH_2 sres
     -- if EC_4 = $exit(EC_3)
 
@@ -562,16 +562,16 @@ rulegroup ForCollectionExpr/typedExpressionIR {
                  : EC_1 ARCH_1 (_CONT v*)
     -- Expr:
         LOCAL EC_0 ARCH_0 |- e
-                           : EC_1 ARCH_1 (_CONT listValue)
-    -- if LIST `[ v* `] = listValue
+                           : EC_1 ARCH_1 (_CONT listv)
+    -- if LIST `[ v* `] = listv
 
   rule ForCollectionExpr/array:
     EC_0 ARCH_0 |- e
                  : EC_1 ARCH_1 (_CONT v*)
     -- Expr:
         LOCAL EC_0 ARCH_0 |- e
-                           : EC_1 ARCH_1 (_CONT arrayValue)
-  -- if ARRAY `[ v* `] = arrayValue
+                           : EC_1 ARCH_1 (_CONT arrv)
+  -- if ARRAY `[ v* `] = arrv
 
   rule ForCollectionExpr/header-stack:
     EC_0 ARCH_0 |- e
@@ -689,25 +689,25 @@ rulegroup ForInStmt {
 rulegroup Stmt/forStatementIR-in {
 
   rule Stmt/no-annotations-collection-abort:
-    LOCAL EC_0 ARCH_0 |- annotationList FOR
-                          `( ty x IN forCollectionExpressionIR `) 
+    LOCAL EC_0 ARCH_0 |- annos FOR
+                          `( ty x IN forcoll `) 
                           stmt
                        : EC_3 ARCH_1 ares
     -- if EC_1 = $enter(EC_0)
     -- ForCollectionExpr:
-        EC_1 ARCH_0 |- forCollectionExpressionIR
+        EC_1 ARCH_0 |- forcoll
                      : EC_2 ARCH_1 ares
     -- if EC_3 = $exit(EC_2)
 
   rule Stmt/no-annotations-collection-loop:
-    LOCAL EC_0 ARCH_0 |- annotationList FOR
-                          `( ty x IN forCollectionExpressionIR `) 
+    LOCAL EC_0 ARCH_0 |- annos FOR
+                          `( ty x IN forcoll `) 
                           stmt
                        : EC_5 ARCH_2 sres
     -- if EC_1 = $enter(EC_0)
     ---- ;; evaluate collection
     -- ForCollectionExpr:
-        EC_1 ARCH_0 |- forCollectionExpressionIR
+        EC_1 ARCH_0 |- forcoll
                      : EC_2 ARCH_1 (_CONT v*)
     ---- ;; update evaluation context
     -- if ty_subst = $subst_type(LOCAL, EC_0, ty)
@@ -720,14 +720,14 @@ rulegroup Stmt/forStatementIR-in {
     -- if EC_5 = $exit(EC_4)
 
   rule Stmt/annotations:
-    LOCAL EC_0 ARCH_0 |- annotationList FOR
-                          `( annotationList_in
-                             ty x IN forCollectionExpressionIR `)
+    LOCAL EC_0 ARCH_0 |- annos FOR
+                          `( annos_in
+                             ty x IN forcoll `)
                           stmt
                        : EC_1 ARCH_1 sres
     -- Stmt:
-        LOCAL EC_0 ARCH_0 |- annotationList FOR
-                              `( ty x IN forCollectionExpressionIR `)
+        LOCAL EC_0 ARCH_0 |- annos FOR
+                              `( ty x IN forcoll `)
                               stmt
                            : EC_1 ARCH_1 sres
 
@@ -1021,21 +1021,21 @@ rulegroup BlockElementStmtList {
     EC ARCH |- eps : EC ARCH _EMPTY
 
   rule BlockElementStmtList/cons-head-non-cont:
-    EC_0 ARCH_0 |- blockElementStatementIR_h :: blockElementStatementIR_t*
+    EC_0 ARCH_0 |- belem_h :: belem_t*
                  : EC_1 ARCH_1 sres
     -- BlockElementStmt:
-        EC_0 ARCH_0 |- blockElementStatementIR_h
+        EC_0 ARCH_0 |- belem_h
                      : EC_1 ARCH_1 sres
     -- if sres =/= _EMPTY
 
   rule BlockElementStmtList/cons-head-cont:
-    EC_0 ARCH_0 |- blockElementStatementIR_h :: blockElementStatementIR_t*
+    EC_0 ARCH_0 |- belem_h :: belem_t*
                  : EC_2 ARCH_2 sres
     -- BlockElementStmt:
-        EC_0 ARCH_0 |- blockElementStatementIR_h
+        EC_0 ARCH_0 |- belem_h
                      : EC_1 ARCH_1 _EMPTY
     -- BlockElementStmtList:
-        EC_1 ARCH_1 |- blockElementStatementIR_t*
+        EC_1 ARCH_1 |- belem_t*
                      : EC_2 ARCH_2 sres
 
 }
@@ -1045,8 +1045,8 @@ rulegroup BlockElementStmtList {
 ;;
 
 rule Block:
-  EC_0 ARCH_0 |- annotationList `{ blockElementStatementListIR `}
+  EC_0 ARCH_0 |- annos `{ belem* `}
                : EC_1 ARCH_1 sres
   -- BlockElementStmtList:
-      EC_0 ARCH_0 |- blockElementStatementListIR
+      EC_0 ARCH_0 |- belem*
                    : EC_1 ARCH_1 sres

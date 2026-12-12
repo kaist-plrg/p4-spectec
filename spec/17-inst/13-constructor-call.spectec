@@ -104,7 +104,7 @@ rule Constructor_call/externConstructorDef:
                   `< targ* `> `( arg* '#' id_default* '#' id_optional* `)
               : STO_2 object_extern
   -- if EXTERN x `< tparam* `>
-                  `( cparam* `) `{ externMethodPrototypeIR* `}
+                  `( cparam* `) `{ mproto* `}
       = externObjectConstructorDef
   ---- ;; initialize the callee context
   -- if p_callee = BLOCK
@@ -130,7 +130,7 @@ rule Constructor_call/externConstructorDef:
       ~> STO_2 IC_callee_3
   ---- ;; instantiate method prototypes
   -- ExternMethods:
-      IC_callee_3 |- externMethodPrototypeIR* : IC_callee_4
+      IC_callee_3 |- mproto* : IC_callee_4
   ---- ;; create an extern object with the final callee context
   -- if `{ (fid ':' externMethodDef)* `} = IC_callee_4.BLOCK.CALLABLE
   ---- ;; initialize extern state
@@ -163,7 +163,7 @@ rule Constructor_call/parserConstructorDef:
   ---- ;; initialize callee context
   -- if PARSER `< tparam* `>
           `( param* `)`( cparam* `)
-          `{ parserLocalDeclarationIR* pstate* `}
+          `{ pdecl* pstate* `}
       = parserObjectConstructorDef
   -- if p_callee = BLOCK
   -- if IC_callee_0 = $inherit(GLOBAL, IC)
@@ -188,8 +188,8 @@ rule Constructor_call/parserConstructorDef:
       ~> STO_2 IC_callee_3
   ---- ;; instantiate local declarations
   -- ParserLocalDecls:
-      IC_callee_3 STO_2 |- parserLocalDeclarationIR*
-                         : IC_local STO_3 parserLocalDeclarationIR_inst*
+      IC_callee_3 STO_2 |- pdecl*
+                         : IC_local STO_3 pdecl_inst*
   ---- ;; instantiate parser states
   -- ParserStates:
       IC_local STO_3 |- pstate* : IC_state STO_4
@@ -200,7 +200,7 @@ rule Constructor_call/parserConstructorDef:
   -- if object_parser
       = PARSER `< theta_parser `> `( param* `)
           `{ frame_parser
-             parserLocalDeclarationIR_inst*
+             pdecl_inst*
              stateEnv_parser `}
 
 ;;; controlObjectConstructorDef
@@ -216,7 +216,7 @@ rule Constructor_call/controlConstructorDef:
               : STO_4 object_control
   -- if CONTROL `< tparam* `>
           `( param* `) `( cparam* `)
-          `{ ctrldecl* APPLY controlBodyIR `}
+          `{ ctrldecl* APPLY ctrlbody `}
       = controlObjectConstructorDef
   ---- ;; initialize the callee context
   -- if p_callee = BLOCK
@@ -246,8 +246,8 @@ rule Constructor_call/controlConstructorDef:
                          : IC_local_0 STO_3 ctrldecl_inst*
   ---- ;; instantiate control body
   -- Block:
-      IC_local_0 STO_3 |- controlBodyIR
-                        : IC_local_1 STO_4 controlBodyIR_inst
+      IC_local_0 STO_3 |- ctrlbody
+                        : IC_local_1 STO_4 ctrlbody_inst
   ---- ;; create control object with callee value environment
   ---- ;; and local action definition environment
   -- if frame_control = IC_callee_3.BLOCK.FRAME
@@ -258,7 +258,7 @@ rule Constructor_call/controlConstructorDef:
           `{ frame_control
              ctrldecl_inst*
              `{ (fid ':' actionDef)* `}
-             controlBodyIR_inst `}
+             ctrlbody_inst `}
 
 ;;; packageObjectConstructorDef
 ;;; syntax packageObjectConstructorDef =

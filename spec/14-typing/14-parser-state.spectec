@@ -13,8 +13,8 @@ use TypCtx
 
 rule ParserState:
   TC_0 x_state* |- P4#pstate : pstate
-  -- if annotationList STATE P4#x
-          `{ parserBlockElementStatementList transitionStatement `}
+  -- if annos STATE P4#x
+          `{ P4#pelems P4#transstmt `}
       = P4#pstate
   ----
   -- if x = $name(P4#x)
@@ -22,15 +22,15 @@ rule ParserState:
   -- if TC_1 = $enter(TC_0)
   ---- ;; check parser statements
   -- ParserBlockElementStmtList:
-      TC_1 |- parserBlockElementStatementList : TC_2 pelem*
+      TC_1 |- P4#pelems : TC_2 pelem*
   ---- ;; check transition statement
-  -- ParserTransition: TC_2 x_state* |- transitionStatement
-                                              : transitionStatementIR
+  -- ParserTransition: TC_2 x_state* |- P4#transstmt
+                                              : transstmt
   ---- ;; exit block scope
   -- if TC_3 = $exit(TC_2)
   ---- ;; create IR
   -- if pstate
-      = annotationList STATE x `{ pelem* transitionStatementIR `}
+      = annos STATE x `{ pelem* transstmt `}
 
 ;;
 ;; Parser state list typing
@@ -39,9 +39,9 @@ rule ParserState:
 ;;
 
 rule ParserStateList:
-  TC |- parserStateList : pstate*
+  TC |- P4#pstates : pstate*
   -- if P4#pstate*
-      = $flatten_parserStateList(parserStateList)
+      = $flatten_parserStateList(P4#pstates)
   ---- ;; check that state names are distinct
   -- if (_ STATE P4#x_state `{ _ _ `} = P4#pstate)*
   -- if (x_state = $name(P4#x_state))*

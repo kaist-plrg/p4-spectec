@@ -16,7 +16,7 @@ use ChoiceInit
 rulegroup VarDecl {
 
   rule VarDecl/non-initializer:
-    p EC_0 ARCH |- annotationList ty x eps ';'
+    p EC_0 ARCH |- annos ty x eps ';'
                 : EC_1 ARCH _EMPTY
     ---- ;; get initial value
     -- if ty_subst = $subst_type(LOCAL, EC_0, ty)
@@ -25,7 +25,7 @@ rulegroup VarDecl {
     -- if EC_1 = $add_var(p, EC_0, _BARE x, v_init)
 
   rule VarDecl/initializer-abort:
-    p EC_0 ARCH_0 |- annotationList ty x ('=' e_init) ';'
+    p EC_0 ARCH_0 |- annos ty x ('=' e_init) ';'
                   : EC_1 ARCH_1 ares
     ---- ;; evaluate initializer
     -- Expr:
@@ -33,7 +33,7 @@ rulegroup VarDecl {
                           : EC_1 ARCH_1 ares
 
   rule VarDecl/initializer-cont:
-    p EC_0 ARCH_0 |- annotationList ty x ('=' e_init) ';'
+    p EC_0 ARCH_0 |- annos ty x ('=' e_init) ';'
                   : EC_2 ARCH_1 _EMPTY
     ---- ;; evaluate initializer
     -- Expr:
@@ -52,6 +52,6 @@ rulegroup VarDecl {
 ;;
 
 rule ConstDecl:
-  p EC_0 |- annotationList CONST ty x ('=' _VALUE v) ';'
+  p EC_0 |- annos CONST ty x ('=' _VALUE v) ';'
           : EC_1
   -- if EC_1 = $add_var(p, EC_0, _BARE x, v)

@@ -53,15 +53,15 @@ relation Argument:
 rulegroup Expr/literalExpressionIR {
 
   rule Expr/booleanLiteral:
-    p TC |- booleanLiteral '#' _ ~> boolValue
-    -- if boolValue
-        = $ite<boolValue>(booleanLiteral = TRUE, _B true, _B false)
+    p TC |- boollit '#' _ ~> boolv
+    -- if boolv
+        = $ite<boolValue>(boollit = TRUE, _B true, _B false)
 
   rule Expr/integerLiteral:
-    p TC |- integerLiteral '#' _ ~> integerLiteral
+    p TC |- intlit '#' _ ~> intlit
 
   rule Expr/stringLiteral:
-    p TC |- stringLiteral '#' _ ~> stringLiteral
+    p TC |- strlit '#' _ ~> strlit
 
 }
 
@@ -251,22 +251,22 @@ rulegroup Expr/memberAccessExpressionIR-typedExpressionIR {
   rule Expr/struct:
     p TC |- (e_base '.' x) '#' _
          ~> v
-    -- Expr: p TC |- e_base ~> structValue
-    -- if STRUCT _ `{ (v_field x_field ';')* `} = structValue
+    -- Expr: p TC |- e_base ~> structv
+    -- if STRUCT _ `{ (v_field x_field ';')* `} = structv
     -- if v = $assoc_<nameIR, value>(x, (x_field, v_field)*)
 
   rule Expr/header:
     p TC |- (e_base '.' x) '#' _
          ~> v
-    -- Expr: p TC |- e_base ~> headerValue
-    -- if HEADER _ `{ _ ';' (v_field x_field ';')* `} = headerValue
+    -- Expr: p TC |- e_base ~> hdrv
+    -- if HEADER _ `{ _ ';' (v_field x_field ';')* `} = hdrv
     -- if v = $assoc_<nameIR, value>(x, (x_field, v_field)*)
 
   rule Expr/header-union:
     p TC |- (e_base '.' x) '#' _
          ~> v
-    -- Expr: p TC |- e_base ~> headerUnionValue
-    -- if HEADER_UNION _ `{ (v_field x_field ';')* `} = headerUnionValue
+    -- Expr: p TC |- e_base ~> unionv
+    -- if HEADER_UNION _ `{ (v_field x_field ';')* `} = unionv
     -- if v = $assoc_<nameIR, value>(x, (x_field, v_field)*)
 
 }
@@ -348,7 +348,7 @@ rulegroup Expr/callExpressionIR {
 
   rule Expr/static_assert:
     p TC |- (pname `< targ* `> `( arg* `)) '#' _
-         ~> boolValue
+         ~> boolv
     ---- ;; resolve the callee
     -- if _ ':' functionTypeDefIR '#' id_default* '#' id_optional*
         = $find_callableDef_overloaded(p, TC, pname, arg*)
@@ -366,17 +366,17 @@ rulegroup Expr/callExpressionIR {
     ---- ;; evaluate arguments
     -- (Argument: p TC |- arg ~> v_argument)*
     ---- ;; add arguments to callee context
-    -- (if _ direction_param_aligned ty_param_aligned x_param_aligned _
+    -- (if _ dir_param_aligned ty_param_aligned x_param_aligned _
         = param_aligned)*
     -- if (vty
-        = direction_param_aligned ty_param_aligned LCTK v_argument)*
+        = dir_param_aligned ty_param_aligned LCTK v_argument)*
     -- if TC_callee_1
         = $add_vars(LOCAL, TC_callee_0, x_param_aligned*, vty*)
     ---- ;; call the extern
     -- ExternFunctionCall:
-        TC_callee_1 |- "static_assert" `( x_param* `) ~> boolValue
+        TC_callee_1 |- "static_assert" `( x_param* `) ~> boolv
     ---- ;; static_assert should return true
-    -- if _B true = boolValue
+    -- if _B true = boolv
 
   rule Expr/size-expression:
     p TC |- ((e_base '.' x) `< _ `> `( _ `)) '#' _
