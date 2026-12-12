@@ -72,81 +72,81 @@ rulegroup Stmt/callStatement {
 
   rule Stmt/callStatement-no-typeArgumentList-static_assert:
     p TC |- P4#lv_callable `( P4#args `) ';'
-          : TC emptystmt
+          : TC emptyStmt
     ---- ;; check base lvalue
     -- CallableTarget_lvalue:
-        p TC |- P4#lv_callable : ftgt
+        p TC |- P4#lv_callable : fTgt
     ---- ;; check arguments
     -- ArgumentList:
         p TC |- P4#args : arg*
     ---- ;; check lvalue as callable
     -- CallableType:
-        p TC |- ftgt `< eps `> `( arg* `)
+        p TC |- fTgt `< eps `> `( arg* `)
               : fty `< '#' tid_impl* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; check calling convention
-    -- if targ_infer* = (_NAME tid_impl)*
+    -- if tArg_infer* = (_NAME tid_impl)*
     -- Call:
-        p TC |- fty `< targ_infer* '#' tid_impl* `>
+        p TC |- fty `< tArg_infer* '#' tid_impl* `>
                   `( arg* '#' id_default* '#' id_optional* `)
-              : ty_ret `< targ_inferred* `> `( arg_cast* `)
+              : ty_ret `< tArg_inferred* `> `( arg_cast* `)
     -- if $is_static_assert_callableTypeIR(fty)
     ---- ;; create IR
-    -- if callexp
-        = ftgt `< targ_inferred* `> `( arg_cast* `)
+    -- if callExp
+        = fTgt `< tArg_inferred* `> `( arg_cast* `)
     -- if note = `( ty_ret LCTK `)
     -- StaticEval#Expr:
-        p TC |- (callexp '#' note) ~> (_B true)
-    -- if emptystmt = ';'
+        p TC |- (callExp '#' note) ~> (_B true)
+    -- if emptyStmt = ';'
 
   rule Stmt/callStatement-no-typeArgumentList:
     p TC |- P4#lv_callable `( P4#args `) ';'
-          : TC callstmt
+          : TC callStmt
     ---- ;; check base lvalue
     -- CallableTarget_lvalue:
-        p TC |- P4#lv_callable : ftgt
+        p TC |- P4#lv_callable : fTgt
     ---- ;; check arguments
     -- ArgumentList:
         p TC |- P4#args : arg*
     ---- ;; check lvalue as callable
     -- CallableType:
-        p TC |- ftgt `< eps `> `( arg* `)
+        p TC |- fTgt `< eps `> `( arg* `)
               : fty `< '#' tid_impl* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; check calling convention
-    -- if targ_infer* = (_NAME tid_impl)*
+    -- if tArg_infer* = (_NAME tid_impl)*
     -- Call:
-        p TC |- fty `< targ_infer* '#' tid_impl* `>
+        p TC |- fty `< tArg_infer* '#' tid_impl* `>
                   `( arg* '#' id_default* '#' id_optional* `)
-              : ty_ret `< targ_inferred* `> `( arg_cast* `)
+              : ty_ret `< tArg_inferred* `> `( arg_cast* `)
     -- if ~$is_static_assert_callableTypeIR(fty)
     ---- ;; create IR
-    -- if callstmt
-        = ftgt `< targ_inferred* `> `( arg_cast* `) ';'
+    -- if callStmt
+        = fTgt `< tArg_inferred* `> `( arg_cast* `) ';'
 
   rule Stmt/callStatement-typeArgumentList:
-    p TC |- P4#lv_callable `< P4#targs `> `( P4#args `) ';'
-          : TC callstmt
+    p TC |- P4#lv_callable `< P4#tArgs `> `( P4#args `) ';'
+          : TC callStmt
     ---- ;; check base lvalue
-    -- CallableTarget_lvalue: p TC |- P4#lv_callable : ftgt
+    -- CallableTarget_lvalue: p TC |- P4#lv_callable : fTgt
     ---- ;; check type arguments
     -- TypeArgumentList:
-        p TC |- P4#targs : targ* '#' tid_impl*
+        p TC |- P4#tArgs : tArg* '#' tid_impl*
     ---- ;; check arguments
     -- ArgumentList:
         p TC |- P4#args : arg*
     ---- ;; check lvalue as callable
     -- CallableType:
-        p TC |- ftgt `< targ* `> `( arg* `)
+        p TC |- fTgt `< tArg* `> `( arg* `)
               : fty `< '#' tid_inserted* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; check calling convention
-    -- if targ_infer* = targ* ++ (_NAME tid_inserted)*
+    -- if tArg_infer* = tArg* ++ (_NAME tid_inserted)*
     -- if tid_infer* = tid_impl* ++ tid_inserted*
     -- Call:
-        p TC |- fty `< targ_infer* '#' tid_infer* `>
+        p TC |- fty `< tArg_infer* '#' tid_infer* `>
                   `( arg* '#' id_default* '#' id_optional* `)
-              : ty_ret `< targ_inferred* `> `( arg_cast* `)
+              : ty_ret `< tArg_inferred* `> `( arg_cast* `)
     ---- ;; create IR
-    -- if callstmt
-        = ftgt `< targ_inferred* `> `( arg_cast* `) ';'
+    -- if callStmt
+        = fTgt `< tArg_inferred* `> `( arg_cast* `) ';'
 
 }
 
@@ -155,13 +155,13 @@ rulegroup Stmt/callStatement {
 
 rule Stmt/directApplicationStatement:
   p TC_0 |- nty '.' APPLY `( P4#args `) ';'
-          : TC_0 applystmt
+          : TC_0 applyStmt
   ---- ;; check instantiation
   -- Expr: p TC_0 |- nty `( _EMPTY `)
-                      : (ctgt `( eps `)) 
+                      : (cTgt `( eps `)) 
                           '#' `( ty_object _ `)
-  -- if pname `< targ* `>
-      = ctgt
+  -- if pName `< tArg* `>
+      = cTgt
   ---- ;; only parser and controls can be direclty invoked
   -- if ty_object_unroll = $unroll_typeIR(ty_object)
   -- if (ty_object_unroll <: parserObjectTypeIR)
@@ -171,16 +171,16 @@ rule Stmt/directApplicationStatement:
   -- if TC_1 = $add_var(p, TC_0, x_object, _EMPTY ty_object CTK eps)
   ---- ;; check apply method
   -- if P4#lv = (_ID x_object) '.' (_ID "apply")
-  -- Stmt: p TC_1 |- P4#lv `( P4#args `) ';' : _ callstmt
+  -- Stmt: p TC_1 |- P4#lv `( P4#args `) ';' : _ callStmt
   -- if (e_base '.' "apply")
           `< eps `> `( arg_cast* `) ';'
-      = callstmt
+      = callStmt
   -- if (_BARE x_object) '#' `( ty_object CTK `)
       = e_base
   ---- ;; create IR
-  -- if ctgt = pname `< targ* `>
-  -- if applystmt
-      = ctgt '.' APPLY `( arg_cast* `) ';'
+  -- if cTgt = pName `< tArg* `>
+  -- if applyStmt
+      = cTgt '.' APPLY `( arg_cast* `) ';'
 
 ;;; returnStatement
 ;;; syntax returnStatement
@@ -240,7 +240,7 @@ rulegroup Stmt/conditionalStatement {
 
   rule Stmt/non-else:
     p TC |- IF `( P4#e_cond `) P4#stmt_then
-          : TC_post condstmt
+          : TC_post condStmt
     ---- ;; check condition expression
     -- Expr: p TC |- P4#e_cond : e_cond
     ---- ;; fetch annotation
@@ -252,12 +252,12 @@ rulegroup Stmt/conditionalStatement {
     ---- ;; update control flow
     -- if TC_post = $set_control(TC_then, TC.CONTROL)
     ---- ;; create IR
-    -- if condstmt
+    -- if condStmt
         = IF `( e_cond `) stmt_then
 
   rule Stmt/else:
     p TC |- IF `( P4#e_cond `) P4#stmt_then ELSE P4#stmt_else
-          : TC_post condstmt
+          : TC_post condStmt
     ---- ;; check condition expression
     -- Expr: p TC |- P4#e_cond : e_cond
     ---- ;; fetch annotation
@@ -271,7 +271,7 @@ rulegroup Stmt/conditionalStatement {
     -- if f_post = $join_control(TC_then, TC_else)
     -- if TC_post = $set_control(TC, f_post)
     ---- ;; create IR
-    -- if condstmt
+    -- if condStmt
         = IF `( e_cond `) stmt_then ELSE stmt_else
 
 }
@@ -297,18 +297,18 @@ rulegroup ForUpdateStmt {
 
   rule ForUpdateStmt/call-no-typeArgumentList:
     TC |- P4#lv_callable `( P4#args `)
-        : ftgt `< targ* `> `( arg* `)
+        : fTgt `< tArg* `> `( arg* `)
     -- Stmt:
         LOCAL TC |- P4#lv_callable `( P4#args `) ';'
-                  : _ (ftgt `< targ* `> `( arg* `) ';')
+                  : _ (fTgt `< tArg* `> `( arg* `) ';')
 
   rule ForUpdateStmt/call-typeArgumentList:
-    TC |- P4#lv_callable `< P4#targs `> `( P4#args `)
-        : ftgt `< targ* `> `( arg* `)
+    TC |- P4#lv_callable `< P4#tArgs `> `( P4#args `)
+        : fTgt `< tArg* `> `( arg* `)
     -- Stmt:
         LOCAL TC |- P4#lv_callable
-                                    `< P4#targs `> `( P4#args `) ';'
-                  : _ (ftgt `< targ* `> `( arg* `) ';')
+                                    `< P4#tArgs `> `( P4#args `) ';'
+                  : _ (fTgt `< tArg* `> `( arg* `) ';')
 
   rule ForUpdateStmt/assign:
     TC |- P4#lv assignop P4#e
@@ -328,11 +328,11 @@ relation ForUpdateStmtList:
   hint(prose_out %3)
 
 rule ForUpdateStmtList:
-  TC |- P4#forupds : forupd*
-  -- if P4#forupd*
-      = $flatten_forUpdateStatementList(P4#forupds)
-  -- (ForUpdateStmt: TC |- P4#forupd
-                                  : forupd)*
+  TC |- P4#forUpds : forUpd*
+  -- if P4#forUpd*
+      = $flatten_forUpdateStatementList(P4#forUpds)
+  -- (ForUpdateStmt: TC |- P4#forUpd
+                                  : forUpd)*
 
 ;;;;; syntax forInitStatement
 
@@ -378,8 +378,8 @@ rulegroup ForInitStmt {
     -- if TC_1 = $add_var(LOCAL, TC_0, x, INOUT ty DYN eps)
 
   rule ForInitStmt/forUpdateStatement:
-    TC |- P4#forupd : TC forupd
-    -- ForUpdateStmt: TC |- P4#forupd : forupd
+    TC |- P4#forUpd : TC forUpd
+    -- ForUpdateStmt: TC |- P4#forUpd : forUpd
 
 }
 
@@ -397,12 +397,12 @@ rulegroup ForInitStmts {
     TC |- eps : TC eps
 
   rule ForInitStmts/cons:
-    TC_0 |- P4#forinit_h :: P4#forinit_t*
-          : TC_2 (forinit_h :: forinit_t*)
-    -- ForInitStmt: TC_0 |- P4#forinit_h
-                             : TC_1 forinit_h
-    -- ForInitStmts: TC_1 |- P4#forinit_t*
-                              : TC_2 forinit_t*
+    TC_0 |- P4#forInit_h :: P4#forInit_t*
+          : TC_2 (forInit_h :: forInit_t*)
+    -- ForInitStmt: TC_0 |- P4#forInit_h
+                             : TC_1 forInit_h
+    -- ForInitStmts: TC_1 |- P4#forInit_t*
+                              : TC_2 forInit_t*
 
 }
 
@@ -413,28 +413,28 @@ relation ForInitStmtList:
   hint(prose_out "context" %2 "and" %3)
 
 rule ForInitStmtList:
-  TC_0 |- P4#forinits : TC_1 forinit*
-  -- if P4#forinit* = $flatten_forInitStatementList(P4#forinits)
-  -- ForInitStmts: TC_0 |- P4#forinit* : TC_1 forinit*
+  TC_0 |- P4#forInits : TC_1 forInit*
+  -- if P4#forInit* = $flatten_forInitStatementList(P4#forInits)
+  -- ForInitStmts: TC_0 |- P4#forInit* : TC_1 forInit*
 
 rule Stmt/forStatement-three-clause:
   LOCAL TC_0 |- annos FOR
-                  `( P4#forinits ';'
+                  `( P4#forInits ';'
                      P4#e ';'
-                     P4#forupds `) P4#stmt
-              : TC_7 forstmt
+                     P4#forUpds `) P4#stmt
+              : TC_7 forStmt
   ---- ;; enter new scope
   -- if TC_1 = $enter(TC_0)
   ---- ;; check init statements
   -- ForInitStmtList:
-      TC_1 |- P4#forinits : TC_2 forinit*
+      TC_1 |- P4#forInits : TC_2 forInit*
   ---- ;; check condition expression
   -- Expr: LOCAL TC_2 |- P4#e : e
   -- if ty = $type_of_typedExpressionIR(e)
   -- if BOOL = $unroll_typeIR(ty)
   ---- ;; check update statements
   -- ForUpdateStmtList:
-      TC_2 |- P4#forupds : forupd*
+      TC_2 |- P4#forUpds : forUpd*
   ---- ;; check loop body
   -- if TC_3 = $enter_loop(TC_2)
   -- Stmt:
@@ -444,9 +444,9 @@ rule Stmt/forStatement-three-clause:
   -- if TC_6 = $set_control(TC_5, TC_2.CONTROL)
   -- if TC_7 = $set_loop(TC_6, TC_2.LOOP)
   ---- ;; create IR
-  -- if forstmt
-      = annos FOR `( forinit* ';' e ';'
-          forupd* `) stmt
+  -- if forStmt
+      = annos FOR `( forInit* ';' e ';'
+          forUpd* `) stmt
 
 ;;;; annotationList FOR
 ;;;;  `( type name IN forCollectionExpression ) statement
@@ -531,8 +531,8 @@ rulegroup ForCollectionExpr/range {
 rulegroup Stmt/forStatement-in {
 
   rule Stmt/no-annotations:
-    LOCAL TC_0 |- annos FOR `( P4#ty P4#x IN P4#forcoll`) P4#stmt
-                : TC_7 forstmt
+    LOCAL TC_0 |- annos FOR `( P4#ty P4#x IN P4#forColl`) P4#stmt
+                : TC_7 forStmt
     ---- ;; check type
     -- Type: LOCAL TC_0 |- P4#ty : ty '#' eps
     -- Wf#Type: $bound(LOCAL, TC_0) |- ty
@@ -540,8 +540,8 @@ rulegroup Stmt/forStatement-in {
     -- if $is_assignable_typeIR(ty)
     ---- ;; check collection expression
     -- ForCollectionExpr:
-        TC_0 ty |- P4#forcoll
-                     : forcoll
+        TC_0 ty |- P4#forColl
+                     : forColl
     ---- ;; enter new scope
     -- if TC_1 = $enter(TC_0)
     -- if x = $name(P4#x)
@@ -555,19 +555,19 @@ rulegroup Stmt/forStatement-in {
     -- if TC_6 = $set_control(TC_5, TC_2.CONTROL)
     -- if TC_7 = $set_loop(TC_6, TC_2.LOOP)
     ---- ;; create IR
-    -- if forstmt
-        = annos FOR `( ty x IN forcoll `)
+    -- if forStmt
+        = annos FOR `( ty x IN forColl `)
             stmt
 
   rule Stmt/annotations:
     LOCAL TC_0 |- annos FOR
-                    `( annosne
-                       P4#ty P4#x IN P4#forcoll`) P4#stmt
-                : TC_1 forstmt
+                    `( annosNe
+                       P4#ty P4#x IN P4#forColl`) P4#stmt
+                : TC_1 forStmt
     -- Stmt:
         LOCAL TC_0 |- annos FOR
-                        `( P4#ty P4#x IN P4#forcoll`) P4#stmt
-                    : TC_1 forstmt
+                        `( P4#ty P4#x IN P4#forColl`) P4#stmt
+                    : TC_1 forStmt
 
 }
 
@@ -575,14 +575,14 @@ rulegroup Stmt/forStatement-in {
 ;;; syntax breakStatement = BREAK `;
 
 rule Stmt/breakStatement:
-  LOCAL TC |- P4#breakstmt : TC P4#breakstmt
+  LOCAL TC |- P4#breakStmt : TC P4#breakStmt
   -- if TC.LOOP = IN
 
 ;;; continueStatement
 ;;; syntax continueStatement = CONTINUE `;
 
 rule Stmt/continueStatement:
-  LOCAL TC |- P4#contstmt : TC P4#contstmt
+  LOCAL TC |- P4#contStmt : TC P4#contStmt
   -- if TC.LOOP = IN
 
 ;;; switchStatement
@@ -593,12 +593,12 @@ dec $check_switchLabelIR_default(switchLabelIR*) : bool
   hint(prose_false "default label is not in the last position of" %0)
 
 def $check_switchLabelIR_default(eps) = true
-def $check_switchLabelIR_default(swlabel_h :: swlabel_t*)
-  = (swlabel_t* = eps)
-  -- if swlabel_h = DEFAULT
-def $check_switchLabelIR_default(swlabel_h :: swlabel_t*)
-  = $check_switchLabelIR_default(swlabel_t*)
-  -- if swlabel_h =/= DEFAULT
+def $check_switchLabelIR_default(swLabel_h :: swLabel_t*)
+  = (swLabel_t* = eps)
+  -- if swLabel_h = DEFAULT
+def $check_switchLabelIR_default(swLabel_h :: swLabel_t*)
+  = $check_switchLabelIR_default(swLabel_t*)
+  -- if swLabel_h =/= DEFAULT
 
 ;;;; Switch on table apply method result
 
@@ -620,9 +620,9 @@ rulegroup SwitchLabel_table {
     TC tid_table |- DEFAULT : DEFAULT
 
   rule SwitchLabel_table/expressionNonBrace-prefixedNonTypeName:
-    TC tid_table |- pntname : e_label
+    TC tid_table |- pntName : e_label
     ---- ;; check that the label is a valid table action reference
-    -- if _BARE x_label = $prefixedNonTypeName(pntname)
+    -- if _BARE x_label = $prefixedNonTypeName(pntName)
     -- if tid_table_enum = $concat_text([ "action_list(", tid_table, ")" ])
     -- if id_label = $concat_text([ tid_table_enum, ".", x_label ])
     -- if _ ty_label ctk_label v_label
@@ -649,25 +649,25 @@ relation SwitchCase_table:
 rulegroup SwitchCase_table {
 
   rule SwitchCase_table/blockStatement:
-    TC_0 tid_table |- P4#swlabel ':' P4#block
-                       : TC_1 swcase
+    TC_0 tid_table |- P4#swLabel ':' P4#block
+                       : TC_1 swCase
     ---- ;; check switch label
     -- SwitchLabel_table:
-        TC_0 tid_table |- P4#swlabel : swlabel
+        TC_0 tid_table |- P4#swLabel : swLabel
     ---- ;; check block statement
     -- Block:
         TC_0 |- P4#block : TC_1 block
     ---- ;; create IR
-    -- if swcase = swlabel ':' block
+    -- if swCase = swLabel ':' block
 
   rule SwitchCase_table/non-blockStatement:
-    TC_0 tid_table |- P4#swlabel ':'
-                       : TC_0 swcase
+    TC_0 tid_table |- P4#swLabel ':'
+                       : TC_0 swCase
     ---- ;; check switch label
     -- SwitchLabel_table:
-        TC_0 tid_table |- P4#swlabel : swlabel
+        TC_0 tid_table |- P4#swLabel : swLabel
     ---- ;; create IR
-    -- if swcase = swlabel ':'
+    -- if swCase = swLabel ':'
 
 }
 
@@ -686,12 +686,12 @@ rulegroup SwitchCases_table {
     TC tid_table |- eps : TC eps
 
   rule SwitchCases_table/cons:
-    TC_0 tid_table |- P4#swcase_h :: P4#swcase_t*
-                       : TC_2 (swcase_h :: swcase_t*)
+    TC_0 tid_table |- P4#swCase_h :: P4#swCase_t*
+                       : TC_2 (swCase_h :: swCase_t*)
     -- SwitchCase_table:
-        TC_0 tid_table |- P4#swcase_h : TC_1 swcase_h
+        TC_0 tid_table |- P4#swCase_h : TC_1 swCase_h
     -- SwitchCases_table:
-        TC_1 tid_table |- P4#swcase_t* : TC_2 swcase_t*
+        TC_1 tid_table |- P4#swCase_t* : TC_2 swCase_t*
 
 }
 
@@ -703,13 +703,13 @@ relation SwitchCaseList_table:
   hint(prose_out "context" %3 "and" %4)
 
 rule SwitchCaseList_table:
-  TC_0 tid_table |- P4#swcases
-                     : TC_1 swcase*
+  TC_0 tid_table |- P4#swCases
+                     : TC_1 swCase*
   ---- ;; check switch cases
-  -- if P4#swcase* = $flatten_switchCaseList(P4#swcases)
+  -- if P4#swCase* = $flatten_switchCaseList(P4#swCases)
   -- SwitchCases_table:
-      TC_0 tid_table |- P4#swcase*
-                         : TC_1 swcase*
+      TC_0 tid_table |- P4#swCase*
+                         : TC_1 swCase*
 
 relation Switch_table:
   typingContext |- SWITCH `( id `) `{ switchCaseList `}
@@ -719,15 +719,15 @@ relation Switch_table:
   hint(prose_out "context" %3 "and" %4)
 
 rule Switch_table:
-  TC_0 |- SWITCH `( tid_table_enum `) `{ P4#swcases `}
-        : TC_1 swcase*
+  TC_0 |- SWITCH `( tid_table_enum `) `{ P4#swCases `}
+        : TC_1 swCase*
   ----
   -- if tid_table
       = $strip_prefix($strip_suffix(tid_table_enum, ")"), "action_list(")
   ---- ;; check switch cases
   -- SwitchCaseList_table:
-      TC_0 tid_table |- P4#swcases
-                         : TC_1 swcase*
+      TC_0 tid_table |- P4#swCases
+                         : TC_1 swCase*
 
 ;;;; Switch on error, numeric or enumerated type expression
 
@@ -776,25 +776,25 @@ relation SwitchCase_general:
 rulegroup SwitchCase_general {
 
   rule SwitchCase_general/blockStatement:
-    TC_0 ty_switch |- P4#swlabel ':' P4#block
-                        : TC_1 swcase
+    TC_0 ty_switch |- P4#swLabel ':' P4#block
+                        : TC_1 swCase
     ---- ;; check switch label
     -- SwitchLabel_general:
-        TC_0 ty_switch |- P4#swlabel : swlabel
+        TC_0 ty_switch |- P4#swLabel : swLabel
     ---- ;; check block statement
     -- Block:
         TC_0 |- P4#block : TC_1 block
     ---- ;; create IR
-    -- if swcase = swlabel ':' block
+    -- if swCase = swLabel ':' block
 
   rule SwitchCase_general/non-blockStatement:
-    TC_0 ty_switch |- P4#swlabel ':'
-                        : TC_0 swcase
+    TC_0 ty_switch |- P4#swLabel ':'
+                        : TC_0 swCase
     ---- ;; check switch label
     -- SwitchLabel_general:
-        TC_0 ty_switch |- P4#swlabel : swlabel
+        TC_0 ty_switch |- P4#swLabel : swLabel
     ---- ;; create IR
-    -- if swcase = swlabel ':'
+    -- if swCase = swLabel ':'
 
 }
 
@@ -813,14 +813,14 @@ rulegroup SwitchCases_general {
     TC_0 ty_switch |- eps : TC_0 eps
 
   rule SwitchCases_general/cons:
-    TC_0 ty_switch |- P4#swcase_h :: P4#swcase_t*
-                        : TC_2 (swcase_h :: swcase_t*)
+    TC_0 ty_switch |- P4#swCase_h :: P4#swCase_t*
+                        : TC_2 (swCase_h :: swCase_t*)
     -- SwitchCase_general:
-        TC_0 ty_switch |- P4#swcase_h
-                            : TC_1 swcase_h
+        TC_0 ty_switch |- P4#swCase_h
+                            : TC_1 swCase_h
     -- SwitchCases_general:
-        TC_1 ty_switch |- P4#swcase_t*
-                            : TC_2 swcase_t*
+        TC_1 ty_switch |- P4#swCase_t*
+                            : TC_2 swCase_t*
 
 }
 
@@ -832,12 +832,12 @@ relation SwitchCaseList_general:
   hint(prose_out "context" %3 "and" %4)
 
 rule SwitchCaseList_general:
-  TC_0 ty_switch |- P4#swcases
-                      : TC_1 swcase*
-  -- if P4#swcase* = $flatten_switchCaseList(P4#swcases)
+  TC_0 ty_switch |- P4#swCases
+                      : TC_1 swCase*
+  -- if P4#swCase* = $flatten_switchCaseList(P4#swCases)
   -- SwitchCases_general:
-      TC_0 ty_switch |- P4#swcase*
-                          : TC_1 swcase*
+      TC_0 ty_switch |- P4#swCase*
+                          : TC_1 swCase*
 
 tbl dec $compat_switch(typeIR) : bool
   hint(prose_true %0 "is a valid switch key type")
@@ -847,7 +847,7 @@ tbl def $compat_switch =
   | INT `< _ `> => true
   | BIT `< _ `> => true
   | TYPEDEF _ ty => $compat_switch(ty)
-  | enumty => true
+  | enumTy => true
   | _ => false
 
 relation Switch_general:
@@ -858,21 +858,21 @@ relation Switch_general:
   hint(prose_out "context" %3 "and" %4)
 
 rule Switch_general:
-  TC_0 |- SWITCH `( e_switch `) `{ P4#swcases `}
-        : TC_1 swcase*
+  TC_0 |- SWITCH `( e_switch `) `{ P4#swCases `}
+        : TC_1 swCase*
   ----
   -- if ty_switch = $type_of_typedExpressionIR(e_switch)
   ---- ;; if the expression is error, numeric or enumerated type
   -- if $compat_switch(ty_switch)
   ---- ;; check switch cases
   -- SwitchCaseList_general:
-      TC_0 ty_switch |- P4#swcases : TC_1 swcase*
+      TC_0 ty_switch |- P4#swCases : TC_1 swCase*
 
 rulegroup Stmt/switchStatement {
 
   rule Stmt/table:
-    LOCAL TC_0 |- SWITCH `( P4#e_switch `) `{ P4#swcases `}
-                : TC_1 switchstmt
+    LOCAL TC_0 |- SWITCH `( P4#e_switch `) `{ P4#swCases `}
+                : TC_1 switchStmt
     ---- ;; switch statements can only be used in a control apply block
     -- if TC_0.LOCAL.KIND = CONTROL_APPLY_METHOD
     ---- ;; check expression
@@ -882,20 +882,20 @@ rulegroup Stmt/switchStatement {
     -- if TABLE_ENUM tid_table_enum `{ _ `}
         = $unroll_typeIR(ty_switch)
     -- Switch_table:
-        TC_0 |- SWITCH `( tid_table_enum `) `{ P4#swcases `}
-              : TC_1 swcase*
-    -- if (swlabel = $switchLabelIR_of_switchCaseIR(swcase))*
+        TC_0 |- SWITCH `( tid_table_enum `) `{ P4#swCases `}
+              : TC_1 swCase*
+    -- if (swLabel = $switchLabelIR_of_switchCaseIR(swCase))*
     ---- ;; if default case is present, it must be the last
-    -- if $check_switchLabelIR_default(swlabel*)
+    -- if $check_switchLabelIR_default(swLabel*)
     ---- ;; switch labels must be unique
-    -- if $distinct_<switchLabelIR>(swlabel*)
+    -- if $distinct_<switchLabelIR>(swLabel*)
     ---- ;; create typed statement
-    -- if switchstmt
-        = SWITCH `( e_switch `) `{ swcase* `}
+    -- if switchStmt
+        = SWITCH `( e_switch `) `{ swCase* `}
 
   rule Stmt/general:
-    LOCAL TC_0 |- SWITCH `( P4#e_switch `) `{ P4#swcases `}
-                : TC_1 switchstmt
+    LOCAL TC_0 |- SWITCH `( P4#e_switch `) `{ P4#swCases `}
+                : TC_1 switchStmt
     ---- ;; switch statements can only be used in a control apply block
     -- if TC_0.LOCAL.KIND = CONTROL_APPLY_METHOD
     ---- ;; check expression
@@ -904,16 +904,16 @@ rulegroup Stmt/switchStatement {
     ---- ;; if the expression is not the result of table apply method
     -- if ~($unroll_typeIR(ty_switch) <: tableMetadataEnumTypeIR)
     -- Switch_general:
-        TC_0 |- SWITCH `( e_switch `) `{ P4#swcases `}
-              : TC_1 swcase*
-    -- if (swlabel = $switchLabelIR_of_switchCaseIR(swcase))*
+        TC_0 |- SWITCH `( e_switch `) `{ P4#swCases `}
+              : TC_1 swCase*
+    -- if (swLabel = $switchLabelIR_of_switchCaseIR(swCase))*
     ---- ;; if default case is present, it must be the last
-    -- if $check_switchLabelIR_default(swlabel*)
+    -- if $check_switchLabelIR_default(swLabel*)
     ---- ;; switch labels must be unique
-    -- if $distinct_<switchLabelIR>(swlabel*)
+    -- if $distinct_<switchLabelIR>(swLabel*)
     ---- ;; create typed statement
-    -- if switchstmt
-        = SWITCH `( e_switch `) `{ swcase* `}
+    -- if switchStmt
+        = SWITCH `( e_switch `) `{ swCase* `}
 
 }
 
@@ -928,16 +928,16 @@ rulegroup Stmt/switchStatement {
 rulegroup BlockElementStmt {
 
   rule BlockElementStmt/constantDeclaration:
-    TC_0 |- P4#constdecl : TC_1 constdecl
+    TC_0 |- P4#constDecl : TC_1 constDecl
     -- ConstDecl:
-        LOCAL TC_0 |- P4#constdecl
-                    : TC_1 constdecl
+        LOCAL TC_0 |- P4#constDecl
+                    : TC_1 constDecl
 
   rule BlockElementStmt/variableDeclaration:
-    TC_0 |- P4#vardecl : TC_1 vardecl
+    TC_0 |- P4#varDecl : TC_1 varDecl
     -- VarDecl:
-        LOCAL TC_0 |- P4#vardecl
-                    : TC_1 vardecl
+        LOCAL TC_0 |- P4#varDecl
+                    : TC_1 varDecl
 
   rule BlockElementStmt/statement:
     TC_0 |- P4#stmt : TC_1 stmt
@@ -964,22 +964,22 @@ rulegroup BlockElementStmts {
     TC |- eps : TC eps
 
   rule BlockElementStmts/cons:
-    TC_0 |- P4#belem_h :: P4#belem_t*
-          : TC_2 (belem_h :: belem_t*)
-    -- BlockElementStmt: TC_0 |- P4#belem_h
-                                  : TC_1 belem_h
-    -- BlockElementStmts: TC_1 |- P4#belem_t*
-                                   : TC_2 belem_t*
+    TC_0 |- P4#bElem_h :: P4#bElem_t*
+          : TC_2 (bElem_h :: bElem_t*)
+    -- BlockElementStmt: TC_0 |- P4#bElem_h
+                                  : TC_1 bElem_h
+    -- BlockElementStmts: TC_1 |- P4#bElem_t*
+                                   : TC_2 bElem_t*
 
 }
 
 rule BlockElementStmtList:
-  TC_0 |- P4#belems
-        : TC_1 belem*
-  -- if P4#belem*
-      = $flatten_blockElementStatementList(P4#belems)
+  TC_0 |- P4#bElems
+        : TC_1 bElem*
+  -- if P4#bElem*
+      = $flatten_blockElementStatementList(P4#bElems)
   -- BlockElementStmts:
-      TC_0 |- P4#belem* : TC_1 belem*
+      TC_0 |- P4#bElem* : TC_1 bElem*
 
 ;;
 ;; syntax blockStatement
@@ -988,11 +988,11 @@ rule BlockElementStmtList:
 ;;; syntax blockStatement = annotationList `{ blockElementStatementList }
 
 rule Block:
-  TC_0 |- annos `{ P4#belems `}
+  TC_0 |- annos `{ P4#bElems `}
         : TC_1 block
   ---- ;; check block element statements in nested context
   -- BlockElementStmtList:
-      TC_0 |- P4#belems
-            : TC_1 belem*
+      TC_0 |- P4#bElems
+            : TC_1 bElem*
   ---- ;; create IR
-  -- if block = annos `{ belem* `}
+  -- if block = annos `{ bElem* `}

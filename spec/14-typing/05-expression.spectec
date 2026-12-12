@@ -25,7 +25,7 @@ use Cast
 rulegroup Expr/literalExpression {
 
   rule Expr/booleanLiteral:
-    p TC |- boollit : boollit '#' note
+    p TC |- boolLit : boolLit '#' note
     -- if note = `( BOOL LCTK `)
 
   rule Expr/integerLiteral-arbint:
@@ -44,7 +44,7 @@ rulegroup Expr/literalExpression {
     -- if note = `( (BIT `< n `>) LCTK `)
 
   rule Expr/stringLiteral:
-    p TC |- strlit : strlit '#' note
+    p TC |- strLit : strLit '#' note
     -- if note = `( STRING LCTK `)
 
 }
@@ -58,15 +58,15 @@ rulegroup Expr/literalExpression {
 rulegroup Expr/referenceExpression {
 
   rule Expr/prefixedNonTypeName:
-    p TC |- pntname : pname '#' note
-    -- if pname = $prefixedNonTypeName(pntname)
-    -- if _ ty ctk _ = $find_var(pname, p, TC)
+    p TC |- pntName : pName '#' note
+    -- if pName = $prefixedNonTypeName(pntName)
+    -- if _ ty ctk _ = $find_var(pName, p, TC)
     -- if note = `( ty ctk `)
 
   rule Expr/this:
-    p TC |- THIS : pname '#' note
-    -- if pname = _BARE "this"
-    -- if _ ty ctk _ = $find_var(pname, p, TC)
+    p TC |- THIS : pName '#' note
+    -- if pName = _BARE "this"
+    -- if _ ty ctk _ = $find_var(pName, p, TC)
     -- if note = `( ty ctk `)
 
 }
@@ -269,8 +269,8 @@ rulegroup Expr/binaryExpression-divmod {
     -- if ctk_r_reduced = $ctk_of_typedExpressionIR(e_r_reduced)
     ---- ;; check that the divisor is local compile-time known and is positive
     -- if ctk_r_reduced = LCTK
-    -- StaticEval#Expr: p TC |- e_r_reduced ~> intv_r
-    -- if n_r = $nat_of_integerValue(intv_r)
+    -- StaticEval#Expr: p TC |- e_r_reduced ~> intV_r
+    -- if n_r = $nat_of_integerValue(intV_r)
     -- if $(n_r > 0)
     ---- ;; create typed expression
     -- if ctk_reduced = $join_ctk(ctk_l_reduced, ctk_r_reduced)
@@ -380,8 +380,8 @@ rulegroup Expr/binaryExpression-shift {
     ---- ;; check that the right-hand side is local compile-time known non-negative int type
     -- if ~($unroll_typeIR(ty_r_reduced) <: fixedBitTypeIR)
     -- if ctk_r_reduced = LCTK
-    -- StaticEval#Expr: p TC |- e_r_reduced ~> intv_r
-    -- if i_r = $int_of_integerValue(intv_r)
+    -- StaticEval#Expr: p TC |- e_r_reduced ~> intV_r
+    -- if i_r = $int_of_integerValue(intV_r)
     -- if $(i_r >= 0)
     ---- ;; create typed expression
     -- if ctk_reduced = $join_ctk(ctk_l_reduced, ctk_r_reduced)
@@ -740,11 +740,11 @@ rulegroup Expr/recordExpression {
     -- if note = `( ty ctk_f `)
 
   rule Expr/multiple-non-default:
-    p TC |- `{ (P4#x_f_h '=' P4#e_f_h ',' P4#nexps_t) _ `}
+    p TC |- `{ (P4#x_f_h '=' P4#e_f_h ',' P4#nExps_t) _ `}
           : (RECORD `{ (x_f '=' e_f)* `})
               '#' note
     -- if (P4#x_f_t '=' P4#e_f_t)*
-        = $flatten_namedExpressionList(P4#nexps_t)
+        = $flatten_namedExpressionList(P4#nExps_t)
     -- if P4#x_f* = P4#x_f_h :: P4#x_f_t*
     -- if (x_f = $name(P4#x_f))*
     -- if $distinct_<nameIR>(x_f*)
@@ -760,11 +760,11 @@ rulegroup Expr/recordExpression {
     -- if note = `( ty ctk `)
 
   rule Expr/multiple-default:
-    p TC |- `{ (P4#x_f_h '=' P4#e_f_h ',' P4#nexps_t ',' '...') _ `}
+    p TC |- `{ (P4#x_f_h '=' P4#e_f_h ',' P4#nExps_t ',' '...') _ `}
          : (RECORD `{ (x_f '=' e_f)* ',' '...' `})
            '#' note
     -- if (P4#x_f_t '=' P4#e_f_t)*
-        = $flatten_namedExpressionList(P4#nexps_t)
+        = $flatten_namedExpressionList(P4#nExps_t)
     -- if P4#x_f* = P4#x_f_h :: P4#x_f_t*
     -- if (x_f = $name(P4#x_f))*
     -- if $distinct_<nameIR>(x_f*)
@@ -805,11 +805,11 @@ rule Expr/errorAccessExpression:
 rulegroup Expr/memberAccessExpression-type {
 
   rule Expr/enum:
-    p TC |- ptname_base '.' member
-          : ((TYPE pname_base) '.' x) '#' note
+    p TC |- ptName_base '.' member
+          : ((TYPE pName_base) '.' x) '#' note
     ---- ;; find the type
-    -- if pname_base = $prefixedTypeName(ptname_base)
-    -- if td_base = $find_typeDef(p, TC, pname_base)
+    -- if pName_base = $prefixedTypeName(ptName_base)
+    -- if td_base = $find_typeDef(p, TC, pName_base)
     -- if $is_monomorphic_typeDefIR(td_base)
     -- if ty_base = $typeIR_of_typeDefIR(td_base)
     ---- ;; check that the type is an enum
@@ -821,11 +821,11 @@ rulegroup Expr/memberAccessExpression-type {
     -- if note = `( ty_base LCTK `)
 
   rule Expr/serenum:
-    p TC |- ptname_base '.' member
-         : ((TYPE pname_base) '.' x) '#' note
+    p TC |- ptName_base '.' member
+         : ((TYPE pName_base) '.' x) '#' note
     ---- ;; find the type
-    -- if pname_base = $prefixedTypeName(ptname_base)
-    -- if td_base = $find_typeDef(p, TC, pname_base)
+    -- if pName_base = $prefixedTypeName(ptName_base)
+    -- if td_base = $find_typeDef(p, TC, pName_base)
     -- if $is_monomorphic_typeDefIR(td_base)
     -- if ty_base = $typeIR_of_typeDefIR(td_base)
     ---- ;; check that the type is a serializable enum
@@ -966,13 +966,13 @@ rulegroup Expr/memberAccessExpression-expression {
     ---- ;; fetch annotation
     -- if ty_base = $type_of_typedExpressionIR(e_base)
     ---- ;; check that the expression is a table struct
-    -- if TABLE_STRUCT _ `{ HIT boolty ';' MISS _ ';' ACTION_RUN _ ';' `}
+    -- if TABLE_STRUCT _ `{ HIT boolTy ';' MISS _ ';' ACTION_RUN _ ';' `}
         = $unroll_typeIR(ty_base)
     ---- ;; check member
     -- if x = $name(member)
     -- if x = "hit"
     ---- ;; create typed expression
-    -- if note = `( boolty DYN `)
+    -- if note = `( boolTy DYN `)
 
   rule Expr/table-struct-miss:
     p TC |- P4#e_base '.' member
@@ -982,13 +982,13 @@ rulegroup Expr/memberAccessExpression-expression {
     ---- ;; fetch annotation
     -- if ty_base = $type_of_typedExpressionIR(e_base)
     ---- ;; check that the expression is a table struct
-    -- if TABLE_STRUCT _ `{ HIT _ ';' MISS boolty ';' ACTION_RUN _ ';' `}
+    -- if TABLE_STRUCT _ `{ HIT _ ';' MISS boolTy ';' ACTION_RUN _ ';' `}
         = $unroll_typeIR(ty_base)
     ---- ;; check member
     -- if x = $name(member)
     -- if x = "miss"
     ---- ;; create typed expression
-    -- if note = `( boolty DYN `)
+    -- if note = `( boolTy DYN `)
 
   rule Expr/table-struct-action_run:
     p TC |- P4#e_base '.' member
@@ -998,13 +998,13 @@ rulegroup Expr/memberAccessExpression-expression {
     ---- ;; fetch annotation
     -- if ty_base = $type_of_typedExpressionIR(e_base)
     ---- ;; check that the expression is a table struct
-    -- if TABLE_STRUCT _ `{ HIT _ ';' MISS _ ';' ACTION_RUN tmenumty ';' `}
+    -- if TABLE_STRUCT _ `{ HIT _ ';' MISS _ ';' ACTION_RUN tmEnumTy ';' `}
         = $unroll_typeIR(ty_base)
     ---- ;; check member
     -- if x = $name(member)
     -- if x = "action_run"
     ---- ;; create typed expression
-    -- if note = `( tmenumty DYN `)
+    -- if note = `( tmEnumTy DYN `)
 
 }
 
@@ -1048,8 +1048,8 @@ rulegroup Expr/indexAccessExpression {
     ---- ;; then, index must be local compile-time known and in range
     -- if TUPLE `< ty_e* `> = $unroll_typeIR(ty_base)
     -- if ctk_index = LCTK
-    -- StaticEval#Expr: p TC |- e_index_reduced ~> intv_index
-    -- if n_index = $nat_of_integerValue(intv_index)
+    -- StaticEval#Expr: p TC |- e_index_reduced ~> intV_index
+    -- if n_index = $nat_of_integerValue(intV_index)
     ---- ;; create typed expression
     -- if note = `( ty_e*[n_index] ctk_base `)
 
@@ -1075,8 +1075,8 @@ rulegroup Expr/indexAccessExpression {
     ---- ;; if the index is local compile-time known, then it must be in range
     -- if ARRAY ty `[ n_size `] = $unroll_typeIR(ty_base)
     -- if ctk_index = LCTK
-    -- StaticEval#Expr: p TC |- e_index_reduced ~> intv_index
-    -- if n_index = $nat_of_integerValue(intv_index)
+    -- StaticEval#Expr: p TC |- e_index_reduced ~> intV_index
+    -- if n_index = $nat_of_integerValue(intV_index)
     -- if $(n_index < n_size)
     ---- ;; create typed expression
     -- if note = `( ty ctk_base `)
@@ -1129,8 +1129,8 @@ rulegroup Expr/indexAccessExpression {
     ---- ;; if the index is local compile-time known, then it must be in range
     -- if HEADER_STACK ty `[ n_size `] = $unroll_typeIR(ty_base)
     -- if ctk_index = LCTK
-    -- StaticEval#Expr: p TC |- e_index_reduced ~> intv_index
-    -- if n_index = $nat_of_integerValue(intv_index)
+    -- StaticEval#Expr: p TC |- e_index_reduced ~> intV_index
+    -- if n_index = $nat_of_integerValue(intV_index)
     -- if $(n_index < n_size)
     ---- ;; create typed expression
     -- if note = `( ty ctk_base `)
@@ -1264,11 +1264,11 @@ rulegroup Expr/sliceAccessExpression {
     -- if ctk_lo_reduced = $ctk_of_typedExpressionIR(e_lo_reduced)
     ---- ;; check that the indices are local compile-time known
     -- if ctk_hi_reduced = LCTK
-    -- StaticEval#Expr: p TC |- e_hi_reduced ~> intv_hi
-    -- if n_hi = $nat_of_integerValue(intv_hi)
+    -- StaticEval#Expr: p TC |- e_hi_reduced ~> intV_hi
+    -- if n_hi = $nat_of_integerValue(intV_hi)
     -- if ctk_lo_reduced = LCTK
-    -- StaticEval#Expr: p TC |- e_lo_reduced ~> intv_lo
-    -- if n_lo = $nat_of_integerValue(intv_lo)
+    -- StaticEval#Expr: p TC |- e_lo_reduced ~> intV_lo
+    -- if n_lo = $nat_of_integerValue(intV_lo)
     ---- ;; check that the slice is valid
     -- if $is_valid_bitslice(ty_base_reduced, n_lo, n_hi)
     ---- ;; create typed expression
@@ -1311,12 +1311,12 @@ rulegroup Expr/sliceAccessExpression {
     -- if ctk_w_reduced = $ctk_of_typedExpressionIR(e_w_reduced)
     ---- ;; if offset is local compile-time known, it must be non-negative
     -- if ctk_l_reduced = LCTK
-    -- StaticEval#Expr: p TC |- e_l_reduced ~> intv_l
-    -- if n_l = $nat_of_integerValue(intv_l)
+    -- StaticEval#Expr: p TC |- e_l_reduced ~> intV_l
+    -- if n_l = $nat_of_integerValue(intV_l)
     ---- ;; check that the width is local compile-time known
     -- if ctk_w_reduced = LCTK
-    -- StaticEval#Expr: p TC |- e_w_reduced ~> intv_w
-    -- if n_w = $nat_of_integerValue(intv_w)
+    -- StaticEval#Expr: p TC |- e_w_reduced ~> intV_w
+    -- if n_w = $nat_of_integerValue(intV_w)
     -- if n_h = $ite<int>(n_w = 0, n_l, $(n_w + n_l - 1))
     -- if $is_valid_bitslice(ty_base_reduced, n_l, n_h)
     ---- ;; create typed expression
@@ -1361,8 +1361,8 @@ rulegroup Expr/sliceAccessExpression {
     -- if BIT `< _ `> = $unroll_typeIR(ty_l_reduced)
     ---- ;; check that the width is local compile-time known
     -- if ctk_w_reduced = LCTK
-    -- StaticEval#Expr: p TC |- e_w_reduced ~> intv_w
-    -- if n_w = $nat_of_integerValue(intv_w)
+    -- StaticEval#Expr: p TC |- e_w_reduced ~> intV_w
+    -- if n_w = $nat_of_integerValue(intV_w)
     ---- ;; create typed expression
     -- if ty = BIT `< n_w `>
     -- if ctk = $joins_ctk([ ctk_base_reduced, ctk_l_reduced, ctk_w_reduced ])
@@ -1379,94 +1379,94 @@ rulegroup Expr/sliceAccessExpression {
 rulegroup Expr/callExpression-callable {
 
   rule Expr/non-typeArgumentList-static_assert:
-    p TC |- P4#ftgt `( P4#args `)
-          : litexp '#' note
+    p TC |- P4#fTgt `( P4#args `)
+          : litExp '#' note
     ---- ;; check callable target
-    -- CallableTarget: p TC |- P4#ftgt : ftgt
+    -- CallableTarget: p TC |- P4#fTgt : fTgt
     ---- ;; check arguments
     -- ArgumentList:
         p TC |- P4#args : arg*
     ---- ;; check callable
     -- CallableType:
-        p TC |- ftgt `< eps `> `( arg* `)
+        p TC |- fTgt `< eps `> `( arg* `)
              : fty `< '#' tid_infer* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; check calling convention
-    -- if targ_infer* = (_NAME tid_infer)*
+    -- if tArg_infer* = (_NAME tid_infer)*
     -- Call:
-        p TC |- fty `< targ_infer* '#' tid_infer* `>
+        p TC |- fty `< tArg_infer* '#' tid_infer* `>
                   `( arg* '#' id_default* '#' id_optional* `)
-              : ty_ret `< targ_inferred* `> `( arg_cast* `)
+              : ty_ret `< tArg_inferred* `> `( arg_cast* `)
     ---- ;; call must not return void on expression level
     -- if ty_ret =/= VOID
     ---- ;; check whether the call is static
     -- if ctk = $is_static_callableTypeIR(fty)
     -- if $is_static_assert_callableTypeIR(fty)
     ---- ;; create IR
-    -- if callexp
-        = ftgt `< targ_inferred* `> `( arg_cast* `)
+    -- if callExp
+        = fTgt `< tArg_inferred* `> `( arg_cast* `)
     -- if note = `( ty_ret ctk `)
     -- StaticEval#Expr:
-        p TC |- (callexp '#' note) ~> (_B true)
-    -- if litexp = TRUE
+        p TC |- (callExp '#' note) ~> (_B true)
+    -- if litExp = TRUE
 
   rule Expr/non-typeArgumentList:
-    p TC |- P4#ftgt `( P4#args `)
-          : callexp '#' note
+    p TC |- P4#fTgt `( P4#args `)
+          : callExp '#' note
     ---- ;; check callable target
-    -- CallableTarget: p TC |- P4#ftgt : ftgt
+    -- CallableTarget: p TC |- P4#fTgt : fTgt
     ---- ;; check arguments
     -- ArgumentList:
         p TC |- P4#args : arg*
     ---- ;; check callable
     -- CallableType:
-        p TC |- ftgt `< eps `> `( arg* `)
+        p TC |- fTgt `< eps `> `( arg* `)
               : fty `< '#' tid_infer* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; check calling convention
-    -- if targ_infer* = (_NAME tid_infer)*
+    -- if tArg_infer* = (_NAME tid_infer)*
     -- Call:
-        p TC |- fty `< targ_infer* '#' tid_infer* `>
+        p TC |- fty `< tArg_infer* '#' tid_infer* `>
                   `( arg* '#' id_default* '#' id_optional* `)
-              : ty_ret `< targ_inferred* `> `( arg_cast* `)
+              : ty_ret `< tArg_inferred* `> `( arg_cast* `)
     ---- ;; call must not return void on expression level
     -- if ty_ret =/= VOID
     ---- ;; check whether the call is static
     -- if ctk = $is_static_callableTypeIR(fty)
     -- if ~$is_static_assert_callableTypeIR(fty)
     ---- ;; create IR
-    -- if callexp
-        = ftgt `< targ_inferred* `> `( arg_cast* `)
+    -- if callExp
+        = fTgt `< tArg_inferred* `> `( arg_cast* `)
     -- if note = `( ty_ret ctk `)
 
   rule Expr/typeArgumentList:
-    p TC |- P4#ftgt `< rtargs `> `( P4#args `)
-          : callexp '#' note
+    p TC |- P4#fTgt `< rtArgs `> `( P4#args `)
+          : callExp '#' note
     ---- ;; check callable target
-    -- CallableTarget: p TC |- P4#ftgt : ftgt
+    -- CallableTarget: p TC |- P4#fTgt : fTgt
     ---- ;; check type arguments
-    -- if rtarg* = $flatten_realTypeArgumentList(rtargs)
+    -- if rtArg* = $flatten_realTypeArgumentList(rtArgs)
     -- TypeArguments:
-        p TC |- rtarg* : targ* '#' tid_impl*
+        p TC |- rtArg* : tArg* '#' tid_impl*
     ---- ;; check arguments
     -- ArgumentList:
         p TC |- P4#args : arg*
     ---- ;; check callable
     -- CallableType:
-        p TC |- ftgt `< targ* `> `( arg* `)
+        p TC |- fTgt `< tArg* `> `( arg* `)
               : fty `< '#' tid_inserted* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; check calling convention
-    -- if targ_infer* = targ* ++ (_NAME tid_inserted)*
+    -- if tArg_infer* = tArg* ++ (_NAME tid_inserted)*
     -- if tid_infer* = tid_impl* ++ tid_inserted*
     -- Call:
-        p TC |- fty `< targ_infer* '#' tid_infer* `>
+        p TC |- fty `< tArg_infer* '#' tid_infer* `>
                   `( arg* '#' id_default* '#' id_optional* `)
-              : ty_ret `< targ_inferred* `> `( arg_cast* `)
+              : ty_ret `< tArg_inferred* `> `( arg_cast* `)
     ---- ;; call must not return void on expression level
     -- if ty_ret =/= VOID
     ---- ;; check whether the call is static
     -- if ctk = $is_static_callableTypeIR(fty)
     ---- ;; create IR
-    -- if callexp
-        = ftgt `< targ_inferred* `> `( arg_cast* `)
+    -- if callExp
+        = fTgt `< tArg_inferred* `> `( arg_cast* `)
     -- if note = `( ty_ret ctk `)
 
 }
@@ -1505,57 +1505,57 @@ def $is_concrete_extern_object''(mtd) = false
 rulegroup Expr/callExpression-constructor {
 
   rule Expr/prefixedTypeName:
-    p TC |- ptname `( P4#args `)
-          : callexp '#' note
+    p TC |- ptName `( P4#args `)
+          : callExp '#' note
     ---- ;; check arguments
     -- ArgumentList:
         p TC |- P4#args : arg*
     ---- ;; check constructor type
-    -- if pname = $prefixedTypeName(ptname)
-    -- if ctgt = pname `< eps `>
-    -- ConstructorType: p TC |- ctgt `( arg* `)
+    -- if pName = $prefixedTypeName(ptName)
+    -- if cTgt = pName `< eps `>
+    -- ConstructorType: p TC |- cTgt `( arg* `)
                                  : cty `< '#' tid_impl* `>
                                     `( '#' id_default* '#' id_optional* `)
     ---- ;; check instantiation convention
-    -- if targ_infer* = (_NAME tid_impl)*
+    -- if tArg_infer* = (_NAME tid_impl)*
     -- Inst:
-        p TC ANON |- cty `< targ_infer* '#' tid_impl* `>
+        p TC ANON |- cty `< tArg_infer* '#' tid_impl* `>
                       `( arg* '#' id_default* '#' id_optional* `)
-                   : ty_object `< targ_inferred* `> `( arg_cast* `)
+                   : ty_object `< tArg_inferred* `> `( arg_cast* `)
     ---- ;; constructed object may not contain an abstract method
     -- if $is_concrete_extern_object(ty_object)
     ---- ;; create IR
-    -- if callexp
-        = (pname `< targ_inferred* `>) `( arg_cast* `)
+    -- if callExp
+        = (pName `< tArg_inferred* `>) `( arg_cast* `)
     -- if note = `( ty_object CTK `)
 
   rule Expr/specializedType:
-    p TC |- (ptname `< P4#targs `>) `( P4#args `)
-          : callexp '#' note
+    p TC |- (ptName `< P4#tArgs `>) `( P4#args `)
+          : callExp '#' note
     ---- ;; check type arguments
     -- TypeArgumentList:
-        p TC |- P4#targs : targ* '#' tid_impl*
+        p TC |- P4#tArgs : tArg* '#' tid_impl*
     ---- ;; check arguments
     -- ArgumentList:
         p TC |- P4#args : arg*
     ---- ;; check constructor type
-    -- if pname = $prefixedTypeName(ptname)
-    -- if ctgt = pname `< targ* `>
+    -- if pName = $prefixedTypeName(ptName)
+    -- if cTgt = pName `< tArg* `>
     -- ConstructorType:
-        p TC |- ctgt `( arg* `)
+        p TC |- cTgt `( arg* `)
               : cty `< '#' tid_inserted* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; check instantiation convention
-    -- if targ_infer* = targ* ++ (_NAME tid_inserted)*
+    -- if tArg_infer* = tArg* ++ (_NAME tid_inserted)*
     -- if tid_infer* = tid_impl* ++ tid_inserted*
     -- Inst:
-        p TC ANON |- cty `< targ_infer* '#' tid_infer* `>
+        p TC ANON |- cty `< tArg_infer* '#' tid_infer* `>
                       `( arg* '#' id_default* '#' id_optional* `)
-                   : ty_object `< targ_inferred* `> `( arg_cast* `)
+                   : ty_object `< tArg_inferred* `> `( arg_cast* `)
     ---- ;; constructed object may not contain an abstract method
     -- if $is_concrete_extern_object(ty_object)
     ---- ;; create IR
-    -- if callexp
-        = (pname `< targ_inferred* `>) `( arg_cast* `)
+    -- if callExp
+        = (pName `< tArg_inferred* `>) `( arg_cast* `)
     -- if note = `( ty_object CTK `)
 
 }

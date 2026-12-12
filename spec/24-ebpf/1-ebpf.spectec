@@ -44,13 +44,13 @@ rule Init_packet_in:
   ---- ;; add packet_in to context
   -- if EC_1 = $add_var(GLOBAL, EC_0, _BARE "$packet_in", REF "$packet_in")
   ---- ;; initialize packet_in state and update arch
-  -- if eobj_packet_in = $find_object(ARCH_1, [ "$packet_in" ])
-  -- if EXTERN tid `< theta `> `{ _ frame mdenv `}
-      = eobj_packet_in
-  -- if eobj_packet_in_init
-      = EXTERN tid `< theta `> `{ objectState_packet_in frame mdenv `}
+  -- if eObj_packet_in = $find_object(ARCH_1, [ "$packet_in" ])
+  -- if EXTERN tid `< theta `> `{ _ frame mdEnv `}
+      = eObj_packet_in
+  -- if eObj_packet_in_init
+      = EXTERN tid `< theta `> `{ objectState_packet_in frame mdEnv `}
   -- if ARCH_2
-      = $add_object(ARCH_1, [ "$packet_in" ], eobj_packet_in_init)
+      = $add_object(ARCH_1, [ "$packet_in" ], eObj_packet_in_init)
 
 relation Init_globals:
   evalContext arch |- evalContext
@@ -166,13 +166,13 @@ rulegroup Parse {
         = $setup_main_callee(EC_0, ARCH_0)
     -- if e_prs
         = $setup_parse_callee(EC_0, ARCH_0, e_main)
-    -- if ftgt = e_prs '.' "apply"
+    -- if fTgt = e_prs '.' "apply"
     -- Stmt:
-        GLOBAL EC_0 ARCH_0 |- ftgt `< eps `> `( arg* `) ';'
+        GLOBAL EC_0 ARCH_0 |- fTgt `< eps `> `( arg* `) ';'
                             : EC_1 ARCH_1 _EMPTY
 
   rule Parse/reject:
-    EC_0 ARCH_0 |- EC_1 ARCH_1 rres
+    EC_0 ARCH_0 |- EC_1 ARCH_1 rRes
     ---- ;; prepare the arguments
     -- if arg_packet_in
         = $setup_packet_in_argument(EC_0)
@@ -184,10 +184,10 @@ rulegroup Parse {
         = $setup_main_callee(EC_0, ARCH_0)
     -- if e_prs
         = $setup_parse_callee(EC_0, ARCH_0, e_main)
-    -- if ftgt = e_prs '.' "apply"
+    -- if fTgt = e_prs '.' "apply"
     -- Stmt:
-        GLOBAL EC_0 ARCH_0 |- ftgt `< eps `> `( arg* `) ';'
-                            : EC_1 ARCH_1 rres
+        GLOBAL EC_0 ARCH_0 |- fTgt `< eps `> `( arg* `) ';'
+                            : EC_1 ARCH_1 rRes
 
 }
 
@@ -213,9 +213,9 @@ rulegroup Filter {
         = $setup_main_callee(EC_0, ARCH_0)
     -- if e_filt
         = $setup_filter_callee(EC_0, ARCH_0, e_main)
-    -- if ftgt = e_filt '.' "apply"
+    -- if fTgt = e_filt '.' "apply"
     -- Stmt:
-        GLOBAL EC_0 ARCH_0 |- ftgt `< eps `> `( arg* `) ';'
+        GLOBAL EC_0 ARCH_0 |- fTgt `< eps `> `( arg* `) ';'
                             : EC_1 ARCH_1 _EMPTY
 
   rule Filter/exit:
@@ -230,9 +230,9 @@ rulegroup Filter {
         = $setup_main_callee(EC_0, ARCH_0)
     -- if e_filt
         = $setup_filter_callee(EC_0, ARCH_0, e_main)
-    -- if ftgt = e_filt '.' "apply"
+    -- if fTgt = e_filt '.' "apply"
     -- Stmt:
-        GLOBAL EC_0 ARCH_0 |- ftgt `< eps `> `( arg* `) ';'
+        GLOBAL EC_0 ARCH_0 |- fTgt `< eps `> `( arg* `) ';'
                             : EC_1 ARCH_1 EXIT
 
 }

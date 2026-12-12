@@ -159,13 +159,13 @@ def $add_typeDef(GLOBAL, IC, tid, td)
 dec $add_parserState(instContext, nameIR, parserStateIR) : instContext
   hint(prose_in %0 "where" %1 "to" %2 "is added")
 
-def $add_parserState(IC, x, pstate)
+def $add_parserState(IC, x, pState)
   = IC[ .BLOCK.STATE = stateEnv ]
   -- if ~$in_set<nameIR>(
           x,
           $dom_map<nameIR, parserStateIR>(IC.BLOCK.STATE))
   -- if stateEnv
-      = $add_map<nameIR, parserStateIR>(IC.BLOCK.STATE, x, pstate)
+      = $add_map<nameIR, parserStateIR>(IC.BLOCK.STATE, x, pState)
 
 ;;; Adder for type variables
 
@@ -252,19 +252,19 @@ dec $add_constructorDef(instContext, callableId, constructorDef) : instContext
 dec $add_constructorDefs(instContext, callableId*, constructorDef*) : instContext
   hint(prose_in %0 "where each of" %1 "to each of" %2 "are added")
 
-def $add_constructorDef(IC, fid, cdef)
+def $add_constructorDef(IC, fid, cDef)
   = IC[ .GLOBAL.CONSTRUCTOR = constructorDefEnv ]
   -- if constructorDefEnv
       = $add_map<callableId, constructorDef>(
-          IC.GLOBAL.CONSTRUCTOR, fid, cdef)
+          IC.GLOBAL.CONSTRUCTOR, fid, cDef)
 
 def $add_constructorDefs(IC, eps, eps) = IC
 def $add_constructorDefs(
     IC, fid_h :: fid_t*,
-    cdef_h :: cdef_t*)
+    cDef_h :: cDef_t*)
   = IC''
-  -- if IC' = $add_constructorDef(IC, fid_h, cdef_h)
-  -- if IC'' = $add_constructorDefs(IC', fid_t*, cdef_t*)
+  -- if IC' = $add_constructorDef(IC, fid_h, cDef_h)
+  -- if IC'' = $add_constructorDefs(IC', fid_t*, cDef_t*)
 
 ;;
 ;; Finders
@@ -309,15 +309,15 @@ dec $find_constructorDef(instContext, prefixedNameIR, argumentIR*)
 def $find_constructorDef(IC, _BARE x, arg*)
   = $find_overloaded<constructorDef>(
       IC.GLOBAL.CONSTRUCTOR,
-      fkey,
+      fKey,
       def $parameterListIR_of_constructorDef)
-  -- if fkey = $callTargetKey(x, arg*)
+  -- if fKey = $callTargetKey(x, arg*)
 def $find_constructorDef(IC, '.' x, arg*)
   = $find_overloaded<constructorDef>(
       IC.GLOBAL.CONSTRUCTOR,
-      fkey,
+      fKey,
       def $parameterListIR_of_constructorDef)
-  -- if fkey = $callTargetKey(x, arg*)
+  -- if fKey = $callTargetKey(x, arg*)
 
 ;;
 ;; Type substitutions

@@ -39,7 +39,7 @@ relation ExternMethodTypeDef_alpha:
 ;;; Base types
 
 rule Type_alpha/baseTypeIR:
-  basety ~~ basety
+  baseTy ~~ baseTy
 
 ;;; Name types
 
@@ -84,19 +84,19 @@ rule Type_alpha/headerStackTypeIR:
   -- Type_alpha: ty_a ~~ ty_b
 
 rule Type_alpha/structTypeIR:
-  (STRUCT tid `< targ_a* `> `{ _ `})
-  ~~ (STRUCT tid `< targ_b* `> `{ _ `})
-  -- (Type_alpha: targ_a ~~ targ_b)*
+  (STRUCT tid `< tArg_a* `> `{ _ `})
+  ~~ (STRUCT tid `< tArg_b* `> `{ _ `})
+  -- (Type_alpha: tArg_a ~~ tArg_b)*
 
 rule Type_alpha/headerTypeIR:
-  (HEADER tid `< targ_a* `> `{ _ `})
-  ~~ (HEADER tid `< targ_b* `> `{ _ `})
-  -- (Type_alpha: targ_a ~~ targ_b)*
+  (HEADER tid `< tArg_a* `> `{ _ `})
+  ~~ (HEADER tid `< tArg_b* `> `{ _ `})
+  -- (Type_alpha: tArg_a ~~ tArg_b)*
 
 rule Type_alpha/headerUnionTypeIR:
-  (HEADER_UNION tid `< targ_a* `> `{ _ `})
-  ~~ (HEADER_UNION tid `< targ_b* `> `{ _ `})
-  -- (Type_alpha: targ_a ~~ targ_b)*
+  (HEADER_UNION tid `< tArg_a* `> `{ _ `})
+  ~~ (HEADER_UNION tid `< tArg_b* `> `{ _ `})
+  -- (Type_alpha: tArg_a ~~ tArg_b)*
 
 rulegroup Type_alpha/enumTypeIR {
 
@@ -113,9 +113,9 @@ rulegroup Type_alpha/enumTypeIR {
 ;;; Object types
 
 rule Type_alpha/externObjectTypeIR:
-  (EXTERN tid `< targ_a* `> _)
-  ~~ (EXTERN tid `< targ_b* `> _)
-  -- (Type_alpha: targ_a ~~ targ_b)*
+  (EXTERN tid `< tArg_a* `> _)
+  ~~ (EXTERN tid `< tArg_b* `> _)
+  -- (Type_alpha: tArg_a ~~ tArg_b)*
 
 rule Type_alpha/parserObjectTypeIR:
   (PARSER _ `< _ `> `( param_a* `))
@@ -133,7 +133,7 @@ rule Type_alpha/packageObjectTypeIR:
   -- (Type_alpha: ty_a ~~ ty_b)*
 
 rule Type_alpha/tableObjectTypeIR:
-  tblty ~~ tblty
+  tblTy ~~ tblTy
 
 ;;; Synthesized types
 
@@ -174,7 +174,7 @@ rule Type_alpha/setTypeIR:
   -- Type_alpha: ty_a ~~ ty_b
 
 rule Type_alpha/tableMetadataTypeIR:
-  tmty ~~ tmty
+  tmTy ~~ tmTy
 
 ;;
 ;;;; Alpha-equivalence of parameter types
@@ -211,26 +211,26 @@ rulegroup ExternMethodType_alpha {
 rule ExternMethodTypeDef_alpha:
   mtd_a ~~ mtd_b
   ---- ;; retrieve type parameters
-  -- if (tparam_expl_a*, tparam_impl_a*)
+  -- if (tParam_expl_a*, tParam_impl_a*)
       = $typeParameterListIR_of_callableTypeDefIR(mtd_a)
-  -- if (tparam_expl_b*, tparam_impl_b*)
+  -- if (tParam_expl_b*, tParam_impl_b*)
       = $typeParameterListIR_of_callableTypeDefIR(mtd_b)
   ---- ;; check type parameter arity
-  -- if |tparam_expl_a*| = |tparam_expl_b*|
-  -- if |tparam_impl_a*| = |tparam_impl_b*|
+  -- if |tParam_expl_a*| = |tParam_expl_b*|
+  -- if |tParam_impl_a*| = |tParam_impl_b*|
   ---- ;; create fresh type variables
-  -- if tparam_fresh*
-      = $fresh_typeIds(|tparam_expl_a* ++ tparam_impl_a*|)
+  -- if tParam_fresh*
+      = $fresh_typeIds(|tParam_expl_a* ++ tParam_impl_a*|)
   ---- ;; substitute the left hand side
-  -- if tparam_a* = tparam_expl_a* ++ tparam_impl_a*
-  -- if theta_a = `{ (tparam_a ':' (_NAME tparam_fresh))* `}
+  -- if tParam_a* = tParam_expl_a* ++ tParam_impl_a*
+  -- if theta_a = `{ (tParam_a ':' (_NAME tParam_fresh))* `}
   -- if externMethodTypeIR_a
       = $callableTypeIR_of_callableTypeDefIR(mtd_a)
   -- if externMethodTypeIR_a_subst
       = $subst_callableTypeIR(theta_a, externMethodTypeIR_a)
   ---- ;; substitute the right hand side
-  -- if tparam_b* = tparam_expl_b* ++ tparam_impl_b*
-  -- if theta_b = `{ (tparam_b ':' (_NAME tparam_fresh))* `}
+  -- if tParam_b* = tParam_expl_b* ++ tParam_impl_b*
+  -- if theta_b = `{ (tParam_b ':' (_NAME tParam_fresh))* `}
   -- if externMethodTypeIR_b
       = $callableTypeIR_of_callableTypeDefIR(mtd_b)
   -- if externMethodTypeIR_b_subst

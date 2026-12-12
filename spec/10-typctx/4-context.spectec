@@ -135,8 +135,8 @@ def $enter(TC)
 
 dec $exit(typingContext) : typingContext
   hint(prose_in %0 "with the innermost frame removed")
-def $exit(TC) = TC [ .LOCAL.FRAMES = tframe_t* ]
-  -- if tframe_h :: tframe_t* = TC.LOCAL.FRAMES
+def $exit(TC) = TC [ .LOCAL.FRAMES = tFrame_t* ]
+  -- if tFrame_h :: tFrame_t* = TC.LOCAL.FRAMES
 
 ;;
 ;; Joining control flow
@@ -174,29 +174,29 @@ dec $add_vars(cursor, typingContext, id*, varTypeIR*) : typingContext
   hint(prose_in %1 "where each of" %2 "to each of" %3 "are added to the" %0 "layer")
 
 def $add_var(GLOBAL, TC, id, vty) = TC'
-  -- if tframe = TC.GLOBAL.FRAME
-  -- if ~$in_set<id>(id, $dom_map<id, varTypeIR>(tframe))
+  -- if tFrame = TC.GLOBAL.FRAME
+  -- if ~$in_set<id>(id, $dom_map<id, varTypeIR>(tFrame))
   -- if _ ty _ _ = vty
   -- if ty_unroll = $unroll_typeIR(ty)
   -- if (id = "main") => (ty_unroll <: packageObjectTypeIR)
-  -- if tframe_update
-      = $add_map<nameIR, varTypeIR>(tframe, id, vty)
-  -- if TC' = TC [ .GLOBAL.FRAME = tframe_update ]
+  -- if tFrame_update
+      = $add_map<nameIR, varTypeIR>(tFrame, id, vty)
+  -- if TC' = TC [ .GLOBAL.FRAME = tFrame_update ]
 def $add_var(BLOCK, TC, id, vty) = TC'
-  -- if tframe = TC.BLOCK.FRAME
-  -- if ~$in_set<id>(id, $dom_map<id, varTypeIR>(tframe))
+  -- if tFrame = TC.BLOCK.FRAME
+  -- if ~$in_set<id>(id, $dom_map<id, varTypeIR>(tFrame))
   -- if id =/= "main"
-  -- if tframe_update
+  -- if tFrame_update
     = $add_map<nameIR, varTypeIR>(TC.BLOCK.FRAME, id, vty)
-  -- if TC' = TC [ .BLOCK.FRAME = tframe_update ]
+  -- if TC' = TC [ .BLOCK.FRAME = tFrame_update ]
 def $add_var(LOCAL, TC, id, vty) = TC'
-  -- if tframe_h :: tframe_t* = TC.LOCAL.FRAMES
-  -- if ~$in_set<id>(id, $dom_map<id, varTypeIR>(tframe_h))
+  -- if tFrame_h :: tFrame_t* = TC.LOCAL.FRAMES
+  -- if ~$in_set<id>(id, $dom_map<id, varTypeIR>(tFrame_h))
   -- if id =/= "main"
-  -- if tframe_h_update
-      = $add_map<id, varTypeIR>(tframe_h, id, vty)
-  -- if tframe* = tframe_h_update :: tframe_t*
-  -- if TC' = TC [ .LOCAL.FRAMES = tframe* ]
+  -- if tFrame_h_update
+      = $add_map<id, varTypeIR>(tFrame_h, id, vty)
+  -- if tFrame* = tFrame_h_update :: tFrame_t*
+  -- if TC' = TC [ .LOCAL.FRAMES = tFrame* ]
 
 def $add_vars(p, TC, eps, eps) = TC
 def $add_vars(p, TC, id_h :: id_t*, vty_h :: vty_t*) = TC''
@@ -377,31 +377,31 @@ dec $find_var(prefixedNameIR, cursor, typingContext) : varTypeIR?
   hint(prose_in "the type of variable" %0 "from the" %1 "layer of" %2)
 
 def $find_var('.' id, p, TC)
-  = $find_map<id, varTypeIR>(tframe, id)
-  -- if tframe = TC.GLOBAL.FRAME
+  = $find_map<id, varTypeIR>(tFrame, id)
+  -- if tFrame = TC.GLOBAL.FRAME
 def $find_var(_BARE id, GLOBAL, TC)
-  = $find_map<id, varTypeIR>(tframe, id)
-  -- if tframe = TC.GLOBAL.FRAME
+  = $find_map<id, varTypeIR>(tFrame, id)
+  -- if tFrame = TC.GLOBAL.FRAME
 def $find_var(_BARE id, BLOCK, TC) = vty
-  -- if tframe = TC.BLOCK.FRAME
-  -- if vty = $find_map<id, varTypeIR>(tframe, id)
+  -- if tFrame = TC.BLOCK.FRAME
+  -- if vty = $find_map<id, varTypeIR>(tFrame, id)
 def $find_var(_BARE id, BLOCK, TC) = $find_var(_BARE id, GLOBAL, TC)
-  -- if tframe = TC.BLOCK.FRAME
-  -- if eps = $find_map<id, varTypeIR>(tframe, id)
+  -- if tFrame = TC.BLOCK.FRAME
+  -- if eps = $find_map<id, varTypeIR>(tFrame, id)
 def $find_var(_BARE id, LOCAL, TC) = vty
-  -- if tframe* = TC.LOCAL.FRAMES
-  -- if vty = $find_maps<id, varTypeIR>(tframe*, id)
+  -- if tFrame* = TC.LOCAL.FRAMES
+  -- if vty = $find_maps<id, varTypeIR>(tFrame*, id)
 def $find_var(_BARE id, LOCAL, TC) = $find_var(_BARE id, BLOCK, TC)
-  -- if tframe* = TC.LOCAL.FRAMES
-  -- if eps = $find_maps<id, varTypeIR>(tframe*, id)
+  -- if tFrame* = TC.LOCAL.FRAMES
+  -- if eps = $find_maps<id, varTypeIR>(tFrame*, id)
 
 ;;; Finder for values
 
 dec $find_var_value(prefixedNameIR, cursor, typingContext) : value
   hint(prose_in "the value of variable" %0 "from the" %1 "layer of" %2)
 
-def $find_var_value(pname, p, TC) = v
-  -- if _ _ _ v = $find_var(pname, p, TC)
+def $find_var_value(pName, p, TC) = v
+  -- if _ _ _ v = $find_var(pName, p, TC)
 
 ;;; Finder for types
 
@@ -439,28 +439,28 @@ dec $find_callableDef_overloaded(cursor, typingContext, prefixedNameIR, argument
 
 def $find_callableDef_overloaded(GLOBAL, TC, '.' x, arg*)
   = $find_overloaded<callableTypeDefIR>(
-      callableTypeDefEnv, fkey, def $parameterListIR_of_callableTypeDefIR)
+      callableTypeDefEnv, fKey, def $parameterListIR_of_callableTypeDefIR)
   -- if callableTypeDefEnv = TC.GLOBAL.CALLABLE
-  -- if fkey = $callTargetKey(x, arg*)
+  -- if fKey = $callTargetKey(x, arg*)
 def $find_callableDef_overloaded(GLOBAL, TC, _BARE x, arg*)
   = $find_overloaded<callableTypeDefIR>(
-      callableTypeDefEnv, fkey, def $parameterListIR_of_callableTypeDefIR)
+      callableTypeDefEnv, fKey, def $parameterListIR_of_callableTypeDefIR)
   -- if callableTypeDefEnv = TC.GLOBAL.CALLABLE
-  -- if fkey = $callTargetKey(x, arg*)
+  -- if fKey = $callTargetKey(x, arg*)
 def $find_callableDef_overloaded(BLOCK, TC, _BARE x, arg*)
   = fid ':' ftd '#' id_default* '#' id_optional*
   -- if callableTypeDefEnv = TC.BLOCK.CALLABLE
-  -- if fkey = $callTargetKey(x, arg*)
+  -- if fKey = $callTargetKey(x, arg*)
   -- if fid ':' ftd '#' id_default* '#' id_optional*
       = $find_overloaded<callableTypeDefIR>(
-          callableTypeDefEnv, fkey, def $parameterListIR_of_callableTypeDefIR)
+          callableTypeDefEnv, fKey, def $parameterListIR_of_callableTypeDefIR)
 def $find_callableDef_overloaded(BLOCK, TC, _BARE x, arg*)
   = $find_callableDef_overloaded(GLOBAL, TC, _BARE x, arg*)
   -- if callableTypeDefEnv = TC.BLOCK.CALLABLE
-  -- if fkey = $callTargetKey(x, arg*)
+  -- if fKey = $callTargetKey(x, arg*)
   -- if eps
       = $find_overloaded<callableTypeDefIR>(
-          callableTypeDefEnv, fkey, def $parameterListIR_of_callableTypeDefIR)
+          callableTypeDefEnv, fKey, def $parameterListIR_of_callableTypeDefIR)
 def $find_callableDef_overloaded(LOCAL, TC, _BARE x, arg*)
   = $find_callableDef_overloaded(BLOCK, TC, _BARE x, arg*) 
 def $find_callableDef_overloaded(BLOCK, TC, '.' x, arg*)
@@ -496,15 +496,15 @@ dec $find_constructorDef_overloaded(typingContext, prefixedNameIR, argumentIR*)
 def $find_constructorDef_overloaded(TC, '.' x, arg*)
   = $find_overloaded<constructorTypeDefIR>(
       TC.GLOBAL.CONSTRUCTOR,
-      fkey,
+      fKey,
       def $parameterListIR_of_constructorTypeDefIR)
-  -- if fkey = $callTargetKey(x, arg*)
+  -- if fKey = $callTargetKey(x, arg*)
 def $find_constructorDef_overloaded(TC, _BARE x, arg*)
   = $find_overloaded<constructorTypeDefIR>(
       TC.GLOBAL.CONSTRUCTOR,
-      fkey,
+      fKey,
       def $parameterListIR_of_constructorTypeDefIR)
-  -- if fkey = $callTargetKey(x, arg*)
+  -- if fKey = $callTargetKey(x, arg*)
 
 ;;; Finder for return types
 

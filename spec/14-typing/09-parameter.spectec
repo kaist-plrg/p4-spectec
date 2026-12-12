@@ -53,9 +53,9 @@ rulegroup Parameter {
         = $cast_unary(e_init, ty)
     -- if x = $name(P4#x)
     ---- ;; construct parameter IR
-    -- if pinit = '=' e_init_cast
+    -- if pInit = '=' e_init_cast
     -- if param
-        = annos dir ty x pinit
+        = annos dir ty x pInit
 
   rule Parameter/initializer-lctk:
     p TC |- annos dir P4#ty P4#x ('=' P4#e_init)
@@ -77,9 +77,9 @@ rulegroup Parameter {
     ---- ;; evaluate the initializer
     -- StaticEval#Expr: p TC |- e_init_cast ~> v_init
     ---- ;; construct parameter IR
-    -- if pinit = '=' _VALUE v_init
+    -- if pInit = '=' _VALUE v_init
     -- if param
-        = annos dir ty x pinit
+        = annos dir ty x pInit
 
 }
 
@@ -133,11 +133,11 @@ rule ParameterList:
 ;;
 
 rule ConstructorParameterListOpt:
-  TC_0 |- cparamsopt
-        : TC_1 cparam* '#' tid_fresh*
-  -- if P4#cparam*
-      = $flatten_constructorParameterListOpt(cparamsopt)
+  TC_0 |- cParamsOpt
+        : TC_1 cParam* '#' tid_fresh*
+  -- if P4#cParam*
+      = $flatten_constructorParameterListOpt(cParamsOpt)
   -- Parameters:
-      BLOCK TC_0 |- P4#cparam*
-                  : cparam* '#' tid_fresh*
-  -- if TC_1 = $add_parameters(BLOCK, TC_0, cparam*)
+      BLOCK TC_0 |- P4#cParam*
+                  : cParam* '#' tid_fresh*
+  -- if TC_1 = $add_parameters(BLOCK, TC_0, cParam*)

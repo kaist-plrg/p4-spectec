@@ -14,33 +14,33 @@ use InstCtx
 ;;; constantDeclarationIR
 
 rule ControlLocalDecl/constantDeclarationIR:
-  IC_0 STO |- constdecl
-            : IC_1 STO constdecl
+  IC_0 STO |- constDecl
+            : IC_1 STO constDecl
   -- ConstDecl:
-      BLOCK IC_0 |- constdecl : IC_1
+      BLOCK IC_0 |- constDecl : IC_1
 
 ;;; instantiationIR
 
 rule ControlLocalDecl/instantiationIR:
   IC_0 STO_0 |- inst
-              : IC_1 STO_1 constdecl
+              : IC_1 STO_1 constDecl
   -- InstDecl:
       BLOCK IC_0 STO_0 |- inst
-                        : IC_1 STO_1 constdecl
+                        : IC_1 STO_1 constDecl
 
 ;;; variableDeclarationIR
 
 rule ControlLocalDecl/variableDeclarationIR:
-  IC STO |- vardecl
-          : IC STO vardecl
+  IC STO |- varDecl
+          : IC STO varDecl
 
 ;;; actionDeclarationIR
 
 rule ControlLocalDecl/actionDeclarationIR:
-  IC_0 STO |- actdecl
+  IC_0 STO |- actDecl
             : IC_1 STO eps
   -- ActionDecl:
-      BLOCK IC_0 |- actdecl : IC_1
+      BLOCK IC_0 |- actDecl : IC_1
 
 ;;; tableDeclarationIR
 ;;; syntax tableDeclaration =
@@ -48,7 +48,7 @@ rule ControlLocalDecl/actionDeclarationIR:
 
 rule ControlLocalDecl/tableDeclarationIR:
   IC_0 STO_0 |- annos TABLE ty x `{ prop* `}
-              : IC_1 STO_2 constdecl
+              : IC_1 STO_2 constDecl
   ---- ;; determine the table's object id, using name annotation if exists
   -- if oid = $objectId_of_table(IC_0.PATH, annos, x)
   ---- ;; initialize callee context
@@ -69,7 +69,7 @@ rule ControlLocalDecl/tableDeclarationIR:
   ---- ;; add reference to object in value environment
   -- if IC_1 = $add_var(BLOCK, IC_0, x, REF oid)
   ---- ;; replace declaration with constant declaration holding the reference
-  -- if constdecl
+  -- if constDecl
       = _EMPTY CONST ty x ('=' _VALUE (REF oid)) ';'
 
 ;;
@@ -84,24 +84,24 @@ rulegroup ControlLocalDecls {
     IC STO |- eps : IC STO eps
 
   rule ControlLocalDecls/cons-none:
-    IC_0 STO_0 |- ctrldecl_h :: ctrldecl_t*
-                : IC_2 STO_2 ctrldecl_t_inst*
+    IC_0 STO_0 |- ctrlDecl_h :: ctrlDecl_t*
+                : IC_2 STO_2 ctrlDecl_t_inst*
     -- ControlLocalDecl:
-        IC_0 STO_0 |- ctrldecl_h
+        IC_0 STO_0 |- ctrlDecl_h
                     : IC_1 STO_1 eps
     -- ControlLocalDecls:
-        IC_1 STO_1 |- ctrldecl_t*
-                    : IC_2 STO_2 ctrldecl_t_inst*
+        IC_1 STO_1 |- ctrlDecl_t*
+                    : IC_2 STO_2 ctrlDecl_t_inst*
 
   rule ControlLocalDecls/cons-some:
-    IC_0 STO_0 |- ctrldecl_h :: ctrldecl_t*
-                : IC_2 STO_2 (ctrldecl_h_inst
-                              :: ctrldecl_t_inst*)
+    IC_0 STO_0 |- ctrlDecl_h :: ctrlDecl_t*
+                : IC_2 STO_2 (ctrlDecl_h_inst
+                              :: ctrlDecl_t_inst*)
     -- ControlLocalDecl:
-        IC_0 STO_0 |- ctrldecl_h
-                    : IC_1 STO_1 ctrldecl_h_inst
+        IC_0 STO_0 |- ctrlDecl_h
+                    : IC_1 STO_1 ctrlDecl_h_inst
     -- ControlLocalDecls:
-        IC_1 STO_1 |- ctrldecl_t*
-                    : IC_2 STO_2 ctrldecl_t_inst*
+        IC_1 STO_1 |- ctrlDecl_t*
+                    : IC_2 STO_2 ctrlDecl_t_inst*
 
 }

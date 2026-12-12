@@ -20,7 +20,7 @@ tbl dec $compat_table_exact_optional_key(typeIR) : bool
 tbl def $compat_table_exact_optional_key =
   | BOOL => true
   | ERROR => true
-  | numty => true
+  | numTy => true
   | TYPEDEF _ ty => $compat_table_exact_optional_key(ty)
   | TYPE _ ty => $compat_table_exact_optional_key(ty)
   | ENUM _ `{ _ `} => true
@@ -156,12 +156,12 @@ rule Call_action_partial:
 rulegroup TableAction {
 
   rule TableAction/prefixedNonTypeName:
-    TC TBLC_0 |- annos pntname ';'
+    TC TBLC_0 |- annos pntName ';'
                : TBLC_1 act
     ---- ;; check that the action exists
-    -- if pname = $prefixedNonTypeName(pntname)
+    -- if pName = $prefixedNonTypeName(pntName)
     -- if (_, annos_action ACTION _ `( param* `))
-        = $find_callableDef_non_overloaded(LOCAL, TC, pname)
+        = $find_callableDef_non_overloaded(LOCAL, TC, pName)
     -- if anno_name? = $find_name_annotation_opt(annos_action)
     -- if annos_update = $add_annotationList(annos, anno_name?)
     ---- ;; check that the action reference is a valid data-plane call
@@ -170,21 +170,21 @@ rulegroup TableAction {
               : param_data* ',' param_control* '@' eps
     ---- ;; update the table context with the action
     -- if TBLC_1
-        = $add_action(TBLC_0, pname, param*, eps)
+        = $add_action(TBLC_0, pName, param*, eps)
     ---- ;; create IR
     -- if act
-        = annos_update (pname eps `( eps `))
+        = annos_update (pName eps `( eps `))
             '#' `( param_data* ',' param_control* `) ';'
 
   ;;;; prefixedNonTypeName `( argumentList )
 
   rule TableAction/prefixedNonTypeName-argumentList:
-    TC TBLC_0 |- annos (pntname `( P4#args `)) ';'
+    TC TBLC_0 |- annos (pntName `( P4#args `)) ';'
                : TBLC_1 act
     ---- ;; check that the action exists
-    -- if pname = $prefixedNonTypeName(pntname)
+    -- if pName = $prefixedNonTypeName(pntName)
     -- if (_, annos_action ACTION _ `( param* `))
-        = $find_callableDef_non_overloaded(LOCAL, TC, pname)
+        = $find_callableDef_non_overloaded(LOCAL, TC, pName)
     -- if anno_name? = $find_name_annotation_opt(annos_action)
     -- if annos_update = $add_annotationList(annos, anno_name?)
     ---- ;; check arguments
@@ -196,10 +196,10 @@ rulegroup TableAction {
             : param_data* ',' param_control* '@' arg_cast*
     ---- ;; update the table context with the action
     -- if TBLC_1
-        = $add_action(TBLC_0, pname, param*, arg_cast*)
+        = $add_action(TBLC_0, pName, param*, arg_cast*)
     ---- ;; create IR
     -- if act
-        = annos_update (pname eps `( arg_cast* `))
+        = annos_update (pName eps `( arg_cast* `))
             '#' `( param_data* ',' param_control* `) ';'
 
 }
@@ -251,19 +251,19 @@ rule Call_action_default:
 rulegroup TableDefaultAction {
 
   rule TableDefaultAction/prefixedNonTypeName:
-    TC TBLC |- '=' pntname
-             : pname eps `( eps `)
+    TC TBLC |- '=' pntName
+             : pName eps `( eps `)
     ---- ;; find matching action
-    -- if pname = $prefixedNonTypeName(pntname)
-    -- if (eps, eps) = $find_action(TBLC, pname) 
+    -- if pName = $prefixedNonTypeName(pntName)
+    -- if (eps, eps) = $find_action(TBLC, pName) 
 
   rule TableDefaultAction/prefixedNonTypeName-argumentList:
-    TC TBLC |- '=' (pntname `( P4#args `))
-             : pname eps `( arg_cast* `)
+    TC TBLC |- '=' (pntName `( P4#args `))
+             : pName eps `( arg_cast* `)
     ---- ;; find matching action
-    -- if pname = $prefixedNonTypeName(pntname)
+    -- if pName = $prefixedNonTypeName(pntName)
     -- if (param_action*, arg_action*)
-        = $find_action(TBLC, pname)
+        = $find_action(TBLC, pName)
     ---- ;; check arguments
     -- ArgumentList:
         LOCAL TC |- P4#args : arg*
@@ -404,8 +404,8 @@ rulegroup TableEntry_keyset_simple/mask {
         = $ctk_of_typedExpressionIR(e_r_reduced)
     ---- ;; statically evaluate the right hand side to get its width
     -- if ctk_r_reduced = LCTK
-    -- StaticEval#Expr: LOCAL TC |- e_r_reduced ~> intv_r
-    -- if n_r = $nat_of_integerValue(intv_r)
+    -- StaticEval#Expr: LOCAL TC |- e_r_reduced ~> intV_r
+    -- if n_r = $nat_of_integerValue(intV_r)
     ---- ;; compute the table entry state
     -- if n_prefix = $tableEntry_lpm_prefix(n W $int_to_bitstr(n, n_r))
 
@@ -509,15 +509,15 @@ rulegroup TableEntry_keysets_simple {
 
   rule TableEntry_keysets_simple/cons:
     TC TBLC TBLS_0 |- (matchKey_h :: matchKey_t*)
-                      '@' (P4#skeyset_h :: P4#skeyset_t*)
-                    : TBLS_3 (skeyset_h :: skeyset_t*)
+                      '@' (P4#sKeyset_h :: P4#sKeyset_t*)
+                    : TBLS_3 (sKeyset_h :: sKeyset_t*)
     -- TableEntry_keyset_simple:
-        TC TBLC |- matchKey_h '@' P4#skeyset_h
-                 : TBLS_1 skeyset_h
+        TC TBLC |- matchKey_h '@' P4#sKeyset_h
+                 : TBLS_1 sKeyset_h
     -- if TBLS_2 = $join_tableEntryState(TBLS_0, TBLS_1)
     -- TableEntry_keysets_simple:
-        TC TBLC TBLS_2 |- matchKey_t* '@' P4#skeyset_t*
-                        : TBLS_3 skeyset_t*
+        TC TBLC TBLS_2 |- matchKey_t* '@' P4#sKeyset_t*
+                        : TBLS_3 sKeyset_t*
 
 }
 
@@ -531,13 +531,13 @@ rulegroup TableEntry_keysets_simple {
 
 rule TableEntry_keyset/expression:
   TC TBLC |- P4#e
-           : TBLS skeyset
+           : TBLS sKeyset
   ---- ;; check arity
   -- if $(|TBLC.KEYS| = 1)
   ---- ;; check that the expression matches the key type
   -- TableEntry_keysets_simple:
       TC TBLC NON_LPM |- TBLC.KEYS '@' P4#e
-                       : TBLS skeyset
+                       : TBLS sKeyset
 
 ;;;;; expression `&&& expression
 ;;;;; `( expression `&&& expression )
@@ -546,23 +546,23 @@ rulegroup TableEntry_keyset/mask {
 
   rule TableEntry_keyset/simple:
     TC TBLC |- P4#e_l '&&&' P4#e_r
-             : TBLS skeyset
+             : TBLS sKeyset
     ---- ;; check arity
     -- if $(|TBLC.KEYS| = 1)
     ---- ;; check that the expression matches the key type
     -- TableEntry_keysets_simple:
         TC TBLC NON_LPM |- TBLC.KEYS '@' (P4#e_l '&&&' P4#e_r)
-                         : TBLS skeyset
+                         : TBLS sKeyset
 
   rule TableEntry_keyset/tuple:
     TC TBLC |- `( P4#e_l '&&&' P4#e_r `)
-             : TBLS (`( skeyset `))
+             : TBLS (`( sKeyset `))
     ---- ;; check arity
     -- if $(|TBLC.KEYS| = 1)
     ---- ;; check that the expression matches the key type
     -- TableEntry_keysets_simple:
         TC TBLC NON_LPM |- TBLC.KEYS '@' (P4#e_l '&&&' P4#e_r)
-                         : TBLS skeyset
+                         : TBLS sKeyset
 
 }
 
@@ -573,23 +573,23 @@ rulegroup TableEntry_keyset/range {
 
   rule TableEntry_keyset/simple:
     TC TBLC |- P4#e_l '..' P4#e_r
-             : TBLS skeyset
+             : TBLS sKeyset
     ---- ;; check arity
     -- if $(|TBLC.KEYS| = 1)
     ---- ;; check that the expression matches the key type
     -- TableEntry_keysets_simple:
         TC TBLC NON_LPM |- TBLC.KEYS '@' (P4#e_l '..' P4#e_r)
-                         : TBLS skeyset
+                         : TBLS sKeyset
 
   rule TableEntry_keyset/tuple:
     TC TBLC |- `( P4#e_l '..' P4#e_r `)
-             : TBLS (`( skeyset `))
+             : TBLS (`( sKeyset `))
     ---- ;; check arity
     -- if $(|TBLC.KEYS| = 1)
     ---- ;; check that the expression matches the key type
     -- TableEntry_keysets_simple:
         TC TBLC NON_LPM |- TBLC.KEYS '@' (P4#e_l '..' P4#e_r)
-                         : TBLS skeyset
+                         : TBLS sKeyset
 
 }
 
@@ -650,18 +650,18 @@ rulegroup TableEntry_keyset/dontcare {
 ;;;;; `( simpleKeysetExpression `, simpleKeysetExpressionList )
 
 rule TableEntry_keyset/tuple:
-  TC TBLC |- `( P4#skeyset_h ',' P4#skeysets_t `)
-           : TBLS (`( skeyset* `))
+  TC TBLC |- `( P4#sKeyset_h ',' P4#sKeysets_t `)
+           : TBLS (`( sKeyset* `))
   ---- ;; check arity
-  -- if P4#skeyset_t*
-      = $flatten_simpleKeysetExpressionList(P4#skeysets_t)
-  -- if P4#skeyset*
-      = P4#skeyset_h :: P4#skeyset_t*
-  -- if |TBLC.KEYS| = |P4#skeyset*|
+  -- if P4#sKeyset_t*
+      = $flatten_simpleKeysetExpressionList(P4#sKeysets_t)
+  -- if P4#sKeyset*
+      = P4#sKeyset_h :: P4#sKeyset_t*
+  -- if |TBLC.KEYS| = |P4#sKeyset*|
   ---- ;; check keysets pairwise
   -- TableEntry_keysets_simple:
-      TC TBLC NON_LPM |- TBLC.KEYS '@' P4#skeyset*
-                       : TBLS skeyset*
+      TC TBLC NON_LPM |- TBLC.KEYS '@' P4#sKeyset*
+                       : TBLS sKeyset*
 
 ;;
 ;;;; Table entry action reference typing
@@ -675,18 +675,18 @@ rule TableEntry_keyset/tuple:
 rulegroup TableEntry_action {
 
   rule TableEntry_action/prefixedNonTypeName:
-    TC TBLC |- pntname : pname eps `( eps `)
+    TC TBLC |- pntName : pName eps `( eps `)
     ---- ;; find matching action
-    -- if pname = $prefixedNonTypeName(pntname)
-    -- if (eps, eps) = $find_action(TBLC, pname)
+    -- if pName = $prefixedNonTypeName(pntName)
+    -- if (eps, eps) = $find_action(TBLC, pName)
 
   rule TableEntry_action/prefixedNonTypeName-argumentList:
-    TC TBLC |- (pntname `( P4#args `))
-             : pname eps `( arg_cast* `)
+    TC TBLC |- (pntName `( P4#args `))
+             : pName eps `( arg_cast* `)
     ---- ;; find matching action
-    -- if pname = $prefixedNonTypeName(pntname)
+    -- if pName = $prefixedNonTypeName(pntName)
     -- if (param_action*, arg_action*)
-        = $find_action(TBLC, pname)
+        = $find_action(TBLC, pName)
     ---- ;; check arguments
     -- ArgumentList:
         LOCAL TC |- P4#args : arg*
@@ -717,16 +717,16 @@ rulegroup TableEntry_action {
 rulegroup TableEntry_priority {
 
   rule TableEntry_priority/number:
-    TC |- PRIORITY '=' intlit ':'
-        : PRIORITY '=' intlit ':'
+    TC |- PRIORITY '=' intLit ':'
+        : PRIORITY '=' intLit ':'
 
   rule TableEntry_priority/expression:
     TC |- PRIORITY '=' `( P4#e `) ':'
         : PRIORITY '=' (D n) ':'
     -- Expr: LOCAL TC |- P4#e : e
     -- if LCTK = $ctk_of_typedExpressionIR(e)
-    -- StaticEval#Expr: LOCAL TC |- e ~> intv
-    -- if n = $nat_of_integerValue(intv)
+    -- StaticEval#Expr: LOCAL TC |- e ~> intV
+    -- if n = $nat_of_integerValue(intV)
 
 }
 
@@ -737,41 +737,41 @@ rulegroup TableEntry_priority {
 rulegroup TableEntry {
 
   rule TableEntry/priority:
-    TC TBLC |- P4#constopt P4#prio
-                  P4#keyset ':' P4#aref annos ';'
+    TC TBLC |- P4#constOpt P4#prio
+                  P4#keyset ':' P4#aRef annos ';'
              : TBLS entry
     ---- ;; check entry key
     -- TableEntry_keyset:
         TC TBLC |- P4#keyset : TBLS keyset
     ---- ;; check entry action
     -- TableEntry_action:
-        TC TBLC |- P4#aref : aref
+        TC TBLC |- P4#aRef : aRef
     ---- ;; check entry priority
     -- TableEntry_priority:
         TC |- P4#prio : prio
     ---- ;; create IR
-    -- if constopt = $flatten_constOpt(P4#constopt)
+    -- if constOpt = $flatten_constOpt(P4#constOpt)
     -- if entry
-        = constopt prio
-            keyset ':' aref annos ';'
+        = constOpt prio
+            keyset ':' aRef annos ';'
 
   rule TableEntry/non-priority:
-    TC TBLC |- P4#constopt
-                  P4#keyset ':' P4#aref annos ';'
+    TC TBLC |- P4#constOpt
+                  P4#keyset ':' P4#aRef annos ';'
              : TBLS entry
     ---- ;; check entry key
     -- TableEntry_keyset:
         TC TBLC |- P4#keyset : TBLS keyset
     ---- ;; check entry action
     -- TableEntry_action:
-        TC TBLC |- P4#aref : aref
+        TC TBLC |- P4#aRef : aRef
     ---- ;; check entry priority
     ---- ;; create IR
-    -- if constopt = $flatten_constOpt(P4#constopt)
-    -- if prioopt = eps
+    -- if constOpt = $flatten_constOpt(P4#constOpt)
+    -- if prioOpt = eps
     -- if entry
-        = constopt prioopt
-            keyset ':' aref annos ';'
+        = constOpt prioOpt
+            keyset ':' aRef annos ';'
 
 }
 
@@ -803,16 +803,16 @@ rule TableProperty/actions:
 ;;; annotationList constOpt ENTRIES `= `{ tableEntryList }
 
 rule TableProperty/entries:
-  TC TBLC_0 |- annos P4#constopt ENTRIES '=' `{ P4#entries `}
-             : TBLC_2 (annos constopt ENTRIES '=' `{ entry_pri* `})
+  TC TBLC_0 |- annos P4#constOpt ENTRIES '=' `{ P4#entries `}
+             : TBLC_2 (annos constOpt ENTRIES '=' `{ entry_pri* `})
   ---- ;; if the table key is empty, then the table entries must be empty
   -- if P4#entry* = $flatten_tableEntryList(P4#entries)
   -- if $(|TBLC_0.KEYS| = 0) => $(|P4#entry*| = 0)
   ---- ;; set size of table entries
   -- if TBLC_1 = TBLC_0[ .ENTRIES.SIZE = |P4#entry*| ]
   ---- ;; set whether the table entries is constant
-  -- if constopt = $flatten_constOpt(P4#constopt)
-  -- if TBLC_2 = TBLC_1[ .ENTRIES.CONST = (constopt = CONST) ]
+  -- if constOpt = $flatten_constOpt(P4#constOpt)
+  -- if TBLC_2 = TBLC_1[ .ENTRIES.CONST = (constOpt = CONST) ]
   ---- ;; check table entries
   -- (TableEntry: TC TBLC_2 |- P4#entry : TBLS entry)*
   ---- ;; set priorities of table entries
@@ -822,25 +822,25 @@ rule TableProperty/entries:
 ;;; annotationList constOpt tableCustomName initializer `;
 
 rule TableProperty/default-action:
-  TC TBLC |- annos P4#constopt tcname P4#init ';'
+  TC TBLC |- annos P4#constOpt tcName P4#init ';'
            : TBLC prop
   ---- ;; check that the custom property is for default action
-  -- if "default_action" = $tableCustomName(tcname)
+  -- if "default_action" = $tableCustomName(tcName)
   ---- ;; check the initializer
   -- TableDefaultAction:
-      TC TBLC |- P4#init : aref
+      TC TBLC |- P4#init : aRef
   ---- ;; create IR
-  -- if constopt = $flatten_constOpt(P4#constopt)
+  -- if constOpt = $flatten_constOpt(P4#constOpt)
   -- if prop
-      = annos constopt DEFAULT_ACTION '=' aref ';'
+      = annos constOpt DEFAULT_ACTION '=' aRef ';'
 
 rulegroup TableProperty/priority {
 
   rule TableProperty/largest-priority-wins:
-    TC TBLC_0 |- annos P4#constopt tcname ('=' P4#e) ';'
+    TC TBLC_0 |- annos P4#constOpt tcName ('=' P4#e) ';'
               : TBLC_1 prop
     ---- ;; check that the custom property is for largest_priority_wins
-    -- if "largest_priority_wins" = $tableCustomName(tcname)
+    -- if "largest_priority_wins" = $tableCustomName(tcName)
     ---- ;; check initializer
     -- Expr: LOCAL TC |- P4#e : e
     -- if ty = $type_of_typedExpressionIR(e)
@@ -852,16 +852,16 @@ rulegroup TableProperty/priority {
     -- if TBLC_1
         = TBLC_0 [ .PRIORITIES.LARGEST_WINS = b_lw ]
     ---- ;; create IR
-    -- if constopt = $flatten_constOpt(P4#constopt)
+    -- if constOpt = $flatten_constOpt(P4#constOpt)
     -- if prop
-        = annos constopt CUSTOM_CONST
+        = annos constOpt CUSTOM_CONST
             "largest_priority_wins" ('=' _VALUE (_B b_lw)) ';'
 
   rule TableProperty/priority-delta:
-    TC TBLC_0 |- annos P4#constopt tcname ('=' P4#e) ';'
+    TC TBLC_0 |- annos P4#constOpt tcName ('=' P4#e) ';'
                : TBLC_1 prop
     ---- ;; check that the custom property is for priority_delta
-    -- if "priority_delta" = $tableCustomName(tcname)
+    -- if "priority_delta" = $tableCustomName(tcName)
     ---- ;; check initializer
     -- Expr: LOCAL TC |- P4#e : e
     -- if ty = $type_of_typedExpressionIR(e)
@@ -870,15 +870,15 @@ rulegroup TableProperty/priority {
     -- if (ty_unroll <: integerTypeIR)
           /\ ~(ty_unroll <: varBitTypeIR)
     -- StaticEval#Expr:
-        LOCAL TC |- e ~> intv
-    -- if n_delta = $nat_of_integerValue(intv)
+        LOCAL TC |- e ~> intV
+    -- if n_delta = $nat_of_integerValue(intV)
     -- if $(n_delta > 0)
     ---- ;; update table context
     -- if TBLC_1 = TBLC_0 [ .PRIORITIES.DELTA = n_delta ]
     ---- ;; create IR
-    -- if constopt = $flatten_constOpt(P4#constopt)
+    -- if constOpt = $flatten_constOpt(P4#constOpt)
     -- if prop
-        = annos constopt CUSTOM_CONST
+        = annos constOpt CUSTOM_CONST
             "priority_delta" ('=' _VALUE (D n_delta)) ';'
 
 }
@@ -886,10 +886,10 @@ rulegroup TableProperty/priority {
 rulegroup TableProperty/size-and-others {
 
   rule TableProperty/size:
-    TC TBLC |- annos P4#constopt tcname ('=' P4#e) ';'
+    TC TBLC |- annos P4#constOpt tcName ('=' P4#e) ';'
              : TBLC prop
     ---- ;; check that the custom property is for size
-    -- if "size" = $tableCustomName(tcname)
+    -- if "size" = $tableCustomName(tcName)
     ---- ;; check initializer
     -- Expr:
         LOCAL TC |- P4#e : e
@@ -899,15 +899,15 @@ rulegroup TableProperty/size-and-others {
           /\ ~(ty_unroll <: varBitTypeIR)
     -- if DYN =/= $ctk_of_typedExpressionIR(e)
     ---- ;; create IR
-    -- if constopt = $flatten_constOpt(P4#constopt)
+    -- if constOpt = $flatten_constOpt(P4#constOpt)
     -- if prop
-        = annos constopt CUSTOM "size" ('=' e) ';'
+        = annos constOpt CUSTOM "size" ('=' e) ';'
 
   rule TableProperty/others:
-    TC TBLC |- annos P4#constopt tcname ('=' P4#e) ';'
+    TC TBLC |- annos P4#constOpt tcName ('=' P4#e) ';'
              : TBLC prop
     ---- ;; check that the custom property is not one of the predefined ones
-    -- if x = $tableCustomName(tcname)
+    -- if x = $tableCustomName(tcName)
     -- if x =/= "default_action"
           /\ x =/= "size"
           /\ x =/= "largest_priority_wins"
@@ -916,9 +916,9 @@ rulegroup TableProperty/size-and-others {
     -- Expr:
         LOCAL TC |- P4#e : e
     ---- ;; create IR
-    -- if constopt = $flatten_constOpt(P4#constopt)
+    -- if constOpt = $flatten_constOpt(P4#constOpt)
     -- if prop
-        = annos constopt CUSTOM x ('=' e) ';'
+        = annos constOpt CUSTOM x ('=' e) ';'
 
 }
 
@@ -966,16 +966,16 @@ def $is_tableActionsProperty(_) = false
 dec $is_tableDefaultActionProperty(tableProperty) : bool
   hint(prose_true %0 "is a default_action table property")
   hint(prose_false %0 "is not a default_action table property")
-def $is_tableDefaultActionProperty(_ _ tcname _ ';') = true
-  -- if "default_action" = $tableCustomName(tcname)
+def $is_tableDefaultActionProperty(_ _ tcName _ ';') = true
+  -- if "default_action" = $tableCustomName(tcName)
 def $is_tableDefaultActionProperty(_) = false
   -- otherwise
 
 dec $is_tableLargestPriorityWinsProperty(tableProperty) : bool
   hint(prose_true %0 "is a largest_priority_wins table property")
   hint(prose_false %0 "is not a largest_priority_wins table property")
-def $is_tableLargestPriorityWinsProperty(_ _ tcname _ ';') = true
-  -- if "largest_priority_wins" = $tableCustomName(tcname)
+def $is_tableLargestPriorityWinsProperty(_ _ tcName _ ';') = true
+  -- if "largest_priority_wins" = $tableCustomName(tcName)
 def $is_tableLargestPriorityWinsProperty(_) = false
   -- otherwise
 
@@ -992,13 +992,13 @@ def $insert_NoAction_tablePropertyIR(
   = (TBLC_1, prop_h_updated :: prop_t*)
   ---- ;; check that NoAction is not already present in actions
   -- if ACTIONS '=' `{ act* `} = prop_h
-  -- if (_ aref '#' `( _ ',' _ `) ';' = act)*
-  -- if aref_NoAction = ('.' "NoAction") eps `( eps `)
-  -- if ~(aref_NoAction <- aref*)
+  -- if (_ aRef '#' `( _ ',' _ `) ';' = act)*
+  -- if aRef_NoAction = ('.' "NoAction") eps `( eps `)
+  -- if ~(aRef_NoAction <- aRef*)
   ---- ;; insert NoAction to table context and table properties
   -- if TBLC_1 = $add_action(TBLC_0, '.' "NoAction", eps, eps)
   -- if act_NoAction
-      = _EMPTY aref_NoAction '#' `( eps ',' eps `) ';'
+      = _EMPTY aRef_NoAction '#' `( eps ',' eps `) ';'
   -- if prop_h_updated
       = ACTIONS '=' `{ act* ++ [ act_NoAction ] `}
 def $insert_NoAction_tablePropertyIR(
@@ -1007,9 +1007,9 @@ def $insert_NoAction_tablePropertyIR(
   = (TBLC_0, prop_h :: prop_t*)
   ---- ;; check that NoAction is already present in actions
   -- if ACTIONS '=' `{ act* `} = prop_h
-  -- if (_ aref '#' `( _ ',' _ `) ';' = act)*
-  -- if aref_NoAction = ('.' "NoAction") eps `( eps `)
-  -- if (aref_NoAction <- aref*)
+  -- if (_ aRef '#' `( _ ',' _ `) ';' = act)*
+  -- if aRef_NoAction = ('.' "NoAction") eps `( eps `)
+  -- if (aRef_NoAction <- aRef*)
 def $insert_NoAction_tablePropertyIR(
     TBLC_0,
     prop_h :: prop_t*)
@@ -1072,13 +1072,13 @@ rule TableType:
   -- if x = $name(P4#x)
   ---- ;; create table enum type
   -- if tid_enum = "action_list(" ++ x ++ ")"
-  -- if (pname_action `(  _ '@'  _ `))* = TBLC.ACTIONS
-  -- if (x_enum_field = $flatten_prefixedNameIR(pname_action))*
-  -- if tmenumty = TABLE_ENUM tid_enum `{ x_enum_field* `}
+  -- if (pName_action `(  _ '@'  _ `))* = TBLC.ACTIONS
+  -- if (x_enum_field = $flatten_prefixedNameIR(pName_action))*
+  -- if tmEnumTy = TABLE_ENUM tid_enum `{ x_enum_field* `}
   ---- ;; add enum fields to context
   -- if (v_enum_field = TABLE_ENUM tid_enum '.' x_enum_field)*
   -- if (vty_enum_field
-        = _EMPTY tmenumty LCTK v_enum_field)*
+        = _EMPTY tmEnumTy LCTK v_enum_field)*
   -- if TC_1
       = $add_vars(
           BLOCK, TC_0,
@@ -1086,8 +1086,8 @@ rule TableType:
           vty_enum_field*)
   ---- ;; create table struct type
   -- if tid_struct = "apply_result(" ++ x ++ ")"
-  -- if tmstructty
+  -- if tmStructTy
       = TABLE_STRUCT tid_struct
-          `{ HIT BOOL ';' MISS BOOL ';' ACTION_RUN tmenumty ';' `}
+          `{ HIT BOOL ';' MISS BOOL ';' ACTION_RUN tmEnumTy ';' `}
   ---- ;; create table type
-  -- if ty_table = TABLE x `{ tmstructty `}
+  -- if ty_table = TABLE x `{ tmStructTy `}

@@ -15,34 +15,34 @@ use InstCtx
 rulegroup Constructor {
 
   rule Constructor/non-aliased-none-type:
-    p IC |- pname `< targ* `> `( arg* `)
-          : cdef `< targ* `> `( '#' id_default* '#' id_optional* `)
+    p IC |- pName `< tArg* `> `( arg* `)
+          : cDef `< tArg* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; if not aliased
-    -- if eps = $find_typeDef(IC, pname)
+    -- if eps = $find_typeDef(IC, pName)
     ---- ;; find and specialize the constructor type definition
-    -- if _ ':' cdef '#' id_default* '#' id_optional*
-        = $find_constructorDef(IC, pname, arg*)
+    -- if _ ':' cDef '#' id_default* '#' id_optional*
+        = $find_constructorDef(IC, pName, arg*)
 
   rule Constructor/non-aliased-some-type:
-    p IC |- pname `< targ* `> `( arg* `)
-          : cdef `< targ* `> `( '#' id_default* '#' id_optional* `)
+    p IC |- pName `< tArg* `> `( arg* `)
+          : cDef `< tArg* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; if not aliased
-    -- if td = $find_typeDef(IC, pname)
+    -- if td = $find_typeDef(IC, pName)
     -- if ~(td <: typedefTypeIR)
     ---- ;; find and specialize the constructor type definition
-    -- if _ ':' cdef '#' id_default* '#' id_optional*
-        = $find_constructorDef(IC, pname, arg*)
+    -- if _ ':' cDef '#' id_default* '#' id_optional*
+        = $find_constructorDef(IC, pName, arg*)
 
   rule Constructor/aliased:
-    p IC |- pname `< eps `> `( arg* `)
-          : cdef `< targ* `> `( '#' id_default* '#' id_optional* `)
+    p IC |- pName `< eps `> `( arg* `)
+          : cDef `< tArg* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; if aliased, resolve the alias
     -- if TYPEDEF x_alias ty_alias
-        = $find_typeDef(IC, pname)
-    -- if (x, targ*)
+        = $find_typeDef(IC, pName)
+    -- if (x, tArg*)
         = $resolve_type_alias(ty_alias)
     ---- ;; find and specialize the constructor type definition
-    -- if _ ':' cdef '#' id_default* '#' id_optional*
+    -- if _ ':' cDef '#' id_default* '#' id_optional*
         = $find_constructorDef(IC, _BARE x, arg*)
 
 }

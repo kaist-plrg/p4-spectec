@@ -29,8 +29,8 @@ rulegroup TypeArgument {
     -- if tid_impl = $fresh_typeId()
 
   rule TypeArgument/nonTypeName:
-    p TC |- ntname : (_NAME tid) '#' eps
-    -- if tid = $name(ntname)
+    p TC |- ntName : (_NAME tid) '#' eps
+    -- if tid = $name(ntName)
     -- Wf#Type: $bound(p, TC) |- _NAME tid
 
 }
@@ -47,18 +47,18 @@ rulegroup TypeArguments {
     p TC |- eps : eps '#' eps
 
   rule TypeArguments/cons:
-    p TC |- P4#targ_h :: P4#targ_t*
-          : (targ_h :: targ_t*) '#' tid_impl*
-    -- TypeArgument: p TC |- P4#targ_h
-                              : targ_h '#' tid_impl_h*
-    -- TypeArguments: p TC |- P4#targ_t*
-                               : targ_t* '#' tid_impl_t*
+    p TC |- P4#tArg_h :: P4#tArg_t*
+          : (tArg_h :: tArg_t*) '#' tid_impl*
+    -- TypeArgument: p TC |- P4#tArg_h
+                              : tArg_h '#' tid_impl_h*
+    -- TypeArguments: p TC |- P4#tArg_t*
+                               : tArg_t* '#' tid_impl_t*
     -- if tid_impl* = tid_impl_h* ++ tid_impl_t*
 
 }
 
 rule TypeArgumentList:
-  p TC |- P4#targs : targ* '#' tid_impl*
-  -- if P4#targ* = $flatten_typeArgumentList(P4#targs)
+  p TC |- P4#tArgs : tArg* '#' tid_impl*
+  -- if P4#tArg* = $flatten_typeArgumentList(P4#tArgs)
   -- TypeArguments:
-      p TC |- P4#targ* : targ* '#' tid_impl*
+      p TC |- P4#tArg* : tArg* '#' tid_impl*

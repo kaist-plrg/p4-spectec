@@ -31,7 +31,7 @@ dec $free_callableTypeDefIR(callableTypeDefIR) : bound
 
 ;;; Base types
 
-def $free_typeIR(basety) = `{ eps `}
+def $free_typeIR(baseTy) = `{ eps `}
 
 ;;; Named types
 
@@ -54,19 +54,19 @@ def $free_typeIR(ARRAY ty `[ _ `]) = $free_typeIR(ty)
 
 def $free_typeIR(HEADER_STACK ty `[ _ `]) = $free_typeIR(ty)
 
-def $free_typeIR(STRUCT _ `< targ* `> `{ (_ ty_field _ ';')* `})
+def $free_typeIR(STRUCT _ `< tArg* `> `{ (_ ty_field _ ';')* `})
   = $union_set<typeId>(
-      $unions_set<typeId>($free_typeIR(targ)*),
+      $unions_set<typeId>($free_typeIR(tArg)*),
       $unions_set<typeId>($free_typeIR(ty_field)*))
 
-def $free_typeIR(HEADER _ `< targ* `> `{ (_ ty_field _ ';')* `})
+def $free_typeIR(HEADER _ `< tArg* `> `{ (_ ty_field _ ';')* `})
   = $union_set<typeId>(
-      $unions_set<typeId>($free_typeIR(targ)*),
+      $unions_set<typeId>($free_typeIR(tArg)*),
       $unions_set<typeId>($free_typeIR(ty_field)*))
 
-def $free_typeIR(HEADER_UNION _ `< targ* `> `{ (_ ty_field _ ';')* `})
+def $free_typeIR(HEADER_UNION _ `< tArg* `> `{ (_ ty_field _ ';')* `})
   = $union_set<typeId>(
-      $unions_set<typeId>($free_typeIR(targ)*),
+      $unions_set<typeId>($free_typeIR(tArg)*),
       $unions_set<typeId>($free_typeIR(ty_field)*))
 
 def $free_typeIR(ENUM _ `{ _ `}) = `{ eps `}
@@ -75,24 +75,24 @@ def $free_typeIR(ENUM _ `< ty `> `{ _ `}) = $free_typeIR(ty)
 
 ;;; Object types
 
-def $free_typeIR(EXTERN _ `< targ* `> `{ (_ ':' mtd)* `})
+def $free_typeIR(EXTERN _ `< tArg* `> `{ (_ ':' mtd)* `})
   = $union_set<typeId>(
-      $unions_set<typeId>($free_typeIR(targ)*),
+      $unions_set<typeId>($free_typeIR(tArg)*),
       $unions_set<typeId>($free_callableTypeDefIR(mtd)*))
 
-def $free_typeIR(PARSER _ `< targ* `> `( param* `))
+def $free_typeIR(PARSER _ `< tArg* `> `( param* `))
   = $union_set<typeId>(
-      $unions_set<typeId>($free_typeIR(targ)*),
+      $unions_set<typeId>($free_typeIR(tArg)*),
       $unions_set<typeId>($free_parameterIR(param)*))
 
-def $free_typeIR(CONTROL _ `< targ* `> `( param* `))
+def $free_typeIR(CONTROL _ `< tArg* `> `( param* `))
   = $union_set<typeId>(
-      $unions_set<typeId>($free_typeIR(targ)*),
+      $unions_set<typeId>($free_typeIR(tArg)*),
       $unions_set<typeId>($free_parameterIR(param)*))
 
-def $free_typeIR(PACKAGE _ `< targ* `> `{ ty* `})
+def $free_typeIR(PACKAGE _ `< tArg* `> `{ ty* `})
   = $union_set<typeId>(
-      $unions_set<typeId>($free_typeIR(targ)*),
+      $unions_set<typeId>($free_typeIR(tArg)*),
       $unions_set<typeId>($free_typeIR(ty)*))
 
 def $free_typeIR(TABLE _ `{ _ `}) = `{ eps `}
@@ -118,7 +118,7 @@ def $free_typeIR(RECORD `{ (_ ty _ ';')* ',' '...' `})
 def $free_typeIR(SET `< ty `>)
   = $free_typeIR(ty)
 
-def $free_typeIR(tmty) = `{ eps `}
+def $free_typeIR(tmTy) = `{ eps `}
 
 ;;
 ;;;; Free type variables in type definitions
@@ -126,9 +126,9 @@ def $free_typeIR(tmty) = `{ eps `}
 
 def $free_typeDefIR(td)
   = $diff_set<typeId>(B_base, B_tparams)
-  -- if (tparam_expl*, tparam_impl*)
+  -- if (tParam_expl*, tParam_impl*)
       = $typeParameterListIR_of_typeDefIR(td)
-  -- if B_tparams = `{ tparam_expl* ++ tparam_impl* `}
+  -- if B_tparams = `{ tParam_expl* ++ tParam_impl* `}
   -- if ty = $typeIR_of_typeDefIR(td)
   -- if B_base = $free_typeIR(ty)
 

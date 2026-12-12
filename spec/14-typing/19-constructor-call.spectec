@@ -26,40 +26,40 @@ def $resolve_type_alias(PACKAGE x_alias `< ty_arg* `> `{ _ `})
 rulegroup ConstructorType {
 
   rule ConstructorType/non-aliased-none-type:
-    p TC |- (pname `< targ* `>) `( arg* `)
+    p TC |- (pName `< tArg* `>) `( arg* `)
           : cty `< '#' tid_impl* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; if not aliased
-    -- if eps = $find_typeDef(p, TC, pname)
+    -- if eps = $find_typeDef(p, TC, pName)
     ---- ;; find and specialize the constructor type definition
     -- if fid ':' ctd '#' id_default* '#' id_optional*
-        = $find_constructorDef_overloaded(TC, pname, arg*)
+        = $find_constructorDef_overloaded(TC, pName, arg*)
     -- if (cty, tid_impl*)
-        = $specialize_constructorTypeDefIR(ctd, targ*)
+        = $specialize_constructorTypeDefIR(ctd, tArg*)
 
   rule ConstructorType/non-aliased-some-type:
-    p TC |- (pname `< targ* `>) `( arg* `)
+    p TC |- (pName `< tArg* `>) `( arg* `)
           : cty `< '#' tid_impl* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; if not aliased
-    -- if td = $find_typeDef(p, TC, pname)
+    -- if td = $find_typeDef(p, TC, pName)
     -- if ~(td <: typedefTypeIR)
     ---- ;; find and specialize the constructor type definition
     -- if fid ':' ctd '#' id_default* '#' id_optional*
-        = $find_constructorDef_overloaded(TC, pname, arg*)
+        = $find_constructorDef_overloaded(TC, pName, arg*)
     -- if (cty, tid_impl*)
-        = $specialize_constructorTypeDefIR(ctd, targ*)
+        = $specialize_constructorTypeDefIR(ctd, tArg*)
 
   rule ConstructorType/aliased:
-    p TC |- (pname `< eps `>) `( arg* `)
+    p TC |- (pName `< eps `>) `( arg* `)
           : cty `< '#' tid_impl* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; if aliased, resolve the alias
     -- if TYPEDEF x_alias ty_alias
-        = $find_typeDef(p, TC, pname)
-    -- if (x, targ*) = $resolve_type_alias(ty_alias)
+        = $find_typeDef(p, TC, pName)
+    -- if (x, tArg*) = $resolve_type_alias(ty_alias)
     ---- ;; find and specialize the constructor type definition
     -- if fid ':' ctd '#' id_default* '#' id_optional*
         = $find_constructorDef_overloaded(TC, _BARE x, arg*)
     -- if (cty, tid_impl*)
-        = $specialize_constructorTypeDefIR(ctd, targ*)
+        = $specialize_constructorTypeDefIR(ctd, tArg*)
 
 }
 
@@ -150,9 +150,9 @@ rulegroup Inst {
 
   rule Inst/package:
     p TC instctxt
-    |- cty `< targ* '#' tid_infer* `> 
+    |- cty `< tArg* '#' tid_infer* `> 
         `( arg* '#' id_default* '#' id_optional* `)
-     : ty_object_inferred `< targ_inferred* `>
+     : ty_object_inferred `< tArg_inferred* `>
         `( arg_cast* `)
     ---- ;; unpack constructor type
     -- if CONSTRUCTOR `( param* `) ':' ty_object = cty
@@ -162,7 +162,7 @@ rulegroup Inst {
     ---- ;; perform type inference
     -- if inference
         = $infer(tid_infer*, param_aligned*, param_optional*, arg*)
-    -- if (targ_inferred = $subst_typeIR(inference, targ))*
+    -- if (tArg_inferred = $subst_typeIR(inference, tArg))*
     ---- ;; substitute inferred types
     -- if (param_aligned_inferred
         = $subst_parameterIR(inference, param_aligned))*
@@ -184,9 +184,9 @@ rulegroup Inst {
                            : arg_cast*
 
   rule Inst/non-package:
-    p TC instctxt |- cty `< targ* '#' tid_infer* `> 
+    p TC instctxt |- cty `< tArg* '#' tid_infer* `> 
                                        `( arg* '#' id_default* '#' id_optional* `)
-                   : ty_object_inferred `< targ_inferred* `>
+                   : ty_object_inferred `< tArg_inferred* `>
                                             `( arg_cast* `)
     ---- ;; unpack constructor type
     -- if CONSTRUCTOR `( param* `) ':' ty_object = cty
@@ -196,7 +196,7 @@ rulegroup Inst {
     ---- ;; perform type inference
     -- if inference
         = $infer(tid_infer*, param_aligned*, param_optional*, arg*)
-    -- if (targ_inferred = $subst_typeIR(inference, targ))*
+    -- if (tArg_inferred = $subst_typeIR(inference, tArg))*
     ---- ;; substitute inferred types
     -- if (param_aligned_inferred
         = $subst_parameterIR(inference, param_aligned))*

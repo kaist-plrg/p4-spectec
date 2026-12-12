@@ -18,27 +18,27 @@ rulegroup ExternMethod {
 
   rule ExternMethod/non-abstract:
     IC_0 |- annos (ty x
-              `< tparam* ',' tparam_inferred* `>
+              `< tParam* ',' tParam_inferred* `>
               `( param* `)) ';'
           : IC_1
     ---- ;; bind extern method definition to environment
     -- if fid = $callableId_IR(x, param*)
     -- if externMethodDef
         = EXTERN_METHOD x
-          `< tparam* ++ tparam_inferred* `>
+          `< tParam* ++ tParam_inferred* `>
           `( param* `) eps
     -- if IC_1 = $add_callableDef_overload(BLOCK, IC_0, fid, externMethodDef)
 
   rule ExternMethod/abstract:
     IC_0 |- annos ABSTRACT (ty x
-              `< tparam* ',' tparam_inferred* `>
+              `< tParam* ',' tParam_inferred* `>
               `( param* `)) ';'
           : IC_1
     ---- ;; bind extern abstract method definition to environment
     -- if fid = $callableId_IR(x, param*)
     -- if externMethodDef
         = EXTERN_METHOD ABSTRACT x
-          `< tparam* ++ tparam_inferred* `>
+          `< tParam* ++ tParam_inferred* `>
           `( param* `)
     -- if IC_1 = $add_callableDef_overload(BLOCK, IC_0, fid, externMethodDef)
 
@@ -56,8 +56,8 @@ rulegroup ExternMethods {
     IC |- eps : IC
 
   rule ExternMethods/cons:
-    IC_0 |- mproto_h :: mproto_t* : IC_2
-    -- ExternMethod: IC_0 |- mproto_h : IC_1
-    -- ExternMethods: IC_1 |- mproto_t* : IC_2
+    IC_0 |- mProto_h :: mProto_t* : IC_2
+    -- ExternMethod: IC_0 |- mProto_h : IC_1
+    -- ExternMethods: IC_1 |- mProto_t* : IC_2
 
 }

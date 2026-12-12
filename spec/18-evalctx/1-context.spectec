@@ -111,11 +111,11 @@ def $add_var(LOCAL, EC, _BARE id, v) = EC[ .LOCAL.FRAMES = frame_h' :: frame_t* 
 def $add_vars(p, EC, eps, eps) = EC
 def $add_vars(
     p, EC,
-    pname_h :: pname_t*,
+    pName_h :: pName_t*,
     v_h :: v_t*)
   = EC''
-  -- if EC' = $add_var(p, EC, pname_h, v_h)
-  -- if EC'' = $add_vars(p, EC', pname_t*, v_t*)
+  -- if EC' = $add_var(p, EC, pName_h, v_h)
+  -- if EC'' = $add_vars(p, EC', pName_t*, v_t*)
 
 ;;
 ;; Updaters
@@ -208,51 +208,51 @@ dec $find_callableDef_overloaded(cursor, evalContext, prefixedNameIR, argumentIR
 
 def $find_callableDef_overloaded(GLOBAL, EC, _BARE x, arg*)
   = fid ':' (GLOBAL, callableDef) '#' id_default* '#' id_optional*
-  -- if fkey = $callTargetKey(x, arg*)
+  -- if fKey = $callTargetKey(x, arg*)
   -- if fid ':' callableDef '#' id_default* '#' id_optional*
       = $find_overloaded<callableDef>(
           EC.GLOBAL.CALLABLE,
-          fkey,
+          fKey,
           def $parameterListIR_of_callableDef)
 def $find_callableDef_overloaded(GLOBAL, EC, _BARE x, arg*)
   = eps
-  -- if fkey = $callTargetKey(x, arg*)
+  -- if fKey = $callTargetKey(x, arg*)
   -- if eps
       = $find_overloaded<callableDef>(
           EC.GLOBAL.CALLABLE,
-          fkey,
+          fKey,
           def $parameterListIR_of_callableDef)
 def $find_callableDef_overloaded(GLOBAL, EC, '.' x, arg*)
   = fid ':' (GLOBAL, callableDef) '#' id_default* '#' id_optional*
-  -- if fkey = $callTargetKey(x, arg*)
+  -- if fKey = $callTargetKey(x, arg*)
   -- if fid ':' callableDef '#' id_default* '#' id_optional*
       = $find_overloaded<callableDef>(
           EC.GLOBAL.CALLABLE,
-          fkey,
+          fKey,
           def $parameterListIR_of_callableDef)
 def $find_callableDef_overloaded(GLOBAL, EC, '.' x, arg*)
   = eps
-  -- if fkey = $callTargetKey(x, arg*)
+  -- if fKey = $callTargetKey(x, arg*)
   -- if eps
       = $find_overloaded<callableDef>(
           EC.GLOBAL.CALLABLE,
-          fkey,
+          fKey,
           def $parameterListIR_of_callableDef)
 def $find_callableDef_overloaded(BLOCK, EC, _BARE x, arg*)
   = fid ':' (BLOCK, callableDef) '#' id_default* '#' id_optional*
-  -- if fkey = $callTargetKey(x, arg*)
+  -- if fKey = $callTargetKey(x, arg*)
   -- if fid ':' callableDef '#' id_default* '#' id_optional*
       = $find_overloaded<callableDef>(
           EC.BLOCK.CALLABLE,
-          fkey,
+          fKey,
           def $parameterListIR_of_callableDef)
 def $find_callableDef_overloaded(BLOCK, EC, _BARE x, arg*)
   = $find_callableDef_overloaded(GLOBAL, EC, _BARE x, arg*)
-  -- if fkey = $callTargetKey(x, arg*)
+  -- if fKey = $callTargetKey(x, arg*)
   -- if eps
       = $find_overloaded<callableDef>(
           EC.BLOCK.CALLABLE,
-          fkey,
+          fKey,
           def $parameterListIR_of_callableDef)
 def $find_callableDef_overloaded(LOCAL, EC, _BARE x, arg*)
   = $find_callableDef_overloaded(BLOCK, EC, _BARE x, arg*)
@@ -270,15 +270,15 @@ dec $find_constructorDef(evalContext, prefixedNameIR, argumentIR*)
 def $find_constructorDef(EC, _BARE x, arg*)
   = $find_overloaded<constructorDef>(
       EC.GLOBAL.CONSTRUCTOR,
-      fkey,
+      fKey,
       def $parameterListIR_of_constructorDef)
-  -- if fkey = $callTargetKey(x, arg*)
+  -- if fKey = $callTargetKey(x, arg*)
 def $find_constructorDef(EC, '.' x, arg*)
   = $find_overloaded<constructorDef>(
       EC.GLOBAL.CONSTRUCTOR,
-      fkey,
+      fKey,
       def $parameterListIR_of_constructorDef)
-  -- if fkey = $callTargetKey(x, arg*)
+  -- if fKey = $callTargetKey(x, arg*)
 
 ;;; Finder for parser states
 

@@ -9,7 +9,7 @@ syntax trailingCommaOpt =
   | _EMPTY
   | ','
 
-var commaopt : trailingCommaOpt
+var commaOpt : trailingCommaOpt
 
 ;;
 ;; Booleans
@@ -19,7 +19,7 @@ syntax booleanLiteral =
   | TRUE
   | FALSE
 
-var boollit : booleanLiteral
+var boolLit : booleanLiteral
 
 ;;
 ;; Integers
@@ -30,7 +30,7 @@ syntax integerLiteral =
   | nat W int    hint(print %@W@%)
   | nat S int    hint(print %@S@%)
 
-var intlit : integerLiteral
+var intLit : integerLiteral
 
 ;;
 ;; Strings
@@ -38,7 +38,7 @@ var intlit : integerLiteral
 
 syntax stringLiteral = '"' text '"' hint(print '"'@%@'"')
 
-var strlit : stringLiteral
+var strLit : stringLiteral
 
 ;;
 ;; Names
@@ -56,7 +56,7 @@ syntax identifier = _ID text
 var ident : identifier
 syntax typeIdentifier = _TID text
 
-var tident : typeIdentifier
+var tIdent : typeIdentifier
 
 ;;
 ;;;; Non-type names
@@ -67,13 +67,13 @@ syntax nonTypeName =
   | APPLY | KEY | ACTIONS | STATE
   | ENTRIES | TYPE | PRIORITY
 
-var ntname : nonTypeName
+var ntName : nonTypeName
 
 syntax prefixedNonTypeName =
   | nonTypeName
   | _ID '.' nonTypeName
 
-var pntname : prefixedNonTypeName
+var pntName : prefixedNonTypeName
 
 ;;
 ;;;; Type names
@@ -87,7 +87,7 @@ syntax prefixedTypeName =
   | typeName 
   | _TID '.' typeName
 
-var ptname : prefixedTypeName
+var ptName : prefixedTypeName
 
 ;;
 ;;;; Table custom property names
@@ -98,7 +98,7 @@ syntax tableCustomName =
   | typeIdentifier
   | APPLY | STATE | TYPE | PRIORITY
 
-var tcname : tableCustomName
+var tcName : tableCustomName
 
 ;;
 ;;;; Names
@@ -149,7 +149,7 @@ syntax baseType =
   | VARBIT `< int `>
   | VARBIT `< `( expression `) `>
 
-var basety : baseType
+var baseTy : baseType
 
 ;;
 ;;;; Named types
@@ -157,7 +157,7 @@ var basety : baseType
 
 syntax specializedType = prefixedTypeName `< typeArgumentList `>
 
-var specty : specializedType
+var specTy : specializedType
 
 syntax namedType =
   | prefixedTypeName
@@ -171,7 +171,7 @@ var nty : namedType
 
 syntax arrayType = type `[ expression `]
 
-var arrty : arrayType
+var arrTy : arrayType
 
 ;;
 ;;;; List types
@@ -179,7 +179,7 @@ var arrty : arrayType
 
 syntax listType = LIST `< typeArgument `>
 
-var listty : listType
+var listTy : listType
 
 ;;
 ;;;; Tuple types
@@ -187,7 +187,7 @@ var listty : listType
 
 syntax tupleType = TUPLE `< typeArgumentList `>
 
-var tuplety : tupleType
+var tupleTy : tupleType
 
 ;;
 ;;;; Types
@@ -207,7 +207,7 @@ syntax typeOrVoid =
   | VOID
   | identifier
 
-var tyorvoid : typeOrVoid
+var tyOrVoid : typeOrVoid
 
 ;;
 ;; Type parameters
@@ -215,19 +215,19 @@ var tyorvoid : typeOrVoid
 
 syntax typeParameter = name
 
-var tparam : typeParameter
+var tParam : typeParameter
 
 syntax typeParameterList =
   | typeParameter
   | typeParameterList ',' typeParameter
 
-var tparams : typeParameterList
+var tParams : typeParameterList
 
 syntax typeParameterListOpt =
   | _EMPTY
   | `< typeParameterList `>
 
-var tparamsopt : typeParameterListOpt
+var tParamsOpt : typeParameterListOpt
 
 ;;
 ;; Parameters
@@ -242,7 +242,7 @@ syntax nonEmptyParameterList =
   | parameter
   | nonEmptyParameterList ',' parameter
 
-var paramsne : nonEmptyParameterList
+var paramsNe : nonEmptyParameterList
 
 syntax parameterList =
   | _EMPTY
@@ -256,17 +256,17 @@ var params : parameterList
 
 syntax constructorParameter = parameter
 
-var cparam : constructorParameter
+var cParam : constructorParameter
 
 syntax constructorParameterList = parameterList
 
-var cparams : constructorParameterList
+var cParams : constructorParameterList
 
 syntax constructorParameterListOpt =
   | _EMPTY
   | `( parameterList `)
 
-var cparamsopt : constructorParameterListOpt
+var cParamsOpt : constructorParameterListOpt
 
 ;;
 ;; Expression key-value pairs
@@ -274,13 +274,13 @@ var cparamsopt : constructorParameterListOpt
 
 syntax namedExpression = name '=' expression
 
-var nexp : namedExpression
+var nExp : namedExpression
 
 syntax namedExpressionList =
   | namedExpression
   | namedExpressionList ',' namedExpression
 
-var nexps : namedExpressionList
+var nExps : namedExpressionList
 
 ;;
 ;; Expressions
@@ -295,7 +295,7 @@ syntax literalExpression =
   | integerLiteral
   | stringLiteral
 
-var litexp : literalExpression
+var litExp : literalExpression
 
 ;;
 ;;;; Reference expressions
@@ -305,7 +305,7 @@ syntax referenceExpression =
   | prefixedNonTypeName
   | THIS
 
-var refexp : referenceExpression
+var refExp : referenceExpression
 
 ;;
 ;;;; Default expressions
@@ -313,7 +313,7 @@ var refexp : referenceExpression
 
 syntax defaultExpression = '...'
 
-var defexp : defaultExpression
+var defExp : defaultExpression
 
 ;;
 ;;;; Unary, binary, and ternary expressions
@@ -323,7 +323,7 @@ syntax unop = '!' | '~' | '-' | '+'
 
 syntax unaryExpression = unop expression
 
-var unexp : unaryExpression
+var unExp : unaryExpression
 
 syntax binop =
   | '*' | '/' | '%' | '+' | '-' | '|+|' | '|-|' | '<<' | '>>'
@@ -332,22 +332,22 @@ syntax binop =
 
 syntax binaryExpression = expression binop expression
 
-var binexp : binaryExpression
+var binExp : binaryExpression
 
 syntax binaryExpressionNonBrace =
   expressionNonBrace binop expression
 
-var binexpnb : binaryExpressionNonBrace
+var binExpNb : binaryExpressionNonBrace
 
 syntax ternaryExpression =
   expression '?' expression ':' expression
 
-var ternexp : ternaryExpression
+var ternExp : ternaryExpression
 
 syntax ternaryExpressionNonBrace =
   expressionNonBrace '?' expression ':' expression
 
-var ternexpnb : ternaryExpressionNonBrace
+var ternExpNb : ternaryExpressionNonBrace
 
 ;;
 ;;;; Cast expressions
@@ -355,7 +355,7 @@ var ternexpnb : ternaryExpressionNonBrace
 
 syntax castExpression = `( type `) expression
 
-var castexp : castExpression
+var castExp : castExpression
 
 ;;
 ;;;; Data (aggregate) expressions
@@ -363,18 +363,18 @@ var castexp : castExpression
 
 syntax invalidHeaderExpression = '{#}'
 
-var invhdrexp : invalidHeaderExpression
+var invHdrExp : invalidHeaderExpression
 
 syntax sequenceOrRecordExpression =
   | `{ sequenceOrRecordElementExpression trailingCommaOpt `}
 
-var seqrecexp : sequenceOrRecordExpression
+var seqRecExp : sequenceOrRecordExpression
 
 syntax dataExpression =
   | invalidHeaderExpression
   | sequenceOrRecordExpression
 
-var dataexp : dataExpression
+var dataExp : dataExpression
 
 ;;
 ;;;; Member and index access expressions
@@ -383,24 +383,24 @@ var dataexp : dataExpression
 syntax errorAccessExpression =
   ERROR '.' member
 
-var erraccexp : errorAccessExpression
+var errAccExp : errorAccessExpression
 
 syntax memberAccessExpression =
   memberAccessBase '.' member
 
-var memexp : memberAccessExpression
+var memExp : memberAccessExpression
 
 syntax indexAccessExpression =
   expression `[ expression `]
 
-var idxexp : indexAccessExpression
+var idxExp : indexAccessExpression
 
 syntax sliceop = ':' | '+:'
 
 syntax sliceAccessExpression =
   expression `[ expression sliceop expression `]
 
-var sliceexp : sliceAccessExpression
+var sliceExp : sliceAccessExpression
 
 syntax accessExpression =
   | errorAccessExpression
@@ -408,22 +408,22 @@ syntax accessExpression =
   | indexAccessExpression
   | sliceAccessExpression
 
-var accexp : accessExpression
+var accExp : accessExpression
 
 syntax memberAccessExpressionNonBrace =
   memberAccessBaseNonBrace '.' member
 
-var memexpnb : memberAccessExpressionNonBrace
+var memExpNb : memberAccessExpressionNonBrace
 
 syntax indexAccessExpressionNonBrace =
   expressionNonBrace `[ expression `]
 
-var idxexpnb : indexAccessExpressionNonBrace
+var idxExpNb : indexAccessExpressionNonBrace
 
 syntax sliceAccessExpressionNonBrace =
   expressionNonBrace `[ expression sliceop expression `]
 
-var sliceexpnb : sliceAccessExpressionNonBrace
+var sliceExpNb : sliceAccessExpressionNonBrace
 
 syntax accessExpressionNonBrace =
   | errorAccessExpression
@@ -431,7 +431,7 @@ syntax accessExpressionNonBrace =
   | indexAccessExpressionNonBrace
   | sliceAccessExpressionNonBrace
 
-var accexpnb : accessExpressionNonBrace
+var accExpNb : accessExpressionNonBrace
 
 ;;
 ;;;; Call expressions
@@ -441,13 +441,13 @@ syntax callExpression =
   | callTarget `( argumentList `)
   | callableTarget `< realTypeArgumentList `> `( argumentList `)
 
-var callexp : callExpression
+var callExp : callExpression
 
 syntax callExpressionNonBrace =
   | callTargetNonBrace `( argumentList `)
   | callableTargetNonBrace `< realTypeArgumentList `> `( argumentList `)
 
-var callexpnb : callExpressionNonBrace
+var callExpNb : callExpressionNonBrace
 
 ;;
 ;;;; Parenthesized expressions
@@ -455,7 +455,7 @@ var callexpnb : callExpressionNonBrace
 
 syntax parenthesizedExpression = `( expression `)
 
-var parenexp : parenthesizedExpression
+var parenExp : parenthesizedExpression
 
 ;;
 ;;;; Expressions
@@ -488,11 +488,11 @@ syntax memberAccessBase =
   | prefixedTypeName
   | expression
 
-var mabase : memberAccessBase
+var maBase : memberAccessBase
 
 syntax sequenceElementExpression = expressionList
 
-var seqelemexp : sequenceElementExpression
+var seqElemExp : sequenceElementExpression
 
 syntax recordElementExpression =
   | name '=' expression
@@ -500,20 +500,20 @@ syntax recordElementExpression =
   | name '=' expression ',' namedExpressionList
   | name '=' expression ',' namedExpressionList ',' '...'
 
-var recelemexp : recordElementExpression
+var recElemExp : recordElementExpression
 
 syntax sequenceOrRecordElementExpression =
   | sequenceElementExpression
   | recordElementExpression
 
-var seqrecelemexp : sequenceOrRecordElementExpression
+var seqRecElemExp : sequenceOrRecordElementExpression
 
 syntax callableTarget = expression
 
-var ftgt : callableTarget
+var fTgt : callableTarget
 syntax constructorTarget = namedType
 
-var ctgt : constructorTarget
+var cTgt : constructorTarget
 
 syntax callTarget =
   | callableTarget
@@ -542,17 +542,17 @@ syntax memberAccessBaseNonBrace =
   | prefixedTypeName
   | expressionNonBrace
 
-var mabasenb : memberAccessBaseNonBrace
+var maBaseNb : memberAccessBaseNonBrace
 
 syntax callableTargetNonBrace = expressionNonBrace
 
-var ftgtnb : callableTargetNonBrace
+var fTgtNb : callableTargetNonBrace
 
 syntax callTargetNonBrace =
   | callableTargetNonBrace
   | constructorTarget
 
-var tgtnb : callTargetNonBrace
+var tgtNb : callTargetNonBrace
 
 ;;
 ;; Keyset expressions
@@ -565,13 +565,13 @@ syntax simpleKeysetExpression =
   | DEFAULT
   | '_'
 
-var skeyset : simpleKeysetExpression
+var sKeyset : simpleKeysetExpression
 
 syntax simpleKeysetExpressionList = 
   | simpleKeysetExpression
   | simpleKeysetExpressionList ',' simpleKeysetExpression
 
-var skeysets : simpleKeysetExpressionList
+var sKeysets : simpleKeysetExpressionList
 
 syntax tupleKeysetExpression =
   | `( expression '&&&' expression `)
@@ -580,7 +580,7 @@ syntax tupleKeysetExpression =
   | `( '_' `)
   | `( simpleKeysetExpression ',' simpleKeysetExpressionList `)
 
-var tkeyset : tupleKeysetExpression
+var tKeyset : tupleKeysetExpression
 
 syntax keysetExpression =
   | simpleKeysetExpression
@@ -597,26 +597,26 @@ syntax realTypeArgument =
   | VOID
   | '_'
 
-var rtarg : realTypeArgument
+var rtArg : realTypeArgument
 
 syntax realTypeArgumentList =
   | realTypeArgument
   | realTypeArgumentList ',' realTypeArgument
 
-var rtargs : realTypeArgumentList
+var rtArgs : realTypeArgumentList
 
 syntax typeArgument =
   | realTypeArgument
   | nonTypeName
 
-var targ : typeArgument
+var tArg : typeArgument
 
 syntax typeArgumentList =
   | _EMPTY
   | typeArgument
   | typeArgumentList ',' typeArgument
 
-var targs : typeArgumentList
+var tArgs : typeArgumentList
 
 ;;
 ;; Arguments
@@ -634,7 +634,7 @@ syntax argumentListNonEmpty =
   | argument
   | argumentListNonEmpty ',' argument
 
-var argsne : argumentListNonEmpty
+var argsNe : argumentListNonEmpty
 
 syntax argumentList =
   | _EMPTY
@@ -665,7 +665,7 @@ var lv : lvalue
 
 syntax emptyStatement = ';'
 
-var emptystmt : emptyStatement
+var emptyStmt : emptyStatement
 
 ;;
 ;;;; Assignment statements
@@ -678,7 +678,7 @@ syntax assignop =
 
 syntax assignmentStatement = lvalue assignop expression ';'
 
-var assignstmt : assignmentStatement
+var assignStmt : assignmentStatement
 
 ;;
 ;;;; Call statements
@@ -688,7 +688,7 @@ syntax callStatement =
   | lvalue `( argumentList `) ';'
   | lvalue `< typeArgumentList `> `( argumentList `) ';'
 
-var callstmt : callStatement
+var callStmt : callStatement
 
 ;;
 ;;;; Direct application statements
@@ -696,7 +696,7 @@ var callstmt : callStatement
 
 syntax directApplicationStatement = namedType '.' APPLY `( argumentList `) ';'
 
-var applystmt : directApplicationStatement
+var applyStmt : directApplicationStatement
 
 ;;
 ;;;; Return statements
@@ -706,7 +706,7 @@ syntax returnStatement =
   | RETURN ';'
   | RETURN expression ';'
 
-var retstmt : returnStatement
+var retStmt : returnStatement
 
 ;;
 ;;;; Exit statements
@@ -714,7 +714,7 @@ var retstmt : returnStatement
 
 syntax exitStatement = EXIT ';'
 
-var exitstmt : exitStatement
+var exitStmt : exitStatement
 
 ;;
 ;;;; Block statements
@@ -732,7 +732,7 @@ syntax conditionalStatement =
   | IF `( expression `) statement
   | IF `( expression `) statement ELSE statement
 
-var condstmt : conditionalStatement
+var condStmt : conditionalStatement
 
 ;;
 ;;;; For statements
@@ -743,43 +743,43 @@ syntax forUpdateStatement =
   | lvalue `< typeArgumentList `> `( argumentList `)
   | lvalue assignop expression 
 
-var forupd : forUpdateStatement
+var forUpd : forUpdateStatement
 
 syntax forUpdateStatementListNonEmpty =
   | forUpdateStatement
   | forUpdateStatementListNonEmpty ',' forUpdateStatement
 
-var forupdsne : forUpdateStatementListNonEmpty
+var forUpdsNe : forUpdateStatementListNonEmpty
 
 syntax forUpdateStatementList =
   | _EMPTY
   | forUpdateStatementListNonEmpty
 
-var forupds : forUpdateStatementList
+var forUpds : forUpdateStatementList
 
 syntax forInitStatement =
   | annotationList type name initializerOpt
   | forUpdateStatement
 
-var forinit : forInitStatement
+var forInit : forInitStatement
 
 syntax forInitStatementListNonEmpty =
   | forInitStatement
   | forInitStatementListNonEmpty ',' forInitStatement
 
-var forinitsne : forInitStatementListNonEmpty
+var forInitsNe : forInitStatementListNonEmpty
 
 syntax forInitStatementList =
   | _EMPTY
   | forInitStatementListNonEmpty
 
-var forinits : forInitStatementList
+var forInits : forInitStatementList
 
 syntax forCollectionExpression =
   | expression
   | expression '..' expression
 
-var forcoll : forCollectionExpression
+var forColl : forCollectionExpression
 
 syntax forStatement =
   | annotationList FOR
@@ -789,7 +789,7 @@ syntax forStatement =
   | annotationList FOR
       `( annotationListNonEmpty type name IN forCollectionExpression `) statement
 
-var forstmt : forStatement
+var forStmt : forStatement
 
 ;;
 ;;;; Switch statements
@@ -799,23 +799,23 @@ syntax switchLabel =
   | DEFAULT
   | expressionNonBrace
 
-var swlabel : switchLabel
+var swLabel : switchLabel
 
 syntax switchCase =
   | switchLabel ':' blockStatement
   | switchLabel ':' 
 
-var swcase : switchCase
+var swCase : switchCase
 
 syntax switchCaseList =
   | _EMPTY
   | switchCaseList switchCase
 
-var swcases : switchCaseList
+var swCases : switchCaseList
 
 syntax switchStatement = SWITCH `( expression `) `{ switchCaseList `}
 
-var switchstmt : switchStatement
+var switchStmt : switchStatement
 
 ;;
 ;;;; Break and continue statements
@@ -823,11 +823,11 @@ var switchstmt : switchStatement
 
 syntax breakStatement = BREAK ';'
 
-var breakstmt : breakStatement
+var breakStmt : breakStatement
 
 syntax continueStatement = CONTINUE ';'
 
-var contstmt : continueStatement
+var contStmt : continueStatement
 
 ;;
 ;;;; Statements
@@ -864,31 +864,31 @@ var init : initializer
 syntax constantDeclaration =
   annotationList CONST type name initializer ';'
 
-var constdecl : constantDeclaration
+var constDecl : constantDeclaration
 
 syntax initializerOpt =
   | _EMPTY
   | initializer
 
-var initopt : initializerOpt
+var initOpt : initializerOpt
 
 syntax variableDeclaration =
   annotationList type name initializerOpt ';'
 
-var vardecl : variableDeclaration
+var varDecl : variableDeclaration
 
 syntax blockElementStatement =
   | constantDeclaration
   | variableDeclaration
   | statement
 
-var belem : blockElementStatement
+var bElem : blockElementStatement
 
 syntax blockElementStatementList =
   | _EMPTY
   | blockElementStatementList blockElementStatement
 
-var belems : blockElementStatementList
+var bElems : blockElementStatementList
 
 ;;
 ;;;; Function declarations
@@ -897,12 +897,12 @@ var belems : blockElementStatementList
 syntax functionPrototype =
   typeOrVoid name typeParameterListOpt `( parameterList `)
 
-var fproto : functionPrototype
+var fProto : functionPrototype
 
 syntax functionDeclaration =
   annotationList functionPrototype blockStatement
 
-var fundecl : functionDeclaration
+var funDecl : functionDeclaration
 
 ;;
 ;;;; Action declarations
@@ -911,7 +911,7 @@ var fundecl : functionDeclaration
 syntax actionDeclaration =
   annotationList ACTION name `( parameterList `) blockStatement
 
-var actdecl : actionDeclaration
+var actDecl : actionDeclaration
 
 ;;
 ;;;; Instantiations
@@ -919,7 +919,7 @@ var actdecl : actionDeclaration
 
 syntax objectInitializer = '=' `{ objectDeclarationList `}
 
-var objinit : objectInitializer
+var objInit : objectInitializer
 
 ;; (TODO) can we refine type as namedType?
 syntax instantiation =
@@ -932,13 +932,13 @@ syntax objectDeclaration =
   | functionDeclaration
   | instantiation
 
-var objdecl : objectDeclaration
+var objDecl : objectDeclaration
 
 syntax objectDeclarationList =
   | _EMPTY
   | objectDeclarationList objectDeclaration
 
-var objdecls : objectDeclarationList
+var objDecls : objectDeclarationList
 
 ;;
 ;;;; Error declarations
@@ -946,7 +946,7 @@ var objdecls : objectDeclarationList
 
 syntax errorDeclaration = ERROR `{ nameList `}
 
-var errdecl : errorDeclaration
+var errDecl : errorDeclaration
 
 ;;
 ;;;; Match kind declarations
@@ -954,7 +954,7 @@ var errdecl : errorDeclaration
 
 syntax matchKindDeclaration = MATCH_KIND `{ nameList trailingCommaOpt `}
 
-var mkdecl : matchKindDeclaration
+var mkDecl : matchKindDeclaration
 
 ;;
 ;;;; Derived type declarations
@@ -968,7 +968,7 @@ syntax enumTypeDeclaration =
   | annotationList ENUM name `{ nameList trailingCommaOpt `}
   | annotationList ENUM type name `{ namedExpressionList trailingCommaOpt `}
 
-var enumdecl : enumTypeDeclaration
+var enumDecl : enumTypeDeclaration
 
 ;;
 ;;;;;; Struct, header, and union type declarations
@@ -976,28 +976,28 @@ var enumdecl : enumTypeDeclaration
 
 syntax typeField = annotationList type name ';'
 
-var tyfld : typeField
+var tyFld : typeField
 
 syntax typeFieldList =
   | _EMPTY
   | typeFieldList typeField
 
-var tyflds : typeFieldList
+var tyFlds : typeFieldList
 
 syntax structTypeDeclaration =
   annotationList STRUCT name typeParameterListOpt `{ typeFieldList `}
 
-var structdecl : structTypeDeclaration
+var structDecl : structTypeDeclaration
 
 syntax headerTypeDeclaration =
   annotationList HEADER name typeParameterListOpt `{ typeFieldList `}
 
-var hdrdecl : headerTypeDeclaration
+var hdrDecl : headerTypeDeclaration
 
 syntax headerUnionTypeDeclaration =
   annotationList HEADER_UNION name typeParameterListOpt `{ typeFieldList `}
 
-var uniondecl : headerUnionTypeDeclaration
+var unionDecl : headerUnionTypeDeclaration
 
 syntax derivedTypeDeclaration =
   | enumTypeDeclaration
@@ -1005,7 +1005,7 @@ syntax derivedTypeDeclaration =
   | headerTypeDeclaration
   | headerUnionTypeDeclaration
 
-var dtdecl : derivedTypeDeclaration
+var dtDecl : derivedTypeDeclaration
 
 ;;
 ;;;; Typedef and newtype declarations
@@ -1019,7 +1019,7 @@ syntax typedefDeclaration =
   | annotationList TYPEDEF typedef name ';'
   | annotationList TYPE type name ';'
 
-var typedefdecl : typedefDeclaration
+var typedefDecl : typedefDeclaration
 
 ;;
 ;;;; Extern declarations
@@ -1028,43 +1028,43 @@ var typedefdecl : typedefDeclaration
 syntax externFunctionDeclaration =
   annotationList EXTERN functionPrototype ';'
 
-var extfundecl : externFunctionDeclaration
+var extFunDecl : externFunctionDeclaration
 
 syntax externConstructorPrototype =
   | annotationList typeIdentifier `( parameterList `) ';'
 
-var ctorproto : externConstructorPrototype
+var ctorProto : externConstructorPrototype
 
 syntax externMethodPrototype =
   | annotationList functionPrototype ';'
   | annotationList ABSTRACT functionPrototype ';'
 
-var mproto : externMethodPrototype
+var mProto : externMethodPrototype
 
 syntax externConstructorOrMethodPrototype =
   | externConstructorPrototype
   | externMethodPrototype
 
-var extproto : externConstructorOrMethodPrototype
+var extProto : externConstructorOrMethodPrototype
 
 syntax externConstructorOrMethodPrototypeList =
   | _EMPTY
   | externConstructorOrMethodPrototypeList
       externConstructorOrMethodPrototype
 
-var extprotos : externConstructorOrMethodPrototypeList
+var extProtos : externConstructorOrMethodPrototypeList
 
 syntax externObjectDeclaration =
   annotationList EXTERN nonTypeName
     typeParameterListOpt `{ externConstructorOrMethodPrototypeList `}
 
-var extobjdecl : externObjectDeclaration
+var extObjDecl : externObjectDeclaration
 
 syntax externDeclaration =
   | externFunctionDeclaration
   | externObjectDeclaration
 
-var extdecl : externDeclaration
+var extDecl : externDeclaration
 
 ;;
 ;;;; Parser statements and declarations
@@ -1076,17 +1076,17 @@ var extdecl : externDeclaration
 
 syntax selectCase = keysetExpression ':' name ';'
 
-var selcase : selectCase
+var selCase : selectCase
 
 syntax selectCaseList =
   | _EMPTY
   | selectCaseList selectCase
 
-var selcases : selectCaseList
+var selCases : selectCaseList
 
 syntax selectExpression = SELECT `( expressionList `) `{ selectCaseList `}
 
-var selexp : selectExpression
+var selExp : selectExpression
 
 ;;
 ;;;;;; Transition statements
@@ -1096,13 +1096,13 @@ syntax stateExpression =
   | name ';'
   | selectExpression
 
-var stateexp : stateExpression
+var stateExp : stateExpression
 
 syntax transitionStatement =
   | _EMPTY
   | TRANSITION stateExpression
 
-var transstmt : transitionStatement
+var transStmt : transitionStatement
 
 ;;
 ;;;;;; Value set declarations
@@ -1113,12 +1113,12 @@ syntax valueSetType =
   | tupleType
   | prefixedTypeName
 
-var vsty : valueSetType
+var vsTy : valueSetType
 
 syntax valueSetDeclaration =
   annotationList VALUE_SET `< valueSetType `> `( expression `) name ';'
 
-var vsdecl : valueSetDeclaration
+var vsDecl : valueSetDeclaration
 
 ;;
 ;;;;;; Parser type declarations
@@ -1127,7 +1127,7 @@ var vsdecl : valueSetDeclaration
 syntax parserTypeDeclaration =
   annotationList PARSER name typeParameterListOpt `( parameterList `) ';'
 
-var parsertydecl : parserTypeDeclaration
+var parserTyDecl : parserTypeDeclaration
 
 ;;
 ;;;;;; Parser declarations
@@ -1137,17 +1137,17 @@ syntax parserBlockElementStatementList =
   | _EMPTY
   | parserBlockElementStatementList parserBlockElementStatement
 
-var pelems : parserBlockElementStatementList
+var pElems : parserBlockElementStatementList
 
 syntax parserBlockStatement = annotationList `{ parserBlockElementStatementList `}
 
-var pblock : parserBlockStatement
+var pBlock : parserBlockStatement
 
 syntax parserConditionalStatement =
   | IF `( expression `) parserStatement
   | IF `( expression `) parserStatement ELSE parserStatement
 
-var pcondstmt : parserConditionalStatement
+var pCondStmt : parserConditionalStatement
 
 syntax parserStatement =
   | emptyStatement
@@ -1157,25 +1157,25 @@ syntax parserStatement =
   | parserBlockStatement
   | parserConditionalStatement
 
-var pstmt : parserStatement
+var pStmt : parserStatement
 
 syntax parserBlockElementStatement =
   | constantDeclaration
   | variableDeclaration
   | parserStatement
 
-var pelem : parserBlockElementStatement
+var pElem : parserBlockElementStatement
 
 syntax parserState =
   annotationList STATE name `{ parserBlockElementStatementList transitionStatement `}
 
-var pstate : parserState
+var pState : parserState
 
 syntax parserStateList =
   | parserState
   | parserStateList parserState
 
-var pstates : parserStateList
+var pStates : parserStateList
 
 syntax parserLocalDeclaration =
   | constantDeclaration
@@ -1183,20 +1183,20 @@ syntax parserLocalDeclaration =
   | variableDeclaration
   | valueSetDeclaration
 
-var pdecl : parserLocalDeclaration
+var pDecl : parserLocalDeclaration
 
 syntax parserLocalDeclarationList =
   | _EMPTY
   | parserLocalDeclarationList parserLocalDeclaration
 
-var pdecls : parserLocalDeclarationList
+var pDecls : parserLocalDeclarationList
 
 syntax parserDeclaration =
   annotationList PARSER name typeParameterListOpt
     `( parameterList `) constructorParameterListOpt
     `{ parserLocalDeclarationList parserStateList `}
 
-var parserdecl : parserDeclaration
+var parserDecl : parserDeclaration
 
 ;;
 ;;;; Control statements and declarations
@@ -1211,8 +1211,6 @@ syntax const = CONST
 syntax constOpt =
   | _EMPTY
   | const
-
-var constopt : constOpt
 
 ;;
 ;;;;;;;; Table key property 
@@ -1236,7 +1234,7 @@ syntax tableActionReference =
   | prefixedNonTypeName
   | prefixedNonTypeName `( argumentList `)
 
-var aref : tableActionReference
+var aRef : tableActionReference
 
 syntax tableAction = annotationList tableActionReference ';'
 
@@ -1291,7 +1289,7 @@ var props : tablePropertyList
 syntax tableDeclaration =
   annotationList TABLE name `{ tablePropertyList `}
 
-var tbldecl : tableDeclaration
+var tblDecl : tableDeclaration
 
 ;;
 ;;;;;; Control type declarations
@@ -1300,7 +1298,7 @@ var tbldecl : tableDeclaration
 syntax controlTypeDeclaration =
   annotationList CONTROL name typeParameterListOpt `( parameterList `) ';'
 
-var controltydecl : controlTypeDeclaration
+var controlTyDecl : controlTypeDeclaration
 
 ;;
 ;;;;;; Control declarations
@@ -1308,7 +1306,7 @@ var controltydecl : controlTypeDeclaration
 
 syntax controlBody = blockStatement
 
-var ctrlbody : controlBody
+var ctrlBody : controlBody
 
 syntax controlLocalDeclaration =
   | constantDeclaration
@@ -1317,20 +1315,20 @@ syntax controlLocalDeclaration =
   | actionDeclaration
   | tableDeclaration
 
-var ctrldecl : controlLocalDeclaration
+var ctrlDecl : controlLocalDeclaration
 
 syntax controlLocalDeclarationList =
   | _EMPTY
   | controlLocalDeclarationList controlLocalDeclaration
 
-var ctrldecls : controlLocalDeclarationList
+var ctrlDecls : controlLocalDeclarationList
 
 syntax controlDeclaration =
   annotationList CONTROL name typeParameterListOpt
     `( parameterList `) constructorParameterListOpt
     `{ controlLocalDeclarationList APPLY controlBody `}
 
-var controldecl : controlDeclaration
+var controlDecl : controlDeclaration
 
 ;;
 ;;;; Package type declarations
@@ -1339,7 +1337,7 @@ var controldecl : controlDeclaration
 syntax packageTypeDeclaration =
   annotationList PACKAGE name typeParameterListOpt `( parameterList `) ';'
 
-var pkgtydecl : packageTypeDeclaration
+var pkgTyDecl : packageTypeDeclaration
 
 ;;
 ;;;; Type declarations
@@ -1352,7 +1350,7 @@ syntax typeDeclaration =
   | controlTypeDeclaration
   | packageTypeDeclaration
 
-var tydecl : typeDeclaration
+var tyDecl : typeDeclaration
 
 ;;
 ;;;; Declaration
@@ -1396,19 +1394,19 @@ syntax annotationToken =
   | '<' | '>' | '!' | ':' | ','
   | '?' | '.' | '=' | ';' | '@'
 
-var annotok : annotationToken
+var annoTok : annotationToken
 
 syntax annotationBody =
   | _EMPTY
   | annotationBody `( annotationBody `)
   | annotationBody annotationToken
 
-var annobody : annotationBody
+var annoBody : annotationBody
 
 syntax structuredAnnotationBody =
   sequenceOrRecordElementExpression trailingCommaOpt
 
-var sannobody : structuredAnnotationBody
+var sAnnoBody : structuredAnnotationBody
 
 syntax annotation =
   | '@' name
@@ -1426,7 +1424,7 @@ syntax annotationListNonEmpty =
   | annotation
   | annotationListNonEmpty annotation
 
-var annosne : annotationListNonEmpty
+var annosNe : annotationListNonEmpty
 
 syntax annotationList =
   | _EMPTY

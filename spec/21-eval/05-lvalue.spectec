@@ -18,8 +18,8 @@ use EvalCtx
 ;;;; referenceExpressionIR
 
 rule Lvalue/referenceExpressionIR:
-  p EC ARCH |- refexp '#' _
-             : EC ARCH (_CONT refexp)
+  p EC ARCH |- refExp '#' _
+             : EC ARCH (_CONT refExp)
 
 ;;;; typedLvalueIR `. nameIR
 
@@ -27,25 +27,25 @@ rulegroup Lvalue/memberAccess {
 
   rule Lvalue/abort:
     p EC_0 ARCH_0 |- (lv '.' x) '#' _
-                   : EC_1 ARCH_1 ares
+                   : EC_1 ARCH_1 aRes
     -- Lvalue:
         p EC_0 ARCH_0 |- lv
-                       : EC_1 ARCH_1 ares
+                       : EC_1 ARCH_1 aRes
 
   rule Lvalue/stack-next-out-of-bounds:
     p EC_0 ARCH_0 |- (lv '.' x) '#' _
-                   : EC_1 ARCH_1 rres
+                   : EC_1 ARCH_1 rRes
     -- Lvalue:
         p EC_0 ARCH_0 |- lv
                        : EC_1 ARCH_1 (_CONT ref)
     -- Lvalue_read:
-        p EC_1 ARCH_1 |- ref : stackv
+        p EC_1 ARCH_1 |- ref : stackV
     -- if HEADER_STACK `[ v_element* `( n_idx `) `]
-        = stackv
+        = stackV
     -- if x = "next"
     -- if n_size = |v_element*|
     -- if $(n_idx >= n_size)
-    -- if rres = REJECT (ERROR '.' "StackOutOfBounds")
+    -- if rRes = REJECT (ERROR '.' "StackOutOfBounds")
 
   rule Lvalue/stack-next-in-bounds:
     p EC_0 ARCH_0 |- (lv '.' x) '#' _
@@ -54,9 +54,9 @@ rulegroup Lvalue/memberAccess {
         p EC_0 ARCH_0 |- lv
                        : EC_1 ARCH_1 (_CONT ref)
     -- Lvalue_read:
-        p EC_1 ARCH_1 |- ref : stackv
+        p EC_1 ARCH_1 |- ref : stackV
     -- if HEADER_STACK `[ v_element* `( n_idx `) `]
-        = stackv
+        = stackV
     -- if n_size = |v_element*|
     -- if x = "next"
     -- if $(n_idx < n_size)
@@ -65,18 +65,18 @@ rulegroup Lvalue/memberAccess {
 
   rule Lvalue/stack-last-out-of-bounds:
     p EC_0 ARCH_0 |- (lv '.' x) '#' _
-                   : EC_1 ARCH_1 rres
+                   : EC_1 ARCH_1 rRes
     -- Lvalue:
         p EC_0 ARCH_0 |- lv
                        : EC_1 ARCH_1 (_CONT ref)
     -- Lvalue_read:
-        p EC_1 ARCH_1 |- ref : stackv
+        p EC_1 ARCH_1 |- ref : stackV
     -- if HEADER_STACK `[ v_element* `( n_idx `) `]
-        = stackv
+        = stackV
     -- if x = "last"
     -- if n_size = |v_element*|
     -- if ($(n_idx < 1) \/ $(n_idx > n_size))
-    -- if rres = REJECT (ERROR '.' "StackOutOfBounds")
+    -- if rRes = REJECT (ERROR '.' "StackOutOfBounds")
 
   rule Lvalue/stack-last-in-bounds:
     p EC_0 ARCH_0 |- (lv '.' x) '#' _
@@ -85,9 +85,9 @@ rulegroup Lvalue/memberAccess {
         p EC_0 ARCH_0 |- lv
                        : EC_1 ARCH_1 (_CONT ref)
     -- Lvalue_read:
-        p EC_1 ARCH_1 |- ref : stackv
+        p EC_1 ARCH_1 |- ref : stackV
     -- if HEADER_STACK `[ v_element* `( n_idx `) `]
-        = stackv
+        = stackV
     -- if n_size = |v_element*|
     -- if x = "last"
     -- if ~($(n_idx < 1) \/ $(n_idx > n_size))
@@ -114,20 +114,20 @@ rulegroup Lvalue/indexAccess {
 
   rule Lvalue/base-abort:
     p EC_0 ARCH_0 |- (lv `[ e `]) '#' _
-                   : EC_1 ARCH_1 ares
+                   : EC_1 ARCH_1 aRes
     -- Lvalue:
         p EC_0 ARCH_0 |- lv
-                       : EC_1 ARCH_1 ares
+                       : EC_1 ARCH_1 aRes
 
   rule Lvalue/base-cont-index-abort:
     p EC_0 ARCH_0 |- (lv `[ e `]) '#' _
-                   : EC_2 ARCH_2 ares
+                   : EC_2 ARCH_2 aRes
     -- Lvalue:
         p EC_0 ARCH_0 |- lv
                        : EC_1 ARCH_1 (_CONT ref)
     -- Expr:
         p EC_1 ARCH_1 |- e
-                       : EC_2 ARCH_2 ares
+                       : EC_2 ARCH_2 aRes
 
   rule Lvalue/base-cont-index-cont:
     p EC_0 ARCH_0 |- (lv `[ e `]) '#' _
@@ -137,9 +137,9 @@ rulegroup Lvalue/indexAccess {
                       : EC_1 ARCH_1 (_CONT ref)
     -- Expr:
         p EC_1 ARCH_1 |- e
-                       : EC_2 ARCH_2 (_CONT intv_index)
+                       : EC_2 ARCH_2 (_CONT intV_index)
     -- if storageReferenceResult
-        = _CONT (ref `[ intv_index `])
+        = _CONT (ref `[ intV_index `])
 
 }
 
@@ -150,21 +150,21 @@ rulegroup Lvalue/sliceAccess {
   rule Lvalue/abort:
     p EC_0 ARCH_0 |- (lv
                       `[ e_l sliceop e_r `]) '#' _
-                   : EC_1 ARCH_1 ares
+                   : EC_1 ARCH_1 aRes
     -- Lvalue:
         p EC_0 ARCH_0 |- lv
-                       : EC_1 ARCH_1 ares
+                       : EC_1 ARCH_1 aRes
 
   rule Lvalue/cont-abort:
     p EC_0 ARCH_0 |- (lv
                       `[ e_l sliceop e_r `]) '#' _
-                   : EC_2 ARCH_2 ares
+                   : EC_2 ARCH_2 aRes
     -- Lvalue:
         p EC_0 ARCH_0 |- lv
                        : EC_1 ARCH_1 (_CONT ref)
     -- Exprs:
         p EC_1 ARCH_1 |- [ e_l, e_r ]
-                       : EC_2 ARCH_2 ares
+                       : EC_2 ARCH_2 aRes
 
   rule Lvalue/cont-index:
     p EC_0 ARCH_0 |- (lv
@@ -200,8 +200,8 @@ rule Lvalue/parenthesized:
 ;;; syntax referenceExpressionIR = prefixedNameIR
 
 rule Lvalue_read/referenceExpressionIR:
-  p EC ARCH |- pname : v
-  -- if v = $find_var(pname, p, EC)
+  p EC ARCH |- pName : v
+  -- if v = $find_var(pName, p, EC)
 
 ;;; storageReference `. nameIR
 
@@ -224,9 +224,9 @@ rulegroup Lvalue_read/memberAccess {
     p EC_0 ARCH |- ref '.' x : v
     ---- ;; read base value
     -- Lvalue_read:
-        p EC_0 ARCH |- ref : stackv_base
+        p EC_0 ARCH |- ref : stackV_base
     -- if HEADER_STACK `[ v_element* `( n_idx `) `]
-        = stackv_base
+        = stackV_base
     -- if x = "next"
     -- if v = v_element*[ n_idx ]
 
@@ -234,9 +234,9 @@ rulegroup Lvalue_read/memberAccess {
     p EC_0 ARCH |- ref '.' x : v
     ---- ;; read base value
     -- Lvalue_read:
-        p EC_0 ARCH |- ref : stackv_base
+        p EC_0 ARCH |- ref : stackV_base
     -- if HEADER_STACK `[ v_element* `( n_idx `) `]
-        = stackv_base
+        = stackV_base
     -- if x = "last"
     -- if n_size = |v_element*|
     -- if ~($(n_idx < 1) \/ $(n_idx > n_size))
@@ -247,10 +247,10 @@ rulegroup Lvalue_read/memberAccess {
     p EC_0 ARCH |- ref '.' x : v
     ---- ;; read base value
     -- Lvalue_read:
-        p EC_0 ARCH |- ref : structv_base
+        p EC_0 ARCH |- ref : structV_base
     ---- ;; if the base value is a struct
     -- if STRUCT _ `{ (v_field x_field ';')* `}
-        = structv_base
+        = structV_base
     ---- ;; look up the field in the struct
     -- if v
         = $assoc_<id, value>(x, (x_field, v_field)*)
@@ -259,10 +259,10 @@ rulegroup Lvalue_read/memberAccess {
     p EC_0 ARCH |- ref '.' x : v
     ---- ;; read base value
     -- Lvalue_read:
-        p EC_0 ARCH |- ref : hdrv_base
+        p EC_0 ARCH |- ref : hdrV_base
     ---- ;; if the base value is a header 
     -- if HEADER _ `{ _ ';' (v_field x_field ';')* `}
-        = hdrv_base
+        = hdrV_base
     ---- ;; look up the field in the header
     -- if v
         = $assoc_<id, value>(x, (x_field, v_field)*)
@@ -271,10 +271,10 @@ rulegroup Lvalue_read/memberAccess {
     p EC_0 ARCH |- ref '.' x : v
     ---- ;; read base value
     -- Lvalue_read:
-        p EC_0 ARCH |- ref : unionv_base
+        p EC_0 ARCH |- ref : unionV_base
     ---- ;; if the base value is a struct
     -- if HEADER_UNION _ `{ (v_field x_field ';')* `}
-        = unionv_base
+        = unionV_base
     ---- ;; look up the field in the struct
     -- if v
         = $assoc_<id, value>(x, (x_field, v_field)*)
@@ -286,58 +286,58 @@ rulegroup Lvalue_read/memberAccess {
 rulegroup Lvalue_read/indexAccess {
 
   rule Lvalue_read/array-in-bounds:
-    p EC_0 ARCH |- ref `[ intv_index `] : v
+    p EC_0 ARCH |- ref `[ intV_index `] : v
     -- Lvalue_read:
-        p EC_0 ARCH |- ref : arrv_base
+        p EC_0 ARCH |- ref : arrV_base
     -- if ARRAY `[ v_element* `]
-        = arrv_base
+        = arrV_base
     -- if n_size = |v_element*|
-    -- if i_idx = $int_of_integerValue(intv_index)
+    -- if i_idx = $int_of_integerValue(intV_index)
     -- if b_in_bounds = ($(i_idx < n_size) /\ $(i_idx >= 0))
     -- if b_in_bounds
     -- if n_idx = i_idx
     -- if v = v_element*[ n_idx ]
 
   rule Lvalue_read/array-out-of-bounds:
-    p EC_0 ARCH |- ref `[ intv_index `] : v
+    p EC_0 ARCH |- ref `[ intV_index `] : v
     -- Lvalue_read:
-        p EC_0 ARCH |- ref : arrv_base
+        p EC_0 ARCH |- ref : arrV_base
     -- if ARRAY `[ v_element* `]
-        = arrv_base
+        = arrV_base
     -- if n_size = |v_element*|
-    -- if i_idx = $int_of_integerValue(intv_index)
+    -- if i_idx = $int_of_integerValue(intV_index)
     -- if b_in_bounds = ($(i_idx < n_size) /\ $(i_idx >= 0))
     ---- ;; index access overflow
     -- if ~b_in_bounds
-    -- if HEADER tid `{ b_valid ';' fldv* `} = v_element*[ 0 ]
-    -- if v = HEADER tid `{ false ';' fldv* `}
+    -- if HEADER tid `{ b_valid ';' fldV* `} = v_element*[ 0 ]
+    -- if v = HEADER tid `{ false ';' fldV* `}
 
   rule Lvalue_read/stack-in-bounds:
-    p EC_0 ARCH |- ref `[ intv_index `] : v
+    p EC_0 ARCH |- ref `[ intV_index `] : v
     -- Lvalue_read:
-        p EC_0 ARCH |- ref : stackv_base
+        p EC_0 ARCH |- ref : stackV_base
     -- if HEADER_STACK `[ v_element* `( _ `) `]
-        = stackv_base
+        = stackV_base
     -- if n_size = |v_element*|
-    -- if i_idx = $int_of_integerValue(intv_index)
+    -- if i_idx = $int_of_integerValue(intV_index)
     -- if b_in_bounds = ($(i_idx < n_size) /\ $(i_idx >= 0))
     -- if b_in_bounds
     -- if n_idx = i_idx
     -- if v = v_element*[ n_idx ]
 
   rule Lvalue_read/stack-out-of-bounds:
-    p EC_0 ARCH |- ref `[ intv_index `] : v
+    p EC_0 ARCH |- ref `[ intV_index `] : v
     -- Lvalue_read:
-        p EC_0 ARCH |- ref : stackv_base
+        p EC_0 ARCH |- ref : stackV_base
     -- if HEADER_STACK `[ v_element* `( _ `) `]
-        = stackv_base
+        = stackV_base
     -- if n_size = |v_element*|
-    -- if i_idx = $int_of_integerValue(intv_index)
+    -- if i_idx = $int_of_integerValue(intV_index)
     -- if b_in_bounds = ($(i_idx < n_size) /\ $(i_idx >= 0))
     ---- ;; index access overflow
     -- if ~b_in_bounds
-    -- if HEADER tid `{ b_valid ';' fldv* `} = v_element*[ 0 ]
-    -- if v = HEADER tid `{ false ';' fldv* `}
+    -- if HEADER tid `{ b_valid ';' fldV* `} = v_element*[ 0 ]
+    -- if v = HEADER tid `{ false ';' fldV* `}
 
 }
 
@@ -369,8 +369,8 @@ rulegroup Lvalue_read/sliceAccess {
 ;;; syntax referenceExpressionIR = prefixedNameIR
 
 rule Lvalue_write/referenceExpressionIR:
-  p EC_0 ARCH |- pname := v : EC_1
-  -- if EC_1 = $update_var(p, EC_0, pname, v)
+  p EC_0 ARCH |- pName := v : EC_1
+  -- if EC_1 = $update_var(p, EC_0, pName, v)
 
 ;;; storageReference `. nameIR
 
@@ -380,177 +380,177 @@ rulegroup Lvalue_write/memberAccess {
     p EC_0 ARCH |- (ref '.' x) := v : EC_1
     ---- ;; read base value
     -- Lvalue_read:
-        p EC_0 ARCH |- ref : stackv_base
+        p EC_0 ARCH |- ref : stackV_base
     ---- ;; if the base value is a header stack
     -- if HEADER_STACK `[ v_element* `( n_idx `) `]
-        = stackv_base
+        = stackV_base
     -- if x = "next"
     -- if v_element_update* = v_element* [ [n_idx] = v ]
-    -- if stackv_base_update
+    -- if stackV_base_update
         = HEADER_STACK `[ v_element_update* `( $(n_idx + 1) `) `]
     -- Lvalue_write:
-        p EC_0 ARCH |- ref := stackv_base_update : EC_1
+        p EC_0 ARCH |- ref := stackV_base_update : EC_1
 
   rule Lvalue_write/stack-last:
     p EC_0 ARCH |- (ref '.' x) := v : EC_1
     ---- ;; read base value
     -- Lvalue_read:
-        p EC_0 ARCH |- ref : stackv_base
+        p EC_0 ARCH |- ref : stackV_base
     ---- ;; if the base value is a header stack
     -- if HEADER_STACK `[ v_element* `( n_idx `) `]
-        = stackv_base
+        = stackV_base
     -- if x = "last"
     -- if n_idx_last = $(n_idx - 1)
     -- if v_element_update* = v_element* [ [n_idx_last] = v ]
-    -- if stackv_base_update
+    -- if stackV_base_update
         = HEADER_STACK `[ v_element_update* `( n_idx `) `]
     -- Lvalue_write:
-        p EC_0 ARCH |- ref := stackv_base_update : EC_1
+        p EC_0 ARCH |- ref := stackV_base_update : EC_1
 
   rule Lvalue_write/struct:
     p EC_0 ARCH |- (ref '.' x) := v : EC_1
     ---- ;; read base value
     -- Lvalue_read:
-        p EC_0 ARCH |- ref : structv_base
+        p EC_0 ARCH |- ref : structV_base
     ---- ;; if the base value is a struct
-    -- if STRUCT tid `{ fldv* `} = structv_base
+    -- if STRUCT tid `{ fldV* `} = structV_base
     ---- ;; update the field and write back
-    -- if fldv_update*
-        = $update_fieldValue(fldv*, x, v)
-    -- if structv_base_update
-        = STRUCT tid `{ fldv_update* `}
+    -- if fldV_update*
+        = $update_fieldValue(fldV*, x, v)
+    -- if structV_base_update
+        = STRUCT tid `{ fldV_update* `}
     -- Lvalue_write:
-        p EC_0 ARCH |- ref := structv_base_update : EC_1
+        p EC_0 ARCH |- ref := structV_base_update : EC_1
 
   rule Lvalue_write/header:
     p EC_0 ARCH |- (ref '.' x) := v : EC_1
     ---- ;; read base value
     -- Lvalue_read:
-        p EC_0 ARCH |- ref : hdrv_base
+        p EC_0 ARCH |- ref : hdrV_base
     ---- ;; if the base value is a header
-    -- if HEADER tid `{ b_valid ';' fldv* `}
-        = hdrv_base
+    -- if HEADER tid `{ b_valid ';' fldV* `}
+        = hdrV_base
     ---- ;; update the field and write back
-    -- if fldv_update*
-        = $update_fieldValue(fldv*, x, v)
-    -- if hdrv_base_update
-        = HEADER tid `{ b_valid ';' fldv_update* `}
+    -- if fldV_update*
+        = $update_fieldValue(fldV*, x, v)
+    -- if hdrV_base_update
+        = HEADER tid `{ b_valid ';' fldV_update* `}
     -- Lvalue_write:
-        p EC_0 ARCH |- ref := hdrv_base_update : EC_1
+        p EC_0 ARCH |- ref := hdrV_base_update : EC_1
 
   rule Lvalue_write/header-union-keep-valid-header:
     p EC_0 ARCH |- (ref '.' x) := v : EC_1
     ---- ;; read base value
     -- Lvalue_read:
-        p EC_0 ARCH |- ref : unionv_base
+        p EC_0 ARCH |- ref : unionV_base
     ---- ;; if the base value is a header union
-    -- if HEADER_UNION tid `{ fldv* `}
-        = unionv_base
+    -- if HEADER_UNION tid `{ fldV* `}
+        = unionV_base
     ----
-    -- if (v_field x_field ';')* = fldv*
+    -- if (v_field x_field ';')* = fldV*
     -- if v_old
         = $assoc_<nameIR, value>(x, (x_field, v_field)*)
     -- if HEADER _ `{ b_valid_old ';' _ `} = v_old
     ----
-    -- if fldv_update*
-        = $update_fieldValue(fldv*, x, v)
+    -- if fldV_update*
+        = $update_fieldValue(fldV*, x, v)
     ----
     -- if HEADER _ `{ b_valid_new ';' _ `} = v
     -- if b_toggled
         = ((~b_valid_old /\ b_valid_new) \/ (b_valid_old /\ ~b_valid_new))
     -- if ~b_toggled
-    -- if unionv_base_update
-        = HEADER_UNION tid `{ fldv_update* `}
+    -- if unionV_base_update
+        = HEADER_UNION tid `{ fldV_update* `}
     -- Lvalue_write:
-        p EC_0 ARCH |- ref := unionv_base_update : EC_1
+        p EC_0 ARCH |- ref := unionV_base_update : EC_1
 
   rule Lvalue_write/header-union-replace-valid-header:
     p EC_0 ARCH |- (ref '.' x) := v : EC_1
     ---- ;; read base value
     -- Lvalue_read:
-        p EC_0 ARCH |- ref : unionv_base
+        p EC_0 ARCH |- ref : unionV_base
     ---- ;; if the base value is a header union
-    -- if HEADER_UNION tid `{ fldv* `}
-        = unionv_base
+    -- if HEADER_UNION tid `{ fldV* `}
+        = unionV_base
     ----
-    -- if (v_field x_field ';')* = fldv*
+    -- if (v_field x_field ';')* = fldV*
     -- if v_old
         = $assoc_<nameIR, value>(x, (x_field, v_field)*)
     -- if HEADER _ `{ b_valid_old ';' _ `} = v_old
     ----
-    -- if fldv_update*
-        = $update_fieldValue(fldv*, x, v)
+    -- if fldV_update*
+        = $update_fieldValue(fldV*, x, v)
     ----
     -- if HEADER _ `{ b_valid_new ';' _ `} = v
     -- if b_toggled
         = ((~b_valid_old /\ b_valid_new) \/ (b_valid_old /\ ~b_valid_new))
     -- if b_toggled
-    -- if fldv_update'*
-        = $update_headerUnion(fldv_update*, x)
-    -- if unionv_base_update
-        = HEADER_UNION tid `{ fldv_update'* `}
+    -- if fldV_update'*
+        = $update_headerUnion(fldV_update*, x)
+    -- if unionV_base_update
+        = HEADER_UNION tid `{ fldV_update'* `}
     -- Lvalue_write:
-        p EC_0 ARCH |- ref := unionv_base_update : EC_1
+        p EC_0 ARCH |- ref := unionV_base_update : EC_1
 
 }
 
 rulegroup Lvalue_write/indexAccess {
 
   rule Lvalue_write/array-in-bounds:
-    p EC_0 ARCH |- (ref `[ intv_index `]) := v : EC_1
+    p EC_0 ARCH |- (ref `[ intV_index `]) := v : EC_1
     -- Lvalue_read:
-        p EC_0 ARCH |- ref : arrv_base
+        p EC_0 ARCH |- ref : arrV_base
     -- if ARRAY `[ v_element* `]
-        = arrv_base
+        = arrV_base
     -- if n_size = |v_element*|
-    -- if i_idx = $int_of_integerValue(intv_index)
+    -- if i_idx = $int_of_integerValue(intV_index)
     -- if b_in_bounds = ($(i_idx < n_size) /\ $(i_idx >= 0))
     -- if b_in_bounds
     -- if n_idx = i_idx
     -- if v_element_update*
         = v_element* [ [n_idx] = v ]
-    -- if arrv_base_update
+    -- if arrV_base_update
         = ARRAY `[ v_element_update* `]
     -- Lvalue_write:
-        p EC_0 ARCH |- ref := arrv_base_update : EC_1
+        p EC_0 ARCH |- ref := arrV_base_update : EC_1
 
   rule Lvalue_write/array-out-of-bounds:
-    p EC_0 ARCH |- (ref `[ intv_index `]) := v : EC_0
+    p EC_0 ARCH |- (ref `[ intV_index `]) := v : EC_0
     -- Lvalue_read:
-        p EC_0 ARCH |- ref : arrv_base
+        p EC_0 ARCH |- ref : arrV_base
     -- if ARRAY `[ v_element* `]
-        = arrv_base
+        = arrV_base
     -- if n_size = |v_element*|
-    -- if i_idx = $int_of_integerValue(intv_index)
+    -- if i_idx = $int_of_integerValue(intV_index)
     -- if b_in_bounds = ($(i_idx < n_size) /\ $(i_idx >= 0))
     -- if ~b_in_bounds
 
   rule Lvalue_write/stack-in-bounds:
-    p EC_0 ARCH |- (ref `[ intv_index `]) := v : EC_1
+    p EC_0 ARCH |- (ref `[ intV_index `]) := v : EC_1
     -- Lvalue_read:
-        p EC_0 ARCH |- ref : stackv_base
+        p EC_0 ARCH |- ref : stackV_base
     -- if HEADER_STACK `[ v_element* `( n_base_idx `) `]
-        = stackv_base
+        = stackV_base
     -- if n_size = |v_element*|
-    -- if i_idx = $int_of_integerValue(intv_index)
+    -- if i_idx = $int_of_integerValue(intV_index)
     -- if b_in_bounds = ($(i_idx < n_size) /\ $(i_idx >= 0))
     -- if b_in_bounds
     -- if n_idx = i_idx
     -- if v_element_update*
         = v_element* [ [n_idx] = v ]
-    -- if stackv_base_update
+    -- if stackV_base_update
         = HEADER_STACK `[ v_element_update* `( n_base_idx `) `]
     -- Lvalue_write:
-        p EC_0 ARCH |- ref := stackv_base_update : EC_1
+        p EC_0 ARCH |- ref := stackV_base_update : EC_1
 
   rule Lvalue_write/stack-out-of-bounds:
-    p EC_0 ARCH |- (ref `[ intv_index `]) := v : EC_0
+    p EC_0 ARCH |- (ref `[ intV_index `]) := v : EC_0
     -- Lvalue_read:
-        p EC_0 ARCH |- ref : stackv_base
+        p EC_0 ARCH |- ref : stackV_base
     -- if HEADER_STACK `[ v_element* `( _ `) `]
-        = stackv_base
+        = stackV_base
     -- if n_size = |v_element*|
-    -- if i_idx = $int_of_integerValue(intv_index)
+    -- if i_idx = $int_of_integerValue(intV_index)
     -- if b_in_bounds = ($(i_idx < n_size) /\ $(i_idx >= 0))
     -- if ~b_in_bounds
 

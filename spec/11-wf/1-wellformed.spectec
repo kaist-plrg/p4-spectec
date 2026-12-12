@@ -70,7 +70,7 @@ relation ConstructorTypeDef:
 ;;; Base types
 
 rule Type/baseTypeIR:
-  B |- basety
+  B |- baseTy
 
 ;;; Name types
 
@@ -88,15 +88,15 @@ tbl def $nestable_typedef =
   | BOOL => true
   | ERROR => true
   | STRING => true
-  | numty => true
-  | namety => true
+  | numTy => true
+  | nameTy => true
   | TYPEDEF _ ty => $nestable_typedef(ty)
-  | newty => true
-  | dataty => true
-  | extty => true
-  | parserty => true
-  | controlty => true
-  | pkgty => true
+  | newTy => true
+  | dataTy => true
+  | extTy => true
+  | parserTy => true
+  | controlTy => true
+  | pkgTy => true
   | _ => false
 
 rule Type/typedefTypeIR:
@@ -112,9 +112,9 @@ tbl def $nestable_new =
   | BOOL => true
   | BIT `< _ `> => true
   | INT `< _ `> => true
-  | namety => true
+  | nameTy => true
   | TYPEDEF _ ty => $nestable_new(ty)
-  | newty => true
+  | newTy => true
   | _ => false
 
 rule Type/newTypeIR:
@@ -133,17 +133,17 @@ tbl def $nestable_list =
   | ERROR => true
   | MATCH_KIND => true
   | STRING => true
-  | numty => true
-  | namety => true
+  | numTy => true
+  | nameTy => true
   | TYPEDEF _ ty => $nestable_list(ty)
-  | newty => true
-  | listty => true
-  | tuplety => true
-  | stackty => true
-  | structty => true
-  | hdrty => true
-  | unionty => true
-  | enumty => true
+  | newTy => true
+  | listTy => true
+  | tupleTy => true
+  | stackTy => true
+  | structTy => true
+  | hdrTy => true
+  | unionTy => true
+  | enumTy => true
   | _ => false
 
 rule Type/listTypeIR:
@@ -164,16 +164,16 @@ tbl def $nestable_tuple =
   | BIT `< _ `> => true
   | INT `< _ `> => true
   | VARBIT `< _ `> => true
-  | namety => true
+  | nameTy => true
   | TYPEDEF _ ty => $nestable_tuple(ty)
-  | newty => true
-  | tuplety => true
+  | newTy => true
+  | tupleTy => true
   | ARRAY ty `[ _ `] => $nestable_array_in_tuple(ty)
-  | stackty => true
-  | structty => true
-  | hdrty => true
-  | unionty => true
-  | enumty => true
+  | stackTy => true
+  | structTy => true
+  | hdrTy => true
+  | unionTy => true
+  | enumTy => true
   | _ => false
 
 tbl def $nestable_array_in_tuple =
@@ -181,12 +181,12 @@ tbl def $nestable_array_in_tuple =
   | INT `< _ `> => true
   | BIT `< _ `> => true
   | VARBIT `< _ `> => true
-  | namety => true
+  | nameTy => true
   | TYPEDEF _ ty => $nestable_array_in_tuple(ty)
-  | newty => true
+  | newTy => true
   | ARRAY ty `[ _ `] => $nestable_array_in_tuple(ty)
-  | structty => true
-  | enumty => true
+  | structTy => true
+  | enumTy => true
   | _ => false
 
 rule Type/tupleTypeIR:
@@ -203,13 +203,13 @@ tbl def $nestable_array =
   | INT `< _ `> => true
   | BIT `< _ `> => true
   | VARBIT `< _ `> => true
-  | namety => true
+  | nameTy => true
   | TYPEDEF _ ty => $nestable_array(ty)
-  | newty => true
-  | arrty => true
-  | structty => true
-  | enumty => true
-  | extty => true
+  | newTy => true
+  | arrTy => true
+  | structTy => true
+  | enumTy => true
+  | extTy => true
   | _ => false
 
 rule Type/arrayTypeIR:
@@ -222,10 +222,10 @@ tbl dec $nestable_headerStack(typeIR) : bool
   hint(prose_false %0 "cannot be nested in a header stack type")
 
 tbl def $nestable_headerStack =
-  | namety => true
+  | nameTy => true
   | TYPEDEF _ ty => $nestable_headerStack(ty)
-  | hdrty => true
-  | unionty => true
+  | hdrTy => true
+  | unionTy => true
   | _ => false
 
 rule Type/headerStackTypeIR:
@@ -260,9 +260,9 @@ tbl def $nestable_header =
   | INT `< _ `> => true
   | BIT `< _ `> => true
   | VARBIT `< _ `> => true
-  | namety => true
+  | nameTy => true
   | TYPEDEF _ ty => $nestable_header(ty)
-  | newty => true
+  | newTy => true
   | ENUM _ `< _ `> `{ _ `} => true
   | STRUCT _ `< _ `> `{ (_ ty_field _ ';')* `} =>
       $forall_($nestable_struct_in_header(ty_field)*)
@@ -273,9 +273,9 @@ tbl def $nestable_struct_in_header =
   | BOOL => true
   | INT `< _ `> => true
   | BIT `< _ `> => true
-  | namety => true
+  | nameTy => true
   | TYPEDEF _ ty => $nestable_struct_in_header(ty)
-  | newty => true
+  | newTy => true
   | ENUM _ `< _ `> `{ _ `} => true
   | STRUCT _ `< _ `> `{ (_ ty_field _ ';')* `} =>
       $forall_($nestable_struct_in_header(ty_field)*)
@@ -286,12 +286,12 @@ tbl def $nestable_array_in_header =
   | INT `< _ `> => true
   | BIT `< _ `> => true
   | VARBIT `< _ `> => true
-  | namety => true
+  | nameTy => true
   | TYPEDEF _ ty => $nestable_array_in_header(ty)
-  | newty => true
+  | newTy => true
   | ARRAY ty `[ _ `] => $nestable_array_in_header(ty)
-  | structty => true
-  | enumty => true
+  | structTy => true
+  | enumTy => true
   | _ => false
 
 rule Type/headerTypeIR:
@@ -305,9 +305,9 @@ tbl dec $nestable_headerUnion(typeIR) : bool
   hint(prose_false %0 "cannot be used in a header union type")
 
 tbl def $nestable_headerUnion =
-  | namety => true
+  | nameTy => true
   | TYPEDEF _ ty => $nestable_headerUnion(ty)
-  | hdrty => true
+  | hdrTy => true
   | _ => false
 
 rule Type/headerUnionTypeIR:
@@ -326,7 +326,7 @@ tbl dec $nestable_new_in_enum_serializable(typeIR) : bool
 tbl def $nestable_enum_serializable =
   | INT `< _ `> => true
   | BIT `< _ `> => true
-  | namety => true
+  | nameTy => true
   | TYPEDEF _ ty => $nestable_enum_serializable(ty)
   | TYPE _ ty => $nestable_new_in_enum_serializable(ty)
   | _ => false
@@ -334,9 +334,9 @@ tbl def $nestable_enum_serializable =
 tbl def $nestable_new_in_enum_serializable =
   | INT `< _ `> => true
   | BIT `< _ `> => true
-  | namety => true
+  | nameTy => true
   | TYPEDEF _ ty => $nestable_new_in_enum_serializable(ty)
-  | newty => true
+  | newTy => true
   | _ => false
 
 rulegroup Type/enumTypeIR {
@@ -372,8 +372,8 @@ rule Type/packageObjectTypeIR:
   -- (Type: B |- ty)*
 
 rule Type/tableObjectTypeIR:
-  B |- TABLE _ `{ tmstructty `}
-  -- Type: B |- tmstructty
+  B |- TABLE _ `{ tmStructTy `}
+  -- Type: B |- tmStructTy
 
 ;;; Synthesized types
 
@@ -424,11 +424,11 @@ tbl def $nestable_set =
   | ERROR => true
   | INT `< _ `> => true
   | BIT `< _ `> => true
-  | namety => true
+  | nameTy => true
   | TYPEDEF _ ty => $nestable_set(ty)
-  | newty => true
+  | newTy => true
   | TUPLE `< ty* `> => $forall_($nestable_tuple_in_set(ty)*)
-  | enumty => true
+  | enumTy => true
   | SEQ `< ty* `> => $forall_($nestable_sequence_in_set(ty)*)
   | _ => false
 
@@ -436,22 +436,22 @@ tbl def $nestable_tuple_in_set =
   | BOOL => true
   | INT `< _ `> => true
   | BIT `< _ `> => true
-  | namety => true
+  | nameTy => true
   | TYPEDEF _ ty => $nestable_tuple_in_set(ty)
-  | newty => true
+  | newTy => true
   | TUPLE `< ty* `> => $forall_($nestable_tuple_in_set(ty)*)
-  | enumty => true
+  | enumTy => true
   | _ => false
 
 tbl def $nestable_sequence_in_set =
   | BOOL => true
   | INT `< _ `> => true
   | BIT `< _ `> => true
-  | namety => true
+  | nameTy => true
   | TYPEDEF _ ty => $nestable_sequence_in_set(ty)
-  | newty => true
+  | newTy => true
   | TUPLE `< ty* `> => $forall_($nestable_sequence_in_set(ty)*)
-  | enumty => true
+  | enumTy => true
   | SEQ `< ty* `> => $forall_($nestable_sequence_in_set(ty)*)
   | _ => false
 
@@ -469,8 +469,8 @@ rulegroup Type/tableMetadataTypeIR {
   rule Type/struct:
     B |- TABLE_STRUCT _ `{ HIT _ ';'
                                MISS _ ';'
-                               ACTION_RUN tmenumty ';' `}
-    -- Type: B |- tmenumty
+                               ACTION_RUN tmEnumTy ';' `}
+    -- Type: B |- tmEnumTy
   
 }
 
@@ -480,14 +480,14 @@ rulegroup Type/tableMetadataTypeIR {
 
 rule TypeDef:
   B |- td
-  -- if (tparam_expl*, tparam_impl*)
+  -- if (tParam_expl*, tParam_impl*)
       = $typeParameterListIR_of_typeDefIR(td)
-  -- if tparam*
-      = tparam_expl* ++ tparam_impl*
-  -- if $distinct_<typeId>(tparam*)
+  -- if tParam*
+      = tParam_expl* ++ tParam_impl*
+  -- if $distinct_<typeId>(tParam*)
   -- if ty_base = $typeIR_of_typeDefIR(td)
   -- if B_inner
-      = $union_set<typeId>(B, `{ tparam* `})
+      = $union_set<typeId>(B, `{ tParam* `})
   -- Type: B_inner |- ty_base
 
 ;;
@@ -507,7 +507,7 @@ rulegroup ParameterType {
           => dir = _EMPTY
 
   rule ParameterType/default:
-    B |- annos dir ty _ pinit
+    B |- annos dir ty _ pInit
     -- Type: B |- ty
     -- if ty_unroll = $unroll_typeIR(ty)
     -- if ~(ty_unroll <: synthesizedTypeIR)
@@ -561,8 +561,8 @@ tbl dec $nestable_action(typeIR) : bool
 tbl def $nestable_action =
   | INT => false
   | TYPEDEF _ ty => $nestable_action(ty)
-  | objty => false
-  | synthty => false
+  | objTy => false
+  | synthTy => false
   | _ => true
 
 rule CallableType/actionTypeIR:
@@ -581,8 +581,8 @@ tbl dec $nestable_definedFunction(typeIR) : bool
 
 tbl def $nestable_definedFunction =
   | TYPEDEF _ ty => $nestable_definedFunction(ty)
-  | objty => false
-  | synthty => false
+  | objTy => false
+  | synthTy => false
   | _ => true
 
 rule CallableType/definedFunctionTypeIR:
@@ -599,10 +599,10 @@ tbl dec $nestable_externFunction(typeIR) : bool
 
 tbl def $nestable_externFunction =
   | TYPEDEF _ ty => $nestable_externFunction(ty)
-  | parserty => false
-  | controlty => false
-  | pkgty => false
-  | tblty => false
+  | parserTy => false
+  | controlTy => false
+  | pkgTy => false
+  | tblTy => false
   | _ => true
 
 rule CallableType/externFunctionTypeIR:
@@ -623,10 +623,10 @@ tbl dec $nestable_externMethod(typeIR) : bool
 
 tbl def $nestable_externMethod =
   | TYPEDEF _ ty => $nestable_externMethod(ty)
-  | parserty => false
-  | controlty => false
-  | pkgty => false
-  | tblty => false
+  | parserTy => false
+  | controlTy => false
+  | pkgTy => false
+  | tblTy => false
   | _ => true
 
 rulegroup CallableType/externMethodTypeIR {
@@ -654,10 +654,10 @@ tbl dec $nestable_parserApplyMethod(typeIR) : bool
 
 tbl def $nestable_parserApplyMethod =
   | TYPEDEF _ ty => $nestable_parserApplyMethod(ty)
-  | parserty => false
-  | controlty => false
-  | pkgty => false
-  | tblty => false
+  | parserTy => false
+  | controlTy => false
+  | pkgTy => false
+  | tblTy => false
   | _ => true
 
 rule CallableType/parserApplyMethodTypeIR:
@@ -673,9 +673,9 @@ tbl dec $nestable_controlApplyMethod(typeIR) : bool
 
 tbl def $nestable_controlApplyMethod =
   | TYPEDEF _ ty => $nestable_controlApplyMethod(ty)
-  | parserty => false
-  | pkgty => false
-  | tblty => false
+  | parserTy => false
+  | pkgTy => false
+  | tblTy => false
   | _ => true
 
 rule CallableType/controlApplyMethodTypeIR:
@@ -686,7 +686,7 @@ rule CallableType/controlApplyMethodTypeIR:
   -- if $nestable_controlApplyMethod(ty)*
 
 rule CallableType/tableApplyMethodTypeIR:
-  B |- TABLE_APPLY ':' tmstructty
+  B |- TABLE_APPLY ':' tmStructTy
 
 ;;
 ;;;; Well-formedness of callable type definitions
@@ -694,15 +694,15 @@ rule CallableType/tableApplyMethodTypeIR:
 
 rule CallableTypeDef:
   B |- ftd
-  -- if (tparam_expl*, tparam_impl*)
+  -- if (tParam_expl*, tParam_impl*)
       = $typeParameterListIR_of_callableTypeDefIR(ftd)
-  -- if tparam*
-      = tparam_expl* ++ tparam_impl*
-  -- if $distinct_<typeId>(tparam*)
+  -- if tParam*
+      = tParam_expl* ++ tParam_impl*
+  -- if $distinct_<typeId>(tParam*)
   -- if fty_base
       = $callableTypeIR_of_callableTypeDefIR(ftd)
   -- if B_inner
-      = $union_set<typeId>(B, `{ tparam* `})
+      = $union_set<typeId>(B, `{ tParam* `})
   -- CallableType: B_inner |- fty_base
 
 ;;
@@ -710,9 +710,9 @@ rule CallableTypeDef:
 ;;
 
 rule ConstructorParameterType:
-  B |- cparam
-  -- if _ _EMPTY _ _ _ = cparam
-  -- ParameterType: B |- cparam
+  B |- cParam
+  -- if _ _EMPTY _ _ _ = cParam
+  -- ParameterType: B |- cParam
 
 ;;
 ;;;; Well-formedness of constructor types
@@ -724,17 +724,17 @@ tbl dec $nestable_constructor_extern(typeIR) : bool
 
 tbl def $nestable_constructor_extern =
   | TYPEDEF _ ty => $nestable_constructor_extern(ty)
-  | parserty => false
-  | controlty => false
-  | pkgty => false
-  | tblty => false
+  | parserTy => false
+  | controlTy => false
+  | pkgTy => false
+  | tblTy => false
   | _ => true
 
 rule ConstructorType/externObjectTypeIR:
   B |- CONSTRUCTOR `( param* `) ':' ty_object
   -- (ConstructorParameterType: B |- param)*
   -- Type: B |- ty_object
-  -- if extty = $unroll_typeIR(ty_object)
+  -- if extTy = $unroll_typeIR(ty_object)
   -- if (_ _ ty _ _ = param)*
   -- if $nestable_constructor_extern(ty)*
 
@@ -744,9 +744,9 @@ tbl dec $nestable_constructor_parser(typeIR) : bool
 
 tbl def $nestable_constructor_parser =
   | TYPEDEF _ ty => $nestable_constructor_parser(ty)
-  | controlty => false
-  | pkgty => false
-  | tblty => false
+  | controlTy => false
+  | pkgTy => false
+  | tblTy => false
   | _ => true
 
 rule ConstructorType/parserObjectTypeIR:
@@ -754,7 +754,7 @@ rule ConstructorType/parserObjectTypeIR:
   -- (ConstructorParameterType: B |- param)*
   -- if (~$is_optional_parameterIR(param))*
   -- Type: B |- ty_object
-  -- if parserty = $unroll_typeIR(ty_object)
+  -- if parserTy = $unroll_typeIR(ty_object)
   -- if (_ _ ty _ _ = param)*
   -- if $nestable_constructor_parser(ty)*
 
@@ -763,9 +763,9 @@ tbl dec $nestable_constructor_control(typeIR) : bool
   hint(prose_false %0 "cannot be used in a control constructor type")
 tbl def $nestable_constructor_control =
   | TYPEDEF _ ty => $nestable_constructor_control(ty)
-  | parserty => false
-  | pkgty => false
-  | tblty => false
+  | parserTy => false
+  | pkgTy => false
+  | tblTy => false
   | _ => true
 
 rule ConstructorType/controlObjectTypeIR:
@@ -773,28 +773,28 @@ rule ConstructorType/controlObjectTypeIR:
   -- (ConstructorParameterType: B |- param)*
   -- if (~$is_optional_parameterIR(param))*
   -- Type: B |- ty_object
-  -- if controlty = $unroll_typeIR(ty_object)
+  -- if controlTy = $unroll_typeIR(ty_object)
   -- if (_ _ ty _ _ = param)*
   -- if $nestable_constructor_control(ty)*
 
 rule ConstructorType/tableObjectTypeIR:
   B |- CONSTRUCTOR `( eps `) ':' ty_object
   -- Type: B |- ty_object
-  -- if tblty = $unroll_typeIR(ty_object)
+  -- if tblTy = $unroll_typeIR(ty_object)
 
 tbl dec $nestable_constructor_package(typeIR) : bool
   hint(prose_true %0 "can be used in a package constructor type")
   hint(prose_false %0 "cannot be used in a package constructor type")
 tbl def $nestable_constructor_package =
   | TYPEDEF _ ty => $nestable_constructor_package(ty)
-  | tblty => false
+  | tblTy => false
   | _ => true
 
 rule ConstructorType/packageObjectTypeIR:
   B |- CONSTRUCTOR `( param* `) ':' ty_object
   -- (ConstructorParameterType: B |- param)*
   -- Type: B |- ty_object
-  -- if pkgty = $unroll_typeIR(ty_object)
+  -- if pkgTy = $unroll_typeIR(ty_object)
   -- if (_ _ ty _ _ = param)*
   -- if $nestable_constructor_package(ty)*
 
@@ -808,22 +808,22 @@ tbl dec $definable_constructor(typeIR) : bool
 
 tbl def $definable_constructor =
   | TYPEDEF _ ty => $definable_constructor(ty)
-  | extty => true
-  | parserty => true
-  | controlty => true
-  | pkgty => true
+  | extTy => true
+  | parserTy => true
+  | controlTy => true
+  | pkgTy => true
   |  _ => false
 
 rule ConstructorTypeDef:
   B |- ctd
-  -- if CONSTRUCTOR `< tparam_expl* ',' tparam_impl* `>
+  -- if CONSTRUCTOR `< tParam_expl* ',' tParam_impl* `>
           `( param* `) ':' ty_object 
       = ctd
   -- if $definable_constructor(ty_object)
-  -- if tparam*
-      = tparam_expl* ++ tparam_impl*
-  -- if $distinct_<typeId>(tparam*)
+  -- if tParam*
+      = tParam_expl* ++ tParam_impl*
+  -- if $distinct_<typeId>(tParam*)
   -- if B_inner
-      = $union_set<typeId>(B, `{ tparam* `})
+      = $union_set<typeId>(B, `{ tParam* `})
   -- ConstructorType:
       B_inner |- CONSTRUCTOR `( param* `) ':' ty_object

@@ -20,13 +20,13 @@ rulegroup Copy_in_arg/directionless-in {
     ARCH_0 |-
       p_caller EC_caller_0 (_ dir ty x _)
       '@' p_callee EC_callee_0 arg
-    ~> ARCH_1 EC_caller_1 EC_callee_0 '#' ares
+    ~> ARCH_1 EC_caller_1 EC_callee_0 '#' aRes
     ---- ;; check parameter direction
     -- if dir = _EMPTY \/ dir = IN
     ---- ;; evaluate argument
     -- Argument:
         p_caller EC_caller_0 ARCH_0 |- arg
-                                     : EC_caller_1 ARCH_1 ares
+                                     : EC_caller_1 ARCH_1 aRes
 
   rule Copy_in_arg/cont:
     ARCH_0 |-
@@ -53,11 +53,11 @@ rulegroup Copy_in_arg/inout {
     ARCH_0 |-
       p_caller EC_caller_0 (_  INOUT ty x _)
       '@' p_callee EC_callee_0 arg
-    ~> ARCH_1 EC_caller_1 EC_callee_0 '#' ares
+    ~> ARCH_1 EC_caller_1 EC_callee_0 '#' aRes
     ---- ;; get storage reference of argument
     -- Argument_eval_lvalue:
         p_caller EC_caller_0 ARCH_0 |- arg
-                                     : EC_caller_1 ARCH_1 ares
+                                     : EC_caller_1 ARCH_1 aRes
 
   rule Copy_in_arg/cont:
     ARCH_0 |-
@@ -85,11 +85,11 @@ rulegroup Copy_in_arg/out {
     ARCH_0 |-
       p_caller EC_caller_0 (_  OUT ty x _)
       '@' p_callee EC_callee_0 arg
-    ~> ARCH_1 EC_caller_1 EC_callee_0 '#' ares
+    ~> ARCH_1 EC_caller_1 EC_callee_0 '#' aRes
     ---- ;; get storage reference of argument
     -- Argument_eval_lvalue:
         p_caller EC_caller_0 ARCH_0 |- arg
-                                     : EC_caller_1 ARCH_1 ares
+                                     : EC_caller_1 ARCH_1 aRes
  
   rule Copy_in_arg/cont:
     ARCH_0 |-
@@ -127,19 +127,19 @@ rulegroup Copy_in {
     p_shared ARCH_0 |-
       p_caller EC_caller_0 (param_h :: param_t*)
       '@' p_callee EC_callee_0 (arg_h :: arg_t*)
-    ~> ARCH_1 EC_caller_1 EC_callee_1 '#' ares
+    ~> ARCH_1 EC_caller_1 EC_callee_1 '#' aRes
     ----
     -- Copy_in_arg:
         ARCH_0 |-
           p_caller EC_caller_0 param_h
           '@' p_callee EC_callee_0 arg_h
-        ~> ARCH_1 EC_caller_1 EC_callee_1 '#' ares
+        ~> ARCH_1 EC_caller_1 EC_callee_1 '#' aRes
 
   rule Copy_in/cons-head-cont-tail-abort:
     p_shared ARCH_0 |-
       p_caller EC_caller_0 (param_h :: param_t*)
       '@' p_callee EC_callee_0 (arg_h :: arg_t*)
-    ~> ARCH_2 EC_caller_2 EC_callee_2 '#' ares
+    ~> ARCH_2 EC_caller_2 EC_callee_2 '#' aRes
     ----
     -- Copy_in_arg:
         ARCH_0 |-
@@ -151,7 +151,7 @@ rulegroup Copy_in {
         p_shared ARCH_1 |-
           p_caller EC_caller_1 param_t*
           '@' p_callee EC_callee_1 arg_t*
-        ~> ARCH_2 EC_caller_2 EC_callee_2 '#' ares
+        ~> ARCH_2 EC_caller_2 EC_callee_2 '#' aRes
 
   rule Copy_in/cons-head-cont-tail-cont:
     p_shared ARCH_0 |-

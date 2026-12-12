@@ -16,15 +16,15 @@ use Static
 dec $specialize_typeDefIR(typeDefIR, typeIR*) : typeIR
   hint(prose_in %0 "specialized by" %1)
 
-def $specialize_typeDefIR(td_base, targ*)
+def $specialize_typeDefIR(td_base, tArg*)
   = ty_spec
   ---- ;; retrieve type parameters
-  -- if (tparam_expl*, tparam_impl*)
+  -- if (tParam_expl*, tParam_impl*)
       = $typeParameterListIR_of_typeDefIR(td_base)
-  -- if tparam*
-      = tparam_expl* ++ tparam_impl*
+  -- if tParam*
+      = tParam_expl* ++ tParam_impl*
   ---- ;; specialize
-  -- if theta = `{ (tparam ':' targ)* `}
+  -- if theta = `{ (tParam ':' tArg)* `}
   -- if ty_base = $typeIR_of_typeDefIR(td_base)
   -- if ty_spec = $subst_typeIR(theta, ty_base)
 
@@ -36,40 +36,40 @@ dec $specialize_callableTypeDefIR(callableTypeDefIR, typeIR*)
   : (callableTypeIR, typeId*)
   hint(prose_in %0 "specialized by" %1)
 
-def $specialize_callableTypeDefIR(ftd_base, targ*)
+def $specialize_callableTypeDefIR(ftd_base, tArg*)
   = (fty_spec, tid_fresh*)
   ---- ;; retrieve type parameters
-  -- if (tparam_expl*, tparam_impl*)
+  -- if (tParam_expl*, tParam_impl*)
       = $typeParameterListIR_of_callableTypeDefIR(ftd_base)
-  -- if tparam* = tparam_expl* ++ tparam_impl*
+  -- if tParam* = tParam_expl* ++ tParam_impl*
   ---- ;; if all explicit type arguments are supplied,
   ---- ;; and all implicit type arguments are omitted
-  -- if $(|tparam_expl*| = |targ*|)
+  -- if $(|tParam_expl*| = |tArg*|)
   ---- ;; create fresh type arguments for implicit type parameters
-  -- if tid_fresh* = $fresh_typeIds(|tparam_impl*|)
-  -- if (targ_impl = _NAME tid_fresh)*
+  -- if tid_fresh* = $fresh_typeIds(|tParam_impl*|)
+  -- if (tArg_impl = _NAME tid_fresh)*
   ---- ;; specialize
   -- if theta
-      = `{ (tparam_expl ':' targ)*
-           ++ (tparam_impl ':' targ_impl)* `}
+      = `{ (tParam_expl ':' tArg)*
+           ++ (tParam_impl ':' tArg_impl)* `}
   -- if fty_base
       = $callableTypeIR_of_callableTypeDefIR(ftd_base)
   -- if fty_spec
       = $subst_callableTypeIR(theta, fty_base)
 
-def $specialize_callableTypeDefIR(ftd_base, targ*)
+def $specialize_callableTypeDefIR(ftd_base, tArg*)
   = (fty_spec, tid_fresh*)
   ---- ;; retrieve type parameters
-  -- if (tparam_expl*, tparam_impl*)
+  -- if (tParam_expl*, tParam_impl*)
       = $typeParameterListIR_of_callableTypeDefIR(ftd_base)
-  -- if tparam* = tparam_expl* ++ tparam_impl*
+  -- if tParam* = tParam_expl* ++ tParam_impl*
   ---- ;; if all type arguments are omitted
-  -- if $(|tparam_expl*| > 0) /\ $(|targ*| = 0)
+  -- if $(|tParam_expl*| > 0) /\ $(|tArg*| = 0)
   ---- ;; create fresh type arguments
-  -- if tid_fresh* = $fresh_typeIds(|tparam*|)
-  -- if (targ_fresh = _NAME tid_fresh)*
+  -- if tid_fresh* = $fresh_typeIds(|tParam*|)
+  -- if (tArg_fresh = _NAME tid_fresh)*
   ---- ;; specialize
-  -- if theta = `{ (tparam ':' targ_fresh)* `}
+  -- if theta = `{ (tParam ':' tArg_fresh)* `}
   -- if fty_base
       = $callableTypeIR_of_callableTypeDefIR(ftd_base)
   -- if fty_spec
@@ -84,42 +84,42 @@ dec $specialize_constructorTypeDefIR(constructorTypeDefIR, typeIR*)
   hint(prose_in %0 "specialized by" %1)
 
 def $specialize_constructorTypeDefIR(
-    CONSTRUCTOR `< tparam_expl* ',' tparam_impl* `>
-      `( cparam* `) ':' ty,
-    targ*)
+    CONSTRUCTOR `< tParam_expl* ',' tParam_impl* `>
+      `( cParam* `) ':' ty,
+    tArg*)
   = (cty_spec, tid_fresh*)
   ---- ;; retrieve type parameters
-  -- if tparam* = tparam_expl* ++ tparam_impl*
+  -- if tParam* = tParam_expl* ++ tParam_impl*
   ---- ;; if all explicit type arguments are supplied,
   ---- ;; and all implicit type arguments are omitted
-  -- if $(|tparam_expl*| = |targ*|)
+  -- if $(|tParam_expl*| = |tArg*|)
   ---- ;; create fresh type arguments for implicit type parameters
-  -- if tid_fresh* = $fresh_typeIds(|tparam_impl*|)
-  -- if (targ_impl = _NAME tid_fresh)*
+  -- if tid_fresh* = $fresh_typeIds(|tParam_impl*|)
+  -- if (tArg_impl = _NAME tid_fresh)*
   ---- ;; specialize
   -- if theta
-      = `{ (tparam_expl ':' targ)*
-           ++ (tparam_impl ':' targ_impl)* `}
+      = `{ (tParam_expl ':' tArg)*
+           ++ (tParam_impl ':' tArg_impl)* `}
   -- if cty_spec
       = $subst_constructorTypeIR(
           theta,
-          CONSTRUCTOR `( cparam* `) ':' ty)
+          CONSTRUCTOR `( cParam* `) ':' ty)
 
 def $specialize_constructorTypeDefIR(
-    CONSTRUCTOR `< tparam_expl* ',' tparam_impl* `>
-      `( cparam* `) ':' ty,
-    targ*)
+    CONSTRUCTOR `< tParam_expl* ',' tParam_impl* `>
+      `( cParam* `) ':' ty,
+    tArg*)
   = (cty_spec, tid_fresh*)
   ---- ;; retrieve type parameters
-  -- if tparam* = tparam_expl* ++ tparam_impl*
+  -- if tParam* = tParam_expl* ++ tParam_impl*
   ---- ;; if all type arguments are omitted
-  -- if $(|tparam_expl*| > 0) /\ $(|targ*| = 0)
+  -- if $(|tParam_expl*| > 0) /\ $(|tArg*| = 0)
   ---- ;; create fresh type arguments
-  -- if tid_fresh* = $fresh_typeIds(|tparam*|)
-  -- if (targ_fresh = _NAME tid_fresh)*
+  -- if tid_fresh* = $fresh_typeIds(|tParam*|)
+  -- if (tArg_fresh = _NAME tid_fresh)*
   ---- ;; specialize
-  -- if theta = `{ (tparam ':' targ_fresh)* `}
+  -- if theta = `{ (tParam ':' tArg_fresh)* `}
   -- if cty_spec
       = $subst_constructorTypeIR(
           theta,
-          CONSTRUCTOR `( cparam* `) ':' ty)
+          CONSTRUCTOR `( cParam* `) ':' ty)

@@ -59,8 +59,8 @@ rulegroup Type/fixedInt {
     p TC |- INT `< `( P4#e `) `> : (INT `< n `>) '#' eps
     -- Expr: p TC |- P4#e : e
     -- if LCTK = $ctk_of_typedExpressionIR(e)
-    -- StaticEval#Expr: p TC |- e ~> intv
-    -- if n = $nat_of_integerValue(intv)
+    -- StaticEval#Expr: p TC |- e ~> intV
+    -- if n = $nat_of_integerValue(intV)
     -- if $(n > 0)
 
 }
@@ -81,8 +81,8 @@ rulegroup Type/fixedBit {
     p TC |- BIT `< `( P4#e `) `> : (BIT `< n `>) '#' eps
     -- Expr: p TC |- P4#e : e
     -- if LCTK = $ctk_of_typedExpressionIR(e)
-    -- StaticEval#Expr: p TC |- e ~> intv
-    -- if n = $nat_of_integerValue(intv)
+    -- StaticEval#Expr: p TC |- e ~> intV
+    -- if n = $nat_of_integerValue(intV)
 
 }
 
@@ -98,8 +98,8 @@ rulegroup Type/variableBit {
     p TC |- VARBIT `< `( P4#e `) `> : (VARBIT `< n `>) '#' eps
     -- Expr: p TC |- P4#e : e
     -- if LCTK = $ctk_of_typedExpressionIR(e)
-    -- StaticEval#Expr: p TC |- e ~> intv
-    -- if n = $nat_of_integerValue(intv)
+    -- StaticEval#Expr: p TC |- e ~> intV
+    -- if n = $nat_of_integerValue(intV)
 
 }
 
@@ -117,16 +117,16 @@ rulegroup Type/prefixedTypeName-identifier {
     -- Type: p TC |- _TID tid : ty '#' tid_fresh*
 
   rule Type/monomorphic:
-    p TC |- ptname : ty '#' eps
-    -- if pname = $prefixedTypeName(ptname)
-    -- if td = $find_typeDef(p, TC, pname)
+    p TC |- ptName : ty '#' eps
+    -- if pName = $prefixedTypeName(ptName)
+    -- if td = $find_typeDef(p, TC, pName)
     -- if $is_monomorphic_typeDefIR(td)
     -- if ty = $typeIR_of_typeDefIR(td)
 
   rule Type/polymorphic:
-    p TC |- ptname : ty '#' eps
-    -- if pname = $prefixedTypeName(ptname)
-    -- if td = $find_typeDef(p, TC, pname)
+    p TC |- ptName : ty '#' eps
+    -- if pName = $prefixedTypeName(ptName)
+    -- if td = $find_typeDef(p, TC, pName)
     -- if ~$is_monomorphic_typeDefIR(td)
     -- if ty = $specialize_typeDefIR(td, eps)
 
@@ -136,13 +136,13 @@ rulegroup Type/prefixedTypeName-identifier {
 ;;;;; syntax specializedType = prefixedTypeName `< typeArgumentList >
 
 rule Type/specializedType:
-  p TC |- ptname `< P4#targs `>
+  p TC |- ptName `< P4#tArgs `>
         : ty '#' tid_fresh*
-  -- if pname = $prefixedTypeName(ptname)
-  -- if td = $find_typeDef(p, TC, pname)
+  -- if pName = $prefixedTypeName(ptName)
+  -- if td = $find_typeDef(p, TC, pName)
   -- if $is_polymorphic_typeDefIR(td)
   -- TypeArgumentList:
-      p TC |- P4#targs : ty_arg* '#' tid_fresh*
+      p TC |- P4#tArgs : ty_arg* '#' tid_fresh*
   -- if ty = $specialize_typeDefIR(td, ty_arg*)
 
 ;;;; arrayType
@@ -159,8 +159,8 @@ rule Type/headerStackType:
   -- Expr: p TC |- P4#e_size : e_size
   -- if LCTK = $ctk_of_typedExpressionIR(e_size)
   -- StaticEval#Expr:
-      p TC |- e_size ~> intv_size
-  -- if n_size = $nat_of_integerValue(intv_size)
+      p TC |- e_size ~> intV_size
+  -- if n_size = $nat_of_integerValue(intV_size)
   -- if $(n_size > 0)
 
 rule Type/arrayType:
@@ -174,25 +174,25 @@ rule Type/arrayType:
   -- Expr: p TC |- P4#e_size : e_size
   -- if LCTK = $ctk_of_typedExpressionIR(e_size)
   -- StaticEval#Expr:
-      p TC |- e_size ~> intv_size
-  -- if n_size = $nat_of_integerValue(intv_size)
+      p TC |- e_size ~> intV_size
+  -- if n_size = $nat_of_integerValue(intV_size)
   -- if $(n_size > 0)
 
 ;;;; listType
 ;;;; syntax listType = LIST `< typeArgument >
 
 rule Type/listType:
-  p TC |- LIST `< P4#targ `>
+  p TC |- LIST `< P4#tArg `>
        : (LIST `< ty_arg `>) '#' tid_fresh*
   ---- ;; check type argument
-  -- TypeArgument: p TC |- P4#targ : ty_arg '#' tid_fresh*
+  -- TypeArgument: p TC |- P4#tArg : ty_arg '#' tid_fresh*
 
 ;;;; tupleType
 ;;;; syntax tupleType = TUPLE `< typeArgumentList >
 
 rule Type/tupleType:
-  p TC |- TUPLE `< P4#targs `>
+  p TC |- TUPLE `< P4#tArgs `>
        : (TUPLE `< ty_arg* `>) '#' tid_fresh*
   ---- ;; check type arguments
   -- TypeArgumentList:
-      p TC |- P4#targs : ty_arg* '#' tid_fresh*
+      p TC |- P4#tArgs : ty_arg* '#' tid_fresh*

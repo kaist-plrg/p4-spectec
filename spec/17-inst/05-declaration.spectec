@@ -26,10 +26,10 @@ rule ConstDecl:
   -- if IC_1 = $add_var(p, IC_0, x, v)
 
 rule Decl/constantDeclarationIR:
-  IC_0 STO |- constdecl
+  IC_0 STO |- constDecl
             : IC_1 STO
   -- ConstDecl:
-      GLOBAL IC_0 |- constdecl : IC_1 
+      GLOBAL IC_0 |- constDecl : IC_1 
 
 ;;; instantiationIR
 ;;; syntax instantiationIR =
@@ -51,23 +51,23 @@ dec $merge_externMethodDefEnvs(externMethodDefEnv, callableDefEnv)
   hint(prose_in "the merged extern method definition environment of"
                 %0 "and" %1)
 
-def $merge_externMethodDefEnvs(mdenv, `{ eps `})
-  = mdenv
+def $merge_externMethodDefEnvs(mdEnv, `{ eps `})
+  = mdEnv
 def $merge_externMethodDefEnvs(
-    mdenv,
+    mdEnv,
     `{ (fid_h ':' callableDef_h) :: (fid_t ':' callableDef_t)* `})
   = $merge_externMethodDefEnvs(
-      mdenv_post, `{ (fid_t ':' callableDef_t)* `}
+      mdEnv_post, `{ (fid_t ':' callableDef_t)* `}
     )
-  -- if FUNCTION x `< tparam* `>
+  -- if FUNCTION x `< tParam* `>
           `( param* `) block
       = callableDef_h
   -- if externMethodDef_h
-      = EXTERN_METHOD x `< tparam* `>
+      = EXTERN_METHOD x `< tParam* `>
           `( param* `) block
-  -- if mdenv_post
+  -- if mdEnv_post
       = $update_map<callableId, externMethodDef>(
-          mdenv, fid_h, externMethodDef_h)
+          mdEnv, fid_h, externMethodDef_h)
 
 relation ObjectDecl:
   instContext store |- objectDeclarationIR : instContext store
@@ -78,9 +78,9 @@ relation ObjectDecl:
 rulegroup ObjectDecl {
 
   rule ObjectDecl/functionDeclarationIR:
-    IC_0 STO |- fundecl : IC_1 STO
+    IC_0 STO |- funDecl : IC_1 STO
     -- FuncDecl:
-        BLOCK IC_0 |- fundecl : IC_1
+        BLOCK IC_0 |- funDecl : IC_1
 
   rule ObjectDecl/instantiationIR:
     IC_0 STO_0 |- inst
@@ -103,70 +103,70 @@ rulegroup ObjectDecls {
     IC STO |- eps : IC STO
 
   rule ObjectDecls/cons:
-    IC_0 STO_0 |- objdecl_h :: objdecl_t*
+    IC_0 STO_0 |- objDecl_h :: objDecl_t*
                 : IC_2 STO_2
     -- ObjectDecl:
-        IC_0 STO_0 |- objdecl_h : IC_1 STO_1
+        IC_0 STO_0 |- objDecl_h : IC_1 STO_1
     -- ObjectDecls:
-        IC_1 STO_1 |- objdecl_t* : IC_2 STO_2
+        IC_1 STO_1 |- objDecl_t* : IC_2 STO_2
 
 }
 
 rulegroup InstDecl {
 
   rule InstDecl/extern:
-    p IC_0 STO_0 |- annos ty ctgt
-                      `( arg* `) x objinitopt ';'
-                  : IC_1 STO_3 constdecl
+    p IC_0 STO_0 |- annos ty cTgt
+                      `( arg* `) x objInitOpt ';'
+                  : IC_1 STO_3 constDecl
     ---- ;; find and instantiate constructor
-    -- if pname `< targ* `> = ctgt
+    -- if pName `< tArg* `> = cTgt
     -- Constructor:
-        p IC_0 |- pname `< targ* `> `( arg* `)
-                : cdef `< targ_inst* `> `( '#' id_default* '#' id_optional* `)
+        p IC_0 |- pName `< tArg* `> `( arg* `)
+                : cDef `< tArg_inst* `> `( '#' id_default* '#' id_optional* `)
     -- if IC_inner = $enter_path(IC_0, x)
     -- Constructor_call:
-        p IC_inner STO_0 |- cdef `< targ_inst* `>
+        p IC_inner STO_0 |- cDef `< tArg_inst* `>
                               `( arg* '#' id_default* '#' id_optional* `)
                           : STO_1 object
     ---- ;; if object is an extern
-    -- if EXTERN tid `< theta `> `{ objectState frame mdenv `} = object
+    -- if EXTERN tid `< theta `> `{ objectState frame mdEnv `} = object
     ---- ;; initialize context for object declarations
     -- if IC_decl = $inherit(GLOBAL, IC_inner)
-    -- if objdecl*
-        = $flatten_objectInitializerOptIR(objinitopt)
+    -- if objDecl*
+        = $flatten_objectInitializerOptIR(objInitOpt)
     -- ObjectDecls:
-        IC_decl STO_1 |- objdecl* : IC_decl_post STO_2
+        IC_decl STO_1 |- objDecl* : IC_decl_post STO_2
     ---- ;; merge value environments
     -- if frame_merged
         = $merge_frames(frame, IC_decl_post.BLOCK.FRAME)
     ---- ;; merge callable environments and transform functions to extern methods
-    -- if mdenv_merged
-        = $merge_externMethodDefEnvs(mdenv, IC_decl_post.BLOCK.CALLABLE)
+    -- if mdEnv_merged
+        = $merge_externMethodDefEnvs(mdEnv, IC_decl_post.BLOCK.CALLABLE)
     ---- ;; create new object with merged environments
     -- if object_merged
-        = EXTERN tid `< theta `> `{ objectState frame_merged mdenv_merged `}
+        = EXTERN tid `< theta `> `{ objectState frame_merged mdEnv_merged `}
     ---- ;; add object to store
     -- if oid = IC_0.PATH ++ x
     -- if STO_3 = $add_store(STO_2, oid, object_merged)
     ---- ;; add reference to object in value environment
     -- if IC_1 = $add_var(p, IC_0, x, REF oid)
     ---- ;; replace declaration with constant declaration holding the reference
-    -- if constdecl
+    -- if constDecl
         = _EMPTY CONST ty x ('=' _VALUE (REF oid)) ';'
 
   rule InstDecl/non-extern:
-    p IC_0 STO_0 |- annos ty ctgt
-                          `( arg* `) x objinitopt ';'
-                     : IC_1 STO_2 constdecl
+    p IC_0 STO_0 |- annos ty cTgt
+                          `( arg* `) x objInitOpt ';'
+                     : IC_1 STO_2 constDecl
     ---- ;; find and instantiate constructor
-    -- if pname `< targ* `> = ctgt
+    -- if pName `< tArg* `> = cTgt
     -- Constructor:
-        p IC_0 |- pname `< targ* `> `( arg* `)
-                : cdef `< targ_inst* `> `( '#' id_default* '#' id_optional* `)
+        p IC_0 |- pName `< tArg* `> `( arg* `)
+                : cDef `< tArg_inst* `> `( '#' id_default* '#' id_optional* `)
     -- if x' = $name_annotation_default(annos, x)
     -- if IC_inner = $enter_path(IC_0, x')
     -- Constructor_call:
-        p IC_inner STO_0 |- cdef `< targ_inst* `>
+        p IC_inner STO_0 |- cDef `< tArg_inst* `>
                               `( arg* '#' id_default* '#' id_optional* `)
                           : STO_1 object
     ---- ;; if object is not an extern
@@ -177,7 +177,7 @@ rulegroup InstDecl {
     ---- ;; add reference to object in value environment
     -- if IC_1 = $add_var(p, IC_0, x, REF oid)
     ---- ;; replace declaration with constant declaration holding the reference
-    -- if constdecl
+    -- if constDecl
         = _EMPTY CONST ty x ('=' _VALUE (REF oid)) ';'
 
 }
@@ -195,23 +195,23 @@ rule Decl/instantiationIR:
 
 rule FuncDecl:
   p IC_0 |- annos (ty x
-              (`< tparam_expl* ',' tparam_impl* `>)
+              (`< tParam_expl* ',' tParam_impl* `>)
                `( param* `))
                block
           : IC_1
   ---- ;; bind function definition to callable environment
   -- if fid = $callableId_IR(x, param*)
-  -- if tparam*
-      = tparam_expl* ++ tparam_impl*
+  -- if tParam*
+      = tParam_expl* ++ tParam_impl*
   -- if definedFunctionDef
-      = FUNCTION x `< tparam* `>
+      = FUNCTION x `< tParam* `>
           `( param* `) block
   -- if IC_1 = $add_callableDef_overload(p, IC_0, fid, definedFunctionDef)
 
 rule Decl/functionDeclarationIR:
-  IC_0 STO |- fundecl : IC_1 STO
+  IC_0 STO |- funDecl : IC_1 STO
   -- FuncDecl:
-      GLOBAL IC_0 |- fundecl : IC_1
+      GLOBAL IC_0 |- funDecl : IC_1
 
 ;;; actionDeclarationIR
 ;;; syntax actionDeclarationIR =
@@ -237,9 +237,9 @@ rule ActionDecl:
   -- if IC_1 = $add_callableDef_non_overload(p, IC_0, fid, actionDef)
 
 rule Decl/actionDeclarationIR:
-  IC_0 STO |- actdecl : IC_1 STO
+  IC_0 STO |- actDecl : IC_1 STO
   -- ActionDecl:
-      GLOBAL IC_0 |- actdecl : IC_1
+      GLOBAL IC_0 |- actDecl : IC_1
 
 ;;; errorDeclarationIR
 ;;; syntax errorDeclarationIR = ERROR `{ nameListIR }
@@ -268,15 +268,15 @@ rule Decl/matchKindDeclarationIR:
 
 rule Decl/externFunctionDeclarationIR:
   IC_0 STO |- annos EXTERN (ty x
-                `< tparam_expl* ',' tparam_impl* `>
+                `< tParam_expl* ',' tParam_impl* `>
                 `( param* `)) ';'
              : IC_1 STO
   ---- ;; bind extern function definition to callable environment
   -- if fid = $callableId_IR(x, param*)
-  -- if tparam*
-      = tparam_expl* ++ tparam_impl*
+  -- if tParam*
+      = tParam_expl* ++ tParam_impl*
   -- if externFunctionDef
-      = EXTERN_FUNCTION x `< tparam* `> `( param* `)
+      = EXTERN_FUNCTION x `< tParam* `> `( param* `)
   -- if IC_1 = $add_callableDef_overload(GLOBAL, IC_0, fid, externFunctionDef)
 
 ;;;; externObjectDeclarationIR
@@ -311,68 +311,68 @@ dec $constructor_of_externConstructorPrototypeIR(
                 "with type parameters " %0 " and methods " %1)
 
 def $constructor_of_externConstructorPrototypeIR(
-    tparam_expl*,
-    mproto*,
-    _ x `< ',' tparam_impl* `> `( param* `) ';')
-  = cdef
-  -- if tparam*
-      = tparam_expl* ++ tparam_impl*
-  -- if cdef
-      = EXTERN x `< tparam* `>
-          `( param* `) `{ mproto* `}
+    tParam_expl*,
+    mProto*,
+    _ x `< ',' tParam_impl* `> `( param* `) ';')
+  = cDef
+  -- if tParam*
+      = tParam_expl* ++ tParam_impl*
+  -- if cDef
+      = EXTERN x `< tParam* `>
+          `( param* `) `{ mProto* `}
 
 rulegroup Decl/externObjectDeclarationIR {
 
   rule Decl/non-constructor:
     IC_0 STO |- annos EXTERN x
-                  `< tparam* ',' `>
-                  `{ eps mproto* `}
+                  `< tParam* ',' `>
+                  `{ eps mProto* `}
               : IC_2 STO
     ---- ;; bind methods to callable environment
     -- if (fid_method
-        = $callableId_of_externMethodPrototypeIR(mproto))*
+        = $callableId_of_externMethodPrototypeIR(mProto))*
     -- if (mtd
-        = $type_of_externMethodPrototypeIR(mproto))*
-    -- if mtdenv
+        = $type_of_externMethodPrototypeIR(mProto))*
+    -- if mtdEnv
         = `{ (fid_method ':' mtd)* `}
     ---- ;; add extern type definition to environment
     -- if externObjectTypeDefIR
-        = EXTERN x `< tparam* ',' eps `> mtdenv
+        = EXTERN x `< tParam* ',' eps `> mtdEnv
     -- if IC_1 = $add_typeDef(GLOBAL, IC_0, x, externObjectTypeDefIR)
     ---- ;; if no constructor was provided, add a default constructor
     -- if fid_constructor = $callableId_IR(x, eps)
-    -- if cdef
-        = EXTERN x `< tparam* `> `( eps `)
-            `{ mproto* `}
-    -- if IC_2 = $add_constructorDef(IC_1, fid_constructor, cdef)
+    -- if cDef
+        = EXTERN x `< tParam* `> `( eps `)
+            `{ mProto* `}
+    -- if IC_2 = $add_constructorDef(IC_1, fid_constructor, cDef)
 
   rule Decl/constructor:
     IC_0 STO |- annos EXTERN x
-                  `< tparam* ',' `>
-                  `{ ctorproto* mproto* `}
+                  `< tParam* ',' `>
+                  `{ ctorProto* mProto* `}
               : IC_2 STO
     ---- ;; if constructor was provided
-    -- if ctorproto* =/= eps
+    -- if ctorProto* =/= eps
     ---- ;; bind methods to callable environment
     -- if (fid_method
-        = $callableId_of_externMethodPrototypeIR(mproto))*
+        = $callableId_of_externMethodPrototypeIR(mProto))*
     -- if (mtd
-        = $type_of_externMethodPrototypeIR(mproto))*
-    -- if mtdenv
+        = $type_of_externMethodPrototypeIR(mProto))*
+    -- if mtdEnv
         = `{ (fid_method ':' mtd)* `}
     ---- ;; add extern type definition to environment
     -- if externObjectTypeDefIR
-        = EXTERN x `< tparam* ',' eps `> mtdenv
+        = EXTERN x `< tParam* ',' eps `> mtdEnv
     -- if IC_1 = $add_typeDef(GLOBAL, IC_0, x, externObjectTypeDefIR)
     ---- ;; bind extern constructors to constructor environment
     -- if (fid_constructor
-        = $callableId_of_externConstructorPrototypeIR(ctorproto))*
-    -- if (cdef
+        = $callableId_of_externConstructorPrototypeIR(ctorProto))*
+    -- if (cDef
         = $constructor_of_externConstructorPrototypeIR(
-            tparam*,
-            mproto*,
-            ctorproto))*
-    -- if IC_2 = $add_constructorDefs(IC_1, fid_constructor*, cdef*)
+            tParam*,
+            mProto*,
+            ctorProto))*
+    -- if IC_2 = $add_constructorDefs(IC_1, fid_constructor*, cDef*)
 
 }
 
@@ -385,18 +385,18 @@ rulegroup Decl/externObjectDeclarationIR {
 
 rule Decl/parserDeclarationIR:
   IC_0 STO |- annos PARSER x
-                `< tparam_expl* ',' tparam_impl* `>
-                `( param* `) `( cparam* `)
-                `{ pdecl* pstate* `}
+                `< tParam_expl* ',' tParam_impl* `>
+                `( param* `) `( cParam* `)
+                `{ pDecl* pState* `}
             : IC_1 STO
-  -- if fid = $callableId_IR(x, cparam*)
-  -- if tparam*
-      = tparam_expl* ++ tparam_impl*
-  -- if cdef
-      = PARSER `< tparam* `>
-          `( param* `) `( cparam* `)
-          `{ pdecl* pstate* `}
-  -- if IC_1 = $add_constructorDef(IC_0, fid, cdef)
+  -- if fid = $callableId_IR(x, cParam*)
+  -- if tParam*
+      = tParam_expl* ++ tParam_impl*
+  -- if cDef
+      = PARSER `< tParam* `>
+          `( param* `) `( cParam* `)
+          `{ pDecl* pState* `}
+  -- if IC_1 = $add_constructorDef(IC_0, fid, cDef)
 
 ;;; controlDeclarationIR
 ;;; syntax controlDeclarationIR =
@@ -407,19 +407,19 @@ rule Decl/parserDeclarationIR:
 
 rule Decl/controlDeclarationIR:
   IC_0 STO |- annos CONTROL x
-                `< tparam_expl* ',' tparam_impl* `>
-                `( param* `) `( cparam* `)
-                `{ ctrldecl* APPLY ctrlbody `}
+                `< tParam_expl* ',' tParam_impl* `>
+                `( param* `) `( cParam* `)
+                `{ ctrlDecl* APPLY ctrlBody `}
             : IC_1 STO
   ---- ;; bind control to constructor environment
-  -- if fid = $callableId_IR(x, cparam*)
-  -- if tparam*
-      = tparam_expl* ++ tparam_impl*
-  -- if cdef
-      = CONTROL `< tparam* `>
-          `( param* `) `( cparam* `)
-          `{ ctrldecl* APPLY ctrlbody `}
-  -- if IC_1 = $add_constructorDef(IC_0, fid, cdef)
+  -- if fid = $callableId_IR(x, cParam*)
+  -- if tParam*
+      = tParam_expl* ++ tParam_impl*
+  -- if cDef
+      = CONTROL `< tParam* `>
+          `( param* `) `( cParam* `)
+          `{ ctrlDecl* APPLY ctrlBody `}
+  -- if IC_1 = $add_constructorDef(IC_0, fid, cDef)
 
 ;;; typeDeclarationIR
 ;;; syntax typeDeclarationIR
@@ -467,12 +467,12 @@ rule Decl/enumTypeDeclarationIR-serializable:
 
 rule Decl/structTypeDeclarationIR:
   IC_0 STO |- annos STRUCT x
-                `< tparam* `> `{ tyfld* `}
+                `< tParam* `> `{ tyFld* `}
             : IC_1 STO
   ---- ;; bind struct type to typedef environment
-  -- if (annos_field ty_field x_field ';' = tyfld)*
+  -- if (annos_field ty_field x_field ';' = tyFld)*
   -- if structTypeDefIR
-      = STRUCT x `< tparam* `>
+      = STRUCT x `< tParam* `>
           `{ (annos_field ty_field x_field ';')* `}
   -- if IC_1 = $add_typeDef(GLOBAL, IC_0, x, structTypeDefIR)
 
@@ -483,12 +483,12 @@ rule Decl/structTypeDeclarationIR:
 
 rule Decl/headerTypeDeclarationIR:
   IC_0 STO |- annos HEADER x
-                `< tparam* `> `{ tyfld* `}
+                `< tParam* `> `{ tyFld* `}
             : IC_1 STO
   ---- ;; bind header type to typedef environment
-  -- if (annos_field ty_field x_field ';' = tyfld)*
+  -- if (annos_field ty_field x_field ';' = tyFld)*
   -- if headerTypeDefIR
-      = HEADER x `< tparam* `>
+      = HEADER x `< tParam* `>
           `{ (annos_field ty_field x_field ';')* `}
   -- if IC_1 = $add_typeDef(GLOBAL, IC_0, x, headerTypeDefIR)
 
@@ -499,12 +499,12 @@ rule Decl/headerTypeDeclarationIR:
 
 rule Decl/headerUnionTypeDeclarationIR:
   IC_0 STO |- annos HEADER_UNION x
-                 `< tparam* `> `{ tyfld* `}
+                 `< tParam* `> `{ tyFld* `}
              : IC_1 STO
   ---- ;; bind header union type to typedef environment
-  -- if (annos_field ty_field x_field ';' = tyfld)*
+  -- if (annos_field ty_field x_field ';' = tyFld)*
   -- if headerUnionTypeDefIR
-      = HEADER_UNION x `< tparam* `>
+      = HEADER_UNION x `< tParam* `>
           `{ (annos_field ty_field x_field ';')* `}
   -- if IC_1 = $add_typeDef(GLOBAL, IC_0, x, headerUnionTypeDefIR)
 
@@ -527,10 +527,10 @@ rulegroup Decl/typedefDeclarationIR-typedef {
     -- if IC_1 = $add_typeDef(GLOBAL, IC_0, x, aliasTypeDefIR)
 
   rule Decl/derivedTypeDeclarationIR-monomorphic:
-    IC_0 STO |- annos TYPEDEF dtdecl x ';'
+    IC_0 STO |- annos TYPEDEF dtDecl x ';'
               : IC_2 STO
     ---- ;; instantiate type declaration
-    -- Decl: IC_0 $empty_store |- dtdecl
+    -- Decl: IC_0 $empty_store |- dtDecl
                                      : IC_1 _
     ---- ;; diff the local and global context to get the declared type id
     -- if `{ tid_newtype `}
@@ -546,10 +546,10 @@ rulegroup Decl/typedefDeclarationIR-typedef {
     -- if IC_2 = $add_typeDef(GLOBAL, IC_1, x, aliasTypeDefIR)
 
   rule Decl/derivedTypeDeclaration-poly:
-    IC_0 STO |- annos TYPEDEF dtdecl x ';'
+    IC_0 STO |- annos TYPEDEF dtDecl x ';'
               : IC_2 STO
     ---- ;; instantiate type declaration
-    -- Decl: IC_0 $empty_store |- dtdecl
+    -- Decl: IC_0 $empty_store |- dtDecl
                                      : IC_1 _
     ---- ;; diff the local and global context to get the declared type id
     -- if `{ tid_newtype `}
@@ -562,8 +562,8 @@ rulegroup Decl/typedefDeclarationIR-typedef {
     -- if ~$is_monomorphic_typeDefIR(td)
     -- if (eps, eps) = $typeParameterListIR_of_typeDefIR(td)
     -- if ty = $specialize_typeDefIR(td, eps)
-    -- if typedefty = TYPEDEF x ty
-    -- if IC_2 = $add_typeDef(GLOBAL, IC_1, x, typedefty)
+    -- if typedefTy = TYPEDEF x ty
+    -- if IC_2 = $add_typeDef(GLOBAL, IC_1, x, typedefTy)
 
 }
 
@@ -584,12 +584,12 @@ rule Decl/typedefDeclarationIR-newtype:
 
 rule Decl/parserTypeDeclarationIR:
   IC_0 STO |- annos PARSER x
-                 `< tparam* ',' tparam_inferred* `>
+                 `< tParam* ',' tParam_inferred* `>
                  `( param* `) ';'
            : IC_1 STO
   ---- ;; bind parser type to typedef environment
   -- if parserObjectTypeDefIR
-      = PARSER x `< tparam* ',' tparam_inferred* `>
+      = PARSER x `< tParam* ',' tParam_inferred* `>
           `( param* `)
   -- if IC_1 = $add_typeDef(GLOBAL, IC_0, x, parserObjectTypeDefIR)
 
@@ -601,12 +601,12 @@ rule Decl/parserTypeDeclarationIR:
 
 rule Decl/controlTypeDeclarationIR:
   IC_0 STO |- annos CONTROL x
-                 `< tparam* ',' tparam_inferred* `>
+                 `< tParam* ',' tParam_inferred* `>
                  `( param* `) ';'
            : IC_1 STO
   ---- ;; bind control type to typedef environment
   -- if controlObjectTypeDefIR
-      = CONTROL x `< tparam* ',' tparam_inferred* `>
+      = CONTROL x `< tParam* ',' tParam_inferred* `>
           `( param* `)
   -- if IC_1 = $add_typeDef(GLOBAL, IC_0, x, controlObjectTypeDefIR)
 
@@ -618,19 +618,19 @@ rule Decl/controlTypeDeclarationIR:
 
 rule Decl/packageTypeDeclarationIR:
   IC_0 STO |- annos PACKAGE x
-                `< tparam* ',' tparam_inferred* `>
+                `< tParam* ',' tParam_inferred* `>
                 `( param* `) ';'
            : IC_2 STO
   ---- ;; bind package type to typedef environment
   -- if (_ _ ty _ _ = param)*
   -- if packageObjectTypeDefIR
-      = PACKAGE x `< tparam* ',' tparam_inferred* `> `{ ty* `}
+      = PACKAGE x `< tParam* ',' tParam_inferred* `> `{ ty* `}
   -- if IC_1 = $add_typeDef(GLOBAL, IC_0, x, packageObjectTypeDefIR)
   ---- ;; bind package constructor to constructor environment
   -- if fid = $callableId_IR(x, param*)
-  -- if cdef
-      = PACKAGE `< tparam* ++ tparam_inferred* `> `( param* `)
-  -- if IC_2 = $add_constructorDef(IC_1, fid, cdef)
+  -- if cDef
+      = PACKAGE `< tParam* ++ tParam_inferred* `> `( param* `)
+  -- if IC_2 = $add_constructorDef(IC_1, fid, cDef)
 
 ;;
 ;; syntax declarationListIR

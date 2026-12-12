@@ -12,25 +12,25 @@ use TypCtx
 ;;
 
 rule ParserState:
-  TC_0 x_state* |- P4#pstate : pstate
+  TC_0 x_state* |- P4#pState : pState
   -- if annos STATE P4#x
-          `{ P4#pelems P4#transstmt `}
-      = P4#pstate
+          `{ P4#pElems P4#transStmt `}
+      = P4#pState
   ----
   -- if x = $name(P4#x)
   ---- ;; enter block scope
   -- if TC_1 = $enter(TC_0)
   ---- ;; check parser statements
   -- ParserBlockElementStmtList:
-      TC_1 |- P4#pelems : TC_2 pelem*
+      TC_1 |- P4#pElems : TC_2 pElem*
   ---- ;; check transition statement
-  -- ParserTransition: TC_2 x_state* |- P4#transstmt
-                                              : transstmt
+  -- ParserTransition: TC_2 x_state* |- P4#transStmt
+                                              : transStmt
   ---- ;; exit block scope
   -- if TC_3 = $exit(TC_2)
   ---- ;; create IR
-  -- if pstate
-      = annos STATE x `{ pelem* transstmt `}
+  -- if pState
+      = annos STATE x `{ pElem* transStmt `}
 
 ;;
 ;; Parser state list typing
@@ -39,11 +39,11 @@ rule ParserState:
 ;;
 
 rule ParserStateList:
-  TC |- P4#pstates : pstate*
-  -- if P4#pstate*
-      = $flatten_parserStateList(P4#pstates)
+  TC |- P4#pStates : pState*
+  -- if P4#pState*
+      = $flatten_parserStateList(P4#pStates)
   ---- ;; check that state names are distinct
-  -- if (_ STATE P4#x_state `{ _ _ `} = P4#pstate)*
+  -- if (_ STATE P4#x_state `{ _ _ `} = P4#pState)*
   -- if (x_state = $name(P4#x_state))*
   -- if $distinct_<nameIR>(x_state*)
   ---- ;; check that a "start" state exists
@@ -52,4 +52,4 @@ rule ParserStateList:
   -- if ~("accept" <- x_state*) /\ ~("reject" <- x_state*)
   -- if x_state_impl* = "accept" :: "reject" :: x_state*
   ---- ;; check each parser state
-  -- (ParserState: TC x_state_impl* |- P4#pstate : pstate)*
+  -- (ParserState: TC x_state_impl* |- P4#pState : pState)*

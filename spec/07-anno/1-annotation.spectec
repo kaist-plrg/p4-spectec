@@ -23,11 +23,11 @@ def $name_annotation(annos)
   -- if x_found**
       = $opt_as_seq_<nameIR>(x_opt?)*
 
-def $name_annotation_opt('@' P4#x `( annobody `))
+def $name_annotation_opt('@' P4#x `( annoBody `))
   = $strip_prefix($strip_suffix(x, "\""), "\"")
   -- if "name" = $name(P4#x)
-  -- if _EMPTY annotok = annobody
-  -- if x = $print_<annotationToken>(annotok)
+  -- if _EMPTY annoTok = annoBody
+  -- if x = $print_<annotationToken>(annoTok)
 def $name_annotation_opt(anno) = eps
   -- otherwise
 
@@ -60,15 +60,15 @@ dec $find_name_annotation_opt(annotationList) : annotation?
   hint(prose_in "the @name annotation in" %0)
 def $find_name_annotation_opt(_EMPTY) = eps
 def $find_name_annotation_opt(anno) = anno
-  -- if '@' P4#x `( annobody `) = anno
+  -- if '@' P4#x `( annoBody `) = anno
   -- if "name" = $name(P4#x)
 def $find_name_annotation_opt(anno) = eps
-  -- if '@' P4#x `( annobody `) = anno
+  -- if '@' P4#x `( annoBody `) = anno
   -- if "name" =/= $name(P4#x)
-def $find_name_annotation_opt(annosne anno)
-  = $find_name_annotation_opt(annosne)
+def $find_name_annotation_opt(annosNe anno)
+  = $find_name_annotation_opt(annosNe)
   -- if eps = $find_name_annotation_opt(anno)
-def $find_name_annotation_opt(annosne anno)
+def $find_name_annotation_opt(annosNe anno)
   = anno_found
   -- if anno_found = $find_name_annotation_opt(anno)
 def $find_name_annotation_opt(_) = eps
@@ -81,5 +81,5 @@ dec $add_annotationList(annotationList, annotation?) : annotationList
 
 def $add_annotationList(annos, eps) = annos
 def $add_annotationList(_EMPTY, anno) = anno
-def $add_annotationList(annosne, anno)
-  = annosne anno
+def $add_annotationList(annosNe, anno)
+  = annosNe anno

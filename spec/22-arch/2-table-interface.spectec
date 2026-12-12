@@ -136,7 +136,7 @@ relation TableObject_create_entry_key:
 
 rule TableObject_create_entry_key/exact:
   EC |- (x_key, "exact", ty) '@' tableKeyInterface*
-  : skeyset
+  : sKeyset
   ---- ;; fetch key value from interface
   -- if tableKeyValueInterface
       = $assoc_<nameIR, tableKeyValueInterface>(x_key, tableKeyInterface*)
@@ -146,12 +146,12 @@ rule TableObject_create_entry_key/exact:
   -- if e = (D i_key_value) '#' `( INT DYN `)
   -- if e_cast = $cast_control_plane(EC, e, ty)
   -- if ty_set = SET `< ty `>
-  -- if skeyset
+  -- if sKeyset
       = (`( ty_set `) e_cast ) '#' `( ty_set DYN `)
 
 rule TableObject_create_entry_key/ternary-hex:
   EC |- (x_key, "ternary", ty) '@' tableKeyInterface*
-  : skeyset
+  : sKeyset
   ---- ;; check that the value is in hex format
   -- if _HEX text_key_value
       = $assoc_<nameIR, tableKeyValueInterface>(x_key, tableKeyInterface*)
@@ -169,12 +169,12 @@ rule TableObject_create_entry_key/ternary-hex:
   -- if e_mask_cast
       = $cast_control_plane(EC, e_mask, ty)
   ---- ;; create ternary match expression
-  -- if skeyset
+  -- if sKeyset
       = e_base_cast '&&&' e_mask_cast
 
 rule TableObject_create_entry_key/ternary-bin:
   EC |- (x_key, "ternary", ty) '@' tableKeyInterface*
-  : skeyset
+  : sKeyset
   ---- ;; check that the value is in binary format
   -- if _BIN text_key_value
       = $assoc_<nameIR, tableKeyValueInterface>(x_key, tableKeyInterface*)
@@ -192,12 +192,12 @@ rule TableObject_create_entry_key/ternary-bin:
   -- if e_mask_cast
       = $cast_control_plane(EC, e_mask, ty)
   ---- ;; create ternary match expression
-  -- if skeyset
+  -- if sKeyset
       = e_base_cast '&&&' e_mask_cast
 
 rule TableObject_create_entry_key/lpm-hex:
   EC |- (x_key, "lpm", ty) '@' tableKeyInterface*
-  : skeyset
+  : sKeyset
   ---- ;; check that the value is in hex format
   -- if _HEX text_key_value
       = $assoc_<nameIR, tableKeyValueInterface>(x_key, tableKeyInterface*)
@@ -218,12 +218,12 @@ rule TableObject_create_entry_key/lpm-hex:
   -- if e_mask_cast
       = $cast_control_plane(EC, e_mask, ty)
   ---- ;; create ternary match expression
-  -- if skeyset
+  -- if sKeyset
       = e_base_cast '&&&' e_mask_cast
 
 rule TableObject_create_entry_key/lpm-bin:
   EC |- (x_key, "lpm", ty) '@' tableKeyInterface*
-  : skeyset
+  : sKeyset
   ---- ;; check that the value is in binary format
   -- if _BIN text_key_value
       = $assoc_<nameIR, tableKeyValueInterface>(x_key, tableKeyInterface*)
@@ -244,12 +244,12 @@ rule TableObject_create_entry_key/lpm-bin:
   -- if e_mask_cast
       = $cast_control_plane(EC, e_mask, ty)
   ---- ;; create ternary match expression
-  -- if skeyset
+  -- if sKeyset
       = e_base_cast '&&&' e_mask_cast
 
 rule TableObject_create_entry_key/lpm-prefix:
   EC |- (x_key, "lpm", ty) '@' tableKeyInterface*
-  : skeyset
+  : sKeyset
   -- if text_key_prefix_value _SLASH n_key_prefix_width
       = $assoc_<nameIR, tableKeyValueInterface>(x_key, tableKeyInterface*)
   ---- ;; create base expression
@@ -268,12 +268,12 @@ rule TableObject_create_entry_key/lpm-prefix:
   -- if e_mask_cast
       = $cast_control_plane(EC, e_mask, ty)
   ---- ;; create lpm expression
-  -- if skeyset
+  -- if sKeyset
       = e_base_cast '&&&' e_mask_cast
 
 rule TableObject_create_entry_key/optional:
   EC |- (x_key, "optional", ty) '@' tableKeyInterface*
-  : skeyset
+  : sKeyset
   ---- ;; check that the value is in binary format
   -- if _BIN text_key_value
       = $assoc_<nameIR, tableKeyValueInterface>(x_key, tableKeyInterface*)
@@ -293,17 +293,17 @@ rule TableObject_create_entry_key/optional:
   -- if e_mask_cast
       = $cast_control_plane(EC, e_mask, ty)
   ---- ;; create optional match expression
-  -- if skeyset
+  -- if sKeyset
       = e_base_cast '&&&' e_mask_cast
 
 rule TableObject_create_entry_key/selector:
   EC |- (x_key, "selector", ty) '@' tableKeyInterface*
-  : skeyset
+  : sKeyset
   ---- ;; create wildcard expression
   -- if e_zero = (D 0) '#' `( INT DYN `)
   -- if e_cast
       = $cast_control_plane(EC, e_zero, ty)
-  -- if skeyset
+  -- if sKeyset
       = e_cast '&&&' e_cast
 
 relation TableObject_create_entry_keys:
@@ -317,13 +317,13 @@ rule TableObject_create_entry_keys/nil:
 rule TableObject_create_entry_keys/cons:
   EC |- ((x_key_h, x_matchKind_h, ty_h)
           :: (x_key_t, x_matchKind_t, ty_t)*) '@' tableKeyInterface*
-  : skeyset_h :: skeyset_t*
+  : sKeyset_h :: sKeyset_t*
   -- TableObject_create_entry_key:
       EC |- (x_key_h, x_matchKind_h, ty_h) '@' tableKeyInterface*
-      : skeyset_h
+      : sKeyset_h
   -- TableObject_create_entry_keys:
       EC |- (x_key_t, x_matchKind_t, ty_t)* '@' tableKeyInterface*
-      : skeyset_t*
+      : sKeyset_t*
 
 ;;;; Table key interface extraction
 
@@ -349,7 +349,7 @@ relation TableObject_create_entry_keyset:
 
 rule TableObject_create_entry_keyset:
   EC |- (KEY '=' `{ key* `}) '@' tableKeyInterface*
-  : `( skeyset* `)
+  : `( sKeyset* `)
   ---- ;; fetch table key interfaces
   -- if ((x_key, x_matchKind, ty)
       = $interface_of_tableKeyIR(key))*
@@ -360,7 +360,7 @@ rule TableObject_create_entry_keyset:
   -- if $eq_set<nameIR>(`{ x_key_non_selector* `}, `{ x_key_update* `})
   -- TableObject_create_entry_keys:
       EC |- (x_key, x_matchKind, ty)* '@' tableKeyInterface*
-      : skeyset*
+      : sKeyset*
 
 dec $alias_to_original_lookup_map(parameterIR*) : map<nameIR, nameIR>
 def $alias_to_original_lookup_map(param*)
@@ -417,21 +417,21 @@ def $find_tableActionIR_qualified(
     act_h :: act_t*,
     x
   ) = $find_tableActionIR_qualified(act_t*, x)
-  -- if annos aref
+  -- if annos aRef
           '#' `( _ ',' param_control* `) ';' = act_h
-  -- if pname cpname `( arg_data* `)
-      = aref
-  -- if x =/= cpname
+  -- if pName cpName `( arg_data* `)
+      = aRef
+  -- if x =/= cpName
 def $find_tableActionIR_qualified(
     act_h :: act_t*,
     x
   ) = (x_action, act_h)
-  -- if annos aref
+  -- if annos aRef
           '#' `( _ ',' param_control* `) ';' = act_h
-  -- if pname cpname `( arg_data* `)
-      = aref
-  -- if x = cpname
-  -- if x_action = $flatten_prefixedNameIR(pname)
+  -- if pName cpName `( arg_data* `)
+      = aRef
+  -- if x = cpName
+  -- if x_action = $flatten_prefixedNameIR(pName)
 
 ;;; Find table action by unqualified name
 ;;; NOTE: performs greedy search
@@ -451,10 +451,10 @@ def $find_tableActionIR_unqualified'(
     act_h :: act_t*,
     x
   ) = $find_tableActionIR_unqualified'(act_t*, x)
-  -- if annos aref
+  -- if annos aRef
           '#' `( _ ',' param_control* `) ';' = act_h
-  -- if pname x_controlPlane `( arg_data* `)
-      = aref
+  -- if pName x_controlPlane `( arg_data* `)
+      = aRef
   -- if x_split* = $split_text(x_controlPlane, ".")
   -- if x_unqualified :: _ = $rev_<nameIR>(x_split*)
   -- if x =/= x_unqualified
@@ -462,14 +462,14 @@ def $find_tableActionIR_unqualified'(
     act_h :: act_t*,
     x
   ) = (x_action, act_h)
-  -- if annos aref
+  -- if annos aRef
           '#' `( _ ',' param_control* `) ';' = act_h
-  -- if pname x_controlPlane `( arg_data* `)
-      = aref
+  -- if pName x_controlPlane `( arg_data* `)
+      = aRef
   -- if x_split* = $split_text(x_controlPlane, ".")
   -- if x_unqualified :: _ = $rev_<nameIR>(x_split*)
   -- if x = x_unqualified
-  -- if x_action = $flatten_prefixedNameIR(pname)
+  -- if x_action = $flatten_prefixedNameIR(pName)
 
 ;;; Table entry action creation
 
@@ -481,11 +481,11 @@ relation TableObject_create_entry_action:
 rule TableObject_create_entry_action/qualified:
   EC |- (ACTIONS '=' `{ act* `})
         '@' (x_action_update, tableActionArgumentInterface_update*)
-  : (_BARE x_found) cpname `( arg* `)
+  : (_BARE x_found) cpName `( arg* `)
   ---- ;; fetch table action interface
   -- if (x_found, act_found)
       = $find_tableActionIR_qualified(act*, x_action_update)
-  -- if annos (pname cpname `( arg_data* `))
+  -- if annos (pName cpName `( arg_data* `))
           '#' `( _ ',' param_control* `) ';' = act_found
   ---- ;; align action arguments with control plane parameters
   -- if i_arg_aligned*
@@ -502,13 +502,13 @@ rule TableObject_create_entry_action/qualified:
 rule TableObject_create_entry_action/unqualified:
   EC |- (ACTIONS '=' `{ act* `})
         '@' (x_action_update, tableActionArgumentInterface_update*)
-  : (_BARE x_found) cpname `( arg* `)
+  : (_BARE x_found) cpName `( arg* `)
   ---- ;; fetch table action interface
   -- if eps
       = $find_tableActionIR_qualified(act*, x_action_update)
   -- if (x_found, act_found)
       = $find_tableActionIR_unqualified(act*, x_action_update)
-  -- if annos (pname cpname `( arg_data* `))
+  -- if annos (pName cpName `( arg_data* `))
           '#' `( _ ',' param_control* `) ';' = act_found
   ---- ;; align action arguments with control plane parameters
   -- if i_arg_aligned*
@@ -535,25 +535,25 @@ rule TableObject_add_entry/ok:
         '@' tableEntryPriorityInterface ',' tableKeysetInterface ',' tableActionInterface
   : TABLE tid `{ frame TBL_updated `}
   ---- ;; create a table entry from the interface
-  -- if prioopt
+  -- if prioOpt
       = $tableObject_create_entry_priority(tableEntryPriorityInterface)
   -- if $needs_priority_tableKeysPropertyIR(TBL.KEYS)
-      => $is_some_<tableEntryPriorityIR>(prioopt)
+      => $is_some_<tableEntryPriorityIR>(prioOpt)
   -- TableObject_create_entry_keyset:
       EC |- TBL.KEYS '@' tableKeysetInterface : keyset
   -- TableObject_create_entry_action:
-      EC |- TBL.ACTIONS '@' tableActionInterface : aref
+      EC |- TBL.ACTIONS '@' tableActionInterface : aRef
   -- if entry_update
-      = eps prioopt
-          keyset ':' aref _EMPTY ';'
+      = eps prioOpt
+          keyset ':' aRef _EMPTY ';'
   ---- ;; update the table
-  -- if annos constopt ENTRIES '=' `{ entry* `}
+  -- if annos constOpt ENTRIES '=' `{ entry* `}
       = TBL.ENTRIES
-  -- if entriesprop_updated
-      = annos constopt ENTRIES
+  -- if entriesProp_updated
+      = annos constOpt ENTRIES
           '=' `{ entry* ++ [ entry_update ] `}
   -- if TBL_updated
-      = TBL[ .ENTRIES = entriesprop_updated ]
+      = TBL[ .ENTRIES = entriesProp_updated ]
 
 rule TableObject_add_entry/fail:
   _ |- (TABLE tid `{ frame TBL `}) '@' _ ',' _ ',' _ : eps
@@ -572,8 +572,8 @@ rule TableObject_add_default_action:
   -- if TBL.DEFAULT_ACTION = _ eps DEFAULT_ACTION '=' _ ';'
   ---- ;; create default action from the interface
   -- TableObject_create_entry_action:
-      EC |- TBL.ACTIONS '@' tableActionInterface : aref
-  -- if defactprop 
-      = _EMPTY eps DEFAULT_ACTION '=' aref ';'
+      EC |- TBL.ACTIONS '@' tableActionInterface : aRef
+  -- if defActProp 
+      = _EMPTY eps DEFAULT_ACTION '=' aRef ';'
   ---- ;; update the table
-  -- if TBL_updated = TBL[ .DEFAULT_ACTION = defactprop ]
+  -- if TBL_updated = TBL[ .DEFAULT_ACTION = defActProp ]

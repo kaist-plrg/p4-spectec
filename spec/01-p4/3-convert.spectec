@@ -11,9 +11,9 @@ use Stdlib
 
 dec $expressionNonBrace_as_expression(expressionNonBrace) : expression
   hint(prose_in "the expression corresponding to" %0)
-def $expressionNonBrace_as_expression(litexp) = litexp
-def $expressionNonBrace_as_expression(refexp) = refexp
-def $expressionNonBrace_as_expression(unexp) = unexp
+def $expressionNonBrace_as_expression(litExp) = litExp
+def $expressionNonBrace_as_expression(refExp) = refExp
+def $expressionNonBrace_as_expression(unExp) = unExp
 def $expressionNonBrace_as_expression(
     enb_l binop e_r)
   = e_l binop e_r
@@ -24,10 +24,10 @@ def $expressionNonBrace_as_expression(
   = e_cond '?' e_true ':' e_false
   -- if e_cond
       = $expressionNonBrace_as_expression(enb_cond)
-def $expressionNonBrace_as_expression(castexp) = castexp
-def $expressionNonBrace_as_expression(erraccexp) = erraccexp
-def $expressionNonBrace_as_expression(ptname '.' member)
-  = ptname '.' member
+def $expressionNonBrace_as_expression(castExp) = castExp
+def $expressionNonBrace_as_expression(errAccExp) = errAccExp
+def $expressionNonBrace_as_expression(ptName '.' member)
+  = ptName '.' member
 def $expressionNonBrace_as_expression(enb_base '.' member)
   = e_base '.' member
   -- if e_base
@@ -52,21 +52,21 @@ def $expressionNonBrace_as_expression(
   -- if e
       = $expressionNonBrace_as_expression(enb)
 def $expressionNonBrace_as_expression(
-    ctgt `( args `))
-  = ctgt `( args `)
+    cTgt `( args `))
+  = cTgt `( args `)
 def $expressionNonBrace_as_expression(
-    enb `< rtargs `> `( args `))
-  = e `< rtargs `> `( args `)
+    enb `< rtArgs `> `( args `))
+  = e `< rtArgs `> `( args `)
   -- if e
       = $expressionNonBrace_as_expression(enb)
-def $expressionNonBrace_as_expression(parenexp)
-  = parenexp
+def $expressionNonBrace_as_expression(parenExp)
+  = parenExp
 
 dec $expression_as_expressionNonBrace(expression) : expressionNonBrace
   hint(prose_in "the non-brace expression corresponding to" %0)
-def $expression_as_expressionNonBrace(litexp) = litexp
-def $expression_as_expressionNonBrace(refexp) = refexp
-def $expression_as_expressionNonBrace(unexp) = unexp
+def $expression_as_expressionNonBrace(litExp) = litExp
+def $expression_as_expressionNonBrace(refExp) = refExp
+def $expression_as_expressionNonBrace(unExp) = unExp
 def $expression_as_expressionNonBrace(
     e_l binop e_r)
   = enb_l binop e_r
@@ -75,10 +75,10 @@ def $expression_as_expressionNonBrace(
     e_cond '?' e_true ':' e_false)
   = enb_cond '?' e_true ':' e_false
   -- if enb_cond = $expression_as_expressionNonBrace(e_cond)
-def $expression_as_expressionNonBrace(castexp) = castexp 
-def $expression_as_expressionNonBrace(erraccexp) = erraccexp
-def $expression_as_expressionNonBrace(ptname '.' member)
-  = ptname '.' member
+def $expression_as_expressionNonBrace(castExp) = castExp 
+def $expression_as_expressionNonBrace(errAccExp) = errAccExp
+def $expression_as_expressionNonBrace(ptName '.' member)
+  = ptName '.' member
 def $expression_as_expressionNonBrace(e_base '.' member)
   = enb_base '.' member
   -- if enb_base = $expression_as_expressionNonBrace(e_base)
@@ -95,13 +95,13 @@ def $expression_as_expressionNonBrace(
   = enb `( args `)
   -- if enb = $expression_as_expressionNonBrace(e)
 def $expression_as_expressionNonBrace(
-    ctgt `( args `))
-  = ctgt `( args `)
+    cTgt `( args `))
+  = cTgt `( args `)
 def $expression_as_expressionNonBrace(
-    e `< rtargs `> `( args `))
-  = enb `< rtargs `> `( args `)
+    e `< rtArgs `> `( args `))
+  = enb `< rtArgs `> `( args `)
   -- if enb = $expression_as_expressionNonBrace(e)
-def $expression_as_expressionNonBrace(parenexp) = parenexp
+def $expression_as_expressionNonBrace(parenExp) = parenExp
 
 ;;
 ;; L-values
@@ -109,7 +109,7 @@ def $expression_as_expressionNonBrace(parenexp) = parenexp
 
 dec $lvalue_as_expression(lvalue) : expression
   hint(prose_in "the expression corresponding to" %0)
-def $lvalue_as_expression(refexp) = refexp
+def $lvalue_as_expression(refExp) = refExp
 def $lvalue_as_expression(lv_base '.' member)
   = e_base '.' member
   -- if e_base = $lvalue_as_expression(lv_base)
@@ -127,7 +127,7 @@ def $lvalue_as_expression(`( lv `)) = `( e `)
 
 dec $expression_as_lvalue(expression) : lvalue?
   hint(prose_in "the l-value corresponding to" %0)
-def $expression_as_lvalue(refexp) = refexp
+def $expression_as_lvalue(refExp) = refExp
 def $expression_as_lvalue(e '.' member) = lv '.' member
   -- if lv = $expression_as_lvalue(e)
 def $expression_as_lvalue(e_base `[ e_index `])

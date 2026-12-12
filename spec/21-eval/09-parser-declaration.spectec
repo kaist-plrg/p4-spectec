@@ -12,10 +12,10 @@ use EvalCtx
 ;;; constantDeclarationIR
 
 rule ParserLocalDecl/constantDeclarationIR:
-  EC_0 ARCH |- constdecl
+  EC_0 ARCH |- constDecl
             : EC_1 ARCH _EMPTY
   -- ConstDecl:
-      BLOCK EC_0 |- constdecl : EC_1
+      BLOCK EC_0 |- constDecl : EC_1
 
 ;;; instantiationIR
 ;;; should have been handled during instantiation
@@ -25,17 +25,17 @@ rule ParserLocalDecl/constantDeclarationIR:
 rulegroup ParserLocalDecl/variableDeclarationIR {
 
   rule ParserLocalDecl/reject:
-    EC_0 ARCH_0 |- vardecl
-                : EC_1 ARCH_1 rres
+    EC_0 ARCH_0 |- varDecl
+                : EC_1 ARCH_1 rRes
     -- VarDecl:
-        BLOCK EC_0 ARCH_0 |- vardecl
-                          : EC_1 ARCH_1 rres
+        BLOCK EC_0 ARCH_0 |- varDecl
+                          : EC_1 ARCH_1 rRes
   
   rule ParserLocalDecl/cont:
-    EC_0 ARCH_0 |- vardecl
+    EC_0 ARCH_0 |- varDecl
                 : EC_1 ARCH_1 _EMPTY
     -- VarDecl:
-        BLOCK EC_0 ARCH_0 |- vardecl
+        BLOCK EC_0 ARCH_0 |- varDecl
                           : EC_1 ARCH_1 _EMPTY
 
 }
@@ -52,17 +52,17 @@ rulegroup ParserLocalDecls {
     EC ARCH |- eps : EC ARCH _EMPTY
 
   rule ParserLocalDecls/cons-reject:
-    EC_0 ARCH_0 |- pdecl_h :: pdecl_t*
-                : EC_1 ARCH_1 rres
+    EC_0 ARCH_0 |- pDecl_h :: pDecl_t*
+                : EC_1 ARCH_1 rRes
     -- ParserLocalDecl:
-        EC_0 ARCH_0 |- pdecl_h : EC_1 ARCH_1 rres
+        EC_0 ARCH_0 |- pDecl_h : EC_1 ARCH_1 rRes
 
   rule ParserLocalDecls/cons-cont:
-    EC_0 ARCH_0 |- pdecl_h :: pdecl_t*
+    EC_0 ARCH_0 |- pDecl_h :: pDecl_t*
                 : EC_2 ARCH_2 parserStatementResult
     -- ParserLocalDecl:
-        EC_0 ARCH_0 |- pdecl_h : EC_1 ARCH_1 continueEmptyResult
+        EC_0 ARCH_0 |- pDecl_h : EC_1 ARCH_1 continueEmptyResult
     -- ParserLocalDecls:
-        EC_1 ARCH_1 |- pdecl_t* : EC_2 ARCH_2 parserStatementResult
+        EC_1 ARCH_1 |- pDecl_t* : EC_2 ARCH_2 parserStatementResult
 
 }

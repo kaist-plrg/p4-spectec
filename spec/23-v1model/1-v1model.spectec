@@ -44,13 +44,13 @@ rule Init_packet_in:
   ---- ;; add packet_in to context
   -- if EC_1 = $add_var(GLOBAL, EC_0, _BARE "$packet_in", REF "$packet_in")
   ---- ;; initialize packet_in state and update arch
-  -- if eobj_packet_in = $find_object(ARCH_1, [ "$packet_in" ])
-  -- if EXTERN tid `< theta `> `{ _ frame mdenv `}
-      = eobj_packet_in
-  -- if eobj_packet_in_init
-      = EXTERN tid `< theta `> `{ objectState_packet_in frame mdenv `}
+  -- if eObj_packet_in = $find_object(ARCH_1, [ "$packet_in" ])
+  -- if EXTERN tid `< theta `> `{ _ frame mdEnv `}
+      = eObj_packet_in
+  -- if eObj_packet_in_init
+      = EXTERN tid `< theta `> `{ objectState_packet_in frame mdEnv `}
   -- if ARCH_2
-      = $add_object(ARCH_1, [ "$packet_in" ], eobj_packet_in_init)
+      = $add_object(ARCH_1, [ "$packet_in" ], eObj_packet_in_init)
 
 relation Init_packet_out:
   evalContext arch |- objectState : evalContext arch
@@ -63,13 +63,13 @@ rule Init_packet_out:
   ---- ;; add packet_out to context
   -- if EC_1 = $add_var(GLOBAL, EC_0, _BARE "$packet_out", REF "$packet_out")
   ---- ;; initialize packet_out state and update arch
-  -- if eobj_packet_out = $find_object(ARCH_1, [ "$packet_out" ])
-  -- if EXTERN tid `< theta `> `{ _ frame mdenv `}
-      = eobj_packet_out
-  -- if eobj_packet_out_init
-      = EXTERN tid `< theta `> `{ objectState_packet_out frame mdenv `}
+  -- if eObj_packet_out = $find_object(ARCH_1, [ "$packet_out" ])
+  -- if EXTERN tid `< theta `> `{ _ frame mdEnv `}
+      = eObj_packet_out
+  -- if eObj_packet_out_init
+      = EXTERN tid `< theta `> `{ objectState_packet_out frame mdEnv `}
   -- if ARCH_2
-      = $add_object(ARCH_1, [ "$packet_out" ], eobj_packet_out_init)
+      = $add_object(ARCH_1, [ "$packet_out" ], eObj_packet_out_init)
 
 relation Init_globals:
   evalContext arch |- int : evalContext
@@ -306,13 +306,13 @@ rulegroup Parser {
         = $setup_main_callee(EC_0, ARCH_0)
     -- if e_p
         = $setup_parser_callee(EC_0, ARCH_0, e_main)
-    -- if ftgt = e_p '.' "apply"
+    -- if fTgt = e_p '.' "apply"
     -- Stmt:
-        GLOBAL EC_0 ARCH_0 |- ftgt `< eps `> `( arg* `) ';'
+        GLOBAL EC_0 ARCH_0 |- fTgt `< eps `> `( arg* `) ';'
                             : EC_1 ARCH_1 _EMPTY
 
   rule Parser/reject:
-    EC_0 ARCH_0 |- EC_1 ARCH_1 rres
+    EC_0 ARCH_0 |- EC_1 ARCH_1 rRes
     ---- ;; prepare the arguments
     -- if arg_packet_in
         = $setup_packet_in_argument(EC_0)
@@ -330,10 +330,10 @@ rulegroup Parser {
         = $setup_main_callee(EC_0, ARCH_0)
     -- if e_p
         = $setup_parser_callee(EC_0, ARCH_0, e_main)
-    -- if ftgt = e_p '.' "apply"
+    -- if fTgt = e_p '.' "apply"
     -- Stmt:
-        GLOBAL EC_0 ARCH_0 |- ftgt `< eps `> `( arg* `) ';'
-                            : EC_1 ARCH_1 rres
+        GLOBAL EC_0 ARCH_0 |- fTgt `< eps `> `( arg* `) ';'
+                            : EC_1 ARCH_1 rRes
 
 }
 
@@ -360,9 +360,9 @@ rulegroup Verify {
         = $setup_main_callee(EC_0, ARCH_0)
     -- if e_vr
         = $setup_verify_callee(EC_0, ARCH_0, e_main)
-    -- if ftgt = e_vr '.' "apply"
+    -- if fTgt = e_vr '.' "apply"
     -- Stmt:
-        GLOBAL EC_0 ARCH_0 |- ftgt `< eps `> `( arg* `) ';'
+        GLOBAL EC_0 ARCH_0 |- fTgt `< eps `> `( arg* `) ';'
                             : EC_1 ARCH_1 _EMPTY
 
   rule Verify/exit:
@@ -378,9 +378,9 @@ rulegroup Verify {
         = $setup_main_callee(EC_0, ARCH_0)
     -- if e_vr
         = $setup_verify_callee(EC_0, ARCH_0, e_main)
-    -- if ftgt = e_vr '.' "apply"
+    -- if fTgt = e_vr '.' "apply"
     -- Stmt:
-        GLOBAL EC_0 ARCH_0 |- ftgt `< eps `> `( arg* `) ';'
+        GLOBAL EC_0 ARCH_0 |- fTgt `< eps `> `( arg* `) ';'
                             : EC_1 ARCH_1 EXIT
 
 }
@@ -411,9 +411,9 @@ rulegroup Ingress {
         = $setup_main_callee(EC_0, ARCH_0)
     -- if e_ig
         = $setup_ingress_callee(EC_0, ARCH_0, e_main)
-    -- if ftgt = e_ig '.' "apply"
+    -- if fTgt = e_ig '.' "apply"
     -- Stmt:
-        GLOBAL EC_0 ARCH_0 |- ftgt `< eps `> `( arg* `) ';'
+        GLOBAL EC_0 ARCH_0 |- fTgt `< eps `> `( arg* `) ';'
                             : EC_1 ARCH_1 EXIT
 
   rule Ingress/cont:
@@ -432,9 +432,9 @@ rulegroup Ingress {
         = $setup_main_callee(EC_0, ARCH_0)
     -- if e_ig
         = $setup_ingress_callee(EC_0, ARCH_0, e_main)
-    -- if ftgt = e_ig '.' "apply"
+    -- if fTgt = e_ig '.' "apply"
     -- Stmt:
-        GLOBAL EC_0 ARCH_0 |- ftgt `< eps `> `( arg* `) ';'
+        GLOBAL EC_0 ARCH_0 |- fTgt `< eps `> `( arg* `) ';'
                             : EC_1 ARCH_1 _EMPTY
 }
 
@@ -464,9 +464,9 @@ rulegroup Egress {
         = $setup_main_callee(EC_0, ARCH_0)
     -- if e_eg
         = $setup_egress_callee(EC_0, ARCH_0, e_main)
-    -- if ftgt = e_eg '.' "apply"
+    -- if fTgt = e_eg '.' "apply"
     -- Stmt:
-        GLOBAL EC_0 ARCH_0 |- ftgt `< eps `> `( arg* `) ';'
+        GLOBAL EC_0 ARCH_0 |- fTgt `< eps `> `( arg* `) ';'
                             : EC_1 ARCH_1 _EMPTY
 
   rule Egress/exit:
@@ -485,9 +485,9 @@ rulegroup Egress {
         = $setup_main_callee(EC_0, ARCH_0)
     -- if e_eg
         = $setup_egress_callee(EC_0, ARCH_0, e_main)
-    -- if ftgt = e_eg '.' "apply"
+    -- if fTgt = e_eg '.' "apply"
     -- Stmt:
-        GLOBAL EC_0 ARCH_0 |- ftgt `< eps `> `( arg* `) ';'
+        GLOBAL EC_0 ARCH_0 |- fTgt `< eps `> `( arg* `) ';'
                             : EC_1 ARCH_1 EXIT
 
 }
@@ -515,9 +515,9 @@ rulegroup Check {
         = $setup_main_callee(EC_0, ARCH_0)
     -- if e_ck
         = $setup_check_callee(EC_0, ARCH_0, e_main)
-    -- if ftgt = e_ck '.' "apply"
+    -- if fTgt = e_ck '.' "apply"
     -- Stmt:
-        GLOBAL EC_0 ARCH_0 |- ftgt `< eps `> `( arg* `) ';'
+        GLOBAL EC_0 ARCH_0 |- fTgt `< eps `> `( arg* `) ';'
                             : EC_1 ARCH_1 _EMPTY
 
   rule Check/exit:
@@ -533,9 +533,9 @@ rulegroup Check {
         = $setup_main_callee(EC_0, ARCH_0)
     -- if e_ck
         = $setup_check_callee(EC_0, ARCH_0, e_main)
-    -- if ftgt = e_ck '.' "apply"
+    -- if fTgt = e_ck '.' "apply"
     -- Stmt:
-        GLOBAL EC_0 ARCH_0 |- ftgt `< eps `> `( arg* `) ';'
+        GLOBAL EC_0 ARCH_0 |- fTgt `< eps `> `( arg* `) ';'
                             : EC_1 ARCH_1 EXIT
 
 }
@@ -563,9 +563,9 @@ rulegroup Deparse {
         = $setup_main_callee(EC_0, ARCH_0)
     -- if e_dep
         = $setup_deparse_callee(EC_0, ARCH_0, e_main)
-    -- if ftgt = e_dep '.' "apply"
+    -- if fTgt = e_dep '.' "apply"
     -- Stmt:
-        GLOBAL EC_0 ARCH_0 |- ftgt `< eps `> `( arg* `) ';'
+        GLOBAL EC_0 ARCH_0 |- fTgt `< eps `> `( arg* `) ';'
                             : EC_1 ARCH_1 _EMPTY
 
   rule Deparse/exit:
@@ -581,9 +581,9 @@ rulegroup Deparse {
         = $setup_main_callee(EC_0, ARCH_0)
     -- if e_dep
         = $setup_deparse_callee(EC_0, ARCH_0, e_main)
-    -- if ftgt = e_dep '.' "apply"
+    -- if fTgt = e_dep '.' "apply"
     -- Stmt:
-        GLOBAL EC_0 ARCH_0 |- ftgt `< eps `> `( arg* `) ';'
+        GLOBAL EC_0 ARCH_0 |- fTgt `< eps `> `( arg* `) ';'
                             : EC_1 ARCH_1 EXIT
 
 }
@@ -595,35 +595,35 @@ rulegroup Deparse {
 dec $field_list_annotation_index(annotationList) : integerLiteral?
 dec $field_list_annotation_index'(annotation) : integerLiteral?
 
-def $field_list_annotation_index(annos) = intlit_fixbit
+def $field_list_annotation_index(annos) = intLit_fixbit
   -- if anno* = $flatten_annotationList(annos)
-  -- if (intlit? = $field_list_annotation_index'(anno))*
-  -- if intlit_found = intlit?*
+  -- if (intLit? = $field_list_annotation_index'(anno))*
+  -- if intLit_found = intLit?*
   ---- ;; field list index is bit<8>
-  -- if intlit_fixbit = $cast_op(BIT `< 8 `>, intlit_found)
+  -- if intLit_fixbit = $cast_op(BIT `< 8 `>, intLit_found)
 def $field_list_annotation_index(annos) = eps
   -- otherwise
 
-def $field_list_annotation_index'('@' P4#x `( annobody `)) = intlit
+def $field_list_annotation_index'('@' P4#x `( annoBody `)) = intLit
   -- if "field_list" = $name(P4#x)
-  -- if _EMPTY intlit = annobody
+  -- if _EMPTY intLit = annoBody
 def $field_list_annotation_index'(anno) = eps
   -- otherwise
 
 dec $fields_with_field_list_index(fieldTypeIR*, integerLiteral) : fieldTypeIR*
 dec $field_has_field_list_index(fieldTypeIR, integerLiteral) : bool
 
-def $fields_with_field_list_index(fldty_h :: fldty_t*, intlit) = fldty*
-  -- if $field_has_field_list_index(fldty_h, intlit)
-  -- if fldty* = fldty_h :: $fields_with_field_list_index(fldty_t*, intlit)
-def $fields_with_field_list_index(fldty_h :: fldty_t*, intlit) = fldty*
-  -- if ~$field_has_field_list_index(fldty_h, intlit)
-  -- if fldty* = $fields_with_field_list_index(fldty_t*, intlit)
-def $fields_with_field_list_index(eps, intlit) = eps
+def $fields_with_field_list_index(fldTy_h :: fldTy_t*, intLit) = fldTy*
+  -- if $field_has_field_list_index(fldTy_h, intLit)
+  -- if fldTy* = fldTy_h :: $fields_with_field_list_index(fldTy_t*, intLit)
+def $fields_with_field_list_index(fldTy_h :: fldTy_t*, intLit) = fldTy*
+  -- if ~$field_has_field_list_index(fldTy_h, intLit)
+  -- if fldTy* = $fields_with_field_list_index(fldTy_t*, intLit)
+def $fields_with_field_list_index(eps, intLit) = eps
 
-def $field_has_field_list_index(annos ty x ';', intlit)
-  = $bin_eq(intlit, intlit_found)
-  -- if intlit_found = $field_list_annotation_index(annos)
+def $field_has_field_list_index(annos ty x ';', intLit)
+  = $bin_eq(intLit, intLit_found)
+  -- if intLit_found = $field_list_annotation_index(annos)
 def $field_has_field_list_index(_, _) = false
   -- otherwise
 
@@ -632,12 +632,12 @@ def $field_has_field_list_index(_, _) = false
 ;;
 
 dec $meta_fields_of_index(arch, integerLiteral) : nameIR*
-def $meta_fields_of_index(ARCH, intlit_index) = x_field*
+def $meta_fields_of_index(ARCH, intLit_index) = x_field*
   -- if PACKAGE `< theta `> `{ _ `} = $find_object(ARCH, [ "main" ])
   -- if ty_meta = $find_map<typeId, typeIR>(theta, "M")
-  -- if STRUCT _ `< _ `> `{ fldty* `} = ty_meta
-  -- if (_ _ x ';')* = fldty*
-  -- if (_ _ x_field ';')* = $fields_with_field_list_index(fldty*, intlit_index)
+  -- if STRUCT _ `< _ `> `{ fldTy* `} = ty_meta
+  -- if (_ _ x ';')* = fldTy*
+  -- if (_ _ x_field ';')* = $fields_with_field_list_index(fldTy*, intLit_index)
 
 relation Copy_meta_fields:
   evalContext evalContext arch |- nameIR* : evalContext
@@ -665,11 +665,11 @@ relation Setup_preserved_meta_fields:
   hint(input %0 %1 %2)
 
 rule Setup_preserved_meta_fields:
-  EC_0 ARCH |- intlit_index : EC_2
+  EC_0 ARCH |- intLit_index : EC_2
   -- if PACKAGE `< theta `> `{ _ `} = $find_object(ARCH, [ "main" ])
   -- if ty_meta = $find_map<typeId, typeIR>(theta, "M")
   -- Var_init: EC_0 |- ty_meta "$meta" : EC_1
   -- if x_field*
-      = $meta_fields_of_index(ARCH, intlit_index)
+      = $meta_fields_of_index(ARCH, intLit_index)
   -- Copy_meta_fields:
       EC_0 EC_1 ARCH |- x_field* : EC_2

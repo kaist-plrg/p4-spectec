@@ -11,32 +11,32 @@ use EvalCtx
 rulegroup ParserState {
 
   rule ParserState/reject:
-    EC_0 ARCH_0 |- pstate
-                : EC_3 ARCH_1 rres
+    EC_0 ARCH_0 |- pState
+                : EC_3 ARCH_1 rRes
     -- if annos STATE x
-            `{ pelem* transstmt `}
-        = pstate
+            `{ pElem* transStmt `}
+        = pState
     ---- ;; enter a fresh local frame for the state's locals
     -- if EC_1 = $enter(EC_0)
     -- ParserBlockElementStmtList:
-        EC_1 ARCH_0 |- pelem*
-                     : EC_2 ARCH_1 rres
+        EC_1 ARCH_0 |- pElem*
+                     : EC_2 ARCH_1 rRes
     ---- ;; exit the state's local frame so its locals do not leak
     -- if EC_3 = $exit(EC_2)
 
   rule ParserState/cont:
-    EC_0 ARCH_0 |- pstate
+    EC_0 ARCH_0 |- pState
                  : EC_4 ARCH_2 transitionResult
     -- if annos STATE x
-            `{ pelem* transstmt `}
-        = pstate
+            `{ pElem* transStmt `}
+        = pState
     ---- ;; enter a fresh local frame for the state's locals
     -- if EC_1 = $enter(EC_0)
     -- ParserBlockElementStmtList:
-        EC_1 ARCH_0 |- pelem*
+        EC_1 ARCH_0 |- pElem*
                      : EC_2 ARCH_1 _EMPTY
     -- ParserTransition:
-        EC_2 ARCH_1 |- transstmt
+        EC_2 ARCH_1 |- transStmt
                     : EC_3 ARCH_2 transitionResult
     ---- ;; exit the state's local frame so its locals do not leak
     -- if EC_4 = $exit(EC_3)
@@ -52,25 +52,25 @@ rulegroup ParserState_trans {
   rule ParserState_trans/accept:
     EC_0 ARCH_0 |- TRANSITION x
                  : EC_1 ARCH_1 ACCEPT
-    -- if pstate = $find_parserState(EC_0, x)
+    -- if pState = $find_parserState(EC_0, x)
     -- ParserState:
-        EC_0 ARCH_0 |- pstate
+        EC_0 ARCH_0 |- pState
                      : EC_1 ARCH_1 ACCEPT
 
   rule ParserState_trans/reject:
     EC_0 ARCH_0 |- TRANSITION x
-                 : EC_1 ARCH_1 rres
-    -- if pstate = $find_parserState(EC_0, x)
+                 : EC_1 ARCH_1 rRes
+    -- if pState = $find_parserState(EC_0, x)
     -- ParserState:
-        EC_0 ARCH_0 |- pstate
-                     : EC_1 ARCH_1 rres
+        EC_0 ARCH_0 |- pState
+                     : EC_1 ARCH_1 rRes
 
   rule ParserState_trans/state:
     EC_0 ARCH_0 |- TRANSITION x
                  : EC_2 ARCH_2 transitionResult
-    -- if pstate = $find_parserState(EC_0, x)
+    -- if pState = $find_parserState(EC_0, x)
     -- ParserState:
-        EC_0 ARCH_0 |- pstate
+        EC_0 ARCH_0 |- pState
                      : EC_1 ARCH_1 (STATE x_next)
     -- ParserState_trans:
         EC_1 ARCH_1 |- TRANSITION x_next

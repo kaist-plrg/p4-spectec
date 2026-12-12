@@ -101,36 +101,36 @@ rulegroup Copy_in_inst_default {
 
 rule Constructor_call/externConstructorDef:
   p IC STO_0 |- externObjectConstructorDef
-                  `< targ* `> `( arg* '#' id_default* '#' id_optional* `)
+                  `< tArg* `> `( arg* '#' id_default* '#' id_optional* `)
               : STO_2 object_extern
-  -- if EXTERN x `< tparam* `>
-                  `( cparam* `) `{ mproto* `}
+  -- if EXTERN x `< tParam* `>
+                  `( cParam* `) `{ mProto* `}
       = externObjectConstructorDef
   ---- ;; initialize the callee context
   -- if p_callee = BLOCK
   -- if IC_callee_0 = $inherit(GLOBAL, IC)
   ---- ;; bind type arguments to the callee context
-  -- if theta = `{ (tparam ':' targ)* `}
+  -- if theta = `{ (tParam ':' tArg)* `}
   -- if IC_callee_1 = IC_callee_0[ .BLOCK.TYPE = theta ]
   ---- ;; align constructor parameters with arguments
-  -- if GIVEN cparam_aligned*
-        DEFAULT cparam_default*
+  -- if GIVEN cParam_aligned*
+        DEFAULT cParam_default*
         OPTIONAL _
       = $align_parameterListIR(
-          cparam*, arg*, id_default*, id_optional*)
+          cParam*, arg*, id_default*, id_optional*)
   ---- ;; bind non-default arguments to the callee context
-  -- if (_ _ _ id_aligned _ = cparam_aligned)*
+  -- if (_ _ _ id_aligned _ = cParam_aligned)*
   -- Copy_in:
       STO_0 p IC arg* '@' p_callee IC_callee_1 id_aligned*
       ~> STO_1 IC_callee_2
   ---- ;; bind default values to the callee context
   -- Copy_in_inst_default:
       STO_1 p IC
-         '@' p_callee IC_callee_2 cparam_default*
+         '@' p_callee IC_callee_2 cParam_default*
       ~> STO_2 IC_callee_3
   ---- ;; instantiate method prototypes
   -- ExternMethods:
-      IC_callee_3 |- mproto* : IC_callee_4
+      IC_callee_3 |- mProto* : IC_callee_4
   ---- ;; create an extern object with the final callee context
   -- if `{ (fid ':' externMethodDef)* `} = IC_callee_4.BLOCK.CALLABLE
   ---- ;; initialize extern state
@@ -138,16 +138,16 @@ rule Constructor_call/externConstructorDef:
   -- if (v_cparam
       = $find_map<id, value>(IC_callee_4.BLOCK.FRAME, id_cparam))*
   -- if objectState
-      = $init_objectState(x, targ*, id_cparam*, v_cparam*)
+      = $init_objectState(x, tArg*, id_cparam*, v_cparam*)
   ---- ;; create extern object
   -- if theta_extern = IC_callee_4.BLOCK.TYPE
   ---- ;; constructor arguments live on only in the extern state
   -- if frame_extern = $empty_frame
-  -- if mdenv_extern = `{ (fid ':' externMethodDef)* `}
+  -- if mdEnv_extern = `{ (fid ':' externMethodDef)* `}
   -- if object_extern
       = EXTERN x `< theta_extern `>
                       `{ objectState frame_extern
-                         mdenv_extern `}
+                         mdEnv_extern `}
 
 ;;; parserObjectConstructorDef
 ;;; syntax parserObjectConstructorDef =
@@ -158,41 +158,41 @@ rule Constructor_call/externConstructorDef:
 
 rule Constructor_call/parserConstructorDef:
   p IC STO_0 |- parserObjectConstructorDef
-                  `< targ* `> `( arg* '#' id_default* '#' id_optional* `)
+                  `< tArg* `> `( arg* '#' id_default* '#' id_optional* `)
               : STO_4 object_parser
   ---- ;; initialize callee context
-  -- if PARSER `< tparam* `>
-          `( param* `)`( cparam* `)
-          `{ pdecl* pstate* `}
+  -- if PARSER `< tParam* `>
+          `( param* `)`( cParam* `)
+          `{ pDecl* pState* `}
       = parserObjectConstructorDef
   -- if p_callee = BLOCK
   -- if IC_callee_0 = $inherit(GLOBAL, IC)
   ---- ;; bind type arguments to the callee context
-  -- if theta_parser = `{ (tparam ':' targ)* `}
+  -- if theta_parser = `{ (tParam ':' tArg)* `}
   -- if IC_callee_1 = IC_callee_0[ .BLOCK.TYPE = theta_parser ]
   ---- ;; align constructor parameters with arguments
-  -- if GIVEN cparam_aligned*
-        DEFAULT cparam_default*
+  -- if GIVEN cParam_aligned*
+        DEFAULT cParam_default*
         OPTIONAL _
       = $align_parameterListIR(
-          cparam*, arg*, id_default*, id_optional*)
+          cParam*, arg*, id_default*, id_optional*)
   ---- ;; bind non-default arguments to callee context
-  -- if (_ _ _ id_aligned _ = cparam_aligned)*
+  -- if (_ _ _ id_aligned _ = cParam_aligned)*
   -- Copy_in:
       STO_0 p IC arg* '@' p_callee IC_callee_1 id_aligned*
       ~> STO_1 IC_callee_2
   ---- ;; bind default values to the callee context
   -- Copy_in_inst_default:
       STO_1 p IC
-         '@' p_callee IC_callee_2 cparam_default*
+         '@' p_callee IC_callee_2 cParam_default*
       ~> STO_2 IC_callee_3
   ---- ;; instantiate local declarations
   -- ParserLocalDecls:
-      IC_callee_3 STO_2 |- pdecl*
-                         : IC_local STO_3 pdecl_inst*
+      IC_callee_3 STO_2 |- pDecl*
+                         : IC_local STO_3 pDecl_inst*
   ---- ;; instantiate parser states
   -- ParserStates:
-      IC_local STO_3 |- pstate* : IC_state STO_4
+      IC_local STO_3 |- pState* : IC_state STO_4
   ---- ;; create parser object with the callee value environment
   ---- ;; and instantiated state environment
   -- if frame_parser = IC_callee_3.BLOCK.FRAME
@@ -200,7 +200,7 @@ rule Constructor_call/parserConstructorDef:
   -- if object_parser
       = PARSER `< theta_parser `> `( param* `)
           `{ frame_parser
-             pdecl_inst*
+             pDecl_inst*
              stateEnv_parser `}
 
 ;;; controlObjectConstructorDef
@@ -212,42 +212,42 @@ rule Constructor_call/parserConstructorDef:
 
 rule Constructor_call/controlConstructorDef:
   p IC STO_0 |- controlObjectConstructorDef
-                  `< targ* `> `( arg* '#' id_default* '#' id_optional* `)
+                  `< tArg* `> `( arg* '#' id_default* '#' id_optional* `)
               : STO_4 object_control
-  -- if CONTROL `< tparam* `>
-          `( param* `) `( cparam* `)
-          `{ ctrldecl* APPLY ctrlbody `}
+  -- if CONTROL `< tParam* `>
+          `( param* `) `( cParam* `)
+          `{ ctrlDecl* APPLY ctrlBody `}
       = controlObjectConstructorDef
   ---- ;; initialize the callee context
   -- if p_callee = BLOCK
   -- if IC_callee_0 = $inherit(GLOBAL, IC)
   ---- ;; bind type arguments to the callee context
-  -- if theta_control = `{ (tparam ':' targ)* `}
+  -- if theta_control = `{ (tParam ':' tArg)* `}
   -- if IC_callee_1 = IC_callee_0[ .BLOCK.TYPE = theta_control ]
   ---- ;; align constructor parameters with arguments
-  -- if GIVEN cparam_aligned*
-        DEFAULT cparam_default*
+  -- if GIVEN cParam_aligned*
+        DEFAULT cParam_default*
         OPTIONAL _
       = $align_parameterListIR(
-          cparam*, arg*, id_default*, id_optional*)
+          cParam*, arg*, id_default*, id_optional*)
   ---- ;; bind non-default arguments to the callee context
-  -- if (_ _ _ id_aligned _ = cparam_aligned)*
+  -- if (_ _ _ id_aligned _ = cParam_aligned)*
   -- Copy_in:
       STO_0 p IC arg* '@' p_callee IC_callee_1 id_aligned*
       ~> STO_1 IC_callee_2
   ---- ;; bind default values to the callee context
   -- Copy_in_inst_default:
       STO_1 p IC
-         '@' p_callee IC_callee_2 cparam_default*
+         '@' p_callee IC_callee_2 cParam_default*
       ~> STO_2 IC_callee_3
   ---- ;; instantiate local declarations
   -- ControlLocalDecls:
-      IC_callee_3 STO_2 |- ctrldecl*
-                         : IC_local_0 STO_3 ctrldecl_inst*
+      IC_callee_3 STO_2 |- ctrlDecl*
+                         : IC_local_0 STO_3 ctrlDecl_inst*
   ---- ;; instantiate control body
   -- Block:
-      IC_local_0 STO_3 |- ctrlbody
-                        : IC_local_1 STO_4 ctrlbody_inst
+      IC_local_0 STO_3 |- ctrlBody
+                        : IC_local_1 STO_4 ctrlBody_inst
   ---- ;; create control object with callee value environment
   ---- ;; and local action definition environment
   -- if frame_control = IC_callee_3.BLOCK.FRAME
@@ -256,9 +256,9 @@ rule Constructor_call/controlConstructorDef:
   -- if object_control
       = CONTROL `< theta_control `> `( param* `)
           `{ frame_control
-             ctrldecl_inst*
+             ctrlDecl_inst*
              `{ (fid ':' actionDef)* `}
-             ctrlbody_inst `}
+             ctrlBody_inst `}
 
 ;;; packageObjectConstructorDef
 ;;; syntax packageObjectConstructorDef =
@@ -266,32 +266,32 @@ rule Constructor_call/controlConstructorDef:
 
 rule Constructor_call/packageConstructorDef:
   p IC STO_0 |- packageObjectConstructorDef
-                  `< targ* `> `( arg* '#' id_default* '#' id_optional* `)
+                  `< tArg* `> `( arg* '#' id_default* '#' id_optional* `)
               : STO_2 object_package
-  -- if PACKAGE `< tparam* `>
-                  `( cparam* `)
+  -- if PACKAGE `< tParam* `>
+                  `( cParam* `)
       = packageObjectConstructorDef
   ---- ;; initialize callee context
   -- if p_callee = BLOCK
   -- if IC_callee_0 = $inherit(GLOBAL, IC)
   ---- ;; bind type arguments to the callee context
   -- if IC_callee_1
-      = IC_callee_0[ .BLOCK.TYPE = `{ (tparam ':' targ)* `} ]
+      = IC_callee_0[ .BLOCK.TYPE = `{ (tParam ':' tArg)* `} ]
   ---- ;; align constructor parameters with arguments
-  -- if GIVEN cparam_aligned*
-        DEFAULT cparam_default*
+  -- if GIVEN cParam_aligned*
+        DEFAULT cParam_default*
         OPTIONAL _
       = $align_parameterListIR(
-          cparam*, arg*, id_default*, id_optional*)
+          cParam*, arg*, id_default*, id_optional*)
   ---- ;; bind non-default arguments to callee context
-  -- if (_ _ _ id_aligned _ = cparam_aligned)*
+  -- if (_ _ _ id_aligned _ = cParam_aligned)*
   -- Copy_in:
       STO_0 p IC arg* '@' p_callee IC_callee_1 id_aligned*
       ~> STO_1 IC_callee_2
   ---- ;; bind default values to callee context
   -- Copy_in_inst_default:
       STO_1 p IC
-         '@' p_callee IC_callee_2 cparam_default*
+         '@' p_callee IC_callee_2 cParam_default*
       ~> STO_2 IC_callee_3
   ---- ;; create package object with final callee context
   -- if theta_package = IC_callee_3.BLOCK.TYPE

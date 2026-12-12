@@ -27,15 +27,15 @@ use InstCtx
 rulegroup Expr/literalExpressionIR {
 
   rule Expr/booleanLiteral:
-    p IC STO |- boollit '#' _ : STO boolv
-    -- if boolv
-        = $ite<boolValue>(boollit = TRUE, _B true, _B false)
+    p IC STO |- boolLit '#' _ : STO boolV
+    -- if boolV
+        = $ite<boolValue>(boolLit = TRUE, _B true, _B false)
 
   rule Expr/integerLiteral:
-    p IC STO |- intlit '#' _ : STO intlit
+    p IC STO |- intLit '#' _ : STO intLit
 
   rule Expr/stringLiteral:
-    p IC STO |- strlit '#' _ : STO strlit
+    p IC STO |- strLit '#' _ : STO strLit
 
 }
 
@@ -43,8 +43,8 @@ rulegroup Expr/literalExpressionIR {
 ;;;; syntax referenceExpressionIR = prefixedNameIR
 
 rule Expr/referenceExpressionIR:
-  p IC STO |- pname '#' _ : STO v
-  -- if v = $find_var(pname, p, IC)
+  p IC STO |- pName '#' _ : STO v
+  -- if v = $find_var(pName, p, IC)
 
 ;;;; defaultExpressionIR
 
@@ -192,16 +192,16 @@ rule Expr/errorAccessExpressionIR:
 rulegroup Expr/memberAccessExpressionIR-type {
 
   rule Expr/enum:
-    p IC STO |- ((TYPE pname) '.' x) '#' _
+    p IC STO |- ((TYPE pName) '.' x) '#' _
             : STO (tid '.' x)
-    -- if td_base = $find_typeDef(IC, pname)
+    -- if td_base = $find_typeDef(IC, pName)
     -- if ty_base = $typeIR_of_typeDefIR(td_base)
     -- if ENUM tid `{ _ `} = $unroll_typeIR(ty_base)
 
   rule Expr/serenum:
-    p IC STO |- ((TYPE pname) '.' x) '#' _
+    p IC STO |- ((TYPE pName) '.' x) '#' _
             : STO (tid '.' x '.' v)
-    -- if td_base = $find_typeDef(IC, pname)
+    -- if td_base = $find_typeDef(IC, pName)
     -- if ty_base = $typeIR_of_typeDefIR(td_base)
     -- if ENUM tid `< _ `> `{ (id_member '=' v_member ';')* `}
         = $unroll_typeIR(ty_base)
@@ -223,22 +223,22 @@ rulegroup Expr/memberAccessExpressionIR-typedExpressionIR {
   rule Expr/struct:
     p IC STO_0 |- (e_base '.' x) '#' _
                 : STO_1 v
-    -- Expr: p IC STO_0 |- e_base : STO_1 structv
-    -- if STRUCT _ `{ (v_field id_field ';')* `} = structv
+    -- Expr: p IC STO_0 |- e_base : STO_1 structV
+    -- if STRUCT _ `{ (v_field id_field ';')* `} = structV
     -- if v = $assoc_<id, value>(x, (id_field, v_field)*)
 
   rule Expr/header:
     p IC STO_0 |- (e_base '.' x) '#' _
                 : STO_1 v
-    -- Expr: p IC STO_0 |- e_base : STO_1 hdrv
-    -- if HEADER _ `{ _ ';' (v_field id_field ';')* `} = hdrv
+    -- Expr: p IC STO_0 |- e_base : STO_1 hdrV
+    -- if HEADER _ `{ _ ';' (v_field id_field ';')* `} = hdrV
     -- if v = $assoc_<id, value>(x, (id_field, v_field)*)
 
   rule Expr/header-union:
     p IC STO_0 |- (e_base '.' x) '#' _
                 : STO_1 v
-    -- Expr: p IC STO_0 |- e_base : STO_1 unionv
-    -- if HEADER_UNION _ `{ (v_field id_field ';')* `} = unionv
+    -- Expr: p IC STO_0 |- e_base : STO_1 unionV
+    -- if HEADER_UNION _ `{ (v_field id_field ';')* `} = unionV
     -- if v = $assoc_<id, value>(x, (id_field, v_field)*)
 
 }
@@ -253,27 +253,27 @@ rulegroup Expr/indexAccessExpressionIR {
     p IC STO_0 |- (e_base `[ e_index `]) '#' _
                 : STO_2 v
     -- Expr: p IC STO_0 |- e_base : STO_1 v_base
-    -- Expr: p IC STO_1 |- e_index : STO_2 intv_index
+    -- Expr: p IC STO_1 |- e_index : STO_2 intV_index
     -- if TUPLE `( v_e* `) = v_base
-    -- if n_index = $nat_of_integerValue(intv_index)
+    -- if n_index = $nat_of_integerValue(intV_index)
     -- if v = v_e*[n_index]
 
   rule Expr/array:
     p IC STO_0 |- (e_base `[ e_index `]) '#' _
                 : STO_2 v
     -- Expr: p IC STO_0 |- e_base : STO_1 v_base
-    -- Expr: p IC STO_1 |- e_index : STO_2 intv_index
+    -- Expr: p IC STO_1 |- e_index : STO_2 intV_index
     -- if ARRAY `[ v_e* `] = v_base
-    -- if n_index = $nat_of_integerValue(intv_index)
+    -- if n_index = $nat_of_integerValue(intV_index)
     -- if v = v_e*[n_index]
 
   rule Expr/stack:
     p IC STO_0 |- (e_base `[ e_index `]) '#' _
                 : STO_2 v
     -- Expr: p IC STO_0 |- e_base : STO_1 v_base
-    -- Expr: p IC STO_1 |- e_index : STO_2 intv_index
+    -- Expr: p IC STO_1 |- e_index : STO_2 intV_index
     -- if HEADER_STACK `[ v_e* `( _ `) `] = v_base
-    -- if n_index = $nat_of_integerValue(intv_index)
+    -- if n_index = $nat_of_integerValue(intV_index)
     -- if v = v_e*[n_index]
 
 }
@@ -307,14 +307,14 @@ rulegroup Expr/sliceAccessExpressionIR {
 ;;;;; constructorTargetIR `( argumentListIR )
 
 rule Expr/callExpressionIR-constructor:
-  p IC STO_0 |- ((pname `< targ* `>) `( arg* `)) '#' _
+  p IC STO_0 |- ((pName `< tArg* `>) `( arg* `)) '#' _
             : STO_2 v_ref
   ---- ;; find and instantiate constructor
   -- Constructor:
-      p IC |- pname `< targ* `> `( arg* `)
-            : cdef `< targ_inst* `> `( '#' id_default* '#' id_optional* `)
+      p IC |- pName `< tArg* `> `( arg* `)
+            : cDef `< tArg_inst* `> `( '#' id_default* '#' id_optional* `)
   -- Constructor_call:
-      p IC STO_0 |- cdef `< targ_inst* `>
+      p IC STO_0 |- cDef `< tArg_inst* `>
                       `( arg* '#' id_default* '#' id_optional* `)
                   : STO_1 object
   ---- ;; add object to caller store
@@ -342,18 +342,18 @@ rulegroup Expr/callExpressionIR-callable {
                       "maxSizeInBits", "maxSizeInBytes" ]
 
   rule Expr/type-monomorphic:
-    p IC STO |- ((TYPE pname '.' x) `< _ `> `( _ `)) '#' _
+    p IC STO |- ((TYPE pName '.' x) `< _ `> `( _ `)) '#' _
               : STO $sizeof(ty_base, x)
-    -- if td_base = $find_typeDef(IC, pname)
+    -- if td_base = $find_typeDef(IC, pName)
     -- if $is_monomorphic_typeDefIR(td_base)
     -- if ty_base = $typeIR_of_typeDefIR(td_base)
     -- if x <- [ "minSizeInBits", "minSizeInBytes",
                       "maxSizeInBits", "maxSizeInBytes" ]
 
   rule Expr/type-polymorphic:
-    p IC STO |- ((TYPE pname '.' x) `< _ `> `( _ `)) '#' _
+    p IC STO |- ((TYPE pName '.' x) `< _ `> `( _ `)) '#' _
               : STO $sizeof(ty_base, x)
-    -- if td_base = $find_typeDef(IC, pname)
+    -- if td_base = $find_typeDef(IC, pName)
     -- if ~$is_monomorphic_typeDefIR(td_base)
     -- if (eps, eps) = $typeParameterListIR_of_typeDefIR(td_base)
     -- if ty_base = $typeIR_of_typeDefIR(td_base)
@@ -365,11 +365,11 @@ rulegroup Expr/callExpressionIR-callable {
 ;;;;;;; `( routineTargetIR )
 
 rule Expr/callExpressionIR-parenthesized:
-  p IC STO_0 |- ((`( ftgt `)) `< targ* `> `( arg* `))
+  p IC STO_0 |- ((`( fTgt `)) `< tArg* `> `( arg* `))
                 '#' note
               : STO_1 v
     -- Expr:
-        p IC STO_0 |- (ftgt `< targ* `> `( arg* `))
+        p IC STO_0 |- (fTgt `< tArg* `> `( arg* `))
                       '#' note
                     : STO_1 v
 

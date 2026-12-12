@@ -34,15 +34,15 @@ use ChoiceInfer
 rulegroup CallableTarget {
 
   rule CallableTarget/prefixedNonTypeName:
-    p TC |- pntname : pname
-    -- if pname = $prefixedNonTypeName(pntname)
+    p TC |- pntName : pName
+    -- if pName = $prefixedNonTypeName(pntName)
 
   rule CallableTarget/this:
     p TC |- THIS : (_BARE "this")
 
   rule CallableTarget/memberAccessExpression-prefixedTypeName:
-    p TC |- ptname '.' member : TYPE pname '.' x
-    -- if pname = $prefixedTypeName(ptname)
+    p TC |- ptName '.' member : TYPE pName '.' x
+    -- if pName = $prefixedTypeName(ptName)
     -- if x = $name(member)
 
   rule CallableTarget/memberAccessExpression-expression:
@@ -51,8 +51,8 @@ rulegroup CallableTarget {
     -- Expr: p TC |- P4#e_base : e_base
 
   rule CallableTarget/parenthesizedExpression:
-    p TC |- `( P4#e `) : `( ftgt `)
-    -- CallableTarget: p TC |- P4#e : ftgt
+    p TC |- `( P4#e `) : `( fTgt `)
+    -- CallableTarget: p TC |- P4#e : fTgt
 
 }
 
@@ -63,9 +63,9 @@ rulegroup CallableTarget {
 ;;
 
 rule CallableTarget_lvalue:
-  p TC |- P4#lv : ftgt
+  p TC |- P4#lv : fTgt
   -- if P4#e = $lvalue_as_expression(P4#lv)
-  -- CallableTarget: p TC |- P4#e : ftgt
+  -- CallableTarget: p TC |- P4#e : fTgt
 
 ;;
 ;; Callable call typing
@@ -77,23 +77,23 @@ rule CallableTarget_lvalue:
 ;;; syntax referenceExpressionIR = prefixedNameIR
 
 rule CallableType/actionTypeIR:
-  p TC |- pname `< eps `> `( arg* `)
+  p TC |- pName `< eps `> `( arg* `)
         : actionTypeIR `< '#' eps `> `( '#' id_default* '#' id_optional* `)
   ---- ;; find the action type definition
   -- if fid ':' actionTypeIR '#' id_default* '#' id_optional*
       = $find_callableDef_overloaded(
-          p, TC, pname, arg*)
+          p, TC, pName, arg*)
 
 rule CallableType/functionTypeIR:
-  p TC |- pname `< targ* `> `( arg* `)
+  p TC |- pName `< tArg* `> `( arg* `)
         : functionTypeIR `< '#' tid_impl* `> `( '#' id_default* '#' id_optional* `)
   ---- ;; find and specialize the function type definition
   -- if fid ':' functionTypeDefIR '#' id_default* '#' id_optional*
       = $find_callableDef_overloaded(
-          p, TC, pname, arg*)
+          p, TC, pName, arg*)
   -- if (functionTypeIR, tid_impl*)
       = $specialize_callableTypeDefIR(
-          functionTypeDefIR, targ*)
+          functionTypeDefIR, tArg*)
 
 ;;; typedLvalueIR `. nameIR
 
@@ -190,7 +190,7 @@ rulegroup CallableType/builtinMethodTypeIR-header-union {
 }
 
 rule CallableType/externMethodTypeIR:
-  p TC |- (e_base '.' x) `< targ* `> `( arg* `)
+  p TC |- (e_base '.' x) `< tArg* `> `( arg* `)
         : externMethodTypeIR `< '#' tid_impl* `> `( '#' id_default* '#' id_optional* `)
   ---- ;; if the base type is an extern
   -- if ty_base = $type_of_typedExpressionIR(e_base)
@@ -198,16 +198,16 @@ rule CallableType/externMethodTypeIR:
         `{ (fid_extern ':' mtd_extern)* `}
       = $unroll_typeIR(ty_base)
   ---- ;; find method type
-  -- if fkey = $callTargetKey(x, arg*)
+  -- if fKey = $callTargetKey(x, arg*)
   -- if _ ':' mtd '#' id_default* '#' id_optional*
       = $find_overloaded<externMethodTypeDefIR>(
           `{ (fid_extern ':' mtd_extern)* `},
-          fkey,
+          fKey,
           def $parameterListIR_of_externMethodTypeDefIR)
   ---- ;; specialize callable type
   -- if (externMethodTypeIR, tid_impl*)
       = $specialize_callableTypeDefIR(
-          mtd, targ*)
+          mtd, tArg*)
 
 rule CallableType/parserApplyMethodTypeIR:
   p TC |- (e_base '.' "apply") `< eps `> `( arg* `)
@@ -221,11 +221,11 @@ rule CallableType/parserApplyMethodTypeIR:
   -- if (_ _ _ id_param _ = param)*
   -- if fid = "apply" `( id_param* `)
   ---- ;; perform overload resoultion
-  -- if fkey = $callTargetKey("apply", arg*)
+  -- if fKey = $callTargetKey("apply", arg*)
   -- if _ ':' _ '#' id_default* '#' id_optional*
       = $find_overloaded<parserApplyMethodTypeIR>(
           `{ (fid ':' parserApplyMethodTypeIR) `},
-          fkey,
+          fKey,
           def $parameterListIR_of_parserApplyMethodTypeIR)
 
 rule CallableType/controlApplyMethodTypeIR:
@@ -240,11 +240,11 @@ rule CallableType/controlApplyMethodTypeIR:
   -- if (_ _ _ id_param _ = param)*
   -- if fid = "apply" `( id_param* `)
   ---- ;; perform default resoultion
-  -- if fkey = $callTargetKey("apply", arg*)
+  -- if fKey = $callTargetKey("apply", arg*)
   -- if _ ':' _ '#' id_default* '#' id_optional*
       = $find_overloaded<controlApplyMethodTypeDefIR>(
           `{ (fid ':' controlApplyMethodTypeIR) `},
-          fkey,
+          fKey,
           def $parameterListIR_of_controlApplyMethodTypeIR)
 
 rule CallableType/tableApplyMethodTypeIR:
@@ -252,19 +252,19 @@ rule CallableType/tableApplyMethodTypeIR:
         : tableApplyMethodTypeIR `< '#' eps `> `( '#' eps '#' eps `)
   ---- ;; if the base type is a table
   -- if ty_base = $type_of_typedExpressionIR(e_base)
-  -- if TABLE _ `{ tmstructty `} = $unroll_typeIR(ty_base)
+  -- if TABLE _ `{ tmStructTy `} = $unroll_typeIR(ty_base)
   ---- ;; create method type
-  -- if tableApplyMethodTypeIR = TABLE_APPLY ':' tmstructty
+  -- if tableApplyMethodTypeIR = TABLE_APPLY ':' tmStructTy
 
 ;;; TYPE prefixedNameIR `. nameIR
 
 ;;; `( callableTargetIR )
 
 rule CallableType/parenthesized:
-  p TC |- (`( ftgt `)) `< targ* `> `( arg* `)
+  p TC |- (`( fTgt `)) `< tArg* `> `( arg* `)
         : fty `< '#' tid_inserted* `> `( '#' id_default* '#' id_optional* `)
   -- CallableType:
-      p TC |- ftgt `< targ* `> `( arg* `)
+      p TC |- fTgt `< tArg* `> `( arg* `)
             : fty `< '#' tid_inserted* `> `( '#' id_default* '#' id_optional* `)
 
 ;;
@@ -322,9 +322,9 @@ def $callable_definedFunction(LOCAL, TC)
   -- if localKind = TC.LOCAL.KIND
 
 rule Call/definedFunctionTypeIR:
-  p TC |- definedFunctionTypeIR `< targ* '#' tid_infer* `>
+  p TC |- definedFunctionTypeIR `< tArg* '#' tid_infer* `>
             `( arg* '#' id_default* '#' id_optional* `)
-        : ty_ret_inferred `< targ_inferred* `> `( arg_cast* `)
+        : ty_ret_inferred `< tArg_inferred* `> `( arg_cast* `)
   -- if FUNCTION x `( param* `) ':' ty_ret
       = definedFunctionTypeIR
   ---- ;; align parameters with arguments
@@ -333,7 +333,7 @@ rule Call/definedFunctionTypeIR:
   ---- ;; perform type inference
   -- if inference
       = $infer(tid_infer*, param_aligned*, param_optional*, arg*)
-  -- if (targ_inferred = $subst_typeIR(inference, targ))*
+  -- if (tArg_inferred = $subst_typeIR(inference, tArg))*
   ---- ;; substitute inferred types
   -- if (param_aligned_inferred
         = $subst_parameterIR(inference, param_aligned))*
@@ -379,9 +379,9 @@ def $callable_externFunction(LOCAL, TC, x) = true
   -- if x =/= "verify"
 
 rule Call/externFunctionTypeIR:
-  p TC |- externFunctionTypeIR `< targ* '#' tid_infer* `>
+  p TC |- externFunctionTypeIR `< tArg* '#' tid_infer* `>
             `( arg* '#' id_default* '#' id_optional* `)
-        : ty_ret_inferred `< targ_inferred* `> `( arg_cast* `)
+        : ty_ret_inferred `< tArg_inferred* `> `( arg_cast* `)
   -- if EXTERN_FUNCTION x `( param* `) ':' ty_ret
       = externFunctionTypeIR
   ---- ;; align parameters with arguments
@@ -390,7 +390,7 @@ rule Call/externFunctionTypeIR:
   ---- ;; perform type inference
   -- if inference
       = $infer(tid_infer*, param_aligned*, param_optional*, arg*)
-  -- if (targ_inferred = $subst_typeIR(inference, targ))*
+  -- if (tArg_inferred = $subst_typeIR(inference, tArg))*
   ---- ;; substitute inferred types
   -- if (param_aligned_inferred
         = $subst_parameterIR(inference, param_aligned))*
@@ -418,9 +418,9 @@ rule Call/externFunctionTypeIR:
 ;;;;  | builtinPopFrontMethodTypeIR | builtinSizeMethodTypeIR
 
 rule Call/builtinMethodTypeIR:
-  p TC |- builtinMethodTypeIR `< targ* '#' eps `>
+  p TC |- builtinMethodTypeIR `< tArg* '#' eps `>
             `( arg* '#' id_default* '#' id_optional* `)
-        : ty_ret `< targ* `> `( arg_cast* `)
+        : ty_ret `< tArg* `> `( arg_cast* `)
   -- if (param*, ty_ret)
       = $signature_of_builtinMethodTypeIR(builtinMethodTypeIR)
   ---- ;; align parameters with arguments
@@ -450,9 +450,9 @@ def $callable_externMethod(LOCAL, TC) = true
 rulegroup Call/externMethodTypeIR {
 
   rule Call/non-abstract:
-    p TC |- externMethodTypeIR `< targ* '#' tid_infer* `>
+    p TC |- externMethodTypeIR `< tArg* '#' tid_infer* `>
               `( arg* '#' id_default* '#' id_optional* `)
-          : ty_ret_inferred `< targ_inferred* `> `( arg_cast* `)
+          : ty_ret_inferred `< tArg_inferred* `> `( arg_cast* `)
     -- if EXTERN_METHOD x `( param* `) ':' ty_ret
         = externMethodTypeIR
     ---- ;; align parameters with arguments
@@ -461,7 +461,7 @@ rulegroup Call/externMethodTypeIR {
     ---- ;; perform type inference
     -- if inference
         = $infer(tid_infer*, param_aligned*, param_optional*, arg*)
-    -- if (targ_inferred = $subst_typeIR(inference, targ))*
+    -- if (tArg_inferred = $subst_typeIR(inference, tArg))*
     ---- ;; substitute inferred types
     -- if (param_aligned_inferred
           = $subst_parameterIR(inference, param_aligned))*
@@ -480,9 +480,9 @@ rulegroup Call/externMethodTypeIR {
                        : arg_cast*
 
   rule Call/abstract:
-    p TC |- externMethodTypeIR `< targ* '#' tid_infer* `>
+    p TC |- externMethodTypeIR `< tArg* '#' tid_infer* `>
               `( arg* '#' id_default* '#' id_optional* `)
-          : ty_ret_inferred `< targ_inferred* `> `( arg_cast* `)
+          : ty_ret_inferred `< tArg_inferred* `> `( arg_cast* `)
     -- if EXTERN_METHOD ABSTRACT x `( param* `) ':' ty_ret
         = externMethodTypeIR
     ---- ;; align parameters with arguments
@@ -491,7 +491,7 @@ rulegroup Call/externMethodTypeIR {
     ---- ;; perform type inference
     -- if inference
         = $infer(tid_infer*, param_aligned*, param_optional*, arg*)
-    -- if (targ_inferred = $subst_typeIR(inference, targ))*
+    -- if (tArg_inferred = $subst_typeIR(inference, tArg))*
     ---- ;; substitute inferred types
     -- if (param_aligned_inferred
           = $subst_parameterIR(inference, param_aligned))*
@@ -588,8 +588,8 @@ def $callable_tableApplyMethod(LOCAL, TC)
 
 rule Call/tableApplyMethodTypeIR:
   p TC |- tableApplyMethodTypeIR `< eps '#' eps `> `( eps '#' eps '#' eps `)
-        : tmstructty `< eps `> `( eps `)
-  -- if TABLE_APPLY ':' tmstructty
+        : tmStructTy `< eps `> `( eps `)
+  -- if TABLE_APPLY ':' tmStructTy
       = tableApplyMethodTypeIR
   ---- ;; check call site
   -- if $callable_tableApplyMethod(p, TC)

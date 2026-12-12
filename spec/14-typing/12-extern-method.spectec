@@ -19,19 +19,19 @@ use Wf
 rulegroup ExternMethod {
 
   rule ExternMethod/non-abstract:
-    TC_0 tid_extern |- annos P4#fproto ';'
-                        : mproto
+    TC_0 tid_extern |- annos P4#fProto ';'
+                        : mProto
     ---- ;; unpack function prototype
-    -- if tyorvoid P4#x tparamsopt `( P4#params `)
-        = P4#fproto
+    -- if tyOrVoid P4#x tParamsOpt `( P4#params `)
+        = P4#fProto
     ---- ;; check that method name does not overlap with the extern name
     -- if x = $name(P4#x)
     -- if x =/= tid_extern
     ---- ;; check type parameters and add to context
     -- TypeParameterListOpt:
-        LOCAL TC_0 |- tparamsopt : TC_1 tid_expl*
+        LOCAL TC_0 |- tParamsOpt : TC_1 tid_expl*
     ---- ;; check return type
-    -- Type: LOCAL TC_1 |- tyorvoid : ty_ret '#' eps
+    -- Type: LOCAL TC_1 |- tyOrVoid : ty_ret '#' eps
     ---- ;; set local context
     -- if TC_2 = TC_1[ .LOCAL.KIND = EXTERN_METHOD ':' ty_ret ]
     ---- ;; check parameters and add them to the context
@@ -44,24 +44,24 @@ rulegroup ExternMethod {
             `( param* `) ':' ty_ret
     -- CallableTypeDef: $bound(BLOCK, TC_0) |- mtd
     ---- ;; create IR
-    -- if mproto
+    -- if mProto
         = annos
             (ty_ret x `< tid_expl* ',' tid_impl* `> `( param* `)) ';'
 
   rule ExternMethod/abstract:
-    TC_0 tid_extern |- annos ABSTRACT P4#fproto ';'
-                        : mproto
+    TC_0 tid_extern |- annos ABSTRACT P4#fProto ';'
+                        : mProto
     ---- ;; unpack function prototype
-    -- if tyorvoid P4#x tparamsopt `( P4#params `)
-        = P4#fproto
+    -- if tyOrVoid P4#x tParamsOpt `( P4#params `)
+        = P4#fProto
     ---- ;; check that method name does not overlap with the extern name
     -- if x = $name(P4#x)
     -- if x =/= tid_extern
     ---- ;; check type parameters and add them to the context
     -- TypeParameterListOpt:
-        LOCAL TC_0 |- tparamsopt : TC_1 tid_expl*
+        LOCAL TC_0 |- tParamsOpt : TC_1 tid_expl*
     ---- ;; check return type
-    -- Type: LOCAL TC_1 |- tyorvoid : ty_ret '#' eps
+    -- Type: LOCAL TC_1 |- tyOrVoid : ty_ret '#' eps
     ---- ;; set local context
     -- if TC_2 = TC_1[ .LOCAL.KIND = EXTERN_METHOD ABSTRACT ':' ty_ret ]
     ---- ;; check parameters and add them to the context
@@ -74,7 +74,7 @@ rulegroup ExternMethod {
             `( param* `) ':' ty_ret
     -- CallableTypeDef: $bound(BLOCK, TC_0) |- mtd
     ---- ;; create IR
-    -- if mproto
+    -- if mProto
         = annos ABSTRACT
             (ty_ret x `< tid_expl* ',' tid_impl* `> `( param* `)) ';'
 
@@ -89,15 +89,15 @@ rulegroup ExternMethod {
 ;;; annotationList typeIdentifier `( parameterList ) `;
 
 rule ExternConstructor:
-  TC_0 tid_extern |- annos tident `( P4#params `) ';'
-                      : ctorproto
+  TC_0 tid_extern |- annos tIdent `( P4#params `) ';'
+                      : ctorProto
   ---- ;; check that constructor name is the same as the extern name
-  -- if x = $name(tident)
+  -- if x = $name(tIdent)
   -- if x = tid_extern
   ---- ;; check constructor parameters
   -- ConstructorParameterListOpt:
       TC_0 |- `( P4#params `)
-            : TC_1 cparam* '#' tid_impl*
+            : TC_1 cParam* '#' tid_impl*
   ---- ;; find extern type
   -- if externObjectTypeDefIR
       = $find_typeDef(GLOBAL, TC_0, _BARE tid_extern)
@@ -108,8 +108,8 @@ rule ExternConstructor:
   -- if ty_extern = $typeIR_of_typeDefIR(externObjectTypeDefIR)
   -- if ctd
       = CONSTRUCTOR `< tid_expl* ',' tid_impl* `>
-          `( cparam* `) ':' ty_extern
+          `( cParam* `) ':' ty_extern
   -- ConstructorTypeDef: $bound(BLOCK, TC_0) |- ctd
   ---- ;; create IR
-  -- if ctorproto
-      = annos x `< ',' tid_impl* `> `( cparam* `) ';'
+  -- if ctorProto
+      = annos x `< ',' tid_impl* `> `( cParam* `) ';'

@@ -14,10 +14,10 @@ use TypCtx
 ;;; constantDeclaration
 
 rule ControlLocalDecl/constantDeclaration:
-  TC_0 |- P4#constdecl : TC_1 constdecl
+  TC_0 |- P4#constDecl : TC_1 constDecl
   -- ConstDecl:
-      BLOCK TC_0 |- P4#constdecl
-                  : TC_1 constdecl
+      BLOCK TC_0 |- P4#constDecl
+                  : TC_1 constDecl
 
 ;;; instantiation
 
@@ -30,18 +30,18 @@ rule ControlLocalDecl/instantiation:
 ;;; variableDeclaration
 
 rule ControlLocalDecl/variableDeclaration:
-  TC_0 |- P4#vardecl
-        : TC_1 vardecl
-  -- VarDecl: BLOCK TC_0 |- P4#vardecl
-                               : TC_1 vardecl
+  TC_0 |- P4#varDecl
+        : TC_1 varDecl
+  -- VarDecl: BLOCK TC_0 |- P4#varDecl
+                               : TC_1 varDecl
 
 ;;; actionDeclaration
 
 rule ControlLocalDecl/actionDeclaration:
-  TC_0 |- P4#actdecl : TC_1 actdecl
+  TC_0 |- P4#actDecl : TC_1 actDecl
   -- ActionDecl:
-      BLOCK TC_0 |- P4#actdecl
-                  : TC_1 actdecl
+      BLOCK TC_0 |- P4#actDecl
+                  : TC_1 actDecl
 
 ;;; tableDeclaration
 ;;; syntax tableDeclaration =
@@ -49,7 +49,7 @@ rule ControlLocalDecl/actionDeclaration:
 
 rule ControlLocalDecl/tableDeclaration:
   TC_0 |- annos TABLE P4#x `{ P4#props `}
-       : TC_3 tbldecl
+       : TC_3 tblDecl
   ---- ;; check that there is at most one name annotation
   -- if $has_at_most_one_name_annotation(annos)
   ---- ;; set local context
@@ -63,7 +63,7 @@ rule ControlLocalDecl/tableDeclaration:
   -- if vty = _EMPTY ty_table DYN eps
   -- if TC_3 = $add_var(BLOCK, TC_2, x, vty)
   ---- ;; create IR
-  -- if tbldecl
+  -- if tblDecl
       = annos TABLE ty_table x `{ prop* `}
 
 ;;
@@ -85,20 +85,20 @@ rulegroup ControlLocalDecls {
     TC |- eps : TC eps
 
   rule ControlLocalDecls/cons:
-    TC_0 |- P4#ctrldecl_h :: P4#ctrldecl_t*
-          : TC_2 (ctrldecl_h :: ctrldecl_t*)
-    -- ControlLocalDecl: TC_0 |- P4#ctrldecl_h
-                                  : TC_1 ctrldecl_h
-    -- ControlLocalDecls: TC_1 |- P4#ctrldecl_t*
-                                   : TC_2 ctrldecl_t*
+    TC_0 |- P4#ctrlDecl_h :: P4#ctrlDecl_t*
+          : TC_2 (ctrlDecl_h :: ctrlDecl_t*)
+    -- ControlLocalDecl: TC_0 |- P4#ctrlDecl_h
+                                  : TC_1 ctrlDecl_h
+    -- ControlLocalDecls: TC_1 |- P4#ctrlDecl_t*
+                                   : TC_2 ctrlDecl_t*
 
 }
 
 rule ControlLocalDeclList:
-  TC_0 |- P4#ctrldecls
-        : TC_1 ctrldecl*
-  -- if P4#ctrldecl*
-      = $flatten_controlLocalDeclarationList(P4#ctrldecls)
+  TC_0 |- P4#ctrlDecls
+        : TC_1 ctrlDecl*
+  -- if P4#ctrlDecl*
+      = $flatten_controlLocalDeclarationList(P4#ctrlDecls)
   -- ControlLocalDecls:
-      TC_0 |- P4#ctrldecl*
-            : TC_1 ctrldecl*
+      TC_0 |- P4#ctrlDecl*
+            : TC_1 ctrlDecl*

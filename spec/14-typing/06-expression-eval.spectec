@@ -53,15 +53,15 @@ relation Argument:
 rulegroup Expr/literalExpressionIR {
 
   rule Expr/booleanLiteral:
-    p TC |- boollit '#' _ ~> boolv
-    -- if boolv
-        = $ite<boolValue>(boollit = TRUE, _B true, _B false)
+    p TC |- boolLit '#' _ ~> boolV
+    -- if boolV
+        = $ite<boolValue>(boolLit = TRUE, _B true, _B false)
 
   rule Expr/integerLiteral:
-    p TC |- intlit '#' _ ~> intlit
+    p TC |- intLit '#' _ ~> intLit
 
   rule Expr/stringLiteral:
-    p TC |- strlit '#' _ ~> strlit
+    p TC |- strLit '#' _ ~> strLit
 
 }
 
@@ -69,8 +69,8 @@ rulegroup Expr/literalExpressionIR {
 ;;;; syntax referenceExpressionIR = prefixedNameIR
 
 rule Expr/referenceExpressionIR:
-  p TC |- pname '#' _ ~> v
-  -- if v = $find_var_value(pname, p, TC)
+  p TC |- pName '#' _ ~> v
+  -- if v = $find_var_value(pName, p, TC)
 
 ;;;; defaultExpressionIR
 ;;;; syntax defaultExpressionIR = defaultExpression
@@ -216,18 +216,18 @@ rule Expr/errorAccessExpressionIR:
 rulegroup Expr/memberAccessExpressionIR-type {
 
   rule Expr/enum:
-    p TC |- ((TYPE pname_base) '.' x) '#' _
+    p TC |- ((TYPE pName_base) '.' x) '#' _
          ~> tid '.' x
-    -- if td_base = $find_typeDef(p, TC, pname_base)
+    -- if td_base = $find_typeDef(p, TC, pName_base)
     -- if $is_monomorphic_typeDefIR(td_base)
     -- if ty_base = $typeIR_of_typeDefIR(td_base)
     -- if ENUM tid `{ x_field* `} = $unroll_typeIR(ty_base)
     -- if x <- x_field*
 
   rule Expr/serenum:
-    p TC |- ((TYPE pname_base) '.' x) '#' _
+    p TC |- ((TYPE pName_base) '.' x) '#' _
          ~> tid '.' x '.' v
-    -- if td_base = $find_typeDef(p, TC, pname_base)
+    -- if td_base = $find_typeDef(p, TC, pName_base)
     -- if $is_monomorphic_typeDefIR(td_base)
     -- if ty_base = $typeIR_of_typeDefIR(td_base)
     -- if ENUM tid `< ty `> `{ (x_field '=' v_field ';')* `}
@@ -251,22 +251,22 @@ rulegroup Expr/memberAccessExpressionIR-typedExpressionIR {
   rule Expr/struct:
     p TC |- (e_base '.' x) '#' _
          ~> v
-    -- Expr: p TC |- e_base ~> structv
-    -- if STRUCT _ `{ (v_field x_field ';')* `} = structv
+    -- Expr: p TC |- e_base ~> structV
+    -- if STRUCT _ `{ (v_field x_field ';')* `} = structV
     -- if v = $assoc_<nameIR, value>(x, (x_field, v_field)*)
 
   rule Expr/header:
     p TC |- (e_base '.' x) '#' _
          ~> v
-    -- Expr: p TC |- e_base ~> hdrv
-    -- if HEADER _ `{ _ ';' (v_field x_field ';')* `} = hdrv
+    -- Expr: p TC |- e_base ~> hdrV
+    -- if HEADER _ `{ _ ';' (v_field x_field ';')* `} = hdrV
     -- if v = $assoc_<nameIR, value>(x, (x_field, v_field)*)
 
   rule Expr/header-union:
     p TC |- (e_base '.' x) '#' _
          ~> v
-    -- Expr: p TC |- e_base ~> unionv
-    -- if HEADER_UNION _ `{ (v_field x_field ';')* `} = unionv
+    -- Expr: p TC |- e_base ~> unionV
+    -- if HEADER_UNION _ `{ (v_field x_field ';')* `} = unionV
     -- if v = $assoc_<nameIR, value>(x, (x_field, v_field)*)
 
 }
@@ -281,27 +281,27 @@ rulegroup Expr/indexAccessExpressionIR {
     p TC |- (e_base `[ e_index `]) '#' _
          ~> v
     -- Expr: p TC |- e_base ~> v_base
-    -- Expr: p TC |- e_index ~> intv_index
+    -- Expr: p TC |- e_index ~> intV_index
     -- if TUPLE `( v_e* `) = v_base
-    -- if n_index = $nat_of_integerValue(intv_index)
+    -- if n_index = $nat_of_integerValue(intV_index)
     -- if v = v_e*[n_index]
 
   rule Expr/array:
     p TC |- (e_base `[ e_index `]) '#' _
          ~> v
     -- Expr: p TC |- e_base ~> v_base
-    -- Expr: p TC |- e_index ~> intv_index
+    -- Expr: p TC |- e_index ~> intV_index
     -- if ARRAY `[ v_e* `] = v_base
-    -- if n_index = $nat_of_integerValue(intv_index)
+    -- if n_index = $nat_of_integerValue(intV_index)
     -- if v = v_e*[n_index]
 
   rule Expr/stack:
     p TC |- (e_base `[ e_index `]) '#' _
          ~> v
     -- Expr: p TC |- e_base ~> v_base
-    -- Expr: p TC |- e_index ~> intv_index
+    -- Expr: p TC |- e_index ~> intV_index
     -- if HEADER_STACK `[ v_e* `( _ `) `] = v_base
-    -- if n_index = $nat_of_integerValue(intv_index)
+    -- if n_index = $nat_of_integerValue(intV_index)
     -- if v = v_e*[n_index]
 
 }
@@ -347,13 +347,13 @@ rulegroup Expr/sliceAccessExpressionIR {
 rulegroup Expr/callExpressionIR {
 
   rule Expr/static_assert:
-    p TC |- (pname `< targ* `> `( arg* `)) '#' _
-         ~> boolv
+    p TC |- (pName `< tArg* `> `( arg* `)) '#' _
+         ~> boolV
     ---- ;; resolve the callee
     -- if _ ':' functionTypeDefIR '#' id_default* '#' id_optional*
-        = $find_callableDef_overloaded(p, TC, pname, arg*)
+        = $find_callableDef_overloaded(p, TC, pName, arg*)
     -- if (externFunctionTypeIR, _)
-        = $specialize_callableTypeDefIR(functionTypeDefIR, targ*)
+        = $specialize_callableTypeDefIR(functionTypeDefIR, tArg*)
     ---- ;; if calling static_assert
     -- if EXTERN_FUNCTION "static_assert" `( param* `) ':' BOOL
         = externFunctionTypeIR
@@ -374,9 +374,9 @@ rulegroup Expr/callExpressionIR {
         = $add_vars(LOCAL, TC_callee_0, x_param_aligned*, vty*)
     ---- ;; call the extern
     -- ExternFunctionCall:
-        TC_callee_1 |- "static_assert" `( x_param* `) ~> boolv
+        TC_callee_1 |- "static_assert" `( x_param* `) ~> boolV
     ---- ;; static_assert should return true
-    -- if _B true = boolv
+    -- if _B true = boolV
 
   rule Expr/size-expression:
     p TC |- ((e_base '.' x) `< _ `> `( _ `)) '#' _
@@ -386,18 +386,18 @@ rulegroup Expr/callExpressionIR {
                       "maxSizeInBits", "maxSizeInBytes" ]
 
   rule Expr/size-type-monomorphic:
-    p TC |- ((TYPE pname '.' x) `< _ `> `( _ `)) '#' _
+    p TC |- ((TYPE pName '.' x) `< _ `> `( _ `)) '#' _
         ~> $sizeof(ty_base, x)
-    -- if td_base = $find_typeDef(p, TC, pname)
+    -- if td_base = $find_typeDef(p, TC, pName)
     -- if $is_monomorphic_typeDefIR(td_base)
     -- if ty_base = $typeIR_of_typeDefIR(td_base)
     -- if x <- [ "minSizeInBits", "minSizeInBytes",
                       "maxSizeInBits", "maxSizeInBytes" ]
 
   rule Expr/size-type-polymorphic:
-    p TC |- ((TYPE pname '.' x) `< _ `> `( _ `)) '#' _
+    p TC |- ((TYPE pName '.' x) `< _ `> `( _ `)) '#' _
         ~> $sizeof(ty_base, x)
-    -- if td_base = $find_typeDef(p, TC, pname)
+    -- if td_base = $find_typeDef(p, TC, pName)
     -- if ~$is_monomorphic_typeDefIR(td_base)
     -- if (eps, eps) = $typeParameterListIR_of_typeDefIR(td_base)
     -- if ty_base = $typeIR_of_typeDefIR(td_base)
@@ -405,11 +405,11 @@ rulegroup Expr/callExpressionIR {
                       "maxSizeInBits", "maxSizeInBytes" ]
 
   rule Expr/callExpressionIR-parenthesized:
-    p TC |- ((`( ftgt `)) `< targ* `> `( arg* `))
+    p TC |- ((`( fTgt `)) `< tArg* `> `( arg* `))
             '#' `( ty ctk `)
           ~> v
     -- Expr:
-        p TC |- (ftgt `< targ* `> `( arg* `))
+        p TC |- (fTgt `< tArg* `> `( arg* `))
                 '#' `( ty ctk `)
               ~> v
 
