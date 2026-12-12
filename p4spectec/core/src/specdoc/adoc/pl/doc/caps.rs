@@ -2,7 +2,7 @@
 //!
 //! ```text
 //! Seq([Empty, Text("hello")])                         -> Seq([Empty, Text("Hello")])
-//! Item { 0, Ordered(None), Code(Token("x")), Empty }  -> unchanged, code stops the search
+//! Item { 0, Ordered, Code(Token("x")), Empty }  -> unchanged, code stops the search
 //! ```
 
 use super::doc::{Block, Item, Prose};
@@ -37,11 +37,9 @@ impl Prose {
                     CapStep::Skip
                 }
             }
-            Prose::Code(_)
-            | Prose::PlainCode(_)
-            | Prose::Link(..)
-            | Prose::Fallthrough(..)
-            | Prose::HintName(..) => CapStep::Stop,
+            Prose::Code(_) | Prose::PlainCode(_) | Prose::Link(..) | Prose::HintName(..) => {
+                CapStep::Stop
+            }
             Prose::Seq(proses) => {
                 // Empty or punctuation-only pieces leave the next piece eligible
                 for prose in proses {
@@ -66,8 +64,8 @@ impl Prose {
 impl Block {
     // - Block capitalization
     //
-    //   Item { 0, Ordered(None), Text("if x"), Empty }                      -> . If x
-    //   Seq([Item { 0, Ordered(None), Empty, Empty }, Inline(Text("x"))])   -> .
+    //   Item { 0, Ordered, Text("if x"), Empty }                      -> . If x
+    //   Seq([Item { 0, Ordered, Empty, Empty }, Inline(Text("x"))])   -> .
     //                                                                          X
     //   Seq([Table { .. }, Inline(Text("x"))])                              -> x unchanged
 

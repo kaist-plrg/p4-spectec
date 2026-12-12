@@ -173,14 +173,7 @@ impl<'spec> Kind<'spec> for Prose {
             .iter()
             .map(|(vars_local, group)| {
                 let mut renderer = Renderer::new(anchor_ctx, collisions, warnings);
-                renderer.render_rulegroup(
-                    group.hints,
-                    group.qid_rel,
-                    group.rel_signature,
-                    group.exps_input,
-                    vars_local,
-                    group.block,
-                )
+                renderer.render_rulegroup(group, vars_local)
             })
             .collect::<Vec<_>>()
             .join("\n\n"))

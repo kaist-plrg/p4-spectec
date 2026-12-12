@@ -1,6 +1,6 @@
 //! PL syntax instantiated with execution slots
 //!
-//! Instructions keep their prose hints and fall-through fields,
+//! Instructions keep their prose hints and fallible flags,
 //! while expressions are IL's prepared expressions,
 //! so the shared evaluator runs them as it runs AL and SL ones.
 
@@ -8,7 +8,7 @@ pub use crate::lang::il::prepared::*;
 
 use super::ast as source;
 
-pub use source::{Fallthrough, RelSignature, TierInstr};
+pub use source::{End, RelSignature, TierInstr};
 
 // == Prepared syntax
 
@@ -66,10 +66,21 @@ pub struct RuleInstr {
 
 // - Conclusions
 
-/// A prepared result: the relation's values, or a call made in its place.
-pub type ResultInstr = RelResult;
-/// A prepared return: the function's value, or a call made in its place.
-pub type ReturnInstr = FuncReturn;
+/// A prepared result and whether a call in it may have no result.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ResultInstr {
+    /// The relation's values, or a call made in its place.
+    pub conclusion: RelResult,
+    pub fallible: bool,
+}
+
+/// A prepared return and whether a call in it may have no result.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ReturnInstr {
+    /// The function's value, or a call made in its place.
+    pub conclusion: FuncReturn,
+    pub fallible: bool,
+}
 
 pub type BacktrackInstr = source::BacktrackInstr<Prepared>;
 

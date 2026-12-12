@@ -161,6 +161,8 @@ fn eval_instr<'global, Tier, Iface: Interface, Ext: Extern>(
         ast::InstrKind::Debug(instr) => eval_debug_instr(runner_ctx, ctx, instr),
         ast::InstrKind::Destruct(instr) => eval_destruct_instr(runner_ctx, ctx, instr),
         ast::InstrKind::DestructEach(instr) => eval_destruct_each_instr(runner_ctx, ctx, instr),
+        // The body ends here, and what follows is decided outside it
+        ast::InstrKind::End(_) => ok!((ctx, Flow::Cont(Vec::new()))),
         ast::InstrKind::Tier(instr) => eval_tier(runner_ctx, ctx, &instr.tier),
     })
 }
@@ -631,14 +633,14 @@ fn eval_result_instr<'global, Iface: Interface, Ext: Extern>(
     span: &Span,
     instr: &ast::ResultInstr,
 ) -> Backtrack<(Context<'global>, Flow)> {
-    match instr {
+    match &instr.conclusion {
         // The values finish the relation
-        ast::ResultInstr::Values(exps) => {
+        ast::RelResult::Values(exps) => {
             let values = unwrap!(eval_exps(runner_ctx, &ctx, exps));
             ok!((ctx, Flow::Result(phrase!(node: values, span: *span))))
         }
         // A tail call goes to the invoker loop
-        ast::ResultInstr::Tail(tail) => {
+        ast::RelResult::Tail(tail) => {
             let call = unwrap!(eval_tail_rel(runner_ctx, &ctx, tail));
             ok!((ctx, Flow::TailRel(phrase!(node: call, span: *span))))
         }
@@ -654,14 +656,14 @@ fn eval_return_instr<'global, Iface: Interface, Ext: Extern>(
     span: &Span,
     instr: &ast::ReturnInstr,
 ) -> Backtrack<(Context<'global>, Flow)> {
-    match instr {
+    match &instr.conclusion {
         // The value finishes the function
-        ast::ReturnInstr::Value(exp) => {
+        ast::FuncReturn::Value(exp) => {
             let value = unwrap!(eval_exp(runner_ctx, &ctx, exp));
             ok!((ctx, Flow::Return(phrase!(node: value, span: *span))))
         }
         // A tail call goes to the invoker loop
-        ast::ReturnInstr::Tail(tail) => {
+        ast::FuncReturn::Tail(tail) => {
             let call = unwrap!(eval_tail_func(runner_ctx, &ctx, tail));
             ok!((ctx, Flow::TailFunc(phrase!(node: call, span: *span))))
         }

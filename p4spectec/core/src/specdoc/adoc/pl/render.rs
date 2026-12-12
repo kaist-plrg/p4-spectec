@@ -40,7 +40,7 @@ use crate::lang::sl;
 use crate::lang::pl::{
     annot::Hints,
     ast::{self as pl, ExpKind},
-    rule_group,
+    end, rule_group,
 };
 
 use crate::diagnostic::Report;
@@ -50,12 +50,9 @@ use crate::specdoc::{
     collisions::Collisions,
 };
 
-use super::{
-    doc::{
-        doc::{Block, Code, ItemKind, Link, Prose, Role, Subject, Table},
-        serialize,
-    },
-    fallthrough::Context,
+use super::doc::{
+    doc::{Block, Code, ItemKind, Link, Prose, Role, Subject, Table},
+    serialize,
 };
 
 // == Conditional bindings
@@ -89,11 +86,17 @@ impl Code {
 
 impl Prose {
     /// Renders an unconditional binding.
-    fn of_binding(collisions: &Collisions, exp_l: &pl::Exp, exp_r: &pl::Exp) -> Prose {
+    fn of_binding(
+        collisions: &Collisions,
+        exp_l: &pl::Exp,
+        exp_r: &pl::Exp,
+        fallible: bool,
+    ) -> Prose {
         Prose::seq([
             Prose::text("let "),
             Prose::code(Code::of_binding(collisions, exp_l)),
             Prose::text(" be "),
+            Prose::of_fallible(fallible),
             Prose::code(Code::of_exp(collisions, exp_r)),
         ])
     }
@@ -1769,7 +1772,7 @@ impl Prose {
 /// Renders prose bodies with shared document anchors and markup warnings.
 ///
 /// Inputs retain prosify's validated hints, synthesized relation outputs,
-/// and stamped fallthrough destinations.
+/// fallible flags, and rule-group ends.
 pub struct Renderer<'ctx, 'a> {
     anchor_ctx: &'ctx mut AnchorContext<'a>,
     collisions: &'ctx Collisions,
@@ -1788,7 +1791,7 @@ enum Rendered {
 
 /// Renders one tier payload while preserving the shared renderer state.
 type RenderTier<'ctx, 'a, Tier> =
-    fn(&mut Renderer<'ctx, 'a>, &Context, usize, bool, &pl::Instr<Tier>, &Tier) -> Rendered;
+    fn(&mut Renderer<'ctx, 'a>, usize, bool, &pl::Instr<Tier>, &Tier) -> Rendered;
 
 impl<'ctx, 'a> Renderer<'ctx, 'a> {
     /// Starts a renderer sharing the document's link resolution and warnings.
@@ -1804,10 +1807,16 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     fn scoped<'b>(&'b mut self, collisions: &'b Collisions) -> Renderer<'b, 'a> {
         Renderer { anchor_ctx: &mut *self.anchor_ctx, collisions, warnings: &mut *self.warnings }
     }
+}
 
-    /// Renders a stamped destination as a marker, or nothing for an infallible step.
-    fn of_fallthrough(&self, ctx: &Context, fallthrough_opt: Option<&pl::Fallthrough>) -> Prose {
-        Prose::of_fallthrough_opt(self.anchor_ctx, ctx, fallthrough_opt)
+impl Prose {
+    // - Fallible expressions
+    //
+    //   Let m be $f(n), fallible   -> . Let ``m`` be ? ``$f(n)``.
+
+    /// Renders `? ` before an expression whose call may have no result.
+    fn of_fallible(fallible: bool) -> Prose {
+        if fallible { Prose::text("? ") } else { Prose::Empty }
     }
 }
 
@@ -1860,86 +1869,49 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     /// Renders one shared or tier-specific instruction.
     fn render_instr<Tier>(
         &mut self,
-        ctx: &Context,
         level: usize,
         render_tier: RenderTier<'ctx, 'a, Tier>,
         instr: &pl::Instr<Tier>,
     ) -> Block {
-        // A case renders each arm's destination itself; a tier step carries its own
-        let fallthrough_opt = match &instr.node.node {
-            pl::InstrKind::If(if_instr) => if_instr.fallthrough.as_ref(),
-            pl::InstrKind::IfLetSub(if_let_sub_instr) => if_let_sub_instr.fallthrough.as_ref(),
-            pl::InstrKind::IfLetMatch(if_let_match_instr) => {
-                if_let_match_instr.fallthrough.as_ref()
-            }
-            pl::InstrKind::Check(check_instr) => check_instr.fallthrough.as_ref(),
-            pl::InstrKind::CheckLetMatch(check_let_match_instr) => {
-                check_let_match_instr.fallthrough.as_ref()
-            }
-            pl::InstrKind::Hold(hold_instr) => hold_instr.fallthrough.as_ref(),
-            pl::InstrKind::Let(let_instr) => let_instr.fallthrough.as_ref(),
-            pl::InstrKind::LetEach(let_each_instr) => let_each_instr.fallthrough.as_ref(),
-            pl::InstrKind::Debug(debug_instr) => debug_instr.fallthrough.as_ref(),
-            pl::InstrKind::Destruct(destruct_instr) => destruct_instr.fallthrough.as_ref(),
-            pl::InstrKind::DestructEach(destruct_each_instr) => {
-                destruct_each_instr.fallthrough.as_ref()
-            }
-            pl::InstrKind::Case(_) | pl::InstrKind::Tier(_) => None,
-        };
-        let prose_fallthrough = self.of_fallthrough(ctx, fallthrough_opt);
         match &instr.node.node {
-            pl::InstrKind::If(if_instr) => {
-                self.render_if_instr(ctx, level, render_tier, prose_fallthrough, if_instr)
-            }
+            pl::InstrKind::If(if_instr) => self.render_if_instr(level, render_tier, if_instr),
             pl::InstrKind::IfLetSub(instr) => {
-                self.render_if_let_sub_instr(ctx, level, render_tier, prose_fallthrough, instr)
+                self.render_if_let_sub_instr(level, render_tier, instr)
             }
             pl::InstrKind::IfLetMatch(instr) => {
-                self.render_if_let_match_instr(ctx, level, render_tier, prose_fallthrough, instr)
+                self.render_if_let_match_instr(level, render_tier, instr)
             }
             pl::InstrKind::Check(check_instr) => {
-                self.render_check_instr(ctx, level, render_tier, prose_fallthrough, check_instr)
+                self.render_check_instr(level, render_tier, check_instr)
             }
             pl::InstrKind::CheckLetMatch(instr) => {
-                self.render_check_let_match_instr(ctx, level, render_tier, prose_fallthrough, instr)
+                self.render_check_let_match_instr(level, render_tier, instr)
             }
-            pl::InstrKind::Hold(hold_instr) => self.render_hold_instr(
-                ctx,
-                level,
-                render_tier,
-                instr,
-                prose_fallthrough,
-                hold_instr,
-            ),
+            pl::InstrKind::Hold(hold_instr) => {
+                self.render_hold_instr(level, render_tier, instr, hold_instr)
+            }
             pl::InstrKind::Case(case_instr) => {
-                self.render_case_instr(ctx, level, render_tier, case_instr)
+                self.render_case_instr(level, render_tier, case_instr)
             }
             pl::InstrKind::Let(let_instr) => {
-                Self::render_let_instr(self.collisions, level, prose_fallthrough, let_instr)
+                Self::render_let_instr(self.collisions, level, let_instr)
             }
-            pl::InstrKind::LetEach(let_each_instr) => Self::render_let_each_instr(
-                self.collisions,
-                level,
-                prose_fallthrough,
-                let_each_instr,
-            ),
+            pl::InstrKind::LetEach(let_each_instr) => {
+                Self::render_let_each_instr(self.collisions, level, let_each_instr)
+            }
             pl::InstrKind::Debug(debug_instr) => {
-                Self::render_debug_instr(self.collisions, level, prose_fallthrough, debug_instr)
+                Self::render_debug_instr(self.collisions, level, debug_instr)
             }
-            pl::InstrKind::Destruct(destruct_instr) => Self::render_destruct_instr(
-                self.collisions,
-                level,
-                prose_fallthrough,
-                destruct_instr,
-            ),
-            pl::InstrKind::DestructEach(destruct_each_instr) => Self::render_destruct_each_instr(
-                self.collisions,
-                level,
-                prose_fallthrough,
-                destruct_each_instr,
-            ),
+            pl::InstrKind::Destruct(destruct_instr) => {
+                Self::render_destruct_instr(self.collisions, level, destruct_instr)
+            }
+            pl::InstrKind::DestructEach(destruct_each_instr) => {
+                Self::render_destruct_each_instr(self.collisions, level, destruct_each_instr)
+            }
+            // The definition renders its end step as the end line
+            pl::InstrKind::End(_) => unreachable!("an end step closes its block"),
             pl::InstrKind::Tier(tier_instr) => {
-                self.render_tier_instr(ctx, level, render_tier, instr, tier_instr)
+                self.render_tier_instr(level, render_tier, instr, tier_instr)
             }
         }
     }
@@ -1951,25 +1923,25 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     /// Renders instructions under an optional heading.
     fn render_instrs<Tier>(
         &mut self,
-        ctx: &Context,
         level: usize,
         block_head: Option<Block>,
         render_tier: RenderTier<'ctx, 'a, Tier>,
         block: &pl::Block<Tier>,
     ) -> Block {
+        // The definition renders the end step after the steps
+        let (instrs, _) = end::split_end(block);
         // Fold a lone tier instruction into the enclosing heading
-        if let [instr] = block.instrs.as_slice()
+        if let [instr] = instrs
             && let pl::InstrKind::Tier(tier_instr) = &instr.node.node
         {
-            let rendered = render_tier(self, ctx, level, true, instr, &tier_instr.tier);
+            let rendered = render_tier(self, level, true, instr, &tier_instr.tier);
             return Self::compose(block_head, true, rendered);
         }
 
         // Render general blocks as a sequence below the optional heading
-        let blocks_rendered: Vec<Block> = block
-            .instrs
+        let blocks_rendered: Vec<Block> = instrs
             .iter()
-            .map(|instr| self.render_instr(ctx, level, render_tier, instr))
+            .map(|instr| self.render_instr(level, render_tier, instr))
             .collect();
         match block_head {
             Some(block_head) => Block::seq(std::iter::once(block_head).chain(blocks_rendered)),
@@ -1980,7 +1952,6 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     /// Appends continuation instructions below a check heading at the same level.
     fn render_continuation<Tier>(
         &mut self,
-        ctx: &Context,
         level: usize,
         block_head: Block,
         render_tier: RenderTier<'ctx, 'a, Tier>,
@@ -1994,7 +1965,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         let blocks_rendered = block
             .instrs
             .iter()
-            .map(|instr| self.render_instr(ctx, level, render_tier, instr));
+            .map(|instr| self.render_instr(level, render_tier, instr));
         Block::seq(std::iter::once(block_head).chain(blocks_rendered))
     }
 
@@ -2003,6 +1974,24 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     //   def $starts_with(t, t_prefix) = false
     //     -- otherwise
     //   -> . +++<span id="func:A.starts_with-else"></span>+++Otherwise: return ``false``.
+
+    /// Serializes the line that says what follows when no step above concludes.
+    fn render_block_end(&self, qid_def: &pl::QId, end: &pl::End) -> String {
+        let text_end = match end {
+            pl::End::Group(id_group) => {
+                let anchor = self.anchor_ctx.group(&qid_def.to_string(), &id_group.node);
+                format!("continue with <<{anchor},Group {}>>", id_group.node)
+            }
+            pl::End::Otherwise => {
+                let anchor = self
+                    .anchor_ctx
+                    .otherwise(DefKind::Rel, &qid_def.to_string());
+                format!("continue with <<{anchor},Otherwise>>")
+            }
+            pl::End::NoResult => "there is no result".to_owned(),
+        };
+        format!("\n\nIf no step above concludes, {text_end}.")
+    }
 
     /// Serializes an otherwise block with its definition-based destination.
     fn render_elseblock<Tier>(
@@ -2024,8 +2013,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             String::new()
         };
         // Nothing recovers from a failure inside the otherwise block
-        let ctx = Context::new(def_kind, qid_def);
-        let block_body = self.render_instrs(&ctx, 1, None, render_tier, block);
+        let block_body = self.render_instrs(1, None, render_tier, block);
         let text_body = serialize::ser_block(self.anchor_ctx, self.warnings, &block_body);
         let text_bullet = serialize::adoc_ordered_bullet(0);
         format!("\n\n{text_bullet}{text_anchor}Otherwise:{text_body}")
@@ -2107,26 +2095,6 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     fn render_iterinstrs(
         collisions: &Collisions,
         level: usize,
-        prose_fallthrough: Prose,
-        iter_instrs: &[pl::InstrIter],
-        render_body: &dyn Fn(usize) -> Block,
-    ) -> Block {
-        Self::render_iterinstr_levels(
-            collisions,
-            level,
-            true,
-            &prose_fallthrough,
-            iter_instrs,
-            render_body,
-        )
-    }
-
-    /// Opens one iteration block per level, marking the outermost one with the fallthrough.
-    fn render_iterinstr_levels(
-        collisions: &Collisions,
-        level: usize,
-        outermost: bool,
-        prose_fallthrough: &Prose,
         iter_instrs: &[pl::InstrIter],
         render_body: &dyn Fn(usize) -> Block,
     ) -> Block {
@@ -2141,20 +2109,11 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             .filter(|var| !var.name.id().node.starts_with('_'))
             .collect();
         // Render inner iteration levels before their enclosing open block
-        let block_inner = Self::render_iterinstr_levels(
-            collisions,
-            level + 1,
-            false,
-            prose_fallthrough,
-            iter_instrs_tail,
-            render_body,
-        );
+        let block_inner =
+            Self::render_iterinstrs(collisions, level + 1, iter_instrs_tail, render_body);
         let prose_vars_bound =
             Prose::of_in_itervars(collisions, iter_instr.iter, &iter_instr.vars_bound);
-        // Only the outermost iteration carries the step's fallthrough
-        let prose_label = if outermost { prose_fallthrough.clone() } else { Prose::Empty };
-        let prose_head =
-            Prose::seq([Prose::text("For each "), prose_vars_bound, Prose::text(":"), prose_label]);
+        let prose_head = Prose::seq([Prose::text("For each "), prose_vars_bound, Prose::text(":")]);
         // Bind visible outputs after closing the iteration body
         let block_body = if vars_output.is_empty() {
             Block::concat([Block::raw("+\n--\n"), block_inner, Block::raw("\n--\n")])
@@ -2175,7 +2134,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
                 Block::inline(prose_binding),
             ])
         };
-        Block::item(level, ItemKind::Ordered(None), prose_head, block_body)
+        Block::item(level, ItemKind::Ordered, prose_head, block_body)
     }
 
     // - Conditions
@@ -2183,49 +2142,47 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     /// Renders a conditional with its body nested under the heading.
     fn render_if_instr<Tier>(
         &mut self,
-        ctx: &Context,
         level: usize,
         render_tier: RenderTier<'ctx, 'a, Tier>,
-        prose_fallthrough: Prose,
         instr_if: &pl::IfInstr<Tier>,
     ) -> Block {
         let prose_cond = Prose::of_exp(self.collisions, &instr_if.exp);
         let prose_suffix = Prose::of_iterexp_suffix(self.collisions, &instr_if.iter_exps);
         let prose_head = Prose::seq([
             Prose::text("If "),
+            Prose::of_fallible(instr_if.fallible),
             prose_cond,
             prose_suffix,
             Prose::text(":"),
-            prose_fallthrough,
         ]);
         let block_head = Block::item_ordered(level, prose_head);
-        self.render_instrs(ctx, level + 1, Some(block_head), render_tier, &instr_if.block)
+        self.render_instrs(level + 1, Some(block_head), render_tier, &instr_if.block)
     }
 
     /// Renders an explicit subtype binding and its nested body.
     fn render_if_let_sub_instr<Tier>(
         &mut self,
-        ctx: &Context,
         level: usize,
         render_tier: RenderTier<'ctx, 'a, Tier>,
-        prose_fallthrough: Prose,
         instr: &pl::IfLetSubInstr<Tier>,
     ) -> Block {
         let prose_binding =
             Prose::of_sub_binding(self.collisions, &instr.exp_l, &instr.exp_r, &instr.target);
-        let prose_head =
-            Prose::seq([Prose::text("If "), prose_binding, Prose::text(":"), prose_fallthrough]);
+        let prose_head = Prose::seq([
+            Prose::text("If "),
+            Prose::of_fallible(instr.fallible),
+            prose_binding,
+            Prose::text(":"),
+        ]);
         let block_head = Block::item_ordered(level, prose_head);
-        self.render_instrs(ctx, level + 1, Some(block_head), render_tier, &instr.block)
+        self.render_instrs(level + 1, Some(block_head), render_tier, &instr.block)
     }
 
     /// Renders an explicit pattern binding and its nested body.
     fn render_if_let_match_instr<Tier>(
         &mut self,
-        ctx: &Context,
         level: usize,
         render_tier: RenderTier<'ctx, 'a, Tier>,
-        prose_fallthrough: Prose,
         instr: &pl::IfLetMatchInstr<Tier>,
     ) -> Block {
         // Read an option unwrap as "e is some y"
@@ -2237,19 +2194,21 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             ]),
             _ => Prose::of_form_binding(self.collisions, &instr.exp_l, &instr.exp_r),
         };
-        let prose_head =
-            Prose::seq([Prose::text("If "), prose_binding, Prose::text(":"), prose_fallthrough]);
+        let prose_head = Prose::seq([
+            Prose::text("If "),
+            Prose::of_fallible(instr.fallible),
+            prose_binding,
+            Prose::text(":"),
+        ]);
         let block_head = Block::item_ordered(level, prose_head);
-        self.render_instrs(ctx, level + 1, Some(block_head), render_tier, &instr.block)
+        self.render_instrs(level + 1, Some(block_head), render_tier, &instr.block)
     }
 
     /// Renders a required pattern binding followed by its body at the same level.
     fn render_check_let_match_instr<Tier>(
         &mut self,
-        ctx: &Context,
         level: usize,
         render_tier: RenderTier<'ctx, 'a, Tier>,
-        prose_fallthrough: Prose,
         instr: &pl::CheckLetMatchInstr<Tier>,
     ) -> Block {
         // Read an option unwrap as "let some y be e"
@@ -2258,36 +2217,34 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
                 Prose::text("let some "),
                 Prose::of_exp(self.collisions, exp_value),
                 Prose::text(" be "),
+                Prose::of_fallible(instr.fallible),
                 Prose::of_exp(self.collisions, &instr.exp_r),
             ]),
-            _ => Prose::of_binding(self.collisions, &instr.exp_l, &instr.exp_r),
+            _ => Prose::of_binding(self.collisions, &instr.exp_l, &instr.exp_r, instr.fallible),
         };
-        let prose_head =
-            Prose::seq([prose_binding, Prose::text("."), prose_fallthrough]).capitalize_first();
+        let prose_head = Prose::seq([prose_binding, Prose::text(".")]).capitalize_first();
         let block_head = Block::item_ordered(level, prose_head);
-        self.render_continuation(ctx, level, block_head, render_tier, &instr.block)
+        self.render_continuation(level, block_head, render_tier, &instr.block)
     }
 
     /// Renders a required condition followed by its body at the same level.
     fn render_check_instr<Tier>(
         &mut self,
-        ctx: &Context,
         level: usize,
         render_tier: RenderTier<'ctx, 'a, Tier>,
-        prose_fallthrough: Prose,
         instr_check: &pl::CheckInstr<Tier>,
     ) -> Block {
         let prose_cond = Prose::of_exp(self.collisions, &instr_check.exp);
         let prose_suffix = Prose::of_iterexp_suffix(self.collisions, &instr_check.iter_exps);
         let prose_head = Prose::seq([
             Prose::text("Check that "),
+            Prose::of_fallible(instr_check.fallible),
             prose_cond,
             prose_suffix,
             Prose::text("."),
-            prose_fallthrough,
         ]);
         let block_head = Block::item_ordered(level, prose_head);
-        self.render_continuation(ctx, level, block_head, render_tier, &instr_check.block)
+        self.render_continuation(level, block_head, render_tier, &instr_check.block)
     }
 
     // - Hold instructions
@@ -2301,7 +2258,6 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         collisions: &Collisions,
         level: usize,
         instr: &pl::Instr<Tier>,
-        prose_fallthrough: Prose,
         hold_instr: &pl::HoldInstr<Tier>,
         hold: bool,
     ) -> Block {
@@ -2340,10 +2296,10 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         let prose_suffix = Prose::of_iterexp_suffix(collisions, &hold_instr.iter_exps);
         let prose_head = Prose::seq([
             Prose::text("If "),
+            Prose::of_fallible(hold_instr.fallible),
             prose_cond,
             prose_suffix,
             Prose::text(":"),
-            prose_fallthrough,
         ]);
         Block::item_ordered(level, prose_head)
     }
@@ -2351,56 +2307,30 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     /// Renders positive, negative, or two-sided relation holding branches.
     fn render_hold_instr<Tier>(
         &mut self,
-        ctx: &Context,
         level: usize,
         render_tier: RenderTier<'ctx, 'a, Tier>,
         instr: &pl::Instr<Tier>,
-        prose_fallthrough: Prose,
         hold_instr: &pl::HoldInstr<Tier>,
     ) -> Block {
         // Render the selected one-sided or two-sided branch structure
         match &hold_instr.hold_case {
             pl::HoldCase::Hold(block, _) => {
-                let block_head = Self::render_hold_head(
-                    self.collisions,
-                    level,
-                    instr,
-                    prose_fallthrough,
-                    hold_instr,
-                    true,
-                );
-                self.render_instrs(ctx, level + 1, Some(block_head), render_tier, block)
+                let block_head =
+                    Self::render_hold_head(self.collisions, level, instr, hold_instr, true);
+                self.render_instrs(level + 1, Some(block_head), render_tier, block)
             }
             pl::HoldCase::NotHold(block, _) => {
-                let block_head = Self::render_hold_head(
-                    self.collisions,
-                    level,
-                    instr,
-                    prose_fallthrough,
-                    hold_instr,
-                    false,
-                );
-                self.render_instrs(ctx, level + 1, Some(block_head), render_tier, block)
+                let block_head =
+                    Self::render_hold_head(self.collisions, level, instr, hold_instr, false);
+                self.render_instrs(level + 1, Some(block_head), render_tier, block)
             }
             pl::HoldCase::Both(block_hold, block_not_hold) => {
-                let block_head_hold = Self::render_hold_head(
-                    self.collisions,
-                    level,
-                    instr,
-                    prose_fallthrough,
-                    hold_instr,
-                    true,
-                );
-                let block_branch_hold = self.render_instrs(
-                    ctx,
-                    level + 1,
-                    Some(block_head_hold),
-                    render_tier,
-                    block_hold,
-                );
+                let block_head_hold =
+                    Self::render_hold_head(self.collisions, level, instr, hold_instr, true);
+                let block_branch_hold =
+                    self.render_instrs(level + 1, Some(block_head_hold), render_tier, block_hold);
                 let block_head_else = Block::item_ordered(level, Prose::text("Else:"));
                 let block_branch_else = self.render_instrs(
-                    ctx,
                     level + 1,
                     Some(block_head_else),
                     render_tier,
@@ -2421,7 +2351,6 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     /// Renders an if/else-if case ladder with explicit guards.
     fn render_case_instr<Tier>(
         &mut self,
-        ctx: &Context,
         level: usize,
         render_tier: RenderTier<'ctx, 'a, Tier>,
         case_instr: &pl::CaseInstr<Tier>,
@@ -2429,24 +2358,24 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         let num_cases = case_instr.cases.len();
         let mut blocks_case = Vec::with_capacity(num_cases);
         for (idx, case) in case_instr.cases.iter().enumerate() {
-            let is_else =
-                idx > 0 && idx + 1 == num_cases && case_instr.totality == pl::Totality::Total;
-            let keyword = if idx == 0 { "If " } else { "Else if " };
             // The first heading also evaluates the scrutinee
-            let fallthrough_opt = if idx == 0 {
-                case_instr
-                    .fallthrough
-                    .as_ref()
-                    .or(case.fallthrough.as_ref())
-            } else {
-                case.fallthrough.as_ref()
-            };
-            let prose_fallthrough = self.of_fallthrough(ctx, fallthrough_opt);
+            let fallible = case.fallible || (idx == 0 && case_instr.fallible);
+            // Eliding the guard would hide a call in it
+            let is_else = idx > 0
+                && idx + 1 == num_cases
+                && case_instr.totality == pl::Totality::Total
+                && !fallible;
+            let keyword = if idx == 0 { "If " } else { "Else if " };
             let prose_head = if is_else {
-                Prose::seq([Prose::text("Else:"), prose_fallthrough])
+                Prose::text("Else:")
             } else {
                 let prose_guard = Prose::of_guard(self.collisions, &case_instr.exp, &case.guard);
-                Prose::seq([Prose::text(keyword), prose_guard, Prose::text(":"), prose_fallthrough])
+                Prose::seq([
+                    Prose::text(keyword),
+                    Prose::of_fallible(fallible),
+                    prose_guard,
+                    Prose::text(":"),
+                ])
             };
             let block_head = Block::item_ordered(level, prose_head);
             // Eliding a final guard still leaves its binding in the body
@@ -2461,16 +2390,11 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
                     Prose::text("."),
                 ]);
                 let block_binding = Block::item_ordered(level + 1, prose_binding);
-                let block_body = self.render_continuation(
-                    ctx,
-                    level + 1,
-                    block_binding,
-                    render_tier,
-                    &case.block,
-                );
+                let block_body =
+                    self.render_continuation(level + 1, block_binding, render_tier, &case.block);
                 Block::seq([block_head, block_body])
             } else {
-                self.render_instrs(ctx, level + 1, Some(block_head), render_tier, &case.block)
+                self.render_instrs(level + 1, Some(block_head), render_tier, &case.block)
             };
             blocks_case.push(block_case);
         }
@@ -2531,12 +2455,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     //   -- if {LEFT n, RIGHT m} = p   -> . Let ``{+LEFT+`` ``n,`` ``+RIGHT+`` ``m}`` be ``p``.
 
     /// Renders a binding and any instruction iterations around it.
-    fn render_let_instr(
-        collisions: &Collisions,
-        level: usize,
-        prose_fallthrough: Prose,
-        let_instr: &pl::LetInstr,
-    ) -> Block {
+    fn render_let_instr(collisions: &Collisions, level: usize, let_instr: &pl::LetInstr) -> Block {
         // Detect outputs that require explicit iteration blocks
         let has_output = let_instr
             .iter_instrs
@@ -2552,33 +2471,28 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
                 Prose::text("Let "),
                 Prose::code(code_l),
                 Prose::text(" be "),
+                Prose::of_fallible(let_instr.fallible),
                 prose_r,
                 prose_suffix,
                 Prose::text("."),
-                prose_fallthrough,
             ]);
             return Block::item_ordered(level, prose_head);
         }
 
         // Nest output-producing bindings under their iteration scopes
-        Self::render_iterinstrs(
-            collisions,
-            level,
-            prose_fallthrough,
-            &let_instr.iter_instrs,
-            &|level| {
-                let code_l = Code::of_exp(collisions, &let_instr.exp_l);
-                let prose_r = Prose::of_exp(collisions, &let_instr.exp_r);
-                let prose_head = Prose::seq([
-                    Prose::text("Let "),
-                    Prose::code(code_l),
-                    Prose::text(" be "),
-                    prose_r,
-                    Prose::text("."),
-                ]);
-                Block::item_unordered(level, prose_head)
-            },
-        )
+        Self::render_iterinstrs(collisions, level, &let_instr.iter_instrs, &|level| {
+            let code_l = Code::of_exp(collisions, &let_instr.exp_l);
+            let prose_r = Prose::of_exp(collisions, &let_instr.exp_r);
+            let prose_head = Prose::seq([
+                Prose::text("Let "),
+                Prose::code(code_l),
+                Prose::text(" be "),
+                Prose::of_fallible(let_instr.fallible),
+                prose_r,
+                Prose::text("."),
+            ]);
+            Block::item_unordered(level, prose_head)
+        })
     }
 
     // - Let-each instructions
@@ -2590,18 +2504,17 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     fn render_let_each_instr(
         collisions: &Collisions,
         level: usize,
-        prose_fallthrough: Prose,
         let_each_instr: &pl::LetEachInstr,
     ) -> Block {
-        let pl::LetEachInstr { var, exp_r, iter, .. } = let_each_instr;
+        let pl::LetEachInstr { var, exp_r, iter, fallible } = let_each_instr;
         let prose_head = Prose::seq([
             Prose::text("Let "),
             Prose::of_out_itervars(collisions, iter.iter, &[var]),
             Prose::text(" be "),
+            Prose::of_fallible(*fallible),
             Prose::of_exp(collisions, exp_r),
             Prose::of_eachiter_suffix(collisions, iter),
             Prose::text("."),
-            prose_fallthrough,
         ]);
         Block::item_ordered(level, prose_head)
     }
@@ -2615,7 +2528,6 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         collisions: &Collisions,
         level: usize,
         instr: &pl::Instr<pl::GroupInstr>,
-        prose_fallthrough: Prose,
         rule_instr: &pl::RuleInstr,
     ) -> Block {
         // Split the notation into input and output expressions
@@ -2657,33 +2569,32 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             Prose::seq([
                 Prose::text("Let "),
                 Prose::text(text_output),
-                Prose::text(" be the result of "),
+                Prose::text(" be "),
+                Prose::of_fallible(true),
+                Prose::text("the result of "),
                 prose_input,
                 Prose::hint_name(link, rule_instr.qid.to_string()),
             ])
         } else {
             let code_not =
                 Code::of_mixfix(rule_instr.not_exp.as_ref(), &|exp| Code::of_exp(collisions, exp));
-            Prose::seq([Prose::text("Let "), Prose::link(link, Prose::code(code_not))])
+            Prose::seq([
+                Prose::text("Let "),
+                Prose::of_fallible(true),
+                Prose::link(link, Prose::code(code_not)),
+            ])
         };
         // Wrap bindings that produce iterated outputs in open blocks
         if !has_output {
             let prose_suffix = Prose::of_iterinstr_suffix(collisions, &rule_instr.iter_instrs);
-            let prose_head =
-                Prose::seq([prose_rule, prose_suffix, Prose::text("."), prose_fallthrough]);
+            let prose_head = Prose::seq([prose_rule, prose_suffix, Prose::text(".")]);
             return Block::item_ordered(level, prose_head);
         }
 
-        Self::render_iterinstrs(
-            collisions,
-            level,
-            prose_fallthrough,
-            &rule_instr.iter_instrs,
-            &|level| {
-                let prose_head = Prose::seq([prose_rule.clone(), Prose::text(".")]);
-                Block::item_unordered(level, prose_head)
-            },
-        )
+        Self::render_iterinstrs(collisions, level, &rule_instr.iter_instrs, &|level| {
+            let prose_head = Prose::seq([prose_rule.clone(), Prose::text(".")]);
+            Block::item_unordered(level, prose_head)
+        })
     }
 }
 
@@ -2699,6 +2610,7 @@ impl Prose {
         hints: &Hints,
         signature: &pl::RelSignature,
         exps: &[pl::Exp],
+        fallible: bool,
     ) -> Prose {
         let typs = signature.not_typ.node.args();
         let is_conditional = input::is_conditional(&signature.input_hint, typs)
@@ -2713,12 +2625,22 @@ impl Prose {
                 exps,
                 false,
             );
-            Prose::seq([Prose::text("the result is "), prose_output, Prose::text(".")])
+            Prose::seq([
+                Prose::text("the result is "),
+                Prose::of_fallible(fallible),
+                prose_output,
+                Prose::text("."),
+            ])
         } else if exps.is_empty() {
             Prose::text("the relation holds.")
         } else {
             let prose_exps = Prose::of_exps(collisions, exps);
-            Prose::seq([Prose::text("the result is "), prose_exps, Prose::text(".")])
+            Prose::seq([
+                Prose::text("the result is "),
+                Prose::of_fallible(fallible),
+                prose_exps,
+                Prose::text("."),
+            ])
         }
     }
 }
@@ -2738,7 +2660,6 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         level: usize,
         singleton: bool,
         instr: &pl::Instr<pl::GroupInstr>,
-        prose_fallthrough: Prose,
         result_instr: &pl::ResultInstr,
     ) -> Rendered {
         let prose_result = Prose::of_result(
@@ -2746,15 +2667,15 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             &instr.hints,
             &result_instr.rel_signature,
             &result_instr.exps_output,
+            result_instr.fallible,
         );
         // A short lone result folds onto its heading
         if singleton && prose_result.width() <= ADOC_WIDTH_SHORT {
-            let prose_tail = Prose::seq([Prose::text(" "), prose_result, prose_fallthrough]);
+            let prose_tail = Prose::seq([Prose::text(" "), prose_result]);
             return Rendered::Inline(prose_tail);
         }
 
-        let prose_head = Prose::seq([prose_result.capitalize_first(), prose_fallthrough]);
-        Rendered::Nested(Block::item_ordered(level, prose_head))
+        Rendered::Nested(Block::item_ordered(level, prose_result.capitalize_first()))
     }
 
     // - Return instructions
@@ -2768,23 +2689,19 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         collisions: &Collisions,
         level: usize,
         singleton: bool,
-        prose_fallthrough: Prose,
         return_instr: &pl::ReturnInstr,
     ) -> Rendered {
         let prose_exp = Prose::of_exp(collisions, &return_instr.exp);
+        let prose_fallible = Prose::of_fallible(return_instr.fallible);
         // A short lone return folds onto its heading
         if singleton && prose_exp.width() <= ADOC_WIDTH_SHORT {
-            let prose_tail = Prose::seq([
-                Prose::text(" return "),
-                prose_exp,
-                Prose::text("."),
-                prose_fallthrough,
-            ]);
+            let prose_tail =
+                Prose::seq([Prose::text(" return "), prose_fallible, prose_exp, Prose::text(".")]);
             return Rendered::Inline(prose_tail);
         }
 
         let prose_head =
-            Prose::seq([Prose::text("Return "), prose_exp, Prose::text("."), prose_fallthrough]);
+            Prose::seq([Prose::text("Return "), prose_fallible, prose_exp, Prose::text(".")]);
         Rendered::Nested(Block::item_ordered(level, prose_head))
     }
 
@@ -2795,12 +2712,15 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     fn render_debug_instr(
         collisions: &Collisions,
         level: usize,
-        prose_fallthrough: Prose,
         debug_instr: &pl::DebugInstr,
     ) -> Block {
         let prose_exp = Prose::of_exp(collisions, &debug_instr.exp);
-        let prose_head =
-            Prose::seq([Prose::text("(debug: "), prose_exp, Prose::text(")"), prose_fallthrough]);
+        let prose_head = Prose::seq([
+            Prose::text("(debug: "),
+            Prose::of_fallible(debug_instr.fallible),
+            prose_exp,
+            Prose::text(")"),
+        ]);
         Block::item_ordered(level, prose_head)
     }
 
@@ -2814,7 +2734,6 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     fn render_destruct_instr(
         collisions: &Collisions,
         level: usize,
-        prose_fallthrough: Prose,
         destruct_instr: &pl::DestructInstr,
     ) -> Block {
         // Discard unnamed projections from the prose binding
@@ -2826,18 +2745,20 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
                     .map(|name| (name, Prose::of_exp(collisions, exp)))
             })
             .collect();
-        let prose_source = Prose::of_exp(collisions, &destruct_instr.exp);
-        Self::render_destructure(level, prose_fallthrough, projections, prose_source, Prose::Empty)
+        let prose_source = Prose::seq([
+            Prose::of_fallible(destruct_instr.fallible),
+            Prose::of_exp(collisions, &destruct_instr.exp),
+        ]);
+        Self::render_destructure(level, projections, prose_source, Prose::Empty)
     }
 
     /// Renders named projections collected over an each-iteration.
     fn render_destruct_each_instr(
         collisions: &Collisions,
         level: usize,
-        prose_fallthrough: Prose,
         destruct_each_instr: &pl::DestructEachInstr,
     ) -> Block {
-        let pl::DestructEachInstr { fields, exp, iter, .. } = destruct_each_instr;
+        let pl::DestructEachInstr { fields, exp, iter, fallible } = destruct_each_instr;
         // Show each named field as its collected variable
         let projections = fields
             .iter()
@@ -2847,19 +2768,14 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             })
             .collect();
         let prose_suffix = Prose::of_eachiter_suffix(collisions, iter);
-        Self::render_destructure(
-            level,
-            prose_fallthrough,
-            projections,
-            Prose::of_exp(collisions, exp),
-            prose_suffix,
-        )
+        let prose_source =
+            Prose::seq([Prose::of_fallible(*fallible), Prose::of_exp(collisions, exp)]);
+        Self::render_destructure(level, projections, prose_source, prose_suffix)
     }
 
     /// Renders "Let t be the name of e" for one projection, or a list for several.
     fn render_destructure(
         level: usize,
-        prose_fallthrough: Prose,
         projections: Vec<(&String, Prose)>,
         prose_source: Prose,
         prose_suffix: Prose,
@@ -2875,7 +2791,6 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
                 prose_source,
                 prose_suffix,
                 Prose::text("."),
-                prose_fallthrough,
             ]);
             return Block::item_ordered(level, prose_head);
         }
@@ -2900,7 +2815,6 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             prose_source,
             prose_suffix,
             Prose::text("."),
-            prose_fallthrough,
         ]);
         Block::item_ordered(level, prose_head)
     }
@@ -2911,13 +2825,12 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
 
     fn render_tier_instr<Tier>(
         &mut self,
-        ctx: &Context,
         level: usize,
         render_tier: RenderTier<'ctx, 'a, Tier>,
         instr: &pl::Instr<Tier>,
         tier_instr: &pl::TierInstr<Tier>,
     ) -> Block {
-        let rendered = render_tier(self, ctx, level, false, instr, &tier_instr.tier);
+        let rendered = render_tier(self, level, false, instr, &tier_instr.tier);
         Self::compose(None, false, rendered)
     }
 }
@@ -3109,35 +3022,23 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     //       .. Check that ``n~b~`` is equal to ``0``.
     //       .. Return ``·``.
 
-    /// Renders ordered alternatives as anchored Try and Then, try blocks.
+    /// Renders ordered alternatives as Try and Then, try blocks.
     ///
-    /// Each arm falls through to its successor; the last arm to the enclosing one.
+    /// An arm whose steps conclude nothing falls through to the next one.
     fn render_block_arms<Arm>(
         &mut self,
-        ctx: &Context,
         level: usize,
         arms: &[Arm],
-        render_arm: &dyn Fn(&mut Renderer<'ctx, 'a>, &Context, &Arm) -> Block,
+        render_arm: &dyn Fn(&mut Renderer<'ctx, 'a>, &Arm) -> Block,
     ) -> Block {
-        // Allocate one shared anchor prefix for every arm target
-        let anchor_block = self.anchor_ctx.block_fresh();
-        let num_arms = arms.len();
-        let mut blocks_arm = Vec::with_capacity(num_arms);
+        let mut blocks_arm = Vec::with_capacity(arms.len());
         // Keep the alternative order and nest each body under its heading
         for (idx, arm) in arms.iter().enumerate() {
             let text_head = if idx == 0 { "Try:" } else { "Then, try:" };
-            // Point each arm at its successor or the enclosing destination
-            let anchor_next_opt = if idx + 1 < num_arms {
-                Some(self.anchor_ctx.arm(&anchor_block, idx + 1))
-            } else {
-                ctx.next.clone()
-            };
-            let ctx_arm = ctx.with_next(anchor_next_opt);
-            let block_body = render_arm(self, &ctx_arm, arm);
-            let anchor_arm = self.anchor_ctx.arm(&anchor_block, idx);
+            let block_body = render_arm(self, arm);
             blocks_arm.push(Block::item(
                 level,
-                ItemKind::Ordered(Some(anchor_arm)),
+                ItemKind::Ordered,
                 Prose::text(text_head),
                 block_body,
             ));
@@ -3153,44 +3054,23 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     /// Renders a group-tier instruction.
     fn render_instr_group(
         &mut self,
-        ctx: &Context,
         level: usize,
         singleton: bool,
         instr: &pl::Instr<pl::GroupInstr>,
         tier: &pl::GroupInstr,
     ) -> Rendered {
-        let fallthrough_opt = match tier {
-            pl::GroupInstr::Return(return_instr) => return_instr.fallthrough.as_ref(),
-            pl::GroupInstr::Result(result_instr) => result_instr.fallthrough.as_ref(),
-            pl::GroupInstr::Rule(rule_instr) => rule_instr.fallthrough.as_ref(),
-            pl::GroupInstr::Backtrack(_) => None,
-        };
-        let prose_fallthrough = self.of_fallthrough(ctx, fallthrough_opt);
         match tier {
-            pl::GroupInstr::Return(return_instr) => Self::render_return_instr(
-                self.collisions,
-                level,
-                singleton,
-                prose_fallthrough,
-                return_instr,
-            ),
-            pl::GroupInstr::Result(result_instr) => Self::render_result_instr(
-                self.collisions,
-                level,
-                singleton,
-                instr,
-                prose_fallthrough,
-                result_instr,
-            ),
-            pl::GroupInstr::Rule(rule_instr) => Rendered::Nested(Self::render_rule_instr(
-                self.collisions,
-                level,
-                instr,
-                prose_fallthrough,
-                rule_instr,
-            )),
+            pl::GroupInstr::Return(return_instr) => {
+                Self::render_return_instr(self.collisions, level, singleton, return_instr)
+            }
+            pl::GroupInstr::Result(result_instr) => {
+                Self::render_result_instr(self.collisions, level, singleton, instr, result_instr)
+            }
+            pl::GroupInstr::Rule(rule_instr) => {
+                Rendered::Nested(Self::render_rule_instr(self.collisions, level, instr, rule_instr))
+            }
             pl::GroupInstr::Backtrack(backtrack_instr) => {
-                self.render_backtrack_instr(ctx, level, backtrack_instr)
+                self.render_backtrack_instr(level, backtrack_instr)
             }
         }
     }
@@ -3205,22 +3085,17 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
 
     fn render_backtrack_instr(
         &mut self,
-        ctx: &Context,
         level: usize,
         backtrack_instr: &pl::BacktrackInstr,
     ) -> Rendered {
         let level_body = level + 1;
-        let block_arms = self.render_block_arms(
-            ctx,
-            level,
-            &backtrack_instr.blocks,
-            &|renderer, ctx_arm, arm| {
+        let block_arms =
+            self.render_block_arms(level, &backtrack_instr.blocks, &|renderer, arm| {
                 let blocks_rendered = arm.instrs.iter().map(|instr| {
-                    renderer.render_instr(ctx_arm, level_body, Self::render_instr_group, instr)
+                    renderer.render_instr(level_body, Self::render_instr_group, instr)
                 });
                 Block::seq(blocks_rendered)
-            },
-        );
+            });
         Rendered::Nested(block_arms)
     }
 
@@ -3235,7 +3110,6 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     /// Renders a dispatch-tier instruction.
     fn render_instr_dispatch(
         &mut self,
-        ctx: &Context,
         level: usize,
         singleton: bool,
         instr: &pl::Instr<pl::DispatchInstr>,
@@ -3245,9 +3119,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             pl::DispatchInstr::Group(group_instr) => {
                 self.render_group_instr_dispatch(&instr.node.span, level, singleton, group_instr)
             }
-            pl::DispatchInstr::Route(route_instr) => {
-                self.render_route_instr(ctx, level, route_instr)
-            }
+            pl::DispatchInstr::Route(route_instr) => self.render_route_instr(level, route_instr),
         }
     }
 
@@ -3259,20 +3131,15 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     //      . Then, try:
     //       .. Goto xref:#A.Parity-odd[odd]
 
-    fn render_route_instr(
-        &mut self,
-        ctx: &Context,
-        level: usize,
-        route_instr: &pl::RouteInstr,
-    ) -> Rendered {
+    fn render_route_instr(&mut self, level: usize, route_instr: &pl::RouteInstr) -> Rendered {
         let level_body = level + 1;
-        let block_arms =
-            self.render_block_arms(ctx, level, &route_instr.blocks, &|renderer, ctx_arm, arm| {
-                let blocks_rendered = arm.instrs.iter().map(|instr| {
-                    renderer.render_instr(ctx_arm, level_body, Self::render_instr_dispatch, instr)
-                });
-                Block::seq(blocks_rendered)
-            });
+        let block_arms = self.render_block_arms(level, &route_instr.blocks, &|renderer, arm| {
+            let blocks_rendered = arm
+                .instrs
+                .iter()
+                .map(|instr| renderer.render_instr(level_body, Self::render_instr_dispatch, instr));
+            Block::seq(blocks_rendered)
+        });
         Rendered::Nested(block_arms)
     }
 
@@ -3284,7 +3151,6 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     /// Renders an otherwise dispatch group with its body inline.
     fn render_instr_dispatch_inline(
         &mut self,
-        ctx: &Context,
         level: usize,
         singleton: bool,
         instr: &pl::Instr<pl::DispatchInstr>,
@@ -3292,10 +3158,10 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     ) -> Rendered {
         match tier {
             pl::DispatchInstr::Group(group_instr) => {
-                self.render_group_instr_inline(ctx, level, instr, group_instr)
+                self.render_group_instr_inline(level, instr, group_instr)
             }
             pl::DispatchInstr::Route(_) => {
-                self.render_instr_dispatch(ctx, level, singleton, instr, tier)
+                self.render_instr_dispatch(level, singleton, instr, tier)
             }
         }
     }
@@ -3307,7 +3173,6 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
 
     fn render_group_instr_inline(
         &mut self,
-        ctx: &Context,
         level: usize,
         instr: &pl::Instr<pl::DispatchInstr>,
         group_instr: &pl::RuleGroupInstr,
@@ -3348,7 +3213,6 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         // Render the group body below its title
         let block_head = Block::item_ordered(level, Prose::seq([prose_title, Prose::text(":")]));
         let block_group = self.render_instrs(
-            ctx,
             level + 1,
             Some(block_head),
             Self::render_instr_group,
@@ -3366,16 +3230,20 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     //   rule Even/nil: |- eps   -> ``·`` has even length<sup>A#Even</sup>:
     //                               then, the relation holds.
 
-    /// Renders a rule group, reserving arm anchors within this document.
+    /// Renders a rule group with the line that says what follows it.
     pub fn render_rulegroup(
         &mut self,
-        hints: &Hints,
-        qid_rel: &pl::QId,
-        signature: &pl::RelSignature,
-        exps: &[pl::Exp],
+        rule_group: &rule_group::RuleGroup<'_>,
         vars_local: &[pl::VarDecl],
-        block: &pl::GroupBlock,
     ) -> String {
+        let rule_group::RuleGroup {
+            hints,
+            id_group: _,
+            qid_rel,
+            rel_signature: signature,
+            exps_input: exps,
+            block,
+        } = *rule_group;
         // Local declarations scope over the title and the body
         let collisions = self.collisions.scoped_pl(vars_local);
         let mut renderer = self.scoped(&collisions);
@@ -3405,9 +3273,11 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             None => Prose::link(link, prose_body),
         };
         // Render local arms while keeping relation fragment targets fixed
-        let ctx = Context::new(DefKind::Rel, qid_rel);
-        let block_body = renderer.render_instrs(&ctx, 0, None, Renderer::render_instr_group, block);
+        let block_body = renderer.render_instrs(0, None, Renderer::render_instr_group, block);
         let text_title = serialize::ser_prose(renderer.anchor_ctx, renderer.warnings, &prose_title);
+        let (_, end_opt) = end::split_end(block);
+        let end = end_opt.expect("a rule-group body ends with its end step");
+        let text_end = renderer.render_block_end(qid_rel, end);
         match Prose::of_var_decls(renderer.collisions, vars_local) {
             // Declarations stand between the title and a body of their own
             Some(prose_vars) => {
@@ -3416,13 +3286,13 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
                 let block_body = block_body.capitalize_first();
                 let text_body =
                     serialize::ser_block(renderer.anchor_ctx, renderer.warnings, &block_body);
-                format!("{text_title}\n\n{text_vars}\n\n{}", text_body.trim_start())
+                format!("{text_title}\n\n{text_vars}\n\n{}{text_end}", text_body.trim_start())
             }
             // The body continues the title
             None => {
                 let text_body =
                     serialize::ser_block(renderer.anchor_ctx, renderer.warnings, &block_body);
-                format!("{text_title}:\n{text_body}")
+                format!("{text_title}:\n{text_body}{text_end}")
             }
         }
     }
@@ -3470,14 +3340,21 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
 
     /// Renders relation dispatch with local arms and shared group destinations.
     pub fn render_defined_rel_def_dispatch(&mut self, rel: &pl::DefinedRel) -> String {
-        let ctx = Context::new(DefKind::Rel, &rel.qid);
-        let block_dispatch =
-            self.render_instrs(&ctx, 0, None, Self::render_instr_dispatch, &rel.block);
+        let block_dispatch = self.render_instrs(0, None, Self::render_instr_dispatch, &rel.block);
         // Link the relation name as the title does
         let link = Link::Subject(Subject::Relation(rel.qid.clone()));
         let prose_name = Prose::link(link, Prose::text(rel.qid.to_string()));
         let prose_header = Prose::seq([prose_name, Prose::text(" dispatch:")]);
-        let block = Block::concat([Block::inline(prose_header), Block::raw("\n"), block_dispatch]);
+        // Without a matching group, the otherwise block runs, if any
+        let (_, end_opt) = end::split_end(&rel.block);
+        let end = end_opt.expect("a relation body ends with its end step");
+        let text_end = self.render_block_end(&rel.qid, end);
+        let block = Block::concat([
+            Block::inline(prose_header),
+            Block::raw("\n"),
+            block_dispatch,
+            Block::raw(text_end),
+        ]);
         serialize::ser_block(self.anchor_ctx, self.warnings, &block)
     }
 
@@ -3515,14 +3392,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         let rule_groups = rule_group::collect_rule_groups(&rel.block);
         let mut texts_group = Vec::with_capacity(rule_groups.len());
         for rule_group in rule_groups {
-            let text_group = self.render_rulegroup(
-                rule_group.hints,
-                rule_group.qid_rel,
-                rule_group.rel_signature,
-                rule_group.exps_input,
-                &rel.vars_local,
-                rule_group.block,
-            );
+            let text_group = self.render_rulegroup(&rule_group, &rel.vars_local);
             texts_group.push(text_group);
         }
         let text_groups = texts_group.join("\n\n");
@@ -3694,7 +3564,8 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         let collisions = self.collisions.scoped_pl(&func.vars_local);
         let mut renderer = self.scoped(&collisions);
         // Choose the compact boolean or general body form
-        let block_body = match func.block.instrs.as_slice() {
+        let (instrs, end_opt) = end::split_end(&func.block);
+        let block_body = match instrs {
             [instr]
                 if let pl::InstrKind::Tier(tier_instr) = &instr.node.node
                     && let pl::GroupInstr::Return(return_instr) = &tier_instr.tier
@@ -3708,14 +3579,9 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             }
             _ => {
                 // Render the general instruction sequence
-                let ctx = Context::new(DefKind::Func, &func.qid);
-                let blocks_rendered: Vec<Block> = func
-                    .block
-                    .instrs
+                let blocks_rendered: Vec<Block> = instrs
                     .iter()
-                    .map(|instr| {
-                        renderer.render_instr(&ctx, 0, Renderer::render_instr_group, instr)
-                    })
+                    .map(|instr| renderer.render_instr(0, Renderer::render_instr_group, instr))
                     .collect();
                 Block::seq(blocks_rendered)
             }
@@ -3728,12 +3594,20 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             &func.tparams,
             &func.params,
         );
-        let text_else = renderer.render_elseblock(
-            DefKind::Func,
-            &func.qid,
-            Renderer::render_instr_group,
-            func.block_else_opt.as_ref(),
-        );
+        // Without an otherwise block, the function has no result once no step concludes
+        let text_else = match func.block_else_opt.as_ref() {
+            Some(block_else) => renderer.render_elseblock(
+                DefKind::Func,
+                &func.qid,
+                Renderer::render_instr_group,
+                Some(block_else),
+            ),
+            None => {
+                let end =
+                    end_opt.expect("a function body without otherwise ends with its end step");
+                renderer.render_block_end(&func.qid, end)
+            }
+        };
         // Declarations follow the title as their own sentence
         let block_header = match Prose::of_var_decls(renderer.collisions, &func.vars_local) {
             Some(prose_vars) => {
