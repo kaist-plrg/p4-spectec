@@ -27,19 +27,19 @@ relation TableKey:
 rulegroup TableKey {
 
   rule TableKey/exit:
-    EC_0 ARCH_0 |- typedExpressionIR '#' _ ':' nameIR _ ';'
+    EC_0 ARCH_0 |- e '#' _ ':' x _ ';'
                  : EC_1 ARCH_1 EXIT
     -- Expr:
-        LOCAL EC_0 ARCH_0 |- typedExpressionIR
+        LOCAL EC_0 ARCH_0 |- e
                            : EC_1 ARCH_1 EXIT
 
   rule TableKey/cont:
-    EC_0 ARCH_0 |- typedExpressionIR '#' _ ':' nameIR _ ';'
+    EC_0 ARCH_0 |- e '#' _ ':' x _ ';'
                  : EC_1 ARCH_1 (_CONT tableKeyValue)
     -- Expr:
-        LOCAL EC_0 ARCH_0 |- typedExpressionIR
-                           : EC_1 ARCH_1 (_CONT value)
-    -- if tableKeyValue = value ':' nameIR
+        LOCAL EC_0 ARCH_0 |- e
+                           : EC_1 ARCH_1 (_CONT v)
+    -- if tableKeyValue = v ':' x
 
 }
 
@@ -60,29 +60,29 @@ rulegroup TableKeys {
     EC ARCH |- eps : EC ARCH (_CONT eps)
 
   rule TableKeys/cons-head-exit:
-    EC_0 ARCH_0 |- tableKeyIR_h :: tableKeyIR_t*
+    EC_0 ARCH_0 |- key_h :: key_t*
                  : EC_1 ARCH_1 EXIT
     -- TableKey:
-        EC_0 ARCH_0 |- tableKeyIR_h : EC_1 ARCH_1 EXIT
+        EC_0 ARCH_0 |- key_h : EC_1 ARCH_1 EXIT
 
   rule TableKeys/cons-head-cont-tail-exit:
-    EC_0 ARCH_0 |- tableKeyIR_h :: tableKeyIR_t*
+    EC_0 ARCH_0 |- key_h :: key_t*
                  : EC_2 ARCH_2 EXIT
     -- TableKey:
-        EC_0 ARCH_0 |- tableKeyIR_h
+        EC_0 ARCH_0 |- key_h
                      : EC_1 ARCH_1 (_CONT tableKeyValue_h)
     -- TableKeys:
-        EC_1 ARCH_1 |- tableKeyIR_t*
+        EC_1 ARCH_1 |- key_t*
                      : EC_2 ARCH_2 EXIT
 
   rule TableKeys/cons-head-cont-tail-cont:
-    EC_0 ARCH_0 |- tableKeyIR_h :: tableKeyIR_t*
+    EC_0 ARCH_0 |- key_h :: key_t*
                  : EC_2 ARCH_2 (_CONT tableKeyValue*)
     -- TableKey:
-        EC_0 ARCH_0 |- tableKeyIR_h
+        EC_0 ARCH_0 |- key_h
                      : EC_1 ARCH_1 (_CONT tableKeyValue_h)
     -- TableKeys:
-        EC_1 ARCH_1 |- tableKeyIR_t*
+        EC_1 ARCH_1 |- key_t*
                      : EC_2 ARCH_2 (_CONT tableKeyValue_t*)
     -- if tableKeyValue* = tableKeyValue_h :: tableKeyValue_t*
 
@@ -95,8 +95,8 @@ rulegroup TableKeys {
 dec $get_tableEntryPriority(tableEntryPriorityIR?) : nat?
   hint(prose_in "the priority of" %0)
 def $get_tableEntryPriority(eps) = eps
-def $get_tableEntryPriority(PRIORITY '=' integerLiteral ':' ) = n
-  -- if n = $nat_of_integerValue(integerLiteral)
+def $get_tableEntryPriority(PRIORITY '=' intLit ':' ) = n
+  -- if n = $nat_of_integerValue(intLit)
 
 syntax tableMatch = nat? ':' tableActionReferenceIR
 
@@ -114,53 +114,53 @@ relation TableMatch:
 rulegroup TableMatch {
 
   rule TableMatch/exit:
-    EC_0 ARCH_0 |- tableKeyValue* '@' tableEntryIR
+    EC_0 ARCH_0 |- tableKeyValue* '@' entry
                  : EC_1 ARCH_1 EXIT
     ---- ;; unpack table entry
-    -- if _ tableEntryPriorityIR?
-            keysetExpressionIR ':' tableActionReferenceIR _ ';'
-        = tableEntryIR
+    -- if _ prio?
+            keyset ':' aRef _ ';'
+        = entry
     ---- ;; get table entry priority
-    -- if n_priority? = $get_tableEntryPriority(tableEntryPriorityIR?)
+    -- if n_priority? = $get_tableEntryPriority(prio?)
     ---- ;; evaluate keyset expression
     -- Eval_keyset:
-        EC_0 ARCH_0 |- keysetExpressionIR
+        EC_0 ARCH_0 |- keyset
                      : EC_1 ARCH_1 EXIT
 
   rule TableMatch/no-match:
-    EC_0 ARCH_0 |- tableKeyValue* '@' tableEntryIR
+    EC_0 ARCH_0 |- tableKeyValue* '@' entry
                  : EC_1 ARCH_1 (_CONT eps)
     ---- ;; unpack table entry
-    -- if _ tableEntryPriorityIR?
-            keysetExpressionIR ':' tableActionReferenceIR _ ';'
-        = tableEntryIR
+    -- if _ prio?
+            keyset ':' aRef _ ';'
+        = entry
     ---- ;; get table entry priority
-    -- if n_priority? = $get_tableEntryPriority(tableEntryPriorityIR?)
+    -- if n_priority? = $get_tableEntryPriority(prio?)
     ---- ;; evaluate keyset expression
     -- Eval_keyset:
-        EC_0 ARCH_0 |- keysetExpressionIR
-                     : EC_1 ARCH_1 (_CONT setValue*)
+        EC_0 ARCH_0 |- keyset
+                     : EC_1 ARCH_1 (_CONT setV*)
     ---- ;; perform match
-    -- if (value_key ':' _ = tableKeyValue)*
-    -- if ~$match_keysets(setValue*, value_key*)
+    -- if (v_key ':' _ = tableKeyValue)*
+    -- if ~$match_keysets(setV*, v_key*)
 
   rule TableMatch/match:
-    EC_0 ARCH_0 |- tableKeyValue* '@' tableEntryIR
+    EC_0 ARCH_0 |- tableKeyValue* '@' entry
                  : EC_1 ARCH_1 (_CONT tableMatch)
     ---- ;; unpack table entry
-    -- if _ tableEntryPriorityIR?
-            keysetExpressionIR ':' tableActionReferenceIR _ ';'
-        = tableEntryIR
+    -- if _ prio?
+            keyset ':' aRef _ ';'
+        = entry
     ---- ;; get table entry priority
-    -- if n_priority? = $get_tableEntryPriority(tableEntryPriorityIR?)
+    -- if n_priority? = $get_tableEntryPriority(prio?)
     ---- ;; evaluate keyset expression
     -- Eval_keyset:
-        EC_0 ARCH_0 |- keysetExpressionIR
-                     : EC_1 ARCH_1 (_CONT setValue*)
+        EC_0 ARCH_0 |- keyset
+                     : EC_1 ARCH_1 (_CONT setV*)
     ---- ;; perform match
-    -- if (value_key ':' _ = tableKeyValue)*
-    -- if $match_keysets(setValue*, value_key*)
-    -- if tableMatch = n_priority? ':' tableActionReferenceIR
+    -- if (v_key ':' _ = tableKeyValue)*
+    -- if $match_keysets(setV*, v_key*)
+    -- if tableMatch = n_priority? ':' aRef
 
 }
 
@@ -182,30 +182,30 @@ rulegroup TableMatches {
              : EC ARCH (_CONT eps)
 
   rule TableMatches/cons-head-exit:
-    EC_0 ARCH_0 |- tableKeyValue* '@' (tableEntryIR_h :: tableEntryIR_t*)
+    EC_0 ARCH_0 |- tableKeyValue* '@' (entry_h :: entry_t*)
                  : EC_1 ARCH_1 EXIT
     -- TableMatch:
-        EC_0 ARCH_0 |- tableKeyValue* '@' tableEntryIR_h
+        EC_0 ARCH_0 |- tableKeyValue* '@' entry_h
                      : EC_1 ARCH_1 EXIT
 
   rule TableMatches/cons-head-cont-tail-exit:
-    EC_0 ARCH_0 |- tableKeyValue* '@' (tableEntryIR_h :: tableEntryIR_t*)
+    EC_0 ARCH_0 |- tableKeyValue* '@' (entry_h :: entry_t*)
                  : EC_2 ARCH_2 EXIT
     -- TableMatch:
-        EC_0 ARCH_0 |- tableKeyValue* '@' tableEntryIR_h
+        EC_0 ARCH_0 |- tableKeyValue* '@' entry_h
                      : EC_1 ARCH_1 (_CONT tableMatch_h?)
     -- TableMatches:
-        EC_1 ARCH_1 |- tableKeyValue* '@' tableEntryIR_t*
+        EC_1 ARCH_1 |- tableKeyValue* '@' entry_t*
                      : EC_2 ARCH_2 EXIT
 
   rule TableMatches/cons-head-cont-tail-cont:
-    EC_0 ARCH_0 |- tableKeyValue* '@' (tableEntryIR_h :: tableEntryIR_t*)
+    EC_0 ARCH_0 |- tableKeyValue* '@' (entry_h :: entry_t*)
                  : EC_2 ARCH_2 (_CONT tableMatch*)
     -- TableMatch:
-        EC_0 ARCH_0 |- tableKeyValue* '@' tableEntryIR_h
+        EC_0 ARCH_0 |- tableKeyValue* '@' entry_h
                      : EC_1 ARCH_1 (_CONT tableMatch_h?)
     -- TableMatches:
-        EC_1 ARCH_1 |- tableKeyValue* '@' tableEntryIR_t*
+        EC_1 ARCH_1 |- tableKeyValue* '@' entry_t*
                      : EC_2 ARCH_2 (_CONT tableMatch_t*)
     -- if tableMatch*
         = $opt_as_seq_<tableMatch>(tableMatch_h?) ++ tableMatch_t*
@@ -230,112 +230,112 @@ def $is_largest_priority_wins(_) = false
   -- otherwise
 
 def $largest_priority_wins(TBL) = b
-  -- if tableCustomPropertyIR* = TBL.CUSTOMS
+  -- if tcProp* = TBL.CUSTOMS
   -- if _ _ CUSTOM_CONST _ ('=' _VALUE (_B b)) ';'
       = $filter_<tableCustomPropertyIR>(
-          tableCustomPropertyIR*,
-          $is_largest_priority_wins(tableCustomPropertyIR)*)
+          tcProp*,
+          $is_largest_priority_wins(tcProp)*)
 def $largest_priority_wins(TBL) = true
-  -- if tableCustomPropertyIR* = TBL.CUSTOMS
+  -- if tcProp* = TBL.CUSTOMS
   -- if eps
       = $filter_<tableCustomPropertyIR>(
-          tableCustomPropertyIR*,
-          $is_largest_priority_wins(tableCustomPropertyIR)*)
+          tcProp*,
+          $is_largest_priority_wins(tcProp)*)
 
 dec $select_action(tableObjectProperty, tableMatch*)
   : tableActionReferenceIR
   hint(prose_in "tie-breaking among matches" %1 "for table object" %0)
 
-def $select_action(TBL, eps) = tableActionReferenceIR
-  -- if _ _ DEFAULT_ACTION '=' tableActionReferenceIR ';'
+def $select_action(TBL, eps) = aRef
+  -- if _ _ DEFAULT_ACTION '=' aRef ';'
       = TBL.DEFAULT_ACTION
-def $select_action(TBL, tableMatch) = tableActionReferenceIR
-  -- if _ ':' tableActionReferenceIR = tableMatch
-def $select_action(TBL, tableMatch*) = $break_tie(b_largest, tableActionReferenceIR_tie*)
+def $select_action(TBL, tableMatch) = aRef
+  -- if _ ':' aRef = tableMatch
+def $select_action(TBL, tableMatch*) = $break_tie(b_largest, aRef_tie*)
   -- if $(|tableMatch*| > 1)
   ---- ;; all priorities should be defined for tie-breaking
-  -- if (n_priority ':' tableActionReferenceIR = tableMatch)*
+  -- if (n_priority ':' aRef = tableMatch)*
   ---- ;; check largest_priority_wins to find the winning priority
   -- if b_largest = $largest_priority_wins(TBL)
   -- if n_priority_win
       = $ite<nat>(b_largest, $max_nat(n_priority*), $min_nat(n_priority*))
   ---- ;; gather the matches of the winning priority, in match order
-  -- if tableActionReferenceIR_tie*
+  -- if aRef_tie*
       = $filter_<tableActionReferenceIR>(
-          tableActionReferenceIR*, (n_priority = n_priority_win)*)
+          aRef*, (n_priority = n_priority_win)*)
 
 rulegroup Table {
 
   rule Table/keys-exit:
-    EC_0 ARCH_0 |- typeId TBL
+    EC_0 ARCH_0 |- tid TBL
                  : EC_1 ARCH_1 EXIT
     ---- ;; evaluate table keys
-    -- if KEY '=' `{ tableKeyListIR `} = TBL.KEYS
+    -- if KEY '=' `{ key* `} = TBL.KEYS
     -- TableKeys:
-        EC_0 ARCH_0 |- tableKeyListIR : EC_1 ARCH_1 EXIT
+        EC_0 ARCH_0 |- key* : EC_1 ARCH_1 EXIT
 
   rule Table/keys-cont-matches-exit:
-    EC_0 ARCH_0 |- typeId TBL
+    EC_0 ARCH_0 |- tid TBL
                  : EC_2 ARCH_2 EXIT
     ---- ;; evaluate table keys
-    -- if KEY '=' `{ tableKeyListIR `} = TBL.KEYS
+    -- if KEY '=' `{ key* `} = TBL.KEYS
     -- TableKeys:
-        EC_0 ARCH_0 |- tableKeyListIR : EC_1 ARCH_1 (_CONT tableKeyValue*)
+        EC_0 ARCH_0 |- key* : EC_1 ARCH_1 (_CONT tableKeyValue*)
     ---- ;; perform match
-    -- if _ _ ENTRIES '=' `{ tableEntryListIR `} = TBL.ENTRIES
+    -- if _ _ ENTRIES '=' `{ entry* `} = TBL.ENTRIES
     -- TableMatches:
-        EC_1 ARCH_1 |- tableKeyValue* '@' tableEntryListIR
+        EC_1 ARCH_1 |- tableKeyValue* '@' entry*
                      : EC_2 ARCH_2 EXIT
 
   rule Table/keys-cont-matches-cont-action-exit:
-    EC_0 ARCH_0 |- typeId TBL
+    EC_0 ARCH_0 |- tid TBL
                  : EC_3 ARCH_3 EXIT
     ---- ;; evaluate table keys
-    -- if KEY '=' `{ tableKeyListIR `} = TBL.KEYS
+    -- if KEY '=' `{ key* `} = TBL.KEYS
     -- TableKeys:
-        EC_0 ARCH_0 |- tableKeyListIR : EC_1 ARCH_1 (_CONT tableKeyValue*)
+        EC_0 ARCH_0 |- key* : EC_1 ARCH_1 (_CONT tableKeyValue*)
     ---- ;; perform match
-    -- if _ _ ENTRIES '=' `{ tableEntryListIR `} = TBL.ENTRIES
+    -- if _ _ ENTRIES '=' `{ entry* `} = TBL.ENTRIES
     -- TableMatches:
-        EC_1 ARCH_1 |- tableKeyValue* '@' tableEntryListIR
+        EC_1 ARCH_1 |- tableKeyValue* '@' entry*
                      : EC_2 ARCH_2 (_CONT tableMatch*)
     ---- ;; select an action
-    -- if prefixedNameIR _ `( argumentListIR `)
+    -- if pName _ `( arg* `)
         = $select_action(TBL, tableMatch*)
     ---- ;; evaluate the action
     -- Stmt:
-        LOCAL EC_2 ARCH_2 |- prefixedNameIR `< eps `> `( argumentListIR `) ';'
+        LOCAL EC_2 ARCH_2 |- pName `< eps `> `( arg* `) ';'
                            : EC_3 ARCH_3 EXIT
 
   rule Table/keys-cont-matches-cont-action-cont:
-    EC_0 ARCH_0 |- typeId TBL
-                 : EC_3 ARCH_3 (RETURN tableMetadataStructValue)
+    EC_0 ARCH_0 |- tid TBL
+                 : EC_3 ARCH_3 (RETURN tmStructV)
     ---- ;; evaluate table keys
-    -- if KEY '=' `{ tableKeyListIR `} = TBL.KEYS
+    -- if KEY '=' `{ key* `} = TBL.KEYS
     -- TableKeys:
-        EC_0 ARCH_0 |- tableKeyListIR : EC_1 ARCH_1 (_CONT tableKeyValue*)
+        EC_0 ARCH_0 |- key* : EC_1 ARCH_1 (_CONT tableKeyValue*)
     ---- ;; perform match
-    -- if _ _ ENTRIES '=' `{ tableEntryListIR `} = TBL.ENTRIES
+    -- if _ _ ENTRIES '=' `{ entry* `} = TBL.ENTRIES
     -- TableMatches:
-        EC_1 ARCH_1 |- tableKeyValue* '@' tableEntryListIR
+        EC_1 ARCH_1 |- tableKeyValue* '@' entry*
                      : EC_2 ARCH_2 (_CONT tableMatch*)
     ---- ;; select an action
-    -- if prefixedNameIR _ `( argumentListIR `)
+    -- if pName _ `( arg* `)
         = $select_action(TBL, tableMatch*)
     ---- ;; evaluate the action
     -- Stmt:
-        LOCAL EC_2 ARCH_2 |- prefixedNameIR `< eps `> `( argumentListIR `) ';'
+        LOCAL EC_2 ARCH_2 |- pName `< eps `> `( arg* `) ';'
                            : EC_3 ARCH_3 _EMPTY
     ---- ;; create return result
     -- if b_hit = ~(tableMatch* = eps)
     -- if b_miss = ~b_hit
-    -- if tableMetadataEnumValue
-        = TABLE_ENUM ("action_list(" ++ typeId ++ ")")
-              '.' $flatten_prefixedNameIR(prefixedNameIR)
-    -- if tableMetadataStructValue
-        = TABLE_STRUCT ("apply_result(" ++ typeId ++ ")")
+    -- if tmEnumV
+        = TABLE_ENUM ("action_list(" ++ tid ++ ")")
+              '.' $flatten_prefixedNameIR(pName)
+    -- if tmStructV
+        = TABLE_STRUCT ("apply_result(" ++ tid ++ ")")
               `{ HIT (_B b_hit) ';'
                  MISS (_B b_miss) ';'
-                 ACTION_RUN tableMetadataEnumValue ';' `}
+                 ACTION_RUN tmEnumV ';' `}
 
 }

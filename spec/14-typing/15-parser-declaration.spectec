@@ -14,49 +14,49 @@ use Wf
 ;;; constantDeclaration
 
 rule ParserLocalDecl/constantDeclaration:
-  TC_0 |- constantDeclaration
-        : TC_1 constantDeclarationIR
-  -- ConstDecl: BLOCK TC_0 |- constantDeclaration
-                               : TC_1 constantDeclarationIR
+  TC_0 |- P4#constDecl
+        : TC_1 constDecl
+  -- ConstDecl: BLOCK TC_0 |- P4#constDecl
+                               : TC_1 constDecl
 
 ;;; instantiation
 
 rule ParserLocalDecl/instantiation:
-  TC_0 |- instantiation
-        : TC_1 instantiationIR
-  -- InstDecl: BLOCK TC_0 |- instantiation
-                              : TC_1 instantiationIR
+  TC_0 |- P4#inst
+        : TC_1 inst
+  -- InstDecl: BLOCK TC_0 |- P4#inst
+                              : TC_1 inst
 
 ;;; variableDeclaration
 
 rule ParserLocalDecl/variableDeclaration:
-  TC_0 |- variableDeclaration
-        : TC_1 variableDeclarationIR
-  -- VarDecl: BLOCK TC_0 |- variableDeclaration
-                               : TC_1 variableDeclarationIR
+  TC_0 |- P4#varDecl
+        : TC_1 varDecl
+  -- VarDecl: BLOCK TC_0 |- P4#varDecl
+                               : TC_1 varDecl
 
 ;;; valueSetDeclaration
 ;;; syntax valueSetDeclaration =
 ;;;   annotationList VALUE_SET `< valueSetType > `( expression ) name `;
 
 rule ParserLocalDecl/valueSetDeclaration:
-  TC_0 |- annotationList VALUE_SET `< valueSetType `> `( expression `) name ';'
-       : TC_1 valueSetDeclarationIR
+  TC_0 |- annos VALUE_SET `< vsTy `> `( P4#e `) P4#x ';'
+       : TC_1 vsDecl
   ---- ;; check type
-  -- Type: BLOCK TC_0 |- valueSetType : typeIR '#' eps
+  -- Type: BLOCK TC_0 |- vsTy : ty '#' eps
   ---- ;; check that the type can be embedded in a set
-  -- Wf#Type: $bound(BLOCK, TC_0) |- SET `< typeIR `>
+  -- Wf#Type: $bound(BLOCK, TC_0) |- SET `< ty `>
   ---- ;; check expression
-  -- Expr: BLOCK TC_0 |- expression : typedExpressionIR
+  -- Expr: BLOCK TC_0 |- P4#e : e
   ---- ;; check that the expression is compile-time known
-  -- if DYN =/= $ctk_of_typedExpressionIR(typedExpressionIR)
+  -- if DYN =/= $ctk_of_typedExpressionIR(e)
   ---- ;; add the value set to the context
-  -- if nameIR = $name(name)
-  -- if varTypeIR = _EMPTY (SET `< typeIR `>) CTK eps
-  -- if TC_1 = $add_var(BLOCK, TC_0, nameIR, varTypeIR)
+  -- if x = $name(P4#x)
+  -- if vty = _EMPTY (SET `< ty `>) CTK eps
+  -- if TC_1 = $add_var(BLOCK, TC_0, x, vty)
   ---- ;; create IR
-  -- if valueSetDeclarationIR
-      = annotationList VALUE_SET `< typeIR `> `( typedExpressionIR `) nameIR ';'
+  -- if vsDecl
+      = annos VALUE_SET `< ty `> `( e `) x ';'
 
 ;;
 ;; Parser local declaration list typing
@@ -77,19 +77,19 @@ rulegroup ParserLocalDecls {
     TC |- eps : TC eps
 
   rule ParserLocalDecls/cons:
-    TC_0 |- parserLocalDeclaration_h :: parserLocalDeclaration_t*
-         : TC_2 (parserLocalDeclarationIR_h :: parserLocalDeclarationIR_t*)
-    -- ParserLocalDecl: TC_0 |- parserLocalDeclaration_h
-                                 : TC_1 parserLocalDeclarationIR_h
-    -- ParserLocalDecls: TC_1 |- parserLocalDeclaration_t*
-                                  : TC_2 parserLocalDeclarationIR_t*
+    TC_0 |- P4#pDecl_h :: P4#pDecl_t*
+         : TC_2 (pDecl_h :: pDecl_t*)
+    -- ParserLocalDecl: TC_0 |- P4#pDecl_h
+                                 : TC_1 pDecl_h
+    -- ParserLocalDecls: TC_1 |- P4#pDecl_t*
+                                  : TC_2 pDecl_t*
 
 }
 
 rule ParserLocalDeclList:
-  TC_0 |- parserLocalDeclarationList
-       : TC_1 parserLocalDeclarationIR*
-  -- if parserLocalDeclaration*
-      = $flatten_parserLocalDeclarationList(parserLocalDeclarationList)
-  -- ParserLocalDecls: TC_0 |- parserLocalDeclaration*
-                                : TC_1 parserLocalDeclarationIR*
+  TC_0 |- P4#pDecls
+       : TC_1 pDecl*
+  -- if P4#pDecl*
+      = $flatten_parserLocalDeclarationList(P4#pDecls)
+  -- ParserLocalDecls: TC_0 |- P4#pDecl*
+                                : TC_1 pDecl*

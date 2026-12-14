@@ -1,7 +1,8 @@
-//! Declared function and relation targets in skeleton documents
+//! Spliced type and declared function and relation targets in skeleton documents
 //!
 //! Target collection precedes rendering across every input file.
-//! Only title markers for declared EL identifiers create reference destinations.
+//! Syntax markers create the destinations of their types,
+//! and only title markers for declared EL identifiers create reference destinations.
 
 use std::collections::BTreeSet;
 
@@ -19,15 +20,19 @@ use super::error;
 
 // == Anchor targets
 
+/// Printed qualified names, `Cast#f`.
+type Names = BTreeSet<String>;
+
 #[derive(Default)]
 pub(super) struct Decls {
-    funcs: BTreeSet<String>,
-    rels: BTreeSet<String>,
+    funcs: Names,
+    rels: Names,
 }
 
 #[derive(Default)]
-/// Holds declared title targets for both presentations.
+/// Holds spliced types and declared title targets for both presentations.
 pub(super) struct Targets {
+    typs: Names,
     prose: Decls,
     latex: Decls,
 }
@@ -68,10 +73,10 @@ impl Decls {
 impl Targets {
     /// Adds declared targets and warns about duplicate title occurrences.
     fn add_ids(
-        ids_target: &mut BTreeSet<String>,
+        ids_target: &mut Names,
         warnings: &mut Vec<Report>,
         name: &str,
-        ids_declared: &BTreeSet<String>,
+        ids_declared: &Names,
         ids: &[Phrase<String>],
     ) {
         // Ignore undeclared identifiers, retaining duplicate-target diagnostics
@@ -96,6 +101,11 @@ impl Targets {
         }
     }
 
+    /// Registers spliced syntax definitions; a repeated splice keeps one anchor.
+    pub(super) fn add_typs(&mut self, keys: &[Phrase<String>]) {
+        self.typs.extend(keys.iter().map(|key| key.node.clone()));
+    }
+
     /// Registers declared function titles and reports repeated destinations.
     pub(super) fn add_funcs(
         &mut self,
@@ -118,6 +128,11 @@ impl Targets {
         keys: &[Phrase<String>],
     ) {
         Self::add_ids(&mut self.decls_mut(presentation).rels, warnings, name, &decls.rels, keys);
+    }
+
+    /// Resolves a spliced syntax definition.
+    pub(super) fn typ(&self, name: &str) -> Option<String> {
+        self.typs.contains(name).then(|| name.to_owned())
     }
 
     /// Resolves a declared function title in one presentation.

@@ -31,94 +31,94 @@ dec $subexpressions_of_argumentListIR(argumentListIR)
 ;; Sub-expressions of expressions
 ;;
 
-def $subexpressions_of_typedExpressionIR(typedExpressionIR)
-  = typedExpressionIR :: $subexpressions_of_expressionIR(expressionIR)
-  -- if expressionIR '#' _ = typedExpressionIR
+def $subexpressions_of_typedExpressionIR(e)
+  = e :: $subexpressions_of_expressionIR(exp)
+  -- if exp '#' _ = e
 
-def $subexpressions_of_expressionIR(unop typedExpressionIR)
-  = $subexpressions_of_typedExpressionIR(typedExpressionIR)
-
-def $subexpressions_of_expressionIR(
-    typedExpressionIR_l binop typedExpressionIR_r)
-  = $subexpressions_of_typedExpressionIR(typedExpressionIR_l)
-    ++ $subexpressions_of_typedExpressionIR(typedExpressionIR_r)
+def $subexpressions_of_expressionIR(unop e)
+  = $subexpressions_of_typedExpressionIR(e)
 
 def $subexpressions_of_expressionIR(
-    typedExpressionIR_cond
-      '?' typedExpressionIR_then ':' typedExpressionIR_else)
-  = $subexpressions_of_typedExpressionIR(typedExpressionIR_cond)
-    ++ $subexpressions_of_typedExpressionIR(typedExpressionIR_then)
-    ++ $subexpressions_of_typedExpressionIR(typedExpressionIR_else)
+    e_l binop e_r)
+  = $subexpressions_of_typedExpressionIR(e_l)
+    ++ $subexpressions_of_typedExpressionIR(e_r)
 
 def $subexpressions_of_expressionIR(
-    `( typeIR `) typedExpressionIR)
-  = $subexpressions_of_typedExpressionIR(typedExpressionIR)
+    e_cond
+      '?' e_then ':' e_else)
+  = $subexpressions_of_typedExpressionIR(e_cond)
+    ++ $subexpressions_of_typedExpressionIR(e_then)
+    ++ $subexpressions_of_typedExpressionIR(e_else)
 
 def $subexpressions_of_expressionIR(
-    SEQ `{ typedExpressionListIR `})
-  = $subexpressions_of_typedExpressionListIR(typedExpressionListIR)
+    `( ty `) e)
+  = $subexpressions_of_typedExpressionIR(e)
 
 def $subexpressions_of_expressionIR(
-    SEQ `{ typedExpressionListIR ',' '...' `})
-  = $subexpressions_of_typedExpressionListIR(typedExpressionListIR)
+    SEQ `{ e* `})
+  = $subexpressions_of_typedExpressionListIR(e*)
 
 def $subexpressions_of_expressionIR(
-    RECORD `{ (nameIR '=' typedExpressionIR)* `})
-  = $subexpressions_of_typedExpressionListIR(typedExpressionIR*)
+    SEQ `{ e* ',' '...' `})
+  = $subexpressions_of_typedExpressionListIR(e*)
 
 def $subexpressions_of_expressionIR(
-    RECORD `{ (nameIR '=' typedExpressionIR)* ',' '...' `})
-  = $subexpressions_of_typedExpressionListIR(typedExpressionIR*)
+    RECORD `{ (x '=' e)* `})
+  = $subexpressions_of_typedExpressionListIR(e*)
 
 def $subexpressions_of_expressionIR(
-    typedExpressionIR '.' nameIR)
-  = $subexpressions_of_typedExpressionIR(typedExpressionIR)
+    RECORD `{ (x '=' e)* ',' '...' `})
+  = $subexpressions_of_typedExpressionListIR(e*)
 
 def $subexpressions_of_expressionIR(
-    typedExpressionIR_base `[ typedExpressionIR_index `])
-  = $subexpressions_of_typedExpressionIR(typedExpressionIR_base)
-    ++ $subexpressions_of_typedExpressionIR(typedExpressionIR_index)
+    e '.' x)
+  = $subexpressions_of_typedExpressionIR(e)
 
 def $subexpressions_of_expressionIR(
-    typedExpressionIR_base
-      `[ typedExpressionIR_hi ':' typedExpressionIR_lo `])
-  = $subexpressions_of_typedExpressionIR(typedExpressionIR_base)
-    ++ $subexpressions_of_typedExpressionIR(typedExpressionIR_hi)
-    ++ $subexpressions_of_typedExpressionIR(typedExpressionIR_lo)
+    e_base `[ e_index `])
+  = $subexpressions_of_typedExpressionIR(e_base)
+    ++ $subexpressions_of_typedExpressionIR(e_index)
 
 def $subexpressions_of_expressionIR(
-    constructorTargetIR `( argumentIR* `))
-  = $subexpressions_of_argumentListIR(argumentIR*)
+    e_base
+      `[ e_hi ':' e_lo `])
+  = $subexpressions_of_typedExpressionIR(e_base)
+    ++ $subexpressions_of_typedExpressionIR(e_hi)
+    ++ $subexpressions_of_typedExpressionIR(e_lo)
 
 def $subexpressions_of_expressionIR(
-    callableTargetIR `< typeArgumentIR* `> `( argumentIR* `))
-  = $subexpressions_of_argumentListIR(argumentIR*)
+    cTgt `( arg* `))
+  = $subexpressions_of_argumentListIR(arg*)
 
 def $subexpressions_of_expressionIR(
-    `( typedExpressionIR `))
-  = $subexpressions_of_typedExpressionIR(typedExpressionIR)
+    fTgt `< tArg* `> `( arg* `))
+  = $subexpressions_of_argumentListIR(arg*)
+
+def $subexpressions_of_expressionIR(
+    `( e `))
+  = $subexpressions_of_typedExpressionIR(e)
 
 def $subexpressions_of_expressionIR(_) = eps
   -- otherwise
 
-def $subexpressions_of_typedExpressionListIR(typedExpressionIR*)
+def $subexpressions_of_typedExpressionListIR(e*)
   = $concat_<typedExpressionIR>(
-      $subexpressions_of_typedExpressionIR(typedExpressionIR)*)
+      $subexpressions_of_typedExpressionIR(e)*)
 
 ;;
 ;; Sub-expressions of arguments
 ;;
 
-def $subexpressions_of_argumentIR(typedExpressionIR)
-  = $subexpressions_of_typedExpressionIR(typedExpressionIR)
+def $subexpressions_of_argumentIR(e)
+  = $subexpressions_of_typedExpressionIR(e)
 
 def $subexpressions_of_argumentIR(
-    nameIR '=' typedExpressionIR)
-  = $subexpressions_of_typedExpressionIR(typedExpressionIR)
+    x '=' e)
+  = $subexpressions_of_typedExpressionIR(e)
 
 def $subexpressions_of_argumentIR(_) = eps
   -- otherwise
 
-def $subexpressions_of_argumentListIR(argumentIR*)
+def $subexpressions_of_argumentListIR(arg*)
   = $concat_<typedExpressionIR>(
-      $subexpressions_of_argumentIR(argumentIR)*)
+      $subexpressions_of_argumentIR(arg)*)

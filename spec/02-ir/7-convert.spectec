@@ -8,13 +8,13 @@ use P4
 
 dec $prefixedNonTypeName(prefixedNonTypeName) : prefixedNameIR
   hint(prose_in "the prefixed name of " %0)
-def $prefixedNonTypeName(nonTypeName) = _BARE $name(nonTypeName)
-def $prefixedNonTypeName(_ID '.' nonTypeName) = '.' $name(nonTypeName)
+def $prefixedNonTypeName(ntName) = _BARE $name(ntName)
+def $prefixedNonTypeName(_ID '.' ntName) = '.' $name(ntName)
 
 dec $prefixedTypeName(prefixedTypeName) : prefixedNameIR
   hint(prose_in "the prefixed name of " %0)
-def $prefixedTypeName(typeName) = _BARE $name(typeName)
-def $prefixedTypeName(_TID '.' typeName) = '.' $name(typeName)
+def $prefixedTypeName(P4#tid) = _BARE $name(P4#tid)
+def $prefixedTypeName(_TID '.' P4#tid) = '.' $name(P4#tid)
 
 ;;
 ;; L-values
@@ -24,57 +24,57 @@ dec $typedLvalueIR_as_typedExpressionIR(typedLvalueIR)
   : typedExpressionIR?
   hint(prose_in "the expression form of" %0)
 def $typedLvalueIR_as_typedExpressionIR(
-    referenceExpressionIR '#' `( typeIR `))
-  = referenceExpressionIR '#' `( typeIR DYN `)
+    refExp '#' `( ty `))
+  = refExp '#' `( ty DYN `)
 def $typedLvalueIR_as_typedExpressionIR(
-    (typedLvalueIR '.' nameIR) '#' `( typeIR `))
-  = (typedExpressionIR '.' nameIR) '#' `( typeIR DYN `)
-  -- if typedExpressionIR
-      = $typedLvalueIR_as_typedExpressionIR(typedLvalueIR)
+    (lv '.' x) '#' `( ty `))
+  = (e '.' x) '#' `( ty DYN `)
+  -- if e
+      = $typedLvalueIR_as_typedExpressionIR(lv)
 def $typedLvalueIR_as_typedExpressionIR(
-    (typedLvalueIR_base `[ typedExpressionIR_index `]) '#' `( typeIR `))
-  = (typedExpressionIR_base `[ typedExpressionIR_index `]) '#' `( typeIR DYN `)
-  -- if typedExpressionIR_base
-      = $typedLvalueIR_as_typedExpressionIR(typedLvalueIR_base)
+    (lv_base `[ e_index `]) '#' `( ty `))
+  = (e_base `[ e_index `]) '#' `( ty DYN `)
+  -- if e_base
+      = $typedLvalueIR_as_typedExpressionIR(lv_base)
 def $typedLvalueIR_as_typedExpressionIR(
-    (typedLvalueIR_base `[ typedExpressionIR_hi ':' typedExpressionIR_lo `]) '#' `( typeIR `))
-  = (typedExpressionIR_base `[ typedExpressionIR_hi ':' typedExpressionIR_lo `]) '#' `( typeIR DYN `)
-  -- if typedExpressionIR_base
-      = $typedLvalueIR_as_typedExpressionIR(typedLvalueIR_base)
+    (lv_base `[ e_hi ':' e_lo `]) '#' `( ty `))
+  = (e_base `[ e_hi ':' e_lo `]) '#' `( ty DYN `)
+  -- if e_base
+      = $typedLvalueIR_as_typedExpressionIR(lv_base)
 def $typedLvalueIR_as_typedExpressionIR(
-    (typedLvalueIR_base `[ typedExpressionIR_l '+:' typedExpressionIR_w `]) '#' `( typeIR `))
-  = (typedExpressionIR_base `[ typedExpressionIR_l '+:' typedExpressionIR_w `]) '#' `( typeIR DYN `)
-  -- if typedExpressionIR_base
-      = $typedLvalueIR_as_typedExpressionIR(typedLvalueIR_base)
+    (lv_base `[ e_l '+:' e_w `]) '#' `( ty `))
+  = (e_base `[ e_l '+:' e_w `]) '#' `( ty DYN `)
+  -- if e_base
+      = $typedLvalueIR_as_typedExpressionIR(lv_base)
 
 dec $typedExpressionIR_as_typedLvalueIR(typedExpressionIR)
   : typedLvalueIR?
   hint(prose_in "the l-value form of" %0)
 def $typedExpressionIR_as_typedLvalueIR(
-    referenceExpressionIR '#' `( typeIR _ `))
-  = referenceExpressionIR '#' `( typeIR `)
+    refExp '#' `( ty _ `))
+  = refExp '#' `( ty `)
 def $typedExpressionIR_as_typedLvalueIR(
-    (typedExpressionIR '.' nameIR) '#' `( typeIR _ `))
-  = (typedLvalueIR '.' nameIR) '#' `( typeIR `)
-  -- if typedLvalueIR
-      = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR)
+    (e '.' x) '#' `( ty _ `))
+  = (lv '.' x) '#' `( ty `)
+  -- if lv
+      = $typedExpressionIR_as_typedLvalueIR(e)
 def $typedExpressionIR_as_typedLvalueIR(
-    (typedExpressionIR_base `[ typedExpressionIR_index `]) '#' `( typeIR _ `))
-  = (typedLvalueIR_base `[ typedExpressionIR_index `]) '#' `( typeIR `)
-  -- if typedLvalueIR_base
-      = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR_base)
+    (e_base `[ e_index `]) '#' `( ty _ `))
+  = (lv_base `[ e_index `]) '#' `( ty `)
+  -- if lv_base
+      = $typedExpressionIR_as_typedLvalueIR(e_base)
 def $typedExpressionIR_as_typedLvalueIR(
-    (typedExpressionIR_base `[ typedExpressionIR_hi ':' typedExpressionIR_lo `]) '#' `( typeIR _ `))
-  = (typedLvalueIR_base `[ typedExpressionIR_hi ':' typedExpressionIR_lo `]) '#' `( typeIR `)
-  -- if typedLvalueIR_base
-      = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR_base)
+    (e_base `[ e_hi ':' e_lo `]) '#' `( ty _ `))
+  = (lv_base `[ e_hi ':' e_lo `]) '#' `( ty `)
+  -- if lv_base
+      = $typedExpressionIR_as_typedLvalueIR(e_base)
 def $typedExpressionIR_as_typedLvalueIR(
-    (typedExpressionIR_base `[ typedExpressionIR_l '+:' typedExpressionIR_w `]) '#' `( typeIR _ `))
-  = (typedLvalueIR_base `[ typedExpressionIR_l '+:' typedExpressionIR_w `]) '#' `( typeIR `)
-  -- if typedLvalueIR_base
-      = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR_base)
+    (e_base `[ e_l '+:' e_w `]) '#' `( ty _ `))
+  = (lv_base `[ e_l '+:' e_w `]) '#' `( ty `)
+  -- if lv_base
+      = $typedExpressionIR_as_typedLvalueIR(e_base)
 def $typedExpressionIR_as_typedLvalueIR(
-    (`( typedExpressionIR `)) '#' `( typeIR _ `))
-  = (`( typedLvalueIR `)) '#' `( typeIR `)
-  -- if typedLvalueIR
-      = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR)
+    (`( e `)) '#' `( ty _ `))
+  = (`( lv `)) '#' `( ty `)
+  -- if lv
+      = $typedExpressionIR_as_typedLvalueIR(e)

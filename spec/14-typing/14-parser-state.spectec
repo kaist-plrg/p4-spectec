@@ -12,25 +12,25 @@ use TypCtx
 ;;
 
 rule ParserState:
-  TC_0 nameIR_state* |- parserState : parserStateIR
-  -- if annotationList STATE name
-          `{ parserBlockElementStatementList transitionStatement `}
-      = parserState
+  TC_0 x_state* |- P4#pState : pState
+  -- if annos STATE P4#x
+          `{ P4#pElems P4#transStmt `}
+      = P4#pState
   ----
-  -- if nameIR = $name(name)
+  -- if x = $name(P4#x)
   ---- ;; enter block scope
   -- if TC_1 = $enter(TC_0)
   ---- ;; check parser statements
   -- ParserBlockElementStmtList:
-      TC_1 |- parserBlockElementStatementList : TC_2 parserBlockElementStatementIR*
+      TC_1 |- P4#pElems : TC_2 pElem*
   ---- ;; check transition statement
-  -- ParserTransition: TC_2 nameIR_state* |- transitionStatement
-                                              : transitionStatementIR
+  -- ParserTransition: TC_2 x_state* |- P4#transStmt
+                                              : transStmt
   ---- ;; exit block scope
   -- if TC_3 = $exit(TC_2)
   ---- ;; create IR
-  -- if parserStateIR
-      = annotationList STATE nameIR `{ parserBlockElementStatementIR* transitionStatementIR `}
+  -- if pState
+      = annos STATE x `{ pElem* transStmt `}
 
 ;;
 ;; Parser state list typing
@@ -39,17 +39,17 @@ rule ParserState:
 ;;
 
 rule ParserStateList:
-  TC |- parserStateList : parserStateIR*
-  -- if parserState*
-      = $flatten_parserStateList(parserStateList)
+  TC |- P4#pStates : pState*
+  -- if P4#pState*
+      = $flatten_parserStateList(P4#pStates)
   ---- ;; check that state names are distinct
-  -- if (_ STATE name_state `{ _ _ `} = parserState)*
-  -- if (nameIR_state = $name(name_state))*
-  -- if $distinct_<nameIR>(nameIR_state*)
+  -- if (_ STATE P4#x_state `{ _ _ `} = P4#pState)*
+  -- if (x_state = $name(P4#x_state))*
+  -- if $distinct_<nameIR>(x_state*)
   ---- ;; check that a "start" state exists
   ---- ;; and "accept"/"reject" are reserved
-  -- if "start" <- nameIR_state*
-  -- if ~("accept" <- nameIR_state*) /\ ~("reject" <- nameIR_state*)
-  -- if nameIR_state_impl* = "accept" :: "reject" :: nameIR_state*
+  -- if "start" <- x_state*
+  -- if ~("accept" <- x_state*) /\ ~("reject" <- x_state*)
+  -- if x_state_impl* = "accept" :: "reject" :: x_state*
   ---- ;; check each parser state
-  -- (ParserState: TC nameIR_state_impl* |- parserState : parserStateIR)*
+  -- (ParserState: TC x_state_impl* |- P4#pState : pState)*

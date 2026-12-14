@@ -13,7 +13,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::lang::{common::source::Span, traits::print::Print};
+use crate::lang::traits::print::Print;
 
 use crate::diagnostic::{Diagnostic, Report};
 
@@ -197,14 +197,14 @@ impl Block {
 // == Anchor resolution
 //
 //   Subject(Function(Cast#f))   -> anchor_ctx.func(Prose, "Cast#f")
-//   Subject(Type(IR#typeIR))    -> Some("IR.typeIR")
+//   Subject(Type(IR#typeIR))    -> anchor_ctx.typ("IR#typeIR")
 //   Direct("t")                 -> Some("t")
 
 impl Link {
     fn target(&self, anchor_ctx: &AnchorContext<'_>) -> Option<String> {
         match self {
             Link::Direct(id) => Some(id.node.to_string()),
-            Link::Subject(Subject::Type(qid)) => Some(anchor_ctx.typ(&qid.to_string())),
+            Link::Subject(Subject::Type(qid)) => anchor_ctx.typ(&qid.to_string()),
             Link::Subject(Subject::Function(qid)) => {
                 anchor_ctx.func(Presentation::Prose, &qid.to_string())
             }
@@ -679,9 +679,6 @@ impl<'ctx, 'a> Serializer<'ctx, 'a> {
 //   ser_prose(anchor_ctx, Link(Subject(Function(A#f)), Text("x")))
 //   -> xref:#A.f[x]
 //
-//   ser_prose_in_link(Link(Direct("t"), Code(Token("x"))))
-//   -> ``x``
-//
 //   ser_code(anchor_ctx, Seq([Token("a "), Link(Direct("f"), Token("b"))]))
 //   -> a xref:#f[b]
 
@@ -693,17 +690,6 @@ pub fn ser_prose(
 ) -> String {
     let mut serializer = Serializer::new(anchor_ctx, warnings, BTreeMap::new());
     serializer.ser_prose(None, true, prose)
-}
-
-/// Serializes a link label without creating nested cross-references.
-pub fn ser_prose_in_link(prose: &Prose) -> String {
-    // The empty outer target suppresses direct links as well as subjects
-    let anchor_ctx = AnchorContext::default();
-    Serializer::new(&anchor_ctx, &mut Vec::new(), BTreeMap::new()).ser_prose(
-        Some(&Link::Direct(crate::phrase! { node: "".into(), span: Span::default() })),
-        false,
-        prose,
-    )
 }
 
 /// Serializes code without monospace markup and collects delimiter warnings.

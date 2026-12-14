@@ -145,34 +145,34 @@ dec $callableId_of_externMethodPrototype(
   hint(prose_in "callable id of " %0)
 
 def $callableId_of_externMethodPrototype(
-    _ (_ name _ `( parameterList `)) ';')
-  = $callableId(name, parameterList)
+    _ (_ P4#x _ `( P4#params `)) ';')
+  = $callableId(P4#x, P4#params)
 def $callableId_of_externMethodPrototype(
-    _ ABSTRACT (_ name _ `( parameterList `)) ';')
-  = $callableId(name, parameterList)
+    _ ABSTRACT (_ P4#x _ `( P4#params `)) ';')
+  = $callableId(P4#x, P4#params)
 
 dec $type_of_externMethodPrototypeIR(externMethodPrototypeIR)
   : externMethodTypeDefIR
   hint(prose_in "callable type definition of " %0)
 
 def $type_of_externMethodPrototypeIR(
-    _ (typeIR_ret nameIR
-      `< typeParameterListIR_expl ',' typeParameterListIR_impl `>
-      `( parameterIR* `)) ';')
-  = externMethodTypeDefIR
-  -- if externMethodTypeDefIR
-      = EXTERN_METHOD nameIR
-          `< typeParameterListIR_expl ',' typeParameterListIR_impl `>
-          `( parameterIR* `) ':' typeIR_ret
+    _ (ty_ret x
+      `< tParam_expl* ',' tParam_impl* `>
+      `( param* `)) ';')
+  = mtd
+  -- if mtd
+      = EXTERN_METHOD x
+          `< tParam_expl* ',' tParam_impl* `>
+          `( param* `) ':' ty_ret
 def $type_of_externMethodPrototypeIR(
-    _ ABSTRACT (typeIR_ret nameIR
-      `< typeParameterListIR_expl ',' typeParameterListIR_impl `>
-      `( parameterIR* `)) ';')
-  = externMethodTypeDefIR
-  -- if externMethodTypeDefIR
-      = EXTERN_METHOD ABSTRACT nameIR
-          `< typeParameterListIR_expl ',' typeParameterListIR_impl `>
-          `( parameterIR* `) ':' typeIR_ret
+    _ ABSTRACT (ty_ret x
+      `< tParam_expl* ',' tParam_impl* `>
+      `( param* `)) ';')
+  = mtd
+  -- if mtd
+      = EXTERN_METHOD ABSTRACT x
+          `< tParam_expl* ',' tParam_impl* `>
+          `( param* `) ':' ty_ret
 
 dec $constructorId_of_externConstructorPrototype(
     externConstructorPrototype)
@@ -180,8 +180,8 @@ dec $constructorId_of_externConstructorPrototype(
   hint(prose_in "constructor id of " %0)
 
 def $constructorId_of_externConstructorPrototype(
-    _ typeIdentifier `( parameterList `) ';')
-  = $callableId(typeIdentifier, parameterList)
+    _ tIdent `( P4#params `) ';')
+  = $callableId(tIdent, P4#params)
 
 relation ExternMethod:
   typingContext typeId |- externMethodPrototype

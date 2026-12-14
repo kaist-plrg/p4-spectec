@@ -17,7 +17,7 @@ syntax strictness = map<typeId, strict>
 
 dec $empty_strictness(typeId*) : strictness
   hint(prose_in "a strictness map that marks each of" %0 "as strict")
-def $empty_strictness(typeId*) = `{ (typeId ':' STRICT)* `}
+def $empty_strictness(tid*) = `{ (tid ':' STRICT)* `}
 
 syntax infer =
   | KNOWN AS typeIR
@@ -27,7 +27,7 @@ syntax constraint = map<typeId, infer>
 
 dec $empty_constraint(typeId*) : constraint
   hint(prose_in "a constraint map that leaves each of" %0 "unknown")
-def $empty_constraint(typeId*) = `{ (typeId ':' UNKNOWN)* `}
+def $empty_constraint(tid*) = `{ (tid ':' UNKNOWN)* `}
 
 syntax inference = map<typeId, typeIR>
 
@@ -62,54 +62,54 @@ dec $resolve_constraint(strictness, constraint) : inference
 ;;;; Type inference
 ;;
 
-def $infer(eps, parameterIR*, parameterIR_optional*, argumentIR*)
+def $infer(eps, param*, param_optional*, arg*)
   = $empty_map<typeId, typeIR>
 
-def $infer(typeId_infer*, parameterIR*, parameterIR_optional*, argumentIR*)
+def $infer(tid_infer*, param*, param_optional*, arg*)
   = inference_resolved
-  -- if typeId_infer* =/= eps
+  -- if tid_infer* =/= eps
   ---- ;; create strictness
-  -- if strictness_init = $empty_strictness(typeId_infer*)
-  -- if B = $free_parameterIRs(parameterIR*)
-  -- if B_optional = $free_parameterIRs(parameterIR_optional*)
-  -- if `{ typeId_free* `} = $diff_set<typeId>(B_optional, B)
-  -- if strict* = $repeat_<strict>(LAX, |typeId_free*|)
-  -- if strictness = $adds_map<typeId, strict>(strictness_init, typeId_free*, strict*)
+  -- if strictness_init = $empty_strictness(tid_infer*)
+  -- if B = $free_parameterIRs(param*)
+  -- if B_optional = $free_parameterIRs(param_optional*)
+  -- if `{ tid_free* `} = $diff_set<typeId>(B_optional, B)
+  -- if strict* = $repeat_<strict>(LAX, |tid_free*|)
+  -- if strictness = $adds_map<typeId, strict>(strictness_init, tid_free*, strict*)
   ---- ;; create constraints
-  -- if constraint_init = $empty_constraint(typeId_infer*)
-  -- if (constraint_pair = $infer_pair(constraint_init, parameterIR, argumentIR))*
+  -- if constraint_init = $empty_constraint(tid_infer*)
+  -- if (constraint_pair = $infer_pair(constraint_init, param, arg))*
   ---- ;; merge and resolve generated constraints
   -- if constraint_inferred = $merge_constraints(constraint_init, constraint_pair*)
   -- if inference = $resolve_constraint(strictness, constraint_inferred)
   ---- ;; resolve synthesized types
   -- if inference_resolved = $resolve_inference(inference)
 
-def $infer_pair(constraint, parameterIR, typedExpressionIR)
-  = $gen_constraint_pair(constraint, typeIR_param, typeIR_arg)
-  -- if _ _ typeIR_param _ _ = parameterIR
-  -- if typeIR_arg = $type_of_typedExpressionIR(typedExpressionIR)
+def $infer_pair(constraint, param, e)
+  = $gen_constraint_pair(constraint, ty_param, ty_arg)
+  -- if _ _ ty_param _ _ = param
+  -- if ty_arg = $type_of_typedExpressionIR(e)
 
-def $infer_pair(constraint, parameterIR, nameIR '=' typedExpressionIR)
-  = $gen_constraint_pair(constraint, typeIR_param, typeIR_arg)
-  -- if _ _ typeIR_param _ _ = parameterIR
-  -- if typeIR_arg = $type_of_typedExpressionIR(typedExpressionIR)
+def $infer_pair(constraint, param, x '=' e)
+  = $gen_constraint_pair(constraint, ty_param, ty_arg)
+  -- if _ _ ty_param _ _ = param
+  -- if ty_arg = $type_of_typedExpressionIR(e)
 
-def $infer_pair(constraint, parameterIR, nameIR '=' '_') = constraint
+def $infer_pair(constraint, param, x '=' '_') = constraint
 
-def $infer_pair(constraint, parameterIR, '_') = constraint
+def $infer_pair(constraint, param, '_') = constraint
 
 ;;
 ;;;; Synthesized type resolution
 ;;
 
-def $resolve_inference(`{ (typeId ':' typeIR)* `})
-  = `{ (typeId ':' typeIR_resolved)* `}
-  -- if (typeIR_resolved = $resolve_inference'(typeIR))*
+def $resolve_inference(`{ (tid ':' ty)* `})
+  = `{ (tid ':' ty_resolved)* `}
+  -- if (ty_resolved = $resolve_inference'(ty))*
 
-def $resolve_inference'(typeIR) = typeIR_resolved
-  -- if SEQ `< typeIR_arg* `> = $unroll_typeIR(typeIR)
-  -- if typeIR_resolved = TUPLE `< typeIR_arg* `>
-def $resolve_inference'(typeIR) = typeIR
+def $resolve_inference'(ty) = ty_resolved
+  -- if SEQ `< ty_arg* `> = $unroll_typeIR(ty)
+  -- if ty_resolved = TUPLE `< ty_arg* `>
+def $resolve_inference'(ty) = ty
   -- otherwise
 
 ;;
@@ -118,121 +118,121 @@ def $resolve_inference'(typeIR) = typeIR
 
 ;;; Named types
 
-def $gen_constraint_pair(constraint, _NAME typeId_param, typeIR_arg)
-  = $update_map<typeId, infer>(constraint, typeId_param, KNOWN AS typeIR_arg)
-  -- if $in_set<typeId>(typeId_param, $dom_map<typeId, infer>(constraint))
+def $gen_constraint_pair(constraint, _NAME tid_param, ty_arg)
+  = $update_map<typeId, infer>(constraint, tid_param, KNOWN AS ty_arg)
+  -- if $in_set<typeId>(tid_param, $dom_map<typeId, infer>(constraint))
 
 ;;; Alias types
 
-def $gen_constraint_pair(constraint, TYPEDEF _ typeIR_param, typeIR_arg)
-  = $gen_constraint_pair(constraint, typeIR_param, typeIR_arg)
+def $gen_constraint_pair(constraint, TYPEDEF _ ty_param, ty_arg)
+  = $gen_constraint_pair(constraint, ty_param, ty_arg)
 
-def $gen_constraint_pair(constraint, typeIR_param, TYPEDEF _ typeIR_arg)
-  = $gen_constraint_pair(constraint, typeIR_param, typeIR_arg)
-  -- if ~(typeIR_param <: nameTypeIR)
-  -- if ~(typeIR_param <: typedefTypeIR)
+def $gen_constraint_pair(constraint, ty_param, TYPEDEF _ ty_arg)
+  = $gen_constraint_pair(constraint, ty_param, ty_arg)
+  -- if ~(ty_param <: nameTypeIR)
+  -- if ~(ty_param <: typedefTypeIR)
 
-def $gen_constraint_pair(constraint, TYPE typeId typeIR_param, TYPE typeId typeIR_arg)
-  = $gen_constraint_pair(constraint, typeIR_param, typeIR_arg)
+def $gen_constraint_pair(constraint, TYPE tid ty_param, TYPE tid ty_arg)
+  = $gen_constraint_pair(constraint, ty_param, ty_arg)
 
 ;;; Data types
 
 def $gen_constraint_pair(
     constraint,
-    LIST `< typeIR_param `>,
-    LIST `< typeIR_arg `>)
-  = $gen_constraint_pair(constraint, typeIR_param, typeIR_arg)
+    LIST `< ty_param `>,
+    LIST `< ty_arg `>)
+  = $gen_constraint_pair(constraint, ty_param, ty_arg)
 
 def $gen_constraint_pair(
     constraint,
-    TUPLE `< typeIR_param* `>,
-    TUPLE `< typeIR_arg* `>)
-  = $gen_constraint(constraint, typeIR_param*, typeIR_arg*)
+    TUPLE `< ty_param* `>,
+    TUPLE `< ty_arg* `>)
+  = $gen_constraint(constraint, ty_param*, ty_arg*)
 
 def $gen_constraint_pair(
     constraint,
-    ARRAY typeIR_param `[ n_size `],
-    ARRAY typeIR_arg `[ n_size `])
-  = $gen_constraint_pair(constraint, typeIR_param, typeIR_arg)
+    ARRAY ty_param `[ n_size `],
+    ARRAY ty_arg `[ n_size `])
+  = $gen_constraint_pair(constraint, ty_param, ty_arg)
 
 def $gen_constraint_pair(
     constraint,
-    HEADER_STACK typeIR_param `[ n_size `],
-    HEADER_STACK typeIR_arg `[ n_size `])
-  = $gen_constraint_pair(constraint, typeIR_param, typeIR_arg)
+    HEADER_STACK ty_param `[ n_size `],
+    HEADER_STACK ty_arg `[ n_size `])
+  = $gen_constraint_pair(constraint, ty_param, ty_arg)
 
 def $gen_constraint_pair(
     constraint,
-    STRUCT typeId `< typeIR_arg_a* `> `{ _ `},
-    STRUCT typeId `< typeIR_arg_b* `> `{ _ `})
+    STRUCT tid `< ty_arg_a* `> `{ _ `},
+    STRUCT tid `< ty_arg_b* `> `{ _ `})
   = $gen_constraint(
-      constraint, typeIR_arg_a*, typeIR_arg_b*)
+      constraint, ty_arg_a*, ty_arg_b*)
 
 def $gen_constraint_pair(
     constraint,
-    HEADER typeId `< typeIR_arg_a* `> `{ _ `},
-    HEADER typeId `< typeIR_arg_b* `>`{ _ `})
+    HEADER tid `< ty_arg_a* `> `{ _ `},
+    HEADER tid `< ty_arg_b* `>`{ _ `})
   = $gen_constraint(
-      constraint, typeIR_arg_a*, typeIR_arg_b*)
+      constraint, ty_arg_a*, ty_arg_b*)
 
 def $gen_constraint_pair(
     constraint,
-    HEADER_UNION typeId `< typeIR_arg_a* `> `{ _ `},
-    HEADER_UNION typeId `< typeIR_arg_b* `> `{ _ `})
+    HEADER_UNION tid `< ty_arg_a* `> `{ _ `},
+    HEADER_UNION tid `< ty_arg_b* `> `{ _ `})
   = $gen_constraint(
-      constraint, typeIR_arg_a*, typeIR_arg_b*)
+      constraint, ty_arg_a*, ty_arg_b*)
 
 ;;; Object types
 
 def $gen_constraint_pair(
     constraint,
-    EXTERN typeId `< typeIR_arg_a* `> `{ _ `},
-    EXTERN typeId `< typeIR_arg_b* `> `{ _ `})
+    EXTERN tid `< ty_arg_a* `> `{ _ `},
+    EXTERN tid `< ty_arg_b* `> `{ _ `})
   = $gen_constraint(
-      constraint, typeIR_arg_a*, typeIR_arg_b*)
+      constraint, ty_arg_a*, ty_arg_b*)
 
 def $gen_constraint_pair(
     constraint,
-    PARSER _ `< _ `> `( parameterIR_param* `),
-    PARSER _ `< _ `> `( parameterIR_arg* `))
-  = $gen_constraint(constraint, typeIR_param*, typeIR_arg*)
-  -- if (_ direction typeIR_param _ _ = parameterIR_param)*
-  -- if (_ direction typeIR_arg _ _ = parameterIR_arg)*
+    PARSER _ `< _ `> `( param_param* `),
+    PARSER _ `< _ `> `( param_arg* `))
+  = $gen_constraint(constraint, ty_param*, ty_arg*)
+  -- if (_ dir ty_param _ _ = param_param)*
+  -- if (_ dir ty_arg _ _ = param_arg)*
 
 def $gen_constraint_pair(
     constraint,
-    CONTROL _ `< _ `> `( parameterIR_param* `),
-    CONTROL _ `< _ `> `( parameterIR_arg* `))
-  = $gen_constraint(constraint, typeIR_param*, typeIR_arg*)
-  -- if (_ direction typeIR_param _ _ = parameterIR_param)*
-  -- if (_ direction typeIR_arg _ _ = parameterIR_arg)*
+    CONTROL _ `< _ `> `( param_param* `),
+    CONTROL _ `< _ `> `( param_arg* `))
+  = $gen_constraint(constraint, ty_param*, ty_arg*)
+  -- if (_ dir ty_param _ _ = param_param)*
+  -- if (_ dir ty_arg _ _ = param_arg)*
 
 def $gen_constraint_pair(
     constraint,
-    PACKAGE _ `< _ `> `{ typeIR_param* `},
-    PACKAGE _ `< _ `> `{ typeIR_arg* `})
-  = $gen_constraint(constraint, typeIR_param*, typeIR_arg*)
+    PACKAGE _ `< _ `> `{ ty_param* `},
+    PACKAGE _ `< _ `> `{ ty_arg* `})
+  = $gen_constraint(constraint, ty_param*, ty_arg*)
 
-def $gen_constraint_pair(constraint, typeIR_param, typeIR_arg)
+def $gen_constraint_pair(constraint, ty_param, ty_arg)
   = constraint
   -- otherwise
 
 ;;; Multiple types
 
-def $gen_constraint(constraint, typeIR_param*, typeIR_arg*)
+def $gen_constraint(constraint, ty_param*, ty_arg*)
   = $merge_constraints(constraint, constraint_pair*)
   -- if (constraint_pair
-      = $gen_constraint_pair(constraint, typeIR_param, typeIR_arg))*
+      = $gen_constraint_pair(constraint, ty_param, ty_arg))*
 
 ;;
 ;;;; Constraint merging
 ;;
 
 def $merge_constraint(constraint_pre, constraint_post)
-  = $merge_constraint'(constraint_pre, constraint_post, typeId_pre*, `{ eps `})
-  -- if `{ typeId_pre* `} = $dom_map<typeId, infer>(constraint_pre)
-  -- if `{ typeId_post* `} = $dom_map<typeId, infer>(constraint_post)
-  -- if $eq_set<typeId>(`{ typeId_pre* `}, `{ typeId_post* `})
+  = $merge_constraint'(constraint_pre, constraint_post, tid_pre*, `{ eps `})
+  -- if `{ tid_pre* `} = $dom_map<typeId, infer>(constraint_pre)
+  -- if `{ tid_post* `} = $dom_map<typeId, infer>(constraint_post)
+  -- if $eq_set<typeId>(`{ tid_pre* `}, `{ tid_post* `})
 
 def $merge_constraint'(
     constraint_pre, constraint_post, eps, constraint)
@@ -240,56 +240,56 @@ def $merge_constraint'(
 
 def $merge_constraint'(
     constraint_pre, constraint_post,
-    typeId_h :: typeId_t*,
+    tid_h :: tid_t*,
     constraint)
-  = $merge_constraint'(constraint_pre, constraint_post, typeId_t*, constraint_updated)
-  -- if UNKNOWN = $find_map<typeId, infer>(constraint_pre, typeId_h)
-  -- if UNKNOWN = $find_map<typeId, infer>(constraint_post, typeId_h)
+  = $merge_constraint'(constraint_pre, constraint_post, tid_t*, constraint_updated)
+  -- if UNKNOWN = $find_map<typeId, infer>(constraint_pre, tid_h)
+  -- if UNKNOWN = $find_map<typeId, infer>(constraint_post, tid_h)
   -- if constraint_updated
-      = $update_map<typeId, infer>(constraint, typeId_h, UNKNOWN)
+      = $update_map<typeId, infer>(constraint, tid_h, UNKNOWN)
 
 def $merge_constraint'(
     constraint_pre, constraint_post,
-    typeId_h :: typeId_t*,
+    tid_h :: tid_t*,
     constraint)
-  = $merge_constraint'(constraint_pre, constraint_post, typeId_t*, constraint_updated)
-  -- if UNKNOWN = $find_map<typeId, infer>(constraint_pre, typeId_h)
-  -- if KNOWN AS typeIR_post = $find_map<typeId, infer>(constraint_post, typeId_h)
+  = $merge_constraint'(constraint_pre, constraint_post, tid_t*, constraint_updated)
+  -- if UNKNOWN = $find_map<typeId, infer>(constraint_pre, tid_h)
+  -- if KNOWN AS ty_post = $find_map<typeId, infer>(constraint_post, tid_h)
   -- if constraint_updated
-      = $update_map<typeId, infer>(constraint, typeId_h, KNOWN AS typeIR_post)
+      = $update_map<typeId, infer>(constraint, tid_h, KNOWN AS ty_post)
 
 def $merge_constraint'(
     constraint_pre, constraint_post,
-    typeId_h :: typeId_t*,
+    tid_h :: tid_t*,
     constraint)
-  = $merge_constraint'(constraint_pre, constraint_post, typeId_t*, constraint_updated)
-  -- if KNOWN AS typeIR_pre = $find_map<typeId, infer>(constraint_pre, typeId_h)
-  -- if UNKNOWN = $find_map<typeId, infer>(constraint_post, typeId_h)
+  = $merge_constraint'(constraint_pre, constraint_post, tid_t*, constraint_updated)
+  -- if KNOWN AS ty_pre = $find_map<typeId, infer>(constraint_pre, tid_h)
+  -- if UNKNOWN = $find_map<typeId, infer>(constraint_post, tid_h)
   -- if constraint_updated
-      = $update_map<typeId, infer>(constraint, typeId_h, KNOWN AS typeIR_pre)
+      = $update_map<typeId, infer>(constraint, tid_h, KNOWN AS ty_pre)
 
 def $merge_constraint'(
     constraint_pre, constraint_post,
-    typeId_h :: typeId_t*,
+    tid_h :: tid_t*,
     constraint)
-  = $merge_constraint'(constraint_pre, constraint_post, typeId_t*, constraint_updated)
-  -- if KNOWN AS typeIR_pre = $find_map<typeId, infer>(constraint_pre, typeId_h)
-  -- if KNOWN AS typeIR_post = $find_map<typeId, infer>(constraint_post, typeId_h)
-  -- Impl: typeIR_pre -> typeIR_post : OK _
+  = $merge_constraint'(constraint_pre, constraint_post, tid_t*, constraint_updated)
+  -- if KNOWN AS ty_pre = $find_map<typeId, infer>(constraint_pre, tid_h)
+  -- if KNOWN AS ty_post = $find_map<typeId, infer>(constraint_post, tid_h)
+  -- Impl: ty_pre -> ty_post : OK _
   -- if constraint_updated
-      = $update_map<typeId, infer>(constraint, typeId_h, KNOWN AS typeIR_post)
+      = $update_map<typeId, infer>(constraint, tid_h, KNOWN AS ty_post)
 
 def $merge_constraint'(
     constraint_pre, constraint_post,
-    typeId_h :: typeId_t*,
+    tid_h :: tid_t*,
     constraint)
-  = $merge_constraint'(constraint_pre, constraint_post, typeId_t*, constraint_updated)
-  -- if KNOWN AS typeIR_pre = $find_map<typeId, infer>(constraint_pre, typeId_h)
-  -- if KNOWN AS typeIR_post = $find_map<typeId, infer>(constraint_post, typeId_h)
-  -- Impl: typeIR_pre -> typeIR_post : FAIL
-  -- Impl: typeIR_post -> typeIR_pre : OK _
+  = $merge_constraint'(constraint_pre, constraint_post, tid_t*, constraint_updated)
+  -- if KNOWN AS ty_pre = $find_map<typeId, infer>(constraint_pre, tid_h)
+  -- if KNOWN AS ty_post = $find_map<typeId, infer>(constraint_post, tid_h)
+  -- Impl: ty_pre -> ty_post : FAIL
+  -- Impl: ty_post -> ty_pre : OK _
   -- if constraint_updated
-      = $update_map<typeId, infer>(constraint, typeId_h, KNOWN AS typeIR_pre)
+      = $update_map<typeId, infer>(constraint, tid_h, KNOWN AS ty_pre)
 
 def $merge_constraints(constraint_pre, eps) = constraint_pre
 
@@ -308,14 +308,14 @@ def $merge_constraints(
 ;;
 
 def $resolve_constraint(strictness, `{ eps `}) = `{ eps `}
-def $resolve_constraint(strictness, `{ (typeId_h ':' infer_h) :: (typeId_t ':' infer_t)* `})
-  = `{ (typeId_h ':' typeIR_h) :: (typeId_t ':' typeIR_t)* `}
-  -- if KNOWN AS typeIR_h = infer_h
-  -- if `{ (typeId_t ':' typeIR_t)* `}
-      = $resolve_constraint(strictness, `{ (typeId_t ':' infer_t)* `})
-def $resolve_constraint(strictness, `{ (typeId_h ':' infer_h) :: (typeId_t ':' infer_t)* `})
-  = `{ (typeId_h ':' BOOL) :: (typeId_t ':' typeIR_t)* `}
+def $resolve_constraint(strictness, `{ (tid_h ':' infer_h) :: (tid_t ':' infer_t)* `})
+  = `{ (tid_h ':' ty_h) :: (tid_t ':' ty_t)* `}
+  -- if KNOWN AS ty_h = infer_h
+  -- if `{ (tid_t ':' ty_t)* `}
+      = $resolve_constraint(strictness, `{ (tid_t ':' infer_t)* `})
+def $resolve_constraint(strictness, `{ (tid_h ':' infer_h) :: (tid_t ':' infer_t)* `})
+  = `{ (tid_h ':' BOOL) :: (tid_t ':' ty_t)* `}
   -- if UNKNOWN = infer_h
-  -- if $find_map<typeId, strict>(strictness, typeId_h) = LAX
-  -- if `{ (typeId_t ':' typeIR_t)* `}
-      = $resolve_constraint(strictness, `{ (typeId_t ':' infer_t)* `})
+  -- if $find_map<typeId, strict>(strictness, tid_h) = LAX
+  -- if `{ (tid_t ':' ty_t)* `}
+      = $resolve_constraint(strictness, `{ (tid_t ':' infer_t)* `})

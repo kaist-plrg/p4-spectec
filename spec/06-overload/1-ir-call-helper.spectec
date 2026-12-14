@@ -17,45 +17,45 @@ dec $partition_parameterListIR(parameterIR*, nameIR*, nameIR*)
 def $partition_parameterListIR(eps, _, _) = (eps, eps, eps)
 
 def $partition_parameterListIR(
-    parameterIR_h :: parameterIR_t*,
-    nameIR_default*,
-    nameIR_optional*)
-  = (parameterIR_given*,
-     parameterIR_h :: parameterIR_default*,
-     parameterIR_optional*)
-  -- if (parameterIR_given*, parameterIR_default*, parameterIR_optional*)
+    param_h :: param_t*,
+    x_default*,
+    x_optional*)
+  = (param_given*,
+     param_h :: param_default*,
+     param_optional*)
+  -- if (param_given*, param_default*, param_optional*)
       = $partition_parameterListIR(
-          parameterIR_t*, nameIR_default*, nameIR_optional*)
-  -- if _ _ _ nameIR_h _ = parameterIR_h
-  -- if nameIR_h <- nameIR_default*
+          param_t*, x_default*, x_optional*)
+  -- if _ _ _ x_h _ = param_h
+  -- if x_h <- x_default*
 
 def $partition_parameterListIR(
-    parameterIR_h :: parameterIR_t*,
-    nameIR_default*,
-    nameIR_optional*)
-  = (parameterIR_given*,
-     parameterIR_default*,
-     parameterIR_h :: parameterIR_optional*)
-  -- if (parameterIR_given*, parameterIR_default*, parameterIR_optional*)
+    param_h :: param_t*,
+    x_default*,
+    x_optional*)
+  = (param_given*,
+     param_default*,
+     param_h :: param_optional*)
+  -- if (param_given*, param_default*, param_optional*)
       = $partition_parameterListIR(
-          parameterIR_t*, nameIR_default*, nameIR_optional*)
-  -- if _ _ _ nameIR_h _ = parameterIR_h
-  -- if ~(nameIR_h <- nameIR_default*)
-  -- if nameIR_h <- nameIR_optional*
+          param_t*, x_default*, x_optional*)
+  -- if _ _ _ x_h _ = param_h
+  -- if ~(x_h <- x_default*)
+  -- if x_h <- x_optional*
 
 def $partition_parameterListIR(
-    parameterIR_h :: parameterIR_t*,
-    nameIR_default*,
-    nameIR_optional*)
-  = (parameterIR_h :: parameterIR_given*,
-     parameterIR_default*,
-     parameterIR_optional*)
-  -- if (parameterIR_given*, parameterIR_default*, parameterIR_optional*)
+    param_h :: param_t*,
+    x_default*,
+    x_optional*)
+  = (param_h :: param_given*,
+     param_default*,
+     param_optional*)
+  -- if (param_given*, param_default*, param_optional*)
       = $partition_parameterListIR(
-          parameterIR_t*, nameIR_default*, nameIR_optional*)
-  -- if _ _ _ nameIR_h _ = parameterIR_h
-  -- if ~(nameIR_h <- nameIR_default*)
-  -- if ~(nameIR_h <- nameIR_optional*)
+          param_t*, x_default*, x_optional*)
+  -- if _ _ _ x_h _ = param_h
+  -- if ~(x_h <- x_default*)
+  -- if ~(x_h <- x_optional*)
 
 ;;; Aligning parameters with arguments
 
@@ -72,21 +72,21 @@ dec $align_parameterListIR_given(
   hint(prose_in "the given parameters" %1 "aligned with" %2 "where named arguments are looked up in" %0)
 
 def $align_parameterListIR(
-    parameterIR*, argumentIR*, nameIR_default*, nameIR_optional*)
-  = GIVEN parameterIR_given_aligned*
-    DEFAULT parameterIR_default*
-    OPTIONAL parameterIR_optional*
+    param*, arg*, x_default*, x_optional*)
+  = GIVEN param_given_aligned*
+    DEFAULT param_default*
+    OPTIONAL param_optional*
   ----
-  -- if (parameterIR_given*, parameterIR_default*, parameterIR_optional*)
+  -- if (param_given*, param_default*, param_optional*)
       = $partition_parameterListIR(
-          parameterIR*, nameIR_default*, nameIR_optional*)
+          param*, x_default*, x_optional*)
   ----
-  -- if (_ _ _ nameIR_given _ = parameterIR_given)*
-  -- if parameterIR_given_aligned*
+  -- if (_ _ _ x_given _ = param_given)*
+  -- if param_given_aligned*
       = $align_parameterListIR_given(
-          `{ (nameIR_given ':' parameterIR_given)* `},
-          parameterIR_given*,
-          argumentIR*)
+          `{ (x_given ':' param_given)* `},
+          param_given*,
+          arg*)
 
 def $align_parameterListIR_given(
     params, eps, eps) = eps
@@ -94,52 +94,52 @@ def $align_parameterListIR_given(
 
 def $align_parameterListIR_given(
     params,
-    parameterIR_h :: parameterIR_t*,
-    argumentIR_h :: argumentIR_t*)
-  = parameterIR_h :: parameterIR_aligned*
+    param_h :: param_t*,
+    arg_h :: arg_t*)
+  = param_h :: param_aligned*
   -- var params : map<id, parameterIR>
-  -- if argumentIR_h = typedExpressionIR 
-  -- if parameterIR_aligned*
+  -- if arg_h = e 
+  -- if param_aligned*
       = $align_parameterListIR_given(
           params,
-          parameterIR_t*, argumentIR_t*)
+          param_t*, arg_t*)
 
 def $align_parameterListIR_given(
     params,
-    parameterIR_h :: parameterIR_t*,
-    argumentIR_h :: argumentIR_t*)
-  = parameterIR_h :: parameterIR_aligned*
+    param_h :: param_t*,
+    arg_h :: arg_t*)
+  = param_h :: param_aligned*
   -- var params : map<id, parameterIR>
-  -- if argumentIR_h = '_'
-  -- if parameterIR_aligned*
+  -- if arg_h = '_'
+  -- if param_aligned*
       = $align_parameterListIR_given(
           params,
-          parameterIR_t*, argumentIR_t*)
+          param_t*, arg_t*)
 
 def $align_parameterListIR_given(
     params,
-    parameterIR_h :: parameterIR_t*,
-    argumentIR_h :: argumentIR_t*)
-  = parameterIR_match :: parameterIR_aligned*
+    param_h :: param_t*,
+    arg_h :: arg_t*)
+  = param_match :: param_aligned*
   -- var params : map<id, parameterIR>
-  -- if argumentIR_h = nameIR '=' _
-  -- if parameterIR_match
-      = $find_map<id, parameterIR>(params, nameIR)
-  -- if parameterIR_aligned*
+  -- if arg_h = x '=' _
+  -- if param_match
+      = $find_map<id, parameterIR>(params, x)
+  -- if param_aligned*
       = $align_parameterListIR_given(
           params,
-          parameterIR_t*, argumentIR_t*)
+          param_t*, arg_t*)
 
 def $align_parameterListIR_given(
     params,
-    parameterIR_h :: parameterIR_t*,
-    argumentIR_h :: argumentIR_t*)
-  = parameterIR_match :: parameterIR_aligned*
+    param_h :: param_t*,
+    arg_h :: arg_t*)
+  = param_match :: param_aligned*
   -- var params : map<id, parameterIR>
-  -- if argumentIR_h = nameIR '=' '_'
-  -- if parameterIR_match
-      = $find_map<id, parameterIR>(params, nameIR)
-  -- if parameterIR_aligned*
+  -- if arg_h = x '=' '_'
+  -- if param_match
+      = $find_map<id, parameterIR>(params, x)
+  -- if param_aligned*
       = $align_parameterListIR_given(
           params,
-          parameterIR_t*, argumentIR_t*)
+          param_t*, arg_t*)

@@ -10,7 +10,11 @@ syntax prefixedNameIR =
   | _BARE nameIR   hint(print %0)
   | '.' nameIR
 
+var pName : prefixedNameIR
+
 syntax nameListIR = nameIR*
+
+var xs : nameListIR
 
 ;;
 ;; Type parameters
@@ -18,31 +22,49 @@ syntax nameListIR = nameIR*
 
 syntax typeParameterIR = typeId
 
+var tParam : typeParameterIR
+
 syntax typeParameterListIR = typeParameterIR*
+
+var tParams : typeParameterListIR
 
 ;;
 ;; Parameters
 ;;
 
 syntax initializerIR = '=' typedExpressionIR
+
+var init : initializerIR
 syntax constantInitializerIR = '=' _VALUE value
+
+var constInit : constantInitializerIR
 
 syntax parameterInitializerIR =
   | initializerIR
   | constantInitializerIR
+
+var pInit : parameterInitializerIR
 syntax parameterInitializerOptIR = parameterInitializerIR?
+
+var pInitOpt : parameterInitializerOptIR
 
 syntax parameterIR =
   annotationList direction typeIR id parameterInitializerOptIR
   hint(prose_fields "annotations" "direction" "type" "name" "default initializer")
 
+var param : parameterIR
+
 syntax parameterListIR = parameterIR*
+
+var params : parameterListIR
 
 ;;
 ;; Constructor parameters
 ;;
 
 syntax constructorParameterListIR = parameterIR*
+
+var cParams : constructorParameterListIR
 
 ;;
 ;; Extern method type definitions
@@ -56,13 +78,19 @@ syntax externMethodTypeDefIR =
       `< typeParameterIR* ',' typeParameterIR* `>
       `( parameterIR* `) ':' typeIR
 
+var mtd : externMethodTypeDefIR
+
 ;;
 ;; Value key-value pairs
 ;;
 
 syntax namedValueIR = nameIR '=' value
 
+var namedV : namedValueIR
+
 syntax namedValueListIR = namedValueIR*
+
+var namedVs : namedValueListIR
 
 ;;
 ;; Expression key-value pairs
@@ -70,7 +98,11 @@ syntax namedValueListIR = namedValueIR*
 
 syntax namedExpressionIR = nameIR '=' typedExpressionIR
 
+var nExp : namedExpressionIR
+
 syntax namedExpressionListIR = namedExpressionIR*
+
+var nExps : namedExpressionListIR
 
 ;;
 ;; Expressions
@@ -82,11 +114,15 @@ syntax namedExpressionListIR = namedExpressionIR*
 
 syntax literalExpressionIR = literalExpression
 
+var litExp : literalExpressionIR
+
 ;;
 ;;;; Reference expressions
 ;;
 
 syntax referenceExpressionIR = prefixedNameIR
+
+var refExp : referenceExpressionIR
 
 ;;
 ;;;; Default expressions
@@ -94,17 +130,25 @@ syntax referenceExpressionIR = prefixedNameIR
 
 syntax defaultExpressionIR = defaultExpression
 
+var defExp : defaultExpressionIR
+
 ;;
 ;;;; Unary, binary, and ternary expressions
 ;;
 
 syntax unaryExpressionIR = unop typedExpressionIR
 
+var unExp : unaryExpressionIR
+
 syntax binaryExpressionIR =
   typedExpressionIR binop typedExpressionIR
 
+var binExp : binaryExpressionIR
+
 syntax ternaryExpressionIR =
   typedExpressionIR '?' typedExpressionIR ':' typedExpressionIR
+
+var ternExp : ternaryExpressionIR
 
 ;;
 ;;;; Cast expressions
@@ -112,24 +156,34 @@ syntax ternaryExpressionIR =
 
 syntax castExpressionIR = `( typeIR `) typedExpressionIR
 
+var castExp : castExpressionIR
+
 ;;
 ;;;; Data (aggregate) expressions
 ;;
 
 syntax invalidHeaderExpressionIR = invalidHeaderExpression
 
+var invHdrExp : invalidHeaderExpressionIR
+
 syntax sequenceExpressionIR =
   | SEQ `{ typedExpressionListIR `}
   | SEQ `{ typedExpressionListIR ',' '...' `}
+
+var seqExp : sequenceExpressionIR
 
 syntax recordExpressionIR =
   | RECORD `{ namedExpressionListIR `}
   | RECORD `{ namedExpressionListIR ',' '...' `}
 
+var recExp : recordExpressionIR
+
 syntax dataExpressionIR =
   | invalidHeaderExpressionIR
   | sequenceExpressionIR
   | recordExpressionIR
+
+var dataExp : dataExpressionIR
 
 ;;
 ;;;; Member and index access expressions
@@ -138,20 +192,30 @@ syntax dataExpressionIR =
 syntax errorAccessExpressionIR =
   ERROR '.' nameIR
 
+var errAccExp : errorAccessExpressionIR
+
 syntax memberAccessExpressionIR =
   memberAccessBaseIR '.' nameIR
+
+var memExp : memberAccessExpressionIR
 
 syntax indexAccessExpressionIR =
   typedExpressionIR `[ typedExpressionIR `]
 
+var idxExp : indexAccessExpressionIR
+
 syntax sliceAccessExpressionIR =
   typedExpressionIR `[ typedExpressionIR sliceop typedExpressionIR `]
+
+var sliceExp : sliceAccessExpressionIR
 
 syntax accessExpressionIR =
   | errorAccessExpressionIR
   | memberAccessExpressionIR
   | indexAccessExpressionIR
   | sliceAccessExpressionIR
+
+var accExp : accessExpressionIR
 
 ;;
 ;;;; Call expressions
@@ -163,17 +227,25 @@ syntax callableTargetIR =
   | TYPE prefixedNameIR '.' nameIR
   | `( callableTargetIR `)
 
+var fTgt : callableTargetIR
+
 syntax constructorTargetIR = prefixedNameIR `< typeArgumentListIR `>
+
+var cTgt : constructorTargetIR
 
 syntax callExpressionIR =
   | constructorTargetIR `( argumentListIR `)
   | callableTargetIR `< typeArgumentListIR `> `( argumentListIR `)
+
+var callExp : callExpressionIR
 
 ;;
 ;;;; Parenthesized expressions
 ;;
 
 syntax parenthesizedExpressionIR = `( typedExpressionIR `)
+
+var parenExp : parenthesizedExpressionIR
 
 ;;
 ;;;; Expressions
@@ -192,9 +264,13 @@ syntax expressionIR =
   | callExpressionIR
   | parenthesizedExpressionIR
 
+var exp : expressionIR
+
 syntax expressionNoteIR = `( typeIR ctk `)
   hint(prose "a pair of type" %0 "and compile-time known-ness" %1)
   hint(prose_fields "type" "compile-time known-ness")
+
+var note : expressionNoteIR
 
 syntax typedExpressionIR =
   expressionIR '#' expressionNoteIR
@@ -202,11 +278,17 @@ syntax typedExpressionIR =
   hint(prose %0 "annotated with" %1)
   hint(prose_fields "expression" "note")
 
+var e : typedExpressionIR
+
 syntax typedExpressionListIR = typedExpressionIR*
+
+var es : typedExpressionListIR
 
 syntax memberAccessBaseIR =
   | TYPE prefixedNameIR
   | typedExpressionIR
+
+var maBase : memberAccessBaseIR
 
 ;;
 ;; Keyset expressions
@@ -219,19 +301,29 @@ syntax simpleKeysetExpressionIR =
   | DEFAULT
   | '_'
 
+var sKeyset : simpleKeysetExpressionIR
+
 syntax simpleKeysetExpressionListIR = simpleKeysetExpressionIR*
 
+var sKeysets : simpleKeysetExpressionListIR
+
 syntax tupleKeysetExpressionIR = `( simpleKeysetExpressionListIR `)
+
+var tKeyset : tupleKeysetExpressionIR
 
 syntax keysetExpressionIR =
   | simpleKeysetExpressionIR
   | tupleKeysetExpressionIR
+
+var keyset : keysetExpressionIR
 
 ;;
 ;; Type arguments
 ;;
 
 syntax typeArgumentListIR = typeArgumentIR*
+
+var tArgs : typeArgumentListIR
 
 ;;
 ;; Arguments
@@ -243,7 +335,11 @@ syntax argumentIR =
   | nameIR '=' '_'
   | '_'
 
+var arg : argumentIR
+
 syntax argumentListIR = argumentIR*
+
+var args : argumentListIR
 
 ;;
 ;; L-values
@@ -256,12 +352,18 @@ syntax lvalueIR =
   | typedLvalueIR `[ typedExpressionIR sliceop typedExpressionIR `]
   | `( typedLvalueIR `)
 
+var lval : lvalueIR
+
 syntax lvalueNoteIR = `( typeIR `)
+
+var lvNote : lvalueNoteIR
 
 syntax typedLvalueIR = lvalueIR '#' lvalueNoteIR
   hint(print %0)
   hint(prose %0 "with note" %1)
   hint(prose_fields "lvalue" "note")
+
+var lv : typedLvalueIR
 
 ;;
 ;; Statements
@@ -273,12 +375,16 @@ syntax typedLvalueIR = lvalueIR '#' lvalueNoteIR
 
 syntax emptyStatementIR = emptyStatement
 
+var emptyStmt : emptyStatementIR
+
 ;;
 ;;;; Assignment statements
 ;;
 
 syntax assignmentStatementIR =
   typedLvalueIR assignop typedExpressionIR ';'
+
+var assignStmt : assignmentStatementIR
 
 ;;
 ;;;; Call statements
@@ -287,12 +393,16 @@ syntax assignmentStatementIR =
 syntax callStatementIR =
   callableTargetIR `< typeArgumentListIR `> `( argumentListIR `) ';'
 
+var callStmt : callStatementIR
+
 ;;
 ;;;; Direct application statements
 ;;
 
 syntax directApplicationStatementIR =
   constructorTargetIR '.' APPLY `( argumentListIR `) ';'
+
+var applyStmt : directApplicationStatementIR
 
 ;;
 ;;;; Return statements
@@ -302,11 +412,15 @@ syntax returnStatementIR =
   | RETURN ';'
   | RETURN typedExpressionIR ';'
 
+var retStmt : returnStatementIR
+
 ;;
 ;;;; Exit statements
 ;;
 
 syntax exitStatementIR = exitStatement
+
+var exitStmt : exitStatementIR
 
 ;;
 ;;;; Block statements
@@ -314,6 +428,8 @@ syntax exitStatementIR = exitStatement
 
 syntax blockStatementIR =
   annotationList `{ blockElementStatementListIR `}
+
+var block : blockStatementIR
 
 ;;
 ;;;; Conditional statements
@@ -323,6 +439,8 @@ syntax conditionalStatementIR =
   | IF `( typedExpressionIR `) statementIR
   | IF `( typedExpressionIR `) statementIR ELSE statementIR
 
+var condStmt : conditionalStatementIR
+
 ;;
 ;;;; For statements
 ;;
@@ -331,17 +449,27 @@ syntax forUpdateStatementIR =
   | callableTargetIR `< typeArgumentListIR `> `( argumentListIR `)
   | typedLvalueIR assignop typedExpressionIR
 
+var forUpd : forUpdateStatementIR
+
 syntax forUpdateStatementListIR = forUpdateStatementIR*
+
+var forUpds : forUpdateStatementListIR
 
 syntax forInitStatementIR =
   | annotationList typeIR nameIR initializerOptIR
   | forUpdateStatementIR
 
+var forInit : forInitStatementIR
+
 syntax forInitStatementListIR = forInitStatementIR*
+
+var forInits : forInitStatementListIR
 
 syntax forCollectionExpressionIR =
   | typedExpressionIR
   | typedExpressionIR '..' typedExpressionIR
+
+var forColl : forCollectionExpressionIR
 
 syntax forStatementIR =
   | annotationList FOR
@@ -354,6 +482,8 @@ syntax forStatementIR =
       `( annotationList typeIR nameIR IN forCollectionExpressionIR `)
       statementIR
 
+var forStmt : forStatementIR
+
 ;;
 ;;;; Switch statements
 ;;
@@ -362,14 +492,22 @@ syntax switchLabelIR =
   | DEFAULT
   | typedExpressionIR
 
+var swLabel : switchLabelIR
+
 syntax switchCaseIR =
   | switchLabelIR ':' blockStatementIR
   | switchLabelIR ':' 
 
+var swCase : switchCaseIR
+
 syntax switchCaseListIR = switchCaseIR*
+
+var swCases : switchCaseListIR
 
 syntax switchStatementIR =
   SWITCH `( typedExpressionIR `) `{ switchCaseListIR `}
+
+var switchStmt : switchStatementIR
 
 ;;
 ;;;; Break and continue statements
@@ -377,7 +515,11 @@ syntax switchStatementIR =
 
 syntax breakStatementIR = breakStatement
 
+var breakStmt : breakStatementIR
+
 syntax continueStatementIR = continueStatement
+
+var contStmt : continueStatementIR
 
 ;;
 ;;;; Statements
@@ -397,6 +539,8 @@ syntax statementIR =
   | continueStatementIR
   | switchStatementIR
 
+var stmt : statementIR
+
 ;;
 ;; Declarations
 ;;
@@ -408,17 +552,27 @@ syntax statementIR =
 syntax constantDeclarationIR =
   annotationList CONST typeIR nameIR constantInitializerIR ';'
 
+var constDecl : constantDeclarationIR
+
 syntax initializerOptIR = initializerIR?
+
+var initOpt : initializerOptIR
 
 syntax variableDeclarationIR =
   annotationList typeIR nameIR initializerOptIR ';'
+
+var varDecl : variableDeclarationIR
 
 syntax blockElementStatementIR =
   | constantDeclarationIR
   | variableDeclarationIR
   | statementIR
 
+var bElem : blockElementStatementIR
+
 syntax blockElementStatementListIR = blockElementStatementIR*
+
+var bElems : blockElementStatementListIR
 
 ;;
 ;;;; Function declarations
@@ -428,8 +582,12 @@ syntax functionPrototypeIR =
   typeIR nameIR
     `< typeParameterListIR ',' typeParameterListIR `> `( parameterListIR `)
 
+var fProto : functionPrototypeIR
+
 syntax functionDeclarationIR =
   annotationList functionPrototypeIR blockStatementIR
+
+var funDecl : functionDeclarationIR
 
 ;;
 ;;;; Action declarations
@@ -438,13 +596,19 @@ syntax functionDeclarationIR =
 syntax actionDeclarationIR =
   annotationList ACTION nameIR `( parameterListIR `) blockStatementIR
 
+var actDecl : actionDeclarationIR
+
 ;;
 ;;;; Instantiations
 ;;
 
 syntax objectInitializerIR = '=' `{ objectDeclarationListIR `}
 
+var objInit : objectInitializerIR
+
 syntax objectInitializerOptIR = objectInitializerIR?
+
+var objInitOpt : objectInitializerOptIR
 
 syntax instantiationIR =
   annotationList typeIR constructorTargetIR
@@ -453,11 +617,17 @@ syntax instantiationIR =
   hint(prose_fields "annotations" "type" "constructor target"
                     "arguments" "name" "object initializer")
 
+var inst : instantiationIR
+
 syntax objectDeclarationIR =
   | functionDeclarationIR
   | instantiationIR
 
+var objDecl : objectDeclarationIR
+
 syntax objectDeclarationListIR = objectDeclarationIR*
+
+var objDecls : objectDeclarationListIR
 
 ;;
 ;;;; Error declarations
@@ -465,11 +635,15 @@ syntax objectDeclarationListIR = objectDeclarationIR*
 
 syntax errorDeclarationIR = ERROR `{ nameListIR `}
 
+var errDecl : errorDeclarationIR
+
 ;;
 ;;;; Match kind declarations
 ;;
 
 syntax matchKindDeclarationIR = MATCH_KIND `{ nameListIR `}
+
+var mkDecl : matchKindDeclarationIR
 
 ;;
 ;;;; Derived type declarations
@@ -483,31 +657,45 @@ syntax enumTypeDeclarationIR =
   | annotationList ENUM nameIR `{ nameListIR `}
   | annotationList ENUM typeIR nameIR `{ namedValueListIR `}
 
+var enumDecl : enumTypeDeclarationIR
+
 ;;
 ;;;;;; Struct, header, and union type declarations
 ;;
 
 syntax typeFieldIR = annotationList typeIR nameIR ';'
 
+var tyFld : typeFieldIR
+
 syntax typeFieldListIR = typeFieldIR*
+
+var tyFlds : typeFieldListIR
 
 syntax structTypeDeclarationIR =
   annotationList STRUCT nameIR
     `< typeParameterListIR `> `{ typeFieldListIR `}
 
+var structDecl : structTypeDeclarationIR
+
 syntax headerTypeDeclarationIR =
   annotationList HEADER nameIR
     `< typeParameterListIR `> `{ typeFieldListIR `}
 
+var hdrDecl : headerTypeDeclarationIR
+
 syntax headerUnionTypeDeclarationIR =
   annotationList HEADER_UNION nameIR
     `< typeParameterListIR `> `{ typeFieldListIR `}
+
+var unionDecl : headerUnionTypeDeclarationIR
 
 syntax derivedTypeDeclarationIR =
   | enumTypeDeclarationIR
   | structTypeDeclarationIR
   | headerTypeDeclarationIR
   | headerUnionTypeDeclarationIR
+
+var dtDecl : derivedTypeDeclarationIR
 
 ;;
 ;;;; Typedef and newtype declarations
@@ -517,9 +705,13 @@ syntax typedefIR =
   | typeIR
   | derivedTypeDeclarationIR
 
+var typedef : typedefIR
+
 syntax typedefDeclarationIR =
   | annotationList TYPEDEF typedefIR nameIR ';'
   | annotationList TYPE typeIR nameIR ';'
+
+var typedefDecl : typedefDeclarationIR
 
 ;;
 ;;;; Extern declarations
@@ -528,25 +720,39 @@ syntax typedefDeclarationIR =
 syntax externFunctionDeclarationIR =
   annotationList EXTERN functionPrototypeIR ';'
 
+var extFunDecl : externFunctionDeclarationIR
+
 syntax externConstructorPrototypeIR =
   annotationList nameIR `< ',' typeParameterListIR `> `( parameterListIR `) ';'
 
+var ctorProto : externConstructorPrototypeIR
+
 syntax externConstructorPrototypeListIR = externConstructorPrototypeIR*
+
+var ctorProtos : externConstructorPrototypeListIR
 
 syntax externMethodPrototypeIR =
   | annotationList functionPrototypeIR ';'
   | annotationList ABSTRACT functionPrototypeIR ';'
 
+var mProto : externMethodPrototypeIR
+
 syntax externMethodPrototypeListIR = externMethodPrototypeIR*
+
+var mProtos : externMethodPrototypeListIR
 
 syntax externObjectDeclarationIR =
   annotationList EXTERN nameIR `< typeParameterListIR ',' `>
     `{ externConstructorPrototypeListIR
        externMethodPrototypeListIR `}
 
+var extObjDecl : externObjectDeclarationIR
+
 syntax externDeclarationIR =
   | externFunctionDeclarationIR
   | externObjectDeclarationIR
+
+var extDecl : externDeclarationIR
 
 ;;
 ;;;; Parser statements and declarations
@@ -558,10 +764,16 @@ syntax externDeclarationIR =
 
 syntax selectCaseIR = keysetExpressionIR ':' nameIR ';'
 
+var selCase : selectCaseIR
+
 syntax selectCaseListIR = selectCaseIR*
+
+var selCases : selectCaseListIR
 
 syntax selectExpressionIR =
   SELECT `( typedExpressionListIR `) `{ selectCaseListIR `}
+
+var selExp : selectExpressionIR
 
 ;;
 ;;;;;; Transition statements
@@ -571,7 +783,11 @@ syntax stateExpressionIR =
   | nameIR ';'
   | selectExpressionIR
 
+var stateExp : stateExpressionIR
+
 syntax transitionStatementIR = TRANSITION stateExpressionIR
+
+var transStmt : transitionStatementIR
 
 ;;
 ;;;;;; Value set declarations
@@ -579,6 +795,8 @@ syntax transitionStatementIR = TRANSITION stateExpressionIR
 
 syntax valueSetDeclarationIR =
   annotationList VALUE_SET `< typeIR `> `( typedExpressionIR `) nameIR ';'
+
+var vsDecl : valueSetDeclarationIR
 
 ;;
 ;;;;;; Parser type declarations
@@ -588,18 +806,26 @@ syntax parserTypeDeclarationIR =
   annotationList PARSER nameIR
     `< typeParameterListIR ',' typeParameterListIR `> `( parameterListIR `) ';'
 
+var parserTyDecl : parserTypeDeclarationIR
+
 ;;
 ;;;;;; Parser declarations
 ;;
 
 syntax parserBlockElementStatementListIR = parserBlockElementStatementIR*
 
+var pElems : parserBlockElementStatementListIR
+
 syntax parserBlockStatementIR =
   annotationList `{ parserBlockElementStatementListIR `}
+
+var pBlock : parserBlockStatementIR
 
 syntax parserConditionalStatementIR =
   | IF `( typedExpressionIR `) parserStatementIR
   | IF `( typedExpressionIR `) parserStatementIR ELSE parserStatementIR
+
+var pCondStmt : parserConditionalStatementIR
 
 syntax parserStatementIR =
   | emptyStatementIR
@@ -609,16 +835,24 @@ syntax parserStatementIR =
   | parserBlockStatementIR
   | parserConditionalStatementIR
 
+var pStmt : parserStatementIR
+
 syntax parserBlockElementStatementIR =
   | constantDeclarationIR
   | variableDeclarationIR
   | parserStatementIR
 
+var pElem : parserBlockElementStatementIR
+
 syntax parserStateIR =
   annotationList STATE nameIR
     `{ parserBlockElementStatementListIR transitionStatementIR `}
 
+var pState : parserStateIR
+
 syntax parserStateListIR = parserStateIR*
+
+var pStates : parserStateListIR
 
 syntax parserLocalDeclarationIR =
   | constantDeclarationIR
@@ -626,14 +860,20 @@ syntax parserLocalDeclarationIR =
   | variableDeclarationIR
   | valueSetDeclarationIR
 
+var pDecl : parserLocalDeclarationIR
+
 syntax parserLocalDeclarationListIR =
   parserLocalDeclarationIR*
+
+var pDecls : parserLocalDeclarationListIR
 
 syntax parserDeclarationIR =
   annotationList PARSER
     nameIR `< typeParameterListIR ',' typeParameterListIR `>
     `( parameterListIR `) `( constructorParameterListIR `)
     `{ parserLocalDeclarationListIR parserStateListIR `}
+
+var parserDecl : parserDeclarationIR
 
 ;;
 ;;;; Control statements and declarations
@@ -645,7 +885,11 @@ syntax parserDeclarationIR =
 
 syntax constIR = const
 
+var const : constIR
+
 syntax constOptIR = constIR?
+
+var constOpt : constOptIR
 
 ;;
 ;;;;;;;; Table key property 
@@ -653,7 +897,11 @@ syntax constOptIR = constIR?
 
 syntax tableKeyIR = typedExpressionIR '#' nameIR ':' nameIR annotationList ';'
 
+var key : tableKeyIR
+
 syntax tableKeyListIR = tableKeyIR*
+
+var keys : tableKeyListIR
 
 ;;
 ;;;;;;;; Table actions property
@@ -661,14 +909,22 @@ syntax tableKeyListIR = tableKeyIR*
 
 syntax controlPlaneNameIR = nameIR?
 
+var cpName : controlPlaneNameIR
+
 syntax tableActionReferenceIR =
   prefixedNameIR controlPlaneNameIR `( argumentListIR `)
+
+var aRef : tableActionReferenceIR
 
 syntax tableActionIR =
   annotationList tableActionReferenceIR
     '#' `( parameterListIR ',' parameterListIR `) ';'
 
+var act : tableActionIR
+
 syntax tableActionListIR = tableActionIR*
+
+var acts : tableActionListIR
 
 ;;
 ;;;;;;;; Table entry property
@@ -676,13 +932,21 @@ syntax tableActionListIR = tableActionIR*
 
 syntax tableEntryPriorityIR = PRIORITY '=' integerLiteral ':' 
 
+var prio : tableEntryPriorityIR
+
 syntax tableEntryPriorityOptIR = tableEntryPriorityIR?
+
+var prioOpt : tableEntryPriorityOptIR
 
 syntax tableEntryIR =
   constOptIR tableEntryPriorityOptIR
     keysetExpressionIR ':' tableActionReferenceIR annotationList ';' 
 
+var entry : tableEntryIR
+
 syntax tableEntryListIR = tableEntryIR*
+
+var entries : tableEntryListIR
 
 ;;
 ;;;;;;;; Table custom property
@@ -694,18 +958,28 @@ syntax tableEntryListIR = tableEntryIR*
 
 syntax tableKeysPropertyIR = KEY '=' `{ tableKeyListIR `}
 
+var keysProp : tableKeysPropertyIR
+
 syntax tableActionsPropertyIR = ACTIONS '=' `{ tableActionListIR `}
+
+var actsProp : tableActionsPropertyIR
 
 syntax tableDefaultActionPropertyIR =
   annotationList constOptIR DEFAULT_ACTION '=' tableActionReferenceIR ';'
 
+var defActProp : tableDefaultActionPropertyIR
+
 syntax tableEntriesPropertyIR =
   annotationList constOptIR ENTRIES '=' `{ tableEntryListIR `}
+
+var entriesProp : tableEntriesPropertyIR
 
 syntax tableCustomPropertyIR =
   ;; (TODO) Consider extending syntax value in syntax expressionIR
   | annotationList constOptIR CUSTOM nameIR initializerIR ';'
   | annotationList constOptIR CUSTOM_CONST nameIR constantInitializerIR ';'
+
+var tcProp : tableCustomPropertyIR
 
 syntax tablePropertyIR =
   | tableKeysPropertyIR
@@ -714,11 +988,17 @@ syntax tablePropertyIR =
   | tableEntriesPropertyIR
   | tableCustomPropertyIR
 
+var prop : tablePropertyIR
+
 syntax tablePropertyListIR = tablePropertyIR*
+
+var props : tablePropertyListIR
 
 syntax tableDeclarationIR =
   annotationList TABLE typeIR nameIR `{ tablePropertyListIR `}
   hint(print %0 TABLE %2 `{ %3 `} )
+
+var tblDecl : tableDeclarationIR
 
 ;;
 ;;;;;; Control type declarations
@@ -729,11 +1009,15 @@ syntax controlTypeDeclarationIR =
     `< typeParameterListIR ',' typeParameterListIR `>
     `( parameterListIR `) ';'
 
+var controlTyDecl : controlTypeDeclarationIR
+
 ;;
 ;;;;;; Control declarations
 ;;
 
 syntax controlBodyIR = blockStatementIR
+
+var ctrlBody : controlBodyIR
 
 syntax controlLocalDeclarationIR =
   | constantDeclarationIR
@@ -742,14 +1026,20 @@ syntax controlLocalDeclarationIR =
   | actionDeclarationIR
   | tableDeclarationIR
 
+var ctrlDecl : controlLocalDeclarationIR
+
 syntax controlLocalDeclarationListIR =
   controlLocalDeclarationIR*
+
+var ctrlDecls : controlLocalDeclarationListIR
 
 syntax controlDeclarationIR =
   annotationList CONTROL
     nameIR `< typeParameterListIR ',' typeParameterListIR `>
     `( parameterListIR `) `( constructorParameterListIR `)
     `{ controlLocalDeclarationListIR APPLY controlBodyIR `}
+
+var controlDecl : controlDeclarationIR
 
 ;;
 ;;;; Package type declarations
@@ -759,6 +1049,8 @@ syntax packageTypeDeclarationIR =
   annotationList PACKAGE nameIR
     `< typeParameterListIR ',' typeParameterListIR `>
     `( parameterListIR `) ';'
+
+var pkgTyDecl : packageTypeDeclarationIR
 
 ;;
 ;;;; Type declarations
@@ -770,6 +1062,8 @@ syntax typeDeclarationIR =
   | parserTypeDeclarationIR
   | controlTypeDeclarationIR
   | packageTypeDeclarationIR
+
+var tyDecl : typeDeclarationIR
 
 ;;
 ;;;; Declaration
@@ -787,8 +1081,12 @@ syntax declarationIR =
   | controlDeclarationIR
   | typeDeclarationIR
 
+var decl : declarationIR
+
 ;;
 ;; P4 program
 ;;
 
 syntax p4programIR = declarationIR* ';'
+
+var prog : p4programIR

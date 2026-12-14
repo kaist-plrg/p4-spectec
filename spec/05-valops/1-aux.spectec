@@ -49,9 +49,9 @@ def $int_of_integerValue(_ '.' _ V i) = i
 dec $nat_of_integerValue(integerValue) : nat?
   hint(prose_in "the natural number representation of " %0)
 
-def $nat_of_integerValue(integerValue) = n
-  -- if n = $int_of_integerValue(integerValue)
-def $nat_of_integerValue(integerValue) = eps
+def $nat_of_integerValue(intV) = n
+  -- if n = $int_of_integerValue(intV)
+def $nat_of_integerValue(intV) = eps
   -- otherwise
 
 ;;
@@ -61,20 +61,20 @@ def $nat_of_integerValue(integerValue) = eps
 dec $update_fieldValue(fieldValue*, nameIR, value) : fieldValue*
   hint(prose_in "the fields" %0 "with the value of field" %1 "updated to" %2)
 
-def $update_fieldValue(eps, nameIR, value) = eps
+def $update_fieldValue(eps, x, v) = eps
 
 def $update_fieldValue(
-    (value_field_h nameIR_field_h ';') :: fieldValue_t*,
-    nameIR, value)
-  = (value nameIR ';') :: fieldValue_t*
-  -- if nameIR_field_h = nameIR
+    (v_field_h x_field_h ';') :: fldV_t*,
+    x, v)
+  = (v x ';') :: fldV_t*
+  -- if x_field_h = x
 
 def $update_fieldValue(
-    (value_field_h nameIR_field_h ';') :: fieldValue_t*,
-    nameIR, value)
-  = (value_field_h nameIR_field_h ';') ::
-      $update_fieldValue(fieldValue_t*, nameIR, value)
-  -- if nameIR_field_h =/= nameIR
+    (v_field_h x_field_h ';') :: fldV_t*,
+    x, v)
+  = (v_field_h x_field_h ';') ::
+      $update_fieldValue(fldV_t*, x, v)
+  -- if x_field_h =/= x
 
 ;;
 ;;;; Update a header union
@@ -83,19 +83,19 @@ def $update_fieldValue(
 dec $update_headerUnion(fieldValue*, nameIR) : fieldValue*
   hint(prose_in "the fields" %0 "with every header other than" %1 "invalidated")
 
-def $update_headerUnion(eps, nameIR) = eps
+def $update_headerUnion(eps, x) = eps
 def $update_headerUnion(
-    (value_field_h nameIR_field_h ';') :: fieldValue_t*,
-    nameIR)
-  = (value_field_h nameIR_field_h ';') :: $update_headerUnion(fieldValue_t*, nameIR)
-  -- if nameIR_field_h = nameIR
+    (v_field_h x_field_h ';') :: fldV_t*,
+    x)
+  = (v_field_h x_field_h ';') :: $update_headerUnion(fldV_t*, x)
+  -- if x_field_h = x
 def $update_headerUnion(
-    (value_field_h nameIR_field_h ';') :: fieldValue_t*,
-    nameIR)
-  = (value_field_h_update nameIR_field_h ';') :: $update_headerUnion(fieldValue_t*, nameIR)
-  -- if nameIR_field_h =/= nameIR
-  -- if HEADER typeId `{ _ ';' fieldValue* `} = value_field_h
-  -- if value_field_h_update = HEADER typeId `{ false ';' fieldValue* `}
+    (v_field_h x_field_h ';') :: fldV_t*,
+    x)
+  = (v_field_h_update x_field_h ';') :: $update_headerUnion(fldV_t*, x)
+  -- if x_field_h =/= x
+  -- if HEADER tid `{ _ ';' fldV* `} = v_field_h
+  -- if v_field_h_update = HEADER tid `{ false ';' fldV* `}
 
 ;;
 ;; Header operations
@@ -108,8 +108,8 @@ def $update_headerUnion(
 dec $isValid_header(value) : bool
   hint(prose_true "the header" %0 "is valid")
   hint(prose_false "the header" %0 "is not valid")
-def $isValid_header(headerValue) = b_valid
-  -- if HEADER _ `{ b_valid ';' _ `} = headerValue
+def $isValid_header(hdrV) = b_valid
+  -- if HEADER _ `{ b_valid ';' _ `} = hdrV
 
 ;;
 ;;;; Invalidate
@@ -122,16 +122,16 @@ dec $invalidate_header(headerValue) : headerValue
 dec $invalidate_headerUnion(headerUnionValue) : headerUnionValue
   hint(prose_in "the header union" %0 "with all its headers invalidated")
 
-def $invalidate_header(HEADER typeId `{ _ ';' fieldValue* `})
-  = HEADER typeId `{ false ';' fieldValue* `}
-def $invalidate_headerUnion(HEADER_UNION typeId `{ (value_field nameIR_field ';')* `})
-  = HEADER_UNION typeId `{ (value_field_invalidated nameIR_field ';')* `}
-  -- if (value_field_invalidated = $invalidate_value(value_field))*
+def $invalidate_header(HEADER tid `{ _ ';' fldV* `})
+  = HEADER tid `{ false ';' fldV* `}
+def $invalidate_headerUnion(HEADER_UNION tid `{ (v_field x_field ';')* `})
+  = HEADER_UNION tid `{ (v_field_invalidated x_field ';')* `}
+  -- if (v_field_invalidated = $invalidate_value(v_field))*
 
-def $invalidate_value(headerValue)
-  = $invalidate_header(headerValue)
-def $invalidate_value(headerUnionValue)
-  = $invalidate_headerUnion(headerUnionValue)
+def $invalidate_value(hdrV)
+  = $invalidate_header(hdrV)
+def $invalidate_value(unionV)
+  = $invalidate_headerUnion(unionV)
 
 ;;
 ;; Write bits to a value
@@ -144,9 +144,9 @@ dec $write_values_from_bits'(value*, nat, bool*) : (value*, bool*)
 dec $write_value_fields_from_bits'(fieldValue*, nat, bool*) : (fieldValue*, bool*)
 dec $write_value_field_from_bits'(fieldValue, nat, bool*) : (fieldValue, bool*)
 
-def $write_value_from_bits(value, n_var, b*) = value_updated
-  -- if (value_updated, eps)
-      = $write_value_from_bits'(value, n_var, b*)
+def $write_value_from_bits(v, n_var, b*) = v_updated
+  -- if (v_updated, eps)
+      = $write_value_from_bits'(v, n_var, b*)
 
 def $write_value_from_bits'(_B _, n_var, b_h :: b_t*) = (_B b_h, b_t*)
 def $write_value_from_bits'(w W _, n_var, b*) = (w W i, b_t*)
@@ -169,53 +169,53 @@ def $write_value_from_bits'(n_max '.' _ V _, n_var, b*) = (n_max '.' n_var V i, 
 
 def $write_values_from_bits'(eps, n_var, b*) = (eps, b*)
 def $write_values_from_bits'(
-  value_h :: value_t*, n_var, b*)
-  = (value_h_updated :: value_t_updated*, b_rest*)
-  -- if (value_h_updated, b_t*)
-      = $write_value_from_bits'(value_h, n_var, b*)
-  -- if (value_t_updated*, b_rest*)
-      = $write_values_from_bits'(value_t*, n_var, b_t*)
+  v_h :: v_t*, n_var, b*)
+  = (v_h_updated :: v_t_updated*, b_rest*)
+  -- if (v_h_updated, b_t*)
+      = $write_value_from_bits'(v_h, n_var, b*)
+  -- if (v_t_updated*, b_rest*)
+      = $write_values_from_bits'(v_t*, n_var, b_t*)
 
 def $write_value_fields_from_bits'(eps, n_var, b*) = (eps, b*)
 def $write_value_fields_from_bits'(
-    fieldValue_h :: fieldValue_t*, n_var, b*)
-  = (fieldValue_h_updated :: fieldValue_t_updated*, b_rest*)
-  -- if (fieldValue_h_updated, b_t*)
-      = $write_value_field_from_bits'(fieldValue_h, n_var, b*)
-  -- if (fieldValue_t_updated*, b_rest*)
-      = $write_value_fields_from_bits'(fieldValue_t*, n_var, b_t*)
+    fldV_h :: fldV_t*, n_var, b*)
+  = (fldV_h_updated :: fldV_t_updated*, b_rest*)
+  -- if (fldV_h_updated, b_t*)
+      = $write_value_field_from_bits'(fldV_h, n_var, b*)
+  -- if (fldV_t_updated*, b_rest*)
+      = $write_value_fields_from_bits'(fldV_t*, n_var, b_t*)
 
 def $write_value_field_from_bits'(
-    value id ';', n_var, b*)
-  = (value_updated id ';', b_rest*)
-  -- if (value_updated, b_rest*)
-      = $write_value_from_bits'(value, n_var, b*)
+    v id ';', n_var, b*)
+  = (v_updated id ';', b_rest*)
+  -- if (v_updated, b_rest*)
+      = $write_value_from_bits'(v, n_var, b*)
 
 def $write_value_from_bits'(
-    STRUCT typeId `{ fieldValue* `}, n_var, b*)
-  = (STRUCT typeId `{ fieldValue_updated* `}, b_rest*)
-  -- if (fieldValue_updated*, b_rest*)
-      = $write_value_fields_from_bits'(fieldValue*, n_var, b*) 
+    STRUCT tid `{ fldV* `}, n_var, b*)
+  = (STRUCT tid `{ fldV_updated* `}, b_rest*)
+  -- if (fldV_updated*, b_rest*)
+      = $write_value_fields_from_bits'(fldV*, n_var, b*) 
 def $write_value_from_bits'(
-    HEADER typeId `{ _ ';' fieldValue* `}, n_var, b*)
-  = (HEADER typeId `{ true ';' fieldValue_updated* `}, b_rest*)
-  -- if (fieldValue_updated*, b_rest*)
-      = $write_value_fields_from_bits'(fieldValue*, n_var, b*)
+    HEADER tid `{ _ ';' fldV* `}, n_var, b*)
+  = (HEADER tid `{ true ';' fldV_updated* `}, b_rest*)
+  -- if (fldV_updated*, b_rest*)
+      = $write_value_fields_from_bits'(fldV*, n_var, b*)
 
 def $write_value_from_bits'(
-    typeId '.' nameIR '.' value, n_var, b*)
-  = (typeId '.' "__UNSPECIFIED" '.' value_updated, b_rest*)
-  -- if (value_updated, b_rest*) = $write_value_from_bits'(value, n_var, b*)
+    tid '.' x '.' v, n_var, b*)
+  = (tid '.' "__UNSPECIFIED" '.' v_updated, b_rest*)
+  -- if (v_updated, b_rest*) = $write_value_from_bits'(v, n_var, b*)
 
 def $write_value_from_bits'(
-    ARRAY `[ value* `], n_var, b*)
-  = (ARRAY `[ value_updated* `], b_rest*)
-  -- if (value_updated*, b_rest*) = $write_values_from_bits'(value*, n_var, b*)
+    ARRAY `[ v* `], n_var, b*)
+  = (ARRAY `[ v_updated* `], b_rest*)
+  -- if (v_updated*, b_rest*) = $write_values_from_bits'(v*, n_var, b*)
 
 def $write_value_from_bits'(
-    HEADER_STACK `[ value* `( n_idx `) `], n_var, b*)
-  = (HEADER_STACK `[ value_updated* `( n_idx `) `], b_rest*)
-  -- if (value_updated*, b_rest*) = $write_values_from_bits'(value*, n_var, b*)
+    HEADER_STACK `[ v* `( n_idx `) `], n_var, b*)
+  = (HEADER_STACK `[ v_updated* `( n_idx `) `], b_rest*)
+  -- if (v_updated*, b_rest*) = $write_values_from_bits'(v*, n_var, b*)
 
 ;;
 ;; Write bits from a value
@@ -233,23 +233,23 @@ def $write_bits_from_value(_ '.' w V i)
   = $int_to_bits_unsigned(w, i)
 
 def $write_bits_from_value(
-    ARRAY `[ value_element* `])
-  = $concat_<bool>($write_bits_from_value(value_element)*)
+    ARRAY `[ v_element* `])
+  = $concat_<bool>($write_bits_from_value(v_element)*)
 
 def $write_bits_from_value(
-    HEADER_STACK `[ value_element* `( _ `) `])
-  = $concat_<bool>($write_bits_from_value(value_element)*)
+    HEADER_STACK `[ v_element* `( _ `) `])
+  = $concat_<bool>($write_bits_from_value(v_element)*)
 
 def $write_bits_from_value(
-    STRUCT _ `{ (value_field id_field ';')* `})
-  = $concat_<bool>($write_bits_from_value(value_field)*)
+    STRUCT _ `{ (v_field id_field ';')* `})
+  = $concat_<bool>($write_bits_from_value(v_field)*)
 def $write_bits_from_value(
-    HEADER _ `{ true ';' (value_field id_field ';')* `})
-  = $concat_<bool>($write_bits_from_value(value_field)*)
+    HEADER _ `{ true ';' (v_field id_field ';')* `})
+  = $concat_<bool>($write_bits_from_value(v_field)*)
 def $write_bits_from_value(HEADER _ `{ false ';' _ `}) = eps
 def $write_bits_from_value(
-    HEADER_UNION _ `{ (value id ';')* `})
-  = $concat_<bool>($write_bits_from_value(value)*)
+    HEADER_UNION _ `{ (v id ';')* `})
+  = $concat_<bool>($write_bits_from_value(v)*)
 
-def $write_bits_from_value(typeId '.' id '.' value)
-  = $write_bits_from_value(value) 
+def $write_bits_from_value(tid '.' id '.' v)
+  = $write_bits_from_value(v) 

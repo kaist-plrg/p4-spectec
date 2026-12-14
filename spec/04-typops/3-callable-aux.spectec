@@ -24,7 +24,7 @@ def $is_default_parameterIR(_ _ _ _ _) = true
 
 dec $annotationList_of_parameterIR(parameterIR) : annotationList
   hint(prose_in "the annotations of" %0)
-def $annotationList_of_parameterIR(annotationList _ _ _ _) = annotationList
+def $annotationList_of_parameterIR(annos _ _ _ _) = annos
 
 dec $optional_annotation_of_parameterIR(parameterIR) : bool
   hint(prose_true %0 "is optional")
@@ -36,19 +36,19 @@ dec $optional_annotation_of_parameterIR''(annotation) : bool
   hint(prose_true %0 "is an optional annotation")
   hint(prose_false %0 "is not an optional annotation")
 
-def $optional_annotation_of_parameterIR(parameterIR)
-  = $optional_annotation_of_parameterIR'(annotationList)
-  -- if annotationList = $annotationList_of_parameterIR(parameterIR)
-def $optional_annotation_of_parameterIR'(annotationList) = $exists_(b*)
-  -- if annotation* = $flatten_annotationList(annotationList)
-  -- if (b = $optional_annotation_of_parameterIR''(annotation))*
-def $optional_annotation_of_parameterIR''('@' name) = true
-  -- if "optional" = $name(name)
-def $optional_annotation_of_parameterIR''(annotation) = false
+def $optional_annotation_of_parameterIR(param)
+  = $optional_annotation_of_parameterIR'(annos)
+  -- if annos = $annotationList_of_parameterIR(param)
+def $optional_annotation_of_parameterIR'(annos) = $exists_(b*)
+  -- if anno* = $flatten_annotationList(annos)
+  -- if (b = $optional_annotation_of_parameterIR''(anno))*
+def $optional_annotation_of_parameterIR''('@' P4#x) = true
+  -- if "optional" = $name(P4#x)
+def $optional_annotation_of_parameterIR''(anno) = false
   -- otherwise
 
 dec $is_optional_parameterIR(parameterIR) : bool
   hint(prose_true %0 "is an optional parameter")
   hint(prose_false %0 "is not an optional parameter")
-def $is_optional_parameterIR(parameterIR)
-  = $optional_annotation_of_parameterIR(parameterIR)
+def $is_optional_parameterIR(param)
+  = $optional_annotation_of_parameterIR(param)

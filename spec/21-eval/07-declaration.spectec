@@ -16,31 +16,31 @@ use ChoiceInit
 rulegroup VarDecl {
 
   rule VarDecl/non-initializer:
-    p EC_0 ARCH |- annotationList typeIR nameIR eps ';'
+    p EC_0 ARCH |- annos ty x eps ';'
                 : EC_1 ARCH _EMPTY
     ---- ;; get initial value
-    -- if typeIR_subst = $subst_type(LOCAL, EC_0, typeIR)
-    -- if value_init = $uninit(typeIR_subst)
+    -- if ty_subst = $subst_type(LOCAL, EC_0, ty)
+    -- if v_init = $uninit(ty_subst)
     ---- ;; update evaluation context
-    -- if EC_1 = $add_var(p, EC_0, _BARE nameIR, value_init)
+    -- if EC_1 = $add_var(p, EC_0, _BARE x, v_init)
 
   rule VarDecl/initializer-abort:
-    p EC_0 ARCH_0 |- annotationList typeIR nameIR ('=' typedExpressionIR_init) ';'
-                  : EC_1 ARCH_1 abortResult
+    p EC_0 ARCH_0 |- annos ty x ('=' e_init) ';'
+                  : EC_1 ARCH_1 aRes
     ---- ;; evaluate initializer
     -- Expr:
-        p EC_0 ARCH_0 |- typedExpressionIR_init
-                          : EC_1 ARCH_1 abortResult
+        p EC_0 ARCH_0 |- e_init
+                          : EC_1 ARCH_1 aRes
 
   rule VarDecl/initializer-cont:
-    p EC_0 ARCH_0 |- annotationList typeIR nameIR ('=' typedExpressionIR_init) ';'
+    p EC_0 ARCH_0 |- annos ty x ('=' e_init) ';'
                   : EC_2 ARCH_1 _EMPTY
     ---- ;; evaluate initializer
     -- Expr:
-        p EC_0 ARCH_0 |- typedExpressionIR_init
-                          : EC_1 ARCH_1 (_CONT value_init)
+        p EC_0 ARCH_0 |- e_init
+                          : EC_1 ARCH_1 (_CONT v_init)
     ---- ;; update evaluation context
-    -- if EC_2 = $add_var(p, EC_1, _BARE nameIR, value_init)
+    -- if EC_2 = $add_var(p, EC_1, _BARE x, v_init)
 
 }
 
@@ -52,6 +52,6 @@ rulegroup VarDecl {
 ;;
 
 rule ConstDecl:
-  p EC_0 |- annotationList CONST typeIR nameIR ('=' _VALUE value) ';'
+  p EC_0 |- annos CONST ty x ('=' _VALUE v) ';'
           : EC_1
-  -- if EC_1 = $add_var(p, EC_0, _BARE nameIR, value)
+  -- if EC_1 = $add_var(p, EC_0, _BARE x, v)

@@ -27,21 +27,21 @@ use EvalCtx
 rulegroup Expr/literalExpressionIR {
 
   rule Expr/booleanLiteral:
-    p EC ARCH |- booleanLiteral '#' _
-               : EC ARCH expressionResult
-    -- if boolValue
-        = $ite<boolValue>(booleanLiteral = TRUE, _B true, _B false)
-    -- if expressionResult = _CONT boolValue
+    p EC ARCH |- boolLit '#' _
+               : EC ARCH eRes
+    -- if boolV
+        = $ite<boolValue>(boolLit = TRUE, _B true, _B false)
+    -- if eRes = _CONT boolV
 
   rule Expr/integerLiteral:
-    p EC ARCH |- integerLiteral '#' _
-               : EC ARCH expressionResult
-    -- if expressionResult = _CONT integerLiteral
+    p EC ARCH |- intLit '#' _
+               : EC ARCH eRes
+    -- if eRes = _CONT intLit
 
   rule Expr/stringLiteral:
-    p EC ARCH |- stringLiteral '#' _
-               : EC ARCH expressionResult
-    -- if expressionResult = _CONT stringLiteral
+    p EC ARCH |- strLit '#' _
+               : EC ARCH eRes
+    -- if eRes = _CONT strLit
 
 }
 
@@ -49,17 +49,17 @@ rulegroup Expr/literalExpressionIR {
 ;;;; syntax referenceExpressionIR = prefixedNameIR
 
 rule Expr/referenceExpressionIR:
-  p EC ARCH |- prefixedNameIR '#' _
-             : EC ARCH expressionResult
-  -- if value = $find_var(prefixedNameIR, p, EC)
-  -- if expressionResult = _CONT value
+  p EC ARCH |- pName '#' _
+             : EC ARCH eRes
+  -- if v = $find_var(pName, p, EC)
+  -- if eRes = _CONT v
 
 ;;;; defaultExpressionIR
 
 rule Expr/defaultExpressionIR:
   p EC ARCH |- '...' '#' _
-             : EC ARCH expressionResult
-  -- if expressionResult = _CONT DEFAULT
+             : EC ARCH eRes
+  -- if eRes = _CONT DEFAULT
 
 ;;;; unaryExpressionIR
 ;;;; syntax unaryExpressionIR = unop typedExpressionIR
@@ -67,17 +67,17 @@ rule Expr/defaultExpressionIR:
 rulegroup Expr/unaryExpressionIR {
 
   rule Expr/abort:
-    p EC_0 ARCH_0 |- (unop typedExpressionIR) '#' _
-                   : EC_1 ARCH_1 abortResult
-    -- Expr: p EC_0 ARCH_0 |- typedExpressionIR
-                                 : EC_1 ARCH_1 abortResult
+    p EC_0 ARCH_0 |- (unop e) '#' _
+                   : EC_1 ARCH_1 aRes
+    -- Expr: p EC_0 ARCH_0 |- e
+                                 : EC_1 ARCH_1 aRes
 
   rule Expr/cont:
-    p EC_0 ARCH_0 |- (unop typedExpressionIR) '#' _
-                   : EC_1 ARCH_1 expressionResult
-    -- Expr: p EC_0 ARCH_0 |- typedExpressionIR
-                                 : EC_1 ARCH_1 (_CONT value)
-    -- if expressionResult = _CONT $un_op(unop, value)
+    p EC_0 ARCH_0 |- (unop e) '#' _
+                   : EC_1 ARCH_1 eRes
+    -- Expr: p EC_0 ARCH_0 |- e
+                                 : EC_1 ARCH_1 (_CONT v)
+    -- if eRes = _CONT $un_op(unop, v)
 
 }
 
@@ -88,63 +88,63 @@ rulegroup Expr/unaryExpressionIR {
 rulegroup Expr/binaryExpressionIR {
 
   rule Expr/non-short-circuit-abort:
-    p EC_0 ARCH_0 |- (typedExpressionIR_l binop typedExpressionIR_r) '#' _
-                   : EC_1 ARCH_1 abortResult
+    p EC_0 ARCH_0 |- (e_l binop e_r) '#' _
+                   : EC_1 ARCH_1 aRes
     -- if ~(binop <- [ '&&', '||' ])
     -- Exprs:
-        p EC_0 ARCH_0 |- [ typedExpressionIR_l, typedExpressionIR_r ]
-                       : EC_1 ARCH_1 abortResult
+        p EC_0 ARCH_0 |- [ e_l, e_r ]
+                       : EC_1 ARCH_1 aRes
 
   rule Expr/non-short-circuit-cont:
-    p EC_0 ARCH_0 |- (typedExpressionIR_l binop typedExpressionIR_r) '#' _
-                   : EC_1 ARCH_1 expressionResult
+    p EC_0 ARCH_0 |- (e_l binop e_r) '#' _
+                   : EC_1 ARCH_1 eRes
     -- if ~(binop <- [ '&&', '||' ])
     -- Exprs:
-        p EC_0 ARCH_0 |- [ typedExpressionIR_l, typedExpressionIR_r ]
-                       : EC_1 ARCH_1 (_CONT ([ value_l, value_r]))
-    -- if expressionResult = _CONT $bin_op(binop, value_l, value_r)
+        p EC_0 ARCH_0 |- [ e_l, e_r ]
+                       : EC_1 ARCH_1 (_CONT ([ v_l, v_r]))
+    -- if eRes = _CONT $bin_op(binop, v_l, v_r)
 
   rule Expr/land-abort:
-    p EC_0 ARCH_0 |- (typedExpressionIR_l '&&' typedExpressionIR_r) '#' _
-                   : EC_1 ARCH_1 abortResult
-    -- Expr: p EC_0 ARCH_0 |- typedExpressionIR_l
-                                 : EC_1 ARCH_1 abortResult
+    p EC_0 ARCH_0 |- (e_l '&&' e_r) '#' _
+                   : EC_1 ARCH_1 aRes
+    -- Expr: p EC_0 ARCH_0 |- e_l
+                                 : EC_1 ARCH_1 aRes
 
   rule Expr/land-false:
-    p EC_0 ARCH_0 |- (typedExpressionIR_l '&&' typedExpressionIR_r) '#' _
-                   : EC_1 ARCH_1 expressionResult
-    -- Expr: p EC_0 ARCH_0 |- typedExpressionIR_l
+    p EC_0 ARCH_0 |- (e_l '&&' e_r) '#' _
+                   : EC_1 ARCH_1 eRes
+    -- Expr: p EC_0 ARCH_0 |- e_l
                                  : EC_1 ARCH_1 (_CONT (_B false))
-    -- if expressionResult = _CONT (_B false)
+    -- if eRes = _CONT (_B false)
 
   rule Expr/land-true:
-    p EC_0 ARCH_0 |- (typedExpressionIR_l '&&' typedExpressionIR_r) '#' _
-                   : EC_2 ARCH_2 expressionResult_r
-    -- Expr: p EC_0 ARCH_0 |- typedExpressionIR_l
+    p EC_0 ARCH_0 |- (e_l '&&' e_r) '#' _
+                   : EC_2 ARCH_2 eRes_r
+    -- Expr: p EC_0 ARCH_0 |- e_l
                                  : EC_1 ARCH_1 (_CONT (_B true))
-    -- Expr: p EC_1 ARCH_1 |- typedExpressionIR_r
-                                 : EC_2 ARCH_2 expressionResult_r
+    -- Expr: p EC_1 ARCH_1 |- e_r
+                                 : EC_2 ARCH_2 eRes_r
 
   rule Expr/lor-abort:
-    p EC_0 ARCH_0 |- (typedExpressionIR_l '||' typedExpressionIR_r) '#' _
-                   : EC_1 ARCH_1 abortResult
-    -- Expr: p EC_0 ARCH_0 |- typedExpressionIR_l
-                                 : EC_1 ARCH_1 abortResult
+    p EC_0 ARCH_0 |- (e_l '||' e_r) '#' _
+                   : EC_1 ARCH_1 aRes
+    -- Expr: p EC_0 ARCH_0 |- e_l
+                                 : EC_1 ARCH_1 aRes
 
   rule Expr/lor-true:
-    p EC_0 ARCH_0 |- (typedExpressionIR_l '||' typedExpressionIR_r) '#' _
-                   : EC_1 ARCH_1 expressionResult
-    -- Expr: p EC_0 ARCH_0 |- typedExpressionIR_l
+    p EC_0 ARCH_0 |- (e_l '||' e_r) '#' _
+                   : EC_1 ARCH_1 eRes
+    -- Expr: p EC_0 ARCH_0 |- e_l
                                  : EC_1 ARCH_1 (_CONT (_B true))
-    -- if expressionResult = _CONT (_B true)
+    -- if eRes = _CONT (_B true)
 
   rule Expr/lor-false:
-    p EC_0 ARCH_0 |- (typedExpressionIR_l '||' typedExpressionIR_r) '#' _
-                   : EC_2 ARCH_2 expressionResult_r
-    -- Expr: p EC_0 ARCH_0 |- typedExpressionIR_l
+    p EC_0 ARCH_0 |- (e_l '||' e_r) '#' _
+                   : EC_2 ARCH_2 eRes_r
+    -- Expr: p EC_0 ARCH_0 |- e_l
                                  : EC_1 ARCH_1 (_CONT (_B false))
-    -- Expr: p EC_1 ARCH_1 |- typedExpressionIR_r
-                                 : EC_2 ARCH_2 expressionResult_r
+    -- Expr: p EC_1 ARCH_1 |- e_r
+                                 : EC_2 ARCH_2 eRes_r
 
 }
 
@@ -155,29 +155,29 @@ rulegroup Expr/binaryExpressionIR {
 rulegroup Expr/ternaryExpressionIR {
 
   rule Expr/cond-abort:
-    p EC_0 ARCH_0 |- (typedExpressionIR_cond '?' typedExpressionIR_true
-                                             ':' typedExpressionIR_false) '#' _
-                   : EC_1 ARCH_1 abortResult
-    -- Expr: p EC_0 ARCH_0 |- typedExpressionIR_cond
-                                 : EC_1 ARCH_1 abortResult
+    p EC_0 ARCH_0 |- (e_cond '?' e_true
+                                             ':' e_false) '#' _
+                   : EC_1 ARCH_1 aRes
+    -- Expr: p EC_0 ARCH_0 |- e_cond
+                                 : EC_1 ARCH_1 aRes
 
   rule Expr/cond-true:
-    p EC_0 ARCH_0 |- (typedExpressionIR_cond '?' typedExpressionIR_true
-                                             ':' typedExpressionIR_false) '#' _
-                   : EC_2 ARCH_2 expressionResult_true
-    -- Expr: p EC_0 ARCH_0 |- typedExpressionIR_cond
+    p EC_0 ARCH_0 |- (e_cond '?' e_true
+                                             ':' e_false) '#' _
+                   : EC_2 ARCH_2 eRes_true
+    -- Expr: p EC_0 ARCH_0 |- e_cond
                                  : EC_1 ARCH_1 (_CONT (_B true))
-    -- Expr: p EC_1 ARCH_1 |- typedExpressionIR_true
-                                 : EC_2 ARCH_2 expressionResult_true
+    -- Expr: p EC_1 ARCH_1 |- e_true
+                                 : EC_2 ARCH_2 eRes_true
 
   rule Expr/cond-false:
-    p EC_0 ARCH_0 |- (typedExpressionIR_cond '?' typedExpressionIR_true
-                                             ':' typedExpressionIR_false) '#' _
-                   : EC_2 ARCH_2 expressionResult_false
-    -- Expr: p EC_0 ARCH_0 |- typedExpressionIR_cond
+    p EC_0 ARCH_0 |- (e_cond '?' e_true
+                                             ':' e_false) '#' _
+                   : EC_2 ARCH_2 eRes_false
+    -- Expr: p EC_0 ARCH_0 |- e_cond
                                  : EC_1 ARCH_1 (_CONT (_B false))
-    -- Expr: p EC_1 ARCH_1 |- typedExpressionIR_false
-                                 : EC_2 ARCH_2 expressionResult_false
+    -- Expr: p EC_1 ARCH_1 |- e_false
+                                 : EC_2 ARCH_2 eRes_false
 
 }
 
@@ -187,17 +187,17 @@ rulegroup Expr/ternaryExpressionIR {
 rulegroup Expr/castExpressionIR {
 
   rule Expr/abort:
-    p EC_0 ARCH_0 |- (`( typeIR `) typedExpressionIR) '#' _
-                   : EC_1 ARCH_1 abortResult
-    -- Expr: p EC_0 ARCH_0 |- typedExpressionIR
-                                 : EC_1 ARCH_1 abortResult
+    p EC_0 ARCH_0 |- (`( ty `) e) '#' _
+                   : EC_1 ARCH_1 aRes
+    -- Expr: p EC_0 ARCH_0 |- e
+                                 : EC_1 ARCH_1 aRes
 
   rule Expr/cont:
-    p EC_0 ARCH_0 |- (`( typeIR `) typedExpressionIR) '#' _
-                   : EC_1 ARCH_1 (_CONT value_cast)
-    -- Expr: p EC_0 ARCH_0 |- typedExpressionIR
-                                 : EC_1 ARCH_1 (_CONT value)
-    -- if value_cast = $cast_op(typeIR, value)
+    p EC_0 ARCH_0 |- (`( ty `) e) '#' _
+                   : EC_1 ARCH_1 (_CONT v_cast)
+    -- Expr: p EC_0 ARCH_0 |- e
+                                 : EC_1 ARCH_1 (_CONT v)
+    -- if v_cast = $cast_op(ty, v)
 
 }
 
@@ -208,8 +208,8 @@ rulegroup Expr/castExpressionIR {
 ;;;;; syntax invalidHeaderExpressionIR = `{#}
 
 rule Expr/invalidHeaderExpressionIR:
-  p EC ARCH |- '{#}' '#' _ : EC ARCH expressionResult
-  -- if expressionResult = _CONT '{#}'
+  p EC ARCH |- '{#}' '#' _ : EC ARCH eRes
+  -- if eRes = _CONT '{#}'
 
 ;;;;; sequenceExpressionIR
 ;;;;; syntax sequenceExpressionIR =
@@ -219,34 +219,34 @@ rule Expr/invalidHeaderExpressionIR:
 rulegroup Expr/sequenceExpressionIR {
 
   rule Expr/non-default-abort:
-    p EC_0 ARCH_0 |- (SEQ `{ typedExpressionListIR `}) '#' _
-                   : EC_1 ARCH_1 abortResult
+    p EC_0 ARCH_0 |- (SEQ `{ e* `}) '#' _
+                   : EC_1 ARCH_1 aRes
     -- Exprs:
-        p EC_0 ARCH_0 |- typedExpressionListIR
-                       : EC_1 ARCH_1 abortResult
+        p EC_0 ARCH_0 |- e*
+                       : EC_1 ARCH_1 aRes
 
   rule Expr/non-default-cont:
-    p EC_0 ARCH_0 |- (SEQ `{ typedExpressionListIR `}) '#' _
-                   : EC_1 ARCH_1 expressionResult
+    p EC_0 ARCH_0 |- (SEQ `{ e* `}) '#' _
+                   : EC_1 ARCH_1 eRes
     -- Exprs:
-        p EC_0 ARCH_0 |- typedExpressionListIR
-                       : EC_1 ARCH_1 (_CONT value*)
-    -- if expressionResult = _CONT (SEQ `( value* `))
+        p EC_0 ARCH_0 |- e*
+                       : EC_1 ARCH_1 (_CONT v*)
+    -- if eRes = _CONT (SEQ `( v* `))
 
   rule Expr/default-abort:
-    p EC_0 ARCH_0 |- (SEQ `{ typedExpressionListIR ',' '...' `}) '#' _
-                   : EC_1 ARCH_1 abortResult
+    p EC_0 ARCH_0 |- (SEQ `{ e* ',' '...' `}) '#' _
+                   : EC_1 ARCH_1 aRes
     -- Exprs:
-        p EC_0 ARCH_0 |- typedExpressionListIR
-                       : EC_1 ARCH_1 abortResult
+        p EC_0 ARCH_0 |- e*
+                       : EC_1 ARCH_1 aRes
 
   rule Expr/default-cont:
-    p EC_0 ARCH_0 |- (SEQ `{ typedExpressionListIR ',' '...' `}) '#' _
-                   : EC_1 ARCH_1 expressionResult
+    p EC_0 ARCH_0 |- (SEQ `{ e* ',' '...' `}) '#' _
+                   : EC_1 ARCH_1 eRes
     -- Exprs:
-        p EC_0 ARCH_0 |- typedExpressionListIR
-                       : EC_1 ARCH_1 (_CONT value*)
-    -- if expressionResult = _CONT (SEQ `( value* ',' '...' `))
+        p EC_0 ARCH_0 |- e*
+                       : EC_1 ARCH_1 (_CONT v*)
+    -- if eRes = _CONT (SEQ `( v* ',' '...' `))
 
 }
 
@@ -258,34 +258,34 @@ rulegroup Expr/sequenceExpressionIR {
 rulegroup Expr/recordExpressionIR {
 
    rule Expr/non-default-abort:
-    p EC_0 ARCH_0 |- (RECORD `{ (nameIR '=' typedExpressionIR)* `}) '#' _
-                   : EC_1 ARCH_1 abortResult
+    p EC_0 ARCH_0 |- (RECORD `{ (x '=' e)* `}) '#' _
+                   : EC_1 ARCH_1 aRes
     -- Exprs:
-        p EC_0 ARCH_0 |- typedExpressionIR*
-                       : EC_1 ARCH_1 abortResult
+        p EC_0 ARCH_0 |- e*
+                       : EC_1 ARCH_1 aRes
 
   rule Expr/non-default-cont:
-    p EC_0 ARCH_0 |- (RECORD `{ (nameIR '=' typedExpressionIR)* `}) '#' _
-                   : EC_1 ARCH_1 expressionResult
+    p EC_0 ARCH_0 |- (RECORD `{ (x '=' e)* `}) '#' _
+                   : EC_1 ARCH_1 eRes
     -- Exprs:
-        p EC_0 ARCH_0 |- typedExpressionIR*
-                       : EC_1 ARCH_1 (_CONT value*)
-    -- if expressionResult = _CONT (RECORD `{ (value nameIR ';')* `})
+        p EC_0 ARCH_0 |- e*
+                       : EC_1 ARCH_1 (_CONT v*)
+    -- if eRes = _CONT (RECORD `{ (v x ';')* `})
 
   rule Expr/default-abort:
-    p EC_0 ARCH_0 |- (RECORD `{ (nameIR '=' typedExpressionIR)* ',' '...' `}) '#' _
-                   : EC_1 ARCH_1 abortResult
+    p EC_0 ARCH_0 |- (RECORD `{ (x '=' e)* ',' '...' `}) '#' _
+                   : EC_1 ARCH_1 aRes
     -- Exprs:
-        p EC_0 ARCH_0 |- typedExpressionIR*
-                       : EC_1 ARCH_1 abortResult
+        p EC_0 ARCH_0 |- e*
+                       : EC_1 ARCH_1 aRes
 
   rule Expr/default-cont:
-    p EC_0 ARCH_0 |- (RECORD `{ (nameIR '=' typedExpressionIR)* ',' '...' `}) '#' _
-                   : EC_1 ARCH_1 expressionResult
+    p EC_0 ARCH_0 |- (RECORD `{ (x '=' e)* ',' '...' `}) '#' _
+                   : EC_1 ARCH_1 eRes
     -- Exprs:
-        p EC_0 ARCH_0 |- typedExpressionIR*
-                       : EC_1 ARCH_1 (_CONT value*)
-    -- if expressionResult = _CONT (RECORD `{ (value nameIR ';')* ',' '...' `})
+        p EC_0 ARCH_0 |- e*
+                       : EC_1 ARCH_1 (_CONT v*)
+    -- if eRes = _CONT (RECORD `{ (v x ';')* ',' '...' `})
 
 }
 
@@ -296,10 +296,10 @@ rulegroup Expr/recordExpressionIR {
 ;;;;; syntax errorAccessExpressionIR = ERROR `. nameIR
 
 rule Expr/errorAccessExpressionIR:
-  p EC ARCH |- (ERROR '.' nameIR) '#' _ : EC ARCH expressionResult
-  -- if nameIR_error = "error." ++ nameIR
-  -- if value_error = $find_var(_BARE nameIR_error, p, EC)
-  -- if expressionResult = _CONT value_error
+  p EC ARCH |- (ERROR '.' x) '#' _ : EC ARCH eRes
+  -- if x_error = "error." ++ x
+  -- if v_error = $find_var(_BARE x_error, p, EC)
+  -- if eRes = _CONT v_error
 
 ;;;;; memberAccessExpressionIR
 ;;;;; syntax memberAccessExpressionIR = memberAccessBaseIR `. nameIR
@@ -310,22 +310,22 @@ rule Expr/errorAccessExpressionIR:
 rulegroup Expr/memberAccessExpressionIR-type {
 
   rule Expr/enum:
-    p EC ARCH |- ((TYPE prefixedNameIR) '.' nameIR) '#' _
-               : EC ARCH expressionResult
-    -- if typeDefIR_base = $find_typeDef(EC, prefixedNameIR)
-    -- if typeIR_base = $typeIR_of_typeDefIR(typeDefIR_base)
-    -- if ENUM typeId `{ _ `} = $unroll_typeIR(typeIR_base)
-    -- if expressionResult = _CONT (typeId '.' nameIR)
+    p EC ARCH |- ((TYPE pName) '.' x) '#' _
+               : EC ARCH eRes
+    -- if td_base = $find_typeDef(EC, pName)
+    -- if ty_base = $typeIR_of_typeDefIR(td_base)
+    -- if ENUM tid `{ _ `} = $unroll_typeIR(ty_base)
+    -- if eRes = _CONT (tid '.' x)
 
   rule Expr/serenum:
-    p EC ARCH |- ((TYPE prefixedNameIR) '.' nameIR) '#' _
-               : EC ARCH expressionResult
-    -- if typeDefIR_base = $find_typeDef(EC, prefixedNameIR)
-    -- if typeIR_base = $typeIR_of_typeDefIR(typeDefIR_base)
-    -- if ENUM typeId `< _ `> `{ (nameIR_member '=' value_member ';')* `}
-        = $unroll_typeIR(typeIR_base)
-    -- if value = $assoc_<nameIR, value>(nameIR, (nameIR_member, value_member)*)
-    -- if expressionResult = _CONT (typeId '.' nameIR '.' value)
+    p EC ARCH |- ((TYPE pName) '.' x) '#' _
+               : EC ARCH eRes
+    -- if td_base = $find_typeDef(EC, pName)
+    -- if ty_base = $typeIR_of_typeDefIR(td_base)
+    -- if ENUM tid `< _ `> `{ (x_member '=' v_member ';')* `}
+        = $unroll_typeIR(ty_base)
+    -- if v = $assoc_<nameIR, value>(x, (x_member, v_member)*)
+    -- if eRes = _CONT (tid '.' x '.' v)
 
 }
 
@@ -334,133 +334,133 @@ rulegroup Expr/memberAccessExpressionIR-type {
 rulegroup Expr/memberAccessExpressionIR-typedExpressionIR {
 
   rule Expr/abort:
-    p EC_0 ARCH_0 |- (typedExpressionIR_base '.' nameIR) '#' `( typeIR_base _ `)
-                   : EC_1 ARCH_1 abortResult
+    p EC_0 ARCH_0 |- (e_base '.' x) '#' `( ty_base _ `)
+                   : EC_1 ARCH_1 aRes
     -- Expr:
-        p EC_0 ARCH_0 |- typedExpressionIR_base
-                       : EC_1 ARCH_1 abortResult
+        p EC_0 ARCH_0 |- e_base
+                       : EC_1 ARCH_1 aRes
 
   rule Expr/stack-size:
-    p EC_0 ARCH_0 |- (typedExpressionIR_base '.' nameIR) '#' `( typeIR_base _ `)
-                   : EC_1 ARCH_1 expressionResult
+    p EC_0 ARCH_0 |- (e_base '.' x) '#' `( ty_base _ `)
+                   : EC_1 ARCH_1 eRes
     -- Expr:
-        p EC_0 ARCH_0 |- typedExpressionIR_base
-                       : EC_1 ARCH_1 (_CONT headerStackValue_base) 
-    -- if HEADER_STACK `[ value_elem* `( _ `) `] = headerStackValue_base
-    -- if nameIR = "size"
-    -- if n_size = |value_elem*|
-    -- if expressionResult = _CONT (32 W n_size)
+        p EC_0 ARCH_0 |- e_base
+                       : EC_1 ARCH_1 (_CONT stackV_base) 
+    -- if HEADER_STACK `[ v_elem* `( _ `) `] = stackV_base
+    -- if x = "size"
+    -- if n_size = |v_elem*|
+    -- if eRes = _CONT (32 W n_size)
 
   rule Expr/stack-last-out-of-bounds:
-    p EC_0 ARCH_0 |- (typedExpressionIR_base '.' nameIR) '#' `( typeIR_base _ `)
-                   : EC_1 ARCH_1 rejectTransitionResult
+    p EC_0 ARCH_0 |- (e_base '.' x) '#' `( ty_base _ `)
+                   : EC_1 ARCH_1 rRes
     -- Expr:
-        p EC_0 ARCH_0 |- typedExpressionIR_base
-                       : EC_1 ARCH_1 (_CONT headerStackValue_base)
-    -- if HEADER_STACK `[ value_elem* `( n_idx `) `]
-        = headerStackValue_base
-    -- if nameIR = "last"
-    -- if n_size = |value_elem*|
+        p EC_0 ARCH_0 |- e_base
+                       : EC_1 ARCH_1 (_CONT stackV_base)
+    -- if HEADER_STACK `[ v_elem* `( n_idx `) `]
+        = stackV_base
+    -- if x = "last"
+    -- if n_size = |v_elem*|
     -- if b_out_of_bounds = ($(n_idx < 1) \/ $(n_idx > n_size))
     -- if b_out_of_bounds
-    -- if rejectTransitionResult = REJECT (ERROR '.' "StackOutOfBounds")
+    -- if rRes = REJECT (ERROR '.' "StackOutOfBounds")
 
   rule Expr/stack-last-in-bounds:
-    p EC_0 ARCH_0 |- (typedExpressionIR_base '.' nameIR) '#' `( typeIR_base _ `)
-                   : EC_1 ARCH_1 expressionResult
+    p EC_0 ARCH_0 |- (e_base '.' x) '#' `( ty_base _ `)
+                   : EC_1 ARCH_1 eRes
     -- Expr:
-        p EC_0 ARCH_0 |- typedExpressionIR_base
-                       : EC_1 ARCH_1 (_CONT headerStackValue_base)
-    -- if HEADER_STACK `[ value_elem* `( n_idx `) `]
-        = headerStackValue_base
-    -- if nameIR = "last"
-    -- if n_size = |value_elem*|
+        p EC_0 ARCH_0 |- e_base
+                       : EC_1 ARCH_1 (_CONT stackV_base)
+    -- if HEADER_STACK `[ v_elem* `( n_idx `) `]
+        = stackV_base
+    -- if x = "last"
+    -- if n_size = |v_elem*|
     -- if b_out_of_bounds = ($(n_idx < 1) \/ $(n_idx > n_size))
     -- if ~b_out_of_bounds
     -- if n_idx_last = $(n_idx - 1)
-    -- if value_last = value_elem* [ n_idx_last ]
-    -- if expressionResult = _CONT value_last
+    -- if v_last = v_elem* [ n_idx_last ]
+    -- if eRes = _CONT v_last
 
   rule Expr/stack-lastIndex:
-    p EC_0 ARCH_0 |- (typedExpressionIR_base '.' nameIR) '#' `( typeIR_base _ `)
-                   : EC_1 ARCH_1 expressionResult
+    p EC_0 ARCH_0 |- (e_base '.' x) '#' `( ty_base _ `)
+                   : EC_1 ARCH_1 eRes
     -- Expr:
-        p EC_0 ARCH_0 |- typedExpressionIR_base
-                       : EC_1 ARCH_1 (_CONT headerStackValue_base) 
-    -- if HEADER_STACK `[ value_elem* `( n_idx `) `]
-        = headerStackValue_base
-    -- if nameIR = "lastIndex"
+        p EC_0 ARCH_0 |- e_base
+                       : EC_1 ARCH_1 (_CONT stackV_base) 
+    -- if HEADER_STACK `[ v_elem* `( n_idx `) `]
+        = stackV_base
+    -- if x = "lastIndex"
     -- if n_idx_last = $($max_nat([n_idx, 1]) - 1)
     ---- ;; hs.lastIndex produces a 32-bit unsigned integer
-    -- if value_idx_last = 32 W n_idx_last
-    -- if expressionResult = _CONT value_idx_last
+    -- if v_idx_last = 32 W n_idx_last
+    -- if eRes = _CONT v_idx_last
 
   rule Expr/struct:
-    p EC_0 ARCH_0 |- (typedExpressionIR_base '.' nameIR) '#' `( typeIR_base _ `)
-                   : EC_1 ARCH_1 expressionResult
+    p EC_0 ARCH_0 |- (e_base '.' x) '#' `( ty_base _ `)
+                   : EC_1 ARCH_1 eRes
     -- Expr:
-        p EC_0 ARCH_0 |- typedExpressionIR_base
-                       : EC_1 ARCH_1 (_CONT structValue_base)
-    -- if STRUCT _ `{ (value_field id_field ';')* `} = structValue_base
-    -- if value_member
-        = $assoc_<nameIR, value>(nameIR, (id_field, value_field)*)
-    -- if expressionResult = _CONT value_member
+        p EC_0 ARCH_0 |- e_base
+                       : EC_1 ARCH_1 (_CONT structV_base)
+    -- if STRUCT _ `{ (v_field id_field ';')* `} = structV_base
+    -- if v_member
+        = $assoc_<nameIR, value>(x, (id_field, v_field)*)
+    -- if eRes = _CONT v_member
 
   rule Expr/header:
-    p EC_0 ARCH_0 |- (typedExpressionIR_base '.' nameIR) '#' `( typeIR_base _ `)
-                   : EC_1 ARCH_1 expressionResult
+    p EC_0 ARCH_0 |- (e_base '.' x) '#' `( ty_base _ `)
+                   : EC_1 ARCH_1 eRes
     -- Expr:
-        p EC_0 ARCH_0 |- typedExpressionIR_base
-                       : EC_1 ARCH_1 (_CONT headerValue_base)
-    -- if HEADER _ `{ _ ';' (value_field id_field ';')* `} = headerValue_base
-    -- if value_member
-        = $assoc_<nameIR, value>(nameIR, (id_field, value_field)*)
-    -- if expressionResult = _CONT value_member
+        p EC_0 ARCH_0 |- e_base
+                       : EC_1 ARCH_1 (_CONT hdrV_base)
+    -- if HEADER _ `{ _ ';' (v_field id_field ';')* `} = hdrV_base
+    -- if v_member
+        = $assoc_<nameIR, value>(x, (id_field, v_field)*)
+    -- if eRes = _CONT v_member
 
   rule Expr/headerunion:
-    p EC_0 ARCH_0 |- (typedExpressionIR_base '.' nameIR) '#' `( typeIR_base _ `)
-                   : EC_1 ARCH_1 expressionResult
+    p EC_0 ARCH_0 |- (e_base '.' x) '#' `( ty_base _ `)
+                   : EC_1 ARCH_1 eRes
     -- Expr:
-        p EC_0 ARCH_0 |- typedExpressionIR_base
-                       : EC_1 ARCH_1 (_CONT headerUnionValue_base)
-    -- if HEADER_UNION _ `{ (value_field id_field ';')* `}
-        = headerUnionValue_base
-    -- if value_member
-        = $assoc_<nameIR, value>(nameIR, (id_field, value_field)*)
-    -- if expressionResult = _CONT value_member
+        p EC_0 ARCH_0 |- e_base
+                       : EC_1 ARCH_1 (_CONT unionV_base)
+    -- if HEADER_UNION _ `{ (v_field id_field ';')* `}
+        = unionV_base
+    -- if v_member
+        = $assoc_<nameIR, value>(x, (id_field, v_field)*)
+    -- if eRes = _CONT v_member
 
   rule Expr/tableMetadataStructValue-hit:
-    p EC_0 ARCH_0 |- (typedExpressionIR_base '.' nameIR) '#' _
-                   : EC_1 ARCH_1 expressionResult
+    p EC_0 ARCH_0 |- (e_base '.' x) '#' _
+                   : EC_1 ARCH_1 eRes
     -- Expr:
-        p EC_0 ARCH_0 |- typedExpressionIR_base
-                       : EC_1 ARCH_1 (_CONT tableMetadataStructValue_base)
-    -- if TABLE_STRUCT _ `{ HIT boolValue_hit ';' MISS _ ';' ACTION_RUN _ ';' `}
-        = tableMetadataStructValue_base
-    -- if nameIR = "hit"
-    -- if expressionResult = _CONT boolValue_hit
+        p EC_0 ARCH_0 |- e_base
+                       : EC_1 ARCH_1 (_CONT tmStructV_base)
+    -- if TABLE_STRUCT _ `{ HIT boolV_hit ';' MISS _ ';' ACTION_RUN _ ';' `}
+        = tmStructV_base
+    -- if x = "hit"
+    -- if eRes = _CONT boolV_hit
 
   rule Expr/tableMetadataStructValue-miss:
-    p EC_0 ARCH_0 |- (typedExpressionIR_base '.' nameIR) '#' _
-                   : EC_1 ARCH_1 expressionResult
+    p EC_0 ARCH_0 |- (e_base '.' x) '#' _
+                   : EC_1 ARCH_1 eRes
     -- Expr:
-        p EC_0 ARCH_0 |- typedExpressionIR_base
-                       : EC_1 ARCH_1 (_CONT tableMetadataStructValue_base)
-    -- if TABLE_STRUCT _ `{ HIT _ ';' MISS boolValue_miss ';' ACTION_RUN _ ';' `}
-        = tableMetadataStructValue_base
-    -- if nameIR = "miss"
-    -- if expressionResult = _CONT boolValue_miss
+        p EC_0 ARCH_0 |- e_base
+                       : EC_1 ARCH_1 (_CONT tmStructV_base)
+    -- if TABLE_STRUCT _ `{ HIT _ ';' MISS boolV_miss ';' ACTION_RUN _ ';' `}
+        = tmStructV_base
+    -- if x = "miss"
+    -- if eRes = _CONT boolV_miss
 
   rule Expr/tableMetadataStructValue-action_run:
-    p EC_0 ARCH_0 |- (typedExpressionIR_base '.' nameIR) '#' _
-                   : EC_1 ARCH_1 expressionResult
+    p EC_0 ARCH_0 |- (e_base '.' x) '#' _
+                   : EC_1 ARCH_1 eRes
     -- Expr:
-        p EC_0 ARCH_0 |- typedExpressionIR_base
-                       : EC_1 ARCH_1 (_CONT tableMetadataStructValue_base)
-    -- if TABLE_STRUCT _ `{ HIT _ ';' MISS _ ';' ACTION_RUN tableMetadataEnumValue ';' `}
-        = tableMetadataStructValue_base
-    -- if nameIR = "action_run"
-    -- if expressionResult = _CONT tableMetadataEnumValue
+        p EC_0 ARCH_0 |- e_base
+                       : EC_1 ARCH_1 (_CONT tmStructV_base)
+    -- if TABLE_STRUCT _ `{ HIT _ ';' MISS _ ';' ACTION_RUN tmEnumV ';' `}
+        = tmStructV_base
+    -- if x = "action_run"
+    -- if eRes = _CONT tmEnumV
 
 }
 
@@ -471,47 +471,47 @@ rulegroup Expr/memberAccessExpressionIR-typedExpressionIR {
 rulegroup Expr/indexAccessExpressionIR {
   
   rule Expr/abort:
-    p EC_0 ARCH_0 |- (typedExpressionIR_base `[ typedExpressionIR_index `]) '#' _
-                   : EC_1 ARCH_1 abortResult
+    p EC_0 ARCH_0 |- (e_base `[ e_index `]) '#' _
+                   : EC_1 ARCH_1 aRes
     -- Exprs:
-        p EC_0 ARCH_0 |- [ typedExpressionIR_base, typedExpressionIR_index ]
-                       : EC_1 ARCH_1 abortResult
+        p EC_0 ARCH_0 |- [ e_base, e_index ]
+                       : EC_1 ARCH_1 aRes
 
   rule Expr/tuple:
-    p EC_0 ARCH_0 |- (typedExpressionIR_base `[ typedExpressionIR_index `]) '#' _
-                   : EC_1 ARCH_1 expressionResult
+    p EC_0 ARCH_0 |- (e_base `[ e_index `]) '#' _
+                   : EC_1 ARCH_1 eRes
     -- Exprs:
-        p EC_0 ARCH_0 |- [ typedExpressionIR_base, typedExpressionIR_index ]
-                       : EC_1 ARCH_1 (_CONT ([ tupleValue_base, integerValue_index ]))
-    -- if TUPLE `( value_elem* `) = tupleValue_base
-    -- if n_index = $nat_of_integerValue(integerValue_index)
-    -- if expressionResult = _CONT value_elem*[n_index]
+        p EC_0 ARCH_0 |- [ e_base, e_index ]
+                       : EC_1 ARCH_1 (_CONT ([ tupleV_base, intV_index ]))
+    -- if TUPLE `( v_elem* `) = tupleV_base
+    -- if n_index = $nat_of_integerValue(intV_index)
+    -- if eRes = _CONT v_elem*[n_index]
 
   rule Expr/array:
-    p EC_0 ARCH_0 |- (typedExpressionIR_base `[ typedExpressionIR_index `]) '#' _
-                  : EC_1 ARCH_1 expressionResult
+    p EC_0 ARCH_0 |- (e_base `[ e_index `]) '#' _
+                  : EC_1 ARCH_1 eRes
     -- Exprs:
-        p EC_0 ARCH_0 |- [ typedExpressionIR_base, typedExpressionIR_index ]
-                       : EC_1 ARCH_1 (_CONT ([ arrayValue_base, integerValue_index ]))
-    -- if ARRAY `[ value_elem* `] = arrayValue_base
-    -- if n_size = |value_elem*|
-    -- if i_index = $int_of_integerValue(integerValue_index)
+        p EC_0 ARCH_0 |- [ e_base, e_index ]
+                       : EC_1 ARCH_1 (_CONT ([ arrV_base, intV_index ]))
+    -- if ARRAY `[ v_elem* `] = arrV_base
+    -- if n_size = |v_elem*|
+    -- if i_index = $int_of_integerValue(intV_index)
     -- if b_in_bounds = ($(i_index < n_size) /\ $(i_index >= 0))
     -- if n_idx = $ite<int>(b_in_bounds, i_index, $(n_size - 1))
-    -- if expressionResult = _CONT value_elem*[n_idx]
+    -- if eRes = _CONT v_elem*[n_idx]
 
   rule Expr/headerStack:
-    p EC_0 ARCH_0 |- (typedExpressionIR_base `[ typedExpressionIR_index `]) '#' _
-                  : EC_1 ARCH_1 expressionResult
+    p EC_0 ARCH_0 |- (e_base `[ e_index `]) '#' _
+                  : EC_1 ARCH_1 eRes
     -- Exprs:
-        p EC_0 ARCH_0 |- [ typedExpressionIR_base, typedExpressionIR_index ]
-                       : EC_1 ARCH_1 (_CONT ([ headerStackValue_base, integerValue_index ]))
-    -- if HEADER_STACK `[ value_elem* `( _ `) `] = headerStackValue_base
-    -- if n_size = |value_elem*|
-    -- if i_index = $int_of_integerValue(integerValue_index)
+        p EC_0 ARCH_0 |- [ e_base, e_index ]
+                       : EC_1 ARCH_1 (_CONT ([ stackV_base, intV_index ]))
+    -- if HEADER_STACK `[ v_elem* `( _ `) `] = stackV_base
+    -- if n_size = |v_elem*|
+    -- if i_index = $int_of_integerValue(intV_index)
     -- if b_in_bounds = ($(i_index < n_size) /\ $(i_index >= 0))
     -- if n_idx = $ite<int>(b_in_bounds, i_index, $(n_size - 1))
-    -- if expressionResult = _CONT value_elem*[n_idx]
+    -- if eRes = _CONT v_elem*[n_idx]
 
 }
 
@@ -522,36 +522,36 @@ rulegroup Expr/indexAccessExpressionIR {
 rulegroup Expr/sliceAccessExpressionIR {
 
   rule Expr/abort:
-    p EC_0 ARCH_0 |- (typedExpressionIR_base
-                      `[ typedExpressionIR_hi sliceop typedExpressionIR_lo `]) '#' _
-                   : EC_1 ARCH_1 abortResult
+    p EC_0 ARCH_0 |- (e_base
+                      `[ e_hi sliceop e_lo `]) '#' _
+                   : EC_1 ARCH_1 aRes
     -- Exprs:
-        p EC_0 ARCH_0 |- [ typedExpressionIR_base,
-                           typedExpressionIR_hi,
-                           typedExpressionIR_lo ]
-                       : EC_1 ARCH_1 abortResult
+        p EC_0 ARCH_0 |- [ e_base,
+                           e_hi,
+                           e_lo ]
+                       : EC_1 ARCH_1 aRes
 
   rule Expr/cont-range:
-    p EC_0 ARCH_0 |- (typedExpressionIR_base
-                      `[ typedExpressionIR_hi ':' typedExpressionIR_lo `]) '#' _
-                   : EC_1 ARCH_1 expressionResult
+    p EC_0 ARCH_0 |- (e_base
+                      `[ e_hi ':' e_lo `]) '#' _
+                   : EC_1 ARCH_1 eRes
     -- Exprs:
-        p EC_0 ARCH_0 |- [ typedExpressionIR_base,
-                           typedExpressionIR_hi,
-                           typedExpressionIR_lo ]
-                      : EC_1 ARCH_1 (_CONT ([ value_base, value_hi, value_lo ]))
-    -- if expressionResult = _CONT $bitacc_range_op(value_base, value_hi, value_lo)
+        p EC_0 ARCH_0 |- [ e_base,
+                           e_hi,
+                           e_lo ]
+                      : EC_1 ARCH_1 (_CONT ([ v_base, v_hi, v_lo ]))
+    -- if eRes = _CONT $bitacc_range_op(v_base, v_hi, v_lo)
 
   rule Expr/cont-offset:
-    p EC_0 ARCH_0 |- (typedExpressionIR_base
-                      `[ typedExpressionIR_l '+:' typedExpressionIR_w `]) '#' _
-                   : EC_1 ARCH_1 expressionResult
+    p EC_0 ARCH_0 |- (e_base
+                      `[ e_l '+:' e_w `]) '#' _
+                   : EC_1 ARCH_1 eRes
     -- Exprs:
-        p EC_0 ARCH_0 |- [ typedExpressionIR_base,
-                           typedExpressionIR_l,
-                           typedExpressionIR_w ]
-                       : EC_1 ARCH_1 (_CONT ([ value_base, value_l, value_w ]))
-    -- if expressionResult = _CONT $bitacc_offset_op(value_base, value_l, value_w)
+        p EC_0 ARCH_0 |- [ e_base,
+                           e_l,
+                           e_w ]
+                       : EC_1 ARCH_1 (_CONT ([ v_base, v_l, v_w ]))
+    -- if eRes = _CONT $bitacc_offset_op(v_base, v_l, v_w)
 
 }
 
@@ -566,31 +566,31 @@ rulegroup Expr/sliceAccessExpressionIR {
 rulegroup Expr/callExpressionIR {
 
   rule Expr/callee-abort:
-    p EC_0 ARCH_0 |- (callableTargetIR `< typeArgumentIR* `> `( argumentIR* `)) '#' _
-                   : EC_1 ARCH_1 abortResult
+    p EC_0 ARCH_0 |- (fTgt `< tArg* `> `( arg* `)) '#' _
+                   : EC_1 ARCH_1 aRes
     -- Callee:
-        p EC_0 ARCH_0 |- callableTargetIR `< '_' `> `( argumentIR* `)
-                       : EC_1 ARCH_1 abortResult
+        p EC_0 ARCH_0 |- fTgt `< '_' `> `( arg* `)
+                       : EC_1 ARCH_1 aRes
 
   rule Expr/callee-cont-call-abort:
-    p EC_0 ARCH_0 |- (callableTargetIR `< typeArgumentIR* `> `( argumentIR* `)) '#' _
-                   : EC_2 ARCH_2 abortResult
+    p EC_0 ARCH_0 |- (fTgt `< tArg* `> `( arg* `)) '#' _
+                   : EC_2 ARCH_2 aRes
     -- Callee:
-        p EC_0 ARCH_0 |- callableTargetIR `< '_' `> `( argumentIR* `)
+        p EC_0 ARCH_0 |- fTgt `< '_' `> `( arg* `)
                        : EC_1 ARCH_1 (_CONT callee)
     -- Call:
-        p EC_1 ARCH_1 |- callee '@' `< typeArgumentIR* `> `( argumentIR* `)
-                       : EC_2 ARCH_2 abortResult
+        p EC_1 ARCH_1 |- callee '@' `< tArg* `> `( arg* `)
+                       : EC_2 ARCH_2 aRes
 
   rule Expr/callee-cont-call-return:
-    p EC_0 ARCH_0 |- (callableTargetIR `< typeArgumentIR* `> `( argumentIR* `)) '#' _
-                   : EC_2 ARCH_2 (_CONT value)
+    p EC_0 ARCH_0 |- (fTgt `< tArg* `> `( arg* `)) '#' _
+                   : EC_2 ARCH_2 (_CONT v)
     -- Callee:
-        p EC_0 ARCH_0 |- callableTargetIR `< '_' `> `( argumentIR* `)
+        p EC_0 ARCH_0 |- fTgt `< '_' `> `( arg* `)
                        : EC_1 ARCH_1 (_CONT callee)
     -- Call:
-        p EC_1 ARCH_1 |- callee '@' `< typeArgumentIR* `> `( argumentIR* `)
-                       : EC_2 ARCH_2 (RETURN value)
+        p EC_1 ARCH_1 |- callee '@' `< tArg* `> `( arg* `)
+                       : EC_2 ARCH_2 (RETURN v)
 
 }
 
@@ -598,11 +598,11 @@ rulegroup Expr/callExpressionIR {
 ;;;; syntax parenthesizedExpressionIR = `( typedExpressionIR )
 
 rule Expr/parenthesizedExpressionIR:
-  p EC_0 ARCH_0 |- (`( typedExpressionIR `)) '#' _
-                 : EC_1 ARCH_1 expressionResult
+  p EC_0 ARCH_0 |- (`( e `)) '#' _
+                 : EC_1 ARCH_1 eRes
   -- Expr:
-      p EC_0 ARCH_0 |- typedExpressionIR
-                     : EC_1 ARCH_1 expressionResult
+      p EC_0 ARCH_0 |- e
+                     : EC_1 ARCH_1 eRes
 
 ;;
 ;; Expression list instantiation
@@ -616,30 +616,30 @@ rulegroup Exprs {
     p EC ARCH |- eps : EC ARCH (_CONT eps)
 
   rule Exprs/cons-head-abort:
-    p EC_0 ARCH_0 |- typedExpressionIR_h :: typedExpressionIR_t*
-                   : EC_1 ARCH_1 abortResult
+    p EC_0 ARCH_0 |- e_h :: e_t*
+                   : EC_1 ARCH_1 aRes
     -- Expr:
-        p EC_0 ARCH_0 |- typedExpressionIR_h
-                       : EC_1 ARCH_1 abortResult
+        p EC_0 ARCH_0 |- e_h
+                       : EC_1 ARCH_1 aRes
 
   rule Exprs/cons-head-cont-tail-abort:
-    p EC_0 ARCH_0 |- typedExpressionIR_h :: typedExpressionIR_t*
-                   : EC_2 ARCH_2 abortResult
+    p EC_0 ARCH_0 |- e_h :: e_t*
+                   : EC_2 ARCH_2 aRes
     -- Expr:
-        p EC_0 ARCH_0 |- typedExpressionIR_h
-                       : EC_1 ARCH_1 (_CONT value_h)
+        p EC_0 ARCH_0 |- e_h
+                       : EC_1 ARCH_1 (_CONT v_h)
     -- Exprs:
-        p EC_1 ARCH_1 |- typedExpressionIR_t*
-                       : EC_2 ARCH_2 abortResult
+        p EC_1 ARCH_1 |- e_t*
+                       : EC_2 ARCH_2 aRes
 
   rule Exprs/cons-head-cont-tail-cont:
-    p EC_0 ARCH_0 |- typedExpressionIR_h :: typedExpressionIR_t*
-                   : EC_2 ARCH_2 (_CONT (value_h :: value_t*))
+    p EC_0 ARCH_0 |- e_h :: e_t*
+                   : EC_2 ARCH_2 (_CONT (v_h :: v_t*))
     -- Expr:
-        p EC_0 ARCH_0 |- typedExpressionIR_h
-                       : EC_1 ARCH_1 (_CONT value_h)
+        p EC_0 ARCH_0 |- e_h
+                       : EC_1 ARCH_1 (_CONT v_h)
     -- Exprs:
-        p EC_1 ARCH_1 |- typedExpressionIR_t*
-                       : EC_2 ARCH_2 (_CONT value_t*)
+        p EC_1 ARCH_1 |- e_t*
+                       : EC_2 ARCH_2 (_CONT v_t*)
 
 }

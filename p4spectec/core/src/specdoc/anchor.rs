@@ -1,6 +1,6 @@
 //! Link resolution and declared destinations for a document batch
 //!
-//! Callers supply function and relation lookups after collecting document titles
+//! Callers supply type, function, and relation lookups after collecting document titles
 //! Group and otherwise destinations are derived from qualified names
 //! One context tracks emitted destinations across all fragments in the batch
 //! and numbers alternative blocks so their arm anchors stay distinct
@@ -46,6 +46,7 @@ impl Presentation {
 
 /// Resolves document links and tracks destinations already declared.
 pub struct AnchorContext<'a> {
+    typ: &'a dyn Fn(&str) -> Option<String>,
     func: &'a dyn Fn(Presentation, &str) -> Option<String>,
     rel: &'a dyn Fn(Presentation, &str) -> Option<String>,
     counter_blocks: usize,
@@ -55,23 +56,29 @@ pub struct AnchorContext<'a> {
 impl Default for AnchorContext<'_> {
     /// Starts a document batch with no resolved links or declared destinations.
     fn default() -> Self {
-        Self::new(&|_, _| None, &|_, _| None)
+        Self::new(&|_| None, &|_, _| None, &|_, _| None)
     }
 }
 
 impl<'a> AnchorContext<'a> {
     /// Starts a document batch with supplied lookups and no declared destinations.
     pub fn new(
+        typ: &'a dyn Fn(&str) -> Option<String>,
         func: &'a dyn Fn(Presentation, &str) -> Option<String>,
         rel: &'a dyn Fn(Presentation, &str) -> Option<String>,
     ) -> Self {
-        Self { func, rel, counter_blocks: 0, emitted: BTreeSet::new() }
+        Self { typ, func, rel, counter_blocks: 0, emitted: BTreeSet::new() }
     }
 
     /// Writes a printed qualified name as an anchor id.
     /// anchor_id("Cast#f")   -> "Cast.f"
     fn anchor_id(name: &str) -> String {
         name.replace('#', ".")
+    }
+
+    /// Resolves a syntax definition, `IR#typeIR` as `IR.typeIR`.
+    pub fn typ(&self, name: &str) -> Option<String> {
+        (self.typ)(name).map(|anchor| Self::anchor_id(&anchor))
     }
 
     /// Resolves a function title, `Cast#f`, without a leading hash.
@@ -82,11 +89,6 @@ impl<'a> AnchorContext<'a> {
     /// Resolves a relation title, `Cast#R`, without a leading hash.
     pub fn rel(&self, presentation: Presentation, name: &str) -> Option<String> {
         (self.rel)(presentation, name).map(|anchor| Self::anchor_id(&anchor))
-    }
-
-    /// Returns the anchor of a syntax definition, `IR#typeIR` as `IR.typeIR`.
-    pub fn typ(&self, name: &str) -> String {
-        Self::anchor_id(name)
     }
 
     /// Returns a rule-group anchor, sanitizing path separators.

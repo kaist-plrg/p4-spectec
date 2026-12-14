@@ -11,97 +11,97 @@ use Stdlib
 
 dec $expressionNonBrace_as_expression(expressionNonBrace) : expression
   hint(prose_in "the expression corresponding to" %0)
-def $expressionNonBrace_as_expression(literalExpression) = literalExpression
-def $expressionNonBrace_as_expression(referenceExpression) = referenceExpression
-def $expressionNonBrace_as_expression(unaryExpression) = unaryExpression
+def $expressionNonBrace_as_expression(litExp) = litExp
+def $expressionNonBrace_as_expression(refExp) = refExp
+def $expressionNonBrace_as_expression(unExp) = unExp
 def $expressionNonBrace_as_expression(
-    expressionNonBrace_l binop expression_r)
-  = expression_l binop expression_r
-  -- if expression_l
-      = $expressionNonBrace_as_expression(expressionNonBrace_l)
+    enb_l binop e_r)
+  = e_l binop e_r
+  -- if e_l
+      = $expressionNonBrace_as_expression(enb_l)
 def $expressionNonBrace_as_expression(
-    expressionNonBrace_cond '?' expression_true ':' expression_false)
-  = expression_cond '?' expression_true ':' expression_false
-  -- if expression_cond
-      = $expressionNonBrace_as_expression(expressionNonBrace_cond)
-def $expressionNonBrace_as_expression(castExpression) = castExpression
-def $expressionNonBrace_as_expression(errorAccessExpression) = errorAccessExpression
-def $expressionNonBrace_as_expression(prefixedTypeName '.' member)
-  = prefixedTypeName '.' member
-def $expressionNonBrace_as_expression(expressionNonBrace_base '.' member)
-  = expression_base '.' member
-  -- if expression_base
-      = $expressionNonBrace_as_expression(expressionNonBrace_base)
+    enb_cond '?' e_true ':' e_false)
+  = e_cond '?' e_true ':' e_false
+  -- if e_cond
+      = $expressionNonBrace_as_expression(enb_cond)
+def $expressionNonBrace_as_expression(castExp) = castExp
+def $expressionNonBrace_as_expression(errAccExp) = errAccExp
+def $expressionNonBrace_as_expression(ptName '.' member)
+  = ptName '.' member
+def $expressionNonBrace_as_expression(enb_base '.' member)
+  = e_base '.' member
+  -- if e_base
+      = $expressionNonBrace_as_expression(enb_base)
 def $expressionNonBrace_as_expression(
-    expressionNonBrace_base `[ expression_index `])
-  = expression_base `[ expression_index `]
-  -- if expression_base = $expressionNonBrace_as_expression(expressionNonBrace_base)
+    enb_base `[ e_index `])
+  = e_base `[ e_index `]
+  -- if e_base = $expressionNonBrace_as_expression(enb_base)
 def $expressionNonBrace_as_expression(
-    expressionNonBrace_base `[ expression_hi ':' expression_lo `])
-  = expression_base `[ expression_hi ':' expression_lo `]
-  -- if expression_base
-      = $expressionNonBrace_as_expression(expressionNonBrace_base)
+    enb_base `[ e_hi ':' e_lo `])
+  = e_base `[ e_hi ':' e_lo `]
+  -- if e_base
+      = $expressionNonBrace_as_expression(enb_base)
 def $expressionNonBrace_as_expression(
-    expressionNonBrace_base `[ expression_l '+:' expression_w `])
-  = expression_base `[ expression_l '+:' expression_w `]
-  -- if expression_base
-      = $expressionNonBrace_as_expression(expressionNonBrace_base)
+    enb_base `[ e_l '+:' e_w `])
+  = e_base `[ e_l '+:' e_w `]
+  -- if e_base
+      = $expressionNonBrace_as_expression(enb_base)
 def $expressionNonBrace_as_expression(
-    expressionNonBrace `( argumentList `))
-  = expression `( argumentList `)
-  -- if expression
-      = $expressionNonBrace_as_expression(expressionNonBrace)
+    enb `( args `))
+  = e `( args `)
+  -- if e
+      = $expressionNonBrace_as_expression(enb)
 def $expressionNonBrace_as_expression(
-    constructorTarget `( argumentList `))
-  = constructorTarget `( argumentList `)
+    cTgt `( args `))
+  = cTgt `( args `)
 def $expressionNonBrace_as_expression(
-    expressionNonBrace `< realTypeArgumentList `> `( argumentList `))
-  = expression `< realTypeArgumentList `> `( argumentList `)
-  -- if expression
-      = $expressionNonBrace_as_expression(expressionNonBrace)
-def $expressionNonBrace_as_expression(parenthesizedExpression)
-  = parenthesizedExpression
+    enb `< rtArgs `> `( args `))
+  = e `< rtArgs `> `( args `)
+  -- if e
+      = $expressionNonBrace_as_expression(enb)
+def $expressionNonBrace_as_expression(parenExp)
+  = parenExp
 
 dec $expression_as_expressionNonBrace(expression) : expressionNonBrace
   hint(prose_in "the non-brace expression corresponding to" %0)
-def $expression_as_expressionNonBrace(literalExpression) = literalExpression
-def $expression_as_expressionNonBrace(referenceExpression) = referenceExpression
-def $expression_as_expressionNonBrace(unaryExpression) = unaryExpression
+def $expression_as_expressionNonBrace(litExp) = litExp
+def $expression_as_expressionNonBrace(refExp) = refExp
+def $expression_as_expressionNonBrace(unExp) = unExp
 def $expression_as_expressionNonBrace(
-    expression_l binop expression_r)
-  = expressionNonBrace_l binop expression_r
-  -- if expressionNonBrace_l = $expression_as_expressionNonBrace(expression_l)
+    e_l binop e_r)
+  = enb_l binop e_r
+  -- if enb_l = $expression_as_expressionNonBrace(e_l)
 def $expression_as_expressionNonBrace(
-    expression_cond '?' expression_true ':' expression_false)
-  = expressionNonBrace_cond '?' expression_true ':' expression_false
-  -- if expressionNonBrace_cond = $expression_as_expressionNonBrace(expression_cond)
-def $expression_as_expressionNonBrace(castExpression) = castExpression 
-def $expression_as_expressionNonBrace(errorAccessExpression) = errorAccessExpression
-def $expression_as_expressionNonBrace(prefixedTypeName '.' member)
-  = prefixedTypeName '.' member
-def $expression_as_expressionNonBrace(expression_base '.' member)
-  = expressionNonBrace_base '.' member
-  -- if expressionNonBrace_base = $expression_as_expressionNonBrace(expression_base)
+    e_cond '?' e_true ':' e_false)
+  = enb_cond '?' e_true ':' e_false
+  -- if enb_cond = $expression_as_expressionNonBrace(e_cond)
+def $expression_as_expressionNonBrace(castExp) = castExp 
+def $expression_as_expressionNonBrace(errAccExp) = errAccExp
+def $expression_as_expressionNonBrace(ptName '.' member)
+  = ptName '.' member
+def $expression_as_expressionNonBrace(e_base '.' member)
+  = enb_base '.' member
+  -- if enb_base = $expression_as_expressionNonBrace(e_base)
 def $expression_as_expressionNonBrace(
-    expression_base `[ expression_index `])
-  = expressionNonBrace_base `[ expression_index `]
-  -- if expressionNonBrace_base = $expression_as_expressionNonBrace(expression_base)
+    e_base `[ e_index `])
+  = enb_base `[ e_index `]
+  -- if enb_base = $expression_as_expressionNonBrace(e_base)
 def $expression_as_expressionNonBrace(
-    expression_base `[ expression_hi sliceop expression_lo `])
-  = expressionNonBrace_base `[ expression_hi sliceop expression_lo `]
-  -- if expressionNonBrace_base = $expression_as_expressionNonBrace(expression_base)
+    e_base `[ e_hi sliceop e_lo `])
+  = enb_base `[ e_hi sliceop e_lo `]
+  -- if enb_base = $expression_as_expressionNonBrace(e_base)
 def $expression_as_expressionNonBrace(
-    expression `( argumentList `))
-  = expressionNonBrace `( argumentList `)
-  -- if expressionNonBrace = $expression_as_expressionNonBrace(expression)
+    e `( args `))
+  = enb `( args `)
+  -- if enb = $expression_as_expressionNonBrace(e)
 def $expression_as_expressionNonBrace(
-    constructorTarget `( argumentList `))
-  = constructorTarget `( argumentList `)
+    cTgt `( args `))
+  = cTgt `( args `)
 def $expression_as_expressionNonBrace(
-    expression `< realTypeArgumentList `> `( argumentList `))
-  = expressionNonBrace `< realTypeArgumentList `> `( argumentList `)
-  -- if expressionNonBrace = $expression_as_expressionNonBrace(expression)
-def $expression_as_expressionNonBrace(parenthesizedExpression) = parenthesizedExpression
+    e `< rtArgs `> `( args `))
+  = enb `< rtArgs `> `( args `)
+  -- if enb = $expression_as_expressionNonBrace(e)
+def $expression_as_expressionNonBrace(parenExp) = parenExp
 
 ;;
 ;; L-values
@@ -109,38 +109,38 @@ def $expression_as_expressionNonBrace(parenthesizedExpression) = parenthesizedEx
 
 dec $lvalue_as_expression(lvalue) : expression
   hint(prose_in "the expression corresponding to" %0)
-def $lvalue_as_expression(referenceExpression) = referenceExpression
-def $lvalue_as_expression(lvalue_base '.' member)
-  = expression_base '.' member
-  -- if expression_base = $lvalue_as_expression(lvalue_base)
-def $lvalue_as_expression(lvalue_base `[ expression_index `])
-  = expression_base `[ expression_index `]
-  -- if expression_base = $lvalue_as_expression(lvalue_base)
-def $lvalue_as_expression(lvalue_base `[ expression_hi ':' expression_lo `])
-  = expression_base `[ expression_hi ':' expression_lo `]
-  -- if expression_base = $lvalue_as_expression(lvalue_base)
-def $lvalue_as_expression(lvalue_base `[ expression_hi '+:' expression_lo `])
-  = expression_base `[ expression_hi '+:' expression_lo `]
-  -- if expression_base = $lvalue_as_expression(lvalue_base)
-def $lvalue_as_expression(`( lvalue `)) = `( expression `)
-  -- if expression = $lvalue_as_expression(lvalue)
+def $lvalue_as_expression(refExp) = refExp
+def $lvalue_as_expression(lv_base '.' member)
+  = e_base '.' member
+  -- if e_base = $lvalue_as_expression(lv_base)
+def $lvalue_as_expression(lv_base `[ e_index `])
+  = e_base `[ e_index `]
+  -- if e_base = $lvalue_as_expression(lv_base)
+def $lvalue_as_expression(lv_base `[ e_hi ':' e_lo `])
+  = e_base `[ e_hi ':' e_lo `]
+  -- if e_base = $lvalue_as_expression(lv_base)
+def $lvalue_as_expression(lv_base `[ e_hi '+:' e_lo `])
+  = e_base `[ e_hi '+:' e_lo `]
+  -- if e_base = $lvalue_as_expression(lv_base)
+def $lvalue_as_expression(`( lv `)) = `( e `)
+  -- if e = $lvalue_as_expression(lv)
 
 dec $expression_as_lvalue(expression) : lvalue?
   hint(prose_in "the l-value corresponding to" %0)
-def $expression_as_lvalue(referenceExpression) = referenceExpression
-def $expression_as_lvalue(expression '.' member) = lvalue '.' member
-  -- if lvalue = $expression_as_lvalue(expression)
-def $expression_as_lvalue(expression_base `[ expression_index `])
-  = lvalue_base `[ expression_index `]
-  -- if lvalue_base = $expression_as_lvalue(expression_base)
-def $expression_as_lvalue(expression_base `[ expression_hi ':' expression_lo `])
-  = lvalue_base `[ expression_hi ':' expression_lo `]
-  -- if lvalue_base = $expression_as_lvalue(expression_base)
-def $expression_as_lvalue(expression_base `[ expression_hi '+:' expression_lo `])
-  = lvalue_base `[ expression_hi '+:' expression_lo `]
-  -- if lvalue_base = $expression_as_lvalue(expression_base)
-def $expression_as_lvalue(`( expression `)) = `( lvalue `)
-  -- if lvalue = $expression_as_lvalue(expression)
+def $expression_as_lvalue(refExp) = refExp
+def $expression_as_lvalue(e '.' member) = lv '.' member
+  -- if lv = $expression_as_lvalue(e)
+def $expression_as_lvalue(e_base `[ e_index `])
+  = lv_base `[ e_index `]
+  -- if lv_base = $expression_as_lvalue(e_base)
+def $expression_as_lvalue(e_base `[ e_hi ':' e_lo `])
+  = lv_base `[ e_hi ':' e_lo `]
+  -- if lv_base = $expression_as_lvalue(e_base)
+def $expression_as_lvalue(e_base `[ e_hi '+:' e_lo `])
+  = lv_base `[ e_hi '+:' e_lo `]
+  -- if lv_base = $expression_as_lvalue(e_base)
+def $expression_as_lvalue(`( e `)) = `( lv `)
+  -- if lv = $expression_as_lvalue(e)
 
 ;;
 ;; Statements

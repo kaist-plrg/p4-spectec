@@ -11,9 +11,9 @@ use Stdlib
 
 dec $flatten_nameList(nameList) : name*
   hint(prose_in %0 "flattened")
-def $flatten_nameList(name) = name
-def $flatten_nameList(nameList ',' name) =
-  $flatten_nameList(nameList) ++ [ name ]
+def $flatten_nameList(x) = x
+def $flatten_nameList(xs ',' x) =
+  $flatten_nameList(xs) ++ [ x ]
 
 ;;
 ;; Type parameters
@@ -21,15 +21,15 @@ def $flatten_nameList(nameList ',' name) =
 
 dec $flatten_typeParameterList(typeParameterList) : typeParameter*
   hint(prose_in %0 "flattened")
-def $flatten_typeParameterList(typeParameter) = typeParameter
-def $flatten_typeParameterList(typeParameterList ',' typeParameter) =
-  $flatten_typeParameterList(typeParameterList) ++ [ typeParameter ]
+def $flatten_typeParameterList(tParam) = tParam
+def $flatten_typeParameterList(tParams ',' tParam) =
+  $flatten_typeParameterList(tParams) ++ [ tParam ]
 
 dec $flatten_typeParameterListOpt(typeParameterListOpt) : typeParameter*
   hint(prose_in %0 "flattened")
 def $flatten_typeParameterListOpt(_EMPTY) = eps
-def $flatten_typeParameterListOpt(`< typeParameterList `>)
-  = $flatten_typeParameterList(typeParameterList)
+def $flatten_typeParameterListOpt(`< tParams `>)
+  = $flatten_typeParameterList(tParams)
 
 ;;
 ;; Parameters
@@ -38,9 +38,9 @@ def $flatten_typeParameterListOpt(`< typeParameterList `>)
 dec $flatten_parameterList(parameterList) : parameter*
   hint(prose_in %0 "flattened")
 def $flatten_parameterList(_EMPTY) = eps
-def $flatten_parameterList(parameter) = parameter
-def $flatten_parameterList(nonEmptyParameterList ',' parameter)
-  = $flatten_parameterList(nonEmptyParameterList) ++ [ parameter ]
+def $flatten_parameterList(param) = param
+def $flatten_parameterList(paramsNe ',' param)
+  = $flatten_parameterList(paramsNe) ++ [ param ]
 
 ;;
 ;; Constructor parameters
@@ -50,8 +50,8 @@ dec $flatten_constructorParameterListOpt(constructorParameterListOpt)
   : constructorParameter*
   hint(prose_in %0 "flattened")
 def $flatten_constructorParameterListOpt(_EMPTY) = eps
-def $flatten_constructorParameterListOpt(`( parameterList `))
-  = $flatten_parameterList(parameterList)
+def $flatten_constructorParameterListOpt(`( params `))
+  = $flatten_parameterList(params)
 
 ;;
 ;; Expression key-value pairs
@@ -59,9 +59,9 @@ def $flatten_constructorParameterListOpt(`( parameterList `))
 
 dec $flatten_namedExpressionList(namedExpressionList) : namedExpression*
   hint(prose_in %0 "flattened")
-def $flatten_namedExpressionList(namedExpression) = namedExpression
-def $flatten_namedExpressionList(namedExpressionList ',' namedExpression) =
-  $flatten_namedExpressionList(namedExpressionList) ++ [ namedExpression ]
+def $flatten_namedExpressionList(nExp) = nExp
+def $flatten_namedExpressionList(nExps ',' nExp) =
+  $flatten_namedExpressionList(nExps) ++ [ nExp ]
 
 ;;
 ;; Expressions
@@ -74,9 +74,9 @@ def $flatten_namedExpressionList(namedExpressionList ',' namedExpression) =
 dec $flatten_expressionList(expressionList) : expression*
   hint(prose_in %0 "flattened")
 def $flatten_expressionList(_EMPTY) = eps
-def $flatten_expressionList(expression) = expression
-def $flatten_expressionList(expressionList ',' expression) =
-  $flatten_expressionList(expressionList) ++ [ expression ]
+def $flatten_expressionList(e) = e
+def $flatten_expressionList(es ',' e) =
+  $flatten_expressionList(es) ++ [ e ]
 
 ;;
 ;; Keyset expressions
@@ -85,12 +85,12 @@ def $flatten_expressionList(expressionList ',' expression) =
 dec $flatten_simpleKeysetExpressionList(simpleKeysetExpressionList)
   : simpleKeysetExpression*
   hint(prose_in %0 "flattened")
-def $flatten_simpleKeysetExpressionList(simpleKeysetExpression)
-  = simpleKeysetExpression
+def $flatten_simpleKeysetExpressionList(sKeyset)
+  = sKeyset
 def $flatten_simpleKeysetExpressionList(
-    simpleKeysetExpressionList ',' simpleKeysetExpression)
-  = $flatten_simpleKeysetExpressionList(simpleKeysetExpressionList)
-    ++ [ simpleKeysetExpression ]
+    sKeysets ',' sKeyset)
+  = $flatten_simpleKeysetExpressionList(sKeysets)
+    ++ [ sKeyset ]
 
 ;;
 ;; Type arguments
@@ -98,16 +98,16 @@ def $flatten_simpleKeysetExpressionList(
 
 dec $flatten_realTypeArgumentList(realTypeArgumentList) : realTypeArgument*
   hint(prose_in %0 "flattened")
-def $flatten_realTypeArgumentList(realTypeArgument) = realTypeArgument
-def $flatten_realTypeArgumentList(realTypeArgumentList ',' realTypeArgument)
-  = $flatten_realTypeArgumentList(realTypeArgumentList) ++ [ realTypeArgument ]
+def $flatten_realTypeArgumentList(rtArg) = rtArg
+def $flatten_realTypeArgumentList(rtArgs ',' rtArg)
+  = $flatten_realTypeArgumentList(rtArgs) ++ [ rtArg ]
 
 dec $flatten_typeArgumentList(typeArgumentList) : typeArgument*
   hint(prose_in %0 "flattened")
 def $flatten_typeArgumentList(_EMPTY) = eps
-def $flatten_typeArgumentList(typeArgument) = typeArgument
-def $flatten_typeArgumentList(typeArgumentList ',' typeArgument)
-  = $flatten_typeArgumentList(typeArgumentList) ++ [ typeArgument ]
+def $flatten_typeArgumentList(tArg) = tArg
+def $flatten_typeArgumentList(tArgs ',' tArg)
+  = $flatten_typeArgumentList(tArgs) ++ [ tArg ]
 
 ;;
 ;; Arguments
@@ -116,9 +116,9 @@ def $flatten_typeArgumentList(typeArgumentList ',' typeArgument)
 dec $flatten_argumentList(argumentList) : argument*
   hint(prose_in %0 "flattened")
 def $flatten_argumentList(_EMPTY) = eps
-def $flatten_argumentList(argument) = argument
-def $flatten_argumentList(argumentListNonEmpty ',' argument)
-  = $flatten_argumentList(argumentListNonEmpty) ++ [ argument ]
+def $flatten_argumentList(arg) = arg
+def $flatten_argumentList(argsNe ',' arg)
+  = $flatten_argumentList(argsNe) ++ [ arg ]
 
 ;;
 ;; Statements
@@ -132,21 +132,21 @@ dec $flatten_forUpdateStatementList(forUpdateStatementList)
   : forUpdateStatement*
   hint(prose_in %0 "flattened")
 def $flatten_forUpdateStatementList(_EMPTY) = eps
-def $flatten_forUpdateStatementList(forUpdateStatement)
-  = forUpdateStatement
+def $flatten_forUpdateStatementList(forUpd)
+  = forUpd
 def $flatten_forUpdateStatementList(
-    forUpdateStatementListNonEmpty ',' forUpdateStatement)
-  = $flatten_forUpdateStatementList(forUpdateStatementListNonEmpty)
-    ++ [ forUpdateStatement ]
+    forUpdsNe ',' forUpd)
+  = $flatten_forUpdateStatementList(forUpdsNe)
+    ++ [ forUpd ]
 
 dec $flatten_forInitStatementList(forInitStatementList) : forInitStatement*
   hint(prose_in %0 "flattened")
 def $flatten_forInitStatementList(_EMPTY) = eps
-def $flatten_forInitStatementList(forInitStatement) = forInitStatement
+def $flatten_forInitStatementList(forInit) = forInit
 def $flatten_forInitStatementList(
-    forInitStatementListNonEmpty ',' forInitStatement)
-  = $flatten_forInitStatementList(forInitStatementListNonEmpty)
-    ++ [ forInitStatement ]
+    forInitsNe ',' forInit)
+  = $flatten_forInitStatementList(forInitsNe)
+    ++ [ forInit ]
 
 ;;
 ;;;; Switch statements
@@ -155,8 +155,8 @@ def $flatten_forInitStatementList(
 dec $flatten_switchCaseList(switchCaseList) : switchCase*
   hint(prose_in %0 "flattened")
 def $flatten_switchCaseList(_EMPTY) = eps
-def $flatten_switchCaseList(switchCaseList switchCase)
-  = $flatten_switchCaseList(switchCaseList) ++ [ switchCase ]
+def $flatten_switchCaseList(swCases swCase)
+  = $flatten_switchCaseList(swCases) ++ [ swCase ]
 
 ;;
 ;; Declarations
@@ -171,9 +171,9 @@ dec $flatten_blockElementStatementList(blockElementStatementList)
   hint(prose_in %0 "flattened")
 def $flatten_blockElementStatementList(_EMPTY) = eps
 def $flatten_blockElementStatementList(
-    blockElementStatementList blockElementStatement)
-  = $flatten_blockElementStatementList(blockElementStatementList)
-    ++ [ blockElementStatement ]
+    bElems bElem)
+  = $flatten_blockElementStatementList(bElems)
+    ++ [ bElem ]
 
 ;;
 ;;;; Instantiations
@@ -184,9 +184,9 @@ dec $flatten_objectDeclarationList(objectDeclarationList)
   hint(prose_in %0 "flattened")
 def $flatten_objectDeclarationList(_EMPTY) = eps
 def $flatten_objectDeclarationList(
-    objectDeclarationList objectDeclaration)
-  = $flatten_objectDeclarationList(objectDeclarationList)
-    ++ [ objectDeclaration ]
+    objDecls objDecl)
+  = $flatten_objectDeclarationList(objDecls)
+    ++ [ objDecl ]
 
 ;;
 ;;;; Derived type declarations
@@ -195,8 +195,8 @@ def $flatten_objectDeclarationList(
 dec $flatten_typeFieldList(typeFieldList) : typeField*
   hint(prose_in %0 "flattened")
 def $flatten_typeFieldList(_EMPTY) = eps
-def $flatten_typeFieldList(typeFieldList typeField)
-  = $flatten_typeFieldList(typeFieldList) ++ [ typeField ]
+def $flatten_typeFieldList(tyFlds tyFld)
+  = $flatten_typeFieldList(tyFlds) ++ [ tyFld ]
 
 ;;
 ;;;; Extern declarations
@@ -208,11 +208,11 @@ dec $flatten_externConstructorOrMethodPrototypeList(
   hint(prose_in %0 "flattened")
 def $flatten_externConstructorOrMethodPrototypeList(_EMPTY) = eps
 def $flatten_externConstructorOrMethodPrototypeList(
-    externConstructorOrMethodPrototypeList
-    externConstructorOrMethodPrototype)
+    extProtos
+    extProto)
   = $flatten_externConstructorOrMethodPrototypeList(
-      externConstructorOrMethodPrototypeList)
-    ++ [ externConstructorOrMethodPrototype ]
+      extProtos)
+    ++ [ extProto ]
 
 ;;
 ;;;; Parser statements and declarations
@@ -221,8 +221,8 @@ def $flatten_externConstructorOrMethodPrototypeList(
 dec $flatten_selectCaseList(selectCaseList) : selectCase*
   hint(prose_in %0 "flattened")
 def $flatten_selectCaseList(_EMPTY) = eps
-def $flatten_selectCaseList(selectCaseList selectCase)
-  = $flatten_selectCaseList(selectCaseList) ++ [ selectCase ]
+def $flatten_selectCaseList(selCases selCase)
+  = $flatten_selectCaseList(selCases) ++ [ selCase ]
 
 dec $flatten_parserBlockElementStatementList(
     parserBlockElementStatementList
@@ -231,25 +231,25 @@ dec $flatten_parserBlockElementStatementList(
   hint(prose_in %0 "flattened")
 def $flatten_parserBlockElementStatementList(_EMPTY) = eps
 def $flatten_parserBlockElementStatementList(
-    parserBlockElementStatementList parserBlockElementStatement
+    pElems pElem
   )
-  = $flatten_parserBlockElementStatementList(parserBlockElementStatementList)
-    ++ [ parserBlockElementStatement ]
+  = $flatten_parserBlockElementStatementList(pElems)
+    ++ [ pElem ]
 
 dec $flatten_parserStateList(parserStateList) : parserState*
   hint(prose_in %0 "flattened")
-def $flatten_parserStateList(parserState) = parserState
-def $flatten_parserStateList(parserStateList parserState)
-  = $flatten_parserStateList(parserStateList) ++ [ parserState ]
+def $flatten_parserStateList(pState) = pState
+def $flatten_parserStateList(pStates pState)
+  = $flatten_parserStateList(pStates) ++ [ pState ]
 
 dec $flatten_parserLocalDeclarationList(parserLocalDeclarationList)
   : parserLocalDeclaration*
   hint(prose_in %0 "flattened")
 def $flatten_parserLocalDeclarationList(_EMPTY) = eps
 def $flatten_parserLocalDeclarationList(
-    parserLocalDeclarationList parserLocalDeclaration)
-  = $flatten_parserLocalDeclarationList(parserLocalDeclarationList)
-    ++ [ parserLocalDeclaration ]
+    pDecls pDecl)
+  = $flatten_parserLocalDeclarationList(pDecls)
+    ++ [ pDecl ]
 
 ;;
 ;;;; Control statements and declarations
@@ -263,35 +263,35 @@ def $flatten_constOpt(const) = const
 dec $flatten_tableKeyList(tableKeyList) : tableKey*
   hint(prose_in %0 "flattened")
 def $flatten_tableKeyList(_EMPTY) = eps
-def $flatten_tableKeyList(tableKeyList tableKey)
-  = $flatten_tableKeyList(tableKeyList) ++ [ tableKey ]
+def $flatten_tableKeyList(keys key)
+  = $flatten_tableKeyList(keys) ++ [ key ]
 
 dec $flatten_tableActionList(tableActionList) : tableAction*
   hint(prose_in %0 "flattened")
 def $flatten_tableActionList(_EMPTY) = eps
-def $flatten_tableActionList(tableActionList tableAction) =
-  $flatten_tableActionList(tableActionList) ++ [ tableAction ]
+def $flatten_tableActionList(acts act) =
+  $flatten_tableActionList(acts) ++ [ act ]
 
 dec $flatten_tableEntryList(tableEntryList) : tableEntry*
   hint(prose_in %0 "flattened")
 def $flatten_tableEntryList(_EMPTY) = eps
-def $flatten_tableEntryList(tableEntryList tableEntry)
-  = $flatten_tableEntryList(tableEntryList) ++ [ tableEntry ]
+def $flatten_tableEntryList(entries entry)
+  = $flatten_tableEntryList(entries) ++ [ entry ]
 
 dec $flatten_tablePropertyList(tablePropertyList) : tableProperty*
   hint(prose_in %0 "flattened")
 def $flatten_tablePropertyList(_EMPTY) = eps
-def $flatten_tablePropertyList(tablePropertyList tableProperty) =
-  $flatten_tablePropertyList(tablePropertyList) ++ [ tableProperty ]
+def $flatten_tablePropertyList(props prop) =
+  $flatten_tablePropertyList(props) ++ [ prop ]
 
 dec $flatten_controlLocalDeclarationList(controlLocalDeclarationList)
   : controlLocalDeclaration*
   hint(prose_in %0 "flattened")
 def $flatten_controlLocalDeclarationList(_EMPTY) = eps
 def $flatten_controlLocalDeclarationList(
-    controlLocalDeclarationList controlLocalDeclaration)
-  = $flatten_controlLocalDeclarationList(controlLocalDeclarationList)
-    ++ [ controlLocalDeclaration ]
+    ctrlDecls ctrlDecl)
+  = $flatten_controlLocalDeclarationList(ctrlDecls)
+    ++ [ ctrlDecl ]
 
 ;;
 ;; Annotations
@@ -300,9 +300,9 @@ def $flatten_controlLocalDeclarationList(
 dec $flatten_annotationList(annotationList) : annotation*
   hint(prose_in %0 "flattened")
 def $flatten_annotationList(_EMPTY) = eps
-def $flatten_annotationList(annotation) = annotation
-def $flatten_annotationList(annotationListNonEmpty annotation)
-  = $flatten_annotationList(annotationListNonEmpty) ++ [ annotation ]
+def $flatten_annotationList(anno) = anno
+def $flatten_annotationList(annosNe anno)
+  = $flatten_annotationList(annosNe) ++ [ anno ]
 
 ;;
 ;; P4 program
@@ -311,7 +311,7 @@ def $flatten_annotationList(annotationListNonEmpty annotation)
 dec $flatten_p4program(p4program) : declaration*
   hint(prose_in "the list of declarations in" %0)
 def $flatten_p4program(_EMPTY) = eps
-def $flatten_p4program(p4program declaration)
-  = $flatten_p4program(p4program) ++ [ declaration ]
-def $flatten_p4program(p4program ';')
-  = $flatten_p4program(p4program)
+def $flatten_p4program(prog decl)
+  = $flatten_p4program(prog) ++ [ decl ]
+def $flatten_p4program(prog ';')
+  = $flatten_p4program(prog)

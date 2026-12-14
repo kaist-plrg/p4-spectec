@@ -18,47 +18,47 @@ use EvalCtx
 ;;;; Action call
 
 rule Callee/actionCallee:
-  p EC ARCH |- referenceExpressionIR `< '_' `> `( argumentListIR `)
+  p EC ARCH |- refExp `< '_' `> `( arg* `)
              : EC ARCH (_CONT actionCallee)
   ---- ;; find the action definition being called
   ---- ;; (TODO) Is it correct to call overload resolution here
   -- if _ ':' (p_ref, actionDef) '#' id_default* '#' _
       = $find_callableDef_overloaded(
-          p, EC, referenceExpressionIR, argumentListIR)
+          p, EC, refExp, arg*)
   ---- ;; prepare the callee
-  -- if _ ACTION nameIR _ `( parameterListIR `) blockStatementIR = actionDef
+  -- if _ ACTION x _ `( param* `) block = actionDef
   -- if actionCallee
-      = ACTION p_ref '.' nameIR `( parameterListIR '#' id_default* `) blockStatementIR
+      = ACTION p_ref '.' x `( param* '#' id_default* `) block
 
 ;;;; Extern function call
 
 rule Callee/externFunctionCallee:
-  p EC ARCH |- referenceExpressionIR `< '_' `> `( argumentListIR `)
+  p EC ARCH |- refExp `< '_' `> `( arg* `)
              : EC ARCH (_CONT externFunctionCallee)
   ---- ;; find the extern function definition being called
   -- if _ ':' (_, externFunctionDef) '#' id_default* '#' id_optional*
       = $find_callableDef_overloaded(
-          p, EC, referenceExpressionIR, argumentListIR)
+          p, EC, refExp, arg*)
   ---- ;; prepare the callee
-  -- if EXTERN_FUNCTION nameIR `< typeParameterListIR `> `( parameterListIR `)
+  -- if EXTERN_FUNCTION x `< tParam* `> `( param* `)
       = externFunctionDef
   -- if externFunctionCallee
-      = EXTERN_FUNCTION nameIR `< typeParameterListIR `>
-          `( parameterListIR '#' id_default* '#' id_optional* `)
+      = EXTERN_FUNCTION x `< tParam* `>
+          `( param* '#' id_default* '#' id_optional* `)
 
 ;;;; Defined function call
 
 rule Callee/definedFunctionCallee:
-  p EC ARCH |- referenceExpressionIR `< '_' `> `( argumentListIR `)
+  p EC ARCH |- refExp `< '_' `> `( arg* `)
              : EC ARCH (_CONT definedFunctionCallee)
   ---- ;; find the function definition being called
   -- if _ ':' (_, definedFunctionDef) '#' id_default* '#' _
-      = $find_callableDef_overloaded(p, EC, referenceExpressionIR, argumentListIR)
+      = $find_callableDef_overloaded(p, EC, refExp, arg*)
   ---- ;; prepare the callee
-  -- if FUNCTION nameIR `< typeParameterListIR `> `( parameterListIR `) blockStatementIR
+  -- if FUNCTION x `< tParam* `> `( param* `) block
       = definedFunctionDef
   -- if definedFunctionCallee
-      = FUNCTION nameIR `< typeParameterListIR `> `( parameterListIR '#' id_default* `) blockStatementIR
+      = FUNCTION x `< tParam* `> `( param* '#' id_default* `) block
 
 ;;; typedExpressionIR `. nameIR
 
@@ -67,130 +67,130 @@ rule Callee/definedFunctionCallee:
 rulegroup Callee/builtinPushFrontMethodCallee {
 
   rule Callee/abort:
-    p EC_0 ARCH_0 |- (typedExpressionIR '.' "push_front") `< '_' `> `( argumentListIR `)
-                   : EC_1 ARCH_1 abortResult
+    p EC_0 ARCH_0 |- (e '.' "push_front") `< '_' `> `( arg* `)
+                   : EC_1 ARCH_1 aRes
     ---- ;; get storage reference of expression base
-    -- if typedLvalueIR
-        = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR)
+    -- if lv
+        = $typedExpressionIR_as_typedLvalueIR(e)
     -- Lvalue:
-        p EC_0 ARCH_0 |- typedLvalueIR
-                       : EC_1 ARCH_1 abortResult
+        p EC_0 ARCH_0 |- lv
+                       : EC_1 ARCH_1 aRes
 
   rule Callee/cont:
-    p EC_0 ARCH_0 |- (typedExpressionIR '.' "push_front") `< '_' `> `( argumentIR `)
+    p EC_0 ARCH_0 |- (e '.' "push_front") `< '_' `> `( arg `)
                    : EC_1 ARCH_1 (_CONT builtinPushFrontMethodCallee)
     ---- ;; get storage reference of expression base
-    -- if typedLvalueIR
-        = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR)
+    -- if lv
+        = $typedExpressionIR_as_typedLvalueIR(e)
     -- Lvalue:
-        p EC_0 ARCH_0 |- typedLvalueIR
-                       : EC_1 ARCH_1 (_CONT storageReference)
+        p EC_0 ARCH_0 |- lv
+                       : EC_1 ARCH_1 (_CONT ref)
     ---- ;; prepare the callee
-    -- if builtinPushFrontMethodCallee = BUILTIN_PUSH_FRONT storageReference
+    -- if builtinPushFrontMethodCallee = BUILTIN_PUSH_FRONT ref
 
 }
 
 rulegroup Callee/builtinPopFrontMethodCallee {
 
   rule Callee/abort:
-    p EC_0 ARCH_0 |- (typedExpressionIR '.' "pop_front") `< '_' `> `( argumentListIR `)
-                   : EC_1 ARCH_1 abortResult
+    p EC_0 ARCH_0 |- (e '.' "pop_front") `< '_' `> `( arg* `)
+                   : EC_1 ARCH_1 aRes
     ---- ;; get storage reference of expression base
-    -- if typedLvalueIR
-        = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR)
+    -- if lv
+        = $typedExpressionIR_as_typedLvalueIR(e)
     -- Lvalue:
-        p EC_0 ARCH_0 |- typedLvalueIR
-                       : EC_1 ARCH_1 abortResult
+        p EC_0 ARCH_0 |- lv
+                       : EC_1 ARCH_1 aRes
 
   rule Callee/cont:
-    p EC_0 ARCH_0 |- (typedExpressionIR '.' "pop_front") `< '_' `> `( argumentIR `)
+    p EC_0 ARCH_0 |- (e '.' "pop_front") `< '_' `> `( arg `)
                    : EC_1 ARCH_1 (_CONT builtinPopFrontMethodCallee)
     ---- ;; get storage reference of expression base
-    -- if typedLvalueIR
-        = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR)
+    -- if lv
+        = $typedExpressionIR_as_typedLvalueIR(e)
     -- Lvalue:
-        p EC_0 ARCH_0 |- typedLvalueIR
-                       : EC_1 ARCH_1 (_CONT storageReference)
+        p EC_0 ARCH_0 |- lv
+                       : EC_1 ARCH_1 (_CONT ref)
     ---- ;; prepare the callee
-    -- if builtinPopFrontMethodCallee = BUILTIN_POP_FRONT storageReference
+    -- if builtinPopFrontMethodCallee = BUILTIN_POP_FRONT ref
 
 }
 
 rulegroup Callee/builtinIsValidMethodCallee {
 
   rule Callee/abort:
-    p EC_0 ARCH_0 |- (typedExpressionIR '.' "isValid") `< '_' `> `( argumentListIR `)
-                   : EC_1 ARCH_1 abortResult
+    p EC_0 ARCH_0 |- (e '.' "isValid") `< '_' `> `( arg* `)
+                   : EC_1 ARCH_1 aRes
     ---- ;; get storage reference of expression base
-    -- if typedLvalueIR
-        = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR)
+    -- if lv
+        = $typedExpressionIR_as_typedLvalueIR(e)
     -- Lvalue:
-        p EC_0 ARCH_0 |- typedLvalueIR
-                       : EC_1 ARCH_1 abortResult
+        p EC_0 ARCH_0 |- lv
+                       : EC_1 ARCH_1 aRes
 
   rule Callee/cont:
-    p EC_0 ARCH_0 |- (typedExpressionIR '.' "isValid") `< '_' `> `( eps `)
+    p EC_0 ARCH_0 |- (e '.' "isValid") `< '_' `> `( eps `)
                    : EC_1 ARCH_1 (_CONT builtinIsValidMethodCallee)
     ---- ;; get storage reference of expression base
-    -- if typedLvalueIR
-        = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR)
+    -- if lv
+        = $typedExpressionIR_as_typedLvalueIR(e)
     -- Lvalue:
-        p EC_0 ARCH_0 |- typedLvalueIR
-                       : EC_1 ARCH_1 (_CONT storageReference)
+        p EC_0 ARCH_0 |- lv
+                       : EC_1 ARCH_1 (_CONT ref)
     ---- ;; prepare the callee
-    -- if builtinIsValidMethodCallee = BUILTIN_IS_VALID storageReference
+    -- if builtinIsValidMethodCallee = BUILTIN_IS_VALID ref
 
 }
 
 rulegroup Callee/builtinSetValidMethodCallee {
 
   rule Callee/abort:
-    p EC_0 ARCH_0 |- (typedExpressionIR '.' "setValid") `< '_' `> `( argumentListIR `)
-                   : EC_1 ARCH_1 abortResult
+    p EC_0 ARCH_0 |- (e '.' "setValid") `< '_' `> `( arg* `)
+                   : EC_1 ARCH_1 aRes
     ---- ;; get storage reference of expression base
-    -- if typedLvalueIR
-        = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR)
+    -- if lv
+        = $typedExpressionIR_as_typedLvalueIR(e)
     -- Lvalue:
-        p EC_0 ARCH_0 |- typedLvalueIR
-                       : EC_1 ARCH_1 abortResult
+        p EC_0 ARCH_0 |- lv
+                       : EC_1 ARCH_1 aRes
 
   rule Callee/cont:
-    p EC_0 ARCH_0 |- (typedExpressionIR '.' "setValid") `< '_' `> `( eps `)
+    p EC_0 ARCH_0 |- (e '.' "setValid") `< '_' `> `( eps `)
                    : EC_1 ARCH_1 (_CONT builtinSetValidMethodCallee)
     ---- ;; get storage reference of expression base
-    -- if typedLvalueIR
-        = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR)
+    -- if lv
+        = $typedExpressionIR_as_typedLvalueIR(e)
     -- Lvalue:
-        p EC_0 ARCH_0 |- typedLvalueIR
-                       : EC_1 ARCH_1 (_CONT storageReference)
+        p EC_0 ARCH_0 |- lv
+                       : EC_1 ARCH_1 (_CONT ref)
     ---- ;; prepare the callee
-    -- if builtinSetValidMethodCallee = BUILTIN_SET_VALID storageReference
+    -- if builtinSetValidMethodCallee = BUILTIN_SET_VALID ref
 
 }
 
 rulegroup Callee/builtinSetInvalidMethodCallee {
 
   rule Callee/abort:
-    p EC_0 ARCH_0 |- (typedExpressionIR '.' "setInvalid") `< '_' `> `( argumentListIR `)
-                   : EC_1 ARCH_1 abortResult
+    p EC_0 ARCH_0 |- (e '.' "setInvalid") `< '_' `> `( arg* `)
+                   : EC_1 ARCH_1 aRes
     ---- ;; get storage reference of expression base
-    -- if typedLvalueIR
-        = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR)
+    -- if lv
+        = $typedExpressionIR_as_typedLvalueIR(e)
     -- Lvalue:
-        p EC_0 ARCH_0 |- typedLvalueIR
-                       : EC_1 ARCH_1 abortResult
+        p EC_0 ARCH_0 |- lv
+                       : EC_1 ARCH_1 aRes
 
   rule Callee/cont:
-    p EC_0 ARCH_0 |- (typedExpressionIR '.' "setInvalid") `< '_' `> `( eps `)
+    p EC_0 ARCH_0 |- (e '.' "setInvalid") `< '_' `> `( eps `)
                    : EC_1 ARCH_1 (_CONT builtinSetInvalidMethodCallee)
     ---- ;; get storage reference of expression base
-    -- if typedLvalueIR
-        = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR)
+    -- if lv
+        = $typedExpressionIR_as_typedLvalueIR(e)
     -- Lvalue:
-        p EC_0 ARCH_0 |- typedLvalueIR
-                      : EC_1 ARCH_1 (_CONT storageReference)
+        p EC_0 ARCH_0 |- lv
+                      : EC_1 ARCH_1 (_CONT ref)
     ---- ;; prepare the callee
-    -- if builtinSetInvalidMethodCallee = BUILTIN_SET_INVALID storageReference
+    -- if builtinSetInvalidMethodCallee = BUILTIN_SET_INVALID ref
 
 }
 
@@ -199,15 +199,15 @@ rulegroup Callee/builtinSetInvalidMethodCallee {
 rulegroup Callee/builtinSizeMethodCallee {
 
   rule Callee/cont:
-    p EC ARCH |- (typedExpressionIR_base '.' nameIR) `< '_' `> `( eps `)
+    p EC ARCH |- (e_base '.' x) `< '_' `> `( eps `)
                : EC ARCH (_CONT builtinSizeMethodCallee)
     ---- ;; if the method is min/maxSizeInBits/Bytes builtin
-    -- if nameIR <- [ "minSizeInBits", "minSizeInBytes",
+    -- if x <- [ "minSizeInBits", "minSizeInBytes",
                       "maxSizeInBits", "maxSizeInBytes" ]
     ---- ;; read the receiver's static type from the note
-    -- if _ '#' `( typeIR_base _ `) = typedExpressionIR_base
+    -- if _ '#' `( ty_base _ `) = e_base
     ---- ;; prepare the callee
-    -- if builtinSizeMethodCallee = BUILTIN_SIZE_OF nameIR typeIR_base
+    -- if builtinSizeMethodCallee = BUILTIN_SIZE_OF x ty_base
 
 }
 
@@ -216,44 +216,44 @@ rulegroup Callee/builtinSizeMethodCallee {
 rulegroup Callee/externMethodCallee {
 
   rule Callee/abort:
-    p EC_0 ARCH_0 |- (typedExpressionIR '.' nameIR) `< '_' `> `( argumentListIR `)
-                   : EC_1 ARCH_1 abortResult
+    p EC_0 ARCH_0 |- (e '.' x) `< '_' `> `( arg* `)
+                   : EC_1 ARCH_1 aRes
     ---- ;; get storage reference of expression base
-    -- if typedLvalueIR
-        = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR)
+    -- if lv
+        = $typedExpressionIR_as_typedLvalueIR(e)
     -- Lvalue:
-        p EC_0 ARCH_0 |- typedLvalueIR
-                       : EC_1 ARCH_1 abortResult
+        p EC_0 ARCH_0 |- lv
+                       : EC_1 ARCH_1 aRes
 
   rule Callee/cont:
-    p EC_0 ARCH_0 |- (typedExpressionIR '.' nameIR) `< '_' `> `( argumentListIR `)
+    p EC_0 ARCH_0 |- (e '.' x) `< '_' `> `( arg* `)
                    : EC_1 ARCH_1 (_CONT externMethodCallee)
     ---- ;; get storage reference of expression base
-    -- if typedLvalueIR
-        = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR)
+    -- if lv
+        = $typedExpressionIR_as_typedLvalueIR(e)
     -- Lvalue:
-        p EC_0 ARCH_0 |- typedLvalueIR
-                       : EC_1 ARCH_1 (_CONT storageReference)
+        p EC_0 ARCH_0 |- lv
+                       : EC_1 ARCH_1 (_CONT ref)
     ---- ;; read value of storage reference
     -- Lvalue_read:
-        p EC_1 ARCH_1 |- storageReference : (REF objectId)
+        p EC_1 ARCH_1 |- ref : (REF oid)
     ---- ;; if the value is an object reference to an extern
-    -- if EXTERN _ `< theta `> `{ _ frame externMethodDefEnv `} 
-        = $find_object(ARCH_1, objectId)
+    -- if EXTERN _ `< theta `> `{ _ frame mdEnv `} 
+        = $find_object(ARCH_1, oid)
     ---- ;; find the method being called
-    -- if callTargetKey = $callTargetKey(nameIR, argumentListIR)
+    -- if fKey = $callTargetKey(x, arg*)
     -- if _ ':' externMethodDef '#' id_default* '#' id_optional*
         = $find_overloaded<externMethodDef>(
-            externMethodDefEnv, callTargetKey,
+            mdEnv, fKey,
             def $parameterListIR_of_externMethodDef)
     ---- ;; prepare the callee
-    -- if EXTERN_METHOD nameIR `< typeParameterListIR `>
-            `( parameterListIR `) blockStatementIR?
+    -- if EXTERN_METHOD x `< tParam* `>
+            `( param* `) block?
         = externMethodDef
     -- if externMethodCallee
-        = EXTERN_METHOD objectId '.' nameIR `< typeParameterListIR `>
-            `( parameterListIR '#' id_default* '#' id_optional* `)
-            `{ theta ';' frame ';' blockStatementIR? `}
+        = EXTERN_METHOD oid '.' x `< tParam* `>
+            `( param* '#' id_default* '#' id_optional* `)
+            `{ theta ';' frame ';' block? `}
 
 }
 
@@ -262,46 +262,46 @@ rulegroup Callee/externMethodCallee {
 rulegroup Callee/parserApplyMethodCallee {
 
   rule Callee/abort:
-    p EC_0 ARCH_0 |- (typedExpressionIR '.' "apply") `< '_' `> `( argumentListIR `)
-                   : EC_1 ARCH_1 abortResult
+    p EC_0 ARCH_0 |- (e '.' "apply") `< '_' `> `( arg* `)
+                   : EC_1 ARCH_1 aRes
     ---- ;; get storage reference of expression base
-    -- if typedLvalueIR
-        = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR)
+    -- if lv
+        = $typedExpressionIR_as_typedLvalueIR(e)
     -- Lvalue:
-        p EC_0 ARCH_0 |- typedLvalueIR
-                       : EC_1 ARCH_1 abortResult
+        p EC_0 ARCH_0 |- lv
+                       : EC_1 ARCH_1 aRes
 
   rule Callee/cont:
-    p EC_0 ARCH_0 |- (typedExpressionIR '.' "apply") `< '_' `> `( argumentListIR `)
+    p EC_0 ARCH_0 |- (e '.' "apply") `< '_' `> `( arg* `)
                    : EC_1 ARCH_1 (_CONT parserApplyMethodCallee)
     ---- ;; get storage reference of expression base
-    -- if typedLvalueIR
-        = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR)
+    -- if lv
+        = $typedExpressionIR_as_typedLvalueIR(e)
     -- Lvalue:
-        p EC_0 ARCH_0 |- typedLvalueIR
-                       : EC_1 ARCH_1 (_CONT storageReference)
+        p EC_0 ARCH_0 |- lv
+                       : EC_1 ARCH_1 (_CONT ref)
     ---- ;; read value of storage reference
     ---- ;; if the value is an object reference to a parser
     -- Lvalue_read:
-        p EC_1 ARCH_1 |- storageReference : (REF objectId)
-    -- if PARSER `< theta `> `( parameterListIR `)
-            `{ frame parserLocalDeclarationListIR stateEnv `}
-        = $find_object(ARCH_1, objectId)
+        p EC_1 ARCH_1 |- ref : (REF oid)
+    -- if PARSER `< theta `> `( param* `)
+            `{ frame pDecl* stateEnv `}
+        = $find_object(ARCH_1, oid)
     ---- ;; perform default resolution
-    -- if callableId = $callableId_IR("apply", parameterListIR)
+    -- if fid = $callableId_IR("apply", param*)
     -- if parserApplyMethodDef
-        = PARSER_APPLY `( parameterListIR `)
-            `{ parserLocalDeclarationListIR ';' stateEnv `}
-    -- if callTargetKey = $callTargetKey("apply", argumentListIR)
+        = PARSER_APPLY `( param* `)
+            `{ pDecl* ';' stateEnv `}
+    -- if fKey = $callTargetKey("apply", arg*)
     -- if _ ':' _ '#' id_default* '#' _
         = $find_overloaded<parserApplyMethodDef>(
-            `{ (callableId ':' parserApplyMethodDef) `},
-            callTargetKey,
+            `{ (fid ':' parserApplyMethodDef) `},
+            fKey,
             def $parameterListIR_of_parserApplyMethodDef)
     ---- ;; prepare the callee
     -- if parserApplyMethodCallee
-        = PARSER objectId '.' APPLY `( parameterListIR '#' id_default* `)
-            `{ theta ';' frame ';' parserLocalDeclarationListIR ';' stateEnv `}
+        = PARSER oid '.' APPLY `( param* '#' id_default* `)
+            `{ theta ';' frame ';' pDecl* ';' stateEnv `}
 
 }
 
@@ -310,47 +310,47 @@ rulegroup Callee/parserApplyMethodCallee {
 rulegroup Callee/controlApplyMethodCallee {
 
   rule Callee/abort:
-    p EC_0 ARCH_0 |- (typedExpressionIR '.' "apply") `< '_' `> `( argumentListIR `)
-                   : EC_1 ARCH_1 abortResult
+    p EC_0 ARCH_0 |- (e '.' "apply") `< '_' `> `( arg* `)
+                   : EC_1 ARCH_1 aRes
     ---- ;; get storage reference of expression base
-    -- if typedLvalueIR
-        = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR)
+    -- if lv
+        = $typedExpressionIR_as_typedLvalueIR(e)
     -- Lvalue:
-        p EC_0 ARCH_0 |- typedLvalueIR : EC_1 ARCH_1 abortResult
+        p EC_0 ARCH_0 |- lv : EC_1 ARCH_1 aRes
 
   rule Callee/cont:
-    p EC_0 ARCH_0 |- (typedExpressionIR '.' "apply") `< '_' `> `( argumentListIR `)
+    p EC_0 ARCH_0 |- (e '.' "apply") `< '_' `> `( arg* `)
                    : EC_1 ARCH_1 (_CONT controlApplyMethodCallee)
     ---- ;; get storage reference of expression base
-    -- if typedLvalueIR
-        = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR)
+    -- if lv
+        = $typedExpressionIR_as_typedLvalueIR(e)
     -- Lvalue:
-        p EC_0 ARCH_0 |- typedLvalueIR
-                       : EC_1 ARCH_1 (_CONT storageReference)
+        p EC_0 ARCH_0 |- lv
+                       : EC_1 ARCH_1 (_CONT ref)
     ---- ;; read value of storage reference
     -- Lvalue_read:
-        p EC_1 ARCH_1 |- storageReference : (REF objectId)
+        p EC_1 ARCH_1 |- ref : (REF oid)
     ---- ;; if the value is an object reference to a control
-    -- if CONTROL `< theta `> `( parameterListIR `)
-            `{ frame controlLocalDeclarationListIR
-               actionDefEnv controlBodyIR `}
-        = $find_object(ARCH_1, objectId)
+    -- if CONTROL `< theta `> `( param* `)
+            `{ frame ctrlDecl*
+               actionDefEnv ctrlBody `}
+        = $find_object(ARCH_1, oid)
     ---- ;; perform default resolution
-    -- if callableId = $callableId_IR("apply", parameterListIR)
+    -- if fid = $callableId_IR("apply", param*)
     -- if controlApplyMethodDef
-        = CONTROL_APPLY `( parameterListIR `)
-            `{ controlLocalDeclarationListIR ';' actionDefEnv ';' controlBodyIR `}
-    -- if callTargetKey = $callTargetKey("apply", argumentListIR)
+        = CONTROL_APPLY `( param* `)
+            `{ ctrlDecl* ';' actionDefEnv ';' ctrlBody `}
+    -- if fKey = $callTargetKey("apply", arg*)
     -- if _ ':' _ '#' id_default* '#' _
         = $find_overloaded<controlApplyMethodDef>(
-            `{ (callableId ':' controlApplyMethodDef) `},
-            callTargetKey,
+            `{ (fid ':' controlApplyMethodDef) `},
+            fKey,
             def $parameterListIR_of_controlApplyMethodDef)
     ---- ;; prepare the callee
     -- if controlApplyMethodCallee
-        = CONTROL objectId '.' APPLY `( parameterListIR '#' id_default* `)
-            `{ theta ';' frame ';' controlLocalDeclarationListIR ';'
-               actionDefEnv ';' controlBodyIR `}
+        = CONTROL oid '.' APPLY `( param* '#' id_default* `)
+            `{ theta ';' frame ';' ctrlDecl* ';'
+               actionDefEnv ';' ctrlBody `}
 
 }
 
@@ -359,32 +359,32 @@ rulegroup Callee/controlApplyMethodCallee {
 rulegroup Callee/tableApplyMethodCallee {
 
   rule Callee/abort:
-    p EC_0 ARCH_0 |- (typedExpressionIR '.' "apply") `< '_' `> `( eps `)
-                   : EC_1 ARCH_1 abortResult
+    p EC_0 ARCH_0 |- (e '.' "apply") `< '_' `> `( eps `)
+                   : EC_1 ARCH_1 aRes
     ---- ;; get storage reference of expression base
-    -- if typedLvalueIR
-        = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR)
+    -- if lv
+        = $typedExpressionIR_as_typedLvalueIR(e)
     -- Lvalue:
-        p EC_0 ARCH_0 |- typedLvalueIR : EC_1 ARCH_1 abortResult
+        p EC_0 ARCH_0 |- lv : EC_1 ARCH_1 aRes
 
   rule Callee/cont:
-    p EC_0 ARCH_0 |- (typedExpressionIR '.' "apply") `< '_' `> `( eps `)
+    p EC_0 ARCH_0 |- (e '.' "apply") `< '_' `> `( eps `)
                    : EC_1 ARCH_1 (_CONT tableApplyMethodCallee)
     ---- ;; get storage reference of expression base
-    -- if typedLvalueIR
-        = $typedExpressionIR_as_typedLvalueIR(typedExpressionIR)
+    -- if lv
+        = $typedExpressionIR_as_typedLvalueIR(e)
     -- Lvalue:
-        p EC_0 ARCH_0 |- typedLvalueIR
-                       : EC_1 ARCH_1 (_CONT storageReference)
+        p EC_0 ARCH_0 |- lv
+                       : EC_1 ARCH_1 (_CONT ref)
     ---- ;; read value of storage reference
     -- Lvalue_read:
-        p EC_1 ARCH_1 |- storageReference : (REF objectId)
+        p EC_1 ARCH_1 |- ref : (REF oid)
     ---- ;; if the value is an object reference to a table
-    -- if TABLE typeId `{ frame TBL `}
-        = $find_object(ARCH_1, objectId)
+    -- if TABLE tid `{ frame TBL `}
+        = $find_object(ARCH_1, oid)
     ---- ;; prepare the callee
     -- if tableApplyMethodCallee
-        = TABLE objectId '.' APPLY `{ frame ';' TBL `}
+        = TABLE oid '.' APPLY `{ frame ';' TBL `}
 
 }
 
@@ -393,8 +393,8 @@ rulegroup Callee/tableApplyMethodCallee {
 ;;; `( callableTargetIR )
 
 rule Callee/parenthesized:
-  p EC_0 ARCH_0 |- (`( callableTargetIR `)) `< '_' `> `( argumentListIR `)
+  p EC_0 ARCH_0 |- (`( fTgt `)) `< '_' `> `( arg* `)
                  : EC_1 ARCH_1 calleeResult
   -- Callee:
-      p EC_0 ARCH_0 |- callableTargetIR `< '_' `> `( argumentListIR `)
+      p EC_0 ARCH_0 |- fTgt `< '_' `> `( arg* `)
                      : EC_1 ARCH_1 calleeResult

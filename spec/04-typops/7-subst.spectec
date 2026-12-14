@@ -47,158 +47,158 @@ dec $subst_constructorTypeIR'(theta, constructorTypeIR) : constructorTypeIR
 ;;;; Capture avoidance
 ;;
 
-def $capture_avoiding(theta, typeParameterIR_expl*, typeParameterIR_impl*, B)
-  = (theta_fresh, typeParameterIR_expl_fresh*, typeParameterIR_impl_fresh*)
+def $capture_avoiding(theta, tParam_expl*, tParam_impl*, B)
+  = (theta_fresh, tParam_expl_fresh*, tParam_impl_fresh*)
   ---- ;; collect free type variables
-  -- if `{ typeId_free* `}
-      = $diff_set<typeId>(B, `{ typeParameterIR_expl* ++ typeParameterIR_impl* `})
+  -- if `{ tid_free* `}
+      = $diff_set<typeId>(B, `{ tParam_expl* ++ tParam_impl* `})
   ---- ;; compute captured type variables
-  -- if (typeIR_free = $find_map<typeId, typeIR>(theta, typeId_free))*
+  -- if (ty_free = $find_map<typeId, typeIR>(theta, tid_free))*
   -- if B_capture
-      = $unions_set<typeId>($free_typeIR(typeIR_free)*)
+      = $unions_set<typeId>($free_typeIR(ty_free)*)
   ---- ;; create fresh type variables to avoid capture
-  -- if typeId_fresh* = $fresh_typeIds(|typeParameterIR_expl* ++ typeParameterIR_impl*|)
-  -- if (~$in_set<typeId>(typeId_fresh, B_capture))*
-  -- if typeParameterIR_expl_fresh* = typeId_fresh*[0 : |typeParameterIR_expl*|]
-  -- if typeParameterIR_impl_fresh* = typeId_fresh*[|typeParameterIR_expl*| : |typeParameterIR_impl*|]
+  -- if tid_fresh* = $fresh_typeIds(|tParam_expl* ++ tParam_impl*|)
+  -- if (~$in_set<typeId>(tid_fresh, B_capture))*
+  -- if tParam_expl_fresh* = tid_fresh*[0 : |tParam_expl*|]
+  -- if tParam_impl_fresh* = tid_fresh*[|tParam_expl*| : |tParam_impl*|]
   ---- ;; update substitution mapping
   -- if theta_fresh
       = $adds_map<typeId, typeIR>(
           theta,
-          typeParameterIR_expl* ++ typeParameterIR_impl*,
-          (_NAME typeParameterIR_expl_fresh)* ++ (_NAME typeParameterIR_impl_fresh)*)
+          tParam_expl* ++ tParam_impl*,
+          (_NAME tParam_expl_fresh)* ++ (_NAME tParam_impl_fresh)*)
 
 ;;
 ;;;; Type substitutions
 ;;
 
-def $subst_typeIR(`{ eps `}, typeIR) = typeIR
-def $subst_typeIR(theta, typeIR) = $subst_typeIR'(theta, typeIR)
+def $subst_typeIR(`{ eps `}, ty) = ty
+def $subst_typeIR(theta, ty) = $subst_typeIR'(theta, ty)
   -- if theta =/= `{ eps `}
 
 ;;; Base types
 
-def $subst_typeIR'(theta, baseTypeIR) = baseTypeIR
+def $subst_typeIR'(theta, baseTy) = baseTy
 
 ;;; Named types
 
-def $subst_typeIR'(theta, _NAME typeId) = typeIR
-  -- if typeIR = $find_map<typeId, typeIR>(theta, typeId)
-def $subst_typeIR'(theta, _NAME typeId) = _NAME typeId
-  -- if eps = $find_map<typeId, typeIR>(theta, typeId)
+def $subst_typeIR'(theta, _NAME tid) = ty
+  -- if ty = $find_map<typeId, typeIR>(theta, tid)
+def $subst_typeIR'(theta, _NAME tid) = _NAME tid
+  -- if eps = $find_map<typeId, typeIR>(theta, tid)
 
 ;;; Alias types
 
-def $subst_typeIR'(theta, TYPEDEF typeId typeIR)
-  = TYPEDEF typeId typeIR_subst
-  -- if typeIR_subst = $subst_typeIR'(theta, typeIR)
+def $subst_typeIR'(theta, TYPEDEF tid ty)
+  = TYPEDEF tid ty_subst
+  -- if ty_subst = $subst_typeIR'(theta, ty)
 
-def $subst_typeIR'(theta, TYPE typeId typeIR)
-  = TYPE typeId typeIR_subst
-  -- if typeIR_subst = $subst_typeIR'(theta, typeIR)
+def $subst_typeIR'(theta, TYPE tid ty)
+  = TYPE tid ty_subst
+  -- if ty_subst = $subst_typeIR'(theta, ty)
 
 ;;; Data types
 
-def $subst_typeIR'(theta, LIST `< typeIR `>)
-  = LIST `< typeIR_subst `>
-  -- if typeIR_subst = $subst_typeIR'(theta, typeIR)
+def $subst_typeIR'(theta, LIST `< ty `>)
+  = LIST `< ty_subst `>
+  -- if ty_subst = $subst_typeIR'(theta, ty)
 
-def $subst_typeIR'(theta, TUPLE `< typeIR* `>)
-  = TUPLE `< typeIR_subst* `>
-  -- if (typeIR_subst = $subst_typeIR'(theta, typeIR))*
+def $subst_typeIR'(theta, TUPLE `< ty* `>)
+  = TUPLE `< ty_subst* `>
+  -- if (ty_subst = $subst_typeIR'(theta, ty))*
 
-def $subst_typeIR'(theta, ARRAY typeIR `[ n_size `])
-  = ARRAY typeIR_subst `[ n_size `]
-  -- if typeIR_subst = $subst_typeIR'(theta, typeIR)
+def $subst_typeIR'(theta, ARRAY ty `[ n_size `])
+  = ARRAY ty_subst `[ n_size `]
+  -- if ty_subst = $subst_typeIR'(theta, ty)
 
-def $subst_typeIR'(theta, HEADER_STACK typeIR `[ n_size `])
-  = HEADER_STACK typeIR_subst `[ n_size `]
-  -- if typeIR_subst = $subst_typeIR'(theta, typeIR)
+def $subst_typeIR'(theta, HEADER_STACK ty `[ n_size `])
+  = HEADER_STACK ty_subst `[ n_size `]
+  -- if ty_subst = $subst_typeIR'(theta, ty)
 
-def $subst_typeIR'(theta, structTypeIR)
-  = structTypeIR_subst
-  -- if STRUCT typeId `< typeArgumentIR* `>
-          `{ (annotationList typeIR_field nameIR_field ';')* `}
-      = structTypeIR
-  -- if (typeArgumentIR_subst = $subst_typeIR'(theta, typeArgumentIR))*
-  -- if (typeIR_field_subst = $subst_typeIR'(theta, typeIR_field))*
-  -- if structTypeIR_subst
-      = STRUCT typeId `< typeArgumentIR_subst* `>
-          `{ (annotationList typeIR_field_subst nameIR_field ';')* `}
+def $subst_typeIR'(theta, structTy)
+  = structTy_subst
+  -- if STRUCT tid `< tArg* `>
+          `{ (annos ty_field x_field ';')* `}
+      = structTy
+  -- if (tArg_subst = $subst_typeIR'(theta, tArg))*
+  -- if (ty_field_subst = $subst_typeIR'(theta, ty_field))*
+  -- if structTy_subst
+      = STRUCT tid `< tArg_subst* `>
+          `{ (annos ty_field_subst x_field ';')* `}
 
-def $subst_typeIR'(theta, headerTypeIR)
-  = headerTypeIR_subst
-  -- if HEADER typeId `< typeArgumentIR* `>
-          `{ (annotationList typeIR_field nameIR_field ';')* `}
-      = headerTypeIR
-  -- if (typeArgumentIR_subst = $subst_typeIR'(theta, typeArgumentIR))*
-  -- if (typeIR_field_subst = $subst_typeIR'(theta, typeIR_field))*
-  -- if headerTypeIR_subst
-      = HEADER typeId `< typeArgumentIR_subst* `>
-          `{ (annotationList typeIR_field_subst nameIR_field ';')* `}
+def $subst_typeIR'(theta, hdrTy)
+  = hdrTy_subst
+  -- if HEADER tid `< tArg* `>
+          `{ (annos ty_field x_field ';')* `}
+      = hdrTy
+  -- if (tArg_subst = $subst_typeIR'(theta, tArg))*
+  -- if (ty_field_subst = $subst_typeIR'(theta, ty_field))*
+  -- if hdrTy_subst
+      = HEADER tid `< tArg_subst* `>
+          `{ (annos ty_field_subst x_field ';')* `}
 
-def $subst_typeIR'(theta, headerUnionTypeIR)
-  = headerUnionTypeIR_subst
-  -- if HEADER_UNION typeId `< typeArgumentIR* `>
-          `{ (annotationList typeIR_field nameIR_field ';')* `}
-      = headerUnionTypeIR
-  -- if (typeArgumentIR_subst = $subst_typeIR'(theta, typeArgumentIR))*
-  -- if (typeIR_field_subst = $subst_typeIR'(theta, typeIR_field))*
-  -- if headerUnionTypeIR_subst
-      = HEADER_UNION typeId `< typeArgumentIR_subst* `>
-          `{ (annotationList typeIR_field_subst nameIR_field ';')* `}
+def $subst_typeIR'(theta, unionTy)
+  = unionTy_subst
+  -- if HEADER_UNION tid `< tArg* `>
+          `{ (annos ty_field x_field ';')* `}
+      = unionTy
+  -- if (tArg_subst = $subst_typeIR'(theta, tArg))*
+  -- if (ty_field_subst = $subst_typeIR'(theta, ty_field))*
+  -- if unionTy_subst
+      = HEADER_UNION tid `< tArg_subst* `>
+          `{ (annos ty_field_subst x_field ';')* `}
 
-def $subst_typeIR'(theta, ENUM typeId `{ id_field* `})
-  = ENUM typeId `{ id_field* `}
+def $subst_typeIR'(theta, ENUM tid `{ id_field* `})
+  = ENUM tid `{ id_field* `}
 
-def $subst_typeIR'(theta, ENUM typeId `< typeIR `> `{ valueFieldIR* `})
-  = ENUM typeId `< typeIR_subst `> `{ valueFieldIR* `}
-  -- if typeIR_subst = $subst_typeIR'(theta, typeIR)
+def $subst_typeIR'(theta, ENUM tid `< ty `> `{ valFld* `})
+  = ENUM tid `< ty_subst `> `{ valFld* `}
+  -- if ty_subst = $subst_typeIR'(theta, ty)
 
 ;;; Object types
 
-def $subst_typeIR'(theta, externObjectTypeIR)
-  = externObjectTypeIR_subst
-  -- if EXTERN typeId `< typeArgumentIR* `>
-          `{ (callableId ':' externMethodTypeDefIR)* `}
-      = externObjectTypeIR
-  -- if (typeArgumentIR_subst = $subst_typeIR'(theta, typeArgumentIR))*
-  -- if (externMethodTypeDefIR_subst
-        = $subst_callableTypeDefIR(theta, externMethodTypeDefIR))*
-  -- if externObjectTypeIR_subst
-      = EXTERN typeId `< typeArgumentIR_subst* `>
-          `{ (callableId ':' externMethodTypeDefIR_subst)* `}
+def $subst_typeIR'(theta, extTy)
+  = extTy_subst
+  -- if EXTERN tid `< tArg* `>
+          `{ (fid ':' mtd)* `}
+      = extTy
+  -- if (tArg_subst = $subst_typeIR'(theta, tArg))*
+  -- if (mtd_subst
+        = $subst_callableTypeDefIR(theta, mtd))*
+  -- if extTy_subst
+      = EXTERN tid `< tArg_subst* `>
+          `{ (fid ':' mtd_subst)* `}
 
-def $subst_typeIR'(theta, parserObjectTypeIR)
-  = parserObjectTypeIR_subst
-  -- if PARSER typeId `< typeArgumentIR* `> `( parameterIR* `)
-      = parserObjectTypeIR
-  -- if (typeArgumentIR_subst = $subst_typeIR'(theta, typeArgumentIR))*
-  -- if (parameterIR_subst
-      = $subst_parameterIR'(theta, parameterIR))*
-  -- if parserObjectTypeIR_subst
-      = PARSER typeId `< typeArgumentIR_subst* `> `( parameterIR_subst* `)
+def $subst_typeIR'(theta, parserTy)
+  = parserTy_subst
+  -- if PARSER tid `< tArg* `> `( param* `)
+      = parserTy
+  -- if (tArg_subst = $subst_typeIR'(theta, tArg))*
+  -- if (param_subst
+      = $subst_parameterIR'(theta, param))*
+  -- if parserTy_subst
+      = PARSER tid `< tArg_subst* `> `( param_subst* `)
 
-def $subst_typeIR'(theta, controlObjectTypeIR)
-  = controlObjectTypeIR_subst
-  -- if CONTROL typeId `< typeArgumentIR* `> `( parameterIR* `)
-      = controlObjectTypeIR
-  -- if (typeArgumentIR_subst = $subst_typeIR'(theta, typeArgumentIR))*
-  -- if (parameterIR_subst
-      = $subst_parameterIR'(theta, parameterIR))*
-  -- if controlObjectTypeIR_subst
-      = CONTROL typeId `< typeArgumentIR_subst* `> `( parameterIR_subst* `)
+def $subst_typeIR'(theta, controlTy)
+  = controlTy_subst
+  -- if CONTROL tid `< tArg* `> `( param* `)
+      = controlTy
+  -- if (tArg_subst = $subst_typeIR'(theta, tArg))*
+  -- if (param_subst
+      = $subst_parameterIR'(theta, param))*
+  -- if controlTy_subst
+      = CONTROL tid `< tArg_subst* `> `( param_subst* `)
 
-def $subst_typeIR'(theta, packageObjectTypeIR)
-  = packageObjectTypeIR_subst
-  -- if PACKAGE typeId `< typeArgumentIR* `> `{ typeIR* `}
-      = packageObjectTypeIR
-  -- if (typeArgumentIR_subst = $subst_typeIR'(theta, typeArgumentIR))*
-  -- if (typeIR_subst = $subst_typeIR'(theta, typeIR))*
-  -- if packageObjectTypeIR_subst
-      = PACKAGE typeId `< typeArgumentIR_subst* `> `{ typeIR_subst* `}
+def $subst_typeIR'(theta, pkgTy)
+  = pkgTy_subst
+  -- if PACKAGE tid `< tArg* `> `{ ty* `}
+      = pkgTy
+  -- if (tArg_subst = $subst_typeIR'(theta, tArg))*
+  -- if (ty_subst = $subst_typeIR'(theta, ty))*
+  -- if pkgTy_subst
+      = PACKAGE tid `< tArg_subst* `> `{ ty_subst* `}
 
-def $subst_typeIR'(theta, tableObjectTypeIR) = tableObjectTypeIR
+def $subst_typeIR'(theta, tblTy) = tblTy
 
 ;;; Synthesized types
 
@@ -206,99 +206,99 @@ def $subst_typeIR'(theta, DEFAULT) = DEFAULT
 
 def $subst_typeIR'(theta, HEADER_INVALID) = HEADER_INVALID
 
-def $subst_typeIR'(theta, SEQ `< typeIR* `>)
-  = SEQ `< typeIR_subst* `>
-  -- if (typeIR_subst = $subst_typeIR'(theta, typeIR))*
+def $subst_typeIR'(theta, SEQ `< ty* `>)
+  = SEQ `< ty_subst* `>
+  -- if (ty_subst = $subst_typeIR'(theta, ty))*
 
-def $subst_typeIR'(theta, SEQ `< typeIR* ',' '...' `>)
-  = SEQ `< typeIR_subst* ',' '...' `>
-  -- if (typeIR_subst = $subst_typeIR'(theta, typeIR))*
-
-def $subst_typeIR'(
-    theta, RECORD `{ (annotationList typeIR_field id_field ';')* `})
-  = RECORD `{ (annotationList typeIR_field_subst id_field ';')* `}
-  -- if (typeIR_field_subst = $subst_typeIR'(theta, typeIR_field))*
+def $subst_typeIR'(theta, SEQ `< ty* ',' '...' `>)
+  = SEQ `< ty_subst* ',' '...' `>
+  -- if (ty_subst = $subst_typeIR'(theta, ty))*
 
 def $subst_typeIR'(
-    theta, RECORD `{ (annotationList typeIR_field id_field ';')* ',' '...' `})
-  = RECORD `{ (annotationList typeIR_field_subst id_field ';')* ',' '...' `}
-  -- if (typeIR_field_subst = $subst_typeIR'(theta, typeIR_field))*
+    theta, RECORD `{ (annos ty_field id_field ';')* `})
+  = RECORD `{ (annos ty_field_subst id_field ';')* `}
+  -- if (ty_field_subst = $subst_typeIR'(theta, ty_field))*
 
-def $subst_typeIR'(theta, SET `< typeIR `>)
-  = SET `< typeIR_subst `>
-  -- if typeIR_subst = $subst_typeIR'(theta, typeIR)
+def $subst_typeIR'(
+    theta, RECORD `{ (annos ty_field id_field ';')* ',' '...' `})
+  = RECORD `{ (annos ty_field_subst id_field ';')* ',' '...' `}
+  -- if (ty_field_subst = $subst_typeIR'(theta, ty_field))*
 
-def $subst_typeIR'(theta, tableMetadataTypeIR) = tableMetadataTypeIR
+def $subst_typeIR'(theta, SET `< ty `>)
+  = SET `< ty_subst `>
+  -- if ty_subst = $subst_typeIR'(theta, ty)
+
+def $subst_typeIR'(theta, tmTy) = tmTy
 
 ;;
 ;;;; Parameter type substitutions
 ;;
 
-def $subst_parameterIR(`{ eps `}, parameterIR) = parameterIR
-def $subst_parameterIR(theta, parameterIR)
-  = $subst_parameterIR'(theta, parameterIR)
+def $subst_parameterIR(`{ eps `}, param) = param
+def $subst_parameterIR(theta, param)
+  = $subst_parameterIR'(theta, param)
   -- if theta =/= `{ eps `}
 
 def $subst_parameterIR'(
-  theta, annotationList direction typeIR id parameterInitializerOptIR)
-  = annotationList direction typeIR_subst id parameterInitializerOptIR
-  -- if typeIR_subst = $subst_typeIR'(theta, typeIR)
+  theta, annos dir ty id pInitOpt)
+  = annos dir ty_subst id pInitOpt
+  -- if ty_subst = $subst_typeIR'(theta, ty)
 
 ;;
 ;;;; Callable type substitutions
 ;;
 
-def $subst_callableTypeIR(`{ eps `}, callableTypeIR) = callableTypeIR
-def $subst_callableTypeIR(theta, callableTypeIR)
-  = $subst_callableTypeIR'(theta, callableTypeIR)
+def $subst_callableTypeIR(`{ eps `}, fty) = fty
+def $subst_callableTypeIR(theta, fty)
+  = $subst_callableTypeIR'(theta, fty)
   -- if theta =/= `{ eps `}
 
 ;;; Action types
 
-def $subst_callableTypeIR'(theta, annotationList ACTION nameIR `( parameterIR* `))
-  = annotationList ACTION nameIR `( parameterIR_subst* `)
-  -- if (parameterIR_subst
-      = $subst_parameterIR'(theta, parameterIR))*
+def $subst_callableTypeIR'(theta, annos ACTION x `( param* `))
+  = annos ACTION x `( param_subst* `)
+  -- if (param_subst
+      = $subst_parameterIR'(theta, param))*
 
 ;;; Function types
 
-def $subst_callableTypeIR'(theta, FUNCTION nameIR `( parameterIR* `) ':' typeIR)
-  = FUNCTION nameIR `( parameterIR_subst* `) ':' typeIR_subst
-  -- if (parameterIR_subst
-      = $subst_parameterIR'(theta, parameterIR))*
-  -- if typeIR_subst = $subst_typeIR'(theta, typeIR)
+def $subst_callableTypeIR'(theta, FUNCTION x `( param* `) ':' ty)
+  = FUNCTION x `( param_subst* `) ':' ty_subst
+  -- if (param_subst
+      = $subst_parameterIR'(theta, param))*
+  -- if ty_subst = $subst_typeIR'(theta, ty)
 
-def $subst_callableTypeIR'(theta, EXTERN_FUNCTION nameIR `( parameterIR* `) ':' typeIR)
-  = EXTERN_FUNCTION nameIR `( parameterIR_subst* `) ':' typeIR_subst
-  -- if (parameterIR_subst
-      = $subst_parameterIR'(theta, parameterIR))*
-  -- if typeIR_subst = $subst_typeIR'(theta, typeIR)
+def $subst_callableTypeIR'(theta, EXTERN_FUNCTION x `( param* `) ':' ty)
+  = EXTERN_FUNCTION x `( param_subst* `) ':' ty_subst
+  -- if (param_subst
+      = $subst_parameterIR'(theta, param))*
+  -- if ty_subst = $subst_typeIR'(theta, ty)
 
 ;;; Method types
 
 def $subst_callableTypeIR'(theta, builtinMethodTypeIR) = builtinMethodTypeIR
 
-def $subst_callableTypeIR'(theta, EXTERN_METHOD nameIR `( parameterIR* `) ':' typeIR)
-  = EXTERN_METHOD nameIR `( parameterIR_subst* `) ':' typeIR_subst
-  -- if (parameterIR_subst
-      = $subst_parameterIR'(theta, parameterIR))*
-  -- if typeIR_subst = $subst_typeIR'(theta, typeIR)
+def $subst_callableTypeIR'(theta, EXTERN_METHOD x `( param* `) ':' ty)
+  = EXTERN_METHOD x `( param_subst* `) ':' ty_subst
+  -- if (param_subst
+      = $subst_parameterIR'(theta, param))*
+  -- if ty_subst = $subst_typeIR'(theta, ty)
 
-def $subst_callableTypeIR'(theta, EXTERN_METHOD ABSTRACT nameIR `( parameterIR* `) ':' typeIR)
-  = EXTERN_METHOD ABSTRACT nameIR `( parameterIR_subst* `) ':' typeIR_subst
-  -- if (parameterIR_subst
-      = $subst_parameterIR'(theta, parameterIR))*
-  -- if typeIR_subst = $subst_typeIR'(theta, typeIR)
+def $subst_callableTypeIR'(theta, EXTERN_METHOD ABSTRACT x `( param* `) ':' ty)
+  = EXTERN_METHOD ABSTRACT x `( param_subst* `) ':' ty_subst
+  -- if (param_subst
+      = $subst_parameterIR'(theta, param))*
+  -- if ty_subst = $subst_typeIR'(theta, ty)
 
-def $subst_callableTypeIR'(theta, PARSER_APPLY `( parameterIR* `))
-  = PARSER_APPLY `( parameterIR_subst* `)
-  -- if (parameterIR_subst
-      = $subst_parameterIR'(theta, parameterIR))*
+def $subst_callableTypeIR'(theta, PARSER_APPLY `( param* `))
+  = PARSER_APPLY `( param_subst* `)
+  -- if (param_subst
+      = $subst_parameterIR'(theta, param))*
 
-def $subst_callableTypeIR'(theta, CONTROL_APPLY `( parameterIR* `))
-  = CONTROL_APPLY `( parameterIR_subst* `)
-  -- if (parameterIR_subst
-      = $subst_parameterIR'(theta, parameterIR))*
+def $subst_callableTypeIR'(theta, CONTROL_APPLY `( param* `))
+  = CONTROL_APPLY `( param_subst* `)
+  -- if (param_subst
+      = $subst_parameterIR'(theta, param))*
 
 def $subst_callableTypeIR'(theta, tableApplyMethodTypeIR)
   = tableApplyMethodTypeIR
@@ -307,10 +307,10 @@ def $subst_callableTypeIR'(theta, tableApplyMethodTypeIR)
 ;;;; Callable type definition substitutions
 ;;
 
-def $subst_callableTypeDefIR(`{ eps `}, callableTypeDefIR)
-  = callableTypeDefIR
-def $subst_callableTypeDefIR(theta, callableTypeDefIR)
-  = $subst_callableTypeDefIR'(theta, callableTypeDefIR)
+def $subst_callableTypeDefIR(`{ eps `}, ftd)
+  = ftd
+def $subst_callableTypeDefIR(theta, ftd)
+  = $subst_callableTypeDefIR'(theta, ftd)
   -- if theta =/= `{ eps `}
 
 ;;; Action type definitions
@@ -324,66 +324,66 @@ def $subst_callableTypeDefIR'(theta, actionTypeDefIR)
 
 def $subst_callableTypeDefIR'(
     theta,
-    FUNCTION nameIR `< typeParameterIR_expl* ',' typeParameterIR_impl* `>
-      `( parameterIR* `) ':' typeIR)
-  = FUNCTION nameIR `< typeParameterIR_expl_fresh* ',' typeParameterIR_impl_fresh* `>
-      `( parameterIR_subst* `) ':' typeIR_subst
+    FUNCTION x `< tParam_expl* ',' tParam_impl* `>
+      `( param* `) ':' ty)
+  = FUNCTION x `< tParam_expl_fresh* ',' tParam_impl_fresh* `>
+      `( param_subst* `) ':' ty_subst
   -- if B
       = $free_callableTypeIR(
-          FUNCTION nameIR `( parameterIR* `) ':' typeIR
+          FUNCTION x `( param* `) ':' ty
         )
-  -- if (theta_fresh, typeParameterIR_expl_fresh*, typeParameterIR_impl_fresh*)
-      = $capture_avoiding(theta, typeParameterIR_expl*, typeParameterIR_impl*, B)
-  -- if (parameterIR_subst
-      = $subst_parameterIR(theta_fresh, parameterIR))*
-  -- if typeIR_subst = $subst_typeIR(theta_fresh, typeIR)
+  -- if (theta_fresh, tParam_expl_fresh*, tParam_impl_fresh*)
+      = $capture_avoiding(theta, tParam_expl*, tParam_impl*, B)
+  -- if (param_subst
+      = $subst_parameterIR(theta_fresh, param))*
+  -- if ty_subst = $subst_typeIR(theta_fresh, ty)
 
 def $subst_callableTypeDefIR'(
     theta,
-    EXTERN_FUNCTION nameIR `< typeParameterIR_expl* ',' typeParameterIR_impl* `>
-      `( parameterIR* `) ':' typeIR)
-  = EXTERN_FUNCTION nameIR `< typeParameterIR_expl_fresh* ',' typeParameterIR_impl_fresh* `>
-      `( parameterIR_subst* `) ':' typeIR_subst
+    EXTERN_FUNCTION x `< tParam_expl* ',' tParam_impl* `>
+      `( param* `) ':' ty)
+  = EXTERN_FUNCTION x `< tParam_expl_fresh* ',' tParam_impl_fresh* `>
+      `( param_subst* `) ':' ty_subst
   -- if B
       = $free_callableTypeIR(
-          EXTERN_FUNCTION nameIR `( parameterIR* `) ':' typeIR)
-  -- if (theta_fresh, typeParameterIR_expl_fresh*, typeParameterIR_impl_fresh*)
-      = $capture_avoiding(theta, typeParameterIR_expl*, typeParameterIR_impl*, B)
-  -- if (parameterIR_subst
-      = $subst_parameterIR(theta_fresh, parameterIR))*
-  -- if typeIR_subst = $subst_typeIR(theta_fresh, typeIR)
+          EXTERN_FUNCTION x `( param* `) ':' ty)
+  -- if (theta_fresh, tParam_expl_fresh*, tParam_impl_fresh*)
+      = $capture_avoiding(theta, tParam_expl*, tParam_impl*, B)
+  -- if (param_subst
+      = $subst_parameterIR(theta_fresh, param))*
+  -- if ty_subst = $subst_typeIR(theta_fresh, ty)
 
 ;;; Method type definitions
 
 def $subst_callableTypeDefIR'(
     theta,
-    EXTERN_METHOD nameIR `< typeParameterIR_expl* ',' typeParameterIR_impl* `>
-      `( parameterIR* `) ':' typeIR)
-  = EXTERN_METHOD nameIR `< typeParameterIR_expl_fresh* ',' typeParameterIR_impl_fresh* `>
-      `( parameterIR_subst* `) ':' typeIR_subst
+    EXTERN_METHOD x `< tParam_expl* ',' tParam_impl* `>
+      `( param* `) ':' ty)
+  = EXTERN_METHOD x `< tParam_expl_fresh* ',' tParam_impl_fresh* `>
+      `( param_subst* `) ':' ty_subst
   -- if B
       = $free_callableTypeIR(
-          EXTERN_METHOD nameIR `( parameterIR* `) ':' typeIR)
-  -- if (theta_fresh, typeParameterIR_expl_fresh*, typeParameterIR_impl_fresh*)
-      = $capture_avoiding(theta, typeParameterIR_expl*, typeParameterIR_impl*, B)
-  -- if (parameterIR_subst
-      = $subst_parameterIR(theta_fresh, parameterIR))*
-  -- if typeIR_subst = $subst_typeIR(theta_fresh, typeIR)
+          EXTERN_METHOD x `( param* `) ':' ty)
+  -- if (theta_fresh, tParam_expl_fresh*, tParam_impl_fresh*)
+      = $capture_avoiding(theta, tParam_expl*, tParam_impl*, B)
+  -- if (param_subst
+      = $subst_parameterIR(theta_fresh, param))*
+  -- if ty_subst = $subst_typeIR(theta_fresh, ty)
 
 def $subst_callableTypeDefIR'(
     theta,
-    EXTERN_METHOD ABSTRACT nameIR `< typeParameterIR_expl* ',' typeParameterIR_impl* `>
-      `( parameterIR* `) ':' typeIR)
-  = EXTERN_METHOD ABSTRACT nameIR `< typeParameterIR_expl_fresh* ',' typeParameterIR_impl_fresh* `>
-      `( parameterIR_subst* `) ':' typeIR_subst
+    EXTERN_METHOD ABSTRACT x `< tParam_expl* ',' tParam_impl* `>
+      `( param* `) ':' ty)
+  = EXTERN_METHOD ABSTRACT x `< tParam_expl_fresh* ',' tParam_impl_fresh* `>
+      `( param_subst* `) ':' ty_subst
   -- if B
       = $free_callableTypeIR(
-          EXTERN_METHOD ABSTRACT nameIR `( parameterIR* `) ':' typeIR)
-  -- if (theta_fresh, typeParameterIR_expl_fresh*, typeParameterIR_impl_fresh*)
-      = $capture_avoiding(theta, typeParameterIR_expl*, typeParameterIR_impl*, B)
-  -- if (parameterIR_subst
-      = $subst_parameterIR(theta_fresh, parameterIR))*
-  -- if typeIR_subst = $subst_typeIR(theta_fresh, typeIR)
+          EXTERN_METHOD ABSTRACT x `( param* `) ':' ty)
+  -- if (theta_fresh, tParam_expl_fresh*, tParam_impl_fresh*)
+      = $capture_avoiding(theta, tParam_expl*, tParam_impl*, B)
+  -- if (param_subst
+      = $subst_parameterIR(theta_fresh, param))*
+  -- if ty_subst = $subst_typeIR(theta_fresh, ty)
 
 def $subst_callableTypeDefIR'(theta, parserApplyMethodTypeDefIR)
   = parserApplyMethodTypeDefIR_subst
@@ -399,15 +399,15 @@ def $subst_callableTypeDefIR'(theta, controlApplyMethodTypeDefIR)
 ;;;; Constructor type substitutions
 ;;
 
-def $subst_constructorTypeIR(`{ eps `}, constructorTypeIR) = constructorTypeIR
-def $subst_constructorTypeIR(theta, constructorTypeIR)
-  = $subst_constructorTypeIR'(theta, constructorTypeIR)
+def $subst_constructorTypeIR(`{ eps `}, cty) = cty
+def $subst_constructorTypeIR(theta, cty)
+  = $subst_constructorTypeIR'(theta, cty)
   -- if theta =/= `{ eps `}
 
 def $subst_constructorTypeIR'(
     theta,
-    CONSTRUCTOR `( constructorParameterIR* `) ':' typeIR)
-  = CONSTRUCTOR `( constructorParameterIR_subst* `) ':' typeIR_subst
-  -- if (constructorParameterIR_subst
-      = $subst_parameterIR'(theta, constructorParameterIR))*
-  -- if typeIR_subst = $subst_typeIR'(theta, typeIR)
+    CONSTRUCTOR `( cParam* `) ':' ty)
+  = CONSTRUCTOR `( cParam_subst* `) ':' ty_subst
+  -- if (cParam_subst
+      = $subst_parameterIR'(theta, cParam))*
+  -- if ty_subst = $subst_typeIR'(theta, ty)

@@ -54,7 +54,7 @@ def $un_bnot(w S i) = w S i''
   -- if i' = $bneg(i)
   -- if i'' = $ite<int>($(i' >= 0), i', $($pow2(w) + i'))
 
-def $un_op('~', value) = $un_bnot(value)
+def $un_op('~', v) = $un_bnot(v)
 
 ;;; Unary logical not
 
@@ -64,7 +64,7 @@ dec $un_lnot(value) : value
 
 def $un_lnot(_B b) = _B (~b)
 
-def $un_op('!', value) = $un_lnot(value)
+def $un_op('!', v) = $un_lnot(v)
 
 ;;; Unary plus
 
@@ -76,7 +76,7 @@ def $un_plus(D i) = D i
 def $un_plus(w W i) = w W i
 def $un_plus(w S i) = w S i
 
-def $un_op('+', value) = $un_plus(value)
+def $un_op('+', v) = $un_plus(v)
 
 ;;; Unary minus
 
@@ -90,7 +90,7 @@ def $un_minus(w W i) = w W i'
 def $un_minus(w S i) = w S i'
   -- if i' = $int_to_bitstr(w, $bitstr_to_int(w, $(-i)))
 
-def $un_op('-', value) = $un_minus(value)
+def $un_op('-', v) = $un_minus(v)
 
 ;;
 ;; Binary operation
@@ -116,7 +116,7 @@ def $bin_plus(w S i_l, w S i_r) = w S i'
   -- if i_r' = $bitstr_to_int(w, i_r)
   -- if i' = $int_to_bitstr(w, $(i_l' + i_r'))
 
-def $bin_op('+', value_l, value_r) = $bin_plus(value_l, value_r)
+def $bin_op('+', v_l, v_r) = $bin_plus(v_l, v_r)
 
 ;;; Binary saturating plus
 
@@ -147,7 +147,7 @@ def $bin_satplus(w S i_l, w S i_r) = w S i'''
   -- if i'' = $ite<int>($(i' >= i_min), i', i_min)
   -- if i''' = $int_to_bitstr(w, i'')
 
-def $bin_op('|+|', value_l, value_r) = $bin_satplus(value_l, value_r)
+def $bin_op('|+|', v_l, v_r) = $bin_satplus(v_l, v_r)
 
 ;;; Binary minus
 
@@ -165,7 +165,7 @@ def $bin_minus(w S i_l, w S i_r) = w S i'
   -- if i_r' = $bitstr_to_int(w, i_r)
   -- if i' = $int_to_bitstr(w, $(i_l' - i_r'))
 
-def $bin_op('-', value_l, value_r) = $bin_minus(value_l, value_r)
+def $bin_op('-', v_l, v_r) = $bin_minus(v_l, v_r)
 
 ;;; Binary saturating minus
 
@@ -195,7 +195,7 @@ def $bin_satminus(w S i_l, w S i_r) = w S i'''
   -- if i'' = $ite<int>($(i' >= i_min), i', i_min)
   -- if i''' = $int_to_bitstr(w, i'')
 
-def $bin_op('|-|', value_l, value_r) = $bin_satminus(value_l, value_r)
+def $bin_op('|-|', v_l, v_r) = $bin_satminus(v_l, v_r)
 
 ;;; Binary multiplication
 
@@ -213,7 +213,7 @@ def $bin_mul(w S i_l, w S i_r) = w S i'
   -- if i_r' = $bitstr_to_int(w, i_r)
   -- if i' = $int_to_bitstr(w, $(i_l' * i_r'))
 
-def $bin_op('*', value_l, value_r) = $bin_mul(value_l, value_r)
+def $bin_op('*', v_l, v_r) = $bin_mul(v_l, v_r)
 
 ;;; Binary division
 
@@ -227,7 +227,7 @@ def $bin_div(w W i_l, w W i_r) = w W i'
   -- if i_r' = $bitstr_to_int(w, i_r)
   -- if i' = $int_to_bitstr(w, $(i_l' / i_r'))
 
-def $bin_op('/', value_l, value_r) = $bin_div(value_l, value_r)
+def $bin_op('/', v_l, v_r) = $bin_div(v_l, v_r)
 
 ;;; Binary modulo
 
@@ -241,7 +241,7 @@ def $bin_mod(w W i_l, w W i_r) = w W i'
   -- if i_r' = $bitstr_to_int(w, i_r)
   -- if i' = $int_to_bitstr(w, $(i_l' \ i_r'))
 
-def $bin_op('%', value_l, value_r) = $bin_mod(value_l, value_r)
+def $bin_op('%', v_l, v_r) = $bin_mod(v_l, v_r)
 
 ;;; Binary shift left
 
@@ -272,7 +272,7 @@ def $bin_shl(w_l S i_l, w_r S i_r) = w_l S i'
   -- if i_r' = $bitstr_to_int(w_r, i_r)
   -- if i' = $int_to_bitstr(w_l, $shl(i_l', i_r'))
 
-def $bin_op('<<', value_l, value_r) = $bin_shl(value_l, value_r)
+def $bin_op('<<', v_l, v_r) = $bin_shl(v_l, v_r)
 
 ;;; Binary shift right
 
@@ -329,7 +329,7 @@ def $bin_shr(w_l S i_l, w_r S i_r) = w_l S i''
   -- if i' = $shr(i_l, i_r)
   -- if i'' = $int_to_bitstr(w_l, i')
 
-def $bin_op('>>', value_l, value_r) = $bin_shr(value_l, value_r)
+def $bin_op('>>', v_l, v_r) = $bin_shr(v_l, v_r)
 
 ;;; Binary less than or equal
 
@@ -344,7 +344,7 @@ def $bin_le(w S i_l, w S i_r) = $(i_l' <= i_r')
   -- if i_l' = $bitstr_to_int(w, i_l)
   -- if i_r' = $bitstr_to_int(w, i_r)
 
-def $bin_op('<=', value_l, value_r) = _B $bin_le(value_l, value_r)
+def $bin_op('<=', v_l, v_r) = _B $bin_le(v_l, v_r)
 
 ;;; Binary greater than or equal
 
@@ -359,7 +359,7 @@ def $bin_ge(w S i_l, w S i_r) = $(i_l' >= i_r')
   -- if i_l' = $bitstr_to_int(w, i_l)
   -- if i_r' = $bitstr_to_int(w, i_r)
 
-def $bin_op('>=', value_l, value_r) = _B $bin_ge(value_l, value_r)
+def $bin_op('>=', v_l, v_r) = _B $bin_ge(v_l, v_r)
 
 ;;; Binary less than
 
@@ -374,7 +374,7 @@ def $bin_lt(w S i_l, w S i_r) = $(i_l' < i_r')
   -- if i_l' = $bitstr_to_int(w, i_l)
   -- if i_r' = $bitstr_to_int(w, i_r)
 
-def $bin_op('<', value_l, value_r) = _B $bin_lt(value_l, value_r)
+def $bin_op('<', v_l, v_r) = _B $bin_lt(v_l, v_r)
 
 ;;; Binary greater than
 
@@ -389,7 +389,7 @@ def $bin_gt(w S i_l, w S i_r) = $(i_l' > i_r')
   -- if i_l' = $bitstr_to_int(w, i_l)
   -- if i_r' = $bitstr_to_int(w, i_r)
 
-def $bin_op('>', value_l, value_r) = _B $bin_gt(value_l, value_r)
+def $bin_op('>', v_l, v_r) = _B $bin_gt(v_l, v_r)
 
 ;;; Binary equals
 
@@ -401,8 +401,8 @@ dec $bin_eq(value, value) : bool
 def $bin_eq(_B b_a, _B b_b) = (b_a = b_b)
 def $bin_eq(ERROR '.' id_a, ERROR '.' id_b) = (id_a = id_b)
 def $bin_eq(MATCH_KIND '.' id_a, MATCH_KIND '.' id_b) = (id_a = id_b)
-def $bin_eq(stringValue_a, stringValue_b)
-  = (stringValue_a = stringValue_b)
+def $bin_eq(strV_a, strV_b)
+  = (strV_a = strV_b)
 
 def $bin_eq(D i_a, D i_b) = (i_a = i_b)
 def $bin_eq(w_a W i_a, w_b W i_b)
@@ -412,69 +412,69 @@ def $bin_eq(w_a S i_a, w_b S i_b)
 def $bin_eq(w_max_a '.' _ V i_a, w_max_b '.' _ V i_b)
   = (w_max_a = w_max_b) /\ (i_a = i_b)
 
-def $bin_eq(LIST `[ value_a* `], LIST `[ value_b* `])
+def $bin_eq(LIST `[ v_a* `], LIST `[ v_b* `])
   = false
-  -- if |value_a*| =/= |value_b*|
-def $bin_eq(LIST `[ value_a* `], LIST `[ value_b* `])
-  = $forall_($bin_eq(value_a, value_b)*)
-def $bin_eq(TUPLE `( value_a* `), TUPLE `( value_b* `))
-  = |value_a*| = |value_b*|
-    /\ $forall_($bin_eq(value_a, value_b)*)
-def $bin_eq(SEQ `( value_a* `), SEQ `( value_b* `))
+  -- if |v_a*| =/= |v_b*|
+def $bin_eq(LIST `[ v_a* `], LIST `[ v_b* `])
+  = $forall_($bin_eq(v_a, v_b)*)
+def $bin_eq(TUPLE `( v_a* `), TUPLE `( v_b* `))
+  = |v_a*| = |v_b*|
+    /\ $forall_($bin_eq(v_a, v_b)*)
+def $bin_eq(SEQ `( v_a* `), SEQ `( v_b* `))
   = false
-  -- if |value_a*| =/= |value_b*|
-def $bin_eq(SEQ `( value_a* `), SEQ `( value_b* `))
-  = $forall_($bin_eq(value_a, value_b)*)
-def $bin_eq(ARRAY `[ value_a* `], ARRAY `[ value_b* `])
+  -- if |v_a*| =/= |v_b*|
+def $bin_eq(SEQ `( v_a* `), SEQ `( v_b* `))
+  = $forall_($bin_eq(v_a, v_b)*)
+def $bin_eq(ARRAY `[ v_a* `], ARRAY `[ v_b* `])
   = false
-  -- if |value_a*| =/= |value_b*|
-def $bin_eq(ARRAY `[ value_a* `], ARRAY `[ value_b* `])
-  = $forall_($bin_eq(value_a, value_b)*)
+  -- if |v_a*| =/= |v_b*|
+def $bin_eq(ARRAY `[ v_a* `], ARRAY `[ v_b* `])
+  = $forall_($bin_eq(v_a, v_b)*)
 def $bin_eq(
-    HEADER_STACK `[ value_a* `( _ `) `],
-    HEADER_STACK `[ value_b* `( _ `) `])
+    HEADER_STACK `[ v_a* `( _ `) `],
+    HEADER_STACK `[ v_b* `( _ `) `])
   = false
-  -- if |value_a*| =/= |value_b*|
+  -- if |v_a*| =/= |v_b*|
 def $bin_eq(
-    HEADER_STACK `[ value_a* `( _ `) `],
-    HEADER_STACK `[ value_b* `( _ `) `])
-  = $forall_($bin_eq(value_a, value_b)*)
+    HEADER_STACK `[ v_a* `( _ `) `],
+    HEADER_STACK `[ v_b* `( _ `) `])
+  = $forall_($bin_eq(v_a, v_b)*)
 def $bin_eq(
-    STRUCT typeId_a `{ fieldValue_a* `},
-    STRUCT typeId_b `{ fieldValue_b* `})
-  = (typeId_a = typeId_b)
-    /\ |fieldValue_a*| = |fieldValue_b*|
-    /\ $forall_($bin_eq(value_field_a, value_field_b)*)
-    /\ $forall_((nameIR_field_a = nameIR_field_b)*)
-  -- if (value_field_a nameIR_field_a ';' = fieldValue_a)*
-  -- if (value_field_b nameIR_field_b ';' = fieldValue_b)*
+    STRUCT tid_a `{ fldV_a* `},
+    STRUCT tid_b `{ fldV_b* `})
+  = (tid_a = tid_b)
+    /\ |fldV_a*| = |fldV_b*|
+    /\ $forall_($bin_eq(v_field_a, v_field_b)*)
+    /\ $forall_((x_field_a = x_field_b)*)
+  -- if (v_field_a x_field_a ';' = fldV_a)*
+  -- if (v_field_b x_field_b ';' = fldV_b)*
 def $bin_eq(
-    HEADER typeId_a `{ _ ';' fieldValue_a* `},
-    HEADER typeId_b `{ _ ';' fieldValue_b* `})
-  = (typeId_a = typeId_b)
-    /\ |fieldValue_a*| = |fieldValue_b*|
-    /\ $forall_($bin_eq(value_field_a, value_field_b)*)
-    /\ $forall_((nameIR_field_a = nameIR_field_b)*)
-  -- if (value_field_a nameIR_field_a ';' = fieldValue_a)*
-  -- if (value_field_b nameIR_field_b ';' = fieldValue_b)*
+    HEADER tid_a `{ _ ';' fldV_a* `},
+    HEADER tid_b `{ _ ';' fldV_b* `})
+  = (tid_a = tid_b)
+    /\ |fldV_a*| = |fldV_b*|
+    /\ $forall_($bin_eq(v_field_a, v_field_b)*)
+    /\ $forall_((x_field_a = x_field_b)*)
+  -- if (v_field_a x_field_a ';' = fldV_a)*
+  -- if (v_field_b x_field_b ';' = fldV_b)*
 def $bin_eq(
-    HEADER_UNION typeId_a `{ fieldValue_a* `},
-    HEADER_UNION typeId_b `{ fieldValue_b* `})
-  = (typeId_a = typeId_b)
-    /\ |fieldValue_a*| = |fieldValue_b*|
-    /\ $forall_($bin_eq(value_field_a, value_field_b)*)
-    /\ $forall_((nameIR_field_a = nameIR_field_b)*)
-  -- if (value_field_a nameIR_field_a ';' = fieldValue_a)*
-  -- if (value_field_b nameIR_field_b ';' = fieldValue_b)*
-def $bin_eq(typeId_a '.' nameIR_field_a, typeId_b '.' nameIR_field_b)
-  = (typeId_a = typeId_b) /\ (nameIR_field_a = nameIR_field_b)
+    HEADER_UNION tid_a `{ fldV_a* `},
+    HEADER_UNION tid_b `{ fldV_b* `})
+  = (tid_a = tid_b)
+    /\ |fldV_a*| = |fldV_b*|
+    /\ $forall_($bin_eq(v_field_a, v_field_b)*)
+    /\ $forall_((x_field_a = x_field_b)*)
+  -- if (v_field_a x_field_a ';' = fldV_a)*
+  -- if (v_field_b x_field_b ';' = fldV_b)*
+def $bin_eq(tid_a '.' x_field_a, tid_b '.' x_field_b)
+  = (tid_a = tid_b) /\ (x_field_a = x_field_b)
 def $bin_eq(
-    typeId_a '.' _ '.' value_field_a,
-    typeId_b '.' _ '.' value_field_b)
-  = (typeId_a = typeId_b) /\ $bin_eq(value_field_a, value_field_b)
+    tid_a '.' _ '.' v_field_a,
+    tid_b '.' _ '.' v_field_b)
+  = (tid_a = tid_b) /\ $bin_eq(v_field_a, v_field_b)
 def $bin_eq('{#}', '{#}') = true
 
-def $bin_op('==', value_l, value_r) = _B $bin_eq(value_l, value_r)
+def $bin_op('==', v_l, v_r) = _B $bin_eq(v_l, v_r)
 
 ;;; Binary not equals
 
@@ -483,9 +483,9 @@ dec $bin_ne(value, value) : bool
   hint(prose_false "not" %0 '!=' %1)
   hint(testgen_ignore)
 
-def $bin_ne(value_l, value_r) = ~$bin_eq(value_l, value_r)
+def $bin_ne(v_l, v_r) = ~$bin_eq(v_l, v_r)
 
-def $bin_op('!=', value_l, value_r) = _B $bin_ne(value_l, value_r)
+def $bin_op('!=', v_l, v_r) = _B $bin_ne(v_l, v_r)
 
 ;;; Binary bitwise and
 
@@ -500,7 +500,7 @@ def $bin_band(w S i_l, w S i_r) = w S i'
   -- if i_r' = $bitstr_to_int(w, i_r)
   -- if i' = $int_to_bitstr(w, $band(i_l', i_r'))
 
-def $bin_op('&', value_l, value_r) = $bin_band(value_l, value_r)
+def $bin_op('&', v_l, v_r) = $bin_band(v_l, v_r)
 
 ;;; Binary bitwise xor
 
@@ -515,7 +515,7 @@ def $bin_bxor(w S i_l, w S i_r) = w S i'
   -- if i_r' = $bitstr_to_int(w, i_r)
   -- if i' = $int_to_bitstr(w, $bxor(i_l', i_r'))
 
-def $bin_op('^', value_l, value_r) = $bin_bxor(value_l, value_r)
+def $bin_op('^', v_l, v_r) = $bin_bxor(v_l, v_r)
 
 ;;; Binary bitwise or
 
@@ -530,7 +530,7 @@ def $bin_bor(w S i_l, w S i_r) = w S i'
   -- if i_r' = $bitstr_to_int(w, i_r)
   -- if i' = $int_to_bitstr(w, $bor(i_l', i_r'))
 
-def $bin_op('|', value_l, value_r) = $bin_bor(value_l, value_r)
+def $bin_op('|', v_l, v_r) = $bin_bor(v_l, v_r)
 
 ;;; Binary bitwise concat
 
@@ -562,7 +562,7 @@ def $bin_concat(w_l S i_l, w_r S i_r) = w S i'''
   -- if w = $(w_l + w_r)
   -- if i''' = $int_to_bitstr(w, i_l''')
 
-def $bin_op('++', value_l, value_r) = $bin_concat(value_l, value_r)
+def $bin_op('++', v_l, v_r) = $bin_concat(v_l, v_r)
 
 ;;
 ;; Type cast operations
@@ -581,23 +581,23 @@ dec $cast_to_enum(enumTypeIR, value) : value
   hint(prose_in %1 "casted to enum type" %0)
 dec $cast_to_enum'(typeId, typeIR, valueFieldIR*, value) : value
 
-def $cast_to_enum'(typeId, typeIR, eps, value_target)
-  = typeId '.' id_unnamed '.' value_idx
-  -- if value_idx = $cast_op(typeIR, value_target)
+def $cast_to_enum'(tid, ty, eps, v_target)
+  = tid '.' id_unnamed '.' v_idx
+  -- if v_idx = $cast_op(ty, v_target)
   -- if id_unnamed = "__UNSPECIFIED"
 
-def $cast_to_enum'(typeId, typeIR, valueFieldIR_h :: valueFieldIR_t*, value_target)
-  = typeId '.' nameIR '.' value
-  -- if nameIR '=' value ';' = valueFieldIR_h
-  -- if $bin_eq(value, value_target)
+def $cast_to_enum'(tid, ty, valFld_h :: valFld_t*, v_target)
+  = tid '.' x '.' v
+  -- if x '=' v ';' = valFld_h
+  -- if $bin_eq(v, v_target)
 
-def $cast_to_enum'(typeId, typeIR, valueFieldIR_h :: valueFieldIR_t*, value_target)
-  = $cast_to_enum'(typeId, typeIR, valueFieldIR_t*, value_target)
-  -- if nameIR '=' value ';' = valueFieldIR_h
-  -- if ~$bin_eq(value, value_target)
+def $cast_to_enum'(tid, ty, valFld_h :: valFld_t*, v_target)
+  = $cast_to_enum'(tid, ty, valFld_t*, v_target)
+  -- if x '=' v ';' = valFld_h
+  -- if ~$bin_eq(v, v_target)
 
-def $cast_to_enum(ENUM typeId `< typeIR `> `{ valueFieldIR* `}, value)
-  = $cast_to_enum'(typeId, typeIR, valueFieldIR*, value)
+def $cast_to_enum(ENUM tid `< ty `> `{ valFld* `}, v)
+  = $cast_to_enum'(tid, ty, valFld*, v)
 
 ;;; Cast from boolean
 
@@ -608,11 +608,11 @@ dec $cast_bool(typeIR, boolValue) : value
 def $cast_bool(BOOL, _B b) = _B b
 def $cast_bool(BIT `< w `>, _B true) = w W 1
 def $cast_bool(BIT `< w `>, _B false) = w W 0
-def $cast_bool(TYPE _ typeIR, boolValue) = $cast_op(typeIR, boolValue)
-def $cast_bool(SET `< typeIR `>, boolValue) = SET `{ $cast_op(typeIR, boolValue) `}
+def $cast_bool(TYPE _ ty, boolV) = $cast_op(ty, boolV)
+def $cast_bool(SET `< ty `>, boolV) = SET `{ $cast_op(ty, boolV) `}
 
-def $cast_op(typeIR, boolValue) = $cast_bool(typeIR_unroll, boolValue)
-  -- if typeIR_unroll = $unroll_typeIR(typeIR)
+def $cast_op(ty, boolV) = $cast_bool(ty_unroll, boolV)
+  -- if ty_unroll = $unroll_typeIR(ty)
 
 ;;; Cast from integer
 
@@ -646,19 +646,19 @@ def $cast_int(INT `< w_to `>, w_from S i) = w_to S i_cast
 def $cast_int(VARBIT `< w_max `>, w_max '.' w V i)
   = w_max '.' w V i
 
-def $cast_int(TYPE _ typeIR, D i) = $cast_op(typeIR, D i)
-def $cast_int(TYPE _ typeIR, w W i) = $cast_op(typeIR, w W i)
-def $cast_int(TYPE _ typeIR, w S i) = $cast_op(typeIR, w S i)
+def $cast_int(TYPE _ ty, D i) = $cast_op(ty, D i)
+def $cast_int(TYPE _ ty, w W i) = $cast_op(ty, w W i)
+def $cast_int(TYPE _ ty, w S i) = $cast_op(ty, w S i)
 
-def $cast_int(enumTypeIR, w W i) = $cast_to_enum(enumTypeIR, w W i)
-def $cast_int(enumTypeIR, w S i) = $cast_to_enum(enumTypeIR, w S i)
+def $cast_int(enumTy, w W i) = $cast_to_enum(enumTy, w W i)
+def $cast_int(enumTy, w S i) = $cast_to_enum(enumTy, w S i)
 
-def $cast_int(SET `< typeIR `>, D i) = SET `{ $cast_op(typeIR, D i) `}
-def $cast_int(SET `< typeIR `>, w W i) = SET `{ $cast_op(typeIR, w W i) `}
-def $cast_int(SET `< typeIR `>, w S i) = SET `{ $cast_op(typeIR, w S i) `}
+def $cast_int(SET `< ty `>, D i) = SET `{ $cast_op(ty, D i) `}
+def $cast_int(SET `< ty `>, w W i) = SET `{ $cast_op(ty, w W i) `}
+def $cast_int(SET `< ty `>, w S i) = SET `{ $cast_op(ty, w S i) `}
 
-def $cast_op(typeIR, integerValue) = $cast_int(typeIR_unroll, integerValue)
-  -- if typeIR_unroll = $unroll_typeIR(typeIR)
+def $cast_op(ty, intV) = $cast_int(ty_unroll, intV)
+  -- if ty_unroll = $unroll_typeIR(ty)
 
 ;;; Cast from error
 
@@ -666,16 +666,16 @@ dec $cast_error(typeIR, errorValue) : value
   hint(prose_in %1 "casted to type" %0)
   hint(testgen_ignore)
 
-def $cast_error(ERROR, ERROR '.' nameIR) = ERROR '.' nameIR
-def $cast_error(SET `< typeIR `>, errorValue) = SET `{ $cast_op(typeIR, errorValue) `}
+def $cast_error(ERROR, ERROR '.' x) = ERROR '.' x
+def $cast_error(SET `< ty `>, errV) = SET `{ $cast_op(ty, errV) `}
 
-def $cast_op(typeIR, errorValue) = $cast_error(typeIR_unroll, errorValue)
-  -- if typeIR_unroll = $unroll_typeIR(typeIR)
+def $cast_op(ty, errV) = $cast_error(ty_unroll, errV)
+  -- if ty_unroll = $unroll_typeIR(ty)
 
 ;;; Cast from match kind
 
-def $cast_op(typeIR, MATCH_KIND '.' nameIR) = MATCH_KIND '.' nameIR
-  -- if MATCH_KIND = $unroll_typeIR(typeIR)
+def $cast_op(ty, MATCH_KIND '.' x) = MATCH_KIND '.' x
+  -- if MATCH_KIND = $unroll_typeIR(ty)
 
 ;;; Cast from string
 
@@ -683,10 +683,10 @@ dec $cast_string(typeIR, stringValue) : value
   hint(prose_in %1 "casted to type" %0)
   hint(testgen_ignore)
 
-def $cast_string(STRING, stringValue) = stringValue
+def $cast_string(STRING, strV) = strV
 
-def $cast_op(typeIR, stringValue) = $cast_string(typeIR_unroll, stringValue)
-  -- if typeIR_unroll = $unroll_typeIR(typeIR)
+def $cast_op(ty, strV) = $cast_string(ty_unroll, strV)
+  -- if ty_unroll = $unroll_typeIR(ty)
 
 ;;; Cast from list
 
@@ -694,11 +694,11 @@ dec $cast_list(typeIR, listValue) : value
   hint(prose_in %1 "casted to type" %0)
   hint(testgen_ignore)
 
-def $cast_list(LIST `< typeIR `>, LIST `[ value* `])
-  = LIST `[ $cast_op(typeIR, value)* `]
+def $cast_list(LIST `< ty `>, LIST `[ v* `])
+  = LIST `[ $cast_op(ty, v)* `]
 
-def $cast_op(typeIR, listValue) = $cast_list(typeIR_unroll, listValue)
-  -- if typeIR_unroll = $unroll_typeIR(typeIR)
+def $cast_op(ty, listV) = $cast_list(ty_unroll, listV)
+  -- if ty_unroll = $unroll_typeIR(ty)
 
 ;;; Cast from tuple
 
@@ -706,13 +706,13 @@ dec $cast_tuple(typeIR, tupleValue) : value
   hint(prose_in %1 "casted to type" %0)
   hint(testgen_ignore)
 
-def $cast_tuple(TUPLE `< typeIR* `>, TUPLE `( value* `))
-  = TUPLE `( $cast_op(typeIR, value)* `)
-def $cast_tuple(SET `< typeIR `>, tupleValue)
-  = SET `{ $cast_op(typeIR, tupleValue) `}
+def $cast_tuple(TUPLE `< ty* `>, TUPLE `( v* `))
+  = TUPLE `( $cast_op(ty, v)* `)
+def $cast_tuple(SET `< ty `>, tupleV)
+  = SET `{ $cast_op(ty, tupleV) `}
 
-def $cast_op(typeIR, tupleValue) = $cast_tuple(typeIR_unroll, tupleValue)
-  -- if typeIR_unroll = $unroll_typeIR(typeIR)
+def $cast_op(ty, tupleV) = $cast_tuple(ty_unroll, tupleV)
+  -- if ty_unroll = $unroll_typeIR(ty)
 
 ;;; Cast from array
 
@@ -720,12 +720,12 @@ dec $cast_array(typeIR, arrayValue) : value
   hint(prose_in %1 "casted to type" %0)
   hint(testgen_ignore)
 
-def $cast_array(ARRAY typeIR `[ n_size `], ARRAY `[ value* `])
-  = ARRAY `[ value* `]
+def $cast_array(ARRAY ty `[ n_size `], ARRAY `[ v* `])
+  = ARRAY `[ v* `]
 
-def $cast_op(typeIR, arrayValue)
-  = $cast_array(typeIR_unroll, arrayValue)
-  -- if typeIR_unroll = $unroll_typeIR(typeIR)
+def $cast_op(ty, arrV)
+  = $cast_array(ty_unroll, arrV)
+  -- if ty_unroll = $unroll_typeIR(ty)
 
 ;;; Cast from header stack
 
@@ -734,13 +734,13 @@ dec $cast_header_stack(typeIR, headerStackValue) : value
   hint(testgen_ignore)
 
 def $cast_header_stack(
-    HEADER_STACK typeIR `[ n_size `],
-    HEADER_STACK `[ value* `( n_idx `) `])
-  = HEADER_STACK `[ value* `( n_idx `)`]
+    HEADER_STACK ty `[ n_size `],
+    HEADER_STACK `[ v* `( n_idx `) `])
+  = HEADER_STACK `[ v* `( n_idx `)`]
 
-def $cast_op(typeIR, headerStackValue)
-  = $cast_header_stack(typeIR_unroll, headerStackValue)
-  -- if typeIR_unroll = $unroll_typeIR(typeIR)
+def $cast_op(ty, stackV)
+  = $cast_header_stack(ty_unroll, stackV)
+  -- if ty_unroll = $unroll_typeIR(ty)
 
 ;;; Cast from struct
 
@@ -749,12 +749,12 @@ dec $cast_struct(typeIR, structValue) : value
   hint(testgen_ignore)
 
 def $cast_struct(
-    STRUCT typeId `< _ `> `{ _ `}, 
-    STRUCT typeId `{ (value_field nameIR_field ';')* `})
-  = STRUCT typeId `{ (value_field nameIR_field ';')* `}
+    STRUCT tid `< _ `> `{ _ `}, 
+    STRUCT tid `{ (v_field x_field ';')* `})
+  = STRUCT tid `{ (v_field x_field ';')* `}
 
-def $cast_op(typeIR, structValue) = $cast_struct(typeIR_unroll, structValue)
-  -- if typeIR_unroll = $unroll_typeIR(typeIR)
+def $cast_op(ty, structV) = $cast_struct(ty_unroll, structV)
+  -- if ty_unroll = $unroll_typeIR(ty)
 
 ;;; Cast from header
 
@@ -763,12 +763,12 @@ dec $cast_header(typeIR, headerValue) : value
   hint(testgen_ignore)
 
 def $cast_header(
-    HEADER typeId `< _ `> `{ _ `},
-    HEADER typeId `{ b ';' (value_field nameIR_field ';')* `})
-  = HEADER typeId `{ b ';' (value_field nameIR_field ';')* `}
+    HEADER tid `< _ `> `{ _ `},
+    HEADER tid `{ b ';' (v_field x_field ';')* `})
+  = HEADER tid `{ b ';' (v_field x_field ';')* `}
 
-def $cast_op(typeIR, headerValue) = $cast_header(typeIR_unroll, headerValue)
-  -- if typeIR_unroll = $unroll_typeIR(typeIR)
+def $cast_op(ty, hdrV) = $cast_header(ty_unroll, hdrV)
+  -- if ty_unroll = $unroll_typeIR(ty)
 
 ;; Cast from header union
 
@@ -777,13 +777,13 @@ dec $cast_header_union(typeIR, headerUnionValue) : value
   hint(testgen_ignore)
 
 def $cast_header_union(
-    HEADER_UNION typeId `< _ `> `{ _ `},
-    HEADER_UNION typeId `{ (value_field nameIR_field ';')* `})
-  = HEADER_UNION typeId `{ (value_field nameIR_field ';')* `}
+    HEADER_UNION tid `< _ `> `{ _ `},
+    HEADER_UNION tid `{ (v_field x_field ';')* `})
+  = HEADER_UNION tid `{ (v_field x_field ';')* `}
 
-def $cast_op(typeIR, headerUnionValue)
-  = $cast_header_union(typeIR_unroll, headerUnionValue)
-  -- if typeIR_unroll = $unroll_typeIR(typeIR)
+def $cast_op(ty, unionV)
+  = $cast_header_union(ty_unroll, unionV)
+  -- if ty_unroll = $unroll_typeIR(ty)
 
 ;; Cast from enum field
 
@@ -791,14 +791,14 @@ dec $cast_enum(typeIR, enumValue) : value
   hint(prose_in %1 "casted to type" %0)
   hint(testgen_ignore)
 
-def $cast_enum(ENUM typeId `{ _ `}, typeId '.' nameIR) = typeId '.' nameIR
-def $cast_enum(ENUM typeId `< _ `> `{ _ `}, typeId '.' nameIR '.' value) = typeId '.' nameIR '.' value
-def $cast_enum(SET `< typeIR `>, enumValue) = SET `{ $cast_op(typeIR, enumValue) `}
-def $cast_enum(typeIR, _ '.' _ '.' value) = $cast_op(typeIR, value)
-  -- if ~(typeIR <: serializableEnumTypeIR) /\ ~(typeIR <: setTypeIR)
+def $cast_enum(ENUM tid `{ _ `}, tid '.' x) = tid '.' x
+def $cast_enum(ENUM tid `< _ `> `{ _ `}, tid '.' x '.' v) = tid '.' x '.' v
+def $cast_enum(SET `< ty `>, enumV) = SET `{ $cast_op(ty, enumV) `}
+def $cast_enum(ty, _ '.' _ '.' v) = $cast_op(ty, v)
+  -- if ~(ty <: serializableEnumTypeIR) /\ ~(ty <: setTypeIR)
 
-def $cast_op(typeIR, enumValue) = $cast_enum(typeIR_unroll, enumValue)
-  -- if typeIR_unroll = $unroll_typeIR(typeIR)
+def $cast_op(ty, enumV) = $cast_enum(ty_unroll, enumV)
+  -- if ty_unroll = $unroll_typeIR(ty)
 
 ;; Cast from sequence
 
@@ -806,77 +806,77 @@ dec $cast_sequence(typeIR, sequenceValue) : value
   hint(prose_in %1 "casted to type" %0)
   hint(testgen_ignore)
 
-def $cast_sequence(SET `< typeIR `>, sequenceValue)
-  = SET `{ $cast_op(typeIR, sequenceValue) `}
-def $cast_sequence(LIST `< typeIR `>, SEQ `( value* `))
-  = LIST `[ $cast_op(typeIR, value)* `]
-def $cast_sequence(TUPLE `< typeIR* `>, SEQ `( value* `))
-  = TUPLE `( $cast_op(typeIR, value)* `)
-def $cast_sequence(SEQ `< typeIR* `>, SEQ `( value* `))
-  = SEQ `( $cast_op(typeIR, value)* `)
-def $cast_sequence(ARRAY typeIR `[ n_size `], SEQ `( value* `))
-  = ARRAY `[ value_cast* `]
-  -- if (value_cast = $cast_op(typeIR, value))*
-def $cast_sequence(HEADER_STACK typeIR `[ n_size `], SEQ `( value* `))
-  = HEADER_STACK `[ value_cast* `( n_idx `) `]
-  -- if (value_cast = $cast_op(typeIR, value))*
-  -- if n_idx = |value*|
+def $cast_sequence(SET `< ty `>, seqV)
+  = SET `{ $cast_op(ty, seqV) `}
+def $cast_sequence(LIST `< ty `>, SEQ `( v* `))
+  = LIST `[ $cast_op(ty, v)* `]
+def $cast_sequence(TUPLE `< ty* `>, SEQ `( v* `))
+  = TUPLE `( $cast_op(ty, v)* `)
+def $cast_sequence(SEQ `< ty* `>, SEQ `( v* `))
+  = SEQ `( $cast_op(ty, v)* `)
+def $cast_sequence(ARRAY ty `[ n_size `], SEQ `( v* `))
+  = ARRAY `[ v_cast* `]
+  -- if (v_cast = $cast_op(ty, v))*
+def $cast_sequence(HEADER_STACK ty `[ n_size `], SEQ `( v* `))
+  = HEADER_STACK `[ v_cast* `( n_idx `) `]
+  -- if (v_cast = $cast_op(ty, v))*
+  -- if n_idx = |v*|
 def $cast_sequence(
-    STRUCT typeId `< _ `> `{ (_ typeIR_field nameIR_field ';')* `},
-    SEQ `( value* `))
-  = STRUCT typeId `{ (value_cast nameIR_field ';')* `}
-  -- if (value_cast = $cast_op(typeIR_field, value))*
+    STRUCT tid `< _ `> `{ (_ ty_field x_field ';')* `},
+    SEQ `( v* `))
+  = STRUCT tid `{ (v_cast x_field ';')* `}
+  -- if (v_cast = $cast_op(ty_field, v))*
 def $cast_sequence(
-    HEADER typeId `< _ `> `{ (_ typeIR_field nameIR_field ';')* `},
-    SEQ `( value* `))
-  = HEADER typeId `{ true ';' (value_cast nameIR_field ';')* `}
-  -- if (value_cast = $cast_op(typeIR_field, value))*
+    HEADER tid `< _ `> `{ (_ ty_field x_field ';')* `},
+    SEQ `( v* `))
+  = HEADER tid `{ true ';' (v_cast x_field ';')* `}
+  -- if (v_cast = $cast_op(ty_field, v))*
 
 ;; Cast from sequence, default-filling the trailing fields left unlisted by `...`
 
-def $cast_sequence(SEQ `< typeIR* ',' '...' `>, SEQ `( value* ',' '...' `))
-  = SEQ `( value_cast* ',' '...' `)
-  -- if (value_cast = $cast_op(typeIR, value))*
-def $cast_sequence(TUPLE `< typeIR* `>, SEQ `( value* ',' '...' `))
-  = TUPLE `( value_cast* `)
-  -- if (typeIR_given*, typeIR_rest*) = $partition_<typeIR>(typeIR*, |value*|)
-  -- if (value_given = $cast_op(typeIR_given, value))*
-  -- if (value_rest = $default(typeIR_rest))*
-  -- if value_cast* = value_given* ++ value_rest*
-def $cast_sequence(ARRAY typeIR `[ n_size `], SEQ `( value* ',' '...' `))
-  = ARRAY `[ value_cast* `]
-  -- if (value_given = $cast_op(typeIR, value))*
-  -- if n_rest = $(n_size - |value*|)
-  -- if value_rest* = $repeat_<value>($default(typeIR), n_rest)
-  -- if value_cast* = value_given* ++ value_rest*
-def $cast_sequence(HEADER_STACK typeIR `[ n_size `], SEQ `( value* ',' '...' `))
-  = HEADER_STACK `[ value_cast* `( n_idx `) `]
-  -- if (value_given = $cast_op(typeIR, value))*
-  -- if n_rest = $(n_size - |value*|)
-  -- if value_rest* = $repeat_<value>($default(typeIR), n_rest)
-  -- if value_cast* = value_given* ++ value_rest*
-  -- if n_idx = |value*|
+def $cast_sequence(SEQ `< ty* ',' '...' `>, SEQ `( v* ',' '...' `))
+  = SEQ `( v_cast* ',' '...' `)
+  -- if (v_cast = $cast_op(ty, v))*
+def $cast_sequence(TUPLE `< ty* `>, SEQ `( v* ',' '...' `))
+  = TUPLE `( v_cast* `)
+  -- if (ty_given*, ty_rest*) = $partition_<typeIR>(ty*, |v*|)
+  -- if (v_given = $cast_op(ty_given, v))*
+  -- if (v_rest = $default(ty_rest))*
+  -- if v_cast* = v_given* ++ v_rest*
+def $cast_sequence(ARRAY ty `[ n_size `], SEQ `( v* ',' '...' `))
+  = ARRAY `[ v_cast* `]
+  -- if (v_given = $cast_op(ty, v))*
+  -- if n_rest = $(n_size - |v*|)
+  -- if v_rest* = $repeat_<value>($default(ty), n_rest)
+  -- if v_cast* = v_given* ++ v_rest*
+def $cast_sequence(HEADER_STACK ty `[ n_size `], SEQ `( v* ',' '...' `))
+  = HEADER_STACK `[ v_cast* `( n_idx `) `]
+  -- if (v_given = $cast_op(ty, v))*
+  -- if n_rest = $(n_size - |v*|)
+  -- if v_rest* = $repeat_<value>($default(ty), n_rest)
+  -- if v_cast* = v_given* ++ v_rest*
+  -- if n_idx = |v*|
 def $cast_sequence(
-    STRUCT typeId `< _ `> `{ (_ typeIR_field nameIR_field ';')* `},
-    SEQ `( value* ',' '...' `))
-  = STRUCT typeId `{ (value_cast nameIR_field ';')* `}
-  -- if (typeIR_field_given*, typeIR_field_rest*)
-      = $partition_<typeIR>(typeIR_field*, |value*|)
-  -- if (value_given = $cast_op(typeIR_field_given, value))*
-  -- if (value_rest = $default(typeIR_field_rest))*
-  -- if value_cast* = value_given* ++ value_rest*
+    STRUCT tid `< _ `> `{ (_ ty_field x_field ';')* `},
+    SEQ `( v* ',' '...' `))
+  = STRUCT tid `{ (v_cast x_field ';')* `}
+  -- if (ty_field_given*, ty_field_rest*)
+      = $partition_<typeIR>(ty_field*, |v*|)
+  -- if (v_given = $cast_op(ty_field_given, v))*
+  -- if (v_rest = $default(ty_field_rest))*
+  -- if v_cast* = v_given* ++ v_rest*
 def $cast_sequence(
-    HEADER typeId `< _ `> `{ (_ typeIR_field nameIR_field ';')* `},
-    SEQ `( value* ',' '...' `))
-  = HEADER typeId `{ true ';' (value_cast nameIR_field ';')* `}
-  -- if (typeIR_field_given*, typeIR_field_rest*)
-      = $partition_<typeIR>(typeIR_field*, |value*|)
-  -- if (value_given = $cast_op(typeIR_field_given, value))*
-  -- if (value_rest = $default(typeIR_field_rest))*
-  -- if value_cast* = value_given* ++ value_rest*
+    HEADER tid `< _ `> `{ (_ ty_field x_field ';')* `},
+    SEQ `( v* ',' '...' `))
+  = HEADER tid `{ true ';' (v_cast x_field ';')* `}
+  -- if (ty_field_given*, ty_field_rest*)
+      = $partition_<typeIR>(ty_field*, |v*|)
+  -- if (v_given = $cast_op(ty_field_given, v))*
+  -- if (v_rest = $default(ty_field_rest))*
+  -- if v_cast* = v_given* ++ v_rest*
 
-def $cast_op(typeIR, sequenceValue) = $cast_sequence(typeIR_unroll, sequenceValue)
-  -- if typeIR_unroll = $unroll_typeIR(typeIR)
+def $cast_op(ty, seqV) = $cast_sequence(ty_unroll, seqV)
+  -- if ty_unroll = $unroll_typeIR(ty)
 
 ;; Cast from record
 
@@ -885,36 +885,36 @@ dec $cast_record(typeIR, recordValue) : value
   hint(testgen_ignore)
 
 def $cast_record(
-    STRUCT typeId `< _ `> `{ (_ typeIR_t_field id_t_field ';')* `},
-    RECORD `{ (value_field nameIR_field ';')* `})
-  = STRUCT typeId `{ (value_field_cast id_t_field ';')* `}
-  -- if (value_field'
-      = $find_map<id, value>(`{ (nameIR_field ':' value_field)* `}, id_t_field))*
-  -- if (value_field_cast = $cast_op(typeIR_t_field, value_field'))*
+    STRUCT tid `< _ `> `{ (_ ty_t_field id_t_field ';')* `},
+    RECORD `{ (v_field x_field ';')* `})
+  = STRUCT tid `{ (v_field_cast id_t_field ';')* `}
+  -- if (v_field'
+      = $find_map<id, value>(`{ (x_field ':' v_field)* `}, id_t_field))*
+  -- if (v_field_cast = $cast_op(ty_t_field, v_field'))*
 
 def $cast_record(
-    HEADER typeId `< _ `> `{ (_ typeIR_t_field id_t_field ';')* `},
-    RECORD `{ (value_field nameIR_field ';')* `})
-  = HEADER typeId `{ true ';' (value_field_cast id_t_field ';')* `}
-  -- if (value_field'
-      = $find_map<id, value>(`{ (nameIR_field ':' value_field)* `}, id_t_field))*
-  -- if (value_field_cast = $cast_op(typeIR_t_field, value_field'))*
+    HEADER tid `< _ `> `{ (_ ty_t_field id_t_field ';')* `},
+    RECORD `{ (v_field x_field ';')* `})
+  = HEADER tid `{ true ';' (v_field_cast id_t_field ';')* `}
+  -- if (v_field'
+      = $find_map<id, value>(`{ (x_field ':' v_field)* `}, id_t_field))*
+  -- if (v_field_cast = $cast_op(ty_t_field, v_field'))*
 
 def $cast_record(
-    RECORD `{ (_ typeIR_t_field id_t_field ';')* `},
-    RECORD `{ (value_field nameIR_field ';')* `})
-  = RECORD `{ (value_field_cast id_t_field ';')* `}
-  -- if (value_field'
-      = $find_map<id, value>(`{ (nameIR_field ':' value_field)* `}, id_t_field))*
-  -- if (value_field_cast = $cast_op(typeIR_t_field, value_field'))*
+    RECORD `{ (_ ty_t_field id_t_field ';')* `},
+    RECORD `{ (v_field x_field ';')* `})
+  = RECORD `{ (v_field_cast id_t_field ';')* `}
+  -- if (v_field'
+      = $find_map<id, value>(`{ (x_field ':' v_field)* `}, id_t_field))*
+  -- if (v_field_cast = $cast_op(ty_t_field, v_field'))*
 
 def $cast_record(
-    RECORD `{ (_ typeIR_t_field id_t_field ';')* ',' '...' `},
-    RECORD `{ (value_field nameIR_field ';')* ',' '...' `})
-  = RECORD `{ (value_field_cast id_t_field ';')* ',' '...' `}
-  -- if (value_field'
-      = $find_map<id, value>(`{ (nameIR_field ':' value_field)* `}, id_t_field))*
-  -- if (value_field_cast = $cast_op(typeIR_t_field, value_field'))*
+    RECORD `{ (_ ty_t_field id_t_field ';')* ',' '...' `},
+    RECORD `{ (v_field x_field ';')* ',' '...' `})
+  = RECORD `{ (v_field_cast id_t_field ';')* ',' '...' `}
+  -- if (v_field'
+      = $find_map<id, value>(`{ (x_field ':' v_field)* `}, id_t_field))*
+  -- if (v_field_cast = $cast_op(ty_t_field, v_field'))*
 
 ;; Cast from record, default-filling the fields left unlisted by `...`
 
@@ -922,33 +922,33 @@ dec $cast_record_field(typeIR, id, map<id, value>) : value
   hint(prose_in "the value of field" %1 "in" %2 "casted to type" %0 "(or its default value if absent)")
   hint(testgen_ignore)
 
-def $cast_record_field(typeIR, id, fields)
-  = $cast_op(typeIR, value_found)
+def $cast_record_field(ty, id, fields)
+  = $cast_op(ty, v_found)
   -- var fields : map<id, value>
-  -- if value_found
+  -- if v_found
       = $find_map<id, value>(fields, id)
-def $cast_record_field(typeIR, id, fields)
-  = $default(typeIR)
+def $cast_record_field(ty, id, fields)
+  = $default(ty)
   -- var fields : map<id, value>
   -- if eps = $find_map<id, value>(fields, id)
 
 def $cast_record(
-    STRUCT typeId `< _ `> `{ (_ typeIR_t_field id_t_field ';')* `},
-    RECORD `{ (value_field nameIR_field ';')* ',' '...' `})
-  = STRUCT typeId `{ (value_field_cast id_t_field ';')* `}
-  -- if (value_field_cast
-      = $cast_record_field(typeIR_t_field, id_t_field,
-          `{ (nameIR_field ':' value_field)* `}))*
+    STRUCT tid `< _ `> `{ (_ ty_t_field id_t_field ';')* `},
+    RECORD `{ (v_field x_field ';')* ',' '...' `})
+  = STRUCT tid `{ (v_field_cast id_t_field ';')* `}
+  -- if (v_field_cast
+      = $cast_record_field(ty_t_field, id_t_field,
+          `{ (x_field ':' v_field)* `}))*
 def $cast_record(
-    HEADER typeId `< _ `> `{ (_ typeIR_t_field id_t_field ';')* `},
-    RECORD `{ (value_field nameIR_field ';')* ',' '...' `})
-  = HEADER typeId `{ true ';' (value_field_cast id_t_field ';')* `}
-  -- if (value_field_cast
-      = $cast_record_field(typeIR_t_field, id_t_field,
-          `{ (nameIR_field ':' value_field)* `}))*
+    HEADER tid `< _ `> `{ (_ ty_t_field id_t_field ';')* `},
+    RECORD `{ (v_field x_field ';')* ',' '...' `})
+  = HEADER tid `{ true ';' (v_field_cast id_t_field ';')* `}
+  -- if (v_field_cast
+      = $cast_record_field(ty_t_field, id_t_field,
+          `{ (x_field ':' v_field)* `}))*
 
-def $cast_op(typeIR, recordValue) = $cast_record(typeIR_unroll, recordValue)
-  -- if typeIR_unroll = $unroll_typeIR(typeIR)
+def $cast_op(ty, recV) = $cast_record(ty_unroll, recV)
+  -- if ty_unroll = $unroll_typeIR(ty)
 
 ;; Cast from default
 
@@ -956,10 +956,10 @@ dec $cast_default(typeIR, defaultValue) : value
   hint(prose_in %1 "casted to type" %0)
   hint(testgen_ignore)
 
-def $cast_default(typeIR, defaultValue) = $default(typeIR)
+def $cast_default(ty, defV) = $default(ty)
 
-def $cast_op(typeIR, DEFAULT) = $cast_default(typeIR_unroll, DEFAULT)
-  -- if typeIR_unroll = $unroll_typeIR(typeIR)
+def $cast_op(ty, DEFAULT) = $cast_default(ty_unroll, DEFAULT)
+  -- if ty_unroll = $unroll_typeIR(ty)
 
 ;; Cast from invalid
 
@@ -968,11 +968,11 @@ dec $cast_invalid_header(typeIR) : value
   hint(testgen_ignore)
 
 def $cast_invalid_header(HEADER_INVALID) = '{#}'
-def $cast_invalid_header(headerTypeIR) = $default(headerTypeIR)
-def $cast_invalid_header(headerUnionTypeIR) = $default(headerUnionTypeIR)
+def $cast_invalid_header(hdrTy) = $default(hdrTy)
+def $cast_invalid_header(unionTy) = $default(unionTy)
 
-def $cast_op(typeIR, invalidHeaderValue) = $cast_invalid_header(typeIR_unroll)
-  -- if typeIR_unroll = $unroll_typeIR(typeIR)
+def $cast_op(ty, invHdrV) = $cast_invalid_header(ty_unroll)
+  -- if ty_unroll = $unroll_typeIR(ty)
 
 ;; Cast from set
 
@@ -980,21 +980,21 @@ dec $cast_set(typeIR, setValue) : value
   hint(prose_in %1 "casted to type" %0)
   hint(testgen_ignore)
 
-def $cast_set(SET `< typeIR `>, SET `{ value `})
-  = SET `{ $cast_op(typeIR, value) `}
+def $cast_set(SET `< ty `>, SET `{ v `})
+  = SET `{ $cast_op(ty, v) `}
 
-def $cast_set(SET `< typeIR `>, SET `{ value_b '&&&' value_m `})
-  = SET `{ value_b_cast '&&&' value_m_cast `}
-  -- if value_b_cast = $cast_op(typeIR, value_b)
-  -- if value_m_cast = $cast_op(typeIR, value_m)
+def $cast_set(SET `< ty `>, SET `{ v_b '&&&' v_m `})
+  = SET `{ v_b_cast '&&&' v_m_cast `}
+  -- if v_b_cast = $cast_op(ty, v_b)
+  -- if v_m_cast = $cast_op(ty, v_m)
 
-def $cast_set(SET `< typeIR `>, SET `{ value_l '..' value_u `})
-  = SET `{ value_l_cast '..' value_u_cast `}
-  -- if value_l_cast = $cast_op(typeIR, value_l)
-  -- if value_u_cast = $cast_op(typeIR, value_u)
+def $cast_set(SET `< ty `>, SET `{ v_l '..' v_u `})
+  = SET `{ v_l_cast '..' v_u_cast `}
+  -- if v_l_cast = $cast_op(ty, v_l)
+  -- if v_u_cast = $cast_op(ty, v_u)
 
-def $cast_op(typeIR, setValue) = $cast_set(typeIR_unroll, setValue)
-  -- if typeIR_unroll = $unroll_typeIR(typeIR)
+def $cast_op(ty, setV) = $cast_set(ty_unroll, setV)
+  -- if ty_unroll = $unroll_typeIR(ty)
 
 ;;
 ;; Default values for types
@@ -1011,38 +1011,38 @@ def $default(BIT `< w `>) = w W 0
 def $default(INT `< w `>) = w S 0
 def $default(VARBIT `< w `>) = w '.' 0 V 0
 
-def $default(TYPEDEF _ typeIR) = $default(typeIR)
+def $default(TYPEDEF _ ty) = $default(ty)
 
-def $default(TYPE _ typeIR) = $default(typeIR)
+def $default(TYPE _ ty) = $default(ty)
 
-def $default(TUPLE `< typeIR* `>) = TUPLE `( $default(typeIR)* `)
+def $default(TUPLE `< ty* `>) = TUPLE `( $default(ty)* `)
 
-def $default(ARRAY typeIR `[ n_s `]) = ARRAY `[ value* `]
-  -- if value* = $repeat_<value>($default(typeIR), n_s)
+def $default(ARRAY ty `[ n_s `]) = ARRAY `[ v* `]
+  -- if v* = $repeat_<value>($default(ty), n_s)
 
-def $default(HEADER_STACK typeIR `[ n_s `]) = HEADER_STACK `[ value* `( 0 `) `]
-  -- if value* = $repeat_<value>($default(typeIR), n_s)
+def $default(HEADER_STACK ty `[ n_s `]) = HEADER_STACK `[ v* `( 0 `) `]
+  -- if v* = $repeat_<value>($default(ty), n_s)
 
-def $default(STRUCT typeId `< _ `> `{ (_ typeIR_f id_f ';')* `})
-  = STRUCT typeId `{ ($default(typeIR_f) id_f ';')* `}
+def $default(STRUCT tid `< _ `> `{ (_ ty_f id_f ';')* `})
+  = STRUCT tid `{ ($default(ty_f) id_f ';')* `}
 
-def $default(HEADER typeId `< _ `> `{ (_ typeIR_f id_f ';')* `})
-  = HEADER typeId `{ false ';' ($default(typeIR_f) id_f ';')* `}
+def $default(HEADER tid `< _ `> `{ (_ ty_f id_f ';')* `})
+  = HEADER tid `{ false ';' ($default(ty_f) id_f ';')* `}
 
-def $default(HEADER_UNION typeId `< _ `> `{ (_ typeIR_f id_f ';')* `})
-  = HEADER_UNION typeId `{ ($default(typeIR_f) id_f ';')* `}
+def $default(HEADER_UNION tid `< _ `> `{ (_ ty_f id_f ';')* `})
+  = HEADER_UNION tid `{ ($default(ty_f) id_f ';')* `}
 
-def $default(ENUM typeId `{ id_f_h :: _ `}) = typeId '.' id_f_h
+def $default(ENUM tid `{ id_f_h :: _ `}) = tid '.' id_f_h
 
-def $default(ENUM typeId `< typeIR `> `{ (nameIR_field '=' value_field ';')* `})
-  = typeId '.' id_zero '.' value_zero
-  -- if value_zero = $cast_int(typeIR, D 0)
-  -- if id_zero = $assoc_<value, id>(value_zero, (value_field, nameIR_field)*)
+def $default(ENUM tid `< ty `> `{ (x_field '=' v_field ';')* `})
+  = tid '.' id_zero '.' v_zero
+  -- if v_zero = $cast_int(ty, D 0)
+  -- if id_zero = $assoc_<value, id>(v_zero, (v_field, x_field)*)
 
-def $default(ENUM typeId `< typeIR `> `{ (nameIR_field '=' value_field ';')* `})
-  = typeId '.' id_zero '.' value_zero
-  -- if value_zero = $cast_int(typeIR, D 0)
-  -- if eps = $assoc_<value, id>(value_zero, (value_field, nameIR_field)*)
+def $default(ENUM tid `< ty `> `{ (x_field '=' v_field ';')* `})
+  = tid '.' id_zero '.' v_zero
+  -- if v_zero = $cast_int(ty, D 0)
+  -- if eps = $assoc_<value, id>(v_zero, (v_field, x_field)*)
   -- if id_zero = "__UNSPECIFIED"
 
 ;;
@@ -1053,10 +1053,10 @@ dec $bitacc_range_op(value, value, value) : value
   hint(testgen_ignore)
   hint(prose_in %0 `[ %1 ':' %2 `])
 
-def $bitacc_range_op(integerValue_b, integerValue_h, integerValue_l) = w W i
-  -- if i_b = $int_of_integerValue(integerValue_b)
-  -- if i_h = $int_of_integerValue(integerValue_h)
-  -- if i_l = $int_of_integerValue(integerValue_l)
+def $bitacc_range_op(intV_b, intV_h, intV_l) = w W i
+  -- if i_b = $int_of_integerValue(intV_b)
+  -- if i_h = $int_of_integerValue(intV_h)
+  -- if i_l = $int_of_integerValue(intV_l)
   -- if w = $(i_h + 1 - i_l)
   -- if i = $bitacc(i_b, i_h, i_l)
 
@@ -1068,10 +1068,10 @@ dec $bitacc_offset_op(value, value, value) : value
   hint(testgen_ignore)
   hint(prose_in %0 `[ %1 '+:' %2 `])
 
-def $bitacc_offset_op(integerValue_b, integerValue_l, integerValue_w) = w W i
-  -- if i_b = $int_of_integerValue(integerValue_b)
-  -- if i_l = $int_of_integerValue(integerValue_l)
-  -- if w = $nat_of_integerValue(integerValue_w)
+def $bitacc_offset_op(intV_b, intV_l, intV_w) = w W i
+  -- if i_b = $int_of_integerValue(intV_b)
+  -- if i_l = $int_of_integerValue(intV_l)
+  -- if w = $nat_of_integerValue(intV_w)
   -- if i_h = $(i_l + w - 1)
   -- if i = $bitacc(i_b, i_h, i_l)
 
@@ -1083,18 +1083,18 @@ dec $bitacc_range_replace_op(value, value, value, value) : value
   hint(testgen_ignore)
   hint(prose_in %0 `[ %1 ':' %2 `] "replaced with" %3)
 
-def $bitacc_range_replace_op(integerValue_b, integerValue_h, integerValue_l, integerValue_r) = w W i
-  -- if w W i_b = integerValue_b
-  -- if i_h = $int_of_integerValue(integerValue_h)
-  -- if i_l = $int_of_integerValue(integerValue_l)
-  -- if _ W i_r = integerValue_r
+def $bitacc_range_replace_op(intV_b, intV_h, intV_l, intV_r) = w W i
+  -- if w W i_b = intV_b
+  -- if i_h = $int_of_integerValue(intV_h)
+  -- if i_l = $int_of_integerValue(intV_l)
+  -- if _ W i_r = intV_r
   -- if i = $bitacc_replace(i_b, i_h, i_l, i_r)
 
-def $bitacc_range_replace_op(integerValue_b, integerValue_h, integerValue_l, integerValue_r) = w S i
-  -- if w S i_b = integerValue_b
-  -- if i_h = $int_of_integerValue(integerValue_h)
-  -- if i_l = $int_of_integerValue(integerValue_l)
-  -- if _ W i_r = integerValue_r
+def $bitacc_range_replace_op(intV_b, intV_h, intV_l, intV_r) = w S i
+  -- if w S i_b = intV_b
+  -- if i_h = $int_of_integerValue(intV_h)
+  -- if i_l = $int_of_integerValue(intV_l)
+  -- if _ W i_r = intV_r
   -- if i = $bitacc_replace(i_b, i_h, i_l, i_r)
 
 ;;
@@ -1105,20 +1105,20 @@ dec $bitacc_offset_replace_op(value, value, value, value) : value
   hint(testgen_ignore)
   hint(prose_in %0 `[ %1 '+:' %2 `] "replaced with" %3)
 
-def $bitacc_offset_replace_op(integerValue_b, integerValue_l, integerValue_w, integerValue_r) = w W i
-  -- if w W i_b = integerValue_b
-  -- if i_l = $int_of_integerValue(integerValue_l)
-  -- if n_w = $nat_of_integerValue(integerValue_w)
+def $bitacc_offset_replace_op(intV_b, intV_l, intV_w, intV_r) = w W i
+  -- if w W i_b = intV_b
+  -- if i_l = $int_of_integerValue(intV_l)
+  -- if n_w = $nat_of_integerValue(intV_w)
   -- if i_h = $(i_l + n_w - 1)
-  -- if _ W i_r = integerValue_r
+  -- if _ W i_r = intV_r
   -- if i = $bitacc_replace(i_b, i_h, i_l, i_r)
 
-def $bitacc_offset_replace_op(integerValue_b, integerValue_l, integerValue_w, integerValue_r) = w S i
-  -- if w S i_b = integerValue_b
-  -- if i_l = $int_of_integerValue(integerValue_l)
-  -- if n_w = $nat_of_integerValue(integerValue_w)
+def $bitacc_offset_replace_op(intV_b, intV_l, intV_w, intV_r) = w S i
+  -- if w S i_b = intV_b
+  -- if i_l = $int_of_integerValue(intV_l)
+  -- if n_w = $nat_of_integerValue(intV_w)
   -- if i_h = $(i_l + n_w - 1)
-  -- if _ W i_r = integerValue_r
+  -- if _ W i_r = intV_r
   -- if i = $bitacc_replace(i_b, i_h, i_l, i_r)
 
 ;;
@@ -1151,76 +1151,76 @@ dec $sizeof_maxSizeInBytes(typeIR) : value
 
 ;;; Minimum size in bits
 
-def $sizeof_minSizeInBits(typeIR) = D $sizeof_minSizeInBits'(typeIR)
+def $sizeof_minSizeInBits(ty) = D $sizeof_minSizeInBits'(ty)
 
 def $sizeof_minSizeInBits'(BOOL) = 1
 def $sizeof_minSizeInBits'(INT `< w `>) = w
 def $sizeof_minSizeInBits'(BIT `< w `>) = w
 def $sizeof_minSizeInBits'(VARBIT `< _ `>) = 0
-def $sizeof_minSizeInBits'(TYPEDEF _ typeIR)
-  = $sizeof_minSizeInBits'(typeIR)
-def $sizeof_minSizeInBits'(TYPE _ typeIR)
-  = $sizeof_minSizeInBits'(typeIR)
-def $sizeof_minSizeInBits'(ENUM _ `< typeIR `> `{ _ `})
-  = $sizeof_minSizeInBits'(typeIR)
-def $sizeof_minSizeInBits'(TUPLE `< typeIR* `>)
-  = $sum_nat($sizeof_minSizeInBits'(typeIR)*)
-def $sizeof_minSizeInBits'(ARRAY typeIR `[ n_size `])
-  = $($sizeof_minSizeInBits'(typeIR) * n_size)
-def $sizeof_minSizeInBits'(HEADER_STACK typeIR `[ n_size `])
-  = $($sizeof_minSizeInBits'(typeIR) * n_size)
-def $sizeof_minSizeInBits'(STRUCT _ `< _ `> `{ (_ typeIR _ ';')* `})
-  = $sum_nat($sizeof_minSizeInBits'(typeIR)*)
-def $sizeof_minSizeInBits'(HEADER _ `< _ `> `{ (_ typeIR _ ';')* `})
-  = $sum_nat($sizeof_minSizeInBits'(typeIR)*)
+def $sizeof_minSizeInBits'(TYPEDEF _ ty)
+  = $sizeof_minSizeInBits'(ty)
+def $sizeof_minSizeInBits'(TYPE _ ty)
+  = $sizeof_minSizeInBits'(ty)
+def $sizeof_minSizeInBits'(ENUM _ `< ty `> `{ _ `})
+  = $sizeof_minSizeInBits'(ty)
+def $sizeof_minSizeInBits'(TUPLE `< ty* `>)
+  = $sum_nat($sizeof_minSizeInBits'(ty)*)
+def $sizeof_minSizeInBits'(ARRAY ty `[ n_size `])
+  = $($sizeof_minSizeInBits'(ty) * n_size)
+def $sizeof_minSizeInBits'(HEADER_STACK ty `[ n_size `])
+  = $($sizeof_minSizeInBits'(ty) * n_size)
+def $sizeof_minSizeInBits'(STRUCT _ `< _ `> `{ (_ ty _ ';')* `})
+  = $sum_nat($sizeof_minSizeInBits'(ty)*)
+def $sizeof_minSizeInBits'(HEADER _ `< _ `> `{ (_ ty _ ';')* `})
+  = $sum_nat($sizeof_minSizeInBits'(ty)*)
 def $sizeof_minSizeInBits'(HEADER_UNION _ `< _ `> `{ eps `}) = 0
-def $sizeof_minSizeInBits'(HEADER_UNION _ `< _ `> `{ (_ typeIR _ ';')* `})
-  = $max_nat($sizeof_minSizeInBits'(typeIR)*)
-  -- if typeIR* =/= eps
+def $sizeof_minSizeInBits'(HEADER_UNION _ `< _ `> `{ (_ ty _ ';')* `})
+  = $max_nat($sizeof_minSizeInBits'(ty)*)
+  -- if ty* =/= eps
 
-def $sizeof(typeIR, "minSizeInBits") = $sizeof_minSizeInBits(typeIR)
+def $sizeof(ty, "minSizeInBits") = $sizeof_minSizeInBits(ty)
 
 ;;; Minimum size in bytes
 
-def $sizeof_minSizeInBytes(typeIR) = D $(n_size / 8)
-  -- if n_size = $sizeof_minSizeInBits'(typeIR)
+def $sizeof_minSizeInBytes(ty) = D $(n_size / 8)
+  -- if n_size = $sizeof_minSizeInBits'(ty)
 
-def $sizeof(typeIR, "minSizeInBytes") = $sizeof_minSizeInBytes(typeIR)
+def $sizeof(ty, "minSizeInBytes") = $sizeof_minSizeInBytes(ty)
 
 ;; Maximum size in bits
 
-def $sizeof_maxSizeInBits(typeIR) = D $sizeof_maxSizeInBits'(typeIR)
+def $sizeof_maxSizeInBits(ty) = D $sizeof_maxSizeInBits'(ty)
 
 def $sizeof_maxSizeInBits'(BOOL) = 1
 def $sizeof_maxSizeInBits'(INT `< w `>) = w
 def $sizeof_maxSizeInBits'(BIT `< w `>) = w
 def $sizeof_maxSizeInBits'(VARBIT `< w `>) = w
-def $sizeof_maxSizeInBits'(TYPEDEF _ typeIR)
-  = $sizeof_maxSizeInBits'(typeIR)
-def $sizeof_maxSizeInBits'(TYPE _ typeIR)
-  = $sizeof_maxSizeInBits'(typeIR)
-def $sizeof_maxSizeInBits'(ENUM _ `< typeIR `> `{ _ `})
-  = $sizeof_maxSizeInBits'(typeIR)
-def $sizeof_maxSizeInBits'(TUPLE `< typeIR* `>)
-  = $sum_nat($sizeof_maxSizeInBits'(typeIR)*)
-def $sizeof_maxSizeInBits'(ARRAY typeIR `[ n_size `])
-  = $($sizeof_maxSizeInBits'(typeIR) * n_size)
-def $sizeof_maxSizeInBits'(HEADER_STACK typeIR `[ n_size `])
-  = $($sizeof_maxSizeInBits'(typeIR) * n_size)
-def $sizeof_maxSizeInBits'(STRUCT _ `< _ `> `{ (_ typeIR _ ';')* `})
-  = $sum_nat($sizeof_maxSizeInBits'(typeIR)*)
-def $sizeof_maxSizeInBits'(HEADER _ `< _ `> `{ (_ typeIR _ ';')* `})
-  = $sum_nat($sizeof_maxSizeInBits'(typeIR)*)
+def $sizeof_maxSizeInBits'(TYPEDEF _ ty)
+  = $sizeof_maxSizeInBits'(ty)
+def $sizeof_maxSizeInBits'(TYPE _ ty)
+  = $sizeof_maxSizeInBits'(ty)
+def $sizeof_maxSizeInBits'(ENUM _ `< ty `> `{ _ `})
+  = $sizeof_maxSizeInBits'(ty)
+def $sizeof_maxSizeInBits'(TUPLE `< ty* `>)
+  = $sum_nat($sizeof_maxSizeInBits'(ty)*)
+def $sizeof_maxSizeInBits'(ARRAY ty `[ n_size `])
+  = $($sizeof_maxSizeInBits'(ty) * n_size)
+def $sizeof_maxSizeInBits'(HEADER_STACK ty `[ n_size `])
+  = $($sizeof_maxSizeInBits'(ty) * n_size)
+def $sizeof_maxSizeInBits'(STRUCT _ `< _ `> `{ (_ ty _ ';')* `})
+  = $sum_nat($sizeof_maxSizeInBits'(ty)*)
+def $sizeof_maxSizeInBits'(HEADER _ `< _ `> `{ (_ ty _ ';')* `})
+  = $sum_nat($sizeof_maxSizeInBits'(ty)*)
 def $sizeof_maxSizeInBits'(HEADER_UNION _ `< _ `> `{ eps `}) = 0
-def $sizeof_maxSizeInBits'(HEADER_UNION _ `< _ `> `{ (_ typeIR _ ';')* `})
-  = $max_nat($sizeof_maxSizeInBits'(typeIR)*)
-  -- if typeIR* =/= eps
+def $sizeof_maxSizeInBits'(HEADER_UNION _ `< _ `> `{ (_ ty _ ';')* `})
+  = $max_nat($sizeof_maxSizeInBits'(ty)*)
+  -- if ty* =/= eps
 
-def $sizeof(typeIR, "maxSizeInBits") = $sizeof_maxSizeInBits(typeIR)
+def $sizeof(ty, "maxSizeInBits") = $sizeof_maxSizeInBits(ty)
 
 ;;; Maximum size in bytes
 
-def $sizeof_maxSizeInBytes(typeIR) = D $(n_size / 8)
-  -- if n_size = $sizeof_maxSizeInBits'(typeIR)
+def $sizeof_maxSizeInBytes(ty) = D $(n_size / 8)
+  -- if n_size = $sizeof_maxSizeInBits'(ty)
 
-def $sizeof(typeIR, "maxSizeInBytes") = $sizeof_maxSizeInBytes(typeIR)
+def $sizeof(ty, "maxSizeInBytes") = $sizeof_maxSizeInBytes(ty)

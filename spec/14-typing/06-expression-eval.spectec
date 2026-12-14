@@ -53,15 +53,15 @@ relation Argument:
 rulegroup Expr/literalExpressionIR {
 
   rule Expr/booleanLiteral:
-    p TC |- booleanLiteral '#' _ ~> boolValue
-    -- if boolValue
-        = $ite<boolValue>(booleanLiteral = TRUE, _B true, _B false)
+    p TC |- boolLit '#' _ ~> boolV
+    -- if boolV
+        = $ite<boolValue>(boolLit = TRUE, _B true, _B false)
 
   rule Expr/integerLiteral:
-    p TC |- integerLiteral '#' _ ~> integerLiteral
+    p TC |- intLit '#' _ ~> intLit
 
   rule Expr/stringLiteral:
-    p TC |- stringLiteral '#' _ ~> stringLiteral
+    p TC |- strLit '#' _ ~> strLit
 
 }
 
@@ -69,8 +69,8 @@ rulegroup Expr/literalExpressionIR {
 ;;;; syntax referenceExpressionIR = prefixedNameIR
 
 rule Expr/referenceExpressionIR:
-  p TC |- prefixedNameIR '#' _ ~> value
-  -- if value = $find_var_value(prefixedNameIR, p, TC)
+  p TC |- pName '#' _ ~> v
+  -- if v = $find_var_value(pName, p, TC)
 
 ;;;; defaultExpressionIR
 ;;;; syntax defaultExpressionIR = defaultExpression
@@ -82,8 +82,8 @@ rule Expr/defaultExpressionIR:
 ;;;; syntax unaryExpressionIR = unop typedExpressionIR
 
 rule Expr/unaryExpressionIR:
-  p TC |- (unop typedExpressionIR) '#' _ ~> $un_op(unop, value)
-  -- Expr: p TC |- typedExpressionIR ~> value
+  p TC |- (unop e) '#' _ ~> $un_op(unop, v)
+  -- Expr: p TC |- e ~> v
 
 ;;;; binaryExpressionIR
 ;;;; syntax binaryExpressionIR =
@@ -92,33 +92,33 @@ rule Expr/unaryExpressionIR:
 rulegroup Expr/binaryExpressionIR {
 
   rule Expr/non-short-circuit:
-    p TC |- (typedExpressionIR_l binop typedExpressionIR_r) '#' _
-         ~> $bin_op(binop, value_l, value_r)
+    p TC |- (e_l binop e_r) '#' _
+         ~> $bin_op(binop, v_l, v_r)
     -- if ~(binop <- [ '&&', '||' ])
-    -- Expr: p TC |- typedExpressionIR_l ~> value_l
-    -- Expr: p TC |- typedExpressionIR_r ~> value_r
+    -- Expr: p TC |- e_l ~> v_l
+    -- Expr: p TC |- e_r ~> v_r
 
   rule Expr/land-false:
-    p TC |- (typedExpressionIR_l '&&' typedExpressionIR_r) '#' _
+    p TC |- (e_l '&&' e_r) '#' _
          ~> (_B false)
-    -- Expr: p TC |- typedExpressionIR_l ~> (_B false)
+    -- Expr: p TC |- e_l ~> (_B false)
 
   rule Expr/land-true:
-    p TC |- (typedExpressionIR_l '&&' typedExpressionIR_r) '#' _
-         ~> value_r
-    -- Expr: p TC |- typedExpressionIR_l ~> (_B true)
-    -- Expr: p TC |- typedExpressionIR_r ~> value_r
+    p TC |- (e_l '&&' e_r) '#' _
+         ~> v_r
+    -- Expr: p TC |- e_l ~> (_B true)
+    -- Expr: p TC |- e_r ~> v_r
 
   rule Expr/lor-true:
-    p TC |- (typedExpressionIR_l '||' typedExpressionIR_r) '#' _
+    p TC |- (e_l '||' e_r) '#' _
          ~> (_B true)
-    -- Expr: p TC |- typedExpressionIR_l ~> (_B true)
+    -- Expr: p TC |- e_l ~> (_B true)
 
   rule Expr/lor-false:
-    p TC |- (typedExpressionIR_l '||' typedExpressionIR_r) '#' _
-         ~> value_r
-    -- Expr: p TC |- typedExpressionIR_l ~> (_B false)
-    -- Expr: p TC |- typedExpressionIR_r ~> value_r
+    p TC |- (e_l '||' e_r) '#' _
+         ~> v_r
+    -- Expr: p TC |- e_l ~> (_B false)
+    -- Expr: p TC |- e_r ~> v_r
 }
 
 ;;;; ternaryExpressionIR
@@ -128,18 +128,18 @@ rulegroup Expr/binaryExpressionIR {
 rulegroup Expr/ternaryExpressionIR {
 
   rule Expr/true:
-    p TC |- (typedExpressionIR_cond '?' typedExpressionIR_true ':' typedExpressionIR_false)
+    p TC |- (e_cond '?' e_true ':' e_false)
             '#' _ 
-         ~> value_true
-    -- Expr: p TC |- typedExpressionIR_cond ~> (_B true)
-    -- Expr: p TC |- typedExpressionIR_true ~> value_true
+         ~> v_true
+    -- Expr: p TC |- e_cond ~> (_B true)
+    -- Expr: p TC |- e_true ~> v_true
 
   rule Expr/false:
-    p TC |- (typedExpressionIR_cond '?' typedExpressionIR_true ':' typedExpressionIR_false)
+    p TC |- (e_cond '?' e_true ':' e_false)
             '#' _
-         ~> value_false
-    -- Expr: p TC |- typedExpressionIR_cond ~> (_B false)
-    -- Expr: p TC |- typedExpressionIR_false ~> value_false
+         ~> v_false
+    -- Expr: p TC |- e_cond ~> (_B false)
+    -- Expr: p TC |- e_false ~> v_false
 
 }
 
@@ -147,9 +147,9 @@ rulegroup Expr/ternaryExpressionIR {
 ;;;; syntax castExpressionIR = `( typeIR ) typedExpressionIR
 
 rule Expr/castExpressionIR:
-  p TC |- (`( typeIR `) typedExpressionIR) '#' _ ~> value_cast
-  -- Expr: p TC |- typedExpressionIR ~> value
-  -- if value_cast = $cast_op(typeIR, value)
+  p TC |- (`( ty `) e) '#' _ ~> v_cast
+  -- Expr: p TC |- e ~> v
+  -- if v_cast = $cast_op(ty, v)
 
 ;;;; dataExpressionIR
 ;;;; syntax dataExpressionIR
@@ -168,12 +168,12 @@ rule Expr/invalidHeaderExpressionIR:
 rulegroup Expr/sequenceExpressionIR {
 
   rule Expr/non-default:
-    p TC |- (SEQ `{ typedExpressionIR* `}) '#' _ ~> SEQ `( value* `)
-    -- (Expr: p TC |- typedExpressionIR ~> value)*
+    p TC |- (SEQ `{ e* `}) '#' _ ~> SEQ `( v* `)
+    -- (Expr: p TC |- e ~> v)*
 
   rule Expr/default:
-    p TC |- (SEQ `{ typedExpressionIR* ',' '...' `}) '#' _ ~> SEQ `( value* ',' '...' `)
-    -- (Expr: p TC |- typedExpressionIR ~> value)*
+    p TC |- (SEQ `{ e* ',' '...' `}) '#' _ ~> SEQ `( v* ',' '...' `)
+    -- (Expr: p TC |- e ~> v)*
 
 }
 
@@ -185,14 +185,14 @@ rulegroup Expr/sequenceExpressionIR {
 rulegroup Expr/recordExpressionIR {
 
   rule Expr/non-default:
-    p TC |- (RECORD `{ (nameIR '=' typedExpressionIR)* `}) '#' _
-        ~> RECORD `{ (value nameIR ';')* `}
-    -- (Expr: p TC |- typedExpressionIR ~> value)*
+    p TC |- (RECORD `{ (x '=' e)* `}) '#' _
+        ~> RECORD `{ (v x ';')* `}
+    -- (Expr: p TC |- e ~> v)*
 
   rule Expr/default:
-    p TC |- (RECORD `{ (nameIR '=' typedExpressionIR)* ',' '...' `}) '#' _
-        ~> RECORD `{ (value nameIR ';')* ',' '...' `}
-    -- (Expr: p TC |- typedExpressionIR ~> value)*
+    p TC |- (RECORD `{ (x '=' e)* ',' '...' `}) '#' _
+        ~> RECORD `{ (v x ';')* ',' '...' `}
+    -- (Expr: p TC |- e ~> v)*
 
 }
 
@@ -203,9 +203,9 @@ rulegroup Expr/recordExpressionIR {
 ;;;;; syntax errorAccessExpressionIR = ERROR `. nameIR
 
 rule Expr/errorAccessExpressionIR:
-  p TC |- (ERROR '.' nameIR) '#' `( _ _ `) ~> value_error
-  -- if nameIR_error = "error." ++ nameIR
-  -- if value_error = $find_var_value(_BARE nameIR_error, p, TC)
+  p TC |- (ERROR '.' x) '#' `( _ _ `) ~> v_error
+  -- if x_error = "error." ++ x
+  -- if v_error = $find_var_value(_BARE x_error, p, TC)
 
 ;;;;; memberAccessExpressionIR
 ;;;;; syntax memberAccessExpressionIR = memberAccessBaseIR `. nameIR
@@ -216,24 +216,24 @@ rule Expr/errorAccessExpressionIR:
 rulegroup Expr/memberAccessExpressionIR-type {
 
   rule Expr/enum:
-    p TC |- ((TYPE prefixedNameIR_base) '.' nameIR) '#' _
-         ~> typeId '.' nameIR
-    -- if typeDefIR_base = $find_typeDef(p, TC, prefixedNameIR_base)
-    -- if $is_monomorphic_typeDefIR(typeDefIR_base)
-    -- if typeIR_base = $typeIR_of_typeDefIR(typeDefIR_base)
-    -- if ENUM typeId `{ nameIR_field* `} = $unroll_typeIR(typeIR_base)
-    -- if nameIR <- nameIR_field*
+    p TC |- ((TYPE pName_base) '.' x) '#' _
+         ~> tid '.' x
+    -- if td_base = $find_typeDef(p, TC, pName_base)
+    -- if $is_monomorphic_typeDefIR(td_base)
+    -- if ty_base = $typeIR_of_typeDefIR(td_base)
+    -- if ENUM tid `{ x_field* `} = $unroll_typeIR(ty_base)
+    -- if x <- x_field*
 
   rule Expr/serenum:
-    p TC |- ((TYPE prefixedNameIR_base) '.' nameIR) '#' _
-         ~> typeId '.' nameIR '.' value
-    -- if typeDefIR_base = $find_typeDef(p, TC, prefixedNameIR_base)
-    -- if $is_monomorphic_typeDefIR(typeDefIR_base)
-    -- if typeIR_base = $typeIR_of_typeDefIR(typeDefIR_base)
-    -- if ENUM typeId `< typeIR `> `{ (nameIR_field '=' value_field ';')* `}
-        = $unroll_typeIR(typeIR_base)
-    -- if value
-        = $assoc_<nameIR, value>(nameIR, (nameIR_field, value_field)*)
+    p TC |- ((TYPE pName_base) '.' x) '#' _
+         ~> tid '.' x '.' v
+    -- if td_base = $find_typeDef(p, TC, pName_base)
+    -- if $is_monomorphic_typeDefIR(td_base)
+    -- if ty_base = $typeIR_of_typeDefIR(td_base)
+    -- if ENUM tid `< ty `> `{ (x_field '=' v_field ';')* `}
+        = $unroll_typeIR(ty_base)
+    -- if v
+        = $assoc_<nameIR, value>(x, (x_field, v_field)*)
 
 }
 
@@ -242,32 +242,32 @@ rulegroup Expr/memberAccessExpressionIR-type {
 rulegroup Expr/memberAccessExpressionIR-typedExpressionIR {
 
   rule Expr/header-stack-size:
-    p TC |- (typedExpressionIR_base '.' nameIR) '#' _
+    p TC |- (e_base '.' x) '#' _
          ~> 32 W n_size
-    -- if typeIR_base = $type_of_typedExpressionIR(typedExpressionIR_base)
-    -- if HEADER_STACK _ `[ n_size `] = $unroll_typeIR(typeIR_base)
-    -- if nameIR = "size"
+    -- if ty_base = $type_of_typedExpressionIR(e_base)
+    -- if HEADER_STACK _ `[ n_size `] = $unroll_typeIR(ty_base)
+    -- if x = "size"
 
   rule Expr/struct:
-    p TC |- (typedExpressionIR_base '.' nameIR) '#' _
-         ~> value
-    -- Expr: p TC |- typedExpressionIR_base ~> structValue
-    -- if STRUCT _ `{ (value_field nameIR_field ';')* `} = structValue
-    -- if value = $assoc_<nameIR, value>(nameIR, (nameIR_field, value_field)*)
+    p TC |- (e_base '.' x) '#' _
+         ~> v
+    -- Expr: p TC |- e_base ~> structV
+    -- if STRUCT _ `{ (v_field x_field ';')* `} = structV
+    -- if v = $assoc_<nameIR, value>(x, (x_field, v_field)*)
 
   rule Expr/header:
-    p TC |- (typedExpressionIR_base '.' nameIR) '#' _
-         ~> value
-    -- Expr: p TC |- typedExpressionIR_base ~> headerValue
-    -- if HEADER _ `{ _ ';' (value_field nameIR_field ';')* `} = headerValue
-    -- if value = $assoc_<nameIR, value>(nameIR, (nameIR_field, value_field)*)
+    p TC |- (e_base '.' x) '#' _
+         ~> v
+    -- Expr: p TC |- e_base ~> hdrV
+    -- if HEADER _ `{ _ ';' (v_field x_field ';')* `} = hdrV
+    -- if v = $assoc_<nameIR, value>(x, (x_field, v_field)*)
 
   rule Expr/header-union:
-    p TC |- (typedExpressionIR_base '.' nameIR) '#' _
-         ~> value
-    -- Expr: p TC |- typedExpressionIR_base ~> headerUnionValue
-    -- if HEADER_UNION _ `{ (value_field nameIR_field ';')* `} = headerUnionValue
-    -- if value = $assoc_<nameIR, value>(nameIR, (nameIR_field, value_field)*)
+    p TC |- (e_base '.' x) '#' _
+         ~> v
+    -- Expr: p TC |- e_base ~> unionV
+    -- if HEADER_UNION _ `{ (v_field x_field ';')* `} = unionV
+    -- if v = $assoc_<nameIR, value>(x, (x_field, v_field)*)
 
 }
 
@@ -278,31 +278,31 @@ rulegroup Expr/memberAccessExpressionIR-typedExpressionIR {
 rulegroup Expr/indexAccessExpressionIR {
 
   rule Expr/tuple:
-    p TC |- (typedExpressionIR_base `[ typedExpressionIR_index `]) '#' _
-         ~> value
-    -- Expr: p TC |- typedExpressionIR_base ~> value_base
-    -- Expr: p TC |- typedExpressionIR_index ~> integerValue_index
-    -- if TUPLE `( value_e* `) = value_base
-    -- if n_index = $nat_of_integerValue(integerValue_index)
-    -- if value = value_e*[n_index]
+    p TC |- (e_base `[ e_index `]) '#' _
+         ~> v
+    -- Expr: p TC |- e_base ~> v_base
+    -- Expr: p TC |- e_index ~> intV_index
+    -- if TUPLE `( v_e* `) = v_base
+    -- if n_index = $nat_of_integerValue(intV_index)
+    -- if v = v_e*[n_index]
 
   rule Expr/array:
-    p TC |- (typedExpressionIR_base `[ typedExpressionIR_index `]) '#' _
-         ~> value
-    -- Expr: p TC |- typedExpressionIR_base ~> value_base
-    -- Expr: p TC |- typedExpressionIR_index ~> integerValue_index
-    -- if ARRAY `[ value_e* `] = value_base
-    -- if n_index = $nat_of_integerValue(integerValue_index)
-    -- if value = value_e*[n_index]
+    p TC |- (e_base `[ e_index `]) '#' _
+         ~> v
+    -- Expr: p TC |- e_base ~> v_base
+    -- Expr: p TC |- e_index ~> intV_index
+    -- if ARRAY `[ v_e* `] = v_base
+    -- if n_index = $nat_of_integerValue(intV_index)
+    -- if v = v_e*[n_index]
 
   rule Expr/stack:
-    p TC |- (typedExpressionIR_base `[ typedExpressionIR_index `]) '#' _
-         ~> value
-    -- Expr: p TC |- typedExpressionIR_base ~> value_base
-    -- Expr: p TC |- typedExpressionIR_index ~> integerValue_index
-    -- if HEADER_STACK `[ value_e* `( _ `) `] = value_base
-    -- if n_index = $nat_of_integerValue(integerValue_index)
-    -- if value = value_e*[n_index]
+    p TC |- (e_base `[ e_index `]) '#' _
+         ~> v
+    -- Expr: p TC |- e_base ~> v_base
+    -- Expr: p TC |- e_index ~> intV_index
+    -- if HEADER_STACK `[ v_e* `( _ `) `] = v_base
+    -- if n_index = $nat_of_integerValue(intV_index)
+    -- if v = v_e*[n_index]
 
 }
 
@@ -314,18 +314,18 @@ rulegroup Expr/indexAccessExpressionIR {
 rulegroup Expr/sliceAccessExpressionIR {
 
   rule Expr/range:
-    p TC |- (typedExpressionIR_base `[ typedExpressionIR_hi ':' typedExpressionIR_lo `]) '#' _
-         ~> $bitacc_range_op(value_base, value_hi, value_lo)
-    -- Expr: p TC |- typedExpressionIR_base ~> value_base
-    -- Expr: p TC |- typedExpressionIR_hi ~> value_hi
-    -- Expr: p TC |- typedExpressionIR_lo ~> value_lo
+    p TC |- (e_base `[ e_hi ':' e_lo `]) '#' _
+         ~> $bitacc_range_op(v_base, v_hi, v_lo)
+    -- Expr: p TC |- e_base ~> v_base
+    -- Expr: p TC |- e_hi ~> v_hi
+    -- Expr: p TC |- e_lo ~> v_lo
 
   rule Expr/offset:
-    p TC |- (typedExpressionIR_base `[ typedExpressionIR_l '+:' typedExpressionIR_w `]) '#' _
-         ~> $bitacc_offset_op(value_base, value_l, value_w)
-    -- Expr: p TC |- typedExpressionIR_base ~> value_base
-    -- Expr: p TC |- typedExpressionIR_l ~> value_l
-    -- Expr: p TC |- typedExpressionIR_w ~> value_w
+    p TC |- (e_base `[ e_l '+:' e_w `]) '#' _
+         ~> $bitacc_offset_op(v_base, v_l, v_w)
+    -- Expr: p TC |- e_base ~> v_base
+    -- Expr: p TC |- e_l ~> v_l
+    -- Expr: p TC |- e_w ~> v_w
 
 }
 
@@ -347,71 +347,71 @@ rulegroup Expr/sliceAccessExpressionIR {
 rulegroup Expr/callExpressionIR {
 
   rule Expr/static_assert:
-    p TC |- (prefixedNameIR `< typeArgumentIR* `> `( argumentIR* `)) '#' _
-         ~> boolValue
+    p TC |- (pName `< tArg* `> `( arg* `)) '#' _
+         ~> boolV
     ---- ;; resolve the callee
     -- if _ ':' functionTypeDefIR '#' id_default* '#' id_optional*
-        = $find_callableDef_overloaded(p, TC, prefixedNameIR, argumentIR*)
+        = $find_callableDef_overloaded(p, TC, pName, arg*)
     -- if (externFunctionTypeIR, _)
-        = $specialize_callableTypeDefIR(functionTypeDefIR, typeArgumentIR*)
+        = $specialize_callableTypeDefIR(functionTypeDefIR, tArg*)
     ---- ;; if calling static_assert
-    -- if EXTERN_FUNCTION "static_assert" `( parameterIR* `) ':' BOOL
+    -- if EXTERN_FUNCTION "static_assert" `( param* `) ':' BOOL
         = externFunctionTypeIR
-    -- (if _ _ _ nameIR_param _ = parameterIR)*
+    -- (if _ _ _ x_param _ = param)*
     ---- ;; create callee context
     -- if TC_callee_0 = $empty_typingContext
     ---- ;; align parameters with arguments
-    -- if GIVEN parameterIR_aligned* DEFAULT eps OPTIONAL _
-        = $align_parameterListIR(parameterIR*, argumentIR*, id_default*, id_optional*)
+    -- if GIVEN param_aligned* DEFAULT eps OPTIONAL _
+        = $align_parameterListIR(param*, arg*, id_default*, id_optional*)
     ---- ;; evaluate arguments
-    -- (Argument: p TC |- argumentIR ~> value_argument)*
+    -- (Argument: p TC |- arg ~> v_argument)*
     ---- ;; add arguments to callee context
-    -- (if _ direction_param_aligned typeIR_param_aligned nameIR_param_aligned _
-        = parameterIR_aligned)*
-    -- if (varTypeIR
-        = direction_param_aligned typeIR_param_aligned LCTK value_argument)*
+    -- (if _ dir_param_aligned ty_param_aligned x_param_aligned _
+        = param_aligned)*
+    -- if (vty
+        = dir_param_aligned ty_param_aligned LCTK v_argument)*
     -- if TC_callee_1
-        = $add_vars(LOCAL, TC_callee_0, nameIR_param_aligned*, varTypeIR*)
+        = $add_vars(LOCAL, TC_callee_0, x_param_aligned*, vty*)
     ---- ;; call the extern
     -- ExternFunctionCall:
-        TC_callee_1 |- "static_assert" `( nameIR_param* `) ~> boolValue
+        TC_callee_1 |- "static_assert" `( x_param* `) ~> boolV
     ---- ;; static_assert should return true
-    -- if _B true = boolValue
+    -- if _B true = boolV
 
   rule Expr/size-expression:
-    p TC |- ((typedExpressionIR_base '.' nameIR) `< _ `> `( _ `)) '#' _
-        ~> $sizeof(typeIR_base, nameIR)
-    -- if _ '#' `( typeIR_base _ `) = typedExpressionIR_base
-    -- if nameIR <- [ "minSizeInBits", "minSizeInBytes",
+    p TC |- ((e_base '.' x) `< _ `> `( _ `)) '#' _
+        ~> $sizeof(ty_base, x)
+    -- if _ '#' `( ty_base _ `) = e_base
+    -- if x <- [ "minSizeInBits", "minSizeInBytes",
                       "maxSizeInBits", "maxSizeInBytes" ]
 
   rule Expr/size-type-monomorphic:
-    p TC |- ((TYPE prefixedNameIR '.' nameIR) `< _ `> `( _ `)) '#' _
-        ~> $sizeof(typeIR_base, nameIR)
-    -- if typeDefIR_base = $find_typeDef(p, TC, prefixedNameIR)
-    -- if $is_monomorphic_typeDefIR(typeDefIR_base)
-    -- if typeIR_base = $typeIR_of_typeDefIR(typeDefIR_base)
-    -- if nameIR <- [ "minSizeInBits", "minSizeInBytes",
+    p TC |- ((TYPE pName '.' x) `< _ `> `( _ `)) '#' _
+        ~> $sizeof(ty_base, x)
+    -- if td_base = $find_typeDef(p, TC, pName)
+    -- if $is_monomorphic_typeDefIR(td_base)
+    -- if ty_base = $typeIR_of_typeDefIR(td_base)
+    -- if x <- [ "minSizeInBits", "minSizeInBytes",
                       "maxSizeInBits", "maxSizeInBytes" ]
 
   rule Expr/size-type-polymorphic:
-    p TC |- ((TYPE prefixedNameIR '.' nameIR) `< _ `> `( _ `)) '#' _
-        ~> $sizeof(typeIR_base, nameIR)
-    -- if typeDefIR_base = $find_typeDef(p, TC, prefixedNameIR)
-    -- if ~$is_monomorphic_typeDefIR(typeDefIR_base)
-    -- if (eps, eps) = $typeParameterListIR_of_typeDefIR(typeDefIR_base)
-    -- if typeIR_base = $typeIR_of_typeDefIR(typeDefIR_base)
-    -- if nameIR <- [ "minSizeInBits", "minSizeInBytes",
+    p TC |- ((TYPE pName '.' x) `< _ `> `( _ `)) '#' _
+        ~> $sizeof(ty_base, x)
+    -- if td_base = $find_typeDef(p, TC, pName)
+    -- if ~$is_monomorphic_typeDefIR(td_base)
+    -- if (eps, eps) = $typeParameterListIR_of_typeDefIR(td_base)
+    -- if ty_base = $typeIR_of_typeDefIR(td_base)
+    -- if x <- [ "minSizeInBits", "minSizeInBytes",
                       "maxSizeInBits", "maxSizeInBytes" ]
 
   rule Expr/callExpressionIR-parenthesized:
-    p TC |- ((`( callableTargetIR `)) `< typeArgumentIR* `> `( argumentIR* `))
-            '#' `( typeIR ctk `)
-          ~> value
+    p TC |- ((`( fTgt `)) `< tArg* `> `( arg* `))
+            '#' `( ty ctk `)
+          ~> v
     -- Expr:
-        p TC |- (callableTargetIR `< typeArgumentIR* `> `( argumentIR* `))
-                '#' `( typeIR ctk `)
-              ~> value
+        p TC |- (fTgt `< tArg* `> `( arg* `))
+                '#' `( ty ctk `)
+              ~> v
 
 }
 
@@ -419,8 +419,8 @@ rulegroup Expr/callExpressionIR {
 ;;;; syntax parenthesizedExpressionIR = `( typedExpressionIR )
 
 rule Expr/parenthesizedExpressionIR:
-  p TC |- (`( typedExpressionIR `)) '#' _ ~> value
-  -- Expr: p TC |- typedExpressionIR ~> value
+  p TC |- (`( e `)) '#' _ ~> v
+  -- Expr: p TC |- e ~> v
 
 ;;
 ;; Static evaluation of argument
@@ -432,12 +432,12 @@ rule Expr/parenthesizedExpressionIR:
 rulegroup Argument {
 
   rule Argument/typedExpressionIR:
-    p TC |- typedExpressionIR ~> value
-    -- Expr: p TC |- typedExpressionIR ~> value
+    p TC |- e ~> v
+    -- Expr: p TC |- e ~> v
 
   rule Argument/namedArgumentIR:
-    p TC |- nameIR '=' typedExpressionIR ~> value
-    -- Expr: p TC |- typedExpressionIR ~> value
+    p TC |- x '=' e ~> v
+    -- Expr: p TC |- e ~> v
 
 }
 

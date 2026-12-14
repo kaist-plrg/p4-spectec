@@ -8,14 +8,16 @@ use P4
 
 syntax nameIR = text
 
+var x : nameIR
+
 dec $name(name) : nameIR
   hint(prose_in "the name of" %0)
-def $name(name) = $print_<name>(name)
+def $name(P4#x) = $print_<name>(P4#x)
 
 dec $tableCustomName(tableCustomName) : nameIR
   hint(prose_in "the name of" %0)
-def $tableCustomName(tableCustomName)
-  = $print_<tableCustomName>(tableCustomName)
+def $tableCustomName(tcName)
+  = $print_<tableCustomName>(tcName)
 
 ;;
 ;; Variable names
@@ -28,6 +30,8 @@ syntax id = nameIR
 ;;
 
 syntax typeId = nameIR
+
+var tid : typeId
 
 builtin dec $fresh_typeId() : typeId
   hint(prose_in "a fresh type variable")
@@ -46,8 +50,14 @@ def $fresh_typeIds(n) = $fresh_typeId() :: $fresh_typeIds(n')
 ;;
 
 syntax callTargetId = nameIR `( id* `)
+
+var tgtId : callTargetId
 syntax callableId = callTargetId
+
+var fid : callableId
 syntax constructorId = callTargetId
+
+var cid : constructorId
 
 dec $callableId(name, parameterList) : callableId
   hint(prose_in "the callable identifier for" %0 `( %1 `))
@@ -56,16 +66,16 @@ dec $callableId'(parameterList) : id*
 dec $constructorId(name, constructorParameterListOpt) : constructorId
   hint(prose_in "the constructor identifier for" %0 %1)
 
-def $callableId(name, parameterList)
-  = $name(name) `( $callableId'(parameterList) `)
+def $callableId(P4#x, P4#params)
+  = $name(P4#x) `( $callableId'(P4#params) `)
 
-def $constructorId(name, _EMPTY) = $name(name) `( eps `)
-def $constructorId(name, `( parameterList `)) = $callableId(name, parameterList)
+def $constructorId(P4#x, _EMPTY) = $name(P4#x) `( eps `)
+def $constructorId(P4#x, `( P4#params `)) = $callableId(P4#x, P4#params)
 
 def $callableId'(_EMPTY) = eps
-def $callableId'(_ _ _ name _) = $name(name)
-def $callableId'(nonEmptyParameterList ',' (_ _ _ name _))
-  = $callableId'(nonEmptyParameterList) ++ [ $name(name) ]
+def $callableId'(_ _ _ P4#x _) = $name(P4#x)
+def $callableId'(paramsNe ',' (_ _ _ P4#x _))
+  = $callableId'(paramsNe) ++ [ $name(P4#x) ]
 
 ;;
 ;; Object names (fully qualified paths)
@@ -73,11 +83,13 @@ def $callableId'(nonEmptyParameterList ',' (_ _ _ name _))
 
 syntax objectId = nameIR*
 
+var oid : objectId
+
 dec $objectId_ends_with(objectId, nameIR) : bool
   hint(prose_true %0 "is an object name that ends with" %1)
   hint(prose_false %0 "is an object name that does not end with" %1)
 
-def $objectId_ends_with(objectId, nameIR) = true
-  -- if nameIR :: _ = $rev_<id>(objectId)
-def $objectId_ends_with(objectId, nameIR) = false
+def $objectId_ends_with(oid, x) = true
+  -- if x :: _ = $rev_<id>(oid)
+def $objectId_ends_with(oid, x) = false
   -- otherwise

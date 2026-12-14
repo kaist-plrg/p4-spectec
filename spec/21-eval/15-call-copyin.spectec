@@ -18,30 +18,30 @@ rulegroup Copy_in_arg/directionless-in {
 
   rule Copy_in_arg/abort:
     ARCH_0 |-
-      p_caller EC_caller_0 (_ direction typeIR nameIR _)
-      '@' p_callee EC_callee_0 argumentIR
-    ~> ARCH_1 EC_caller_1 EC_callee_0 '#' abortResult
+      p_caller EC_caller_0 (_ dir ty x _)
+      '@' p_callee EC_callee_0 arg
+    ~> ARCH_1 EC_caller_1 EC_callee_0 '#' aRes
     ---- ;; check parameter direction
-    -- if direction = _EMPTY \/ direction = IN
+    -- if dir = _EMPTY \/ dir = IN
     ---- ;; evaluate argument
     -- Argument:
-        p_caller EC_caller_0 ARCH_0 |- argumentIR
-                                     : EC_caller_1 ARCH_1 abortResult
+        p_caller EC_caller_0 ARCH_0 |- arg
+                                     : EC_caller_1 ARCH_1 aRes
 
   rule Copy_in_arg/cont:
     ARCH_0 |-
-      p_caller EC_caller_0 (_ direction typeIR nameIR _)
-      '@' p_callee EC_callee_0 argumentIR
+      p_caller EC_caller_0 (_ dir ty x _)
+      '@' p_callee EC_callee_0 arg
     ~> ARCH_1 EC_caller_1 EC_callee_1 '#' (_CONT eps)
     ---- ;; check parameter direction
-    -- if direction = _EMPTY \/ direction = IN
+    -- if dir = _EMPTY \/ dir = IN
     ---- ;; evaluate argument
     -- Argument:
-        p_caller EC_caller_0 ARCH_0 |- argumentIR
-                                     : EC_caller_1 ARCH_1 (_CONT value)
+        p_caller EC_caller_0 ARCH_0 |- arg
+                                     : EC_caller_1 ARCH_1 (_CONT v)
     ---- ;; update callee context
     -- if EC_callee_1
-        = $add_var(p_callee, EC_callee_0, _BARE nameIR, value)
+        = $add_var(p_callee, EC_callee_0, _BARE x, v)
 
 }
 
@@ -51,29 +51,29 @@ rulegroup Copy_in_arg/inout {
  
   rule Copy_in_arg/abort:
     ARCH_0 |-
-      p_caller EC_caller_0 (_  INOUT typeIR nameIR _)
-      '@' p_callee EC_callee_0 argumentIR
-    ~> ARCH_1 EC_caller_1 EC_callee_0 '#' abortResult
+      p_caller EC_caller_0 (_  INOUT ty x _)
+      '@' p_callee EC_callee_0 arg
+    ~> ARCH_1 EC_caller_1 EC_callee_0 '#' aRes
     ---- ;; get storage reference of argument
     -- Argument_eval_lvalue:
-        p_caller EC_caller_0 ARCH_0 |- argumentIR
-                                     : EC_caller_1 ARCH_1 abortResult
+        p_caller EC_caller_0 ARCH_0 |- arg
+                                     : EC_caller_1 ARCH_1 aRes
 
   rule Copy_in_arg/cont:
     ARCH_0 |-
-      p_caller EC_caller_0 (_  INOUT typeIR nameIR _)
-      '@' p_callee EC_callee_0 argumentIR
-    ~> ARCH_1 EC_caller_1 EC_callee_1 '#' (_CONT storageReference)
+      p_caller EC_caller_0 (_  INOUT ty x _)
+      '@' p_callee EC_callee_0 arg
+    ~> ARCH_1 EC_caller_1 EC_callee_1 '#' (_CONT ref)
     ---- ;; get storage reference of argument
     -- Argument_eval_lvalue:
-        p_caller EC_caller_0 ARCH_0 |- argumentIR
-                                     : EC_caller_1 ARCH_1 (_CONT storageReference)
+        p_caller EC_caller_0 ARCH_0 |- arg
+                                     : EC_caller_1 ARCH_1 (_CONT ref)
     ---- ;; read value from storage reference
     -- Lvalue_read:
-        p_caller EC_caller_1 ARCH_1 |- storageReference : value
+        p_caller EC_caller_1 ARCH_1 |- ref : v
     ---- ;; update callee context
     -- if EC_callee_1
-        = $add_var(p_callee, EC_callee_0, _BARE nameIR, value)
+        = $add_var(p_callee, EC_callee_0, _BARE x, v)
 
 }
 
@@ -83,29 +83,29 @@ rulegroup Copy_in_arg/out {
  
   rule Copy_in_arg/abort:
     ARCH_0 |-
-      p_caller EC_caller_0 (_  OUT typeIR nameIR _)
-      '@' p_callee EC_callee_0 argumentIR
-    ~> ARCH_1 EC_caller_1 EC_callee_0 '#' abortResult
+      p_caller EC_caller_0 (_  OUT ty x _)
+      '@' p_callee EC_callee_0 arg
+    ~> ARCH_1 EC_caller_1 EC_callee_0 '#' aRes
     ---- ;; get storage reference of argument
     -- Argument_eval_lvalue:
-        p_caller EC_caller_0 ARCH_0 |- argumentIR
-                                     : EC_caller_1 ARCH_1 abortResult
+        p_caller EC_caller_0 ARCH_0 |- arg
+                                     : EC_caller_1 ARCH_1 aRes
  
   rule Copy_in_arg/cont:
     ARCH_0 |-
-      p_caller EC_caller_0 (_  OUT typeIR nameIR _)
-      '@' p_callee EC_callee_0 argumentIR
-    ~> ARCH_1 EC_caller_1 EC_callee_1 '#' (_CONT storageReference?)
+      p_caller EC_caller_0 (_  OUT ty x _)
+      '@' p_callee EC_callee_0 arg
+    ~> ARCH_1 EC_caller_1 EC_callee_1 '#' (_CONT ref?)
     ---- ;; get storage reference of argument
     -- Argument_eval_lvalue:
-        p_caller EC_caller_0 ARCH_0 |- argumentIR
-                                     : EC_caller_1 ARCH_1 (_CONT storageReference?)
+        p_caller EC_caller_0 ARCH_0 |- arg
+                                     : EC_caller_1 ARCH_1 (_CONT ref?)
     ---- ;; get initial value
-    -- if typeIR_subst = $subst_type(p_callee, EC_callee_0, typeIR)
-    -- if value_init = $uninit(typeIR_subst)
+    -- if ty_subst = $subst_type(p_callee, EC_callee_0, ty)
+    -- if v_init = $uninit(ty_subst)
     ---- ;; update callee context
     -- if EC_callee_1
-        = $add_var(p_callee, EC_callee_0, _BARE nameIR, value_init)
+        = $add_var(p_callee, EC_callee_0, _BARE x, v_init)
 
 }
 
@@ -125,54 +125,54 @@ rulegroup Copy_in {
 
   rule Copy_in/cons-head-abort:
     p_shared ARCH_0 |-
-      p_caller EC_caller_0 (parameterIR_h :: parameterIR_t*)
-      '@' p_callee EC_callee_0 (argumentIR_h :: argumentIR_t*)
-    ~> ARCH_1 EC_caller_1 EC_callee_1 '#' abortResult
+      p_caller EC_caller_0 (param_h :: param_t*)
+      '@' p_callee EC_callee_0 (arg_h :: arg_t*)
+    ~> ARCH_1 EC_caller_1 EC_callee_1 '#' aRes
     ----
     -- Copy_in_arg:
         ARCH_0 |-
-          p_caller EC_caller_0 parameterIR_h
-          '@' p_callee EC_callee_0 argumentIR_h
-        ~> ARCH_1 EC_caller_1 EC_callee_1 '#' abortResult
+          p_caller EC_caller_0 param_h
+          '@' p_callee EC_callee_0 arg_h
+        ~> ARCH_1 EC_caller_1 EC_callee_1 '#' aRes
 
   rule Copy_in/cons-head-cont-tail-abort:
     p_shared ARCH_0 |-
-      p_caller EC_caller_0 (parameterIR_h :: parameterIR_t*)
-      '@' p_callee EC_callee_0 (argumentIR_h :: argumentIR_t*)
-    ~> ARCH_2 EC_caller_2 EC_callee_2 '#' abortResult
+      p_caller EC_caller_0 (param_h :: param_t*)
+      '@' p_callee EC_callee_0 (arg_h :: arg_t*)
+    ~> ARCH_2 EC_caller_2 EC_callee_2 '#' aRes
     ----
     -- Copy_in_arg:
         ARCH_0 |-
-          p_caller EC_caller_0 parameterIR_h
-          '@' p_callee EC_callee_0 argumentIR_h
-        ~> ARCH_1 EC_caller_1 EC_callee_1 '#' (_CONT storageReference_h?)
+          p_caller EC_caller_0 param_h
+          '@' p_callee EC_callee_0 arg_h
+        ~> ARCH_1 EC_caller_1 EC_callee_1 '#' (_CONT ref_h?)
     ----
     -- Copy_in:
         p_shared ARCH_1 |-
-          p_caller EC_caller_1 parameterIR_t*
-          '@' p_callee EC_callee_1 argumentIR_t*
-        ~> ARCH_2 EC_caller_2 EC_callee_2 '#' abortResult
+          p_caller EC_caller_1 param_t*
+          '@' p_callee EC_callee_1 arg_t*
+        ~> ARCH_2 EC_caller_2 EC_callee_2 '#' aRes
 
   rule Copy_in/cons-head-cont-tail-cont:
     p_shared ARCH_0 |-
-      p_caller EC_caller_0 (parameterIR_h :: parameterIR_t*)
-      '@' p_callee EC_callee_0 (argumentIR_h :: argumentIR_t*)
-    ~> ARCH_2 EC_caller_2 EC_callee_2 '#' (_CONT storageReference?*)
+      p_caller EC_caller_0 (param_h :: param_t*)
+      '@' p_callee EC_callee_0 (arg_h :: arg_t*)
+    ~> ARCH_2 EC_caller_2 EC_callee_2 '#' (_CONT ref?*)
     ----
     -- Copy_in_arg:
         ARCH_0 |-
-          p_caller EC_caller_0 parameterIR_h
-          '@' p_callee EC_callee_0 argumentIR_h
-        ~> ARCH_1 EC_caller_1 EC_callee_1 '#' (_CONT storageReference_h?)
+          p_caller EC_caller_0 param_h
+          '@' p_callee EC_callee_0 arg_h
+        ~> ARCH_1 EC_caller_1 EC_callee_1 '#' (_CONT ref_h?)
     ----
     -- Copy_in:
         p_shared ARCH_1 |-
-          p_caller EC_caller_1 parameterIR_t*
-          '@' p_callee EC_callee_1 argumentIR_t*
-        ~> ARCH_2 EC_caller_2 EC_callee_2 '#' (_CONT storageReference_t?*)
+          p_caller EC_caller_1 param_t*
+          '@' p_callee EC_callee_1 arg_t*
+        ~> ARCH_2 EC_caller_2 EC_callee_2 '#' (_CONT ref_t?*)
     ----
-    -- if storageReference?*
-        = storageReference_h? :: storageReference_t?*
+    -- if ref?*
+        = ref_h? :: ref_t?*
 
 }
 
@@ -181,11 +181,11 @@ rulegroup Copy_in {
 ;;
 
 rule Copy_in_default:
-  parameterIR* '@' p_callee EC_callee_0 ~> EC_callee_1
+  param* '@' p_callee EC_callee_0 ~> EC_callee_1
   ----
-  -- if (_ _ _ nameIR ('=' _VALUE value) = parameterIR)*
+  -- if (_ _ _ x ('=' _VALUE v) = param)*
   -- if EC_callee_1
-      = $add_vars(p_callee, EC_callee_0, (_BARE nameIR)*, value*)
+      = $add_vars(p_callee, EC_callee_0, (_BARE x)*, v*)
 
 ;;
 ;; Copy-in (optional, multiple argument)
@@ -197,24 +197,24 @@ rulegroup Copy_in_optional {
     eps '@' p_callee EC_callee ~> EC_callee
 
   rule Copy_in_optional/cons-output:
-    (parameterIR_h :: parameterIR_t*) '@' p_callee EC_callee_0 ~> EC_callee_2
+    (param_h :: param_t*) '@' p_callee EC_callee_0 ~> EC_callee_2
     ---- ;; bind an omitted output to its default value
-    -- if _ direction typeIR nameIR _ = parameterIR_h
-    -- if direction = OUT \/ direction = INOUT
-    -- if typeIR_subst = $subst_type(p_callee, EC_callee_0, typeIR)
-    -- if value = $default(typeIR_subst)
-    -- if EC_callee_1 = $add_var(p_callee, EC_callee_0, _BARE nameIR, value)
+    -- if _ dir ty x _ = param_h
+    -- if dir = OUT \/ dir = INOUT
+    -- if ty_subst = $subst_type(p_callee, EC_callee_0, ty)
+    -- if v = $default(ty_subst)
+    -- if EC_callee_1 = $add_var(p_callee, EC_callee_0, _BARE x, v)
     ----
     -- Copy_in_optional:
-        parameterIR_t* '@' p_callee EC_callee_1 ~> EC_callee_2
+        param_t* '@' p_callee EC_callee_1 ~> EC_callee_2
 
   rule Copy_in_optional/cons-non-output:
-    (parameterIR_h :: parameterIR_t*) '@' p_callee EC_callee_0 ~> EC_callee_1
+    (param_h :: param_t*) '@' p_callee EC_callee_0 ~> EC_callee_1
     ---- ;; leave an omitted input or directionless parameter unbound
-    -- if _ direction _ _ _ = parameterIR_h
-    -- if direction = _EMPTY \/ direction = IN
+    -- if _ dir _ _ _ = param_h
+    -- if dir = _EMPTY \/ dir = IN
     ----
     -- Copy_in_optional:
-        parameterIR_t* '@' p_callee EC_callee_0 ~> EC_callee_1
+        param_t* '@' p_callee EC_callee_0 ~> EC_callee_1
 
 }

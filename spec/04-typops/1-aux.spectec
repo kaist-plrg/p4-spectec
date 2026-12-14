@@ -8,8 +8,8 @@ use IR
 
 dec $unroll_typeIR(typeIR) : typeIR
   hint(prose_in %0 "with typedefs unrolled")
-def $unroll_typeIR(TYPEDEF _ typeIR) = $unroll_typeIR(typeIR)
-def $unroll_typeIR(typeIR) = typeIR
+def $unroll_typeIR(TYPEDEF _ ty) = $unroll_typeIR(ty)
+def $unroll_typeIR(ty) = ty
   -- otherwise
 
 ;;
@@ -18,9 +18,9 @@ def $unroll_typeIR(typeIR) = typeIR
 
 dec $unroll_aliasTypeIR(typeIR) : typeIR
   hint(prose_in %0 "with aliases unrolled")
-def $unroll_aliasTypeIR(TYPE _ typeIR) = $unroll_aliasTypeIR(typeIR)
-def $unroll_aliasTypeIR(TYPEDEF _ typeIR) = $unroll_aliasTypeIR(typeIR)
-def $unroll_aliasTypeIR(typeIR) = typeIR
+def $unroll_aliasTypeIR(TYPE _ ty) = $unroll_aliasTypeIR(ty)
+def $unroll_aliasTypeIR(TYPEDEF _ ty) = $unroll_aliasTypeIR(ty)
+def $unroll_aliasTypeIR(ty) = ty
   -- otherwise
 
 ;;
@@ -47,17 +47,17 @@ tbl def $is_defaultable_typeIR =
   | BOOL => true
   | ERROR => true
   | STRING => true
-  | integerTypeIR => true
-  | TYPEDEF _ typeIR => $is_defaultable_typeIR(typeIR)
-  | TYPE _ typeIR => $is_defaultable_typeIR(typeIR)
-  | TUPLE `< typeIR* `> => $forall_($is_defaultable_typeIR(typeIR)*)
-  | ARRAY typeIR `[ _ `] => $is_defaultable_typeIR(typeIR)
-  | HEADER_STACK typeIR `[ _ `] => $is_defaultable_typeIR(typeIR)
-  | STRUCT _ `< _ `> `{ (_ typeIR _ ';')* `} => $forall_($is_defaultable_typeIR(typeIR)*)
-  | HEADER _ `< _ `> `{ (_ typeIR _ ';')* `} => $forall_($is_defaultable_typeIR(typeIR)*)
-  | HEADER_UNION _ `< _ `> `{ (_ typeIR _ ';')* `} => $forall_($is_defaultable_typeIR(typeIR)*)
+  | numTy => true
+  | TYPEDEF _ ty => $is_defaultable_typeIR(ty)
+  | TYPE _ ty => $is_defaultable_typeIR(ty)
+  | TUPLE `< ty* `> => $forall_($is_defaultable_typeIR(ty)*)
+  | ARRAY ty `[ _ `] => $is_defaultable_typeIR(ty)
+  | HEADER_STACK ty `[ _ `] => $is_defaultable_typeIR(ty)
+  | STRUCT _ `< _ `> `{ (_ ty _ ';')* `} => $forall_($is_defaultable_typeIR(ty)*)
+  | HEADER _ `< _ `> `{ (_ ty _ ';')* `} => $forall_($is_defaultable_typeIR(ty)*)
+  | HEADER_UNION _ `< _ `> `{ (_ ty _ ';')* `} => $forall_($is_defaultable_typeIR(ty)*)
   | ENUM _ `{ _ `} => true
-  | ENUM _ `< typeIR `> `{ _ `} => $is_defaultable_typeIR(typeIR)
+  | ENUM _ `< ty `> `{ _ `} => $is_defaultable_typeIR(ty)
   | _ => false
 
 ;;; Equals
@@ -67,19 +67,19 @@ tbl dec $is_equalable_typeIR(typeIR) : bool
   hint(prose_false %0 "does not support equality comparison")
 tbl def $is_equalable_typeIR =
   | VOID => false
-  | _NAME typeId => false
-  | TYPEDEF _ typeIR => $is_equalable_typeIR(typeIR)
-  | externObjectTypeIR => false
-  | parserObjectTypeIR => false
-  | controlObjectTypeIR => false
-  | packageObjectTypeIR => false
-  | tableObjectTypeIR => false
+  | _NAME tid => false
+  | TYPEDEF _ ty => $is_equalable_typeIR(ty)
+  | extTy => false
+  | parserTy => false
+  | controlTy => false
+  | pkgTy => false
+  | tblTy => false
   | DEFAULT => false
-  | sequenceTypeIR => false
-  | recordTypeIR => false
+  | seqTy => false
+  | recTy => false
   | HEADER_INVALID => false
-  | setTypeIR => false
-  | tableMetadataTypeIR => false
+  | setTy => false
+  | tmTy => false
   | _ => true
 
 ;;; Assignable
@@ -91,9 +91,9 @@ tbl def $is_assignable_typeIR =
   | VOID => false
   | STRING => false
   | INT => false
-  | TYPEDEF _ typeIR => $is_assignable_typeIR(typeIR)
-  | objectTypeIR => false
-  | synthesizedTypeIR => false
+  | TYPEDEF _ ty => $is_assignable_typeIR(ty)
+  | objTy => false
+  | synthTy => false
   | _ => true
 
 ;;; Castable
@@ -106,7 +106,7 @@ tbl def $is_castable_typeIR =
   | INT => true
   | INT `< _ `> => true
   | BIT `< _ `> => true
-  | TYPEDEF _ typeIR => $is_castable_typeIR(typeIR)
+  | TYPEDEF _ ty => $is_castable_typeIR(ty)
   | TYPE _ _ => true
   | ENUM _ `< _ `> `{ _ `} => true
   | LIST `< _ `> => true
@@ -127,13 +127,13 @@ tbl def $is_serializable_typeIR =
   | INT `< _ `> => true
   | BIT `< _ `> => true
   | VARBIT `< _ `> => true
-  | TYPEDEF _ typeIR => $is_serializable_typeIR(typeIR)
-  | TYPE _ typeIR => $is_serializable_typeIR(typeIR)
-  | ENUM _ `< typeIR `> `{ _ `} => $is_serializable_typeIR(typeIR)
-  | TUPLE `< typeIR* `> => $forall_($is_serializable_typeIR(typeIR)*)
-  | ARRAY typeIR `[ _ `] => $is_serializable_typeIR(typeIR)
-  | HEADER_STACK typeIR `[ _ `] => $is_serializable_typeIR(typeIR)
-  | STRUCT _ `< _ `> `{ (_ typeIR _ ';')* `} => $forall_($is_serializable_typeIR(typeIR)*)
-  | HEADER _ `< _ `> `{ (_ typeIR _ ';')* `} => $forall_($is_serializable_typeIR(typeIR)*)
-  | HEADER_UNION _ `< _ `> `{ (_ typeIR _ ';')* `} => $forall_($is_serializable_typeIR(typeIR)*)
+  | TYPEDEF _ ty => $is_serializable_typeIR(ty)
+  | TYPE _ ty => $is_serializable_typeIR(ty)
+  | ENUM _ `< ty `> `{ _ `} => $is_serializable_typeIR(ty)
+  | TUPLE `< ty* `> => $forall_($is_serializable_typeIR(ty)*)
+  | ARRAY ty `[ _ `] => $is_serializable_typeIR(ty)
+  | HEADER_STACK ty `[ _ `] => $is_serializable_typeIR(ty)
+  | STRUCT _ `< _ `> `{ (_ ty _ ';')* `} => $forall_($is_serializable_typeIR(ty)*)
+  | HEADER _ `< _ `> `{ (_ ty _ ';')* `} => $forall_($is_serializable_typeIR(ty)*)
+  | HEADER_UNION _ `< _ `> `{ (_ ty _ ';')* `} => $forall_($is_serializable_typeIR(ty)*)
   | _ => false

@@ -5,6 +5,8 @@
 
 use std::{collections::BTreeMap, iter};
 
+use crate::lang::common::source::Phrase;
+
 use crate::lang::el::ast as el;
 
 use crate::lang::pl::ast as pl;
@@ -15,7 +17,11 @@ use crate::diagnostic::Report;
 
 use super::super::super::{adoc, anchor::AnchorContext, collisions::Collisions};
 
-use super::super::{error::Error, splicer::Kind};
+use super::super::{
+    anchor::{Decls, Targets},
+    error::Error,
+    splicer::Kind,
+};
 
 // == Splice initialization
 
@@ -69,6 +75,15 @@ impl<'spec> Kind<'spec> for Source {
     }
 
     fn anchor(anchor_ctx: &AnchorContext<'_>, name: &str) -> Option<String> {
-        Some(anchor_ctx.typ(name))
+        anchor_ctx.typ(name)
+    }
+
+    fn collect_link_targets(
+        targets: &mut Targets,
+        _warnings: &mut Vec<Report>,
+        _decls: &Decls,
+        keys: &[Phrase<Self::Key>],
+    ) {
+        targets.add_typs(keys);
     }
 }

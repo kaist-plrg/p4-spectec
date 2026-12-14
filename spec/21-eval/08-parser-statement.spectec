@@ -24,32 +24,32 @@ relation SelectCase_match:
 rulegroup SelectCase_match {
 
   rule SelectCase_match/reject:
-    EC_0 ARCH_0 value_key* |- keysetExpressionIR ':' nameIR ';'
-                            : EC_1 ARCH_1 rejectTransitionResult
+    EC_0 ARCH_0 v_key* |- keyset ':' x ';'
+                            : EC_1 ARCH_1 rRes
     ---- ;; evaluate keyset expression
     -- Eval_keyset:
-        EC_0 ARCH_0 |- keysetExpressionIR
-                     : EC_1 ARCH_1 rejectTransitionResult
+        EC_0 ARCH_0 |- keyset
+                     : EC_1 ARCH_1 rRes
 
   rule SelectCase_match/no-match:
-    EC_0 ARCH_0 value_key* |- keysetExpressionIR ':' nameIR ';'
+    EC_0 ARCH_0 v_key* |- keyset ':' x ';'
                             : EC_1 ARCH_1 (_CONT eps)
     ---- ;; evaluate keyset expression
     -- Eval_keyset:
-        EC_0 ARCH_0 |- keysetExpressionIR
-                     : EC_1 ARCH_1 (_CONT setValue*)
+        EC_0 ARCH_0 |- keyset
+                     : EC_1 ARCH_1 (_CONT setV*)
     ---- ;; perform match
-    -- if ~$match_keysets(setValue*, value_key*)
+    -- if ~$match_keysets(setV*, v_key*)
 
   rule SelectCase_match/match:
-    EC_0 ARCH_0 value_key* |- keysetExpressionIR ':' nameIR ';'
-                            : EC_1 ARCH_1 (_CONT nameIR)
+    EC_0 ARCH_0 v_key* |- keyset ':' x ';'
+                            : EC_1 ARCH_1 (_CONT x)
     ---- ;; evaluate keyset expression
     -- Eval_keyset:
-        EC_0 ARCH_0 |- keysetExpressionIR
-                     : EC_1 ARCH_1 (_CONT setValue*)
+        EC_0 ARCH_0 |- keyset
+                     : EC_1 ARCH_1 (_CONT setV*)
     ---- ;; perform match
-    -- if $match_keysets(setValue*, value_key*)
+    -- if $match_keysets(setV*, v_key*)
 
 }
 
@@ -63,30 +63,30 @@ relation SelectCases_match:
 rulegroup SelectCases_match {
 
   rule SelectCases_match/nil:
-    EC ARCH value_key* |- eps : EC ARCH (_CONT eps)
+    EC ARCH v_key* |- eps : EC ARCH (_CONT eps)
 
   rule SelectCases_match/cons-head-reject:
-    EC_0 ARCH_0 value_key* |- selectCaseIR_h :: selectCaseIR_t*
-                            : EC_1 ARCH_1 rejectTransitionResult
+    EC_0 ARCH_0 v_key* |- selCase_h :: selCase_t*
+                            : EC_1 ARCH_1 rRes
     -- SelectCase_match:
-        EC_0 ARCH_0 value_key* |- selectCaseIR_h
-                                : EC_1 ARCH_1 rejectTransitionResult
+        EC_0 ARCH_0 v_key* |- selCase_h
+                                : EC_1 ARCH_1 rRes
 
   rule SelectCases_match/cons-head-match:
-    EC_0 ARCH_0 value_key* |- selectCaseIR_h :: selectCaseIR_t*
-                            : EC_1 ARCH_1 (_CONT nameIR_state)
+    EC_0 ARCH_0 v_key* |- selCase_h :: selCase_t*
+                            : EC_1 ARCH_1 (_CONT x_state)
     -- SelectCase_match:
-        EC_0 ARCH_0 value_key* |- selectCaseIR_h
-                                : EC_1 ARCH_1 (_CONT nameIR_state)
+        EC_0 ARCH_0 v_key* |- selCase_h
+                                : EC_1 ARCH_1 (_CONT x_state)
 
   rule SelectCases_match/cons-head-no-match:
-    EC_0 ARCH_0 value_key* |- selectCaseIR_h :: selectCaseIR_t*
+    EC_0 ARCH_0 v_key* |- selCase_h :: selCase_t*
                             : EC_2 ARCH_2 selectCaseMatchResult
     -- SelectCase_match:
-        EC_0 ARCH_0 value_key* |- selectCaseIR_h
+        EC_0 ARCH_0 v_key* |- selCase_h
                                 : EC_1 ARCH_1 (_CONT eps)
     -- SelectCases_match:
-        EC_1 ARCH_1 value_key* |- selectCaseIR_t*
+        EC_1 ARCH_1 v_key* |- selCase_t*
                                 : EC_2 ARCH_2 selectCaseMatchResult
 
 }
@@ -96,65 +96,65 @@ rulegroup SelectCases_match {
 rulegroup ParserSelect {
 
   rule ParserSelect/reject:
-    EC_0 ARCH_0 |- selectExpressionIR
-                 : EC_1 ARCH_1 rejectTransitionResult
+    EC_0 ARCH_0 |- selExp
+                 : EC_1 ARCH_1 rRes
     ---- ;; unpack the select expression
-    -- if SELECT `( typedExpressionIR_key* `) `{ selectCaseListIR `}
-        = selectExpressionIR
+    -- if SELECT `( e_key* `) `{ selCase* `}
+        = selExp
     ---- ;; evaluate the key expressions
     -- Exprs:
-        LOCAL EC_0 ARCH_0 |- typedExpressionIR_key*
-                           : EC_1 ARCH_1 rejectTransitionResult
+        LOCAL EC_0 ARCH_0 |- e_key*
+                           : EC_1 ARCH_1 rRes
 
   rule ParserSelect/cont-selectCaseListIR-reject:
-    EC_0 ARCH_0 |- selectExpressionIR
-                 : EC_2 ARCH_2 rejectTransitionResult
+    EC_0 ARCH_0 |- selExp
+                 : EC_2 ARCH_2 rRes
     ---- ;; unpack the select expression
-    -- if SELECT `( typedExpressionIR_key* `) `{ selectCaseListIR `}
-        = selectExpressionIR
+    -- if SELECT `( e_key* `) `{ selCase* `}
+        = selExp
     ---- ;; evaluate the key expressions
     -- Exprs:
-        LOCAL EC_0 ARCH_0 |- typedExpressionIR_key*
-                           : EC_1 ARCH_1 (_CONT value_key*)
+        LOCAL EC_0 ARCH_0 |- e_key*
+                           : EC_1 ARCH_1 (_CONT v_key*)
     ---- ;; find a matching select case
     -- SelectCases_match:
-        EC_1 ARCH_1 value_key* |- selectCaseListIR
-                                : EC_2 ARCH_2 rejectTransitionResult
+        EC_1 ARCH_1 v_key* |- selCase*
+                                : EC_2 ARCH_2 rRes
 
   rule ParserSelect/no-match:
-    EC_0 ARCH_0 |- selectExpressionIR
-                 : EC_2 ARCH_2 rejectTransitionResult
+    EC_0 ARCH_0 |- selExp
+                 : EC_2 ARCH_2 rRes
     ---- ;; unpack the select expression
-    -- if SELECT `( typedExpressionIR_key* `) `{ selectCaseListIR `}
-        = selectExpressionIR
+    -- if SELECT `( e_key* `) `{ selCase* `}
+        = selExp
     ---- ;; evaluate the key expressions
     -- Exprs:
-        LOCAL EC_0 ARCH_0 |- typedExpressionIR_key*
-                           : EC_1 ARCH_1 (_CONT value_key*)
+        LOCAL EC_0 ARCH_0 |- e_key*
+                           : EC_1 ARCH_1 (_CONT v_key*)
     ---- ;; find a matching select case
     -- SelectCases_match:
-        EC_1 ARCH_1 value_key* |- selectCaseListIR
-                                : EC_2 ARCH_2 (_CONT nameIR_state?)
-    -- if eps = nameIR_state?
-    -- if rejectTransitionResult = REJECT (ERROR '.' "NoMatch")
+        EC_1 ARCH_1 v_key* |- selCase*
+                                : EC_2 ARCH_2 (_CONT x_state?)
+    -- if eps = x_state?
+    -- if rRes = REJECT (ERROR '.' "NoMatch")
 
   rule ParserSelect/match:
-    EC_0 ARCH_0 |- selectExpressionIR
+    EC_0 ARCH_0 |- selExp
                  : EC_3 ARCH_3 transitionResult
     ---- ;; unpack the select expression
-    -- if SELECT `( typedExpressionIR_key* `) `{ selectCaseListIR `}
-        = selectExpressionIR
+    -- if SELECT `( e_key* `) `{ selCase* `}
+        = selExp
     ---- ;; evaluate the key expressions
     -- Exprs:
-        LOCAL EC_0 ARCH_0 |- typedExpressionIR_key*
-                           : EC_1 ARCH_1 (_CONT value_key*)
+        LOCAL EC_0 ARCH_0 |- e_key*
+                           : EC_1 ARCH_1 (_CONT v_key*)
     ---- ;; find a matching select case
     -- SelectCases_match:
-        EC_1 ARCH_1 value_key* |- selectCaseListIR
-                                : EC_2 ARCH_2 (_CONT nameIR_state)
+        EC_1 ARCH_1 v_key* |- selCase*
+                                : EC_2 ARCH_2 (_CONT x_state)
     ---- ;; do the transition
     -- ParserTransition:
-        EC_2 ARCH_2 |- TRANSITION (nameIR_state ';')
+        EC_2 ARCH_2 |- TRANSITION (x_state ';')
                      : EC_3 ARCH_3 transitionResult
 
 }
@@ -167,26 +167,26 @@ rulegroup ParserSelect {
 rulegroup ParserTransition {
 
   rule ParserTransition/nameIR-accept:
-    EC ARCH |- TRANSITION (nameIR ';')
+    EC ARCH |- TRANSITION (x ';')
              : EC ARCH ACCEPT
-    -- if nameIR = "accept"
+    -- if x = "accept"
 
   rule ParserTransition/nameIR-reject:
-    EC ARCH |- TRANSITION (nameIR ';')
-             : EC ARCH (REJECT errorValue)
-    -- if nameIR = "reject"
-    -- if errorValue = ERROR '.' "NoError"
+    EC ARCH |- TRANSITION (x ';')
+             : EC ARCH (REJECT errV)
+    -- if x = "reject"
+    -- if errV = ERROR '.' "NoError"
 
   rule ParserTransition/nameIR-state:
-    EC ARCH |- TRANSITION (nameIR ';')
-             : EC ARCH (STATE nameIR)
-    -- if nameIR =/= "accept" /\ nameIR =/= "reject"
+    EC ARCH |- TRANSITION (x ';')
+             : EC ARCH (STATE x)
+    -- if x =/= "accept" /\ x =/= "reject"
 
   rule ParserTransition/selectExpressionIR:
-    EC_0 ARCH_0 |- TRANSITION selectExpressionIR
+    EC_0 ARCH_0 |- TRANSITION selExp
                  : EC_1 ARCH_1 transitionResult
     -- ParserSelect:
-        EC_0 ARCH_0 |- selectExpressionIR
+        EC_0 ARCH_0 |- selExp
                      : EC_1 ARCH_1 transitionResult
 }
 
@@ -199,10 +199,10 @@ rulegroup ParserTransition {
 ;;; emptyStatementIR
 
 rule ParserStmt/emptyStatementIR:
-  EC_0 ARCH_0 |- emptyStatementIR
+  EC_0 ARCH_0 |- emptyStmt
                : EC_1 ARCH_1 _EMPTY
   -- Stmt:
-      LOCAL EC_0 ARCH_0 |- emptyStatementIR
+      LOCAL EC_0 ARCH_0 |- emptyStmt
                          : EC_1 ARCH_1 _EMPTY
 
 ;;; assignmentStatementIR
@@ -210,17 +210,17 @@ rule ParserStmt/emptyStatementIR:
 rulegroup ParserStmt/assignmentStatementIR {
 
   rule ParserStmt/reject:
-    EC_0 ARCH_0 |- assignmentStatementIR
-                 : EC_1 ARCH_1 rejectTransitionResult
+    EC_0 ARCH_0 |- assignStmt
+                 : EC_1 ARCH_1 rRes
     -- Stmt:
-        LOCAL EC_0 ARCH_0 |- assignmentStatementIR
-                           : EC_1 ARCH_1 rejectTransitionResult
+        LOCAL EC_0 ARCH_0 |- assignStmt
+                           : EC_1 ARCH_1 rRes
 
   rule ParserStmt/cont:
-    EC_0 ARCH_0 |- assignmentStatementIR
+    EC_0 ARCH_0 |- assignStmt
                  : EC_1 ARCH_1 _EMPTY
     -- Stmt:
-        LOCAL EC_0 ARCH_0 |- assignmentStatementIR
+        LOCAL EC_0 ARCH_0 |- assignStmt
                            : EC_1 ARCH_1 _EMPTY
 
 }
@@ -230,17 +230,17 @@ rulegroup ParserStmt/assignmentStatementIR {
 rulegroup ParserStmt/callStatementIR {
 
   rule ParserStmt/reject:
-    EC_0 ARCH_0 |- callStatementIR
-                 : EC_1 ARCH_1 rejectTransitionResult
+    EC_0 ARCH_0 |- callStmt
+                 : EC_1 ARCH_1 rRes
     -- Stmt:
-        LOCAL EC_0 ARCH_0 |- callStatementIR
-                           : EC_1 ARCH_1 rejectTransitionResult
+        LOCAL EC_0 ARCH_0 |- callStmt
+                           : EC_1 ARCH_1 rRes
 
   rule ParserStmt/cont:
-    EC_0 ARCH_0 |- callStatementIR
+    EC_0 ARCH_0 |- callStmt
                  : EC_1 ARCH_1 _EMPTY
     -- Stmt:
-        LOCAL EC_0 ARCH_0 |- callStatementIR
+        LOCAL EC_0 ARCH_0 |- callStmt
                            : EC_1 ARCH_1 _EMPTY
 
 }
@@ -252,11 +252,11 @@ rulegroup ParserStmt/callStatementIR {
 ;;; parserBlockStatementIR
 
 rule ParserStmt/parserBlockStatementIR:
-  EC_0 ARCH_0 |- parserBlockStatementIR
+  EC_0 ARCH_0 |- pBlock
                : EC_3 ARCH_1 parserStatementResult
   -- if EC_1 = $enter(EC_0)
   -- ParserBlock:
-      EC_1 ARCH_0 |- parserBlockStatementIR
+      EC_1 ARCH_0 |- pBlock
                    : EC_2 ARCH_1 parserStatementResult
   -- if EC_3 = $exit(EC_2)
 
@@ -269,57 +269,57 @@ rule ParserStmt/parserBlockStatementIR:
 rulegroup ParserStmt/parserConditionalStatementIR {
 
   rule ParserStmt/non-else-reject:
-    EC ARCH |- IF `( typedExpressionIR_cond `) parserStatementIR_then
-             : EC_cond ARCH_cond rejectTransitionResult
+    EC ARCH |- IF `( e_cond `) pStmt_then
+             : EC_cond ARCH_cond rRes
     -- Expr:
-        LOCAL EC ARCH |- typedExpressionIR_cond
-                       : EC_cond ARCH_cond rejectTransitionResult
+        LOCAL EC ARCH |- e_cond
+                       : EC_cond ARCH_cond rRes
 
   rule ParserStmt/non-else-cont-true:
-    EC ARCH |- IF `( typedExpressionIR_cond `) parserStatementIR_then
+    EC ARCH |- IF `( e_cond `) pStmt_then
              : EC_then ARCH_then parserStatementResult
     -- Expr:
-        LOCAL EC ARCH |- typedExpressionIR_cond
+        LOCAL EC ARCH |- e_cond
                        : EC_cond ARCH_cond (_CONT (_B true))
     -- ParserStmt:
-        EC_cond ARCH_cond |- parserStatementIR_then
+        EC_cond ARCH_cond |- pStmt_then
                            : EC_then ARCH_then parserStatementResult
 
   rule ParserStmt/non-else-cont-false:
-    EC ARCH |- IF `( typedExpressionIR_cond `) parserStatementIR_then
+    EC ARCH |- IF `( e_cond `) pStmt_then
              : EC_cond ARCH_cond _EMPTY
     -- Expr:
-        LOCAL EC ARCH |- typedExpressionIR_cond
+        LOCAL EC ARCH |- e_cond
                        : EC_cond ARCH_cond (_CONT (_B false))
 
   rule ParserStmt/else-reject:
-    EC ARCH |- IF `( typedExpressionIR_cond `) parserStatementIR_then
-                ELSE parserStatementIR_else
-             : EC_cond ARCH_cond rejectTransitionResult
+    EC ARCH |- IF `( e_cond `) pStmt_then
+                ELSE pStmt_else
+             : EC_cond ARCH_cond rRes
     -- Expr:
-        LOCAL EC ARCH |- typedExpressionIR_cond
-                       : EC_cond ARCH_cond rejectTransitionResult
+        LOCAL EC ARCH |- e_cond
+                       : EC_cond ARCH_cond rRes
 
   rule ParserStmt/else-cont-true:
-    EC ARCH |- IF `( typedExpressionIR_cond `) parserStatementIR_then
-                ELSE parserStatementIR_else
+    EC ARCH |- IF `( e_cond `) pStmt_then
+                ELSE pStmt_else
              : EC_then ARCH_then parserStatementResult
     -- Expr:
-        LOCAL EC ARCH |- typedExpressionIR_cond
+        LOCAL EC ARCH |- e_cond
                        : EC_cond ARCH_cond (_CONT (_B true))
     -- ParserStmt:
-        EC_cond ARCH_cond |- parserStatementIR_then
+        EC_cond ARCH_cond |- pStmt_then
                            : EC_then ARCH_then parserStatementResult
 
   rule ParserStmt/else-cont-false:
-    EC ARCH |- IF `( typedExpressionIR_cond `) parserStatementIR_then
-              ELSE parserStatementIR_else
+    EC ARCH |- IF `( e_cond `) pStmt_then
+              ELSE pStmt_else
              : EC_else ARCH_else parserStatementResult
     -- Expr:
-        LOCAL EC ARCH |- typedExpressionIR_cond
+        LOCAL EC ARCH |- e_cond
                        : EC_cond ARCH_cond (_CONT (_B false))
     -- ParserStmt:
-        EC_cond ARCH_cond |- parserStatementIR_else
+        EC_cond ARCH_cond |- pStmt_else
                            : EC_else ARCH_else parserStatementResult
 
 }
@@ -340,30 +340,30 @@ rulegroup ParserStmt/parserConditionalStatementIR {
 rulegroup ParserBlockElementStmt {
 
   rule ParserBlockElementStmt/constantDeclarationIR:
-    EC_0 ARCH |- constantDeclarationIR
+    EC_0 ARCH |- constDecl
                : EC_1 ARCH _EMPTY
     -- ConstDecl:
-        LOCAL EC_0 |- constantDeclarationIR : EC_1
+        LOCAL EC_0 |- constDecl : EC_1
 
   rule ParserBlockElementStmt/variableDeclarationIR-reject:
-    EC_0 ARCH_0 |- variableDeclarationIR
-                 : EC_1 ARCH_1 rejectTransitionResult
+    EC_0 ARCH_0 |- varDecl
+                 : EC_1 ARCH_1 rRes
     -- VarDecl:
-        LOCAL EC_0 ARCH_0 |- variableDeclarationIR
-                           : EC_1 ARCH_1 rejectTransitionResult
+        LOCAL EC_0 ARCH_0 |- varDecl
+                           : EC_1 ARCH_1 rRes
 
   rule ParserBlockElementStmt/variableDeclarationIR-empty:
-    EC_0 ARCH_0 |- variableDeclarationIR
+    EC_0 ARCH_0 |- varDecl
                  : EC_1 ARCH_1 _EMPTY
     -- VarDecl:
-        LOCAL EC_0 ARCH_0 |- variableDeclarationIR
+        LOCAL EC_0 ARCH_0 |- varDecl
                            : EC_1 ARCH_1 _EMPTY
 
   rule ParserBlockElementStmt/statementIR:
-    EC_0 ARCH_0 |- parserStatementIR
+    EC_0 ARCH_0 |- pStmt
                  : EC_1 ARCH_1 parserStatementResult
     -- ParserStmt:
-        EC_0 ARCH_0 |- parserStatementIR
+        EC_0 ARCH_0 |- pStmt
                      : EC_1 ARCH_1 parserStatementResult
 
 }
@@ -378,21 +378,21 @@ rulegroup ParserBlockElementStmtList {
     EC ARCH |- eps : EC ARCH _EMPTY
 
   rule ParserBlockElementStmtList/cons-head-non-cont:
-    EC_0 ARCH_0 |- parserBlockElementStatementIR_h :: parserBlockElementStatementIR_t*
+    EC_0 ARCH_0 |- pElem_h :: pElem_t*
                  : EC_1 ARCH_1 parserStatementResult
     -- ParserBlockElementStmt:
-        EC_0 ARCH_0 |- parserBlockElementStatementIR_h
+        EC_0 ARCH_0 |- pElem_h
                      : EC_1 ARCH_1 parserStatementResult
     -- if parserStatementResult =/= _EMPTY
 
   rule ParserBlockElementStmtList/cons-head-cont:
-    EC_0 ARCH_0 |- parserBlockElementStatementIR_h :: parserBlockElementStatementIR_t*
+    EC_0 ARCH_0 |- pElem_h :: pElem_t*
                  : EC_2 ARCH_2 parserStatementResult
     -- ParserBlockElementStmt:
-        EC_0 ARCH_0 |- parserBlockElementStatementIR_h
+        EC_0 ARCH_0 |- pElem_h
                      : EC_1 ARCH_1 _EMPTY
     -- ParserBlockElementStmtList:
-        EC_1 ARCH_1 |- parserBlockElementStatementIR_t*
+        EC_1 ARCH_1 |- pElem_t*
                      : EC_2 ARCH_2 parserStatementResult
 
 }
@@ -403,8 +403,8 @@ rulegroup ParserBlockElementStmtList {
 ;;
 
 rule ParserBlock:
-  EC_0 ARCH_0 |- annotationList `{ parserBlockElementStatementListIR `}
+  EC_0 ARCH_0 |- annos `{ pElem* `}
                : EC_1 ARCH_1 parserStatementResult
   -- ParserBlockElementStmtList:
-      EC_0 ARCH_0 |- parserBlockElementStatementListIR
+      EC_0 ARCH_0 |- pElem*
                    : EC_1 ARCH_1 parserStatementResult
