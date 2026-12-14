@@ -391,9 +391,10 @@ fn write_instr_with<Tier>(
             exp_r.print(output)?;
             output.write_str(" matching pattern ")?;
             pattern.print(output)?;
+            // A required binding never falls through, so its body continues the steps
             if !short {
                 output.write_str("\n\n")?;
-                write_block_with(output, block, tier_printer, level + 1, 0)?;
+                write_block_with(output, block, tier_printer, level, index)?;
             }
             Ok(())
         }
@@ -404,9 +405,10 @@ fn write_instr_with<Tier>(
             exp.print(output)?;
             output.write_char(')')?;
             iter_exps.as_slice().print(output)?;
+            // A required condition never falls through, so its body continues the steps
             if !short {
                 output.write_str("\n\n")?;
-                write_block_with(output, block, tier_printer, level + 1, 0)?;
+                write_block_with(output, block, tier_printer, level, index)?;
             }
             Ok(())
         }
