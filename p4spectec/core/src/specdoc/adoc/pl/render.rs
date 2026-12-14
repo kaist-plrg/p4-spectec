@@ -190,7 +190,7 @@ impl Prose {
             .map(|var_decl| {
                 let name_var = pl::Name::Bare(var_decl.id.clone());
                 Prose::seq([
-                    Prose::code(Code::of_varname(collisions, &name_var)),
+                    Prose::code(Code::of_varname(collisions, &name_var, &var_decl.typ.node)),
                     Prose::text(" is of type "),
                     Prose::code(Code::of_typ(collisions, &var_decl.typ)),
                 ])
@@ -341,6 +341,8 @@ impl Code {
 //   n_max   -> ``n\u{200a}~max~``
 //   _       -> ``++_++``
 //   A#n     -> ``A&#35;n``, the module inside the metavariable role
+//   x : IR#typeIR   -> xref:#IR.typeIR[``x``], linked to its type
+//   m : nat         -> ``m``
 //   $f      -> $f
 //   $A#f    -> $A#f
 
@@ -374,15 +376,27 @@ impl Code {
         }
     }
 
-    /// Renders a variable, its module before the identifier on a collision.
-    fn of_varname(collisions: &Collisions, name: &pl::Name) -> Code {
-        match collisions.var(name) {
+    /// Renders a variable, its module before the identifier on a collision,
+    /// linked to the syntax definition of its type.
+    fn of_varname(collisions: &Collisions, name: &pl::Name, typ: &pl::TypKind) -> Code {
+        let code_name = match collisions.var(name) {
             pl::Name::Bare(id) => Code::of_id("", &id),
             pl::Name::Qualified(qid) => {
                 // Escape the separator, which would end the role's mark early
                 Code::of_id(&format!("{}&#35;", qid.module.node), &qid.id)
             }
-        }
+        };
+        // Only a user-defined type links to its syntax definition
+        let pl::TypKind::Var(name_typ, _) = typ else {
+            return code_name;
+        };
+        // A type parameter has no anchor
+        let Some(qid) = name_typ.as_qualified() else {
+            return code_name;
+        };
+        let mut qid_link = qid.clone();
+        qid_link.id.span = name.id().span;
+        Code::link(Link::Subject(Subject::Type(qid_link)), code_name)
     }
 }
 
@@ -447,7 +461,7 @@ fn string_of_iter(iter: Iter) -> &'static str {
 
 impl Code {
     fn of_var(collisions: &Collisions, var: &pl::Var) -> Code {
-        let code_name = Code::of_varname(collisions, &var.name);
+        let code_name = Code::of_varname(collisions, &var.name, &var.typ.node);
         let codes_iter = var.iters.iter().map(|iter| Code::of_iter(*iter));
         Code::seq(std::iter::once(code_name).chain(codes_iter))
     }
@@ -551,7 +565,7 @@ impl Code {
             ExpKind::Bool(value) => Code::of_bool_exp(*value),
             ExpKind::Num(num) => Code::of_num_exp(num),
             ExpKind::Text(text_value) => Code::of_text_exp(text_value),
-            ExpKind::Name(name) => Code::of_name_exp(collisions, name),
+            ExpKind::Name(name) => Code::of_name_exp(collisions, name, &exp.node.note),
             ExpKind::Un(op, _, exp_inner) => Code::of_un_exp(collisions, op, exp_inner),
             ExpKind::Bin(op, _, exp_l, exp_r) => Code::of_bin_exp(collisions, op, exp_l, exp_r),
             ExpKind::Cmp(op, _, exp_l, exp_r) => Code::of_cmp_exp(collisions, op, exp_l, exp_r),
@@ -624,8 +638,8 @@ impl Code {
     //
     //   n_max   -> ``[.spectec-metavar]##n~max~##``
 
-    fn of_name_exp(collisions: &Collisions, name: &pl::Name) -> Code {
-        Code::of_varname(collisions, name)
+    fn of_name_exp(collisions: &Collisions, name: &pl::Name, typ: &pl::TypKind) -> Code {
+        Code::of_varname(collisions, name, typ)
     }
 
     // - Unary expressions
@@ -961,7 +975,7 @@ impl Prose {
             ExpKind::Bool(value) => Prose::of_bool_exp(*value),
             ExpKind::Num(num) => Prose::of_num_exp(num),
             ExpKind::Text(text_value) => Prose::of_text_exp(text_value),
-            ExpKind::Name(name) => Prose::of_name_exp(collisions, name),
+            ExpKind::Name(name) => Prose::of_name_exp(collisions, name, &exp.node.note),
             ExpKind::Un(op, _, exp_inner) => Prose::of_un_exp(collisions, op, exp_inner),
             ExpKind::Bin(op, _, exp_l, exp_r) => Prose::of_bin_exp(collisions, op, exp_l, exp_r),
             ExpKind::Cmp(op, _, exp_l, exp_r) => Prose::of_cmp_exp(collisions, op, exp_l, exp_r),
@@ -1063,8 +1077,8 @@ impl Prose {
     //
     //   n_max   -> ``[.spectec-metavar]##n~max~##``
 
-    fn of_name_exp(collisions: &Collisions, name: &pl::Name) -> Prose {
-        Prose::code(Code::of_name_exp(collisions, name))
+    fn of_name_exp(collisions: &Collisions, name: &pl::Name, typ: &pl::TypKind) -> Prose {
+        Prose::code(Code::of_name_exp(collisions, name, typ))
     }
 
     // - Negated checks
@@ -2670,7 +2684,6 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
                 &exps_output,
                 false,
             );
-            let text_output = serialize::ser_prose_in_link(&prose_output);
             let prose_input = alternate(
                 hint_input,
                 &unindent_lines,
@@ -2680,7 +2693,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             );
             Prose::seq([
                 Prose::text("Let "),
-                Prose::text(text_output),
+                prose_output,
                 Prose::text(" be the result of "),
                 prose_input,
                 Prose::hint_name(link, rule_instr.qid.to_string()),
