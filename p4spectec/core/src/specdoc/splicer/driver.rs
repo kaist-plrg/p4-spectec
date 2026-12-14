@@ -155,9 +155,10 @@ fn splice_strings_impl(
             }
         }
     }
+    let typ = |name: &str| targets.typ(name);
     let func = |presentation, name: &str| targets.func(presentation, name);
     let rel = |presentation, name: &str| targets.rel(presentation, name);
-    let mut anchor_ctx = AnchorContext::new(&func, &rel);
+    let mut anchor_ctx = AnchorContext::new(&typ, &func, &rel);
     let collisions = Collisions::of_el(spec_el);
     let mut texts = Vec::with_capacity(sources.len());
     // Share usage flags and counters through every input

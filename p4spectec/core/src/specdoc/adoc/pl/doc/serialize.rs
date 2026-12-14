@@ -197,14 +197,14 @@ impl Block {
 // == Anchor resolution
 //
 //   Subject(Function(Cast#f))   -> anchor_ctx.func(Prose, "Cast#f")
-//   Subject(Type(IR#typeIR))    -> Some("IR.typeIR")
+//   Subject(Type(IR#typeIR))    -> anchor_ctx.typ("IR#typeIR")
 //   Direct("t")                 -> Some("t")
 
 impl Link {
     fn target(&self, anchor_ctx: &AnchorContext<'_>) -> Option<String> {
         match self {
             Link::Direct(id) => Some(id.node.to_string()),
-            Link::Subject(Subject::Type(qid)) => Some(anchor_ctx.typ(&qid.to_string())),
+            Link::Subject(Subject::Type(qid)) => anchor_ctx.typ(&qid.to_string()),
             Link::Subject(Subject::Function(qid)) => {
                 anchor_ctx.func(Presentation::Prose, &qid.to_string())
             }

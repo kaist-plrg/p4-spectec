@@ -3852,8 +3852,9 @@ pub fn render_def(
 
 /// Renders a complete prose specification and collects markup warnings.
 pub fn render_spec(warnings: &mut Vec<Report>, spec: &pl::Spec) -> String {
+    let resolve_typ = |id: &str| Some(id.to_owned());
     let resolve = |_, id: &str| Some(id.to_owned());
-    let mut anchor_ctx = AnchorContext::new(&resolve, &resolve);
+    let mut anchor_ctx = AnchorContext::new(&resolve_typ, &resolve, &resolve);
     let collisions = Collisions::of_pl(spec);
     spec.iter()
         .flat_map(|module| &module.defs)
