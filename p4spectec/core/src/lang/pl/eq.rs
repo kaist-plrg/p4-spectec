@@ -204,7 +204,7 @@ impl SyntaxEq for End {
     fn syntax_eq(&self, other: &Self) -> bool {
         match (self, other) {
             (End::Group(id_l), End::Group(id_r)) => id_l.syntax_eq(id_r),
-            (End::Otherwise, End::Otherwise) | (End::NoResult, End::NoResult) => true,
+            (End::Otherwise, End::Otherwise) | (End::Unmatch, End::Unmatch) => true,
             _ => false,
         }
     }

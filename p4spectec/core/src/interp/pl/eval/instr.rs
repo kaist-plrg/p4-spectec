@@ -757,7 +757,13 @@ fn eval_rule_group_instr<'global, Iface: Interface, Ext: Extern>(
     ctx: Context<'global>,
     instr: &ast::RuleGroupInstr,
 ) -> Backtrack<(Context<'global>, Flow)> {
-    eval_group_block(runner_ctx, ctx, &instr.block)
+    match eval_group_block(runner_ctx, ctx, &instr.block) {
+        // Prosify leaves out the end step only where the body always concludes
+        ok!((_, Flow::Cont(_))) if !instr.block.has_end() => {
+            unreachable!("a body without an end step concluded nothing")
+        }
+        result => result,
+    }
 }
 
 // - Route instruction

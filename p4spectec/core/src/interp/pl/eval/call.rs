@@ -326,6 +326,10 @@ fn invoke_defined_rel<Iface: Interface, Ext: Extern>(
     unwrap!(assign_exps(runner_ctx.arena_mut(), &mut ctx_local, &rel.exps_input, values));
     // Run the body, retaining recoverable mismatches as continuations
     let mut flow = match eval_dispatch_block(runner_ctx, ctx_local.clone(), &rel.block) {
+        // Prosify leaves out the end step only where the body always concludes
+        ok!((_, Flow::Cont(_))) if !rel.block.has_end() => {
+            unreachable!("a body without an end step concluded nothing")
+        }
         // A completed block reports its own conclusion or continuation
         ok!((_, flow)) => flow,
         // A recoverable mismatch permits the otherwise block
@@ -569,6 +573,10 @@ fn invoke_defined_func<Iface: Interface, Ext: Extern>(
     unwrap!(assign_params(runner_ctx.arena_mut(), &mut ctx_local, &func.params, values));
     // Run the body, retaining recoverable mismatches as continuations
     let mut flow = match eval_group_block(runner_ctx, ctx_local.clone(), &func.block) {
+        // Prosify leaves out the end step only where the body always concludes
+        ok!((_, Flow::Cont(_))) if !func.block.has_end() => {
+            unreachable!("a body without an end step concluded nothing")
+        }
         // A completed block reports its own conclusion or continuation
         ok!((_, flow)) => flow,
         // A recoverable mismatch permits the otherwise block

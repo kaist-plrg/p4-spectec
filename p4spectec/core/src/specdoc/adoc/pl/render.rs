@@ -40,7 +40,7 @@ use crate::lang::sl;
 use crate::lang::pl::{
     annot::Hints,
     ast::{self as pl, ExpKind},
-    end, rule_group,
+    rule_group,
 };
 
 use crate::diagnostic::Report;
@@ -1929,7 +1929,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         block: &pl::Block<Tier>,
     ) -> Block {
         // The definition renders the end step after the steps
-        let (instrs, _) = end::split_end(block);
+        let (instrs, _) = block.split_end();
         // Fold a lone tier instruction into the enclosing heading
         if let [instr] = instrs
             && let pl::InstrKind::Tier(tier_instr) = &instr.node.node
@@ -1988,7 +1988,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
                     .otherwise(DefKind::Rel, &qid_def.to_string());
                 format!("continue with <<{anchor},Otherwise>>")
             }
-            pl::End::NoResult => "there is no result".to_owned(),
+            pl::End::Unmatch => "there is no result".to_owned(),
         };
         format!("\n\nIf no step above concludes, {text_end}.")
     }
@@ -3275,9 +3275,9 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         // Render local arms while keeping relation fragment targets fixed
         let block_body = renderer.render_instrs(0, None, Renderer::render_instr_group, block);
         let text_title = serialize::ser_prose(renderer.anchor_ctx, renderer.warnings, &prose_title);
-        let (_, end_opt) = end::split_end(block);
-        let end = end_opt.expect("a rule-group body ends with its end step");
-        let text_end = renderer.render_block_end(qid_rel, end);
+        let (_, end_opt) = block.split_end();
+        let text_end =
+            end_opt.map_or_else(String::new, |end| renderer.render_block_end(qid_rel, end));
         match Prose::of_var_decls(renderer.collisions, vars_local) {
             // Declarations stand between the title and a body of their own
             Some(prose_vars) => {
@@ -3346,9 +3346,8 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         let prose_name = Prose::link(link, Prose::text(rel.qid.to_string()));
         let prose_header = Prose::seq([prose_name, Prose::text(" dispatch:")]);
         // Without a matching group, the otherwise block runs, if any
-        let (_, end_opt) = end::split_end(&rel.block);
-        let end = end_opt.expect("a relation body ends with its end step");
-        let text_end = self.render_block_end(&rel.qid, end);
+        let (_, end_opt) = rel.block.split_end();
+        let text_end = end_opt.map_or_else(String::new, |end| self.render_block_end(&rel.qid, end));
         let block = Block::concat([
             Block::inline(prose_header),
             Block::raw("\n"),
@@ -3564,7 +3563,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         let collisions = self.collisions.scoped_pl(&func.vars_local);
         let mut renderer = self.scoped(&collisions);
         // Choose the compact boolean or general body form
-        let (instrs, end_opt) = end::split_end(&func.block);
+        let (instrs, end_opt) = func.block.split_end();
         let block_body = match instrs {
             [instr]
                 if let pl::InstrKind::Tier(tier_instr) = &instr.node.node
@@ -3594,7 +3593,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             &func.tparams,
             &func.params,
         );
-        // Without an otherwise block, the function has no result once no step concludes
+        // The otherwise block right below the body stands in for its end line
         let text_else = match func.block_else_opt.as_ref() {
             Some(block_else) => renderer.render_elseblock(
                 DefKind::Func,
@@ -3603,9 +3602,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
                 Some(block_else),
             ),
             None => {
-                let end =
-                    end_opt.expect("a function body without otherwise ends with its end step");
-                renderer.render_block_end(&func.qid, end)
+                end_opt.map_or_else(String::new, |end| renderer.render_block_end(&func.qid, end))
             }
         };
         // Declarations follow the title as their own sentence

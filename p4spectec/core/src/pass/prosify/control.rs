@@ -1,7 +1,7 @@
 //! Normalize singleton cases, classify conditions, and mark fallible steps
 //!
 //! `classify_spec` turns singleton cases into conditions
-//! and walks alternatives backwards, tracking what runs when a list ends
+//! and tracks what runs when a list ends without concluding
 //!
 //! For a definition body without an otherwise clause:
 //!
@@ -19,15 +19,15 @@
 //!
 //! The condition in the first arm can fail into the next arm
 //! The last condition must hold because nothing runs after it
-//! Later route arms and otherwise clauses also run after a list
+//! Later arms and otherwise clauses also run after a list
 //! Other arms of a selected `Case` do not
 //!
 //! A step whose expression calls a function is marked `fallible`:
 //! the call may have no result, which skips the rest of the step's block
-//! Each rule-group body, each relation body,
-//! and each function body without an otherwise clause
+//! Each rule-group, relation, and function body
 //! ends with an `End` step saying what follows when no step concludes:
 //! the next route arm's first group, the otherwise block, or no result
+//! A body that always concludes gets no `End` step
 //! Table matching blocks are left unchanged
 
 use crate::lang::{
@@ -41,67 +41,46 @@ use crate::lang::{
 
 /// What runs when a list ends without concluding.
 ///
-/// A step with a nested block ends its list,
+/// Only the last step of a list may nest a block,
 /// so a failure inside it reaches the end of the enclosing list too.
 #[derive(Clone)]
 enum Continuation {
     /// Nothing: the definition has no result.
-    NoResult,
-    /// A later try arm, or the otherwise block.
-    Later,
+    Unmatch,
+    /// The definition's otherwise block.
+    Otherwise,
+    /// The next arm of a try.
+    TryArm,
     /// The next route arm, which tries this rule group first.
     Group(pl::Id),
 }
 
 impl Continuation {
-    // - Positions
-
-    /// Starts a definition body, followed by its otherwise clause if any.
-    fn for_body(has_else: bool) -> Self {
-        if has_else { Continuation::Later } else { Continuation::NoResult }
+    /// Follows a definition body: its otherwise block, or no result.
+    fn after_body(has_else: bool) -> Self {
+        if has_else { Continuation::Otherwise } else { Continuation::Unmatch }
     }
-
-    /// Continues the alternative before one that tries `id_group_first` first.
-    fn for_preceding_alt(&self, id_group_first: Option<pl::Id>) -> Self {
-        match (id_group_first, self) {
-            (Some(id_group), _) => Continuation::Group(id_group),
-            (None, Continuation::Group(id_group)) => Continuation::Group(id_group.clone()),
-            (None, _) => Continuation::Later,
-        }
-    }
-
-    /// Enters a rule-group body, whose end line names what follows it.
-    fn for_rule_group(&self) -> Self {
-        match self {
-            Continuation::Group(_) => Continuation::Later,
-            cont => cont.clone(),
-        }
-    }
-
-    // - Failure destinations
 
     /// Reports whether anything runs after the list.
     fn recovers(&self) -> bool {
-        !matches!(self, Continuation::NoResult)
+        !matches!(self, Continuation::Unmatch)
     }
 
     /// Says what follows a body whose steps conclude nothing.
+    ///
+    /// Only definition and rule-group bodies end with an end step,
+    /// and an arm after a rule group starts with its own group.
     fn end(&self) -> pl::End {
         match self {
-            Continuation::NoResult => pl::End::NoResult,
-            Continuation::Later => pl::End::Otherwise,
+            Continuation::Unmatch => pl::End::Unmatch,
+            Continuation::Otherwise => pl::End::Otherwise,
             Continuation::Group(id_group) => pl::End::Group(id_group.clone()),
+            Continuation::TryArm => unreachable!("a try arm's body has no end step"),
         }
     }
 }
 
-/// Appends the end step that says what follows when no step concludes.
-fn push_end<Tier>(block: &mut pl::Block<Tier>, end: pl::End) {
-    let instr = crate::annotated_note_phrase! {
-        node: pl::InstrKind::End(end), note: (), span: Span::default(),
-    };
-    block.instrs.push(instr);
-}
+// == Fallible steps
 
 /// Reports whether evaluating syntax may mismatch through a function call.
 ///
@@ -146,21 +125,24 @@ fn exp_of_guard(exp_scrut: pl::Exp, guard: pl::Guard) -> pl::Exp {
 
 // == Instructions
 
-/// Classifies a tier instruction and marks it fallible.
-type ClassifyTier<Tier> = fn(&Continuation, Tier) -> Tier;
+/// Classifies a tier step, marks it fallible,
+/// and checks that it ends its block if it nests one.
+type ClassifyTier<Tier> = fn(&Continuation, Tier, bool) -> Tier;
 
-fn classify_instr<Tier: AltTier>(
+fn classify_instr<Tier>(
     cont: &Continuation,
     classify_tier: ClassifyTier<Tier>,
+    is_last: bool,
     mut instr: pl::Instr<Tier>,
 ) -> pl::Instr<Tier> {
-    instr.node.node = classify_instr_kind(cont, classify_tier, instr.node.node);
+    instr.node.node = classify_instr_kind(cont, classify_tier, is_last, instr.node.node);
     instr
 }
 
-fn classify_instr_kind<Tier: AltTier>(
+fn classify_instr_kind<Tier>(
     cont: &Continuation,
     classify_tier: ClassifyTier<Tier>,
+    is_last: bool,
     instr_kind: pl::InstrKind<Tier>,
 ) -> pl::InstrKind<Tier> {
     match instr_kind {
@@ -179,7 +161,7 @@ fn classify_instr_kind<Tier: AltTier>(
         pl::InstrKind::Destruct(instr) => classify_destruct_instr(instr),
         pl::InstrKind::DestructEach(instr) => classify_destruct_each_instr(instr),
         pl::InstrKind::End(_) => unreachable!("end steps are appended after classification"),
-        pl::InstrKind::Tier(instr) => classify_tier_instr(cont, classify_tier, instr),
+        pl::InstrKind::Tier(instr) => classify_tier_instr(cont, classify_tier, is_last, instr),
     }
 }
 
@@ -190,7 +172,7 @@ fn classify_instr_kind<Tier: AltTier>(
 /// Only a call in the condition is marked:
 /// a failed `If` falls through by the block structure,
 /// and a required condition fails the definition, as its keyword says.
-fn classify_if_instr<Tier: AltTier>(
+fn classify_if_instr<Tier>(
     cont: &Continuation,
     classify_tier: ClassifyTier<Tier>,
     mut instr_if: pl::IfInstr<Tier>,
@@ -208,7 +190,7 @@ fn classify_if_instr<Tier: AltTier>(
 
 // - Check instruction
 
-fn classify_check_instr<Tier: AltTier>(
+fn classify_check_instr<Tier>(
     cont: &Continuation,
     classify_tier: ClassifyTier<Tier>,
     mut instr_check: pl::CheckInstr<Tier>,
@@ -221,7 +203,7 @@ fn classify_check_instr<Tier: AltTier>(
 // - Hold instruction
 
 /// Classifies the branches; a one-sided hold falls through like a condition.
-fn classify_hold_instr<Tier: AltTier>(
+fn classify_hold_instr<Tier>(
     cont: &Continuation,
     classify_tier: ClassifyTier<Tier>,
     mut instr_hold: pl::HoldInstr<Tier>,
@@ -232,6 +214,25 @@ fn classify_hold_instr<Tier: AltTier>(
     pl::InstrKind::Hold(instr_hold)
 }
 
+fn classify_hold_case<Tier>(
+    cont: &Continuation,
+    classify_tier: ClassifyTier<Tier>,
+    hold_case: pl::HoldCase<Tier>,
+) -> pl::HoldCase<Tier> {
+    match hold_case {
+        pl::HoldCase::Both(block_hold, block_not_hold) => pl::HoldCase::Both(
+            classify_block(cont, classify_tier, block_hold),
+            classify_block(cont, classify_tier, block_not_hold),
+        ),
+        pl::HoldCase::Hold(block, dangle) => {
+            pl::HoldCase::Hold(classify_block(cont, classify_tier, block), dangle)
+        }
+        pl::HoldCase::NotHold(block, dangle) => {
+            pl::HoldCase::NotHold(classify_block(cont, classify_tier, block), dangle)
+        }
+    }
+}
+
 // - Case instruction
 
 /// Normalizes singleton guards and classifies each selected case body.
@@ -239,7 +240,7 @@ fn classify_hold_instr<Tier: AltTier>(
 /// The instruction's flag covers its scrutinee;
 /// each arm's flag covers its guard.
 /// A partial case whose guards all fail falls through by the block structure.
-fn classify_case_instr<Tier: AltTier>(
+fn classify_case_instr<Tier>(
     cont: &Continuation,
     classify_tier: ClassifyTier<Tier>,
     mut instr_case: pl::CaseInstr<Tier>,
@@ -264,6 +265,17 @@ fn classify_case_instr<Tier: AltTier>(
         .collect();
     instr_case.fallible = may_mismatch(&instr_case.exp);
     pl::InstrKind::Case(instr_case)
+}
+
+/// Classifies an arm body and marks a call in its guard.
+fn classify_case<Tier>(
+    cont: &Continuation,
+    classify_tier: ClassifyTier<Tier>,
+    mut case: pl::Case<Tier>,
+) -> pl::Case<Tier> {
+    case.block = classify_block(cont, classify_tier, case.block);
+    case.fallible = may_mismatch(&case.guard);
+    case
 }
 
 // - Let instruction
@@ -305,54 +317,24 @@ fn classify_destruct_each_instr<Tier>(
 
 // - Tier instruction
 
-fn classify_tier_instr<Tier: AltTier>(
+fn classify_tier_instr<Tier>(
     cont: &Continuation,
     classify_tier: ClassifyTier<Tier>,
+    is_last: bool,
     instr_tier: pl::TierInstr<Tier>,
 ) -> pl::InstrKind<Tier> {
-    let tier = classify_tier(cont, instr_tier.tier);
+    let tier = classify_tier(cont, instr_tier.tier, is_last);
     pl::InstrKind::Tier(pl::TierInstr { tier })
-}
-
-// == Holding conditions
-
-fn classify_hold_case<Tier: AltTier>(
-    cont: &Continuation,
-    classify_tier: ClassifyTier<Tier>,
-    hold_case: pl::HoldCase<Tier>,
-) -> pl::HoldCase<Tier> {
-    match hold_case {
-        pl::HoldCase::Both(block_hold, block_not_hold) => pl::HoldCase::Both(
-            classify_block(cont, classify_tier, block_hold),
-            classify_block(cont, classify_tier, block_not_hold),
-        ),
-        pl::HoldCase::Hold(block, dangle) => {
-            pl::HoldCase::Hold(classify_block(cont, classify_tier, block), dangle)
-        }
-        pl::HoldCase::NotHold(block, dangle) => {
-            pl::HoldCase::NotHold(classify_block(cont, classify_tier, block), dangle)
-        }
-    }
-}
-
-// == Cases
-
-/// Classifies an arm body and marks a call in its guard.
-fn classify_case<Tier: AltTier>(
-    cont: &Continuation,
-    classify_tier: ClassifyTier<Tier>,
-    mut case: pl::Case<Tier>,
-) -> pl::Case<Tier> {
-    case.block = classify_block(cont, classify_tier, case.block);
-    case.fallible = may_mismatch(&case.guard);
-    case
 }
 
 // == Group instructions
 
-fn classify_group_tier(cont: &Continuation, tier: pl::GroupInstr) -> pl::GroupInstr {
+fn classify_group_tier(cont: &Continuation, tier: pl::GroupInstr, is_last: bool) -> pl::GroupInstr {
     match tier {
-        pl::GroupInstr::Backtrack(instr) => classify_backtrack_instr(cont, instr),
+        pl::GroupInstr::Backtrack(instr) => {
+            assert!(is_last, "only the last step of a block may nest a block");
+            classify_backtrack_instr(cont, instr)
+        }
         // A relation premise may not apply, so it is always fallible
         pl::GroupInstr::Rule(instr) => pl::GroupInstr::Rule(instr),
         pl::GroupInstr::Result(mut instr) => {
@@ -372,13 +354,27 @@ fn classify_backtrack_instr(
     cont: &Continuation,
     mut instr_backtrack: pl::BacktrackInstr,
 ) -> pl::GroupInstr {
-    instr_backtrack.blocks = classify_blocks(cont, classify_group_tier, instr_backtrack.blocks);
+    // Each arm is followed by the next arm, and the last by `cont`
+    let conts_after = instr_backtrack
+        .blocks
+        .iter()
+        .skip(1)
+        .map(|_| Continuation::TryArm)
+        .chain([cont.clone()])
+        .collect();
+    instr_backtrack.blocks =
+        classify_arms(classify_group_tier, conts_after, instr_backtrack.blocks);
     pl::GroupInstr::Backtrack(instr_backtrack)
 }
 
 // == Dispatch instructions
 
-fn classify_dispatch_tier(cont: &Continuation, tier: pl::DispatchInstr) -> pl::DispatchInstr {
+fn classify_dispatch_tier(
+    cont: &Continuation,
+    tier: pl::DispatchInstr,
+    is_last: bool,
+) -> pl::DispatchInstr {
+    assert!(is_last, "only the last step of a block may nest a block");
     match tier {
         pl::DispatchInstr::Group(instr) => classify_rule_group_instr(cont, instr),
         pl::DispatchInstr::Route(instr) => classify_route_instr(cont, instr),
@@ -391,23 +387,47 @@ fn classify_rule_group_instr(
     cont: &Continuation,
     mut instr_group: pl::RuleGroupInstr,
 ) -> pl::DispatchInstr {
-    let cont_group = cont.for_rule_group();
-    instr_group.block = classify_group_block(&cont_group, instr_group.block);
-    push_end(&mut instr_group.block, cont.end());
+    instr_group.block = classify_group_block(cont, instr_group.block);
+    push_end(&mut instr_group.block, cont.end(), may_not_conclude_group);
     pl::DispatchInstr::Group(instr_group)
 }
 
 // - Route instruction
 
 fn classify_route_instr(cont: &Continuation, mut instr_route: pl::RouteInstr) -> pl::DispatchInstr {
-    instr_route.blocks = classify_blocks(cont, classify_dispatch_tier, instr_route.blocks);
+    // Each arm is followed by the next arm, and the last by `cont`
+    let conts_after = instr_route
+        .blocks
+        .iter()
+        .skip(1)
+        .map(cont_route_arm)
+        .chain([cont.clone()])
+        .collect();
+    instr_route.blocks = classify_arms(classify_dispatch_tier, conts_after, instr_route.blocks);
     pl::DispatchInstr::Route(instr_route)
+}
+
+/// Names a route arm by the rule group it tries first,
+/// for the arm before it to continue with.
+fn cont_route_arm(block: &pl::DispatchBlock) -> Continuation {
+    match rule_group::collect_rule_groups(block).first() {
+        Some(rule_group) => Continuation::Group(rule_group.id_group.clone()),
+        None => Continuation::TryArm,
+    }
 }
 
 // == Blocks
 
+fn classify_group_block(cont: &Continuation, block: pl::GroupBlock) -> pl::GroupBlock {
+    classify_block(cont, classify_group_tier, block)
+}
+
+fn classify_dispatch_block(cont: &Continuation, block: pl::DispatchBlock) -> pl::DispatchBlock {
+    classify_block(cont, classify_dispatch_tier, block)
+}
+
 /// Classifies each step of a block under the block's continuation.
-fn classify_block<Tier: AltTier>(
+fn classify_block<Tier>(
     cont: &Continuation,
     classify_tier: ClassifyTier<Tier>,
     block: pl::Block<Tier>,
@@ -418,20 +438,23 @@ fn classify_block<Tier: AltTier>(
         .into_iter()
         .enumerate()
         .map(|(idx, instr)| {
+            let is_last = idx + 1 == num_instrs;
             // Skipping to the end of the list after a failed `?` relies on this
             assert!(
-                idx + 1 == num_instrs || !has_block(&instr),
-                "a step with a nested block ends its block"
+                is_last || !has_block(&instr.node.node),
+                "only the last step of a block may nest a block"
             );
-            classify_instr(cont, classify_tier, instr)
+            classify_instr(cont, classify_tier, is_last, instr)
         })
         .collect();
     pl::Block { instrs }
 }
 
-/// Reports whether a step nests a block or alternatives.
-fn has_block<Tier: AltTier>(instr: &pl::Instr<Tier>) -> bool {
-    match &instr.node.node {
+/// Reports whether a shared step nests a block.
+///
+/// Tier steps are checked by their own classifiers.
+fn has_block<Tier>(instr_kind: &pl::InstrKind<Tier>) -> bool {
+    match instr_kind {
         pl::InstrKind::If(_)
         | pl::InstrKind::IfLetSub(_)
         | pl::InstrKind::IfLetMatch(_)
@@ -439,82 +462,122 @@ fn has_block<Tier: AltTier>(instr: &pl::Instr<Tier>) -> bool {
         | pl::InstrKind::CheckLetMatch(_)
         | pl::InstrKind::Hold(_)
         | pl::InstrKind::Case(_) => true,
-        pl::InstrKind::Tier(pl::TierInstr { tier }) => tier.has_block(),
         pl::InstrKind::Let(_)
         | pl::InstrKind::LetEach(_)
         | pl::InstrKind::Debug(_)
         | pl::InstrKind::Destruct(_)
         | pl::InstrKind::DestructEach(_)
-        | pl::InstrKind::End(_) => false,
+        | pl::InstrKind::End(_)
+        | pl::InstrKind::Tier(_) => false,
     }
 }
 
-/// Classifies alternatives with all later blocks included in their continuation.
-///
-/// Every arm but the last falls through to the next one;
-/// a mismatch in the last arm ends the alternatives as a failed condition would.
-fn classify_blocks<Tier: AltTier>(
-    cont: &Continuation,
+/// Classifies each arm under what runs after it.
+fn classify_arms<Tier>(
     classify_tier: ClassifyTier<Tier>,
+    conts_after: Vec<Continuation>,
     blocks: Vec<pl::Block<Tier>>,
 ) -> Vec<pl::Block<Tier>> {
-    // Propagate the availability of later alternatives backwards
-    let mut cont = cont.clone();
-    let mut blocks_classified: Vec<pl::Block<Tier>> = Vec::with_capacity(blocks.len());
-    for block in blocks.into_iter().rev() {
-        let block_classified = classify_block(&cont, classify_tier, block);
-        cont = cont.for_preceding_alt(Tier::id_group_first(&block_classified));
-        blocks_classified.push(block_classified);
+    blocks
+        .into_iter()
+        .zip(conts_after)
+        .map(|(block, cont_after)| classify_block(&cont_after, classify_tier, block))
+        .collect()
+}
+
+// == End steps
+//
+//   Let x be $g(y); Return x       -> always concludes: no end step
+//   Let x be ? $f(y); Return x     -> the call may have no result: End
+//   If p { Return a }              -> p may not hold: End
+
+/// Appends the end step that says what follows when no step concludes,
+/// if running the body can reach it.
+fn push_end<Tier>(
+    block: &mut pl::Block<Tier>,
+    end: pl::End,
+    may_not_conclude_tier: fn(&Tier) -> bool,
+) {
+    if !may_reach_end(block, may_not_conclude_tier) {
+        return;
     }
-    // Preserve alternative selection order
-    blocks_classified.reverse();
-    blocks_classified
+    let instr = crate::annotated_note_phrase! {
+        node: pl::InstrKind::End(end), note: (), span: Span::default(),
+    };
+    block.instrs.push(instr);
 }
 
-/// A tier whose steps may nest blocks, and whose blocks can be alternatives.
-trait AltTier: Sized {
-    /// Reports whether the step nests a block or alternatives.
-    fn has_block(&self) -> bool;
-
-    /// Names the rule group an alternative block tries first, if any.
-    fn id_group_first(block: &pl::Block<Self>) -> Option<pl::Id>;
+/// Reports whether running the block may reach its end without concluding.
+fn may_reach_end<Tier>(block: &pl::Block<Tier>, may_not_conclude_tier: fn(&Tier) -> bool) -> bool {
+    let Some((instr_last, instrs)) = block.instrs.split_last() else {
+        return true;
+    };
+    instrs.iter().any(may_skip_rest) || may_not_conclude(instr_last, may_not_conclude_tier)
 }
 
-impl AltTier for pl::GroupInstr {
-    fn has_block(&self) -> bool {
-        match self {
-            pl::GroupInstr::Backtrack(_) => true,
-            pl::GroupInstr::Result(_) | pl::GroupInstr::Return(_) | pl::GroupInstr::Rule(_) => {
-                false
-            }
+/// Reports whether a step before the last may skip the rest of its block.
+fn may_skip_rest<Tier>(instr: &pl::Instr<Tier>) -> bool {
+    match &instr.node.node {
+        pl::InstrKind::Let(pl::LetInstr { fallible, .. })
+        | pl::InstrKind::LetEach(pl::LetEachInstr { fallible, .. })
+        | pl::InstrKind::Debug(pl::DebugInstr { fallible, .. })
+        | pl::InstrKind::Destruct(pl::DestructInstr { fallible, .. })
+        | pl::InstrKind::DestructEach(pl::DestructEachInstr { fallible, .. }) => *fallible,
+        // Conditions may not hold, and relation calls may not apply
+        _ => true,
+    }
+}
+
+/// Reports whether a last step may finish without concluding.
+///
+/// Only a step that always enters one of its blocks needs a look inside:
+/// a condition that does not hold already finishes without concluding.
+fn may_not_conclude<Tier>(
+    instr: &pl::Instr<Tier>,
+    may_not_conclude_tier: fn(&Tier) -> bool,
+) -> bool {
+    match &instr.node.node {
+        // Either branch may finish without concluding
+        pl::InstrKind::Hold(pl::HoldInstr {
+            hold_case: pl::HoldCase::Both(block_hold, block_not_hold),
+            fallible: false,
+            ..
+        }) => {
+            may_reach_end(block_hold, may_not_conclude_tier)
+                || may_reach_end(block_not_hold, may_not_conclude_tier)
         }
-    }
-
-    fn id_group_first(_block: &pl::GroupBlock) -> Option<pl::Id> {
-        None
-    }
-}
-
-impl AltTier for pl::DispatchInstr {
-    fn has_block(&self) -> bool {
-        match self {
-            pl::DispatchInstr::Group(_) | pl::DispatchInstr::Route(_) => true,
+        // No case may accept, or an accepted case may finish without concluding
+        pl::InstrKind::Case(pl::CaseInstr { cases, totality, fallible: false, .. }) => {
+            *totality != pl::Totality::Total
+                || cases
+                    .iter()
+                    .any(|case| case.fallible || may_reach_end(&case.block, may_not_conclude_tier))
         }
-    }
-
-    fn id_group_first(block: &pl::DispatchBlock) -> Option<pl::Id> {
-        rule_group::collect_rule_groups(block)
-            .first()
-            .map(|rule_group| rule_group.id_group.clone())
+        pl::InstrKind::Tier(pl::TierInstr { tier }) => may_not_conclude_tier(tier),
+        // Other steps can fall through or fail
+        _ => true,
     }
 }
 
-fn classify_group_block(cont: &Continuation, block: pl::GroupBlock) -> pl::GroupBlock {
-    classify_block(cont, classify_group_tier, block)
+// - Tier steps
+
+fn may_not_conclude_group(tier: &pl::GroupInstr) -> bool {
+    match tier {
+        pl::GroupInstr::Result(pl::ResultInstr { fallible, .. })
+        | pl::GroupInstr::Return(pl::ReturnInstr { fallible, .. }) => *fallible,
+        // A relation call may not apply, and every arm of a try may fail
+        pl::GroupInstr::Rule(_) | pl::GroupInstr::Backtrack(_) => true,
+    }
 }
 
-fn classify_dispatch_block(cont: &Continuation, block: pl::DispatchBlock) -> pl::DispatchBlock {
-    classify_block(cont, classify_dispatch_tier, block)
+fn may_not_conclude_dispatch(tier: &pl::DispatchInstr) -> bool {
+    match tier {
+        pl::DispatchInstr::Group(pl::RuleGroupInstr { block, .. }) => {
+            may_reach_end(block, may_not_conclude_group)
+        }
+        // Every arm may fail
+        pl::DispatchInstr::Route(_) => true,
+    }
 }
 
 // == Relation definitions
@@ -527,12 +590,12 @@ fn classify_rel_def(def_rel: pl::RelDef) -> pl::RelDef {
 }
 
 fn classify_defined_rel_def(mut def_rel: pl::DefinedRel) -> pl::DefinedRel {
-    let cont = Continuation::for_body(def_rel.block_else_opt.is_some());
+    let cont = Continuation::after_body(def_rel.block_else_opt.is_some());
     def_rel.block = classify_dispatch_block(&cont, def_rel.block);
-    push_end(&mut def_rel.block, cont.end());
+    push_end(&mut def_rel.block, cont.end(), may_not_conclude_dispatch);
     def_rel.block_else_opt = def_rel
         .block_else_opt
-        .map(|block| classify_dispatch_block(&Continuation::for_body(false), block));
+        .map(|block| classify_dispatch_block(&Continuation::after_body(false), block));
     def_rel
 }
 
@@ -550,15 +613,12 @@ fn classify_func_def(def_func: pl::MetaFuncDef) -> pl::MetaFuncDef {
 }
 
 fn classify_defined_func_def(mut def_func: pl::DefinedFunc) -> pl::DefinedFunc {
-    let cont = Continuation::for_body(def_func.block_else_opt.is_some());
+    let cont = Continuation::after_body(def_func.block_else_opt.is_some());
     def_func.block = classify_group_block(&cont, def_func.block);
-    // An otherwise clause follows the body directly
-    if def_func.block_else_opt.is_none() {
-        push_end(&mut def_func.block, cont.end());
-    }
+    push_end(&mut def_func.block, cont.end(), may_not_conclude_group);
     def_func.block_else_opt = def_func
         .block_else_opt
-        .map(|block| classify_group_block(&Continuation::for_body(false), block));
+        .map(|block| classify_group_block(&Continuation::after_body(false), block));
     def_func
 }
 

@@ -18,7 +18,7 @@ use crate::lang::{
     traits::print::{Print, Printer},
 };
 
-use super::super::{ast::*, end::split_end};
+use super::super::ast::*;
 
 // == Printing
 
@@ -781,13 +781,8 @@ fn write_block_with<Tier>(
     level: usize,
     index: usize,
 ) -> fmt::Result {
-    let (instrs, end_opt) = split_end(block);
-    for (offset, instr) in instrs.iter().enumerate() {
-        if offset != 0 {
-            output.write_str("\n\n")?;
-        }
-        write_instr_with(output, instr, tier_printer, false, level, index + offset + 1)?;
-    }
+    let (instrs, end_opt) = block.split_end();
+    write_instrs_with(output, instrs, tier_printer, level, index)?;
     // The end step stands unnumbered below the steps
     match end_opt {
         Some(end) => write_block_end(output, level, end),
@@ -795,11 +790,28 @@ fn write_block_with<Tier>(
     }
 }
 
+/// Prints instructions as consecutive steps numbered after `index`.
+fn write_instrs_with<Tier>(
+    output: &mut Printer<'_>,
+    instrs: &[Instr<Tier>],
+    tier_printer: TierPrinter<Tier>,
+    level: usize,
+    index: usize,
+) -> fmt::Result {
+    for (offset, instr) in instrs.iter().enumerate() {
+        if offset != 0 {
+            output.write_str("\n\n")?;
+        }
+        write_instr_with(output, instr, tier_printer, false, level, index + offset + 1)?;
+    }
+    Ok(())
+}
+
 // - End lines
 //
 //   Group(g)    -> If no step above concludes, continue with Group g.
 //   Otherwise   -> If no step above concludes, continue with Otherwise.
-//   NoResult    -> If no step above concludes, there is no result.
+//   Unmatch     -> If no step above concludes, there is no result.
 
 /// Prints the line that says what follows when no step above concludes.
 fn write_block_end(output: &mut Printer<'_>, level: usize, end: &End) -> fmt::Result {
@@ -811,7 +823,7 @@ fn write_block_end(output: &mut Printer<'_>, level: usize, end: &End) -> fmt::Re
             output.write_char('.')
         }
         End::Otherwise => output.write_str("continue with Otherwise."),
-        End::NoResult => output.write_str("there is no result."),
+        End::Unmatch => output.write_str("there is no result."),
     }
 }
 
@@ -929,7 +941,7 @@ impl Print for DefinedRel {
             &self.block_else_opt,
             write_dispatch_instr_with,
             0,
-            split_end(&self.block).0.len(),
+            self.block.split_end().0.len(),
         )
     }
 }
@@ -1051,13 +1063,20 @@ impl Print for DefinedFunc {
             var_decl.print(printer)?;
         }
         printer.write_str("\n\n")?;
-        self.block.print(printer)?;
+        match &self.block_else_opt {
+            // The otherwise clause right below the body stands in for its end line
+            Some(_) => {
+                let (instrs, _) = self.block.split_end();
+                write_instrs_with(printer, instrs, write_group_instr_with, 0, 0)?;
+            }
+            None => self.block.print(printer)?,
+        }
         write_elseblock_opt_with(
             printer,
             &self.block_else_opt,
             write_group_instr_with,
             0,
-            split_end(&self.block).0.len(),
+            self.block.split_end().0.len(),
         )
     }
 }

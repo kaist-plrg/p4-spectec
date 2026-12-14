@@ -468,10 +468,10 @@ pub struct RuleGroupInstr<P: Stage = Source> {
 pub enum End {
     /// The named rule group runs.
     Group(Id),
-    /// The relation's otherwise block runs.
+    /// The definition's otherwise block runs.
     Otherwise,
     /// The definition has no result.
-    NoResult,
+    Unmatch,
 }
 #[derive(Clone, Debug, PartialEq)]
 /// Alternative dispatch blocks; the first that concludes wins.
