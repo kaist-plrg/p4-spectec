@@ -5983,11 +5983,19 @@ def $IROps#subexpressions_of_expressionIR(IR#expressionIR) : IR#typedExpressionL
 
   clause 11 : (IR#constructorTargetIR `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) as IR#expressionIR) = $IROps#subexpressions_of_argumentListIR(IR#argumentIR*{IR#argumentIR <- IR#argumentIR*})
 
-  clause 12 : (IR#callableTargetIR `< IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) as IR#expressionIR) = $IROps#subexpressions_of_argumentListIR(IR#argumentIR*{IR#argumentIR <- IR#argumentIR*})
+  clause 12 : (IR#callableTargetIR `< IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) as IR#expressionIR) = $IROps#subexpressions_of_callableTargetIR(IR#callableTargetIR) ++ $IROps#subexpressions_of_argumentListIR(IR#argumentIR*{IR#argumentIR <- IR#argumentIR*})
 
   clause 13 : (`( IR#typedExpressionIR `) as IR#expressionIR) = $IROps#subexpressions_of_typedExpressionIR(IR#typedExpressionIR)
 
   clause -1 : (IR#_expressionIR) = []
+
+def $IROps#subexpressions_of_callableTargetIR(IR#callableTargetIR) : IR#typedExpressionListIR =
+
+  clause 0 : (IR#typedExpressionIR '.' IR#nameIR) = $IROps#subexpressions_of_typedExpressionIR(IR#typedExpressionIR)
+
+  clause 1 : (`( IR#callableTargetIR `)) = $IROps#subexpressions_of_callableTargetIR(IR#callableTargetIR)
+
+  clause -1 : (IR#_callableTargetIR) = []
 
 def $IROps#subexpressions_of_argumentIR(IR#argumentIR) : IR#typedExpressionListIR =
 

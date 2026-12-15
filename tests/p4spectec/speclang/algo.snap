@@ -8947,7 +8947,7 @@ def $IROps#subexpressions_of_expressionIR(IR#expressionIR) : IR#typedExpressionL
   -- if IR#callExpressionIR matches % `( % `)
   -- let IR#constructorTargetIR `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) = IR#callExpressionIR
 
-  clause 12 : (IR#expressionIR) = $IROps#subexpressions_of_argumentListIR(IR#argumentIR*{IR#argumentIR <- IR#argumentIR*})
+  clause 12 : (IR#expressionIR) = $IROps#subexpressions_of_callableTargetIR(IR#callableTargetIR) ++ $IROps#subexpressions_of_argumentListIR(IR#argumentIR*{IR#argumentIR <- IR#argumentIR*})
   -- if IR#expressionIR <: IR#callExpressionIR
   -- let IR#callExpressionIR = IR#expressionIR as IR#callExpressionIR
   -- if IR#callExpressionIR matches % `< % `> `( % `)
@@ -8958,6 +8958,18 @@ def $IROps#subexpressions_of_expressionIR(IR#expressionIR) : IR#typedExpressionL
   -- let `( IR#typedExpressionIR `) = IR#expressionIR as IR#parenthesizedExpressionIR
 
   clause -1 : (IR#_expressionIR) = []
+
+def $IROps#subexpressions_of_callableTargetIR(IR#callableTargetIR) : IR#typedExpressionListIR =
+
+  clause 0 : (IR#callableTargetIR) = $IROps#subexpressions_of_typedExpressionIR(IR#typedExpressionIR)
+  -- if IR#callableTargetIR matches % '.' %
+  -- let IR#typedExpressionIR '.' IR#nameIR = IR#callableTargetIR
+
+  clause 1 : (IR#callableTargetIR') = $IROps#subexpressions_of_callableTargetIR(IR#callableTargetIR)
+  -- if IR#callableTargetIR' matches `( % `)
+  -- let `( IR#callableTargetIR `) = IR#callableTargetIR'
+
+  clause -1 : (IR#_callableTargetIR) = []
 
 def $IROps#subexpressions_of_argumentIR(IR#argumentIR) : IR#typedExpressionListIR =
 

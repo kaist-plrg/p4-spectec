@@ -19,6 +19,10 @@ dec $subexpressions_of_expressionIR(expressionIR)
   : typedExpressionListIR
   hint(prose_in "the sub-expressions of" %0)
 
+dec $subexpressions_of_callableTargetIR(callableTargetIR)
+  : typedExpressionListIR
+  hint(prose_in "the sub-expressions of" %0)
+
 dec $subexpressions_of_argumentIR(argumentIR)
   : typedExpressionListIR
   hint(prose_in "the sub-expressions of" %0)
@@ -92,7 +96,8 @@ def $subexpressions_of_expressionIR(
 
 def $subexpressions_of_expressionIR(
     callableTargetIR `< typeArgumentIR* `> `( argumentIR* `))
-  = $subexpressions_of_argumentListIR(argumentIR*)
+  = $subexpressions_of_callableTargetIR(callableTargetIR)
+    ++ $subexpressions_of_argumentListIR(argumentIR*)
 
 def $subexpressions_of_expressionIR(
     `( typedExpressionIR `))
@@ -104,6 +109,19 @@ def $subexpressions_of_expressionIR(_) = eps
 def $subexpressions_of_typedExpressionListIR(typedExpressionIR*)
   = $concat_<typedExpressionIR>(
       $subexpressions_of_typedExpressionIR(typedExpressionIR)*)
+
+;;
+;; Sub-expressions of callable targets
+;;
+
+def $subexpressions_of_callableTargetIR(typedExpressionIR '.' nameIR)
+  = $subexpressions_of_typedExpressionIR(typedExpressionIR)
+
+def $subexpressions_of_callableTargetIR(`( callableTargetIR `))
+  = $subexpressions_of_callableTargetIR(callableTargetIR)
+
+def $subexpressions_of_callableTargetIR(_) = eps
+  -- otherwise
 
 ;;
 ;; Sub-expressions of arguments

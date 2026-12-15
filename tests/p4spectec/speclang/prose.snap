@@ -11628,11 +11628,31 @@ def $IROps#subexpressions_of_expressionIR(IR#expressionIR)
 
       2. Case (% matches pattern % `< % `> `( % `), let (IR#callableTargetIR `< (IR#typeArgumentIR)*{IR#typeArgumentIR <- IR#typeArgumentIR*} `> `( (IR#argumentIR)*{IR#argumentIR <- IR#argumentIR*} `)) = %)
 
-        1. Return ? $IROps#subexpressions_of_argumentListIR((IR#argumentIR)*{IR#argumentIR <- IR#argumentIR*})
+        1. (Let IR#typedExpressionListIR' be ? $IROps#subexpressions_of_callableTargetIR(IR#callableTargetIR))
+
+        2. (Let IR#typedExpressionListIR'' be ? $IROps#subexpressions_of_argumentListIR((IR#argumentIR)*{IR#argumentIR <- IR#argumentIR*}))
+
+        3. Return IR#typedExpressionListIR' ++ IR#typedExpressionListIR''
 
   11. Case (% has type IR#parenthesizedExpressionIR, let (`( IR#typedExpressionIR `)) = %)
 
     1. Return ? $IROps#subexpressions_of_typedExpressionIR(IR#typedExpressionIR)
+
+2. Otherwise,
+
+  1. Return []
+
+def $IROps#subexpressions_of_callableTargetIR(IR#callableTargetIR')
+
+1. Case analysis on IR#callableTargetIR'
+
+  1. Case (% matches pattern % '.' %, let (IR#typedExpressionIR '.' IR#nameIR) = %)
+
+    1. Return ? $IROps#subexpressions_of_typedExpressionIR(IR#typedExpressionIR)
+
+  2. Case (% matches pattern `( % `), let (`( IR#callableTargetIR `)) = %)
+
+    1. Return ? $IROps#subexpressions_of_callableTargetIR(IR#callableTargetIR)
 
 2. Otherwise,
 

@@ -7595,6 +7595,9 @@ dec $IROps#subexpressions_of_typedExpressionListIR(typedExpressionListIR)
 
 dec $IROps#subexpressions_of_expressionIR(expressionIR) : typedExpressionListIR
 
+dec $IROps#subexpressions_of_callableTargetIR(callableTargetIR)
+  : typedExpressionListIR
+
 dec $IROps#subexpressions_of_argumentIR(argumentIR) : typedExpressionListIR
 
 dec $IROps#subexpressions_of_argumentListIR(argumentListIR)
@@ -7660,7 +7663,8 @@ def $IROps#subexpressions_of_expressionIR(constructorTargetIR `( argumentIR* `))
 
 def $IROps#subexpressions_of_expressionIR(
     callableTargetIR `< typeArgumentIR* `> `( argumentIR* `))
-  = $IROps#subexpressions_of_argumentListIR(argumentIR*)
+  = $IROps#subexpressions_of_callableTargetIR(callableTargetIR)
+      ++ $IROps#subexpressions_of_argumentListIR(argumentIR*)
 
 def $IROps#subexpressions_of_expressionIR(`( typedExpressionIR `))
   = $IROps#subexpressions_of_typedExpressionIR(typedExpressionIR)
@@ -7671,6 +7675,19 @@ def $IROps#subexpressions_of_expressionIR(_) = eps
 def $IROps#subexpressions_of_typedExpressionListIR(typedExpressionIR*)
   = $Stdlib#concat_<typedExpressionIR>(
       $IROps#subexpressions_of_typedExpressionIR(typedExpressionIR)*)
+
+
+
+
+
+def $IROps#subexpressions_of_callableTargetIR(typedExpressionIR '.' nameIR)
+  = $IROps#subexpressions_of_typedExpressionIR(typedExpressionIR)
+
+def $IROps#subexpressions_of_callableTargetIR(`( callableTargetIR `))
+  = $IROps#subexpressions_of_callableTargetIR(callableTargetIR)
+
+def $IROps#subexpressions_of_callableTargetIR(_) = eps
+  -- otherwise
 
 
 

@@ -12321,6 +12321,8 @@ source: test-driver/tests/speclang.rs
 
 \mathrm{IROps\#subexpressions\_of\_expressionIR}\left(\mathsf{expressionIR}\right) : \mathsf{typedExpressionListIR}
 
+\mathrm{IROps\#subexpressions\_of\_callableTargetIR}\left(\mathsf{callableTargetIR}\right) : \mathsf{typedExpressionListIR}
+
 \mathrm{IROps\#subexpressions\_of\_argumentIR}\left(\mathsf{argumentIR}\right) : \mathsf{typedExpressionListIR}
 
 \mathrm{IROps\#subexpressions\_of\_argumentListIR}\left(\mathsf{argumentListIR}\right) : \mathsf{typedExpressionListIR}
@@ -12417,7 +12419,10 @@ source: test-driver/tests/speclang.rs
 \mathrm{IROps\#subexpressions\_of\_expressionIR}\left(\begin{array}{l}
 \mathsf{callableTargetIR}\,\left\langle{\mathsf{typeArgumentIR}}^{\ast}\right\rangle \\
 \left({\mathsf{argumentIR}}^{\ast}\right)
-\end{array}\right) & = & \mathrm{IROps\#subexpressions\_of\_argumentListIR}\left({\mathsf{argumentIR}}^{\ast}\right)
+\end{array}\right) & = & \begin{array}{l}
+\mathrm{IROps\#subexpressions\_of\_callableTargetIR}\left(\mathsf{callableTargetIR}\right) \\
+\quad\quad\mathbin{+\!\!+} \mathrm{IROps\#subexpressions\_of\_argumentListIR}\left({\mathsf{argumentIR}}^{\ast}\right)
+\end{array}
 \end{aligned}
 
 \begin{aligned}
@@ -12430,6 +12435,20 @@ source: test-driver/tests/speclang.rs
 
 \begin{aligned}
 \mathrm{IROps\#subexpressions\_of\_typedExpressionListIR}\left({\mathsf{typedExpressionIR}}^{\ast}\right) & = & \mathrm{Stdlib\#concat\_}\left\langle\mathsf{typedExpressionIR}\right\rangle\left({\mathrm{IROps\#subexpressions\_of\_typedExpressionIR}\left(\mathsf{typedExpressionIR}\right)}^{\ast}\right)
+\end{aligned}
+
+
+
+\begin{aligned}
+\mathrm{IROps\#subexpressions\_of\_callableTargetIR}\left(\mathsf{typedExpressionIR}\,\mathbin{\mathtt{.}}\,\mathsf{nameIR}\right) & = & \mathrm{IROps\#subexpressions\_of\_typedExpressionIR}\left(\mathsf{typedExpressionIR}\right)
+\end{aligned}
+
+\begin{aligned}
+\mathrm{IROps\#subexpressions\_of\_callableTargetIR}\left(\left(\mathsf{callableTargetIR}\right)\right) & = & \mathrm{IROps\#subexpressions\_of\_callableTargetIR}\left(\mathsf{callableTargetIR}\right)
+\end{aligned}
+
+\begin{aligned}
+\mathrm{IROps\#subexpressions\_of\_callableTargetIR}\left(\mathsf{\_}\right) & = & \epsilon \quad \quad \mathrm{otherwise}
 \end{aligned}
 
 
