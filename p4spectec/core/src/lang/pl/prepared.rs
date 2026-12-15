@@ -58,7 +58,7 @@ pub type GroupInstr = source::GroupInstr<Prepared>;
 /// A relation call with input and output positions resolved during preparation.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RuleInstr {
-    pub id: Id,
+    pub qid: QId,
     pub exps_input: Vec<Exp>,
     pub exps_output: Vec<Exp>,
     pub iter_instrs: Vec<InstrIter>,

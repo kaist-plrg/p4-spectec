@@ -143,7 +143,7 @@ impl SyntaxEq for ExpKind {
                 op_l.syntax_eq(op_r) && num_l == num_r
             }
             (ExpKind::Text(text_l), ExpKind::Text(text_r)) => text_l == text_r,
-            (ExpKind::Id(id_l), ExpKind::Id(id_r)) => id_l.syntax_eq(id_r),
+            (ExpKind::Name(name_l), ExpKind::Name(name_r)) => name_l.syntax_eq(name_r),
             (ExpKind::Un(op_l, exp_l), ExpKind::Un(op_r, exp_r)) => {
                 op_l.syntax_eq(op_r) && exp_l.syntax_eq(exp_r)
             }
@@ -155,7 +155,6 @@ impl SyntaxEq for ExpKind {
             }
             (ExpKind::Arith(exp_l), ExpKind::Arith(exp_r))
             | (ExpKind::Paren(exp_l), ExpKind::Paren(exp_r))
-            | (ExpKind::Unparen(exp_l), ExpKind::Unparen(exp_r))
             | (ExpKind::Len(exp_l), ExpKind::Len(exp_r)) => exp_l.syntax_eq(exp_r),
             (ExpKind::Eps, ExpKind::Eps) => true,
             (ExpKind::List(exps_l), ExpKind::List(exps_r))
@@ -325,13 +324,13 @@ impl SyntaxEq for VarPrem {
 
 impl SyntaxEq for RulePrem {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id) && self.exp.syntax_eq(&other.exp)
+        self.name.syntax_eq(&other.name) && self.exp.syntax_eq(&other.exp)
     }
 }
 
 impl SyntaxEq for RuleNotPrem {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id) && self.exp.syntax_eq(&other.exp)
+        self.name.syntax_eq(&other.name) && self.exp.syntax_eq(&other.exp)
     }
 }
 
@@ -382,20 +381,6 @@ impl SyntaxEq for ExternSyntaxDef {
 
 impl SyntaxEq for SyntaxDef {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.entries.syntax_eq(&other.entries)
-    }
-}
-
-impl SyntaxEq for SyntaxDefEntry {
-    fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id) && self.tparams.syntax_eq(&other.tparams)
-    }
-}
-
-// == Type definitions
-
-impl SyntaxEq for TypDef {
-    fn syntax_eq(&self, other: &Self) -> bool {
         self.id.syntax_eq(&other.id)
             && self.tparams.syntax_eq(&other.tparams)
             && self.def_typ.syntax_eq(&other.def_typ)
@@ -433,8 +418,8 @@ impl SyntaxEq for RelDef {
 
 impl SyntaxEq for RuleGroupDef {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.relid.syntax_eq(&other.relid)
-            && self.groupid.syntax_eq(&other.groupid)
+        self.id_rel.syntax_eq(&other.id_rel)
+            && self.id_group.syntax_eq(&other.id_group)
             && self.rules.syntax_eq(&other.rules)
     }
 }
@@ -503,7 +488,6 @@ impl SyntaxEq for DefKind {
         match (self, other) {
             (DefKind::ExternSyntax(def_l), DefKind::ExternSyntax(def_r)) => def_l.syntax_eq(def_r),
             (DefKind::Syntax(def_l), DefKind::Syntax(def_r)) => def_l.syntax_eq(def_r),
-            (DefKind::Typ(def_l), DefKind::Typ(def_r)) => def_l.syntax_eq(def_r),
             (DefKind::Var(def_l), DefKind::Var(def_r)) => def_l.syntax_eq(def_r),
             (DefKind::ExternRel(def_l), DefKind::ExternRel(def_r)) => def_l.syntax_eq(def_r),
             (DefKind::Rel(def_l), DefKind::Rel(def_r)) => def_l.syntax_eq(def_r),
@@ -521,6 +505,20 @@ impl SyntaxEq for DefKind {
 }
 
 // == Specifications
+
+impl SyntaxEq for Use {
+    fn syntax_eq(&self, other: &Self) -> bool {
+        self.module.syntax_eq(&other.module)
+    }
+}
+
+impl SyntaxEq for File {
+    fn syntax_eq(&self, other: &Self) -> bool {
+        self.module.syntax_eq(&other.module)
+            && self.uses.syntax_eq(&other.uses)
+            && self.defs.syntax_eq(&other.defs)
+    }
+}
 
 impl SyntaxEq for Spec {
     fn syntax_eq(&self, other: &Self) -> bool {

@@ -3,7 +3,10 @@
 //! Each link carries the source location used by its warnings.
 //! Serialization collects warnings for its caller and preserves fallback text.
 
-use crate::diagnostic::{Diagnostic, Label, Severity};
+use crate::{
+    diagnostic::{Diagnostic, Label, Severity},
+    lang::traits::print::Print,
+};
 
 use super::pl::doc::doc::{Link, Subject};
 
@@ -11,9 +14,9 @@ use super::pl::doc::doc::{Link, Subject};
 fn describe_link(link: &Link) -> String {
     match link {
         Link::Direct(id) => format!("destination {:?}", id.node),
-        Link::Subject(Subject::Function(id)) => format!("function `${}`", id.node),
-        Link::Subject(Subject::Relation(id)) => format!("relation `{}`", id.node),
-        Link::Subject(Subject::Type(id)) => format!("type `{}`", id.node),
+        Link::Subject(Subject::Function(qid)) => format!("function `${}`", qid.to_string()),
+        Link::Subject(Subject::Relation(qid)) => format!("relation `{}`", qid.to_string()),
+        Link::Subject(Subject::Type(qid)) => format!("type `{}`", qid.to_string()),
     }
 }
 
@@ -21,9 +24,9 @@ fn describe_link(link: &Link) -> String {
 fn warning(link: &Link, code: &str, message: String, label: &str) -> Diagnostic {
     // Every target retains the source span supplied when the link was built
     let span = match link {
-        Link::Direct(id)
-        | Link::Subject(Subject::Function(id) | Subject::Relation(id) | Subject::Type(id)) => {
-            &id.span
+        Link::Direct(id) => &id.span,
+        Link::Subject(Subject::Function(qid) | Subject::Relation(qid) | Subject::Type(qid)) => {
+            &qid.id.span
         }
     };
     let labels = vec![Label::primary(span, label)];
@@ -62,9 +65,9 @@ pub(super) fn link_nested(link_outer: &Link, link_inner: &Link) -> Diagnostic {
     );
     // Relate the source of the enclosing link's displayed text
     let span_outer = match link_outer {
-        Link::Direct(id)
-        | Link::Subject(Subject::Function(id) | Subject::Relation(id) | Subject::Type(id)) => {
-            &id.span
+        Link::Direct(id) => &id.span,
+        Link::Subject(Subject::Function(qid) | Subject::Relation(qid) | Subject::Type(qid)) => {
+            &qid.id.span
         }
     };
     diagnostic.labels.push(Label::secondary(

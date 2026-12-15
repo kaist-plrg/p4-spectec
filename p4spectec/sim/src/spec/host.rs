@@ -12,7 +12,7 @@
 
 use std::path::PathBuf;
 
-use p4spectec::lang::{data::value::flat::Value, il::ast::Typ};
+use p4spectec::lang::{common::QId, data::value::flat::Value, il::ast::Typ};
 
 /// The execution arena that holds every specification value of a run.
 pub use p4spectec::lang::data::arena::Arena;
@@ -38,15 +38,15 @@ pub trait SpecHost {
     fn record_effect(&mut self, effect: SideEffect);
 
     /// Runs the interpreter's program entry.
-    fn call_program(&mut self, name: &str, program: Value) -> Eval<Vec<Value>, InterpreterError>;
+    fn call_program(&mut self, qid: &QId, program: Value) -> Eval<Vec<Value>, InterpreterError>;
 
-    /// Calls a relation by name.
-    fn call_rel(&mut self, name: &str, values: &[Value]) -> Eval<Vec<Value>, InterpreterError>;
+    /// Calls a relation by its qualified name.
+    fn call_rel(&mut self, qid: &QId, values: &[Value]) -> Eval<Vec<Value>, InterpreterError>;
 
-    /// Calls a function by name.
+    /// Calls a function by its qualified name.
     fn call_func(
         &mut self,
-        name: &str,
+        qid: &QId,
         targs: &[Typ],
         values: &[Value],
     ) -> Eval<Value, InterpreterError>;
@@ -78,21 +78,21 @@ where
         RunnerContext::record_effect(self, effect)
     }
 
-    fn call_program(&mut self, name: &str, program: Value) -> Eval<Vec<Value>, InterpreterError> {
-        RunnerContext::call_program(self, name, program)
+    fn call_program(&mut self, qid: &QId, program: Value) -> Eval<Vec<Value>, InterpreterError> {
+        RunnerContext::call_program(self, qid, program)
     }
 
-    fn call_rel(&mut self, name: &str, values: &[Value]) -> Eval<Vec<Value>, InterpreterError> {
-        RunnerContext::call_rel(self, name, values)
+    fn call_rel(&mut self, qid: &QId, values: &[Value]) -> Eval<Vec<Value>, InterpreterError> {
+        RunnerContext::call_rel(self, qid, values)
     }
 
     fn call_func(
         &mut self,
-        name: &str,
+        qid: &QId,
         targs: &[Typ],
         values: &[Value],
     ) -> Eval<Value, InterpreterError> {
-        RunnerContext::call_func(self, name, targs, values)
+        RunnerContext::call_func(self, qid, targs, values)
     }
 }
 

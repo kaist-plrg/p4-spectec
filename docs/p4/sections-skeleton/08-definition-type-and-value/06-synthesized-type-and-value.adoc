@@ -8,7 +8,7 @@ representations which cannot be directly expressed by users.
 These types and values are represented as:
 
 // Added
-${syntax: synthesizedTypeIR synthesizedValue}
+${syntax: IR#synthesizedTypeIR IR#synthesizedValue}
 
 [#sec-default]
 ==== Default
@@ -18,13 +18,13 @@ A left-value can be initialized automatically with a default value of the
 suitable type using:
 
 // Added
-${syntax: defaultExpression}
+${syntax: P4#defaultExpression}
 
 // Added
 Internally, the type and value of `+...+` itself are represented as:
 
 // Added
-${syntax: defaultTypeIR defaultValue}
+${syntax: IR#defaultTypeIR IR#defaultValue}
 
 ===== Operations
 
@@ -66,9 +66,9 @@ endif::[]
 ===== Well-formedness
 
 // Added
-${rulegroup-source: Type_wf/defaultTypeIR}
-${rulegroup-latex: Type_wf/defaultTypeIR}
-${rulegroup-prose: Type_wf/defaultTypeIR}
+${rulegroup-source: Wf#Type/defaultTypeIR}
+${rulegroup-latex: Wf#Type/defaultTypeIR}
+${rulegroup-prose: Wf#Type/defaultTypeIR}
 
 [#sec-invalid-header]
 ==== Invalid headers
@@ -80,7 +80,7 @@ this expression in cases where it cannot determine the particular header or
 header union type from the context.
 
 // 560 - Modified
-${syntax: invalidHeaderExpression}
+${syntax: P4#invalidHeaderExpression}
 
 // 563
 Note that the `+#+` character cannot be misinterpreted as a preprocessor
@@ -92,7 +92,7 @@ characters between those shown.
 Internally, the type and value of `+{#}+` itself are represented as:
 
 // Added
-${syntax: invalidHeaderTypeIR invalidHeaderValue}
+${syntax: IR#invalidHeaderTypeIR IR#invalidHeaderValue}
 
 ===== Operations
 
@@ -116,9 +116,9 @@ endif::[]
 ===== Well-formedness
 
 // Added
-${rulegroup-source: Type_wf/invalidHeaderTypeIR}
-${rulegroup-latex: Type_wf/invalidHeaderTypeIR}
-${rulegroup-prose: Type_wf/invalidHeaderTypeIR}
+${rulegroup-source: Wf#Type/invalidHeaderTypeIR}
+${rulegroup-latex: Wf#Type/invalidHeaderTypeIR}
+${rulegroup-prose: Wf#Type/invalidHeaderTypeIR}
 
 [#sec-sequence]
 ==== Sequences
@@ -128,16 +128,16 @@ A sequence expression is written using curly braces, with each element
 separated by a comma:
 
 // 499 - Modified
-${syntax: sequenceElementExpression
-          sequenceOrRecordElementExpression
-          sequenceOrRecordExpression}
+${syntax: P4#sequenceElementExpression
+          P4#sequenceOrRecordElementExpression
+          P4#sequenceOrRecordExpression}
 
 // Added
 The type of a sequence expression is a sequence type. Its value is a sequence
 value.
 
 // Added
-${syntax: sequenceTypeIR sequenceValue}
+${syntax: IR#sequenceTypeIR IR#sequenceValue}
 
 ===== Operations
 
@@ -207,9 +207,9 @@ endif::[]
 ===== Well-formedness
 
 // Added
-${rulegroup-source: Type_wf/sequenceTypeIR}
-${rulegroup-latex: Type_wf/sequenceTypeIR}
-${rulegroup-prose: Type_wf/sequenceTypeIR}
+${rulegroup-source: Wf#Type/sequenceTypeIR}
+${rulegroup-latex: Wf#Type/sequenceTypeIR}
+${rulegroup-prose: Wf#Type/sequenceTypeIR}
 
 [#sec-record]
 ==== Records
@@ -219,15 +219,15 @@ One can write record expressions that evaluate to a structure or header. The
 syntax of these expressions is given by:
 
 // 511 - Modified
-${syntax: recordElementExpression
-          sequenceOrRecordElementExpression
-          sequenceOrRecordExpression}
+${syntax: P4#recordElementExpression
+          P4#sequenceOrRecordElementExpression
+          P4#sequenceOrRecordExpression}
 
 // Added
 Internally, the type and value of a record expression are represented as:
 
 // Added
-${syntax: recordTypeIR recordValue}
+${syntax: IR#recordTypeIR IR#recordValue}
 
 ===== Operations
 
@@ -285,14 +285,14 @@ endif::[]
 ===== Well-formedness
 
 // Added
-${rulegroup-source: Type_wf/recordTypeIR}
-${rulegroup-latex: Type_wf/recordTypeIR}
-${rulegroup-prose: Type_wf/recordTypeIR}
+${rulegroup-source: Wf#Type/recordTypeIR}
+${rulegroup-latex: Wf#Type/recordTypeIR}
+${rulegroup-prose: Wf#Type/recordTypeIR}
 
 ==== Sets
 
 // Added
-${syntax: setTypeIR}
+${syntax: IR#setTypeIR}
 
 // 321 - Modified
 The set type describes _sets_ of values of some type `T`. Set types can only
@@ -307,7 +307,7 @@ by the compiler internally and used for type-checking.
 Set values are represented as:
 
 // Added
-${syntax: setValue}
+${syntax: IR#setValue}
 
 ===== Operations
 
@@ -332,8 +332,8 @@ Here the expressions `set1, set2`, etc. evaluate to sets of values and the
 labels.
 
 // 526 - Modified
-${syntax: keysetExpression tupleKeysetExpression
-          simpleKeysetExpressionList simpleKeysetExpression}
+${syntax: P4#keysetExpression P4#tupleKeysetExpression
+          P4#simpleKeysetExpressionList P4#simpleKeysetExpression}
 
 // 527
 The mask (`&&&`) and range (`..`) operators have the same precedence; the just
@@ -461,9 +461,9 @@ The type of a product of sets is a set of sequences or tuples.
 ===== Well-formedness
 
 // Added
-${rulegroup-source: Type_wf/setTypeIR}
-${rulegroup-latex: Type_wf/setTypeIR}
-${rulegroup-prose: Type_wf/setTypeIR}
+${rulegroup-source: Wf#Type/setTypeIR}
+${rulegroup-latex: Wf#Type/setTypeIR}
+${rulegroup-prose: Wf#Type/setTypeIR}
 
 [#sec-table-metadata]
 ==== Table metadata
@@ -528,11 +528,11 @@ switch (dmac.apply().action_run) {
 Internally, the type and value of table metadata are represented as:
 
 // Added
-${syntax: tableMetadataTypeIR tableMetadataValue}
+${syntax: IR#tableMetadataTypeIR IR#tableMetadataValue}
 
 ===== Well-formedness
 
 // Added
-${rulegroup-source: Type_wf/tableMetadataTypeIR}
-${rulegroup-latex: Type_wf/tableMetadataTypeIR}
-${rulegroup-prose: Type_wf/tableMetadataTypeIR}
+${rulegroup-source: Wf#Type/tableMetadataTypeIR}
+${rulegroup-latex: Wf#Type/tableMetadataTypeIR}
+${rulegroup-prose: Wf#Type/tableMetadataTypeIR}

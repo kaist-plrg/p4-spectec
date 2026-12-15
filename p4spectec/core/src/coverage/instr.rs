@@ -36,7 +36,7 @@ impl Cover {
     /// Numbers the specification's instructions, all unhit.
     pub fn new(spec: &Spec) -> Self {
         let mut nodes = Vec::new();
-        for def in spec {
+        for def in spec.iter().flat_map(|module| &module.defs) {
             number_def(&mut nodes, def);
         }
         Self { nodes }

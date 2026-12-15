@@ -65,10 +65,10 @@ fn totalize_if_instr(tdenv: &TDEnv, instr: IfInstr) -> Result<InstrKind, Structu
 // - Hold instruction
 
 fn totalize_hold_instr(tdenv: &TDEnv, instr: HoldInstr) -> Result<InstrKind, StructureError> {
-    let HoldInstr { id, not_exp, iter_exps, block_hold, block_not_hold } = instr;
+    let HoldInstr { qid, not_exp, iter_exps, block_hold, block_not_hold } = instr;
     let block_hold = totalize_block(tdenv, block_hold)?;
     let block_not_hold = totalize_block(tdenv, block_not_hold)?;
-    Ok(InstrKind::Hold(HoldInstr { id, not_exp, iter_exps, block_hold, block_not_hold }))
+    Ok(InstrKind::Hold(HoldInstr { qid, not_exp, iter_exps, block_hold, block_not_hold }))
 }
 
 // - Case instruction
@@ -120,9 +120,9 @@ fn totalize_let_instr(tdenv: &TDEnv, instr: LetInstr) -> Result<InstrKind, Struc
 // - Rule instruction
 
 fn totalize_rule_instr(tdenv: &TDEnv, instr: RuleInstr) -> Result<InstrKind, StructureError> {
-    let RuleInstr { id, not_exp, input_hint, iter_instrs, block } = instr;
+    let RuleInstr { qid, not_exp, input_hint, iter_instrs, block } = instr;
     let block = totalize_block(tdenv, block)?;
-    Ok(InstrKind::Rule(RuleInstr { id, not_exp, input_hint, iter_instrs, block }))
+    Ok(InstrKind::Rule(RuleInstr { qid, not_exp, input_hint, iter_instrs, block }))
 }
 
 // == Entry point

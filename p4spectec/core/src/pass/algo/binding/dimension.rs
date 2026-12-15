@@ -4,7 +4,7 @@
 //! it records free variables
 //! and retains the minimal dimension when one occurs more than once.
 
-use crate::lang::common::ds::map::IdMap;
+use crate::lang::common::ds::map::NameMap;
 
 use crate::lang::il::ast;
 
@@ -13,15 +13,15 @@ use crate::runtime::{dim::Dim, envs::algo::VEnv};
 // == Variable inference
 
 /// Records `id` at its dimension, keeping the smaller one when repeated.
-fn infer_id_exp(venv: &mut VEnv, exp: &ast::Exp, id: &ast::Id, iters: &[ast::Iter]) {
+fn infer_name_exp(venv: &mut VEnv, exp: &ast::Exp, name: &ast::Name, iters: &[ast::Iter]) {
     let typ = crate::phrase!(node: exp.note.as_ref().clone(), span: exp.span);
     let dim = Dim::new(typ, iters.to_vec());
     // A smaller dimension replaces the recorded one
     if venv
-        .get(id)
+        .get(name)
         .is_none_or(|dim_previous| dim.sub(dim_previous))
     {
-        venv.insert(id.clone(), dim);
+        venv.insert(name.clone(), dim);
     }
 }
 
@@ -29,7 +29,7 @@ fn infer_id_exp(venv: &mut VEnv, exp: &ast::Exp, id: &ast::Id, iters: &[ast::Ite
 
 /// Infers the dimension of every variable occurring in an expression.
 pub fn infer_exp(exp: &ast::Exp) -> VEnv {
-    let mut venv = IdMap::new();
+    let mut venv = NameMap::new();
     infer_exp_inner(&mut venv, exp, &[]);
     venv
 }
@@ -38,7 +38,7 @@ fn infer_exp_inner(venv: &mut VEnv, exp: &ast::Exp, iters: &[ast::Iter]) {
     match &exp.node {
         // Literals mention no identifiers; identifiers record their dimension
         ast::ExpKind::Bool(_) | ast::ExpKind::Num(_) | ast::ExpKind::Text(_) => {}
-        ast::ExpKind::Id(id) => infer_id_exp(venv, exp, id, iters),
+        ast::ExpKind::Name(name) => infer_name_exp(venv, exp, name, iters),
         // Unary forms collect from the operand
         ast::ExpKind::Un(_, _, exp)
         | ast::ExpKind::UpCast(_, exp)
@@ -103,7 +103,7 @@ fn infer_exp_inner(venv: &mut VEnv, exp: &ast::Exp, iters: &[ast::Iter]) {
 
 /// Infers the dimension of every variable occurring in a list of expressions.
 pub fn infer_exps(exps: &[ast::Exp]) -> VEnv {
-    let mut venv = IdMap::new();
+    let mut venv = NameMap::new();
     infer_exps_inner(&mut venv, exps, &[]);
     venv
 }

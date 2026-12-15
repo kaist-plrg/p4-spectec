@@ -534,9 +534,17 @@ fn classify_def_kind(def_kind: pl::DefKind) -> pl::DefKind {
     }
 }
 
+// == Modules
+
+/// Classifies every definition of one module.
+fn classify_module(mut module: pl::Module) -> pl::Module {
+    module.defs = module.defs.into_iter().map(classify_def).collect();
+    module
+}
+
 // == Entry point
 
 /// Classifies canonical definitions before rendering or extracting rule groups.
 pub(super) fn classify_spec(spec: pl::Spec) -> pl::Spec {
-    spec.into_iter().map(classify_def).collect()
+    spec.into_iter().map(classify_module).collect()
 }

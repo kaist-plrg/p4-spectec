@@ -13,7 +13,7 @@
 use num_bigint::BigInt;
 
 use p4spectec::lang::{
-    common::{prim::num, source::Span},
+    common::{Name, prim::num, source::Span},
     data::{
         arena::Arena,
         typ,
@@ -131,10 +131,8 @@ impl ToSpec for [bool] {
             .iter()
             .map(|bit| bit.to_spec(arena))
             .collect::<Result<Vec<_>, _>>()?;
-        let typ_bit = typ::make::var(
-            p4spectec::phrase!(node: "bit".into(), span: Span::default()),
-            Vec::new(),
-        );
+        let typ_bit =
+            typ::make::var(Name::Qualified(p4spectec::qualify!(ValOps # bit)), Vec::new());
         let typ_list = typ::make::list(typ_bit).node;
         Ok(value::make::list(arena, typ_list.into(), values, Span::default())?)
     }
@@ -175,10 +173,8 @@ impl ToSpec for Vec<P4Value> {
             .iter()
             .map(|p4value| p4value.to_spec(arena))
             .collect::<Result<Vec<_>, _>>()?;
-        let typ_value = typ::make::var(
-            p4spectec::phrase!(node: "value".into(), span: Span::default()),
-            Vec::new(),
-        );
+        let typ_value =
+            typ::make::var(Name::Qualified(p4spectec::qualify!(IR # value)), Vec::new());
         let typ_list = typ::make::list(typ_value).node;
         Ok(value::make::list(arena, typ_list.into(), values, Span::default())?)
     }
@@ -217,15 +213,13 @@ impl ToSpec for P4Fields {
                     arena: arena,
                     shape: "value nameIR ';'",
                     args: vec![value_inner, value_id],
-                    typ: "fieldValue",
+                    typ: IR # fieldValue,
                     span: Span::default(),
                 }?)
             })
             .collect::<Result<Vec<_>, ExternError>>()?;
-        let typ_field = typ::make::var(
-            p4spectec::phrase!(node: "fieldValue".into(), span: Span::default()),
-            Vec::new(),
-        );
+        let typ_field =
+            typ::make::var(Name::Qualified(p4spectec::qualify!(IR # fieldValue)), Vec::new());
         let typ_list = typ::make::list(typ_field).node;
         Ok(value::make::list(arena, typ_list.into(), values_field, Span::default())?)
     }
@@ -391,7 +385,7 @@ impl ToSpec for P4Value {
             arena: arena,
             shape: shape,
             args: values,
-            typ: "value",
+            typ: IR # value,
             span: Span::default(),
         }?)
     }
@@ -409,10 +403,8 @@ impl ToSpec for CallResult {
                     .as_ref()
                     .map(|p4value| p4value.to_spec(arena))
                     .transpose()?;
-                let typ_value = typ::make::var(
-                    p4spectec::phrase!(node: "value".into(), span: Span::default()),
-                    Vec::new(),
-                );
+                let typ_value =
+                    typ::make::var(Name::Qualified(p4spectec::qualify!(IR # value)), Vec::new());
                 let typ_opt = typ::make::opt(typ_value).node;
                 let value_opt =
                     value::make::opt(arena, typ_opt.into(), value_ret, Span::default())?;
@@ -420,7 +412,7 @@ impl ToSpec for CallResult {
                     arena: arena,
                     shape: "RETURN value?",
                     args: vec![value_opt],
-                    typ: "returnResult",
+                    typ: Eval # returnResult,
                     span: Span::default(),
                 }?)
             }
@@ -431,14 +423,14 @@ impl ToSpec for CallResult {
                     arena: arena,
                     shape: "ERROR '.' nameIR",
                     args: vec![value_id],
-                    typ: "errorValue",
+                    typ: IR # errorValue,
                     span: Span::default(),
                 }?;
                 Ok(value::make::case_string! {
                     arena: arena,
                     shape: "REJECT errorValue",
                     args: vec![value_error],
-                    typ: "rejectTransitionResult",
+                    typ: Eval # rejectTransitionResult,
                     span: Span::default(),
                 }?)
             }

@@ -55,10 +55,10 @@ fn remove_if_instr(instr_ol: IfInstr, span: Span) -> Block {
 // - Hold instruction
 
 fn remove_hold_instr(instr_ol: HoldInstr, span: Span) -> Block {
-    let HoldInstr { id, not_exp, iter_exps, block_hold, block_not_hold } = instr_ol;
+    let HoldInstr { qid, not_exp, iter_exps, block_hold, block_not_hold } = instr_ol;
     let block_hold = remove_block(block_hold);
     let block_not_hold = remove_block(block_not_hold);
-    let instr = HoldInstr { id, not_exp, iter_exps, block_hold, block_not_hold };
+    let instr = HoldInstr { qid, not_exp, iter_exps, block_hold, block_not_hold };
     let instr = crate::phrase! {node: InstrKind::Hold(instr), span: span};
     vec![instr]
 }
@@ -101,9 +101,9 @@ fn remove_let_instr(instr_ol: LetInstr, span: Span) -> Block {
 // - Rule instruction
 
 fn remove_rule_instr(instr_ol: RuleInstr, span: Span) -> Block {
-    let RuleInstr { id, not_exp, input_hint, iter_instrs, block } = instr_ol;
+    let RuleInstr { qid, not_exp, input_hint, iter_instrs, block } = instr_ol;
     let block = remove_block(block);
-    let instr = RuleInstr { id, not_exp, input_hint, iter_instrs, block };
+    let instr = RuleInstr { qid, not_exp, input_hint, iter_instrs, block };
     let instr = crate::phrase! {node: InstrKind::Rule(instr), span: span};
     vec![instr]
 }

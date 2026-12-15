@@ -1,7 +1,7 @@
 === Object types and values
 
 // Added
-${syntax: objectTypeIR objectReferenceValue}
+${syntax: IR#objectTypeIR IR#objectReferenceValue}
 
 // Added
 Stateful objects are represented using `objectTypeIR`. At runtime, these
@@ -23,8 +23,8 @@ declarations may only appear as allowed by the architecture model and may be
 specific to a target.
 
 // 333 - Modified
-${syntax: externConstructorPrototype externMethodPrototype
-          externConstructorOrMethodPrototype externObjectDeclaration}
+${syntax: P4#externConstructorPrototype P4#externMethodPrototype
+          P4#externConstructorOrMethodPrototype P4#externObjectDeclaration}
 
 // 334
 For example, the P4 core library introduces two extern objects `packet_in` and
@@ -49,14 +49,14 @@ control d(packet_out b, in Hdr h) {
 An extern object declaration introduces a new extern object type definition.
 
 // Added
-${syntax: externObjectTypeDefIR}
+${syntax: Static#externObjectTypeDefIR}
 
 // Added
 Extern object types can be referred to using their name. Internally, extern
 object types are represented as:
 
 // Added
-${syntax: externObjectTypeIR}
+${syntax: IR#externObjectTypeIR}
 
 ===== Type checking
 
@@ -69,9 +69,9 @@ named types, as illustrated in <<sec-named-type>>.
 ===== Well-formedness
 
 // Added
-${rulegroup-source: Type_wf/externObjectTypeIR}
-${rulegroup-latex: Type_wf/externObjectTypeIR}
-${rulegroup-prose: Type_wf/externObjectTypeIR}
+${rulegroup-source: Wf#Type/externObjectTypeIR}
+${rulegroup-latex: Wf#Type/externObjectTypeIR}
+${rulegroup-prose: Wf#Type/externObjectTypeIR}
 
 [#sec-parser-object-type]
 ==== Parser object types
@@ -82,7 +82,7 @@ have at least one argument of type `packet_in`, representing the received
 packet that is processed.
 
 // 355 - Modified
-${syntax: parserTypeDeclaration}
+${syntax: P4#parserTypeDeclaration}
 
 // 356
 For example, the following is a type declaration of a parser type named `P`
@@ -106,14 +106,14 @@ parser P<H>(packet_in b,
 A parser type declaration introduces a new parser object type definition.
 
 // Added
-${syntax: parserObjectTypeDefIR}
+${syntax: Static#parserObjectTypeDefIR}
 
 // Added
 Parser types can be referred to using their name and type arguments.
 Internally, parser types are represented as:
 
 // Added
-${syntax: parserObjectTypeIR}
+${syntax: IR#parserObjectTypeIR}
 
 ===== Type checking
 
@@ -126,9 +126,9 @@ types, as illustrated in <<sec-named-type>>.
 ===== Well-formedness
 
 // Added
-${rulegroup-source: Type_wf/parserObjectTypeIR}
-${rulegroup-latex: Type_wf/parserObjectTypeIR}
-${rulegroup-prose: Type_wf/parserObjectTypeIR}
+${rulegroup-source: Wf#Type/parserObjectTypeIR}
+${rulegroup-latex: Wf#Type/parserObjectTypeIR}
+${rulegroup-prose: Wf#Type/parserObjectTypeIR}
 
 [#sec-control-object-type]
 ==== Control object types
@@ -137,7 +137,7 @@ ${rulegroup-prose: Type_wf/parserObjectTypeIR}
 A control type declaration describes the signature of a control block.
 
 // 360 - Modified
-${syntax: controlTypeDeclaration}
+${syntax: P4#controlTypeDeclaration}
 
 // 361
 Control type declarations are similar to parser type declarations.
@@ -146,14 +146,14 @@ Control type declarations are similar to parser type declarations.
 A control type declaration introduces a new control object type definition.
 
 // Added
-${syntax: controlObjectTypeDefIR}
+${syntax: Static#controlObjectTypeDefIR}
 
 // Added
 Control types can be referred to using their name and type arguments.
 Internally, control types are represented as:
 
 // Added
-${syntax: controlObjectTypeIR}
+${syntax: IR#controlObjectTypeIR}
 
 ===== Type checking
 
@@ -166,9 +166,9 @@ named types, as illustrated in <<sec-named-type>>.
 ===== Well-formedness
 
 // Added
-${rulegroup-source: Type_wf/controlObjectTypeIR}
-${rulegroup-latex: Type_wf/controlObjectTypeIR}
-${rulegroup-prose: Type_wf/controlObjectTypeIR}
+${rulegroup-source: Wf#Type/controlObjectTypeIR}
+${rulegroup-latex: Wf#Type/controlObjectTypeIR}
+${rulegroup-prose: Wf#Type/controlObjectTypeIR}
 
 [#sec-package-object-type]
 ==== Package object types
@@ -177,20 +177,20 @@ ${rulegroup-prose: Type_wf/controlObjectTypeIR}
 A package type describes the signature of a package.
 
 // 363 - Modified
-${syntax: packageTypeDeclaration}
+${syntax: P4#packageTypeDeclaration}
 
 // Added
 This introduces a new package object type definition.
 
 // Added
-${syntax: packageObjectTypeDefIR}
+${syntax: Static#packageObjectTypeDefIR}
 
 // Added
 Package types can be referred to using their name and type arguments.
 Internally, package types are represented as:
 
 // Added
-${syntax: packageObjectTypeIR}
+${syntax: IR#packageObjectTypeIR}
 
 ===== Type checking
 
@@ -203,9 +203,9 @@ named types, as illustrated in <<sec-named-type>>.
 ===== Well-formedness
 
 // Added
-${rulegroup-source: Type_wf/packageObjectTypeIR}
-${rulegroup-latex: Type_wf/packageObjectTypeIR}
-${rulegroup-prose: Type_wf/packageObjectTypeIR}
+${rulegroup-source: Wf#Type/packageObjectTypeIR}
+${rulegroup-latex: Wf#Type/packageObjectTypeIR}
+${rulegroup-prose: Wf#Type/packageObjectTypeIR}
 
 ==== Table object types
 
@@ -213,13 +213,13 @@ ${rulegroup-prose: Type_wf/packageObjectTypeIR}
 A `table` declaration introduces a table instance and a table type definition.
 
 // Added
-${syntax: tableDeclaration tableObjectTypeDefIR}
+${syntax: P4#tableDeclaration Static#tableObjectTypeDefIR}
 
 // Added
 Internally, table types are represented as:
 
 // Added
-${syntax: tableObjectTypeIR}
+${syntax: IR#tableObjectTypeIR}
 
 // Added
 Table metadata types are introduced in <<sec-table-metadata-type-and-value>>.
@@ -227,9 +227,9 @@ Table metadata types are introduced in <<sec-table-metadata-type-and-value>>.
 ===== Well-formedness
 
 // Added
-${rulegroup-source: Type_wf/tableObjectTypeIR}
-${rulegroup-latex: Type_wf/tableObjectTypeIR}
-${rulegroup-prose: Type_wf/tableObjectTypeIR}
+${rulegroup-source: Wf#Type/tableObjectTypeIR}
+${rulegroup-latex: Wf#Type/tableObjectTypeIR}
+${rulegroup-prose: Wf#Type/tableObjectTypeIR}
 
 ==== Object reference values
 
@@ -238,7 +238,7 @@ P4 objects are stateful, thus their values are references to the actual objects
 allocated in the global store.
 
 // Added
-${syntax: objectId objectReferenceValue}
+${syntax: IR#objectId IR#objectReferenceValue}
 
 // Added
 Objects are referred to by their fully-qualified names from the top-level scope.

@@ -14,7 +14,7 @@ and `setValid()` methods for header types.
 The internal representation of methods is defined as follows:
 
 // Added
-${syntax: methodTypeDefIR methodTypeIR methodDef}
+${syntax: Static#methodTypeDefIR Static#methodTypeIR Dynamic#methodDef}
 
 [#sec-extern-method]
 ==== Extern methods
@@ -25,8 +25,8 @@ can be invoked to perform computations and to alter the state of the
 object.
 
 // 333 - Modified
-${syntax: externConstructorPrototype externMethodPrototype
-          externConstructorOrMethodPrototype externObjectDeclaration}
+${syntax: P4#externConstructorPrototype P4#externMethodPrototype
+          P4#externConstructorOrMethodPrototype P4#externObjectDeclaration}
 
 // 334
 For example, the P4 core library introduces two extern objects `packet_in`
@@ -51,7 +51,7 @@ control d(packet_out b, in Hdr h) {
 Internally, extern methods are represented as follows:
 
 // Added
-${syntax: externMethodTypeDefIR externMethodTypeIR externMethodDef}
+${syntax: IR#externMethodTypeDefIR Static#externMethodTypeIR Dynamic#externMethodDef}
 
 // 339
 Typical extern object methods are implemented by the target architecture. P4
@@ -82,9 +82,9 @@ of all the `abstract` methods (see <<sec-instantion-abstract-method>>).
 ===== Well-formedness
 
 // Added
-${rulegroup-source: CallableType_wf/externMethodTypeIR}
-${rulegroup-latex: CallableType_wf/externMethodTypeIR}
-${rulegroup-prose: CallableType_wf/externMethodTypeIR}
+${rulegroup-source: Wf#CallableType/externMethodTypeIR}
+${rulegroup-latex: Wf#CallableType/externMethodTypeIR}
+${rulegroup-prose: Wf#CallableType/externMethodTypeIR}
 
 ==== Parser apply methods
 
@@ -116,14 +116,14 @@ declaration. Its semantics is explained in <<sec-parser-declaration>>. A parser
 apply method is represented internally as follows:
 
 // Added
-${syntax: parserApplyMethodTypeDefIR parserApplyMethodTypeIR parserApplyMethodDef}
+${syntax: Static#parserApplyMethodTypeDefIR Static#parserApplyMethodTypeIR Dynamic#parserApplyMethodDef}
 
 ===== Well-formedness
 
 // Added
-${rulegroup-source: CallableType_wf/parserApplyMethodTypeIR}
-${rulegroup-latex: CallableType_wf/parserApplyMethodTypeIR}
-${rulegroup-prose: CallableType_wf/parserApplyMethodTypeIR}
+${rulegroup-source: Wf#CallableType/parserApplyMethodTypeIR}
+${rulegroup-latex: Wf#CallableType/parserApplyMethodTypeIR}
+${rulegroup-prose: Wf#CallableType/parserApplyMethodTypeIR}
 
 ==== Control apply methods
 
@@ -155,14 +155,14 @@ A control apply method type definition is implicitly introduced by a
 as follows:
 
 // Added
-${syntax: controlApplyMethodTypeDefIR controlApplyMethodTypeIR controlApplyMethodDef}
+${syntax: Static#controlApplyMethodTypeDefIR Static#controlApplyMethodTypeIR Dynamic#controlApplyMethodDef}
 
 ===== Well-formedness
 
 // Added
-${rulegroup-source: CallableType_wf/controlApplyMethodTypeIR}
-${rulegroup-latex: CallableType_wf/controlApplyMethodTypeIR}
-${rulegroup-prose: CallableType_wf/controlApplyMethodTypeIR}
+${rulegroup-source: Wf#CallableType/controlApplyMethodTypeIR}
+${rulegroup-latex: Wf#CallableType/controlApplyMethodTypeIR}
+${rulegroup-prose: Wf#CallableType/controlApplyMethodTypeIR}
 
 ==== Table apply methods
 
@@ -179,14 +179,14 @@ type parameters, and is same as the table apply method type. A table apply
 method is represented internally as follows:
 
 // Added
-${syntax: tableApplyMethodTypeDefIR tableApplyMethodTypeIR tableApplyMethodDef}
+${syntax: Static#tableApplyMethodTypeDefIR Static#tableApplyMethodTypeIR Dynamic#tableApplyMethodDef}
 
 ===== Well-formedness
 
 // Added
-${rulegroup-source: CallableType_wf/tableApplyMethodTypeIR}
-${rulegroup-latex: CallableType_wf/tableApplyMethodTypeIR}
-${rulegroup-prose: CallableType_wf/tableApplyMethodTypeIR}
+${rulegroup-source: Wf#CallableType/tableApplyMethodTypeIR}
+${rulegroup-latex: Wf#CallableType/tableApplyMethodTypeIR}
+${rulegroup-prose: Wf#CallableType/tableApplyMethodTypeIR}
 
 ==== Built-in methods
 
@@ -196,7 +196,7 @@ language. Thus, they do not have method type definitions, and only have method
 types. The internal representations are:
 
 // Added
-${syntax: builtinMethodTypeIR}
+${syntax: Static#builtinMethodTypeIR}
 
 // Added
 ifndef::release[]
@@ -206,15 +206,15 @@ endif::[]
 ===== Well-formedness
 
 // Added
-${rulegroup-source: CallableType_wf/builtinMethodTypeIR}
-${rulegroup-latex: CallableType_wf/builtinMethodTypeIR}
-${rulegroup-prose: CallableType_wf/builtinMethodTypeIR}
+${rulegroup-source: Wf#CallableType/builtinMethodTypeIR}
+${rulegroup-latex: Wf#CallableType/builtinMethodTypeIR}
+${rulegroup-prose: Wf#CallableType/builtinMethodTypeIR}
 
 // Added
 The signature of a built-in method, which lists its parameters and return type,
 is extracted from the method type with:
 
 // Added
-${func-source: signature_of_builtinMethodTypeIR}
-${func-latex: signature_of_builtinMethodTypeIR}
-${func-prose: signature_of_builtinMethodTypeIR}
+${func-source: Static#signature_of_builtinMethodTypeIR}
+${func-latex: Static#signature_of_builtinMethodTypeIR}
+${func-prose: Static#signature_of_builtinMethodTypeIR}

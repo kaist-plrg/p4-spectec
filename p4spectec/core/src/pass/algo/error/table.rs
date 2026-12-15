@@ -4,7 +4,7 @@
 //! Missing products are described using the existing notation printer.
 
 use crate::lang::{
-    common::{Id, source::Span},
+    common::{Name, source::Span},
     traits::{at::At, print::Print},
 };
 
@@ -36,9 +36,9 @@ pub(crate) fn table_binding_shape_invalid(arg: &ast::Arg) -> AlgoError {
 const TABLE_BINDING_REPEATED: &str = "algo/table-binding-repeated";
 
 /// Relates a repeated new binder to its first occurrence.
-pub(crate) fn table_binding_repeated(id: &Id, span_first: &Span) -> AlgoError {
-    cause(TABLE_BINDING_REPEATED, format!("table row pattern binds `{}` more than once", id.node),
-        vec![Label::primary(&id.span, ""), Label::secondary(span_first, "first bound here")],
+pub(crate) fn table_binding_repeated(name: &Name, span_first: &Span) -> AlgoError {
+    cause(TABLE_BINDING_REPEATED, format!("table row pattern binds `{}` more than once", name.to_string()),
+        vec![Label::primary(&name.id().span, ""), Label::secondary(span_first, "first bound here")],
         vec!["Each table parameter contributes one independent match pattern. Reusing a variable would add an equality condition between positions, which table rows do not support.".into()])
 }
 

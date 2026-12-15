@@ -14,7 +14,7 @@ impl HasCall for Exp {
 
     fn nested_call(&self) -> Vec<&Self::Exp> {
         match &self.node {
-            ExpKind::Bool(_) | ExpKind::Num(_) | ExpKind::Text(_) | ExpKind::Id(_) => vec![],
+            ExpKind::Bool(_) | ExpKind::Num(_) | ExpKind::Text(_) | ExpKind::Name(_) => vec![],
             ExpKind::Un(_, _, exp)
             | ExpKind::UpCast(_, exp)
             | ExpKind::DownCast(_, exp)

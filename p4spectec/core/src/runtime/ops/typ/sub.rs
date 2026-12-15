@@ -60,12 +60,14 @@ fn sub_typ_inner(
             Ok(is_sub)
         }
         // Two variants: every source case must have an equivalent target case
-        (TypKind::Var(id_source, targs_source), TypKind::Var(id_target, targs_target)) => {
+        (TypKind::Var(name_source, targs_source), TypKind::Var(name_target, targs_target)) => {
             // Both must be defined types
-            let Some(TypeDef::Defined(tparams_source, deftyp_source)) = tdenv.get(id_source) else {
+            let Some(TypeDef::Defined(tparams_source, deftyp_source)) = tdenv.get(name_source)
+            else {
                 return Ok(false);
             };
-            let Some(TypeDef::Defined(tparams_target, deftyp_target)) = tdenv.get(id_target) else {
+            let Some(TypeDef::Defined(tparams_target, deftyp_target)) = tdenv.get(name_target)
+            else {
                 return Ok(false);
             };
             // Both must be variants
@@ -213,15 +215,15 @@ pub fn optimize_sub_typ(
             Ok(subcheck)
         }
         // Target is a subvariant of the source: check the case tag only
-        (TypKind::Var(id_source, _), TypKind::Var(id_target, _))
+        (TypKind::Var(name_source, _), TypKind::Var(name_target, _))
             if sub_typ_expanded(tdenv, &typ_target_expanded, &typ_source_expanded)? =>
         {
             // Anything but two variants falls back to a full check
-            let Some(TypeDef::Defined(_, deftyp_source)) = tdenv.get(id_source) else {
+            let Some(TypeDef::Defined(_, deftyp_source)) = tdenv.get(name_source) else {
                 let subcheck = Subcheck::Recurse(typ_target.clone());
                 return Ok(subcheck);
             };
-            let Some(TypeDef::Defined(_, deftyp_target)) = tdenv.get(id_target) else {
+            let Some(TypeDef::Defined(_, deftyp_target)) = tdenv.get(name_target) else {
                 let subcheck = Subcheck::Recurse(typ_target.clone());
                 return Ok(subcheck);
             };

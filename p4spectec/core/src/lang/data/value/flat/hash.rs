@@ -46,7 +46,10 @@ impl CanonHash<MixopArena> for ValueKind {
             ValueKind::Opt(value) => value
                 .map(|value| interner.canon_id(value.node))
                 .hash(hasher),
-            ValueKind::Func(id) => id.node.hash(hasher),
+            ValueKind::Func(qid) => {
+                qid.module.node.hash(hasher);
+                qid.id.node.hash(hasher)
+            }
             ValueKind::Extern(payload) => payload.hash(hasher),
         }
     }

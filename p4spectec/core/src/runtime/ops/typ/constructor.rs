@@ -1,6 +1,6 @@
 //! Constructor queries over internal-language types
 
-use crate::lang::{common::ds::map::ArityMismatch, il::ast};
+use crate::lang::{common::ds::map::ArityMismatch, il::ast, traits::print::Print};
 use crate::runtime::{envs::elab::TDEnv, typdef::TypeDef};
 
 use super::{TypeArityMismatch, TypeError, TypeErrorKind, expand_typ};
@@ -9,13 +9,13 @@ use super::{TypeArityMismatch, TypeError, TypeErrorKind, expand_typ};
 pub fn has_single_constructor(tdenv: &TDEnv, typ: &ast::Typ) -> Result<bool, TypeError> {
     // Instantiate alias parameters before inspecting the nominal type
     let typ = expand_typ(tdenv, typ)?;
-    let ast::TypKind::Var(id, targs) = &typ.node else {
+    let ast::TypKind::Var(name, targs) = &typ.node else {
         return Ok(false);
     };
     // Parameters and extern types do not expose constructors
-    let typdef = tdenv.get(id).ok_or_else(|| {
-        TypeError::new(TypeErrorKind::TypeUndefined(id.node.to_string()), typ.span)
-    })?;
+    let typdef = tdenv
+        .get(name)
+        .ok_or_else(|| TypeError::new(TypeErrorKind::TypeUndefined(name.to_string()), typ.span))?;
     let TypeDef::Defined(tparams, def_typ) = typdef else {
         return Ok(false);
     };

@@ -1,8 +1,8 @@
 //! Dimension analysis
 //!
 //! For each rule or clause, collect the dimension of all occurrences of every
-//! identifier. The minimal dimension is the bound dimension of the
-//! identifier in the rule or clause.
+//! variable. The minimal dimension is the bound dimension of the
+//! variable in the rule or clause.
 //!
 //! ```text
 //! -- if n_x* = [ 1, 1 ] ;; n_x : [ n_x* ]
@@ -28,8 +28,8 @@ use std::{rc::Rc, slice};
 
 use crate::lang::{
     common::{
-        Id,
-        ds::map::IdMap,
+        Name,
+        ds::map::NameMap,
         source::{Phrase, Span},
     },
     data::notation::tree::Mixop,
@@ -51,31 +51,31 @@ use super::{ElabError, error};
 /// A dimension tagged with the span of the occurrence that produced it.
 type DimPhrase = Phrase<Dim>;
 
-/// Every dimension at which each identifier occurs in one rule or clause.
+/// Every dimension at which each variable occurs in one rule or clause.
 #[derive(Clone, Debug, Default)]
-struct DimContext(IdMap<Vec<DimPhrase>>);
+struct DimContext(NameMap<Vec<DimPhrase>>);
 
 impl DimContext {
     // - Occurrence collection
 
-    /// Records one occurrence of `id` at dimension `dim`.
-    fn add(&mut self, id: &Id, dim: Dim) {
-        let occurrence = phrase!(node: dim, span: id.span);
-        if let Some(occurrences) = self.0.get_mut(id) {
+    /// Records one occurrence of `name` at dimension `dim`.
+    fn add(&mut self, name: &Name, dim: Dim) {
+        let occurrence = phrase!(node: dim, span: name.id().span);
+        if let Some(occurrences) = self.0.get_mut(name) {
             occurrences.push(occurrence);
         } else {
-            self.0.insert(id.clone(), vec![occurrence]);
+            self.0.insert(name.clone(), vec![occurrence]);
         }
     }
 
     // - Bound inference
 
-    /// Takes the minimal dimension of each identifier as its bound dimension.
+    /// Takes the minimal dimension of each variable as its bound dimension.
     ///
     /// Every other occurrence must contain that minimum as a sub-dimension.
     fn into_bounds(self) -> Result<VEnv, ElabError> {
         let mut bounds = VEnv::new();
-        for (id, occurrences) in self.0.iter() {
+        for (name, occurrences) in self.0.iter() {
             // The fewest iterations give the bound dimension
             let dim_min = occurrences
                 .iter()
@@ -93,14 +93,14 @@ impl DimContext {
                     (dim_conflict, dim_min)
                 };
                 return Err(error::dim::iteration_dimension_mismatch(
-                    id,
+                    name,
                     &dim_later.node,
                     &dim_later.span,
                     &dim_earlier.node,
                     &dim_earlier.span,
                 ));
             }
-            bounds.insert(id.clone(), dim_min.node.clone());
+            bounds.insert(name.clone(), dim_min.node.clone());
         }
         Ok(bounds)
     }
@@ -108,15 +108,15 @@ impl DimContext {
 
 // - Expression inference
 
-/// Collects identifier occurrences of an expression under its iterations.
+/// Collects variable occurrences of an expression under its iterations.
 fn infer_exp(dim_ctx: &mut DimContext, exp: &ast::Exp, iters: &[ast::Iter]) {
     match &exp.node {
-        // Literals mention no identifiers
+        // Literals mention no variables
         ast::ExpKind::Bool(_) | ast::ExpKind::Num(_) | ast::ExpKind::Text(_) => {}
-        // An identifier occurs at its own type under the enclosing iterations
-        ast::ExpKind::Id(id) => {
+        // A variable occurs at its own type under the enclosing iterations
+        ast::ExpKind::Name(name) => {
             let typ = phrase!(node: exp.note.as_ref().clone(), span: exp.span);
-            dim_ctx.add(id, Dim::new(typ, iters.to_vec()));
+            dim_ctx.add(name, Dim::new(typ, iters.to_vec()));
         }
         // Unary forms collect from the operand
         ast::ExpKind::Un(_, _, exp_inner)
@@ -296,7 +296,7 @@ fn infer_table_row(row: &ast::TableRow) -> DimContext {
 
 // - Occurrences
 
-/// Identifiers occurring in a sub-term, with the dimension built up so far.
+/// Variables occurring in a sub-term, with the dimension built up so far.
 struct Occurrences(VEnv);
 
 impl Occurrences {
@@ -304,31 +304,31 @@ impl Occurrences {
         Self(VEnv::new())
     }
 
-    /// A single identifier occurrence at dimension zero.
-    fn singleton(id: &Id, typ: ast::Typ) -> Self {
+    /// A single variable occurrence at dimension zero.
+    fn singleton(name: &Name, typ: ast::Typ) -> Self {
         let mut occurs = VEnv::new();
-        occurs.insert(id.clone(), Dim::new(typ, vec![]));
+        occurs.insert(name.clone(), Dim::new(typ, vec![]));
         Self(occurs)
     }
 
     /// Merges occurrences, keeping the shallower dimension when shared.
     fn union(mut self, occurs_other: Self) -> Result<Self, ElabError> {
-        for (id, dim_other) in occurs_other.0.iter() {
-            if let Some(dim) = self.0.get(id) {
-                // A shared identifier must have the same type on both sides
+        for (name, dim_other) in occurs_other.0.iter() {
+            if let Some(dim) = self.0.get(name) {
+                // A shared variable must have the same type on both sides
                 if !dim.typ.syntax_eq(&dim_other.typ) {
                     return Err(error::dim::iteration_identifier_type_mismatch(
-                        id,
+                        name,
                         &dim.typ,
                         &dim_other.typ,
                     ));
                 }
                 // Keep the occurrence with fewer iterations
                 if dim_other.iters.len() <= dim.iters.len() {
-                    self.0.insert(id.clone(), dim_other.clone());
+                    self.0.insert(name.clone(), dim_other.clone());
                 }
             } else {
-                self.0.insert(id.clone(), dim_other.clone());
+                self.0.insert(name.clone(), dim_other.clone());
             }
         }
         Ok(self)
@@ -340,12 +340,12 @@ impl Occurrences {
             let mut iters = var.iters.clone();
             iters.push(iter);
             self.0
-                .insert(var.id.clone(), Dim::new(var.typ.clone(), iters));
+                .insert(var.name.clone(), Dim::new(var.typ.clone(), iters));
         }
         self
     }
 
-    fn iter(&self) -> impl Iterator<Item = (&Id, &Dim)> {
+    fn iter(&self) -> impl Iterator<Item = (&Name, &Dim)> {
         self.0.iter()
     }
 }
@@ -360,13 +360,17 @@ impl Occurrences {
 fn collect_iter_vars(bounds: &VEnv, occurs: &Occurrences, iter: ast::Iter) -> Vec<ast::Var> {
     occurs
         .iter()
-        .filter_map(|(id, dim)| {
+        .filter_map(|(name, dim)| {
             let dim_bound = bounds
-                .get(id)
+                .get(name)
                 .expect("occurring variable has inferred bound");
             // Iterated once more, the variable must stay within its bound
             if dim.clone().add_iter(iter).sub(dim_bound) {
-                Some(ast::Var { id: id.clone(), typ: dim.typ.clone(), iters: dim.iters.clone() })
+                Some(ast::Var {
+                    name: name.clone(),
+                    typ: dim.typ.clone(),
+                    iters: dim.iters.clone(),
+                })
             } else {
                 None
             }
@@ -384,7 +388,7 @@ fn annotate_exp(bounds: &VEnv, exp: &mut ast::Exp) -> Result<Occurrences, ElabEr
         ast::ExpKind::Bool(_) => Ok(annotate_bool_exp()),
         ast::ExpKind::Num(_) => Ok(annotate_num_exp()),
         ast::ExpKind::Text(_) => Ok(annotate_text_exp()),
-        ast::ExpKind::Id(id) => Ok(annotate_id_exp(span, typ_kind, id)),
+        ast::ExpKind::Name(name) => Ok(annotate_name_exp(span, typ_kind, name)),
         ast::ExpKind::Un(_, _, exp_inner) => annotate_un_exp(bounds, exp_inner),
         ast::ExpKind::Bin(_, _, exp_l, exp_r) => annotate_bin_exp(bounds, exp_l, exp_r),
         ast::ExpKind::Cmp(_, _, exp_l, exp_r) => annotate_cmp_exp(bounds, exp_l, exp_r),
@@ -443,11 +447,11 @@ fn annotate_text_exp() -> Occurrences {
     Occurrences::new()
 }
 
-// - Identifier expressions
+// - Name expressions
 
-fn annotate_id_exp(span: &Span, typ_kind: &ast::TypKind, id: &Id) -> Occurrences {
+fn annotate_name_exp(span: &Span, typ_kind: &ast::TypKind, name: &Name) -> Occurrences {
     let typ = phrase!(node: typ_kind.clone(), span: *span);
-    Occurrences::singleton(id, typ)
+    Occurrences::singleton(name, typ)
 }
 
 // - Unary expressions
@@ -1007,11 +1011,11 @@ fn analyze_def(def_il: &mut ast::Def) -> Result<(), ElabError> {
     }
 }
 
-// - Specification
+// - Modules
 
-/// Annotates every iteration in the specification with its variables.
-pub(super) fn analyze_spec(spec_il: &mut ast::Spec) -> Result<(), ElabError> {
-    for def_il in spec_il {
+/// Annotates every iteration in the module with its variables.
+pub(super) fn analyze_module(module_il: &mut ast::Module) -> Result<(), ElabError> {
+    for def_il in &mut module_il.defs {
         analyze_def(def_il)?;
     }
     Ok(())

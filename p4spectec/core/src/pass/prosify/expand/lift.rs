@@ -162,7 +162,7 @@ impl LiftedCall {
         let num_iters_enclosing = iter_exps_enclosing_sl.len();
         let num_iters_callee = var_new_sl.iters.len() - num_iters_enclosing;
         let mut var_bind_sl = sl::Var {
-            id: var_new_sl.id,
+            name: var_new_sl.name,
             typ: var_new_sl.typ,
             iters: var_new_sl.iters[..num_iters_callee].to_vec(),
         };
@@ -222,7 +222,7 @@ fn lift_from_exp_kind(
         il_ast::ExpKind::Bool(_)
         | il_ast::ExpKind::Num(_)
         | il_ast::ExpKind::Text(_)
-        | il_ast::ExpKind::Id(_) => None,
+        | il_ast::ExpKind::Name(_) => None,
         il_ast::ExpKind::Un(_, _, exp_inner_sl)
         | il_ast::ExpKind::UpCast(_, exp_inner_sl)
         | il_ast::ExpKind::DownCast(_, exp_inner_sl)
@@ -291,8 +291,14 @@ fn try_lift_call(ctx: &mut Context<'_>, exp_target_sl: &mut sl::Exp) -> Option<L
         node: exp_target_sl.note.as_ref().clone(),
         span: exp_target_sl.span,
     };
-    let var_new_sl = il::fresh::var_from_typ(ctx.menv, &ctx.frees, exp_target_sl.span, &typ_sl);
-    ctx.add_free(var_new_sl.id.clone());
+    let var_new_sl = il::fresh::var_from_typ(
+        ctx.menv_global,
+        &ctx.menv_local,
+        &ctx.frees,
+        exp_target_sl.span,
+        &typ_sl,
+    );
+    ctx.add_free(var_new_sl.name.clone());
     let exp_new_sl = il::var::as_exp(true, &var_new_sl);
     let exp_call_sl = std::mem::replace(exp_target_sl, exp_new_sl.clone());
     let il_ast::ExpKind::Call(_, _, args_sl) = &exp_call_sl.node else {

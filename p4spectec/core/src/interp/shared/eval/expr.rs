@@ -14,7 +14,7 @@ use crate::lang::{
     common::source::Span,
     data::{
         value::flat::{self as value, Value, ValueKind, zipper::Comp},
-        var::IdSlot,
+        var::NameSlot,
     },
     traits::print::Print,
 };
@@ -60,7 +60,7 @@ pub(crate) fn eval_exp<'global, Interp: Invoker<Iface, Ext>, Iface: Interface, E
             value::make::text(runner_ctx.arena_mut(), value.clone(), Span::default()),
             span
         )),
-        ast::ExpKind::Id(id) => eval_id_exp(ctx, id),
+        ast::ExpKind::Name(name) => eval_name_exp(ctx, name),
         ast::ExpKind::Un(op, _, exp_inner) => eval_un_exp(runner_ctx, ctx, span, op, exp_inner),
         ast::ExpKind::Bin(op, _, exp_l, exp_r) => {
             eval_bin_exp(runner_ctx, ctx, span, op, exp_l, exp_r)
@@ -99,7 +99,7 @@ pub(crate) fn eval_exp<'global, Interp: Invoker<Iface, Ext>, Iface: Interface, E
         ast::ExpKind::Upd(exp_base, path, exp_upd) => {
             eval_upd_exp(runner_ctx, ctx, exp_base, path, exp_upd)
         }
-        ast::ExpKind::Call(id, targs, args) => eval_call_exp(runner_ctx, ctx, id, targs, args),
+        ast::ExpKind::Call(name, targs, args) => eval_call_exp(runner_ctx, ctx, name, targs, args),
         ast::ExpKind::Iter(exp_inner, exp_iter) => {
             eval_iter_exp(runner_ctx, ctx, exp, exp_inner, exp_iter)
         }
@@ -127,12 +127,12 @@ pub(crate) fn eval_exps<
     ok!(values)
 }
 
-// - Identifier expression
+// - Name expression
 
 /// Reads the value bound to the variable's slot.
-fn eval_id_exp(ctx: &impl ReadContext, id: &IdSlot) -> Backtrack<Value> {
+fn eval_name_exp(ctx: &impl ReadContext, name: &NameSlot) -> Backtrack<Value> {
     let value = *ctx
-        .find_value_at_slot(id.slot)
+        .find_value_at_slot(name.slot)
         .expect("value must be bound");
     ok!(value)
 }
@@ -572,8 +572,8 @@ fn unchanged_by_subst<'a>(
         // Primitive types contain no type variable
         ast::TypKind::Bool | ast::TypKind::Num(_) | ast::TypKind::Text => true,
         // A variable stays when neither it nor its arguments are substituted
-        ast::TypKind::Var(id, targs) => {
-            find_subst(id).is_none()
+        ast::TypKind::Var(name, targs) => {
+            name.as_bare().and_then(find_subst).is_none()
                 && targs
                     .iter()
                     .all(|targ| unchanged_by_subst(targ, find_subst))
@@ -593,13 +593,13 @@ fn unchanged_by_subst<'a>(
 fn eval_call_exp<'global, Interp: Invoker<Iface, Ext>, Iface: Interface, Ext: Extern>(
     runner_ctx: &mut RunnerContext<'_, Interp, Iface, Ext>,
     ctx: &Interp::Context<'global>,
-    id: &ast::Id,
+    name: &ast::Name,
     targs: &[ast::Typ],
     args: &[ast::Arg],
 ) -> Backtrack<Value> {
-    let targs_subst = unwrap_from_result!(resolve_targs(ctx, targs), &id.span);
+    let targs_subst = unwrap_from_result!(resolve_targs(ctx, targs), &name.id().span);
     let values = unwrap!(eval_args(runner_ctx, ctx, args));
-    Interp::invoke_func(runner_ctx, ctx, id, &targs_subst, &values)
+    Interp::invoke_func(runner_ctx, ctx, name, &targs_subst, &values)
 }
 
 // - Iteration expression

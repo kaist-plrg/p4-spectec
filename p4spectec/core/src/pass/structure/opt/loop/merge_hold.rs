@@ -93,7 +93,7 @@ fn take_identical_hold(
         return None;
     };
     // Relation, arguments, and iterators must all match
-    if !instr_target.id.syntax_eq(&instr_hold.id)
+    if !instr_target.qid.syntax_eq(&instr_hold.qid)
         || !instr_target.not_exp.syntax_eq(&instr_hold.not_exp)
         || !instr_target.iter_exps.syntax_eq(&instr_hold.iter_exps)
     {
@@ -111,12 +111,12 @@ fn merge_hold_instr(
     instr: HoldInstr,
 ) -> (InstrKind, bool) {
     let instr_merge = take_identical_hold(&instr, instrs_tail);
-    let HoldInstr { id, not_exp, iter_exps, block_hold, block_not_hold } = instr;
+    let HoldInstr { qid, not_exp, iter_exps, block_hold, block_not_hold } = instr;
     // Merge branch by branch and leave nested rewriting to the retry
     if let Some(instr_merge) = instr_merge {
         *changed = true;
         let HoldInstr {
-            id,
+            qid,
             not_exp,
             iter_exps,
             block_hold: block_hold_target,
@@ -124,13 +124,13 @@ fn merge_hold_instr(
         } = instr_merge;
         let block_hold = merge::merge_block(block_hold, block_hold_target);
         let block_not_hold = merge::merge_block(block_not_hold, block_not_hold_target);
-        let instr = HoldInstr { id, not_exp, iter_exps, block_hold, block_not_hold };
+        let instr = HoldInstr { qid, not_exp, iter_exps, block_hold, block_not_hold };
         (InstrKind::Hold(instr), true)
     // No sibling to merge: rewrite the branches
     } else {
         let block_hold = merge_block(changed, block_hold);
         let block_not_hold = merge_block(changed, block_not_hold);
-        let instr = HoldInstr { id, not_exp, iter_exps, block_hold, block_not_hold };
+        let instr = HoldInstr { qid, not_exp, iter_exps, block_hold, block_not_hold };
         (InstrKind::Hold(instr), false)
     }
 }
@@ -172,9 +172,9 @@ fn merge_let_instr(changed: &mut bool, instr: LetInstr) -> InstrKind {
 // - Rule instruction
 
 fn merge_rule_instr(changed: &mut bool, instr: RuleInstr) -> InstrKind {
-    let RuleInstr { id, not_exp, input_hint, iter_instrs, block } = instr;
+    let RuleInstr { qid, not_exp, input_hint, iter_instrs, block } = instr;
     let block = merge_block(changed, block);
-    let instr = RuleInstr { id, not_exp, input_hint, iter_instrs, block };
+    let instr = RuleInstr { qid, not_exp, input_hint, iter_instrs, block };
     InstrKind::Rule(instr)
 }
 

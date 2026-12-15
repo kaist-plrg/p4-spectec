@@ -2,6 +2,8 @@
 //!
 //! Every node is a `Phrase` carrying its source span.
 //! Variant docs give the concrete syntax each form is parsed from.
+//! A specification is a list of source files,
+//! each opening with its module header `mod A` and its `use` lines.
 
 use crate::lang::common::{self, notation::atom, prim::num, source::Phrase};
 
@@ -17,8 +19,20 @@ pub type Text = String;
 
 // Identifiers
 
+/// A module name with its span.
+pub type ModId = common::ModId;
+
 /// An identifier with its span.
 pub type Id = common::Id;
+
+/// A global definition's name, qualified by its module.
+pub type QId = common::QId;
+
+/// A name of a declaration or a variable.
+///
+/// `Bare(id)` is written without a module, `Qualified(qid)` with one:
+/// `$A#f` is `Qualified` of `f` in `A`, its id spanning the whole name.
+pub type Name = common::Name;
 
 // Atoms
 
@@ -44,8 +58,8 @@ pub enum PlainTypKind {
     Num(num::Typ),
     /// `text`
     Text,
-    /// `id (`<` list(targ, `,`) `>`)?`
-    Var(Id, Vec<Targ>),
+    /// `name (`<` list(targ, `,`) `>`)?`
+    Var(Name, Vec<Targ>),
     /// `(` plain_typ `)`
     Paren(Box<PlainTyp>),
     /// `(` list(plain_typ, `,`) `)`
@@ -92,7 +106,7 @@ pub type FuseOp = Phrase<FuseOpKind>;
 /// The form of a fuse operator.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum FuseOpKind {
-    /// `#`
+    /// `@`
     Fuse,
 }
 
@@ -110,8 +124,8 @@ pub enum ExpKind {
     Num(NumOp, Num),
     /// `text`
     Text(Text),
-    /// `id`
-    Id(Id),
+    /// `id` or `M#id`
+    Name(Name),
     /// `unop exp`
     Un(UnOp, Box<Exp>),
     /// `exp binop exp`
@@ -146,8 +160,8 @@ pub enum ExpKind {
     Paren(Box<Exp>),
     /// `(` list2(exp, `,`) `)`
     Tuple(Vec<Exp>),
-    /// `$defid (<targ, ...>)? ((arg, ...))?`
-    Call(Id, Vec<Targ>, Vec<Arg>),
+    /// `$name (<targ, ...>)? ((arg, ...))?`
+    Call(Name, Vec<Targ>, Vec<Arg>),
     /// `exp iter`
     Iter(Box<Exp>, Iter),
     /// `exp <: typ`
@@ -164,10 +178,8 @@ pub enum ExpKind {
     // Hint expressions
     /// `%N` or `%` or `%%` or `!%`
     Hole(Hole),
-    /// `exp # exp`
+    /// `exp @ exp`
     Fuse(Box<Exp>, FuseOp, Box<Exp>),
-    /// `## exp`
-    Unparen(Box<Exp>),
     /// `latex (` `"..."`* `)`
     Latex(String),
 }
@@ -213,8 +225,8 @@ pub type Arg = Phrase<ArgKind>;
 pub enum ArgKind {
     /// `exp`
     Exp(Box<Exp>),
-    /// `$id`
-    Def(Id),
+    /// `$name`
+    Def(Name),
 }
 
 // Type arguments
@@ -318,17 +330,17 @@ pub struct VarPrem {
     pub plain_typ: PlainTyp,
 }
 
-/// `id: exp`, the relation `id` derives `exp`.
+/// `name: exp`, the relation `name` derives `exp`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RulePrem {
-    pub id: Id,
+    pub name: Name,
     pub exp: Exp,
 }
 
-/// `id:/ exp`, the relation `id` does not derive `exp`.
+/// `name:/ exp`, the relation `name` does not derive `exp`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RuleNotPrem {
-    pub id: Id,
+    pub name: Name,
     pub exp: Exp,
 }
 
@@ -399,22 +411,9 @@ pub struct ExternSyntaxDef {
     pub hints: Vec<Hint>,
 }
 
-/// `syntax id1, id2, ...`, forward declarations of types.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SyntaxDef {
-    pub entries: Vec<SyntaxDefEntry>,
-}
-
-/// One declared type name with its type parameters.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SyntaxDefEntry {
-    pub id: Id,
-    pub tparams: Vec<TParam>,
-}
-
 /// `syntax id<tparams> = deftyp`, a type definition.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct TypDef {
+pub struct SyntaxDef {
     pub id: Id,
     pub tparams: Vec<TParam>,
     pub def_typ: DefTyp,
@@ -448,8 +447,8 @@ pub struct RelDef {
 /// `rule rel/group ...`, the rules of one group of a relation.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RuleGroupDef {
-    pub relid: Id,
-    pub groupid: Id,
+    pub id_rel: Id,
+    pub id_group: Id,
     pub rules: Vec<Rule>,
 }
 
@@ -514,7 +513,6 @@ pub struct FuncDef {
 pub enum DefKind {
     ExternSyntax(ExternSyntaxDef),
     Syntax(SyntaxDef),
-    Typ(TypDef),
     Var(VarDef),
     ExternRel(ExternRelDef),
     Rel(RelDef),
@@ -528,5 +526,23 @@ pub enum DefKind {
     Sep,
 }
 
-/// A whole specification: its definitions in source order.
-pub type Spec = Vec<Def>;
+// Files
+
+/// `use A`, opens a module for the bare names of one file.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Use {
+    pub module: ModId,
+}
+
+/// One source file: `mod A`, its `use` lines, and its definitions.
+///
+/// Several files may declare the same module.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct File {
+    pub module: ModId,
+    pub uses: Vec<Use>,
+    pub defs: Vec<Def>,
+}
+
+/// A whole specification: its files in source order.
+pub type Spec = Vec<File>;

@@ -37,7 +37,7 @@ impl SyntaxEq for IfInstr {
 
 impl SyntaxEq for HoldInstr {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id)
+        self.qid.syntax_eq(&other.qid)
             && self.not_exp.syntax_eq(&other.not_exp)
             && self.iter_exps.syntax_eq(&other.iter_exps)
             && self.block_hold.syntax_eq(&other.block_hold)
@@ -73,7 +73,7 @@ impl SyntaxEq for LetInstr {
 
 impl SyntaxEq for RuleInstr {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id)
+        self.qid.syntax_eq(&other.qid)
             && self.not_exp.syntax_eq(&other.not_exp)
             && self.input_hint.syntax_eq(&other.input_hint)
             && self.iter_instrs.syntax_eq(&other.iter_instrs)

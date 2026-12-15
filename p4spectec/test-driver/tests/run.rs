@@ -1,7 +1,7 @@
 //! P4 execution corpora under every interpreter language
 //!
-//! Positive programs run through `Program_inst`, p4c negative ones through `Program_ok`,
-//! and regression negative ones through `Program_inst`.
+//! Positive programs run through `Inst#Program`, p4c negative ones through `Typing#Program`,
+//! and regression negative ones through `Inst#Program`.
 //! Programs listed under the test's exclusion directories are skipped.
 //! Each corpus test prepares the specification once, runs its corpus from the repository root,
 //! and checks that every program not excluded reaches the suite's outcome.
@@ -23,7 +23,7 @@ use p4spectec::{
         },
     },
     lang::{
-        common::source::Span,
+        common::{QId, source::Span},
         data::{arena::Arena, value::flat as value},
     },
     runner::{Config, NullExtern, Runner},
@@ -43,12 +43,12 @@ const CONFIG: Config = Config { cache: true, det: true, guard: false, tco: true 
 
 // = Helpers
 
-/// Evaluates the program at `path` through `relation`.
+/// Evaluates the program at `path` through `qid_rel`.
 fn eval(
     arena: &mut Arena,
     runner: &mut Runner<P4Interface, Dummy>,
     paths_include: &[PathBuf],
-    relation: &str,
+    qid_rel: &QId,
     path: &Path,
 ) -> Result<Outcome> {
     let source = preprocess(paths_include, path).map_err(|error| failure(path, error))?;
@@ -57,7 +57,7 @@ fn eval(
     arena.reset_values();
     match parse_string(arena, path, &source) {
         // Evaluate a parsed program
-        Ok(program) => match runner.eval_program(arena, relation, program).result {
+        Ok(program) => match runner.eval_program(arena, qid_rel, program).result {
             Ok(_) => Ok(Outcome::Pass),
             Err(_) => Ok(Outcome::Fail),
         },
@@ -79,7 +79,7 @@ fn failure(path: &Path, error: P4Error) -> Error {
 struct Suite {
     /// Names the run log `run-<name>-<language>.log`.
     name: &'static str,
-    /// Names the relation each program runs through.
+    /// Names the relation each program runs through, as `Module#name`.
     relation: &'static str,
     /// Names the outcome every program must reach.
     outcome: Outcome,
@@ -113,8 +113,13 @@ impl Suite {
         corpus.run(
             &format!("run-{}-{}", self.name, format!("{language:?}").to_lowercase()),
             |paths| {
-                let outcome =
-                    eval(&mut arena, &mut runner, &paths_include, self.relation, &paths[0])?;
+                let outcome = eval(
+                    &mut arena,
+                    &mut runner,
+                    &paths_include,
+                    &self.relation.parse::<QId>().expect("qualified relation"),
+                    &paths[0],
+                )?;
                 Ok((outcome, String::new()))
             },
         )
@@ -125,7 +130,7 @@ impl Suite {
 struct Fixtures {
     /// Holds the specifications, relative to `tests/p4spectec/`.
     dir: &'static str,
-    /// Names the relation applied in each specification.
+    /// Names the relation applied in each specification, as `Module#name`.
     relation: &'static str,
     /// Holds the natural numbers the relation is applied to.
     nats: &'static [u64],
@@ -158,7 +163,13 @@ impl Fixtures {
                 .iter()
                 .map(|&nat| value::make::nat(&mut arena, nat.into(), Span::default()).unwrap())
                 .collect();
-            let result = runner.eval_rel(&mut arena, self.relation, &values).result;
+            let result = runner
+                .eval_rel(
+                    &mut arena,
+                    &self.relation.parse::<QId>().expect("qualified relation"),
+                    &values,
+                )
+                .result;
             match (self.outcome, result) {
                 (Outcome::Pass, Ok(_)) => {}
                 (Outcome::Fail, Err(error)) => {
@@ -191,7 +202,7 @@ impl Fixtures {
 
 const P4C_POS: Suite = Suite {
     name: "p4c-pos",
-    relation: "Program_inst",
+    relation: "Inst#Program",
     outcome: Outcome::Pass,
     dir: "tests/p4/p4c/testdata/p4_16_samples",
     dirs_exclude: &[HEADERS, STATIC],
@@ -214,7 +225,7 @@ fn p4c_pos_pl() {
 
 const P4C_NEG: Suite = Suite {
     name: "p4c-neg",
-    relation: "Program_ok",
+    relation: "Typing#Program",
     outcome: Outcome::Fail,
     dir: "tests/p4/p4c/testdata/p4_16_errors",
     dirs_exclude: &[STATIC],
@@ -237,7 +248,7 @@ fn p4c_neg_pl() {
 
 const REGRESSION_POS: Suite = Suite {
     name: "regression-pos",
-    relation: "Program_inst",
+    relation: "Inst#Program",
     outcome: Outcome::Pass,
     dir: "tests/p4/regression/pos",
     dirs_exclude: &[STATIC],
@@ -260,7 +271,7 @@ fn regression_pos_pl() {
 
 const REGRESSION_NEG: Suite = Suite {
     name: "regression-neg",
-    relation: "Program_inst",
+    relation: "Inst#Program",
     outcome: Outcome::Fail,
     dir: "tests/p4/regression/neg",
     dirs_exclude: &[STATIC],
@@ -282,7 +293,7 @@ fn regression_neg_pl() {
 }
 
 const FIXTURE_NEG: Fixtures =
-    Fixtures { dir: "run/neg", relation: "R", nats: &[1], outcome: Outcome::Fail };
+    Fixtures { dir: "run/neg", relation: "Test#R", nats: &[1], outcome: Outcome::Fail };
 
 #[test]
 fn fixture_neg_al() {
@@ -300,7 +311,7 @@ fn fixture_neg_pl() {
 }
 
 const FIXTURE_POS: Fixtures =
-    Fixtures { dir: "run/pos", relation: "Main", nats: &[], outcome: Outcome::Pass };
+    Fixtures { dir: "run/pos", relation: "Test#Main", nats: &[], outcome: Outcome::Pass };
 
 #[test]
 fn fixture_pos_al() {

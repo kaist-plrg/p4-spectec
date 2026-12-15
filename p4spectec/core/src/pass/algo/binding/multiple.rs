@@ -13,15 +13,11 @@
 //! -- if int = int' && int = int''
 
 use crate::lang::{
-    common::{
-        Id,
-        ds::{map::IdMap, set::IdSet},
-        prim,
-    },
-    traits::free::FreeIds,
+    common::{Name, ds::map::NameMap, prim},
+    traits::free::FreeNames,
 };
 
-use crate::lang::il::ast;
+use crate::lang::il::{self, ast};
 
 use crate::lang::al;
 
@@ -43,80 +39,70 @@ use super::{
 
 // == Rename environment
 
-/// Ordered renamed occurrences for each repeated source identifier.
+/// Ordered renamed occurrences for each repeated source name.
 #[derive(Clone, Debug)]
 pub struct RenameEnv {
-    renames: IdMap<Vec<Id>>,
-    dimensions: IdMap<Dim>,
+    renames: NameMap<Vec<Name>>,
+    dimensions: NameMap<Dim>,
 }
 
 impl RenameEnv {
     /// Starts an empty rename list for every `Multiple` binding.
     pub fn from_bindings(benv: &BEnv) -> Self {
-        let mut renames = IdMap::new();
-        let mut dimensions = IdMap::new();
-        for (id, binding) in benv.iter() {
+        let mut renames = NameMap::new();
+        let mut dimensions = NameMap::new();
+        for (name, binding) in benv.iter() {
             let Binding::Multiple(dim) = binding else {
                 continue;
             };
-            renames.insert(id.clone(), Vec::new());
-            dimensions.insert(id.clone(), dim.clone());
+            renames.insert(name.clone(), Vec::new());
+            dimensions.insert(name.clone(), dim.clone());
         }
         Self { renames, dimensions }
     }
 
-    pub fn iter(&self) -> impl Iterator<Item = (&Id, &Vec<Id>)> {
+    pub fn iter(&self) -> impl Iterator<Item = (&Name, &Vec<Name>)> {
         self.renames.iter()
     }
 
-    fn get(&self, id: &Id) -> Option<&Vec<Id>> {
-        self.renames.get(id)
+    fn get(&self, name: &Name) -> Option<&Vec<Name>> {
+        self.renames.get(name)
     }
 
-    fn get_mut(&mut self, id: &Id) -> Option<&mut Vec<Id>> {
-        self.renames.get_mut(id)
+    fn get_mut(&mut self, name: &Name) -> Option<&mut Vec<Name>> {
+        self.renames.get_mut(name)
     }
 
-    fn dimension(&self, id: &Id) -> Option<&Dim> {
-        self.dimensions.get(id)
+    fn dimension(&self, name: &Name) -> Option<&Dim> {
+        self.dimensions.get(name)
     }
 }
 
 // == Binding renaming
 
-/// Appends primes to `id` until no identifier with the same base clashes.
-fn fresh_id(ids: &IdSet, id: &Id) -> Id {
-    // Only identifiers with the same base can clash
-    let base = id.strip_suffix().node;
-    let ids_same_base = ids
-        .iter()
-        .filter(|id_other| id_other.strip_suffix().node == base)
-        .cloned()
-        .collect::<IdSet>();
-    let mut id_fresh = id.clone();
-    while ids_same_base.contains(&id_fresh) {
-        id_fresh.node = format!("{}'", id_fresh.node).into();
-    }
-    id_fresh
-}
-
-/// Keeps the first occurrence of a repeated identifier, renaming later ones.
-fn rename_id_exp(ctx: &mut Context, renv: &mut RenameEnv, exp: &ast::Exp, id: &Id) -> ast::Exp {
-    let Some(ids_rename) = renv.get_mut(id) else {
+/// Keeps the first occurrence of a repeated name, renaming later ones.
+fn rename_name_exp(
+    ctx: &mut Context,
+    renv: &mut RenameEnv,
+    exp: &ast::Exp,
+    name: &Name,
+) -> ast::Exp {
+    let Some(names_rename) = renv.get_mut(name) else {
         return exp.clone();
     };
     // The first occurrence keeps its name, later ones get a fresh prime
-    let id_rename = if ids_rename.is_empty() { id.clone() } else { fresh_id(&ctx.frees, id) };
-    ctx.add_free(id_rename.clone());
-    ids_rename.push(id_rename.clone());
-    crate::note_phrase!(node: crate::lang::il::ast::ExpKind::Id(id_rename), note: exp.note.clone(), span: exp.span)
+    let name_rename =
+        if names_rename.is_empty() { name.clone() } else { il::fresh::name(&ctx.frees, name) };
+    ctx.add_free(name_rename.clone());
+    names_rename.push(name_rename.clone());
+    note_phrase!(node: ast::ExpKind::Name(name_rename), note: exp.note.clone(), span: exp.span)
 }
 
 /// Renames repeated binders inside an invertible expression.
 pub fn rename_exp(ctx: &mut Context, renv: &mut RenameEnv, exp: &ast::Exp) -> ast::Exp {
     let kind = match &exp.node {
-        // A repeated identifier gets its rename
-        ast::ExpKind::Id(id) => return rename_id_exp(ctx, renv, exp, id),
+        // A repeated name gets its rename
+        ast::ExpKind::Name(name) => return rename_name_exp(ctx, renv, exp, name),
         // Upcast: rename inside
         ast::ExpKind::UpCast(typ, exp_inner) => {
             let exp_inner = rename_exp(ctx, renv, exp_inner);
@@ -159,19 +145,19 @@ pub fn rename_exp(ctx: &mut Context, renv: &mut RenameEnv, exp: &ast::Exp) -> as
         ast::ExpKind::Iter(exp_inner, ast::ExpIter { iter, vars }) => {
             let exp_inner = rename_exp(ctx, renv, exp_inner);
             // Iteration variables follow renamed occurrences still used inside
-            let frees = exp_inner.free_ids();
+            let frees = exp_inner.free_names();
             let mut vars_renamed = Vec::new();
             for var in vars {
-                match renv.get(&var.id) {
+                match renv.get(&var.name) {
                     None => vars_renamed.push(var.clone()),
-                    Some(ids_rename) if ids_rename.is_empty() => vars_renamed.push(var.clone()),
-                    Some(ids_rename) => {
+                    Some(names_rename) if names_rename.is_empty() => vars_renamed.push(var.clone()),
+                    Some(names_rename) => {
                         vars_renamed.extend(
-                            ids_rename
+                            names_rename
                                 .iter()
-                                .filter(|id_rename| frees.contains(id_rename))
-                                .map(|id_rename| ast::Var {
-                                    id: id_rename.clone(),
+                                .filter(|name_rename| frees.contains(name_rename))
+                                .map(|name_rename| ast::Var {
+                                    name: name_rename.clone(),
                                     typ: var.typ.clone(),
                                     iters: var.iters.clone(),
                                 }),
@@ -208,22 +194,24 @@ pub fn rename_args(ctx: &mut Context, renv: &mut RenameEnv, args: &[ast::Arg]) -
 
 // == Side-condition generation
 
-/// Source identifiers involved in a repeated binding.
+/// Source names involved in a repeated binding.
 pub struct Origin {
-    pub id_bound: Id,
-    pub id_repeated: Id,
+    pub name_bound: Name,
+    pub name_repeated: Name,
 }
 
-/// A multibind check and the identifiers that caused it.
+/// A multibind check and the names that caused it.
 pub struct AnalyzedPrem {
     pub prem_al: al::ast::Prem,
     pub origin: Origin,
 }
 
-/// Builds `id = id_rename`.
-fn gen_exp_equality(id: &Id, id_rename: &Id, typ: &ast::Typ) -> ast::Exp {
-    let exp_l = crate::note_phrase!(node: crate::lang::il::ast::ExpKind::Id(id.clone()), note: typ.node.clone(), span: id.span);
-    let exp_r = crate::note_phrase!(node: crate::lang::il::ast::ExpKind::Id(id_rename.clone()), note: typ.node.clone(), span: id.span);
+/// Builds `name = name_rename`.
+fn gen_exp_equality(name: &Name, name_rename: &Name, typ: &ast::Typ) -> ast::Exp {
+    let span = name.id().span;
+    let exp_l =
+        note_phrase!(node: ast::ExpKind::Name(name.clone()), note: typ.node.clone(), span: span);
+    let exp_r = note_phrase!(node: ast::ExpKind::Name(name_rename.clone()), note: typ.node.clone(), span: span);
     note_phrase! {
         node: ast::ExpKind::Cmp(
             ast::CmpOp::Bool(prim::bool::CmpOp::Eq),
@@ -232,29 +220,30 @@ fn gen_exp_equality(id: &Id, id_rename: &Id, typ: &ast::Typ) -> ast::Exp {
             Box::new(exp_r),
         ),
         note: ast::TypKind::Bool,
-        span: id.span,
+        span: span,
     }
 }
 
-/// Builds `x = x' /\ x = x''` for one repeated identifier under its iterations.
+/// Builds `x = x' /\ x = x''` for one repeated name under its iterations.
 ///
-/// Returns `None` when the identifier occurred only once.
+/// Returns `None` when the name occurred only once.
 fn generate_side_condition(
     iter_ctx: &ICtx,
     dim: &Dim,
-    id: &Id,
-    ids_rename: &[Id],
+    name: &Name,
+    names_rename: &[Name],
 ) -> Option<AnalyzedPrem> {
-    let mut ids_repeated = ids_rename.iter().skip(1);
-    let id_rename = ids_repeated.next()?;
-    let id_bound = ids_rename.first()?.clone();
+    let mut names_repeated = names_rename.iter().skip(1);
+    let name_rename = names_repeated.next()?;
+    let name_bound = names_rename.first()?.clone();
     // Locate the condition at the last occurrence
-    let mut id_repeated = id.clone();
-    id_repeated.span = ids_rename.last()?.span;
-    let mut exp = gen_exp_equality(&id_repeated, id_rename, &dim.typ);
+    let mut name_repeated = name.clone();
+    name_repeated.id_mut().span = names_rename.last()?.id().span;
+    let span = name_repeated.id().span;
+    let mut exp = gen_exp_equality(&name_repeated, name_rename, &dim.typ);
     // Conjoin one equality per renamed occurrence
-    for id_rename in ids_repeated {
-        let exp_r = gen_exp_equality(&id_repeated, id_rename, &dim.typ);
+    for name_rename in names_repeated {
+        let exp_r = gen_exp_equality(&name_repeated, name_rename, &dim.typ);
         exp = note_phrase! {
             node: ast::ExpKind::Bin(
                 ast::BinOp::Bool(prim::bool::BinOp::And),
@@ -263,15 +252,15 @@ fn generate_side_condition(
                 Box::new(exp_r),
             ),
             note: ast::TypKind::Bool,
-            span: id_repeated.span,
+            span: span,
         };
     }
     let prem = phrase! {
         node: al::ast::PremKind::If(al::ast::IfPrem { exp }),
-        span: id_repeated.span,
+        span: span,
     };
 
-    // Iterate over the identifier's own dimension and the enclosing iterations
+    // Iterate over the name's own dimension and the enclosing iterations
     let mut iterations = dim.iters.clone();
     iterations.extend(iter_ctx.iters());
     let mut iter_ctx_side = ICtx::from_iterations(
@@ -280,14 +269,14 @@ fn generate_side_condition(
             .map(|iter| Iteration { iter, vars_bound: vec![], vars_bind: vec![] })
             .collect(),
     );
-    let venv = std::iter::once(&id_repeated)
-        .chain(ids_rename)
-        .map(|id| (id.clone(), Dim::new(dim.typ.clone(), vec![])))
+    let venv = std::iter::once(&name_repeated)
+        .chain(names_rename)
+        .map(|name| (name.clone(), Dim::new(dim.typ.clone(), vec![])))
         .collect::<VEnv>();
     iter_ctx_side.add_vars_bound(venv);
     Some(AnalyzedPrem {
         prem_al: iter_ctx_side.iterate_prem(prem),
-        origin: Origin { id_bound, id_repeated },
+        origin: Origin { name_bound, name_repeated },
     })
 }
 
@@ -304,11 +293,11 @@ pub fn generate_side_conditions(
 ) -> Result<Vec<AnalyzedPrem>, AlgoError> {
     let mut prems_analyzed = Vec::new();
     // A single occurrence needs no equality or cardinality query
-    for (id, ids_rename) in renv.iter() {
-        if ids_rename.len() < 2 {
+    for (name, names_rename) in renv.iter() {
+        if names_rename.len() < 2 {
             continue;
         }
-        let Some(dim) = renv.dimension(id) else {
+        let Some(dim) = renv.dimension(name) else {
             continue;
         };
         // Equalities of singleton values are tautological outside iterations
@@ -320,7 +309,7 @@ pub fn generate_side_conditions(
             continue;
         }
         // Preserve the equality and its provenance for all other bindings
-        if let Some(prem_analyzed) = generate_side_condition(iter_ctx, dim, id, ids_rename) {
+        if let Some(prem_analyzed) = generate_side_condition(iter_ctx, dim, name, names_rename) {
             prems_analyzed.push(prem_analyzed);
         }
     }

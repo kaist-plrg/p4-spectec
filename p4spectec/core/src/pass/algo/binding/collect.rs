@@ -1,6 +1,6 @@
 //! Binding collection through invertible expression positions
 //!
-//! Free identifiers become binders only while traversing invertible constructs.
+//! Free names become binders only while traversing invertible constructs.
 //! A binder found below any non-invertible operation
 //! is rejected at that operation's source span.
 //! In `let (x, y + 1) = e`, `x` is collected and `y` is rejected at `y + 1`.
@@ -44,13 +44,13 @@ pub fn collect_exp(ctx: &Context, exp: &ast::Exp) -> Result<BEnv, AlgoError> {
             Ok(benv)
         }
         // An identifier not bound yet is a binder
-        ast::ExpKind::Id(id) => {
-            if ctx.venv.contains_key(id) {
+        ast::ExpKind::Name(name) => {
+            if ctx.venv.contains_key(name) {
                 let benv = BEnv::new();
                 Ok(benv)
             } else {
                 let typ = crate::phrase!(node: exp.note.as_ref().clone(), span: exp.span);
-                let benv = BEnv::singleton(id.clone(), typ);
+                let benv = BEnv::singleton(name.clone(), typ);
                 Ok(benv)
             }
         }

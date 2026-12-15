@@ -43,9 +43,9 @@ pub fn parse_splice_start(source: &mut Source<'_>, name: &str) -> bool {
 
 fn parse_id(source: &mut Source<'_>) -> Result<Phrase<String>, Error> {
     let pos_start = source.position();
-    // Accept letters, digits, and identifier punctuation
+    // Accept letters, digits, identifier punctuation, and the module mark `#`
     let text = source.remaining();
-    let len = text.bytes().take_while(|ch| matches!(ch, b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'_' | b'\'' | b'`' | b'-' | b'*' | b'.')).count();
+    let len = text.bytes().take_while(|ch| matches!(ch, b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'_' | b'\'' | b'`' | b'-' | b'*' | b'.' | b'#')).count();
     // Empty identifiers fail at the first unexpected byte
     if len == 0 {
         return Err(error::identifier(&source.span()));

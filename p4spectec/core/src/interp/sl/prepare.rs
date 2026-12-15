@@ -13,6 +13,8 @@
 
 use std::{mem, rc::Rc};
 
+use crate::lang::common::Name;
+
 use crate::lang::{
     data::{callable::Callable, frame::FrameLayout, notation::MixopArena},
     hints::input,
@@ -176,7 +178,7 @@ impl Prepare<PrepareContext<'_>> for source::HoldInstr {
         let not_exp = self.not_exp.prepare(&mut ctx.il());
         let iter_exps = self.iter_exps.prepare(&mut ctx.il());
         let hold_case = self.hold_case.prepare(ctx);
-        ast::HoldInstr { id: self.id, not_exp, iter_exps, hold_case }
+        ast::HoldInstr { qid: self.qid, not_exp, iter_exps, hold_case }
     }
 }
 
@@ -242,14 +244,14 @@ impl Prepare<PrepareContext<'_>> for source::RuleInstr {
         let exps_input = exps_input.prepare(&mut ctx.il());
         // A call whose sole continuation returns its outputs concludes in their place
         if tail {
-            let call = ast::TailRel { id: self.id, exps_input };
+            let call = ast::TailRel { qid: self.qid, exps_input };
             return ast::InstrKind::Result(ast::ResultInstr::Tail(call));
         }
         // Otherwise the call binds its outputs as patterns and runs its continuation
         let exps_output = exps_output.prepare(&mut ctx.il_exp_iter_for(ExpIterFor::Assign));
         let iter_instrs = self.iter_instrs.prepare(&mut ctx.il());
         let block = self.block.prepare(ctx);
-        let instr = ast::RuleInstr { id: self.id, exps_input, exps_output, iter_instrs, block };
+        let instr = ast::RuleInstr { qid: self.qid, exps_input, exps_output, iter_instrs, block };
         ast::InstrKind::Rule(instr)
     }
 }
@@ -359,7 +361,7 @@ impl Prepare<PrepareContext<'_>> for source::ExternRel {
 
     fn prepare(self, ctx: &mut PrepareContext<'_>) -> Self::Output {
         ast::ExternRel {
-            id: self.id,
+            qid: self.qid,
             rel_signature: self.rel_signature,
             exps_input: self.exps_input.prepare(&mut ctx.il()),
             hints: self.hints,
@@ -382,9 +384,10 @@ impl Prepare<PrepareContext<'_>> for source::DefinedRel {
         let block = self.block.prepare(&mut ctx.at(pos));
         let block_else = (self.block_else).map(|block| block.prepare(&mut ctx.at(Position::Tail)));
         ast::DefinedRel {
-            id: self.id,
+            qid: self.qid,
             rel_signature: self.rel_signature,
             exps_input,
+            vars_local: self.vars_local,
             block,
             block_else,
             hints: self.hints,
@@ -434,7 +437,7 @@ impl Prepare<PrepareContext<'_>> for source::ExternFunc {
 
     fn prepare(self, ctx: &mut PrepareContext<'_>) -> Self::Output {
         ast::ExternFunc {
-            id: self.id,
+            qid: self.qid,
             tparams: self.tparams,
             params: self.params.prepare(ctx),
             typ: self.typ,
@@ -450,7 +453,7 @@ impl Prepare<PrepareContext<'_>> for source::BuiltinFunc {
 
     fn prepare(self, ctx: &mut PrepareContext<'_>) -> Self::Output {
         ast::BuiltinFunc {
-            id: self.id,
+            qid: self.qid,
             tparams: self.tparams,
             params: self.params.prepare(ctx),
             typ: self.typ,
@@ -485,7 +488,7 @@ impl Prepare<PrepareContext<'_>> for source::TableFunc {
             let block = ast::Block { instrs };
             table_rows.push(ast::TableRow { exps_input, exp, block });
         }
-        ast::TableFunc { id: self.id, params, typ: self.typ, table_rows, hints: self.hints }
+        ast::TableFunc { qid: self.qid, params, typ: self.typ, table_rows, hints: self.hints }
     }
 }
 
@@ -498,7 +501,7 @@ impl Prepare<PrepareContext<'_>> for source::DefinedFunc {
         // Type parameters are opaque types in the body
         let mut tdenv = ctx.tdenv.clone();
         for tparam in &self.tparams {
-            tdenv.insert(tparam.clone(), TypeDef::Parameter);
+            tdenv.insert(Name::Bare(tparam.clone()), TypeDef::Parameter);
         }
         let ctx = &mut PrepareContext {
             arena_mixop: &mut *ctx.arena_mixop,
@@ -515,10 +518,11 @@ impl Prepare<PrepareContext<'_>> for source::DefinedFunc {
         let block = self.block.prepare(&mut ctx.at(pos));
         let block_else = (self.block_else).map(|block| block.prepare(&mut ctx.at(Position::Tail)));
         ast::DefinedFunc {
-            id: self.id,
+            qid: self.qid,
             tparams: self.tparams,
             params,
             typ: self.typ,
+            vars_local: self.vars_local,
             block,
             block_else,
             hints: self.hints,

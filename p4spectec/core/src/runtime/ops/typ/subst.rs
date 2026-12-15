@@ -75,7 +75,8 @@ pub(crate) fn subst_typ_inner<'env>(
         // Primitives have no variables
         TypKind::Bool | TypKind::Num(_) | TypKind::Text => return Ok(typ.clone()),
         // A variable is replaced when substituted, else its arguments recurse
-        TypKind::Var(id, targs) => match find_subst(id) {
+        // Only bare names can be type parameters
+        TypKind::Var(name, targs) => match name.as_bare().and_then(find_subst) {
             // A substituted variable cannot take arguments
             Some(_) if !targs.is_empty() => {
                 return Err(TypeError::new(
@@ -86,7 +87,7 @@ pub(crate) fn subst_typ_inner<'env>(
             // Replace the whole variable
             Some(typ_subst) => return Ok(typ_subst.clone()),
             // Not substituted: recurse into the arguments
-            None => TypKind::Var(id.clone(), subst_typs_inner(fresh, find_subst, targs)?),
+            None => TypKind::Var(name.clone(), subst_typs_inner(fresh, find_subst, targs)?),
         },
         // Componentwise
         TypKind::Tuple(typs) => TypKind::Tuple(subst_typs_inner(fresh, find_subst, typs)?),

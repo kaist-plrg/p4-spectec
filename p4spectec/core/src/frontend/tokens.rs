@@ -45,7 +45,6 @@ fn starts_sequence(token: &Token) -> bool {
             | Token::TickLeftBrace
             | Token::TickLeftAngle
             | Token::Dollar
-            | Token::DoubleHash
             | Token::LeftParen
             | Token::LeftBrace
             | Token::Hole
@@ -97,6 +96,7 @@ fn ends_sequence(token: &Token) -> bool {
             | Token::UpperId(_)
             | Token::LowerId(_)
             | Token::DotId(_)
+            | Token::HashId(_)
             | Token::Hole
             | Token::NumberedHole(_)
             | Token::MultipleHole

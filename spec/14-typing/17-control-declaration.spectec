@@ -1,0 +1,104 @@
+mod Typing
+use Stdlib
+use P4
+use IR
+use Anno
+use TypCtx
+
+;;
+;; Control local declaration typing
+;;
+;; syntax controlLocalDeclaration
+;;
+
+;;; constantDeclaration
+
+rule ControlLocalDecl/constantDeclaration:
+  TC_0 |- constantDeclaration : TC_1 constantDeclarationIR
+  -- ConstDecl:
+      BLOCK TC_0 |- constantDeclaration
+                  : TC_1 constantDeclarationIR
+
+;;; instantiation
+
+rule ControlLocalDecl/instantiation:
+  TC_0 |- instantiation : TC_1 instantiationIR
+  -- InstDecl:
+      BLOCK TC_0 |- instantiation
+                  : TC_1 instantiationIR
+
+;;; variableDeclaration
+
+rule ControlLocalDecl/variableDeclaration:
+  TC_0 |- variableDeclaration
+        : TC_1 variableDeclarationIR
+  -- VarDecl: BLOCK TC_0 |- variableDeclaration
+                               : TC_1 variableDeclarationIR
+
+;;; actionDeclaration
+
+rule ControlLocalDecl/actionDeclaration:
+  TC_0 |- actionDeclaration : TC_1 actionDeclarationIR
+  -- ActionDecl:
+      BLOCK TC_0 |- actionDeclaration
+                  : TC_1 actionDeclarationIR
+
+;;; tableDeclaration
+;;; syntax tableDeclaration =
+;;;   annotationList TABLE name `{ tablePropertyList }
+
+rule ControlLocalDecl/tableDeclaration:
+  TC_0 |- annotationList TABLE name `{ tablePropertyList `}
+       : TC_3 tableDeclarationIR
+  ---- ;; check that there is at most one name annotation
+  -- if $has_at_most_one_name_annotation(annotationList)
+  ---- ;; set local context
+  -- if TC_1 = TC_0 [ .LOCAL.KIND = TABLE_APPLY_METHOD ]
+  ---- ;; check table properties
+  -- if tableProperty* = $flatten_tablePropertyList(tablePropertyList)
+  -- Table: TC_1 |- tableProperty* : TBLC tablePropertyIR*
+  ---- ;; update the context with synthesized table
+  -- if nameIR = $name(name)
+  -- TableType: TC_1 TBLC |- name : TC_2 typeIR_table
+  -- if varTypeIR = _EMPTY typeIR_table DYN eps
+  -- if TC_3 = $add_var(BLOCK, TC_2, nameIR, varTypeIR)
+  ---- ;; create IR
+  -- if tableDeclarationIR
+      = annotationList TABLE typeIR_table nameIR `{ tablePropertyIR* `}
+
+;;
+;; Control local declaration list typing
+;;
+;; syntax controlLocalDeclarationList
+;;
+
+relation ControlLocalDecls:
+  typingContext |- controlLocalDeclaration*
+                 : typingContext controlLocalDeclarationIR*
+  hint(input %0 %1)
+  hint(prose_in "typing" %1@", under context" %0)
+  hint(prose_out "the updated context" %2 "and the typed control local declarations" %3)
+
+rulegroup ControlLocalDecls {
+
+  rule ControlLocalDecls/nil:
+    TC |- eps : TC eps
+
+  rule ControlLocalDecls/cons:
+    TC_0 |- controlLocalDeclaration_h :: controlLocalDeclaration_t*
+          : TC_2 (controlLocalDeclarationIR_h :: controlLocalDeclarationIR_t*)
+    -- ControlLocalDecl: TC_0 |- controlLocalDeclaration_h
+                                  : TC_1 controlLocalDeclarationIR_h
+    -- ControlLocalDecls: TC_1 |- controlLocalDeclaration_t*
+                                   : TC_2 controlLocalDeclarationIR_t*
+
+}
+
+rule ControlLocalDeclList:
+  TC_0 |- controlLocalDeclarationList
+        : TC_1 controlLocalDeclarationIR*
+  -- if controlLocalDeclaration*
+      = $flatten_controlLocalDeclarationList(controlLocalDeclarationList)
+  -- ControlLocalDecls:
+      TC_0 |- controlLocalDeclaration*
+            : TC_1 controlLocalDeclarationIR*

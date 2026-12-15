@@ -28,6 +28,7 @@ One test file:
 |---|---|
 | `make test-speclang` | the spec printed at each stage |
 | `make test-parse` | spec parse errors |
+| `make test-resolve` | module dependency errors |
 | `make test-elab` | elaboration errors and warnings |
 | `make test-algo` | AL conversion errors |
 | `make test-structure` | SL conversion errors |
@@ -82,6 +83,7 @@ Every test file already picks up every file in its directories, so a new input n
 | To check | Add | Run |
 |---|---|---|
 | a spec parse error | `tests/p4spectec/parse/neg/<name>.spectec` | `make test-parse` |
+| a module dependency error | `tests/p4spectec/resolve/neg/<name>.spectec` | `make test-resolve` |
 | an elaboration error | `tests/p4spectec/elab/neg/<name>.spectec` | `make test-elab` |
 | an elaboration warning | `tests/p4spectec/elab/pos/<name>.spectec` | `make test-elab` |
 | an AL / SL / PL conversion error | `tests/p4spectec/{algo,structure,prose}/neg/<name>.spectec` | `make test-algo`, ... |
@@ -98,6 +100,7 @@ Every test file already picks up every file in its directories, so a new input n
 
 For an input under `tests/p4spectec/`, run its test once with `INSTA_UPDATE=always` to create the `.snap`, check it, and commit both files.
 A passing input (`pos`) gets a `.snap` only if it prints warnings.
+A `.spectec` input of several files is a directory `<name>/`, its files parsed in name order, with `<name>.snap` beside it.
 
 A P4 program under `tests/p4/` has no snapshot: it only has to pass (or fail, for `neg`).
 If a program fails for a known reason, list its path in a `.exclude` file under `tests/p4/excludes/` instead of deleting it:

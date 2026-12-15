@@ -118,10 +118,10 @@ fn merge_hold_instr(
     changed: &mut bool,
     instr: HoldInstr,
 ) -> Result<InstrKind, StructureError> {
-    let HoldInstr { id, not_exp, iter_exps, block_hold, block_not_hold } = instr;
+    let HoldInstr { qid, not_exp, iter_exps, block_hold, block_not_hold } = instr;
     let block_hold = merge_block(tdenv, changed, block_hold)?;
     let block_not_hold = merge_block(tdenv, changed, block_not_hold)?;
-    let instr = HoldInstr { id, not_exp, iter_exps, block_hold, block_not_hold };
+    let instr = HoldInstr { qid, not_exp, iter_exps, block_hold, block_not_hold };
     Ok(InstrKind::Hold(instr))
 }
 
@@ -179,9 +179,9 @@ fn merge_rule_instr(
     changed: &mut bool,
     instr: RuleInstr,
 ) -> Result<InstrKind, StructureError> {
-    let RuleInstr { id, not_exp, input_hint, iter_instrs, block } = instr;
+    let RuleInstr { qid, not_exp, input_hint, iter_instrs, block } = instr;
     let block = merge_block(tdenv, changed, block)?;
-    let instr = RuleInstr { id, not_exp, input_hint, iter_instrs, block };
+    let instr = RuleInstr { qid, not_exp, input_hint, iter_instrs, block };
     Ok(InstrKind::Rule(instr))
 }
 

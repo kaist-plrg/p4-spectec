@@ -8,7 +8,7 @@
 
 use std::ops::{Deref, DerefMut};
 
-use crate::lang::common::{Id, source::Span};
+use crate::lang::common::{Name, source::Span};
 
 use crate::lang::il::ast;
 
@@ -114,8 +114,8 @@ impl ICtx {
         for entry in &mut self.0 {
             entry
                 .vars_bound
-                .extend(venv.iter().map(|(id, dim)| ast::Var {
-                    id: id.clone(),
+                .extend(venv.iter().map(|(name, dim)| ast::Var {
+                    name: name.clone(),
                     typ: dim.typ.clone(),
                     iters: dim.iters.clone(),
                 }));
@@ -124,9 +124,9 @@ impl ICtx {
         }
     }
 
-    pub fn add_var_bound(&mut self, id: Id, typ: ast::Typ, iters: Vec<ast::Iter>) {
+    pub fn add_var_bound(&mut self, name: Name, typ: ast::Typ, iters: Vec<ast::Iter>) {
         let mut venv = VEnv::new();
-        venv.insert(id, Dim::new(typ, iters));
+        venv.insert(name, Dim::new(typ, iters));
         self.add_vars_bound(venv);
     }
 
@@ -135,8 +135,8 @@ impl ICtx {
         for entry in &mut self.0 {
             entry
                 .vars_bind
-                .extend(venv.iter().map(|(id, dim)| ast::Var {
-                    id: id.clone(),
+                .extend(venv.iter().map(|(name, dim)| ast::Var {
+                    name: name.clone(),
                     typ: dim.typ.clone(),
                     iters: dim.iters.clone(),
                 }));

@@ -34,6 +34,9 @@
 //! source: F(x)
 //! lexer:  UpperIdLeftParen("F"), LowerId("x"), RightParen
 //!
+//! source: $A#f(x)
+//! lexer:  Dollar, UpperId("A"), HashIdLeftParen("f"), LowerId("x"), RightParen
+//!
 //! source: A B
 //! lexer:  UpperId("A"), UpperId("B")
 //! parser: UpperId("A"), Sequence, UpperId("B")
@@ -95,8 +98,7 @@ pub enum Token {
     DoubleColon,
     ColonSlash,
     ColonEquals,
-    Hash,
-    DoubleHash,
+    At,
     Dollar,
     Question,
     Tilde,
@@ -148,6 +150,8 @@ pub enum Token {
     If,
     Otherwise,
     Debug,
+    Mod,
+    Use,
     HintLeftParen,
     Epsilon,
     BoolLiteral(bool),
@@ -157,6 +161,9 @@ pub enum Token {
     UpperId(String),
     LowerId(String),
     DotId(String),
+    HashId(String),
+    HashIdLeftParen(String),
+    HashIdLeftAngle(String),
     UpperIdLeftParen(String),
     LowerIdLeftParen(String),
     UpperIdLeftAngle(String),
@@ -430,6 +437,12 @@ where
                         return Ok(lexeme);
                     }
                 }
+                // `#name` names a definition of a module
+                b'#' => {
+                    if let Some(lexeme) = self.scan_hash_identifier(start) {
+                        return Ok(lexeme);
+                    }
+                }
                 // `%N` is a numbered hole
                 b'%' => {
                     if let Some(lexeme) = self.scan_numbered_hole(start)? {
@@ -654,6 +667,34 @@ where
         Some(self.lexeme(Token::DotId(id), start))
     }
 
+    /// `#name`, fused with a following `(` or `<`.
+    fn scan_hash_identifier(&mut self, start: Cursor) -> Option<Phrase<Token>> {
+        // A hash followed by an identifier start
+        if !Self::is_identifier_start(self.cursor_offset(self.cursor.offset + 1)?) {
+            return None;
+        }
+
+        let id_start = self.cursor.offset + 1;
+        let end = self.find_identifier_end(id_start);
+        let id = self.source[id_start..end].to_owned();
+        // `#name(` and `#name<` end a qualified call or type application
+        let token = match self.cursor_offset(end) {
+            Some(b'(') => {
+                self.advance_to(end + 1);
+                Token::HashIdLeftParen(id)
+            }
+            Some(b'<') => {
+                self.advance_to(end + 1);
+                Token::HashIdLeftAngle(id)
+            }
+            _ => {
+                self.advance_to(end);
+                Token::HashId(id)
+            }
+        };
+        Some(self.lexeme(token, start))
+    }
+
     /// The keyword token for an identifier spelling, if it is one.
     fn keyword(id: &str) -> Option<Token> {
         Some(match id {
@@ -674,6 +715,8 @@ where
             "if" => Token::If,
             "otherwise" => Token::Otherwise,
             "debug" => Token::Debug,
+            "mod" => Token::Mod,
+            "use" => Token::Use,
             "eps" => Token::Epsilon,
             "true" => Token::BoolLiteral(true),
             "false" => Token::BoolLiteral(false),
@@ -852,8 +895,6 @@ where
             (2, Token::ColonSlash)
         } else if self.cursor_starts_with(":=") {
             (2, Token::ColonEquals)
-        } else if self.cursor_starts_with("##") {
-            (2, Token::DoubleHash)
         } else if self.cursor_starts_with("<:") {
             (2, Token::Subtype)
         } else if self.cursor_starts_with("~~") {
@@ -881,8 +922,8 @@ where
                 b',' => Token::Comma,
                 b';' => Token::Semicolon,
                 b':' => Token::Colon,
-                b'#' => Token::Hash,
                 b'$' => Token::Dollar,
+                b'@' => Token::At,
                 b'?' => Token::Question,
                 b'~' => Token::Tilde,
                 b'<' => Token::LeftAngle,

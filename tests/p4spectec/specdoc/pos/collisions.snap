@@ -1,0 +1,88 @@
+---
+source: test-driver/src/harness/fixture.rs
+---
+== adoc-el
+
+A#t = nat
+
+var A#x : t
+
+var A#y : t
+
+relation A#R:
+  t |- t
+
+rule A#R/base:
+  A#x_1 |- y
+  -- if y = A#x_1
+
+dec $A#f(t) : t
+
+def $A#f(A#x) = A#x
+
+var B#x : nat
+
+relation B#S:
+  nat |- t
+
+rule B#S/b:
+  B#x |- $A#f(y)
+  -- if A#x = B#x
+  -- A#R: A#x |- y
+
+== latex-el
+
+\mathsf{A\#t} \mathrel{::=} \mathbb{N}
+
+\mathsf{A\#}\mathsf{x} : \mathsf{t}
+
+\mathsf{A\#}\mathsf{y} : \mathsf{t}
+
+\mathrm{A\#R} : \mathsf{t} \mathrel{\vdash} \mathsf{t}
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{A\#R-base}}} \\
+{\displaystyle \frac{\mathsf{y} = \mathsf{A\#}{\mathsf{x}}_{\mathsf{1}}}{\mathsf{A\#}{\mathsf{x}}_{\mathsf{1}} \mathrel{\vdash} \mathsf{y}}}
+\end{array}
+
+\mathrm{A\#f}\left(\mathsf{t}\right) : \mathsf{t}
+
+\begin{aligned}
+\mathrm{A\#f}\left(\mathsf{A\#}\mathsf{x}\right) & = & \mathsf{A\#}\mathsf{x}
+\end{aligned}
+
+\mathsf{B\#}\mathsf{x} : \mathbb{N}
+
+\mathrm{B\#S} : \mathbb{N} \mathrel{\vdash} \mathsf{t}
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{B\#S-b}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{A\#}\mathsf{x} = \mathsf{B\#}\mathsf{x} \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{A\#}\mathsf{x} \mathrel{\vdash} \mathsf{y}
+\end{array}}{\mathsf{B\#}\mathsf{x} \mathrel{\vdash} \mathrm{A\#f}\left(\mathsf{y}\right)}}
+\end{array}
+
+== adoc-pl
+
+<<A.R,A#R: «[.spectec-code]``A#[.spectec-metavar]##x ~1~##`` [.spectec-code]``[.spectec-atom]##+|-+##`` [.spectec-code]``%``»>>
+
+<<A.R,«[.spectec-code]``A#[.spectec-metavar]##x ~1~##`` [.spectec-code]``[.spectec-atom]##+|-+##`` [.spectec-code]``%``»>>:
+ the result is [.spectec-code]``A#[.spectec-metavar]##x ~1~##``.
+
+xref:#A.R[A#R] dispatch:
+ Goto xref:#A.R-base[base]
+
+<<A.f,$A#f(A#[.spectec-metavar]##x##)>>
+
+. Return [.spectec-code]``A#[.spectec-metavar]##x##``.
+
+<<B.S,B#S: «[.spectec-code]``B#[.spectec-metavar]##x##`` [.spectec-code]``[.spectec-atom]##+|-+##`` [.spectec-code]``%``»>>
+
+<<B.S,«[.spectec-code]``B#[.spectec-metavar]##x##`` [.spectec-code]``[.spectec-atom]##+|-+##`` [.spectec-code]``%``»>>:
+
+. Let <<A.R,«[.spectec-code]``B#[.spectec-metavar]##x##`` [.spectec-code]``[.spectec-atom]##+|-+##`` [.spectec-code]``[.spectec-metavar]##y##``»>>.+++<sub class="bk-mark">[FAIL]</sub>+++
+. The result is <<A.f,[.spectec-code]``$A#f([.spectec-metavar]##y##)``>>.+++<sub class="bk-mark">[FAIL]</sub>+++
+
+xref:#B.S[B#S] dispatch:
+ Goto xref:#B.S-b[b]

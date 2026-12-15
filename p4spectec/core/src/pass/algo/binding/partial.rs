@@ -27,9 +27,9 @@
 use std::rc::Rc;
 
 use crate::lang::{
-    common::{ds::set::IdSet, prim, source::Span},
+    common::{ds::set::NameSet, prim, source::Span},
     data::notation::tree as notation,
-    traits::free::{FreeIds, FreeVars},
+    traits::free::{FreeNames, FreeVars},
 };
 
 use crate::lang::il::{ast, fresh, var};
@@ -170,11 +170,11 @@ fn gen_prem_bound(iter_ctx: &ICtx, destination: &ast::Var, exp_from: &ast::Exp) 
     let mut iter_ctx = iter_ctx.clone();
     let venv = dimension::infer_exp(exp_from);
     iter_ctx.filter_bound(|var| {
-        venv.get(&var.id)
+        venv.get(&var.name)
             .is_some_and(|dim_source| dim_source.sub(&Dim::new(var.typ.clone(), var.iters.clone())))
     });
     iter_ctx.add_var_bound(
-        destination.id.clone(),
+        destination.name.clone(),
         destination.typ.clone(),
         destination.iters.clone(),
     );
@@ -210,7 +210,7 @@ fn gen_prem_bind_match(
             .collect(),
     );
     iter_ctx_match.add_var_bound(
-        destination.id.clone(),
+        destination.name.clone(),
         destination.typ.clone(),
         destination.iters.clone(),
     );
@@ -232,7 +232,7 @@ fn gen_prem_bind_match(
     );
     iter_ctx_bind.add_vars_bind(dimension::infer_exp(exp_from));
     iter_ctx_bind.add_var_bound(
-        destination.id.clone(),
+        destination.name.clone(),
         destination.typ.clone(),
         destination.iters.clone(),
     );
@@ -279,7 +279,7 @@ fn gen_prem_bind_sub(
             .collect(),
     );
     iter_ctx_sub.add_var_bound(
-        destination.id.clone(),
+        destination.name.clone(),
         destination.typ.clone(),
         destination.iters.clone(),
     );
@@ -306,7 +306,7 @@ fn gen_prem_bind_sub(
     );
     iter_ctx_bind.add_vars_bind(dimension::infer_exp(exp_from));
     iter_ctx_bind.add_var_bound(
-        destination.id.clone(),
+        destination.name.clone(),
         destination.typ.clone(),
         destination.iters.clone(),
     );
@@ -337,7 +337,7 @@ fn gen_prem(
             for var in exp_from.free_vars() {
                 let dim_bound = ctx
                     .venv
-                    .get(&var.id)
+                    .get(&var.name)
                     .expect("variables outside the binders must be bound");
                 bound::check_read(&iter_ctx, &var, dim_bound)?;
             }
@@ -379,18 +379,19 @@ fn rename_exp_bind_match(
     exp_from: ast::Exp,
 ) -> ast::Exp {
     let typ = phrase!(node: exp_from.note.as_ref().clone(), span: exp_from.span);
-    let destination = fresh::var_from_typ(&ctx.menv, &ctx.frees, exp_from.span, &typ);
-    ctx.add_free(destination.id.clone());
-    let bounds = exp_from.free_ids();
+    let destination =
+        fresh::var_from_typ(&ctx.menv_global, &ctx.menv_local, &ctx.frees, exp_from.span, &typ);
+    ctx.add_free(destination.name.clone());
+    let bounds = exp_from.free_names();
     renv.prepend(Rename {
         destination: destination.clone(),
         source: Source::BindMatch { pattern, exp_from },
         iter_ctx: iter_ctx.clone(),
     });
     // The fresh variable takes the sub-pattern's place in the iteration
-    iter_ctx.filter_bound(|var| !bounds.contains(&var.id));
+    iter_ctx.filter_bound(|var| !bounds.contains(&var.name));
     iter_ctx.add_var_bound(
-        destination.id.clone(),
+        destination.name.clone(),
         destination.typ.clone(),
         destination.iters.clone(),
     );
@@ -407,18 +408,19 @@ fn rename_exp_bind_sub(
     exp_from: ast::Exp,
 ) -> ast::Exp {
     let typ = phrase!(node: exp_from.note.as_ref().clone(), span: exp_from.span);
-    let destination = fresh::var_from_typ(&ctx.menv, &ctx.frees, exp_from.span, &typ);
-    ctx.add_free(destination.id.clone());
-    let bounds = exp_from.free_ids();
+    let destination =
+        fresh::var_from_typ(&ctx.menv_global, &ctx.menv_local, &ctx.frees, exp_from.span, &typ);
+    ctx.add_free(destination.name.clone());
+    let bounds = exp_from.free_names();
     renv.prepend(Rename {
         destination: destination.clone(),
         source: Source::BindSub { typ_sub, exp_sub, exp_from },
         iter_ctx: iter_ctx.clone(),
     });
     // The fresh variable takes the sub-pattern's place in the iteration
-    iter_ctx.filter_bound(|var| !bounds.contains(&var.id));
+    iter_ctx.filter_bound(|var| !bounds.contains(&var.name));
     iter_ctx.add_var_bound(
-        destination.id.clone(),
+        destination.name.clone(),
         destination.typ.clone(),
         destination.iters.clone(),
     );
@@ -430,10 +432,10 @@ pub fn rename_exp(
     ctx: &mut Context,
     renv: &mut RenameEnv,
     iter_ctx: &mut ICtx,
-    binds: &IdSet,
+    binds: &NameSet,
     exp: ast::Exp,
 ) -> Result<ast::Exp, AlgoError> {
-    let frees = exp.free_ids();
+    let frees = exp.free_names();
     let has_binding = binds.iter().any(|id| frees.contains(id));
     if !has_binding && !is_upcast_terminal(&exp) {
         let exp = rename_exp_bound(ctx, renv, iter_ctx, exp);
@@ -450,18 +452,19 @@ fn rename_exp_bound(
     exp: ast::Exp,
 ) -> ast::Exp {
     let typ = phrase!(node: exp.note.as_ref().clone(), span: exp.span);
-    let destination = fresh::var_from_typ(&ctx.menv, &ctx.frees, exp.span, &typ);
-    ctx.add_free(destination.id.clone());
-    let bounds = exp.free_ids();
+    let destination =
+        fresh::var_from_typ(&ctx.menv_global, &ctx.menv_local, &ctx.frees, exp.span, &typ);
+    ctx.add_free(destination.name.clone());
+    let bounds = exp.free_names();
     renv.prepend(Rename {
         destination: destination.clone(),
         source: Source::Bound { exp_from: exp },
         iter_ctx: iter_ctx.clone(),
     });
     // The fresh variable takes the sub-expression's place in the iteration
-    iter_ctx.filter_bound(|var| !bounds.contains(&var.id));
+    iter_ctx.filter_bound(|var| !bounds.contains(&var.name));
     iter_ctx.add_var_bound(
-        destination.id.clone(),
+        destination.name.clone(),
         destination.typ.clone(),
         destination.iters.clone(),
     );
@@ -473,7 +476,7 @@ fn rename_exp_bind(
     ctx: &mut Context,
     renv: &mut RenameEnv,
     iter_ctx: &mut ICtx,
-    binds: &IdSet,
+    binds: &NameSet,
     exp: ast::Exp,
 ) -> Result<ast::Exp, AlgoError> {
     let span = exp.span;
@@ -605,7 +608,7 @@ pub fn rename_exps(
     ctx: &mut Context,
     renv: &mut RenameEnv,
     iter_ctx: &mut ICtx,
-    binds: &IdSet,
+    binds: &NameSet,
     exps: Vec<ast::Exp>,
 ) -> Result<Vec<ast::Exp>, AlgoError> {
     let mut exps_renamed = Vec::with_capacity(exps.len());
@@ -625,7 +628,7 @@ fn rename_arg(
     ctx: &mut Context,
     renv: &mut RenameEnv,
     iter_ctx: &mut ICtx,
-    binds: &IdSet,
+    binds: &NameSet,
     arg: ast::Arg,
 ) -> Result<ast::Arg, AlgoError> {
     let ast::ArgKind::Exp(exp) = arg.node else {
@@ -642,7 +645,7 @@ pub fn rename_args(
     ctx: &mut Context,
     renv: &mut RenameEnv,
     iter_ctx: &mut ICtx,
-    binds: &IdSet,
+    binds: &NameSet,
     args: Vec<ast::Arg>,
 ) -> Result<Vec<ast::Arg>, AlgoError> {
     let mut args_renamed = Vec::with_capacity(args.len());

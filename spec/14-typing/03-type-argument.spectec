@@ -1,0 +1,64 @@
+mod Typing
+use Stdlib
+use P4
+use IR
+use Common
+use TypCtx
+use Wf
+
+;;
+;; Type argument typing
+;;
+;; syntax typeArgument
+;;
+
+;;; realTypeArgument
+;;; syntax realTypeArgument
+
+rulegroup TypeArgument {
+
+  rule TypeArgument/type:
+    p TC |- type : typeIR '#' typeId_impl*
+    -- Type: p TC |- type : typeIR '#' typeId_impl*
+
+  rule TypeArgument/void:
+    p TC |- VOID : VOID '#' eps
+
+  rule TypeArgument/dontcare:
+    p TC |- '_' : (_NAME typeId_impl) '#' typeId_impl 
+    -- if typeId_impl = $fresh_typeId()
+
+  rule TypeArgument/nonTypeName:
+    p TC |- nonTypeName : (_NAME typeId) '#' eps
+    -- if typeId = $name(nonTypeName)
+    -- Wf#Type: $bound(p, TC) |- _NAME typeId
+
+}
+
+;;
+;; Type argument list typing
+;;
+;; syntax typeArgumentList
+;;
+
+rulegroup TypeArguments {
+
+  rule TypeArguments/nil:
+    p TC |- eps : eps '#' eps
+
+  rule TypeArguments/cons:
+    p TC |- typeArgument_h :: typeArgument_t*
+          : (typeArgumentIR_h :: typeArgumentIR_t*) '#' typeId_impl*
+    -- TypeArgument: p TC |- typeArgument_h
+                              : typeArgumentIR_h '#' typeId_impl_h*
+    -- TypeArguments: p TC |- typeArgument_t*
+                               : typeArgumentIR_t* '#' typeId_impl_t*
+    -- if typeId_impl* = typeId_impl_h* ++ typeId_impl_t*
+
+}
+
+rule TypeArgumentList:
+  p TC |- typeArgumentList : typeArgumentIR* '#' typeId_impl*
+  -- if typeArgument* = $flatten_typeArgumentList(typeArgumentList)
+  -- TypeArguments:
+      p TC |- typeArgument* : typeArgumentIR* '#' typeId_impl*

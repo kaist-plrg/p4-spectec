@@ -6,9 +6,10 @@
 use std::{fmt, rc::Rc};
 
 use crate::lang::{
-    common::Id,
+    common::Name,
     data::typ::{self, TypKind},
     traits::{
+        cmp::SyntaxCmp,
         eq::SyntaxEq,
         print::{Print, Printer},
     },
@@ -22,28 +23,28 @@ pub struct SlotIdx(pub(crate) usize);
 
 /// Prepared identifier occurrence, always addressing the empty iterator path.
 #[derive(Clone, Debug)]
-pub struct IdSlot {
+pub struct NameSlot {
     /// The name as written.
-    pub id: Id,
+    pub name: Name,
     /// Its frame slot.
     pub slot: SlotIdx,
 }
 
-impl PartialEq for IdSlot {
+impl PartialEq for NameSlot {
     fn eq(&self, other: &Self) -> bool {
-        self.id == other.id
+        self.name == other.name
     }
 }
 
-impl SyntaxEq for IdSlot {
+impl SyntaxEq for NameSlot {
     fn syntax_eq(&self, other: &Self) -> bool {
-        self.id.syntax_eq(&other.id)
+        self.name.syntax_eq(&other.name)
     }
 }
 
-impl Print for IdSlot {
+impl Print for NameSlot {
     fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
-        self.id.print(printer)
+        self.name.print(printer)
     }
 }
 
@@ -82,7 +83,7 @@ impl VarSlot {
 
 impl PartialEq for VarSlot {
     fn eq(&self, slot_other: &Self) -> bool {
-        self.var.id.node == slot_other.var.id.node && self.var.iters == slot_other.var.iters
+        self.var.name == slot_other.var.name && self.var.iters == slot_other.var.iters
     }
 }
 
@@ -98,9 +99,8 @@ impl SyntaxEq for VarSlot {
         let cmp_var = |var_l: &&Self, var_r: &&Self| {
             var_l
                 .var
-                .id
-                .node
-                .cmp(&var_r.var.id.node)
+                .name
+                .syntax_cmp(&var_r.var.name)
                 .then_with(|| var_l.var.iters.cmp(&var_r.var.iters))
         };
         vars_l.sort_by(cmp_var);

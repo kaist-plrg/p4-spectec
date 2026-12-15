@@ -35,8 +35,16 @@ pub type Text = String;
 
 // Identifiers
 
+pub type ModId = common::ModId;
+
 /// An identifier with its span.
 pub type Id = common::Id;
+
+/// A global definition's name, with its module.
+pub type QId = common::QId;
+
+/// A name, with its module or bare.
+pub type Name = common::Name;
 
 // Atoms
 
@@ -100,7 +108,7 @@ pub type TypOrigin = Phrase<TypOriginKind>;
 /// A type name with its arguments, naming where a case came from.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TypOriginKind {
-    pub id: Id,
+    pub name: Name,
     pub targs: Vec<Targ>,
 }
 
@@ -157,7 +165,7 @@ pub enum ExpKind<P: Stage = Source> {
     /// `text`
     Text(Text),
     /// `varid`
-    Id(P::Id),
+    Name(P::Name),
     /// `unop exp`
     Un(UnOp, OpTyp, Box<Exp<P>>),
     /// `exp binop exp`
@@ -198,8 +206,8 @@ pub enum ExpKind<P: Stage = Source> {
     Slice(Box<Exp<P>>, Box<Exp<P>>, Box<Exp<P>>),
     /// `exp [` path `=` exp `]`
     Upd(Box<Exp<P>>, Box<Path<P>>, Box<Exp<P>>),
-    /// `$id<` targ* `>(` arg* `)`
-    Call(Id, Vec<Targ>, Vec<Arg<P>>),
+    /// `$name<` targ* `>(` arg* `)`
+    Call(Name, Vec<Targ>, Vec<Arg<P>>),
     /// `exp iterexp`
     Iter(Box<Exp<P>>, P::ExpIter),
 }
@@ -301,8 +309,8 @@ pub type Arg<P = Source> = Phrase<ArgKind<P>>;
 pub enum ArgKind<P: Stage = Source> {
     /// `exp`
     Exp(Box<Exp<P>>),
-    /// `$id`
-    Def(Id),
+    /// `$name`
+    Def(Name),
 }
 
 // Type arguments
@@ -317,10 +325,10 @@ pub type TargKind = TypKind;
 /// A premise with its span.
 pub type Prem = Phrase<PremKind>;
 
-/// The relation `id` derives `not_exp`; the hint marks the input arguments.
+/// The relation `qid` derives `not_exp`; the hint marks the input arguments.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RulePrem {
-    pub id: Id,
+    pub qid: QId,
     pub not_exp: NotExp,
     pub input_hint: InputHint,
 }
@@ -334,14 +342,14 @@ pub struct IfPrem {
 /// The relation applies to `not_exp`, without binding its outputs.
 #[derive(Clone, Debug, PartialEq)]
 pub struct IfHoldPrem {
-    pub id: Id,
+    pub qid: QId,
     pub not_exp: NotExp,
 }
 
 /// The relation does not apply to `not_exp`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct IfNotHoldPrem {
-    pub id: Id,
+    pub qid: QId,
     pub not_exp: NotExp,
 }
 
@@ -356,6 +364,13 @@ pub struct IterPrem {
 #[derive(Clone, Debug, PartialEq)]
 pub struct DebugPrem {
     pub exp: Exp,
+}
+
+/// `var x : t`, a meta-variable declared for one rule or clause.
+#[derive(Clone, Debug, PartialEq)]
+pub struct VarPrem {
+    pub id: Id,
+    pub typ: Typ,
 }
 
 /// The forms of a premise.
@@ -405,6 +420,8 @@ pub type Rule = Phrase<RuleKind>;
 #[derive(Clone, Debug, PartialEq)]
 pub struct RuleKind {
     pub id: Id,
+    /// Variables declared by variable premises, scoped over the whole rule.
+    pub vars_local: Vec<VarPrem>,
     pub not_exp: NotExp,
     pub prems: Vec<Prem>,
 }
@@ -440,6 +457,8 @@ pub type Clause = Phrase<ClauseKind>;
 #[derive(Clone, Debug, PartialEq)]
 pub struct ClauseKind {
     pub args: Vec<Arg>,
+    /// Variables declared by variable premises, scoped over the whole clause.
+    pub vars_local: Vec<VarPrem>,
     pub exp: Exp,
     pub prems: Vec<Prem>,
     /// The source keyword, absent in ordinary or synthesized clauses.
@@ -482,14 +501,14 @@ pub enum TypDef {
 /// A type defined outside the specification.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ExternTyp {
-    pub id: Id,
+    pub qid: QId,
     pub hints: Vec<Hint>,
 }
 
 /// A type with parameters and a body.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DefinedTyp {
-    pub id: Id,
+    pub qid: QId,
     pub tparams: Vec<TParam>,
     pub def_typ: DefTyp,
     pub hints: Vec<Hint>,
@@ -500,7 +519,7 @@ pub struct DefinedTyp {
 /// A meta-variable naming a type.
 #[derive(Clone, Debug, PartialEq)]
 pub struct VarDef {
-    pub id: Id,
+    pub qid: QId,
     pub typ: Typ,
     pub hints: Vec<Hint>,
 }
@@ -519,7 +538,7 @@ pub enum RelDef {
 /// A relation provided by the host.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ExternRel {
-    pub id: Id,
+    pub qid: QId,
     pub not_typ: NotTyp,
     pub input_hint: InputHint,
     pub hints: Vec<Hint>,
@@ -528,7 +547,7 @@ pub struct ExternRel {
 /// A relation with its rule groups and optional otherwise group.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DefinedRel {
-    pub id: Id,
+    pub qid: QId,
     pub not_typ: NotTyp,
     pub input_hint: InputHint,
     pub rule_groups: Vec<RuleGroup>,
@@ -554,7 +573,7 @@ pub enum MetaFuncDef {
 /// A function provided by the host.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ExternFunc {
-    pub id: Id,
+    pub qid: QId,
     pub tparams: Vec<TParam>,
     pub params: Vec<Param>,
     pub typ: Typ,
@@ -564,7 +583,7 @@ pub struct ExternFunc {
 /// A function provided by the interpreter.
 #[derive(Clone, Debug, PartialEq)]
 pub struct BuiltinFunc {
-    pub id: Id,
+    pub qid: QId,
     pub tparams: Vec<TParam>,
     pub params: Vec<Param>,
     pub typ: Typ,
@@ -574,7 +593,7 @@ pub struct BuiltinFunc {
 /// A function defined by table rows.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TableFunc {
-    pub id: Id,
+    pub qid: QId,
     pub params: Vec<Param>,
     pub typ: Typ,
     pub rows: Vec<TableRow>,
@@ -584,7 +603,7 @@ pub struct TableFunc {
 /// A function with clauses and an optional otherwise clause.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DefinedFunc {
-    pub id: Id,
+    pub qid: QId,
     pub tparams: Vec<TParam>,
     pub params: Vec<Param>,
     pub typ: Typ,
@@ -612,7 +631,16 @@ pub enum DefKind {
     MetaFunc(MetaFuncDef),
 }
 
+// Module
+
+/// One module: `mod A` with the definitions of every file declaring it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Module {
+    pub modid: ModId,
+    pub defs: Vec<Def>,
+}
+
 // Spec
 
-/// A whole specification: its definitions in source order.
-pub type Spec = Vec<Def>;
+/// A whole specification: its modules, each after the modules it refers to.
+pub type Spec = Vec<Module>;

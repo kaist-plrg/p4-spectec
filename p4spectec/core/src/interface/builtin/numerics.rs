@@ -11,7 +11,7 @@ use num_bigint::BigInt;
 use num_traits::{One, ToPrimitive, Zero};
 
 use crate::lang::{
-    common::{prim::num, source::Span},
+    common::{Name, prim::num, source::Span},
     data::{
         arena::Arena,
         typ,
@@ -43,8 +43,8 @@ fn bits_of_value(arena: &Arena, value: &Value) -> Result<Vec<bool>, BuiltinError
 
 /// A `bit` list value from booleans.
 fn value_of_bits(arena: &mut Arena, bits: Vec<bool>) -> Result<Value, BuiltinError> {
-    let bit_id = crate::phrase!(node: "bit".into(), span: Span::default());
-    let typ = typ::make::var(bit_id, Vec::new());
+    let name_bit = Name::Qualified(crate::qualify!(ValOps # bit));
+    let typ = typ::make::var(name_bit, Vec::new());
     let mut bit_values = Vec::with_capacity(bits.len());
     for bit in bits {
         let bit_value = value::make::bool(arena, bit, Span::default())?;

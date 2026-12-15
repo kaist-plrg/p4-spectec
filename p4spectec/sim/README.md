@@ -41,13 +41,13 @@ Externs ◀ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ exte
 Every call between the simulator and the specification carries these two values.
 
 ```
-;; spec/8-dynamic/8.01.1-eval-context.spectec
+;; spec/18-evalctx/1-context.spectec
 syntax evalContext =
   { GLOBAL globalEvalLayer,
     BLOCK blockEvalLayer,
     LOCAL localEvalLayer }
 
-;; spec/8-dynamic/8.01.2-eval-arch.spectec
+;; spec/18-evalctx/2-arch.spectec
 extern syntax archState
 syntax arch =
   { STATE archState,
@@ -198,32 +198,32 @@ arch/v1model/
 ```rust
 // arch/v1model/target/pipe.rs, in parse_and_verify
 // Parser errors are visible to the controls
-if let BlockResult::Reject(error) = sim.run_block("V1Model_parser")? {
+if let BlockResult::Reject(error) = sim.run_block(&p4spectec::qualify!(V1model # Parser))? {
     sim.set_global("standard_metadata.parser_error", P4Value::Error(error))?;
 }
 ```
 
 ```
-;; spec/9-arch/9.A-v1model.spectec
-relation V1Model_parser:
+;; spec/23-v1model/1-v1model.spectec
+relation Parser:
   evalContext arch |- evalContext arch transitionResult
 ```
 
-- `sim.run_block("V1Model_parser")` runs this relation: it takes the evaluation context and the architecture state, and returns both, updated, with how the parser ended.
+- `sim.run_block` with `V1model#Parser` runs this relation: it takes the evaluation context and the architecture state, and returns both, updated, with how the parser ended.
 - A parser that rejects returns its error, which the simulator writes to `standard_metadata.parser_error` for the controls to read.
 
 ### 4.2. Handling an extern call
 
 ```
-;; spec/8-dynamic/8.02-evaluation-relation.spectec
-extern relation ExternMethodCall_eval:
+;; spec/21-eval/01-relation.spectec
+extern relation ExternMethodCall:
   evalContext arch |- objectId '.' nameIR `( nameIR* `)
                     : evalContext arch callResult
 
-;; spec/8-dynamic/8.10.4-eval-call.spectec
+;; spec/21-eval/17-call.spectec
     ---- ;; copy-in
     ...
-    -- ExternMethodCall_eval:
+    -- ExternMethodCall:
         EC_callee_5 ARCH_1 |- objectId '.' nameIR `( nameIR_param* `)
                            : EC_callee_6 ARCH_2 rejectTransitionResult
 ```
@@ -258,13 +258,13 @@ pub fn extract(&mut self, env: &mut ExternEnv) -> Result<CallResult, ExternError
 }
 ```
 
-- `ExternMethodCall_eval` is an `extern relation`: the specification declares it, and the simulator implements it.
+- `Eval#ExternMethodCall` is an `extern relation`: the specification declares it, and the simulator implements it.
 - `spec/entry.rs` is the only code that receives it: it reads the values into a `MethodCall` and hands it to the architecture's `call_method`.
 - The specification calls it after copy-in, with the callee's evaluation context, the object, the method name, and its parameter names.
 - The simulator finds the object's state: `packet_in` holds the packet's bits and a cursor. The object matches the method by name and parameter names, since P4 overloads externs by parameter names.
 - `extract` reads the type argument `T`, takes that many bits, and writes the header to `hdr`. Copy-out returns it to the caller.
 - The `CallResult` goes back to the specification: `Return`, or `Reject` with `PacketTooShort`, which ends the parser.
-- An extern function such as `mark_to_drop` takes the same path through `ExternFunctionCall_eval`.
+- An extern function such as `mark_to_drop` takes the same path through `Eval#ExternFunctionCall`.
 
 ## 5. Adding an extern
 

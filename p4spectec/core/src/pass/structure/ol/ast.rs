@@ -8,7 +8,7 @@
 use crate::lang::{common::source::Phrase, hints::input::InputHint};
 
 pub use crate::lang::sl::ast::{
-    Exp, ExpIter, Guard, Id, InstrIter, NotExp, RelSignature, Totality,
+    Exp, ExpIter, Guard, Id, InstrIter, NotExp, QId, RelSignature, Totality,
 };
 
 // == Syntax
@@ -44,7 +44,7 @@ pub struct IfInstr {
 /// Branches on whether relation `id` holds for `not_exp`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct HoldInstr {
-    pub id: Id,
+    pub qid: QId,
     pub not_exp: NotExp,
     pub iter_exps: Vec<ExpIter>,
     pub block_hold: Block,
@@ -80,7 +80,7 @@ pub struct LetInstr {
 /// Calls relation `id`, binding its outputs, then runs `block`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RuleInstr {
-    pub id: Id,
+    pub qid: QId,
     pub not_exp: NotExp,
     pub input_hint: InputHint,
     pub iter_instrs: Vec<InstrIter>,

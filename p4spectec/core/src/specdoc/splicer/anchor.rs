@@ -9,6 +9,8 @@ use crate::lang::common::source::Phrase;
 
 use crate::lang::el::ast as el;
 
+use crate::lang::traits::print::Print;
+
 use crate::diagnostic::Report;
 
 use super::super::anchor::Presentation;
@@ -36,31 +38,25 @@ impl Decls {
     /// Collects declarations that may own a title marker.
     pub(super) fn collect_from_el(spec_el: &el::Spec) -> Self {
         let mut decls = Self::default();
-        // Collect title-bearing declarations in source order
-        for def in spec_el {
-            match &def.node {
-                // Relation declarations supply relation title targets
-                el::DefKind::ExternRel(rel) => {
-                    decls.rels.insert(rel.id.node.to_string());
-                }
-                // Defined relations use the same reference namespace
-                el::DefKind::Rel(rel) => {
-                    decls.rels.insert(rel.id.node.to_string());
-                }
-                // Function declarations supply function title targets
-                el::DefKind::ExternDec(func) => {
-                    decls.funcs.insert(func.id.node.to_string());
-                }
-                // Builtin functions may also receive document titles
-                el::DefKind::BuiltinDec(func) => {
-                    decls.funcs.insert(func.id.node.to_string());
-                }
-                // Defined functions are indexed by their declaration
-                el::DefKind::FuncDec(func) => {
-                    decls.funcs.insert(func.id.node.to_string());
-                }
-                // Other definitions do not declare title targets
-                _ => {}
+        // Collect title-bearing declarations in source order, keyed `M#x`
+        for file_el in spec_el {
+            for def in &file_el.defs {
+                let (names, id) = match &def.node {
+                    // Relation declarations supply relation title targets
+                    el::DefKind::ExternRel(rel) => (&mut decls.rels, &rel.id),
+                    // Defined relations use the same reference namespace
+                    el::DefKind::Rel(rel) => (&mut decls.rels, &rel.id),
+                    // Function declarations supply function title targets
+                    el::DefKind::ExternDec(func) => (&mut decls.funcs, &func.id),
+                    // Builtin functions may also receive document titles
+                    el::DefKind::BuiltinDec(func) => (&mut decls.funcs, &func.id),
+                    // Defined functions are indexed by their declaration
+                    el::DefKind::FuncDec(func) => (&mut decls.funcs, &func.id),
+                    // Other definitions do not declare title targets
+                    _ => continue,
+                };
+                let qid = el::QId::new(file_el.module.clone(), id.clone());
+                names.insert(qid.to_string());
             }
         }
         decls

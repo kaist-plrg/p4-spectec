@@ -1,0 +1,57 @@
+mod IR
+use Stdlib
+
+;;
+;; Expressions
+;;
+
+;;
+;;;; Expressions
+;;
+
+dec $type_of_typedExpressionIR(typedExpressionIR) : typeIR
+  hint(prose_in "the type of" %0)
+def $type_of_typedExpressionIR(typedExpressionIR) = typeIR
+  -- if _ '#' `( typeIR _ `) = typedExpressionIR
+
+dec $ctk_of_typedExpressionIR(typedExpressionIR) : ctk
+  hint(prose_in "the compile-time known-ness of" %0)
+def $ctk_of_typedExpressionIR(typedExpressionIR) = ctk
+  -- if _ '#' `( _ ctk `) = typedExpressionIR
+
+;;
+;; L-values
+;;
+
+dec $type_of_typedLvalueIR(typedLvalueIR) : typeIR
+  hint(prose_in "the type of lvalue" %0)
+def $type_of_typedLvalueIR(typedLvalueIR) = typeIR
+  -- if _ '#' `( typeIR `) = typedLvalueIR
+
+;;
+;; Statements
+;;
+
+;;
+;;;; Switch statements
+;;
+
+dec $switchLabelIR_of_switchCaseIR(switchCaseIR) : switchLabelIR
+  hint(prose_in "the label of" %0)
+def $switchLabelIR_of_switchCaseIR(switchLabelIR ':' _) = switchLabelIR
+def $switchLabelIR_of_switchCaseIR(switchLabelIR ':') = switchLabelIR
+
+;;
+;; Declarations
+;;
+
+;;
+;;;; Control statements and declarations
+;;
+
+dec $tableEntryPriorityOptIR_of_tableEntryIR(tableEntryIR)
+  : tableEntryPriorityOptIR
+  hint(prose_in "the priority of" %0)
+def $tableEntryPriorityOptIR_of_tableEntryIR(tableEntryIR)
+  = tableEntryPriorityOptIR
+  -- if _ tableEntryPriorityOptIR _ ':' _ _ ';' = tableEntryIR

@@ -68,7 +68,7 @@ impl CanonEq<MixopArena> for ValueKind {
                 (None, None) => true,
                 _ => false,
             },
-            (ValueKind::Func(id_l), ValueKind::Func(id_r)) => id_l.node == id_r.node,
+            (ValueKind::Func(qid_l), ValueKind::Func(qid_r)) => qid_l.syntax_eq(qid_r),
             (ValueKind::Extern(payload_l), ValueKind::Extern(payload_r)) => payload_l == payload_r,
             _ => false,
         }
@@ -149,7 +149,7 @@ impl SyntaxCmp for ValueRef<'_> {
                 (Some(_), None) => Ordering::Greater,
                 (None, None) => Ordering::Equal,
             },
-            (ValueKind::Func(id_l), ValueKind::Func(id_r)) => id_l.node.cmp(&id_r.node),
+            (ValueKind::Func(qid_l), ValueKind::Func(qid_r)) => qid_l.syntax_cmp(qid_r),
             (ValueKind::Extern(payload_l), ValueKind::Extern(payload_r)) => {
                 payload_l.cmp(payload_r)
             }

@@ -2,15 +2,15 @@
 //!
 //! `Annotated<N>` wraps a node with the `Hints` its `prose*` hints attach,
 //! so the prose backend can alter or replace the rendered text of that node.
-//! Equality, free identifiers, and call detection see through the wrapper.
+//! Equality, free names, and call detection see through the wrapper.
 //! Nodes share their hints, and nodes without hints share one empty value.
 
 use std::rc::Rc;
 
 use crate::lang::{
-    common::{ds::set::IdSet, source::Phrase},
+    common::{ds::set::NameSet, source::Phrase},
     hints::{alter, fields},
-    traits::{eq::SyntaxEq, free::FreeIds},
+    traits::{eq::SyntaxEq, free::FreeNames},
 };
 
 use crate::lang::sl;
@@ -84,9 +84,9 @@ impl<N: SyntaxEq> SyntaxEq for Annotated<N> {
     }
 }
 
-impl<N: FreeIds> FreeIds for Annotated<N> {
-    fn free_ids(&self) -> IdSet {
-        self.node.free_ids()
+impl<N: FreeNames> FreeNames for Annotated<N> {
+    fn free_names(&self) -> NameSet {
+        self.node.free_names()
     }
 }
 

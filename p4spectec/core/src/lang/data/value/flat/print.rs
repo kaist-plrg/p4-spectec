@@ -77,9 +77,9 @@ impl Print for ValueRef<'_> {
                 printer.newline()?;
                 printer.write("]")
             }
-            ValueKind::Func(id) => {
+            ValueKind::Func(qid) => {
                 printer.write("$")?;
-                printer.write(&id.node)
+                qid.print(printer)
             }
             ValueKind::Extern(_) => printer.write("extern"),
         }

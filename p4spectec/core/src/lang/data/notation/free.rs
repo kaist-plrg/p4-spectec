@@ -1,24 +1,24 @@
-//! Free identifiers of notation forms
+//! Free names of notation forms
 //!
 //! A mixop contains atoms and argument positions, but no identifiers.
 //! A mixfix delegates free-identifier collection to its arguments.
 
-use crate::lang::{common::ds::set::IdSet, traits::free::FreeIds};
+use crate::lang::{common::ds::set::NameSet, traits::free::FreeNames};
 
 use super::{Mixfix, tree::Mixop};
 
 // - Mixops
 
-impl FreeIds for Mixop {
-    fn free_ids(&self) -> IdSet {
-        IdSet::new()
+impl FreeNames for Mixop {
+    fn free_names(&self) -> NameSet {
+        NameSet::new()
     }
 }
 
 // - Mixfix forms
 
-impl<M, T: FreeIds> FreeIds for Mixfix<M, T> {
-    fn free_ids_into(&self, free: &mut IdSet) {
-        self.args.as_slice().free_ids_into(free);
+impl<M, T: FreeNames> FreeNames for Mixfix<M, T> {
+    fn free_names_into(&self, free: &mut NameSet) {
+        self.args.as_slice().free_names_into(free);
     }
 }

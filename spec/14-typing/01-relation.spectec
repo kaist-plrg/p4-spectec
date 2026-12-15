@@ -1,0 +1,566 @@
+mod Typing
+use Stdlib
+use P4
+use IR
+use Static
+use Common
+use TypCtx
+
+;;
+;;;; Type evaluation
+;;;; Inserts fresh type variables (`# typeId*) for don't care type arguments (`_)
+;;
+
+relation Type:
+  cursor typingContext |- typeOrVoid : typeIR '#' typeId*
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2@", under context" %1 "at" %0)
+  hint(prose_out %3 "and fresh type variables" %4)
+
+relation TypeParameterListOpt:
+  cursor typingContext |- typeParameterListOpt : typingContext typeId*
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2@", under context" %1 "at" %0)
+  hint(prose_out "context" %3 "and type parameters" %4)
+
+relation TypeArgument:
+  cursor typingContext |- typeArgument : typeArgumentIR '#' typeId*
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2@", under context" %1 "at" %0)
+  hint(prose_out %3 "and fresh type variables" %4)
+
+relation TypeArguments:
+  cursor typingContext |- typeArgument* : typeArgumentListIR '#' typeId*
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2@", under context" %1 "at" %0)
+  hint(prose_out %3 "and fresh type variables" %4)
+
+relation TypeArgumentList:
+  cursor typingContext |- typeArgumentList : typeArgumentListIR '#' typeId*
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2@", under context" %1 "at" %0)
+  hint(prose_out %3 "and fresh type variables" %4)
+
+;;
+;;;; Expression typing
+;;
+
+relation Expr:
+  cursor typingContext |- expression : typedExpressionIR
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2@", under context" %1 "at" %0)
+  hint(prose_out %3)
+
+;;
+;;;; Argument typing
+;;
+
+relation Argument:
+  cursor typingContext |- argument : argumentIR
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2@", under context" %1 "at" %0)
+  hint(prose_out %3)
+
+relation ArgumentList:
+  cursor typingContext |- argumentList : argumentListIR
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2@", under context" %1 "at" %0)
+  hint(prose_out %3)
+
+;;
+;;;; L-value typing
+;;
+
+relation Lvalue:
+  cursor typingContext |- lvalue : typedLvalueIR
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2@", under context" %1 "at" %0)
+  hint(prose_out %3)
+
+;;
+;;;; Statement typing
+;;
+
+relation Stmt:
+  cursor typingContext |- statement
+                        : typingContext statementIR
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2@", under context" %1 "at" %0)
+  hint(prose_out "context" %3 "and" %4)
+
+relation BlockElementStmt:
+  typingContext |- blockElementStatement
+                 : typingContext blockElementStatementIR
+  hint(input %0 %1)
+  hint(prose_in "typing" %1 "under context" %0)
+  hint(prose_out "context" %2 "and" %3)
+
+relation BlockElementStmtList:
+  typingContext |- blockElementStatementList
+                 : typingContext blockElementStatementIR*
+  hint(input %0 %1)
+  hint(prose_in "typing" %1 "under context" %0)
+  hint(prose_out "context" %2 "and" %3)
+
+relation Block:
+  typingContext |- blockStatement
+                 : typingContext blockStatementIR
+  hint(input %0 %1)
+  hint(prose_in "typing" %1 "under context" %0)
+  hint(prose_out "context" %2 "and" %3)
+
+;;
+;;;; Parameter typing
+;;;; inserts fresh type variables for parameters with don't care types
+;;
+
+relation Parameter:
+  cursor typingContext |- parameter
+                        : parameterIR '#' typeId*
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2@", under context" %1 "at" %0)
+  hint(prose_out "parameter" %3@", and fresh type variables" %4)
+
+relation ParameterList:
+  cursor typingContext |- parameterList
+                        : typingContext parameterListIR '#' typeId*
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2@", under context" %1 "at" %0)
+  hint(prose_out "context" %3@"," %4@", and fresh type variables" %5)
+
+relation ConstructorParameterListOpt:
+  typingContext |- constructorParameterListOpt
+                 : typingContext constructorParameterListIR '#' typeId*
+  hint(input %0 %1)
+  hint(prose_in "typing" %1 "under context" %0)
+  hint(prose_out "context" %2@"," %3@", and fresh type variables" %4)
+
+;;
+;;;; Extern method/constructor typing
+;;
+
+dec $callableId_of_externMethodPrototype(
+    externMethodPrototype)
+  : callableId
+  hint(prose_in "callable id of " %0)
+
+def $callableId_of_externMethodPrototype(
+    _ (_ name _ `( parameterList `)) ';')
+  = $callableId(name, parameterList)
+def $callableId_of_externMethodPrototype(
+    _ ABSTRACT (_ name _ `( parameterList `)) ';')
+  = $callableId(name, parameterList)
+
+dec $type_of_externMethodPrototypeIR(externMethodPrototypeIR)
+  : externMethodTypeDefIR
+  hint(prose_in "callable type definition of " %0)
+
+def $type_of_externMethodPrototypeIR(
+    _ (typeIR_ret nameIR
+      `< typeParameterListIR_expl ',' typeParameterListIR_impl `>
+      `( parameterIR* `)) ';')
+  = externMethodTypeDefIR
+  -- if externMethodTypeDefIR
+      = EXTERN_METHOD nameIR
+          `< typeParameterListIR_expl ',' typeParameterListIR_impl `>
+          `( parameterIR* `) ':' typeIR_ret
+def $type_of_externMethodPrototypeIR(
+    _ ABSTRACT (typeIR_ret nameIR
+      `< typeParameterListIR_expl ',' typeParameterListIR_impl `>
+      `( parameterIR* `)) ';')
+  = externMethodTypeDefIR
+  -- if externMethodTypeDefIR
+      = EXTERN_METHOD ABSTRACT nameIR
+          `< typeParameterListIR_expl ',' typeParameterListIR_impl `>
+          `( parameterIR* `) ':' typeIR_ret
+
+dec $constructorId_of_externConstructorPrototype(
+    externConstructorPrototype)
+  : constructorId
+  hint(prose_in "constructor id of " %0)
+
+def $constructorId_of_externConstructorPrototype(
+    _ typeIdentifier `( parameterList `) ';')
+  = $callableId(typeIdentifier, parameterList)
+
+relation ExternMethod:
+  typingContext typeId |- externMethodPrototype
+                        : externMethodPrototypeIR
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2@", under context" %0 "for an extern object" %1)
+  hint(prose_out %3)
+
+relation ExternConstructor:
+  typingContext typeId |- externConstructorPrototype
+                        : externConstructorPrototypeIR
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2@", under context" %0 "for an extern object" %1)
+  hint(prose_out %3)
+
+;;
+;;;; Parser typing
+;;
+
+relation ParserSelect:
+  typingContext nameIR* |- selectExpression : selectExpressionIR
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2@", under context" %0 "and parser state names" %1)
+  hint(prose_out "typed transition statement" %3)
+
+relation ParserTransition:
+  typingContext nameIR* |- transitionStatement : transitionStatementIR
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2@", under context" %0 "and parser state names" %1)
+  hint(prose_out "typed transition statement" %3)
+
+relation ParserStmt:
+  typingContext |- parserStatement : typingContext parserStatementIR
+  hint(input %0 %1)
+  hint(prose_in "typing" %1@", under context" %0)
+  hint(prose_out "context" %2 "and typed parser statement" %3)
+
+relation ParserBlockElementStmt:
+  typingContext |- parserBlockElementStatement
+                 : typingContext parserBlockElementStatementIR
+  hint(input %0 %1)
+  hint(prose_in "typing" %1 "under context" %0)
+  hint(prose_out "context" %2 "and" %3)
+
+relation ParserBlockElementStmtList:
+  typingContext |- parserBlockElementStatementList
+                 : typingContext parserBlockElementStatementIR*
+  hint(input %0 %1)
+  hint(prose_in "typing" %1 "under context" %0)
+  hint(prose_out "context" %2 "and" %3)
+
+relation ParserBlock:
+  typingContext |- parserBlockStatement
+                 : typingContext parserBlockStatementIR
+  hint(input %0 %1)
+  hint(prose_in "typing" %1 "under context" %0)
+  hint(prose_out "context" %2 "and" %3)
+
+relation ParserState:
+  typingContext nameIR* |- parserState : parserStateIR
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2@", under context" %0 "and parser state names" %1)
+  hint(prose_out %3)
+
+relation ParserStateList:
+  typingContext |- parserStateList : parserStateIR*
+  hint(input %0 %1)
+  hint(prose_in "typing" %1@", under context" %0)
+  hint(prose_out %2)
+
+relation ParserLocalDecl:
+  typingContext |- parserLocalDeclaration
+                 : typingContext parserLocalDeclarationIR
+  hint(input %0 %1)
+  hint(prose_in "typing" %1@", under context" %0)
+  hint(prose_out "context" %2 "and" %3)
+
+relation ParserLocalDeclList:
+  typingContext |- parserLocalDeclarationList
+                 : typingContext parserLocalDeclarationIR*
+  hint(input %0 %1)
+  hint(prose_in "typing" %1@", under context" %0)
+  hint(prose_out "context" %2 "and" %3)
+
+;;
+;;;; Control typing
+;;
+
+relation TableKey:
+  typingContext tableContext |- tableKey : tableContext tableKeyIR
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2@", under context" %0 "and table context" %1)
+  hint(prose_out "table context" %3 "and" %4)
+
+relation TableKeys:
+  typingContext tableContext |- tableKey* : tableContext tableKeyListIR
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2@", under context" %0 "and table context" %1)
+  hint(prose_out "table context" %3 "and" %4)
+
+relation Call_action_partial:
+  typingContext |- parameterIR* '@' argumentListIR
+                 : parameterIR* ',' parameterIR* '@' argumentListIR
+  hint(input %0 %1 %2)
+  hint(prose_in "typing partial action call on" %1 "with" %2@", under context" %0)
+  hint(prose_out "parameters" %3 "for data-plane," %4 "for control-plane,"
+                 "and casted" %5)
+
+relation TableAction:
+  typingContext tableContext |- tableAction : tableContext tableActionIR
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2@", under context" %0 "and table context" %1)
+  hint(prose_out "table context" %3 "and" %4)
+
+relation TableActions:
+  typingContext tableContext |- tableAction* : tableContext tableActionListIR
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2@", under context" %0 "and table context" %1)
+  hint(prose_out "table context" %3 "and" %4)
+
+relation Call_action_default:
+  typingContext |- parameterIR* '@' argumentListIR
+                 : parameterIR* ',' parameterIR* '@' argumentListIR
+  hint(input %0 %1 %2)
+  hint(prose_in "typing action call on" %1 "with" %2@", under context" %0)
+  hint(prose_out "parameters" %3 "for data-plane," %4 "for control-plane,"
+                 "and casted" %5)
+
+relation TableDefaultAction:
+  typingContext tableContext |- initializer : tableActionReferenceIR
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2@", under context" %0 "and table context" %1)
+  hint(prose_out %3)
+
+relation TableEntry_keyset:
+  typingContext tableContext |- keysetExpression : tableEntryState keysetExpressionIR
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2@", under context" %0 "and table context" %1)
+  hint(prose_out "table entry state" %3 "and" %4)
+
+relation TableEntry_action:
+  typingContext tableContext |- tableActionReference : tableActionReferenceIR
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2@", under context" %0 "and table context" %1)
+  hint(prose_out %3)
+
+relation TableEntry_priority:
+  typingContext |- tableEntryPriority : tableEntryPriorityIR
+  hint(input %0 %1)
+  hint(prose_in "typing" %1@", under context" %0)
+  hint(prose_out %2)
+
+relation TableEntry:
+  typingContext tableContext |- tableEntry : tableEntryState tableEntryIR
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2@", under context" %0 "and table context" %1)
+  hint(prose_out "table entry state" %3 "and" %4)
+
+relation TableProperty:
+  typingContext tableContext |- tableProperty : tableContext tablePropertyIR
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2@", under context" %0 "and table context" %1)
+  hint(prose_out "table context" %3 "and" %4)
+
+relation TableProperties:
+  typingContext tableContext |- tableProperty* : tableContext tablePropertyListIR
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2@", under context" %0 "and table context" %1)
+  hint(prose_out "table context" %3 "and" %4)
+
+relation Table:
+  typingContext |- tableProperty* : tableContext tablePropertyListIR
+  hint(input %0 %1)
+  hint(prose_in "typing" %1@", under context" %0)
+  hint(prose_out "context" %2 "and" %3)
+
+relation TableType:
+  typingContext tableContext |- name : typingContext typeIR
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2@", under context" %0 "and table context" %1)
+  hint(prose_out "context" %3 "and type of table" %4)
+
+relation ControlLocalDecl:
+  typingContext |- controlLocalDeclaration
+                 : typingContext controlLocalDeclarationIR
+  hint(input %0 %1)
+  hint(prose_in "typing" %1@", under context" %0)
+  hint(prose_out "context" %2 "and" %3)
+
+relation ControlLocalDeclList:
+  typingContext |- controlLocalDeclarationList
+                 : typingContext controlLocalDeclarationIR*
+  hint(input %0 %1)
+  hint(prose_in "typing" %1@", under context" %0)
+  hint(prose_out "context" %2 "and" %3)
+
+;;
+;;;; Declaration typing
+;;
+
+relation VarDecl:
+  cursor typingContext |- variableDeclaration
+                        : typingContext variableDeclarationIR
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2@", under context" %1 "at" %0)
+  hint(prose_out "context" %3 "and" %4)
+
+relation ConstDecl:
+  cursor typingContext |- constantDeclaration
+                        : typingContext constantDeclarationIR
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2@", under context" %1 "at" %0)
+  hint(prose_out "context" %3 "and" %4)
+
+relation InstDecl:
+  cursor typingContext |- instantiation
+                        : typingContext instantiationIR
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2@", under context" %1 "at" %0)
+  hint(prose_out "context" %3 "and" %4)
+
+relation FuncDecl:
+  cursor typingContext |- functionDeclaration
+                        : typingContext functionDeclarationIR
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2@", under context" %1 "at" %0)
+  hint(prose_out "context" %3 "and" %4)
+
+relation ActionDecl:
+  cursor typingContext |- actionDeclaration
+                        : typingContext actionDeclarationIR
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2@", under context" %1 "at" %0)
+  hint(prose_out "context" %3 "and" %4)
+
+relation Decl:
+  typingContext |- declaration : typingContext declarationIR
+  hint(input %0 %1)
+  hint(prose_in "typing" %1 "under context" %0)
+  hint(prose_out "context" %2 "and" %3)
+
+relation Decls:
+  typingContext |- declaration* : typingContext declarationIR*
+  hint(input %0 %1)
+  hint(prose_in "typing" %1 "under context" %0)
+  hint(prose_out "context" %2 "and" %3)
+
+relation Program:
+  |- p4program : p4programIR
+  hint(input %0)
+  hint(prose_in "typing" %0)
+  hint(prose_out "typed P4 program" %1)
+
+;;
+;;;; Call/instantiation convention
+;;
+
+;; Checks the copy-in/out calling convention,
+;; and inserts implicit casts for arguments, if necessary
+;; note that it depends on whether an action is being called or not
+
+syntax actctxt = ACTION | NOACTION
+
+relation Call_convention_expr:
+  cursor typingContext actctxt |- parameterIR '@' typedExpressionIR
+                                : typedExpressionIR
+  hint(input %0 %1 %2 %3 %4)
+  hint(prose_in "checking calling convention of" %4 "applied to" %3
+             @", under context" %1 "and action context" %2 "at" %0)
+  hint(prose_out "casted" %5)
+
+relation Call_convention_arg:
+  cursor typingContext actctxt |- parameterIR '@' argumentIR
+                                : argumentIR
+  hint(input %0 %1 %2 %3 %4)
+  hint(prose_in "checking calling convention of" %4 "applied to parameter type" %3
+             @", under context" %1 "and action context" %2 "at" %0)
+  hint(prose_out "casted" %5)
+
+relation Call_convention:
+  cursor typingContext actctxt |- parameterIR* '@' argumentListIR
+                                : argumentListIR
+  hint(input %0 %1 %2 %3 %4)
+  hint(prose_in "checking calling convention of" %4 "applied on" %3@
+                ", under context" %1 "and action context" %2 "at" %0)
+  hint(prose_out "casted" %5)
+
+;;
+;;;; Callable typing
+;;
+
+;; Finds the type of a callable target,
+;; inserts fresh type variables for parameters with don't care types, (typeId*)
+;; and also identifies the ids of default/optional arguments (id*)
+
+dec $is_static_callableTypeIR(callableTypeIR) : ctk
+  hint(prose_in "compile-time known-ness of" %0)
+def $is_static_callableTypeIR(EXTERN_FUNCTION "static_assert" `( _ `) ':' _)
+  = LCTK
+def $is_static_callableTypeIR(builtinSizeMethodTypeIR) = LCTK
+def $is_static_callableTypeIR(_) = DYN
+  -- otherwise
+
+dec $is_static_assert_callableTypeIR(callableTypeIR) : bool
+  hint(prose_true %0 "is a static_assert call")
+  hint(prose_false %0 "is not a static_assert call")
+def $is_static_assert_callableTypeIR(EXTERN_FUNCTION "static_assert" `( _ `) ':' _)
+  = true
+def $is_static_assert_callableTypeIR(_) = false
+  -- otherwise
+
+relation CallableTarget:
+  cursor typingContext |- callableTarget : callableTargetIR
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2 "as a callable target, under cursor" %0 "and context" %1)
+  hint(prose_out "typed callable target" %3)
+
+relation CallableTarget_lvalue:
+  cursor typingContext |- lvalue : callableTargetIR
+  hint(input %0 %1 %2)
+  hint(prose_in "typing" %2 "as a callable target, under cursor" %0 "and context" %1)
+  hint(prose_out "typed callable target" %3)
+
+relation CallableType:
+  cursor typingContext |- callableTargetIR `< typeArgumentListIR `> `( argumentIR* `)
+                        : callableTypeIR `< '#' typeId* `> `( '#' id* '#' id* `)
+  hint(input %0 %1 %2 %3 %4)
+  hint(prose_in "finding type of callable call" %2 `< %3 `> `( %4 `)@
+                ", under cursor" %0 "and context" %1)
+  hint(prose_out "callable type" %5 "with fresh type variables" %6@
+                 ", defaults" %7 "and optionals" %8)
+
+;; Checks that an action/function/method invocation is valid,
+;; gets the return type,
+;; infers the types of missing type arguments,
+;; and inserts implicit casts for arguments, if necessary
+
+relation Call:
+  cursor typingContext |- callableTypeIR `< typeArgumentListIR '#' typeId* `>
+                            `( argumentListIR '#' id* '#' id* `)
+                        : typeIR `< typeArgumentListIR `> `( argumentListIR `)
+  hint(input %0 %1 %2 %3 %4 %5 %6 %7)
+  hint(prose_in "typing invocation" %2 `< %3 `> `( %5 `) "with omitted type arguments"
+                %4@", defaults" %6 "and optionals" %7@
+                ", under cursor" %0 "and context" %1)
+  hint(prose_out "return type" %8 "with inferred" %9 "and casted" %10)
+
+;;
+;;;; Constructor typing
+;;
+
+;; Finds the type of a constructor,
+;; inserts fresh type variables for parameters with don't care types, (typeId*)
+;; and also identifies the ids of default/optional arguments (id*)
+
+relation ConstructorType:
+  cursor typingContext |- constructorTargetIR `( argumentIR* `)
+                        : constructorTypeIR `< '#' typeId* `> `( '#' id* '#' id* `)
+  hint(input %0 %1 %2 %3)
+  hint(prose_in "finding type of constructor call"
+                %2 `( %3 `) @", under cursor" %0 "and context" %1)
+  hint(prose_out %4 "with fresh type variables" %5@
+                 ", defaults" %6 "and optionals" %7)
+
+;; Checks that a constructor invocation is valid,
+;; gets the return type,
+;; infers the types of missing type arguments,
+;; and inserts implicit casts for arguments, if necessary
+
+syntax instctxt = NAMED | ANON
+
+relation Inst:
+  cursor typingContext instctxt
+  |- constructorTypeIR `< typeArgumentListIR '#' typeId* `>
+      `( argumentListIR '#' id* '#' id* `)
+  : typeIR `< typeArgumentListIR `> `( argumentListIR `)
+  hint(input %0 %1 %2 %3 %4 %5 %6 %7 %8)
+  hint(prose_in "typing instantiation" %3 `< %4 `> `( %6 `) "with omitted type arguments"
+             %5@", defaults" %7 "and optionals" %8
+             ", under cursor" %0@", context" %1
+             @", and" %2 "instantiation site context")
+  hint(prose_out "constructed type" %9 "with inferred" %10 "and casted" %11)

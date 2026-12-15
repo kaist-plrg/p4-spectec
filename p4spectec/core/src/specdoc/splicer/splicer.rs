@@ -16,7 +16,7 @@ use crate::lang::pl::ast as pl;
 
 use crate::diagnostic::Report;
 
-use super::super::anchor::AnchorContext;
+use super::super::{anchor::AnchorContext, collisions::Collisions};
 
 use super::{
     anchor::{Decls, Targets},
@@ -63,6 +63,7 @@ pub(super) trait Kind<'spec> {
 
     fn render(
         anchor_ctx: &mut AnchorContext<'_>,
+        collisions: &Collisions,
         warnings: &mut Vec<Report>,
         values: &[&Self::Value],
     ) -> Result<String, Error>;
@@ -125,6 +126,7 @@ pub(super) trait Splice {
     fn render(
         &mut self,
         anchor_ctx: &mut AnchorContext<'_>,
+        collisions: &Collisions,
         warnings: &mut Vec<Report>,
         idx_request: usize,
     ) -> Result<String, Error>;
@@ -176,6 +178,7 @@ impl<'spec, SpliceKind: Kind<'spec>> Splice for Splicer<'spec, SpliceKind> {
     fn render(
         &mut self,
         anchor_ctx: &mut AnchorContext<'_>,
+        collisions: &Collisions,
         warnings: &mut Vec<Report>,
         idx_request: usize,
     ) -> Result<String, Error> {
@@ -213,7 +216,7 @@ impl<'spec, SpliceKind: Kind<'spec>> Splice for Splicer<'spec, SpliceKind> {
         if !headers.is_empty() {
             headers.push_str("++++\nendif::[]\n");
         }
-        let text = SpliceKind::render(anchor_ctx, warnings, &values)?;
+        let text = SpliceKind::render(anchor_ctx, collisions, warnings, &values)?;
         Ok(format!("{headers}{}{text}{}", SpliceKind::PREFIX, SpliceKind::SUFFIX))
     }
 

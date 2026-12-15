@@ -1,0 +1,121 @@
+---
+source: test-driver/src/harness/fixture.rs
+---
+== adoc-el
+
+var A#m : nat
+
+relation T#Step:
+  nat |- nat
+
+rulegroup T#Step/up {
+
+  rule T#Step/one:
+    A#m |- m
+    -- var m : nat
+    -- if m = $(A#m + 1)
+
+  rule T#Step/two:
+    m |- k
+    -- var k : nat
+    -- if k = $(m + 2)
+
+}
+
+dec $T#twice(nat) : nat
+
+def $T#twice(m) = $(m + m)
+  -- var m : nat
+
+relation T#Bump:
+  nat |- nat
+
+rule T#Bump/zero:
+  0 |- 1
+
+rule T#Bump/other:
+  m |- k
+  -- var k : nat
+  -- if k = $(m + 2)
+  -- otherwise
+
+== latex-el
+
+\mathsf{A\#}\mathsf{m} : \mathbb{N}
+
+\mathrm{T\#Step} : \mathbb{N} \mathrel{\vdash} \mathbb{N}
+
+\begin{gathered}
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{T\#Step-one}}} \\
+{\displaystyle \frac{\mathsf{m} = \mathsf{A\#}\mathsf{m} + 1}{\mathsf{A\#}\mathsf{m} \mathrel{\vdash} \mathsf{m}}} \quad \quad \mathsf{m} : \mathbb{N}
+\end{array} \\[1ex]
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{T\#Step-two}}} \\
+{\displaystyle \frac{\mathsf{k} = \mathsf{m} + 2}{\mathsf{m} \mathrel{\vdash} \mathsf{k}}} \quad \quad \mathsf{k} : \mathbb{N}
+\end{array}
+\end{gathered}
+
+\mathrm{T\#twice}\left(\mathbb{N}\right) : \mathbb{N}
+
+\begin{aligned}
+\mathrm{T\#twice}\left(\mathsf{m}\right) & = & \mathsf{m} + \mathsf{m} \quad \quad \mathsf{m} : \mathbb{N}
+\end{aligned}
+
+\mathrm{T\#Bump} : \mathbb{N} \mathrel{\vdash} \mathbb{N}
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{T\#Bump-zero}}} \\
+{\displaystyle \frac{}{0 \mathrel{\vdash} 1}}
+\end{array}
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{T\#Bump-other}}} \\
+{\displaystyle \frac{\mathsf{k} = \mathsf{m} + 2}{\mathsf{m} \mathrel{\vdash} \mathsf{k}}} \quad \quad \begin{array}{l}
+\mathsf{k} : \mathbb{N} \\
+\mathrm{otherwise}
+\end{array}
+\end{array}
+
+== adoc-pl
+
+<<T.Step,T#Step: «[.spectec-code]``[.spectec-metavar]##m##`` [.spectec-code]``[.spectec-atom]##+|-+##`` [.spectec-code]``%``»>>
+
+<<T.Step,«[.spectec-code]``A#[.spectec-metavar]##m##`` [.spectec-code]``[.spectec-atom]##+|-+##`` [.spectec-code]``%``»>>
+
+Where [.spectec-code]``[.spectec-metavar]##m##`` is of type [.spectec-code]``nat`` and [.spectec-code]``[.spectec-metavar]##k##`` is of type [.spectec-code]``nat``.
+
+. +++<span class="bk-arm-anchor" id="bk-1-arm-1"></span>+++Try:
+ .. Let [.spectec-code]``[.spectec-metavar]##m##`` be «[.spectec-code]``A#[.spectec-metavar]##m##`` [.spectec-code]``{plus}`` [.spectec-code]``1``».
+ .. The result is [.spectec-code]``[.spectec-metavar]##m##``.
+. +++<span class="bk-arm-anchor" id="bk-1-arm-2"></span>+++Then, try:
+ .. Let [.spectec-code]``[.spectec-metavar]##k##`` be «[.spectec-code]``A#[.spectec-metavar]##m##`` [.spectec-code]``{plus}`` [.spectec-code]``2``».
+ .. The result is [.spectec-code]``[.spectec-metavar]##k##``.
+
+xref:#T.Step[T#Step] dispatch:
+ Goto xref:#T.Step-up[up]
+
+<<T.twice,$T#twice([.spectec-metavar]##m##)>>
+
+Where [.spectec-code]``[.spectec-metavar]##m##`` is of type [.spectec-code]``nat``.
+
+. Return «[.spectec-code]``[.spectec-metavar]##m##`` [.spectec-code]``{plus}`` [.spectec-code]``[.spectec-metavar]##m##``».
+
+<<T.Bump,T#Bump: «[.spectec-code]``[.spectec-metavar]##m##`` [.spectec-code]``[.spectec-atom]##+|-+##`` [.spectec-code]``%``»>>
+
+<<T.Bump,«[.spectec-code]``0`` [.spectec-code]``[.spectec-atom]##+|-+##`` [.spectec-code]``%``»>>
+
+Where [.spectec-code]``[.spectec-metavar]##k##`` is of type [.spectec-code]``nat``.
+
+The result is [.spectec-code]``1``.
+
+Where [.spectec-code]``[.spectec-metavar]##k##`` is of type [.spectec-code]``nat``.
+
+. +++<span id="rel:T.Bump-else"></span>+++Otherwise:
+ .. <<T.Bump,«[.spectec-code]``[.spectec-metavar]##m##`` [.spectec-code]``[.spectec-atom]##+|-+##`` [.spectec-code]``%``»>>:
+  ... Let [.spectec-code]``[.spectec-metavar]##k##`` be «[.spectec-code]``[.spectec-metavar]##m##`` [.spectec-code]``{plus}`` [.spectec-code]``2``».
+  ... The result is [.spectec-code]``[.spectec-metavar]##k##``.
+
+xref:#T.Bump[T#Bump] dispatch:
+
+. If [.spectec-code]``[.spectec-metavar]##m##`` is equal to [.spectec-code]``0``: goto xref:#T.Bump-zero[zero]

@@ -31,20 +31,20 @@ where
     /// The stage's evaluation context.
     type Context<'global>: IterContext;
 
-    /// Calls function `id` with type arguments and evaluated argument values.
+    /// Calls function `name`, global or a parameter, with type arguments and argument values.
     fn invoke_func<'global>(
         runner_ctx: &mut RunnerContext<'_, Self, Iface, Ext>,
         ctx: &Self::Context<'global>,
-        id: &ast::Id,
+        name: &ast::Name,
         targs: &[ast::Typ],
         values: &[Value],
     ) -> Backtrack<Value>;
 
-    /// Calls relation `id` with its evaluated inputs, returning the outputs.
+    /// Calls relation `qid` with its evaluated inputs, returning the outputs.
     fn invoke_rel<'global>(
         runner_ctx: &mut RunnerContext<'_, Self, Iface, Ext>,
         ctx: &Self::Context<'global>,
-        id: &ast::Id,
+        qid: &ast::QId,
         values: &[Value],
     ) -> Backtrack<Vec<Value>>;
 }

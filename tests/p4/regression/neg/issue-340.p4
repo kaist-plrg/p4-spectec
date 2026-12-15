@@ -16,7 +16,7 @@ parser TestParser(packet_in packet, out Headers headers) {
 }
 
 control TestFilter(inout Headers headers, out bool accept) {
-    // Table_ok inserts .NoAction as the default action, which does not exist.
+    // Typing#Table inserts .NoAction as the default action, which does not exist.
     table choose {
         actions = { }
     }

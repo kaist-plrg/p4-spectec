@@ -1,0 +1,55 @@
+mod Typing
+use Stdlib
+use P4
+use IR
+use TypCtx
+
+;;
+;; Parser state typing
+;;
+;; syntax parserState =
+;;   annotationList STATE name `{ parserBlockElementStatementList transitionStatement }
+;;
+
+rule ParserState:
+  TC_0 nameIR_state* |- parserState : parserStateIR
+  -- if annotationList STATE name
+          `{ parserBlockElementStatementList transitionStatement `}
+      = parserState
+  ----
+  -- if nameIR = $name(name)
+  ---- ;; enter block scope
+  -- if TC_1 = $enter(TC_0)
+  ---- ;; check parser statements
+  -- ParserBlockElementStmtList:
+      TC_1 |- parserBlockElementStatementList : TC_2 parserBlockElementStatementIR*
+  ---- ;; check transition statement
+  -- ParserTransition: TC_2 nameIR_state* |- transitionStatement
+                                              : transitionStatementIR
+  ---- ;; exit block scope
+  -- if TC_3 = $exit(TC_2)
+  ---- ;; create IR
+  -- if parserStateIR
+      = annotationList STATE nameIR `{ parserBlockElementStatementIR* transitionStatementIR `}
+
+;;
+;; Parser state list typing
+;;
+;; syntax parserStateList
+;;
+
+rule ParserStateList:
+  TC |- parserStateList : parserStateIR*
+  -- if parserState*
+      = $flatten_parserStateList(parserStateList)
+  ---- ;; check that state names are distinct
+  -- if (_ STATE name_state `{ _ _ `} = parserState)*
+  -- if (nameIR_state = $name(name_state))*
+  -- if $distinct_<nameIR>(nameIR_state*)
+  ---- ;; check that a "start" state exists
+  ---- ;; and "accept"/"reject" are reserved
+  -- if "start" <- nameIR_state*
+  -- if ~("accept" <- nameIR_state*) /\ ~("reject" <- nameIR_state*)
+  -- if nameIR_state_impl* = "accept" :: "reject" :: nameIR_state*
+  ---- ;; check each parser state
+  -- (ParserState: TC nameIR_state_impl* |- parserState : parserStateIR)*

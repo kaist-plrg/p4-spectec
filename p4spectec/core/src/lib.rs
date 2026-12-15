@@ -1,6 +1,7 @@
 //! Specification processing and P4 execution for SpecTec
 //!
 //! `parse` reads source files into EL;
+//! `resolve` checks their module references, and
 //! `elab`, `algo`, `structure`, and `prosify` transform them through `pass`.
 //! `specdoc` renders specifications and expands skeleton documents.
 //! `runner_spec_with_warnings` prepares AL, SL, or PL for execution;
@@ -33,8 +34,8 @@ pub mod runner;
 pub use frontend::parse::parse_files as parse;
 pub use pass::{
     Error, SpecLang, algo, algo_with_warnings, elab, elab_with_warnings, prosify,
-    prosify_with_warnings, runner_spec_with_warnings, specdoc_spec_with_warnings, structure,
-    structure_with_warnings,
+    prosify_with_warnings, resolve, runner_spec_with_warnings, specdoc_spec_with_warnings,
+    structure, structure_with_warnings,
 };
 
 // == Document generation APIs

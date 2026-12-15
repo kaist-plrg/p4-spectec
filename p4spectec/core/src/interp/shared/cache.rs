@@ -14,26 +14,31 @@ use foldhash::fast::RandomState;
 use hashbrown::{Equivalent, HashMap};
 use smallvec::SmallVec;
 
-use crate::lang::data::{
-    arena::Arena,
-    intern::CanonId,
-    value::flat::{Value, ValueKind},
+use crate::lang::{
+    common::QId,
+    data::{
+        arena::Arena,
+        intern::CanonId,
+        value::flat::{Value, ValueKind},
+    },
 };
 
 // = Call identity
 
-/// A call identified by its name and canonical argument values.
+/// A call identified by its qualified name and canonical argument values.
 #[derive(Debug, PartialEq, Eq, Hash)]
 pub(crate) struct CallKey {
-    name: Rc<str>,
+    module: Rc<str>,
+    id: Rc<str>,
     values: SmallVec<[CanonId<ValueKind>; 4]>,
 }
 
 impl CallKey {
     /// Builds the key; type arguments and annotations never distinguish calls.
-    pub(crate) fn new(arena: &Arena, name: &Rc<str>, values: &[Value]) -> Self {
+    pub(crate) fn new(arena: &Arena, qid: &QId, values: &[Value]) -> Self {
         Self {
-            name: Rc::clone(name),
+            module: Rc::clone(&qid.module.node),
+            id: Rc::clone(&qid.id.node),
             values: values
                 .iter()
                 .map(|value| arena.value.canon_id(value.node))
@@ -45,14 +50,15 @@ impl CallKey {
 /// A borrowed call lookup that canonicalizes arguments without allocating.
 struct CallQuery<'a> {
     arena: &'a Arena,
-    name: &'a str,
+    qid: &'a QId,
     values: &'a [Value],
 }
 
 impl Hash for CallQuery<'_> {
     fn hash<H: Hasher>(&self, hasher: &mut H) {
         // Match CallKey's derived hash, including the argument slice length
-        self.name.hash(hasher);
+        self.qid.module.node.hash(hasher);
+        self.qid.id.node.hash(hasher);
         self.values.len().hash(hasher);
         for value in self.values {
             self.arena.value.canon_id(value.node).hash(hasher);
@@ -62,7 +68,8 @@ impl Hash for CallQuery<'_> {
 
 impl Equivalent<CallKey> for CallQuery<'_> {
     fn equivalent(&self, key: &CallKey) -> bool {
-        self.name == key.name.as_ref()
+        self.qid.module.node == key.module
+            && self.qid.id.node == key.id
             && self.values.len() == key.values.len()
             && self
                 .values
@@ -85,18 +92,18 @@ pub struct Cache {
 
 impl Cache {
     /// Looks up a function without allocating an owned call key.
-    pub(crate) fn find_func(&self, arena: &Arena, name: &str, values: &[Value]) -> Option<&Value> {
-        self.funcs.get(&CallQuery { arena, name, values })
+    pub(crate) fn find_func(&self, arena: &Arena, qid: &QId, values: &[Value]) -> Option<&Value> {
+        self.funcs.get(&CallQuery { arena, qid, values })
     }
 
     /// Looks up a relation without allocating an owned call key.
     pub(crate) fn find_rel(
         &self,
         arena: &Arena,
-        name: &str,
+        qid: &QId,
         values: &[Value],
     ) -> Option<&Vec<Value>> {
-        self.rels.get(&CallQuery { arena, name, values })
+        self.rels.get(&CallQuery { arena, qid, values })
     }
 
     // - Lifecycle

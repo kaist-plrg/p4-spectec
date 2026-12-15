@@ -8,11 +8,12 @@
 use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
 use crate::lang::{
-    common::{Id, Iter},
+    common::{Id, Iter, Name},
     data::{
         value::flat::Value,
-        var::{IdSlot, SlotIdx, Var, VarSlot},
+        var::{NameSlot, SlotIdx, Var, VarSlot},
     },
+    traits::print::Print,
 };
 
 // == Frame layouts
@@ -101,14 +102,14 @@ impl FrameLayout {
     }
 
     /// Resolves a plain variable to its slot.
-    pub fn resolve_var_id(&mut self, id: Id) -> IdSlot {
-        let slot = self.reserve_var((id.node.to_string(), vec![]));
-        IdSlot { id, slot }
+    pub fn resolve_var_name(&mut self, name: Name) -> NameSlot {
+        let slot = self.reserve_var((Print::to_string(&name), vec![]));
+        NameSlot { name, slot }
     }
 
     /// Resolves a variable under its iteration path to its slot.
     pub fn resolve_var(&mut self, var: Var) -> VarSlot {
-        let slot = self.reserve_var((var.id.node.to_string(), var.iters.clone()));
+        let slot = self.reserve_var((Print::to_string(&var.name), var.iters.clone()));
         VarSlot::new(slot, var)
     }
 

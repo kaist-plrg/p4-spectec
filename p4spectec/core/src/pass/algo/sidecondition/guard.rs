@@ -59,6 +59,8 @@
 //! Class membership compares whole expressions;
 //! it does not substitute equal subexpressions inside other conditions.
 
+use crate::lang::common::Name;
+
 use crate::lang::{
     common::prim,
     hints::input,
@@ -611,7 +613,7 @@ fn collect_exp(ctx: &Context, exp_al: &ast::Exp) -> Vec<ast::Prem> {
         ast::ExpKind::Bool(_)
         | ast::ExpKind::Num(_)
         | ast::ExpKind::Text(_)
-        | ast::ExpKind::Id(_) => vec![],
+        | ast::ExpKind::Name(_) => vec![],
         // Unary forms collect the guards of the operand
         ast::ExpKind::Un(_, _, exp_inner_al)
         | ast::ExpKind::UpCast(_, exp_inner_al)
@@ -1049,11 +1051,24 @@ fn insert_meta_func_def(
         // Type parameters remain opaque when rechecking singleton conditions
         let mut ctx = ctx.clone();
         for tparam in &defined_func_al.tparams {
-            ctx.tdenv.insert(tparam.clone(), TypeDef::Parameter);
+            ctx.tdenv
+                .insert(Name::Bare(tparam.clone()), TypeDef::Parameter);
         }
         defined_func_al.else_clause = Some(insert_else_clause(&ctx, clause)?);
     }
     Ok(ast::MetaFuncDef::Defined(defined_func_al))
+}
+
+// - Modules
+
+/// Inserts guards into every definition of one module.
+fn insert_module(ctx: &Context, mut module_al: ast::Module) -> Result<ast::Module, AlgoError> {
+    module_al.defs = module_al
+        .defs
+        .into_iter()
+        .map(|def_al| insert_def(ctx, def_al))
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(module_al)
 }
 
 // == Entry point
@@ -1065,6 +1080,6 @@ pub(in crate::pass::algo) fn insert_spec(
 ) -> Result<ast::Spec, AlgoError> {
     spec_al
         .into_iter()
-        .map(|def| insert_def(ctx, def))
+        .map(|module| insert_module(ctx, module))
         .collect()
 }

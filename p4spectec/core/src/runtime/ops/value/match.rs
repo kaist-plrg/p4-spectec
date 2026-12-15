@@ -13,6 +13,7 @@ use thiserror::Error;
 
 use crate::lang::{
     common::{
+        Name, QId,
         prim::num::{Number, Typ as NumTyp},
         source::Span,
     },
@@ -23,11 +24,11 @@ use crate::lang::{
             host::HostTyp,
         },
     },
-    traits::eq::SyntaxEq,
+    traits::{eq::SyntaxEq, print::Print},
 };
 
 use crate::lang::il::prepared::{
-    DefTypKind, FuncTyp, Id, Iter, Subcheck, Typ, TypCase, TypField, TypKind,
+    DefTypKind, FuncTyp, Iter, Subcheck, Typ, TypCase, TypField, TypKind,
 };
 
 use crate::runtime::{
@@ -66,14 +67,14 @@ pub enum MatchError {
 /// Tests whether `value` inhabits `typ`.
 pub fn sub<'env, F>(
     arena: &Arena,
-    find_typdef_opt: &impl Fn(&Id) -> Option<&'env TypeDef>,
-    find_host_typdef_opt: &impl Fn(&Id) -> Option<HostTyp>,
+    find_typdef_opt: &impl Fn(&Name) -> Option<&'env TypeDef>,
+    find_host_typdef_opt: &impl Fn(&Name) -> Option<HostTyp>,
     find_func: &F,
     typ: &Typ,
     value: &Value,
 ) -> Result<bool, MatchError>
 where
-    F: Fn(&str) -> Option<FuncTyp>,
+    F: Fn(&QId) -> Option<FuncTyp>,
 {
     match &typ.node {
         // Booleans
@@ -92,9 +93,9 @@ where
         // Text
         TypKind::Text => Ok(matches!(arena.value.kind(value.node), ValueKind::Text(_))),
         // A named type: unfold its definition
-        TypKind::Var(id, targs) => {
-            let typdef = find_typdef_opt(id).ok_or_else(|| MatchError::TypeUndefined {
-                name: id.node.to_string(),
+        TypKind::Var(name, targs) => {
+            let typdef = find_typdef_opt(name).ok_or_else(|| MatchError::TypeUndefined {
+                name: Print::to_string(name),
                 span: typ.span,
             })?;
             match typdef {
@@ -105,7 +106,7 @@ where
                 // Extern types hold payloads made by the host's definition
                 TypeDef::Extern => Ok(match arena.value.kind(value.node) {
                     ValueKind::Extern(payload) => {
-                        find_host_typdef_opt(id) == Some(payload.typdef())
+                        find_host_typdef_opt(name) == Some(payload.typdef())
                     }
                     _ => false,
                 }),
@@ -237,9 +238,9 @@ where
         },
         // Function values: the named function's type must be equivalent
         TypKind::Func(func_typ) => match arena.value.kind(value.node) {
-            ValueKind::Func(id) => {
-                let func_typ_actual = find_func(&id.node).ok_or_else(|| {
-                    MatchError::FunctionUndefined { name: id.node.to_string(), span: id.span }
+            ValueKind::Func(qid) => {
+                let func_typ_actual = find_func(qid).ok_or_else(|| {
+                    MatchError::FunctionUndefined { name: Print::to_string(qid), span: qid.id.span }
                 })?;
                 let equivalent =
                     equiv_func_typ(find_typdef_opt, &typ.span, func_typ, &func_typ_actual)?;
@@ -254,14 +255,14 @@ where
 /// Tests values against types pairwise.
 pub fn subs<'env, F>(
     arena: &Arena,
-    find_typdef_opt: &impl Fn(&Id) -> Option<&'env TypeDef>,
-    find_host_typdef_opt: &impl Fn(&Id) -> Option<HostTyp>,
+    find_typdef_opt: &impl Fn(&Name) -> Option<&'env TypeDef>,
+    find_host_typdef_opt: &impl Fn(&Name) -> Option<HostTyp>,
     find_func: &F,
     typs: &[Typ],
     values: &[Value],
 ) -> Result<bool, MatchError>
 where
-    F: Fn(&str) -> Option<FuncTyp>,
+    F: Fn(&QId) -> Option<FuncTyp>,
 {
     subs_inner(arena, find_typdef_opt, find_host_typdef_opt, find_func, typs.iter(), values.iter())
 }
@@ -269,14 +270,14 @@ where
 /// Pairwise membership; differing counts fail.
 fn subs_inner<'env, 'typ, 'value, F, T, V>(
     arena: &Arena,
-    find_typdef_opt: &impl Fn(&Id) -> Option<&'env TypeDef>,
-    find_host_typdef_opt: &impl Fn(&Id) -> Option<HostTyp>,
+    find_typdef_opt: &impl Fn(&Name) -> Option<&'env TypeDef>,
+    find_host_typdef_opt: &impl Fn(&Name) -> Option<HostTyp>,
     find_func: &F,
     typs: T,
     values: V,
 ) -> Result<bool, MatchError>
 where
-    F: Fn(&str) -> Option<FuncTyp>,
+    F: Fn(&QId) -> Option<FuncTyp>,
     T: ExactSizeIterator<Item = &'typ Typ>,
     V: ExactSizeIterator<Item = &'value Value>,
 {
@@ -296,14 +297,14 @@ where
 /// Runs a precomputed subtype check on a value.
 pub fn check<'env, F>(
     arena: &Arena,
-    find_typdef_opt: &impl Fn(&Id) -> Option<&'env TypeDef>,
-    find_host_typdef_opt: &impl Fn(&Id) -> Option<HostTyp>,
+    find_typdef_opt: &impl Fn(&Name) -> Option<&'env TypeDef>,
+    find_host_typdef_opt: &impl Fn(&Name) -> Option<HostTyp>,
     find_func: &F,
     subcheck: &Subcheck,
     value: &Value,
 ) -> Result<bool, MatchError>
 where
-    F: Fn(&str) -> Option<FuncTyp>,
+    F: Fn(&QId) -> Option<FuncTyp>,
 {
     match (subcheck, arena.value.kind(value.node)) {
         // Statically known to hold

@@ -4,7 +4,7 @@
 //! Unfolding an alias changes the current type while retaining that context.
 //! Notation checks retain the complete declaration and its owner during recursion.
 
-use crate::lang::common::{Id, source::Span};
+use crate::lang::common::{Name, source::Span};
 
 use crate::lang::il::ast as il;
 
@@ -30,9 +30,14 @@ pub(super) enum ExpExpectKind<'a> {
         span_declaration: &'a Span,
     },
     /// Counts function parameters from zero after call-site instantiation.
-    FuncArg { id_func: &'a Id, idx: usize, typ_decl_il: &'a il::Typ, span_declaration: &'a Span },
+    FuncArg {
+        name_func: &'a Name,
+        idx: usize,
+        typ_decl_il: &'a il::Typ,
+        span_declaration: &'a Span,
+    },
     /// Checks a function body against the declared return type.
-    FuncReturn { id_func: &'a Id, typ_decl_il: &'a il::Typ, span_declaration: &'a Span },
+    FuncReturn { name_func: &'a Name, typ_decl_il: &'a il::Typ, span_declaration: &'a Span },
     /// Checks a struct field against its instantiated declaration type.
     StructField { atom: &'a il::Atom, typ_decl_il: &'a il::Typ, span_declaration: &'a Span },
 }
@@ -58,7 +63,7 @@ impl<'a> ExpExpect<'a> {
 
     /// Creates an argument expectation with its pre-substitution declaration span.
     pub(super) fn func_arg(
-        id_func: &'a Id,
+        name_func: &'a Name,
         idx: usize,
         typ_il: &'a il::Typ,
         span_decl: &'a Span,
@@ -66,7 +71,7 @@ impl<'a> ExpExpect<'a> {
         Self {
             typ_il,
             kind: ExpExpectKind::FuncArg {
-                id_func,
+                name_func,
                 idx,
                 typ_decl_il: typ_il,
                 span_declaration: span_decl,
@@ -75,11 +80,11 @@ impl<'a> ExpExpect<'a> {
     }
 
     /// Creates an expectation for a function's declared return type.
-    pub(super) fn func_return(id_func: &'a Id, typ_il: &'a il::Typ) -> Self {
+    pub(super) fn func_return(name_func: &'a Name, typ_il: &'a il::Typ) -> Self {
         Self {
             typ_il,
             kind: ExpExpectKind::FuncReturn {
-                id_func,
+                name_func,
                 typ_decl_il: typ_il,
                 span_declaration: &typ_il.span,
             },
@@ -116,15 +121,15 @@ pub(super) struct NotExpect<'a> {
 #[derive(Clone, Copy)]
 pub(super) enum NotExpectKind<'a> {
     /// Names the relation being checked.
-    Rel(&'a Id),
+    Rel(&'a Name),
     /// Checks a case of a variant type.
     Variant,
 }
 
 impl<'a> NotExpect<'a> {
     /// Creates an expectation for a relation's complete notation.
-    pub(super) fn rel(id_rel: &'a Id, not_typ_il: &'a il::NotTyp) -> Self {
-        Self { not_typ_il, kind: NotExpectKind::Rel(id_rel) }
+    pub(super) fn rel(name_rel: &'a Name, not_typ_il: &'a il::NotTyp) -> Self {
+        Self { not_typ_il, kind: NotExpectKind::Rel(name_rel) }
     }
 
     /// Creates an expectation for a variant case's complete notation.
