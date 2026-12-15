@@ -24,24 +24,24 @@ use Cast
 rulegroup Parameter {
 
   rule Parameter/non-initializer:
-    p TC |- annotationList direction type name _EMPTY
-          : parameterIR '#' typeId_fresh*
+    p TC B |- annotationList direction type name _EMPTY
+            : parameterIR '#' typeId_fresh*
     ---- ;; check parameter type
-    -- Type: p TC |- type : typeIR '#' typeId_fresh*
-    -- if B = $union_set<typeId>($bound(p, TC), `{ typeId_fresh* `})
-    -- Wf#Type: B |- typeIR
+    -- Type: p TC B |- type : typeIR '#' typeId_fresh*
+    -- if B_wf = $union_set<typeId>($bound(p, TC), `{ typeId_fresh* `})
+    -- Wf#Type: B_wf |- typeIR
     ---- ;; construct parameter IR
     -- if nameIR = $name(name)
     -- if parameterIR
         = annotationList direction typeIR nameIR eps
 
   rule Parameter/initializer-ctk:
-    p TC |- annotationList direction type name ('=' expression_init)
-          : parameterIR '#' typeId_fresh*
+    p TC B |- annotationList direction type name ('=' expression_init)
+            : parameterIR '#' typeId_fresh*
     ---- ;; check parameter type
-    -- Type: p TC |- type : typeIR '#' typeId_fresh*
-    -- if B = $union_set<typeId>($bound(p, TC), `{ typeId_fresh* `})
-    -- Wf#Type: B |- typeIR
+    -- Type: p TC B |- type : typeIR '#' typeId_fresh*
+    -- if B_wf = $union_set<typeId>($bound(p, TC), `{ typeId_fresh* `})
+    -- Wf#Type: B_wf |- typeIR
     ---- ;; check initializer
     -- Expr: p TC |- expression_init : typedExpressionIR_init
     -- if typeIR_init = $type_of_typedExpressionIR(typedExpressionIR_init)
@@ -58,12 +58,12 @@ rulegroup Parameter {
         = annotationList direction typeIR nameIR parameterInitializerIR
 
   rule Parameter/initializer-lctk:
-    p TC |- annotationList direction type name ('=' expression_init)
-          : parameterIR '#' typeId_fresh*
+    p TC B |- annotationList direction type name ('=' expression_init)
+            : parameterIR '#' typeId_fresh*
     ---- ;; check parameter type
-    -- Type: p TC |- type : typeIR '#' typeId_fresh*
-    -- if B = $union_set<typeId>($bound(p, TC), `{ typeId_fresh* `})
-    -- Wf#Type: B |- typeIR
+    -- Type: p TC B |- type : typeIR '#' typeId_fresh*
+    -- if B_wf = $union_set<typeId>($bound(p, TC), `{ typeId_fresh* `})
+    -- Wf#Type: B_wf |- typeIR
     ---- ;; check initializer
     -- Expr: p TC |- expression_init : typedExpressionIR_init
     -- if typeIR_init = $type_of_typedExpressionIR(typedExpressionIR_init)
@@ -90,28 +90,29 @@ rulegroup Parameter {
 ;;
 
 relation Parameters:
-  cursor typingContext |- parameter*
-                        : parameterListIR '#' typeId*
-  hint(input %0 %1 %2)
-  hint(prose_in "typing" %2@", under context" %1 "at" %0)
-  hint(prose_out "parameters" %3@", and fresh type variables" %4)
+  cursor typingContext bound |- parameter*
+                              : parameterListIR '#' typeId*
+  hint(input %0 %1 %2 %3)
+  hint(prose_in "typing" %3@", under context" %1 "at" %0@", avoiding" %2)
+  hint(prose_out "parameters" %4@", and fresh type variables" %5)
 
 rulegroup Parameters {
 
   rule Parameters/nil:
-    p TC |- eps : eps '#' eps
+    p TC B |- eps : eps '#' eps
 
   rule Parameters/cons:
-    p TC |- parameter_h :: parameter_t*
-          : parameterIR* '#' typeId_fresh*
+    p TC B |- parameter_h :: parameter_t*
+            : parameterIR* '#' typeId_fresh*
     ---- ;; every parameter is checked under the same context, so a default
     ---- ;; cannot alias a sibling parameter
     -- Parameter:
-        p TC |- parameter_h
-              : parameterIR_h '#' typeId_fresh_h*
+        p TC B |- parameter_h
+                : parameterIR_h '#' typeId_fresh_h*
+    -- if B_t = $union_set<typeId>(B, `{ typeId_fresh_h* `})
     -- Parameters:
-        p TC |- parameter_t*
-              : parameterIR_t* '#' typeId_fresh_t*
+        p TC B_t |- parameter_t*
+                  : parameterIR_t* '#' typeId_fresh_t*
     -- if parameterIR* = parameterIR_h :: parameterIR_t*
     -- if typeId_fresh* = typeId_fresh_h* ++ typeId_fresh_t*
 
@@ -122,8 +123,8 @@ rule ParameterList:
           : TC_1 parameterIR* '#' typeId_fresh*
   -- if parameter* = $flatten_parameterList(parameterList)
   -- Parameters:
-      p TC_0 |- parameter*
-              : parameterIR* '#' typeId_fresh*
+      p TC_0 $bound(p, TC_0) |- parameter*
+                              : parameterIR* '#' typeId_fresh*
   -- if TC_1 = $add_parameters(p, TC_0, parameterIR*)
 
 ;;
@@ -138,6 +139,6 @@ rule ConstructorParameterListOpt:
   -- if constructorParameter*
       = $flatten_constructorParameterListOpt(constructorParameterListOpt)
   -- Parameters:
-      BLOCK TC_0 |- constructorParameter*
-                  : constructorParameterIR* '#' typeId_fresh*
+      BLOCK TC_0 $bound(BLOCK, TC_0) |- constructorParameter*
+                                      : constructorParameterIR* '#' typeId_fresh*
   -- if TC_1 = $add_parameters(BLOCK, TC_0, constructorParameterIR*)

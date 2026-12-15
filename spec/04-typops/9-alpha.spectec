@@ -219,8 +219,12 @@ rule ExternMethodTypeDef_alpha:
   -- if |typeParameterIR_expl_a*| = |typeParameterIR_expl_b*|
   -- if |typeParameterIR_impl_a*| = |typeParameterIR_impl_b*|
   ---- ;; create fresh type variables
+  -- if B
+      = $union_set<typeId>(
+          $free_callableTypeDefIR(externMethodTypeDefIR_a),
+          $free_callableTypeDefIR(externMethodTypeDefIR_b))
   -- if typeParameterIR_fresh*
-      = $fresh_typeIds(|typeParameterIR_expl_a* ++ typeParameterIR_impl_a*|)
+      = $fresh_typeIds(B, |typeParameterIR_expl_a* ++ typeParameterIR_impl_a*|)
   ---- ;; substitute the left hand side
   -- if typeParameterIR_a* = typeParameterIR_expl_a* ++ typeParameterIR_impl_a*
   -- if theta_a = `{ (typeParameterIR_a ':' (_NAME typeParameterIR_fresh))* `}

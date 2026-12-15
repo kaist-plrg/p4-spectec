@@ -353,7 +353,8 @@ rulegroup Expr/callExpressionIR {
     -- if _ ':' functionTypeDefIR '#' id_default* '#' id_optional*
         = $find_callableDef_overloaded(p, TC, prefixedNameIR, argumentIR*)
     -- if (externFunctionTypeIR, _)
-        = $specialize_callableTypeDefIR(functionTypeDefIR, typeArgumentIR*)
+        = $specialize_callableTypeDefIR(
+            $bound(p, TC), functionTypeDefIR, typeArgumentIR*)
     ---- ;; if calling static_assert
     -- if EXTERN_FUNCTION "static_assert" `( parameterIR* `) ':' BOOL
         = externFunctionTypeIR

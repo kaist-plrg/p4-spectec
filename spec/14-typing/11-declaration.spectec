@@ -22,7 +22,7 @@ rulegroup VarDecl {
     p TC_0 |- annotationList type name _EMPTY ';'
             : TC_1 variableDeclarationIR
     ---- ;; check type
-    -- Type: p TC_0 |- type : typeIR '#' eps
+    -- Type: p TC_0 $bound(p, TC_0) |- type : typeIR '#' eps
     -- Wf#Type: $bound(p, TC_0) |- typeIR
     ---- ;; check that the type is assignable
     -- if $is_assignable_typeIR(typeIR)
@@ -37,7 +37,7 @@ rulegroup VarDecl {
     p TC_0 |- annotationList type name ('=' expression_init) ';'
             : TC_1 variableDeclarationIR
     ---- ;; check type
-    -- Type: p TC_0 |- type : typeIR '#' eps
+    -- Type: p TC_0 $bound(p, TC_0) |- type : typeIR '#' eps
     -- Wf#Type: $bound(p, TC_0) |- typeIR
     ---- ;; check that the type is assignable
     -- if $is_assignable_typeIR(typeIR)
@@ -70,7 +70,7 @@ rule ConstDecl:
   p TC_0 |- annotationList CONST type name ('=' expression_value) ';'
           : TC_1 constantDeclarationIR
   ---- ;; check type
-  -- Type: p TC_0 |- type : typeIR '#' eps
+  -- Type: p TC_0 $bound(p, TC_0) |- type : typeIR '#' eps
   -- Wf#Type: $bound(p, TC_0) |- typeIR
   ---- ;; check expression
   -- Expr: p TC_0 |- expression_value : typedExpressionIR_value
@@ -116,16 +116,17 @@ rule InstDecl_non_objectInitializer:
   -- if $has_at_most_one_name_annotation(annotationList)
   ---- ;; check type arguments
   -- TypeArgumentList:
-      p TC_0 |- typeArgumentList : typeArgumentIR* '#' typeId_impl*
+      p TC_0 $bound(p, TC_0) |- typeArgumentList : typeArgumentIR* '#' typeId_impl*
   ---- ;; check arguments
   -- ArgumentList:
       p TC_0 |- argumentList : argumentIR*
   ---- ;; check constructor type
   -- if prefixedNameIR = $prefixedTypeName(prefixedTypeName)
   -- if constructorTargetIR = prefixedNameIR `< typeArgumentIR* `>
+  -- if B = $union_set<typeId>($bound(p, TC_0), `{ typeId_impl* `})
   -- ConstructorType:
-      p TC_0 |- constructorTargetIR `( argumentIR* `)
-              : constructorTypeIR `< '#' typeId_inserted* `> `( '#' id_default* '#' id_optional* `)
+      p TC_0 B |- constructorTargetIR `( argumentIR* `)
+                : constructorTypeIR `< '#' typeId_inserted* `> `( '#' id_default* '#' id_optional* `)
   ---- ;; check instantiation convention
   -- if typeArgumentIR_infer* = typeArgumentIR* ++ (_NAME typeId_inserted)*
   -- if typeId_infer* = typeId_impl* ++ typeId_inserted*
@@ -193,7 +194,7 @@ rulegroup ObjectDecl {
     -- ParameterList:
         LOCAL TC_3 |- parameterList : TC_4 parameterIR* '#' typeId_impl*
     ---- ;; check return type
-    -- Type: LOCAL TC_3 |- typeOrVoid : typeIR_ret '#' eps
+    -- Type: LOCAL TC_3 $bound(LOCAL, TC_3) |- typeOrVoid : typeIR_ret '#' eps
     ---- ;; check body
     -- if TC_5 = TC_4[ .LOCAL.KIND = (EXTERN_METHOD ':' typeIR_ret) ]
     -- if TC_6 = TC_5[ .CONTROL = CONT][ .LOOP = OUT ]
@@ -326,17 +327,18 @@ rule InstDecl_objectInitializer:
   -- if $has_at_most_one_name_annotation(annotationList)
   ---- ;; check type arguments
   -- TypeArgumentList:
-      p TC_0 |- typeArgumentList : typeArgumentIR* '#' typeId_impl*
+      p TC_0 $bound(p, TC_0) |- typeArgumentList : typeArgumentIR* '#' typeId_impl*
   ---- ;; check arguments
   -- ArgumentList:
       p TC_0 |- argumentList : argumentIR*
   ---- ;; check constructor type
   -- if prefixedNameIR = $prefixedTypeName(prefixedTypeName)
   -- if constructorTargetIR = prefixedNameIR `< typeArgumentIR* `>
+  -- if B = $union_set<typeId>($bound(p, TC_0), `{ typeId_impl* `})
   -- ConstructorType:
-      p TC_0 |- constructorTargetIR `( argumentIR* `)
-              : constructorTypeIR `< '#' typeId_inserted* `>
-                  `( '#' id_default* '#' id_optional* `)
+      p TC_0 B |- constructorTargetIR `( argumentIR* `)
+                : constructorTypeIR `< '#' typeId_inserted* `>
+                    `( '#' id_default* '#' id_optional* `)
   ---- ;; check instantiation convention
   -- if typeArgumentIR_infer* = typeArgumentIR* ++ (_NAME typeId_inserted)*
   -- if typeId_infer* = typeId_impl* ++ typeId_inserted*
@@ -434,7 +436,7 @@ rule FuncDecl:
   -- TypeParameterListOpt:
       LOCAL TC_0 |- typeParameterListOpt : TC_1 typeId_expl*
   ---- ;; check return type
-  -- Type: LOCAL TC_1 |- typeOrVoid : typeIR_ret '#' eps
+  -- Type: LOCAL TC_1 $bound(LOCAL, TC_1) |- typeOrVoid : typeIR_ret '#' eps
   ---- ;; check parameters
   -- ParameterList:
       LOCAL TC_1 |- parameterList
@@ -552,7 +554,7 @@ rule Decl/externFunctionDeclaration:
   -- ParameterList:
       LOCAL TC_1 |- parameterList : TC_2 parameterIR* '#' typeId_impl*
   ---- ;; check return type
-  -- Type: LOCAL TC_1 |- typeOrVoid : typeIR_ret '#' eps
+  -- Type: LOCAL TC_1 $bound(LOCAL, TC_1) |- typeOrVoid : typeIR_ret '#' eps
   ---- ;; set local context
   -- if TC_3 = TC_2[ .LOCAL.KIND = EXTERN_FUNCTION ':' typeIR_ret ]
   ---- ;; check extern function type and add to context
@@ -881,7 +883,7 @@ rule Decl/enumTypeDeclaration-serializable:
   ---- ;; collect bound variables
   -- if B = $bound(GLOBAL, TC_0)
   ---- ;; check underlying type
-  -- Type: GLOBAL TC_0 |- type : typeIR '#' eps
+  -- Type: GLOBAL TC_0 B |- type : typeIR '#' eps
   -- Wf#Type: B |- typeIR
   ---- ;; evaluate expressions
   -- if nameIR = $name(name)
@@ -916,7 +918,7 @@ rule Decl/structTypeDeclaration:
   ---- ;; check type fields
   -- if (annotationList_field type_field name_field ';')*
       = $flatten_typeFieldList(typeFieldList)
-  -- (Type: BLOCK TC_1 |- type_field : typeIR_field '#' eps)*
+  -- (Type: BLOCK TC_1 $bound(BLOCK, TC_1) |- type_field : typeIR_field '#' eps)*
   ---- ;; create struct type and add to context
   -- if nameIR = $name(name)
   -- if (nameIR_field = $name(name_field))*
@@ -942,7 +944,7 @@ rule Decl/headerTypeDeclaration:
   ---- ;; check type fields
   -- if (annotationList_f type_f name_f ';')*
       = $flatten_typeFieldList(typeFieldList)
-  -- (Type: BLOCK TC_1 |- type_f : typeIR_f '#' eps)*
+  -- (Type: BLOCK TC_1 $bound(BLOCK, TC_1) |- type_f : typeIR_f '#' eps)*
   ---- ;; create struct type and add to context
   -- if nameIR = $name(name)
   -- if (nameIR_f = $name(name_f))*
@@ -968,7 +970,7 @@ rule Decl/headerUnionTypeDeclaration:
   ---- ;; check type fields
   -- if (annotationList_f type_f name_f ';')*
       = $flatten_typeFieldList(typeFieldList)
-  -- (Type: BLOCK TC_1 |- type_f : typeIR_f '#' eps)*
+  -- (Type: BLOCK TC_1 $bound(BLOCK, TC_1) |- type_f : typeIR_f '#' eps)*
   ---- ;; create struct type and add to context
   -- if nameIR = $name(name)
   -- if (nameIR_f = $name(name_f))*
@@ -998,7 +1000,7 @@ rulegroup Decl/typedefDeclaration-typedef {
     ---- ;; collect bound variables
     -- if B = $bound(GLOBAL, TC_0)
     ---- ;; check type
-    -- Type: GLOBAL TC_0 |- type : typeIR '#' eps
+    -- Type: GLOBAL TC_0 B |- type : typeIR '#' eps
     -- Wf#Type: B |- typeIR
     ---- ;; create typedef and add to context
     -- if nameIR = $name(name)
@@ -1066,7 +1068,7 @@ rule Decl/typedefDeclaration-newtype:
   ---- ;; collect bound variables
   -- if B = $bound(GLOBAL, TC_0)
   ---- ;; check type
-  -- Type: GLOBAL TC_0 |- type : typeIR '#' eps
+  -- Type: GLOBAL TC_0 B |- type : typeIR '#' eps
   -- Wf#Type: B |- typeIR
   ---- ;; create new type and add to context
   -- if nameIR = $name(name)

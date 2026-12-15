@@ -29,15 +29,22 @@ syntax id = nameIR
 
 syntax typeId = nameIR
 
-builtin dec $fresh_typeId() : typeId
-  hint(prose_in "a fresh type variable")
+syntax bound = set<typeId>
 
-dec $fresh_typeIds(nat) : typeId*
-  hint(prose_in %0 "fresh type variables")
-def $fresh_typeIds(0) = eps
-def $fresh_typeIds(n) = $fresh_typeId() :: $fresh_typeIds(n')
+var B : bound
+
+builtin dec $fresh_typeId(bound) : typeId
+  hint(prose_in "a fresh type variable not in" %0)
+
+dec $fresh_typeIds(bound, nat) : typeId*
+  hint(prose_in %1 "fresh type variables not in" %0)
+def $fresh_typeIds(B, 0) = eps
+def $fresh_typeIds(B, n) = typeId_h :: typeId_t*
   -- if n =/= 0
   -- if n' = $(n - 1)
+  -- if typeId_h = $fresh_typeId(B)
+  -- if B_t = $union_set<typeId>(B, `{ typeId_h `})
+  -- if typeId_t* = $fresh_typeIds(B_t, n')
 
 ;;
 ;; Call target

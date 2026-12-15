@@ -2,8 +2,7 @@
 //!
 //! Parsing builds program values in the supplied arena.
 //! Builtin calls report whether they changed interface state.
-//! For example, `$fresh_typeId` returns `Impure` with its fresh identifier,
-//! while a pure builtin such as `$sum_nat` returns `Pure` with its value.
+//! For example, a pure builtin such as `$sum_nat` returns `Pure` with its value.
 //! Host failures with unknown effects conservatively return `Impure`.
 //! Parser failures retain input locations;
 //! builtin call locations belong to the interpreter.

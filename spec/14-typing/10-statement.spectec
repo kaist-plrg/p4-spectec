@@ -81,8 +81,8 @@ rulegroup Stmt/callStatement {
         p TC |- argumentList : argumentIR*
     ---- ;; check lvalue as callable
     -- CallableType:
-        p TC |- callableTargetIR `< eps `> `( argumentIR* `)
-              : callableTypeIR `< '#' typeId_impl* `> `( '#' id_default* '#' id_optional* `)
+        p TC $bound(p, TC) |- callableTargetIR `< eps `> `( argumentIR* `)
+                            : callableTypeIR `< '#' typeId_impl* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; check calling convention
     -- if typeArgumentIR_infer* = (_NAME typeId_impl)*
     -- Call:
@@ -109,8 +109,8 @@ rulegroup Stmt/callStatement {
         p TC |- argumentList : argumentIR*
     ---- ;; check lvalue as callable
     -- CallableType:
-        p TC |- callableTargetIR `< eps `> `( argumentIR* `)
-              : callableTypeIR `< '#' typeId_impl* `> `( '#' id_default* '#' id_optional* `)
+        p TC $bound(p, TC) |- callableTargetIR `< eps `> `( argumentIR* `)
+                            : callableTypeIR `< '#' typeId_impl* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; check calling convention
     -- if typeArgumentIR_infer* = (_NAME typeId_impl)*
     -- Call:
@@ -129,14 +129,15 @@ rulegroup Stmt/callStatement {
     -- CallableTarget_lvalue: p TC |- lvalue_callable : callableTargetIR
     ---- ;; check type arguments
     -- TypeArgumentList:
-        p TC |- typeArgumentList : typeArgumentIR* '#' typeId_impl*
+        p TC $bound(p, TC) |- typeArgumentList : typeArgumentIR* '#' typeId_impl*
     ---- ;; check arguments
     -- ArgumentList:
         p TC |- argumentList : argumentIR*
     ---- ;; check lvalue as callable
+    -- if B = $union_set<typeId>($bound(p, TC), `{ typeId_impl* `})
     -- CallableType:
-        p TC |- callableTargetIR `< typeArgumentIR* `> `( argumentIR* `)
-              : callableTypeIR `< '#' typeId_inserted* `> `( '#' id_default* '#' id_optional* `)
+        p TC B |- callableTargetIR `< typeArgumentIR* `> `( argumentIR* `)
+                : callableTypeIR `< '#' typeId_inserted* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; check calling convention
     -- if typeArgumentIR_infer* = typeArgumentIR* ++ (_NAME typeId_inserted)*
     -- if typeId_infer* = typeId_impl* ++ typeId_inserted*
@@ -351,7 +352,7 @@ rulegroup ForInitStmt {
     TC_0 |- annotationList type name _EMPTY
           : TC_1 (annotationList typeIR nameIR eps)
     ---- ;; check type
-    -- Type: LOCAL TC_0 |- type : typeIR '#' eps
+    -- Type: LOCAL TC_0 $bound(LOCAL, TC_0) |- type : typeIR '#' eps
     -- Wf#Type: $bound(LOCAL, TC_0) |- typeIR
     ---- ;; check that the type is assignable
     -- if $is_assignable_typeIR(typeIR)
@@ -363,7 +364,7 @@ rulegroup ForInitStmt {
     TC_0 |- annotationList type name ('=' expression_init)
           : TC_1 (annotationList typeIR nameIR ('=' typedExpressionIR_init_cast))
     ---- ;; check type
-    -- Type: LOCAL TC_0 |- type : typeIR '#' eps
+    -- Type: LOCAL TC_0 $bound(LOCAL, TC_0) |- type : typeIR '#' eps
     -- Wf#Type: $bound(LOCAL, TC_0) |- typeIR
     ---- ;; check that the type is assignable
     -- if $is_assignable_typeIR(typeIR)
@@ -534,7 +535,7 @@ rulegroup Stmt/forStatement-in {
     LOCAL TC_0 |- annotationList FOR `( type name IN forCollectionExpression`) statement
                 : TC_7 forStatementIR
     ---- ;; check type
-    -- Type: LOCAL TC_0 |- type : typeIR '#' eps
+    -- Type: LOCAL TC_0 $bound(LOCAL, TC_0) |- type : typeIR '#' eps
     -- Wf#Type: $bound(LOCAL, TC_0) |- typeIR
     ---- ;; check that the type is assignable
     -- if $is_assignable_typeIR(typeIR)

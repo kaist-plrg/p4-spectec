@@ -32,11 +32,11 @@ def $specialize_typeDefIR(typeDefIR_base, typeArgumentIR*)
 ;;;; Callable type definition specializations
 ;;
 
-dec $specialize_callableTypeDefIR(callableTypeDefIR, typeIR*)
+dec $specialize_callableTypeDefIR(bound, callableTypeDefIR, typeIR*)
   : (callableTypeIR, typeId*)
-  hint(prose_in %0 "specialized by" %1)
+  hint(prose_in %1 "specialized by" %2 "with fresh type variables not in" %0)
 
-def $specialize_callableTypeDefIR(callableTypeDefIR_base, typeArgumentIR*)
+def $specialize_callableTypeDefIR(B, callableTypeDefIR_base, typeArgumentIR*)
   = (callableTypeIR_spec, typeId_fresh*)
   ---- ;; retrieve type parameters
   -- if (typeParameterIR_expl*, typeParameterIR_impl*)
@@ -46,7 +46,7 @@ def $specialize_callableTypeDefIR(callableTypeDefIR_base, typeArgumentIR*)
   ---- ;; and all implicit type arguments are omitted
   -- if $(|typeParameterIR_expl*| = |typeArgumentIR*|)
   ---- ;; create fresh type arguments for implicit type parameters
-  -- if typeId_fresh* = $fresh_typeIds(|typeParameterIR_impl*|)
+  -- if typeId_fresh* = $fresh_typeIds(B, |typeParameterIR_impl*|)
   -- if (typeArgumentIR_impl = _NAME typeId_fresh)*
   ---- ;; specialize
   -- if theta
@@ -57,7 +57,7 @@ def $specialize_callableTypeDefIR(callableTypeDefIR_base, typeArgumentIR*)
   -- if callableTypeIR_spec
       = $subst_callableTypeIR(theta, callableTypeIR_base)
 
-def $specialize_callableTypeDefIR(callableTypeDefIR_base, typeArgumentIR*)
+def $specialize_callableTypeDefIR(B, callableTypeDefIR_base, typeArgumentIR*)
   = (callableTypeIR_spec, typeId_fresh*)
   ---- ;; retrieve type parameters
   -- if (typeParameterIR_expl*, typeParameterIR_impl*)
@@ -66,7 +66,7 @@ def $specialize_callableTypeDefIR(callableTypeDefIR_base, typeArgumentIR*)
   ---- ;; if all type arguments are omitted
   -- if $(|typeParameterIR_expl*| > 0) /\ $(|typeArgumentIR*| = 0)
   ---- ;; create fresh type arguments
-  -- if typeId_fresh* = $fresh_typeIds(|typeParameterIR*|)
+  -- if typeId_fresh* = $fresh_typeIds(B, |typeParameterIR*|)
   -- if (typeArgumentIR_fresh = _NAME typeId_fresh)*
   ---- ;; specialize
   -- if theta = `{ (typeParameterIR ':' typeArgumentIR_fresh)* `}
@@ -79,11 +79,12 @@ def $specialize_callableTypeDefIR(callableTypeDefIR_base, typeArgumentIR*)
 ;;;; Constructor type definition specializations
 ;;
 
-dec $specialize_constructorTypeDefIR(constructorTypeDefIR, typeIR*)
+dec $specialize_constructorTypeDefIR(bound, constructorTypeDefIR, typeIR*)
   : (constructorTypeIR, typeId*)
-  hint(prose_in %0 "specialized by" %1)
+  hint(prose_in %1 "specialized by" %2 "with fresh type variables not in" %0)
 
 def $specialize_constructorTypeDefIR(
+    B,
     CONSTRUCTOR `< typeParameterIR_expl* ',' typeParameterIR_impl* `>
       `( constructorParameterIR* `) ':' typeIR,
     typeArgumentIR*)
@@ -94,7 +95,7 @@ def $specialize_constructorTypeDefIR(
   ---- ;; and all implicit type arguments are omitted
   -- if $(|typeParameterIR_expl*| = |typeArgumentIR*|)
   ---- ;; create fresh type arguments for implicit type parameters
-  -- if typeId_fresh* = $fresh_typeIds(|typeParameterIR_impl*|)
+  -- if typeId_fresh* = $fresh_typeIds(B, |typeParameterIR_impl*|)
   -- if (typeArgumentIR_impl = _NAME typeId_fresh)*
   ---- ;; specialize
   -- if theta
@@ -106,6 +107,7 @@ def $specialize_constructorTypeDefIR(
           CONSTRUCTOR `( constructorParameterIR* `) ':' typeIR)
 
 def $specialize_constructorTypeDefIR(
+    B,
     CONSTRUCTOR `< typeParameterIR_expl* ',' typeParameterIR_impl* `>
       `( constructorParameterIR* `) ':' typeIR,
     typeArgumentIR*)
@@ -115,7 +117,7 @@ def $specialize_constructorTypeDefIR(
   ---- ;; if all type arguments are omitted
   -- if $(|typeParameterIR_expl*| > 0) /\ $(|typeArgumentIR*| = 0)
   ---- ;; create fresh type arguments
-  -- if typeId_fresh* = $fresh_typeIds(|typeParameterIR*|)
+  -- if typeId_fresh* = $fresh_typeIds(B, |typeParameterIR*|)
   -- if (typeArgumentIR_fresh = _NAME typeId_fresh)*
   ---- ;; specialize
   -- if theta = `{ (typeParameterIR ':' typeArgumentIR_fresh)* `}

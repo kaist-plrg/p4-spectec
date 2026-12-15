@@ -2255,6 +2255,8 @@ syntax IR#id = IR#nameIR
 
 syntax IR#typeId = IR#nameIR
 
+syntax IR#bound = Stdlib#set<IR#typeId>
+
 syntax IR#callTargetId =
    | IR#nameIR `( IR#id* `) (from IR#callTargetId)
 
@@ -3232,6 +3234,8 @@ syntax IR#declarationIR =
 syntax IR#p4programIR =
    | IR#declarationIR* ';' (from IR#p4programIR)
 
+var IR#B : IR#bound
+
 def $IR#name(P4#name) : IR#nameIR =
 
   clause 0 : (P4#name) = $Stdlib#print_<P4#name>(P4#name)
@@ -3240,15 +3244,18 @@ def $IR#tableCustomName(P4#tableCustomName) : IR#nameIR =
 
   clause 0 : (P4#tableCustomName) = $Stdlib#print_<P4#tableCustomName>(P4#tableCustomName)
 
-builtin def $IR#fresh_typeId : IR#typeId
+builtin def $IR#fresh_typeId(IR#bound) : IR#typeId
 
-def $IR#fresh_typeIds(nat) : IR#typeId* =
+def $IR#fresh_typeIds(IR#bound, nat) : IR#typeId* =
 
-  clause 0 : (0) = []
+  clause 0 : (IR#B, 0) = []
 
-  clause 1 : (Stdlib#n) = $IR#fresh_typeId :: $IR#fresh_typeIds(Stdlib#n')
+  clause 1 : (IR#B, Stdlib#n) = IR#typeId_h :: IR#typeId_t*{IR#typeId_t <- IR#typeId_t*}
   -- if (Stdlib#n =/= 0)
   -- if (Stdlib#n' as int = (Stdlib#n - 1))
+  -- if (IR#typeId_h = $IR#fresh_typeId(IR#B))
+  -- if (IR#B_t = $Stdlib#union_set<IR#typeId>(IR#B, `{ [IR#typeId_h] `}))
+  -- if (IR#typeId_t*{IR#typeId_t <- IR#typeId_t*} = $IR#fresh_typeIds(IR#B_t, Stdlib#n'))
 
 def $IR#callableId(P4#name, P4#parameterList) : IR#callableId =
 
@@ -3590,11 +3597,7 @@ def $Static#signature_of_builtinMethodTypeIR(Static#builtinMethodTypeIR) : (IR#p
 
 mod TypOps
 
-syntax TypOps#bound = Stdlib#set<IR#typeId>
-
 syntax TypOps#theta = Stdlib#map<IR#typeId, IR#typeIR>
-
-var TypOps#B : TypOps#bound
 
 def $TypOps#unroll_typeIR(IR#typeIR) : IR#typeIR =
 
@@ -3982,7 +3985,7 @@ def $TypOps#parameterListIR_of_constructorTypeDefIR(Static#constructorTypeDefIR)
 
   clause 0 : (CONSTRUCTOR `< IR#_typeParameterIR*{IR#_typeParameterIR <- IR#_typeParameterIR*} ',' IR#_typeParameterIR'*{IR#_typeParameterIR' <- IR#_typeParameterIR'*} `> `( Static#constructorParameterIR*{Static#constructorParameterIR <- Static#constructorParameterIR*} `) ':' IR#_typeIR) = Static#constructorParameterIR*{Static#constructorParameterIR <- Static#constructorParameterIR*}
 
-def $TypOps#free_typeIR(IR#typeIR) : TypOps#bound =
+def $TypOps#free_typeIR(IR#typeIR) : IR#bound =
 
   clause 0 : (IR#baseTypeIR as IR#typeIR) = `{ [] `}
 
@@ -4036,83 +4039,83 @@ def $TypOps#free_typeIR(IR#typeIR) : TypOps#bound =
 
   clause 25 : (IR#tableMetadataTypeIR as IR#typeIR) = `{ [] `}
 
-def $TypOps#free_typeDefIR(Static#typeDefIR) : TypOps#bound =
+def $TypOps#free_typeDefIR(Static#typeDefIR) : IR#bound =
 
-  clause 0 : (Static#typeDefIR) = $Stdlib#diff_set<IR#typeId>(TypOps#B_base, TypOps#B_tparams)
+  clause 0 : (Static#typeDefIR) = $Stdlib#diff_set<IR#typeId>(IR#B_base, IR#B_tparams)
   -- if ((IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}, IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}) = $TypOps#typeParameterListIR_of_typeDefIR(Static#typeDefIR))
-  -- if (TypOps#B_tparams = `{ IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ++ IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*} `})
+  -- if (IR#B_tparams = `{ IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ++ IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*} `})
   -- if (IR#typeIR = $TypOps#typeIR_of_typeDefIR(Static#typeDefIR))
-  -- if (TypOps#B_base = $TypOps#free_typeIR(IR#typeIR))
+  -- if (IR#B_base = $TypOps#free_typeIR(IR#typeIR))
 
-def $TypOps#free_parameterIR(IR#parameterIR) : TypOps#bound =
+def $TypOps#free_parameterIR(IR#parameterIR) : IR#bound =
 
   clause 0 : (P4#_annotationList P4#_direction IR#typeIR IR#_id IR#_parameterInitializerOptIR) = $TypOps#free_typeIR(IR#typeIR)
 
-def $TypOps#free_parameterIRs(IR#parameterIR*) : TypOps#bound =
+def $TypOps#free_parameterIRs(IR#parameterIR*) : IR#bound =
 
   clause 0 : (IR#parameterIR*{IR#parameterIR <- IR#parameterIR*}) = $Stdlib#unions_set<IR#typeId>($TypOps#free_parameterIR(IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*})
 
-def $TypOps#free_callableTypeIR(Static#callableTypeIR) : TypOps#bound =
+def $TypOps#free_callableTypeIR(Static#callableTypeIR) : IR#bound =
 
-  clause 0 : (P4#_annotationList ACTION IR#_nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) as Static#callableTypeIR) = TypOps#B_params
-  -- if (TypOps#B_params = $Stdlib#unions_set<IR#typeId>($TypOps#free_parameterIR(IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*}))
+  clause 0 : (P4#_annotationList ACTION IR#_nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) as Static#callableTypeIR) = IR#B_params
+  -- if (IR#B_params = $Stdlib#unions_set<IR#typeId>($TypOps#free_parameterIR(IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*}))
 
-  clause 1 : (FUNCTION IR#_nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR as Static#callableTypeIR) = $Stdlib#union_set<IR#typeId>(TypOps#B_params, TypOps#B_ret)
-  -- if (TypOps#B_params = $Stdlib#unions_set<IR#typeId>($TypOps#free_parameterIR(IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*}))
-  -- if (TypOps#B_ret = $TypOps#free_typeIR(IR#typeIR))
+  clause 1 : (FUNCTION IR#_nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR as Static#callableTypeIR) = $Stdlib#union_set<IR#typeId>(IR#B_params, IR#B_ret)
+  -- if (IR#B_params = $Stdlib#unions_set<IR#typeId>($TypOps#free_parameterIR(IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*}))
+  -- if (IR#B_ret = $TypOps#free_typeIR(IR#typeIR))
 
-  clause 2 : (EXTERN_FUNCTION IR#_nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR as Static#callableTypeIR) = $Stdlib#union_set<IR#typeId>(TypOps#B_params, TypOps#B_ret)
-  -- if (TypOps#B_params = $Stdlib#unions_set<IR#typeId>($TypOps#free_parameterIR(IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*}))
-  -- if (TypOps#B_ret = $TypOps#free_typeIR(IR#typeIR))
+  clause 2 : (EXTERN_FUNCTION IR#_nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR as Static#callableTypeIR) = $Stdlib#union_set<IR#typeId>(IR#B_params, IR#B_ret)
+  -- if (IR#B_params = $Stdlib#unions_set<IR#typeId>($TypOps#free_parameterIR(IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*}))
+  -- if (IR#B_ret = $TypOps#free_typeIR(IR#typeIR))
 
   clause 3 : (Static#builtinMethodTypeIR as Static#callableTypeIR) = `{ [] `}
 
-  clause 4 : (EXTERN_METHOD IR#_nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR as Static#callableTypeIR) = $Stdlib#union_set<IR#typeId>(TypOps#B_params, TypOps#B_ret)
-  -- if (TypOps#B_params = $Stdlib#unions_set<IR#typeId>($TypOps#free_parameterIR(IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*}))
-  -- if (TypOps#B_ret = $TypOps#free_typeIR(IR#typeIR))
+  clause 4 : (EXTERN_METHOD IR#_nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR as Static#callableTypeIR) = $Stdlib#union_set<IR#typeId>(IR#B_params, IR#B_ret)
+  -- if (IR#B_params = $Stdlib#unions_set<IR#typeId>($TypOps#free_parameterIR(IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*}))
+  -- if (IR#B_ret = $TypOps#free_typeIR(IR#typeIR))
 
-  clause 5 : (EXTERN_METHOD ABSTRACT IR#_nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR as Static#callableTypeIR) = $Stdlib#union_set<IR#typeId>(TypOps#B_params, TypOps#B_ret)
-  -- if (TypOps#B_params = $Stdlib#unions_set<IR#typeId>($TypOps#free_parameterIR(IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*}))
-  -- if (TypOps#B_ret = $TypOps#free_typeIR(IR#typeIR))
+  clause 5 : (EXTERN_METHOD ABSTRACT IR#_nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR as Static#callableTypeIR) = $Stdlib#union_set<IR#typeId>(IR#B_params, IR#B_ret)
+  -- if (IR#B_params = $Stdlib#unions_set<IR#typeId>($TypOps#free_parameterIR(IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*}))
+  -- if (IR#B_ret = $TypOps#free_typeIR(IR#typeIR))
 
-  clause 6 : (PARSER_APPLY `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) as Static#callableTypeIR) = TypOps#B_params
-  -- if (TypOps#B_params = $Stdlib#unions_set<IR#typeId>($TypOps#free_parameterIR(IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*}))
+  clause 6 : (PARSER_APPLY `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) as Static#callableTypeIR) = IR#B_params
+  -- if (IR#B_params = $Stdlib#unions_set<IR#typeId>($TypOps#free_parameterIR(IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*}))
 
-  clause 7 : (CONTROL_APPLY `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) as Static#callableTypeIR) = TypOps#B_params
-  -- if (TypOps#B_params = $Stdlib#unions_set<IR#typeId>($TypOps#free_parameterIR(IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*}))
+  clause 7 : (CONTROL_APPLY `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) as Static#callableTypeIR) = IR#B_params
+  -- if (IR#B_params = $Stdlib#unions_set<IR#typeId>($TypOps#free_parameterIR(IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*}))
 
   clause 8 : (TABLE_APPLY ':' IR#_tableMetadataStructTypeIR as Static#callableTypeIR) = `{ [] `}
 
-def $TypOps#free_callableTypeDefIR(Static#callableTypeDefIR) : TypOps#bound =
+def $TypOps#free_callableTypeDefIR(Static#callableTypeDefIR) : IR#bound =
 
-  clause 0 : (Static#callableTypeDefIR) = $Stdlib#diff_set<IR#typeId>(TypOps#B_base, TypOps#B_tparams)
+  clause 0 : (Static#callableTypeDefIR) = $Stdlib#diff_set<IR#typeId>(IR#B_base, IR#B_tparams)
   -- if ((IR#typeId_tparam_expl*{IR#typeId_tparam_expl <- IR#typeId_tparam_expl*}, IR#typeId_tparam_impl*{IR#typeId_tparam_impl <- IR#typeId_tparam_impl*}) = $TypOps#typeParameterListIR_of_callableTypeDefIR(Static#callableTypeDefIR))
-  -- if (TypOps#B_tparams = `{ IR#typeId_tparam_expl*{IR#typeId_tparam_expl <- IR#typeId_tparam_expl*} ++ IR#typeId_tparam_impl*{IR#typeId_tparam_impl <- IR#typeId_tparam_impl*} `})
+  -- if (IR#B_tparams = `{ IR#typeId_tparam_expl*{IR#typeId_tparam_expl <- IR#typeId_tparam_expl*} ++ IR#typeId_tparam_impl*{IR#typeId_tparam_impl <- IR#typeId_tparam_impl*} `})
   -- if (Static#callableTypeIR = $TypOps#callableTypeIR_of_callableTypeDefIR(Static#callableTypeDefIR))
-  -- if (TypOps#B_base = $TypOps#free_callableTypeIR(Static#callableTypeIR))
+  -- if (IR#B_base = $TypOps#free_callableTypeIR(Static#callableTypeIR))
 
 def $TypOps#empty_theta : TypOps#theta =
 
   clause 0 :  = $Stdlib#empty_map<IR#typeId, IR#typeIR>
 
-def $TypOps#capture_avoiding_(TypOps#theta, IR#typeParameterIR*, TypOps#bound) : (TypOps#theta, IR#typeParameterIR*) =
+def $TypOps#capture_avoiding_(TypOps#theta, IR#typeParameterIR*, IR#bound) : (TypOps#theta, IR#typeParameterIR*) =
 
-  clause 0 : (TypOps#theta, IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*}, TypOps#B) = (TypOps#theta_fresh, IR#typeParameterIR_fresh*{IR#typeParameterIR_fresh <- IR#typeParameterIR_fresh*})
-  -- if (`{ IR#typeId_free*{IR#typeId_free <- IR#typeId_free*} `} = $Stdlib#diff_set<IR#typeId>(TypOps#B, `{ IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*} `}))
+  clause 0 : (TypOps#theta, IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*}, IR#B) = (TypOps#theta_fresh, IR#typeParameterIR_fresh*{IR#typeParameterIR_fresh <- IR#typeParameterIR_fresh*})
+  -- if (`{ IR#typeId_free*{IR#typeId_free <- IR#typeId_free*} `} = $Stdlib#diff_set<IR#typeId>(IR#B, `{ IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*} `}))
   -- (if (?(IR#typeIR_free) = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, IR#typeId_free)))*{IR#typeIR_free <- IR#typeIR_free*, IR#typeId_free <- IR#typeId_free*}
-  -- if (TypOps#B_capture = $Stdlib#unions_set<IR#typeId>($TypOps#free_typeIR(IR#typeIR_free)*{IR#typeIR_free <- IR#typeIR_free*}))
-  -- if (IR#typeParameterIR_fresh*{IR#typeParameterIR_fresh <- IR#typeParameterIR_fresh*} = $IR#fresh_typeIds(|IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*}|))
-  -- (if ~$Stdlib#in_set<IR#typeId>(IR#typeParameterIR_fresh, TypOps#B_capture))*{IR#typeParameterIR_fresh <- IR#typeParameterIR_fresh*}
+  -- if (IR#B_capture = $Stdlib#unions_set<IR#typeId>($TypOps#free_typeIR(IR#typeIR_free)*{IR#typeIR_free <- IR#typeIR_free*}))
+  -- if (IR#B_avoid = $Stdlib#union_set<IR#typeId>(IR#B, IR#B_capture))
+  -- if (IR#typeParameterIR_fresh*{IR#typeParameterIR_fresh <- IR#typeParameterIR_fresh*} = $IR#fresh_typeIds(IR#B_avoid, |IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*}|))
   -- if (TypOps#theta_fresh = $Stdlib#adds_map<IR#typeId, IR#typeIR>(TypOps#theta, IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*}, _NAME IR#typeParameterIR_fresh as IR#typeIR*{IR#typeParameterIR_fresh <- IR#typeParameterIR_fresh*}))
 
-def $TypOps#capture_avoiding(TypOps#theta, IR#typeId*, IR#typeId*, TypOps#bound) : (TypOps#theta, IR#typeId*, IR#typeId*) =
+def $TypOps#capture_avoiding(TypOps#theta, IR#typeId*, IR#typeId*, IR#bound) : (TypOps#theta, IR#typeId*, IR#typeId*) =
 
-  clause 0 : (TypOps#theta, IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}, IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}, TypOps#B) = (TypOps#theta_fresh, IR#typeParameterIR_expl_fresh*{IR#typeParameterIR_expl_fresh <- IR#typeParameterIR_expl_fresh*}, IR#typeParameterIR_impl_fresh*{IR#typeParameterIR_impl_fresh <- IR#typeParameterIR_impl_fresh*})
-  -- if (`{ IR#typeId_free*{IR#typeId_free <- IR#typeId_free*} `} = $Stdlib#diff_set<IR#typeId>(TypOps#B, `{ IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ++ IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*} `}))
+  clause 0 : (TypOps#theta, IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}, IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}, IR#B) = (TypOps#theta_fresh, IR#typeParameterIR_expl_fresh*{IR#typeParameterIR_expl_fresh <- IR#typeParameterIR_expl_fresh*}, IR#typeParameterIR_impl_fresh*{IR#typeParameterIR_impl_fresh <- IR#typeParameterIR_impl_fresh*})
+  -- if (`{ IR#typeId_free*{IR#typeId_free <- IR#typeId_free*} `} = $Stdlib#diff_set<IR#typeId>(IR#B, `{ IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ++ IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*} `}))
   -- (if (?(IR#typeIR_free) = $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, IR#typeId_free)))*{IR#typeIR_free <- IR#typeIR_free*, IR#typeId_free <- IR#typeId_free*}
-  -- if (TypOps#B_capture = $Stdlib#unions_set<IR#typeId>($TypOps#free_typeIR(IR#typeIR_free)*{IR#typeIR_free <- IR#typeIR_free*}))
-  -- if (IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*} = $IR#fresh_typeIds(|IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ++ IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}|))
-  -- (if ~$Stdlib#in_set<IR#typeId>(IR#typeId_fresh, TypOps#B_capture))*{IR#typeId_fresh <- IR#typeId_fresh*}
+  -- if (IR#B_capture = $Stdlib#unions_set<IR#typeId>($TypOps#free_typeIR(IR#typeIR_free)*{IR#typeIR_free <- IR#typeIR_free*}))
+  -- if (IR#B_avoid = $Stdlib#union_set<IR#typeId>(IR#B, IR#B_capture))
+  -- if (IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*} = $IR#fresh_typeIds(IR#B_avoid, |IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ++ IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}|))
   -- if (IR#typeParameterIR_expl_fresh*{IR#typeParameterIR_expl_fresh <- IR#typeParameterIR_expl_fresh*} = IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}[0 : |IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}|])
   -- if (IR#typeParameterIR_impl_fresh*{IR#typeParameterIR_impl_fresh <- IR#typeParameterIR_impl_fresh*} = IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}[|IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}| : |IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}|])
   -- if (TypOps#theta_fresh = $Stdlib#adds_map<IR#typeId, IR#typeIR>(TypOps#theta, IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ++ IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}, _NAME IR#typeParameterIR_expl_fresh as IR#typeIR*{IR#typeParameterIR_expl_fresh <- IR#typeParameterIR_expl_fresh*} ++ _NAME IR#typeParameterIR_impl_fresh as IR#typeIR*{IR#typeParameterIR_impl_fresh <- IR#typeParameterIR_impl_fresh*}))
@@ -4285,26 +4288,26 @@ def $TypOps#subst_callableTypeDefIR'(TypOps#theta, Static#callableTypeDefIR) : S
   -- if (Static#actionTypeDefIR_subst as Static#callableTypeIR = $TypOps#subst_callableTypeIR'(TypOps#theta, Static#actionTypeDefIR as Static#callableTypeIR))
 
   clause 1 : (TypOps#theta, FUNCTION IR#nameIR `< IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ',' IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*} `> `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR as Static#callableTypeDefIR) = FUNCTION IR#nameIR `< IR#typeParameterIR_expl_fresh*{IR#typeParameterIR_expl_fresh <- IR#typeParameterIR_expl_fresh*} ',' IR#typeParameterIR_impl_fresh*{IR#typeParameterIR_impl_fresh <- IR#typeParameterIR_impl_fresh*} `> `( IR#parameterIR_subst*{IR#parameterIR_subst <- IR#parameterIR_subst*} `) ':' IR#typeIR_subst as Static#callableTypeDefIR
-  -- if (TypOps#B = $TypOps#free_callableTypeIR(FUNCTION IR#nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR as Static#callableTypeIR))
-  -- if ((TypOps#theta_fresh, IR#typeParameterIR_expl_fresh*{IR#typeParameterIR_expl_fresh <- IR#typeParameterIR_expl_fresh*}, IR#typeParameterIR_impl_fresh*{IR#typeParameterIR_impl_fresh <- IR#typeParameterIR_impl_fresh*}) = $TypOps#capture_avoiding(TypOps#theta, IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}, IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}, TypOps#B))
+  -- if (IR#B = $TypOps#free_callableTypeIR(FUNCTION IR#nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR as Static#callableTypeIR))
+  -- if ((TypOps#theta_fresh, IR#typeParameterIR_expl_fresh*{IR#typeParameterIR_expl_fresh <- IR#typeParameterIR_expl_fresh*}, IR#typeParameterIR_impl_fresh*{IR#typeParameterIR_impl_fresh <- IR#typeParameterIR_impl_fresh*}) = $TypOps#capture_avoiding(TypOps#theta, IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}, IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}, IR#B))
   -- (if (IR#parameterIR_subst = $TypOps#subst_parameterIR(TypOps#theta_fresh, IR#parameterIR)))*{IR#parameterIR <- IR#parameterIR*, IR#parameterIR_subst <- IR#parameterIR_subst*}
   -- if (IR#typeIR_subst = $TypOps#subst_typeIR(TypOps#theta_fresh, IR#typeIR))
 
   clause 2 : (TypOps#theta, EXTERN_FUNCTION IR#nameIR `< IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ',' IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*} `> `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR as Static#callableTypeDefIR) = EXTERN_FUNCTION IR#nameIR `< IR#typeParameterIR_expl_fresh*{IR#typeParameterIR_expl_fresh <- IR#typeParameterIR_expl_fresh*} ',' IR#typeParameterIR_impl_fresh*{IR#typeParameterIR_impl_fresh <- IR#typeParameterIR_impl_fresh*} `> `( IR#parameterIR_subst*{IR#parameterIR_subst <- IR#parameterIR_subst*} `) ':' IR#typeIR_subst as Static#callableTypeDefIR
-  -- if (TypOps#B = $TypOps#free_callableTypeIR(EXTERN_FUNCTION IR#nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR as Static#callableTypeIR))
-  -- if ((TypOps#theta_fresh, IR#typeParameterIR_expl_fresh*{IR#typeParameterIR_expl_fresh <- IR#typeParameterIR_expl_fresh*}, IR#typeParameterIR_impl_fresh*{IR#typeParameterIR_impl_fresh <- IR#typeParameterIR_impl_fresh*}) = $TypOps#capture_avoiding(TypOps#theta, IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}, IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}, TypOps#B))
+  -- if (IR#B = $TypOps#free_callableTypeIR(EXTERN_FUNCTION IR#nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR as Static#callableTypeIR))
+  -- if ((TypOps#theta_fresh, IR#typeParameterIR_expl_fresh*{IR#typeParameterIR_expl_fresh <- IR#typeParameterIR_expl_fresh*}, IR#typeParameterIR_impl_fresh*{IR#typeParameterIR_impl_fresh <- IR#typeParameterIR_impl_fresh*}) = $TypOps#capture_avoiding(TypOps#theta, IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}, IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}, IR#B))
   -- (if (IR#parameterIR_subst = $TypOps#subst_parameterIR(TypOps#theta_fresh, IR#parameterIR)))*{IR#parameterIR <- IR#parameterIR*, IR#parameterIR_subst <- IR#parameterIR_subst*}
   -- if (IR#typeIR_subst = $TypOps#subst_typeIR(TypOps#theta_fresh, IR#typeIR))
 
   clause 3 : (TypOps#theta, EXTERN_METHOD IR#nameIR `< IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ',' IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*} `> `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR as Static#callableTypeDefIR) = EXTERN_METHOD IR#nameIR `< IR#typeParameterIR_expl_fresh*{IR#typeParameterIR_expl_fresh <- IR#typeParameterIR_expl_fresh*} ',' IR#typeParameterIR_impl_fresh*{IR#typeParameterIR_impl_fresh <- IR#typeParameterIR_impl_fresh*} `> `( IR#parameterIR_subst*{IR#parameterIR_subst <- IR#parameterIR_subst*} `) ':' IR#typeIR_subst as Static#callableTypeDefIR
-  -- if (TypOps#B = $TypOps#free_callableTypeIR(EXTERN_METHOD IR#nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR as Static#callableTypeIR))
-  -- if ((TypOps#theta_fresh, IR#typeParameterIR_expl_fresh*{IR#typeParameterIR_expl_fresh <- IR#typeParameterIR_expl_fresh*}, IR#typeParameterIR_impl_fresh*{IR#typeParameterIR_impl_fresh <- IR#typeParameterIR_impl_fresh*}) = $TypOps#capture_avoiding(TypOps#theta, IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}, IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}, TypOps#B))
+  -- if (IR#B = $TypOps#free_callableTypeIR(EXTERN_METHOD IR#nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR as Static#callableTypeIR))
+  -- if ((TypOps#theta_fresh, IR#typeParameterIR_expl_fresh*{IR#typeParameterIR_expl_fresh <- IR#typeParameterIR_expl_fresh*}, IR#typeParameterIR_impl_fresh*{IR#typeParameterIR_impl_fresh <- IR#typeParameterIR_impl_fresh*}) = $TypOps#capture_avoiding(TypOps#theta, IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}, IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}, IR#B))
   -- (if (IR#parameterIR_subst = $TypOps#subst_parameterIR(TypOps#theta_fresh, IR#parameterIR)))*{IR#parameterIR <- IR#parameterIR*, IR#parameterIR_subst <- IR#parameterIR_subst*}
   -- if (IR#typeIR_subst = $TypOps#subst_typeIR(TypOps#theta_fresh, IR#typeIR))
 
   clause 4 : (TypOps#theta, EXTERN_METHOD ABSTRACT IR#nameIR `< IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ',' IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*} `> `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR as Static#callableTypeDefIR) = EXTERN_METHOD ABSTRACT IR#nameIR `< IR#typeParameterIR_expl_fresh*{IR#typeParameterIR_expl_fresh <- IR#typeParameterIR_expl_fresh*} ',' IR#typeParameterIR_impl_fresh*{IR#typeParameterIR_impl_fresh <- IR#typeParameterIR_impl_fresh*} `> `( IR#parameterIR_subst*{IR#parameterIR_subst <- IR#parameterIR_subst*} `) ':' IR#typeIR_subst as Static#callableTypeDefIR
-  -- if (TypOps#B = $TypOps#free_callableTypeIR(EXTERN_METHOD ABSTRACT IR#nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR as Static#callableTypeIR))
-  -- if ((TypOps#theta_fresh, IR#typeParameterIR_expl_fresh*{IR#typeParameterIR_expl_fresh <- IR#typeParameterIR_expl_fresh*}, IR#typeParameterIR_impl_fresh*{IR#typeParameterIR_impl_fresh <- IR#typeParameterIR_impl_fresh*}) = $TypOps#capture_avoiding(TypOps#theta, IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}, IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}, TypOps#B))
+  -- if (IR#B = $TypOps#free_callableTypeIR(EXTERN_METHOD ABSTRACT IR#nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR as Static#callableTypeIR))
+  -- if ((TypOps#theta_fresh, IR#typeParameterIR_expl_fresh*{IR#typeParameterIR_expl_fresh <- IR#typeParameterIR_expl_fresh*}, IR#typeParameterIR_impl_fresh*{IR#typeParameterIR_impl_fresh <- IR#typeParameterIR_impl_fresh*}) = $TypOps#capture_avoiding(TypOps#theta, IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}, IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}, IR#B))
   -- (if (IR#parameterIR_subst = $TypOps#subst_parameterIR(TypOps#theta_fresh, IR#parameterIR)))*{IR#parameterIR <- IR#parameterIR*, IR#parameterIR_subst <- IR#parameterIR_subst*}
   -- if (IR#typeIR_subst = $TypOps#subst_typeIR(TypOps#theta_fresh, IR#typeIR))
 
@@ -4336,42 +4339,42 @@ def $TypOps#specialize_typeDefIR(Static#typeDefIR, IR#typeIR*) : IR#typeIR =
   -- if (IR#typeIR_base = $TypOps#typeIR_of_typeDefIR(Static#typeDefIR_base))
   -- if (IR#typeIR_spec = $TypOps#subst_typeIR(TypOps#theta, IR#typeIR_base))
 
-def $TypOps#specialize_callableTypeDefIR(Static#callableTypeDefIR, IR#typeIR*) : (Static#callableTypeIR, IR#typeId*) =
+def $TypOps#specialize_callableTypeDefIR(IR#bound, Static#callableTypeDefIR, IR#typeIR*) : (Static#callableTypeIR, IR#typeId*) =
 
-  clause 0 : (Static#callableTypeDefIR_base, IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*}) = (Static#callableTypeIR_spec, IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*})
+  clause 0 : (IR#B, Static#callableTypeDefIR_base, IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*}) = (Static#callableTypeIR_spec, IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*})
   -- if ((IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}, IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}) = $TypOps#typeParameterListIR_of_callableTypeDefIR(Static#callableTypeDefIR_base))
   -- if (IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*} = IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ++ IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*})
   -- if (|IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}| = |IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*}|)
-  -- if (IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*} = $IR#fresh_typeIds(|IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}|))
+  -- if (IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*} = $IR#fresh_typeIds(IR#B, |IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}|))
   -- (if (IR#typeArgumentIR_impl = _NAME IR#typeId_fresh as IR#typeIR))*{IR#typeArgumentIR_impl <- IR#typeArgumentIR_impl*, IR#typeId_fresh <- IR#typeId_fresh*}
   -- if (TypOps#theta = `{ IR#typeParameterIR_expl ':' IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*, IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ++ IR#typeParameterIR_impl ':' IR#typeArgumentIR_impl*{IR#typeArgumentIR_impl <- IR#typeArgumentIR_impl*, IR#typeParameterIR_impl <- IR#typeParameterIR_impl*} `})
   -- if (Static#callableTypeIR_base = $TypOps#callableTypeIR_of_callableTypeDefIR(Static#callableTypeDefIR_base))
   -- if (Static#callableTypeIR_spec = $TypOps#subst_callableTypeIR(TypOps#theta, Static#callableTypeIR_base))
 
-  clause 1 : (Static#callableTypeDefIR_base, IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*}) = (Static#callableTypeIR_spec, IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*})
+  clause 1 : (IR#B, Static#callableTypeDefIR_base, IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*}) = (Static#callableTypeIR_spec, IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*})
   -- if ((IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}, IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}) = $TypOps#typeParameterListIR_of_callableTypeDefIR(Static#callableTypeDefIR_base))
   -- if (IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*} = IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ++ IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*})
   -- if ((|IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}| > 0) /\ (|IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*}| = 0))
-  -- if (IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*} = $IR#fresh_typeIds(|IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*}|))
+  -- if (IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*} = $IR#fresh_typeIds(IR#B, |IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*}|))
   -- (if (IR#typeArgumentIR_fresh = _NAME IR#typeId_fresh as IR#typeIR))*{IR#typeArgumentIR_fresh <- IR#typeArgumentIR_fresh*, IR#typeId_fresh <- IR#typeId_fresh*}
   -- if (TypOps#theta = `{ IR#typeParameterIR ':' IR#typeArgumentIR_fresh*{IR#typeArgumentIR_fresh <- IR#typeArgumentIR_fresh*, IR#typeParameterIR <- IR#typeParameterIR*} `})
   -- if (Static#callableTypeIR_base = $TypOps#callableTypeIR_of_callableTypeDefIR(Static#callableTypeDefIR_base))
   -- if (Static#callableTypeIR_spec = $TypOps#subst_callableTypeIR(TypOps#theta, Static#callableTypeIR_base))
 
-def $TypOps#specialize_constructorTypeDefIR(Static#constructorTypeDefIR, IR#typeIR*) : (Static#constructorTypeIR, IR#typeId*) =
+def $TypOps#specialize_constructorTypeDefIR(IR#bound, Static#constructorTypeDefIR, IR#typeIR*) : (Static#constructorTypeIR, IR#typeId*) =
 
-  clause 0 : (CONSTRUCTOR `< IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ',' IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*} `> `( Static#constructorParameterIR*{Static#constructorParameterIR <- Static#constructorParameterIR*} `) ':' IR#typeIR, IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*}) = (Static#constructorTypeIR_spec, IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*})
+  clause 0 : (IR#B, CONSTRUCTOR `< IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ',' IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*} `> `( Static#constructorParameterIR*{Static#constructorParameterIR <- Static#constructorParameterIR*} `) ':' IR#typeIR, IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*}) = (Static#constructorTypeIR_spec, IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*})
   -- if (IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*} = IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ++ IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*})
   -- if (|IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}| = |IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*}|)
-  -- if (IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*} = $IR#fresh_typeIds(|IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}|))
+  -- if (IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*} = $IR#fresh_typeIds(IR#B, |IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}|))
   -- (if (IR#typeArgumentIR_impl = _NAME IR#typeId_fresh as IR#typeIR))*{IR#typeArgumentIR_impl <- IR#typeArgumentIR_impl*, IR#typeId_fresh <- IR#typeId_fresh*}
   -- if (TypOps#theta = `{ IR#typeParameterIR_expl ':' IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*, IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ++ IR#typeParameterIR_impl ':' IR#typeArgumentIR_impl*{IR#typeArgumentIR_impl <- IR#typeArgumentIR_impl*, IR#typeParameterIR_impl <- IR#typeParameterIR_impl*} `})
   -- if (Static#constructorTypeIR_spec = $TypOps#subst_constructorTypeIR(TypOps#theta, CONSTRUCTOR `( Static#constructorParameterIR*{Static#constructorParameterIR <- Static#constructorParameterIR*} `) ':' IR#typeIR))
 
-  clause 1 : (CONSTRUCTOR `< IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ',' IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*} `> `( Static#constructorParameterIR*{Static#constructorParameterIR <- Static#constructorParameterIR*} `) ':' IR#typeIR, IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*}) = (Static#constructorTypeIR_spec, IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*})
+  clause 1 : (IR#B, CONSTRUCTOR `< IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ',' IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*} `> `( Static#constructorParameterIR*{Static#constructorParameterIR <- Static#constructorParameterIR*} `) ':' IR#typeIR, IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*}) = (Static#constructorTypeIR_spec, IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*})
   -- if (IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*} = IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ++ IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*})
   -- if ((|IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}| > 0) /\ (|IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*}| = 0))
-  -- if (IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*} = $IR#fresh_typeIds(|IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*}|))
+  -- if (IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*} = $IR#fresh_typeIds(IR#B, |IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*}|))
   -- (if (IR#typeArgumentIR_fresh = _NAME IR#typeId_fresh as IR#typeIR))*{IR#typeArgumentIR_fresh <- IR#typeArgumentIR_fresh*, IR#typeId_fresh <- IR#typeId_fresh*}
   -- if (TypOps#theta = `{ IR#typeParameterIR ':' IR#typeArgumentIR_fresh*{IR#typeArgumentIR_fresh <- IR#typeArgumentIR_fresh*, IR#typeParameterIR <- IR#typeParameterIR*} `})
   -- if (Static#constructorTypeIR_spec = $TypOps#subst_constructorTypeIR(TypOps#theta, CONSTRUCTOR `( Static#constructorParameterIR*{Static#constructorParameterIR <- Static#constructorParameterIR*} `) ':' IR#typeIR))
@@ -4527,7 +4530,8 @@ relation TypOps#ExternMethodTypeDef_alpha: IR#externMethodTypeDefIR ~~ IR#extern
     -- if ((IR#typeParameterIR_expl_b*{IR#typeParameterIR_expl_b <- IR#typeParameterIR_expl_b*}, IR#typeParameterIR_impl_b*{IR#typeParameterIR_impl_b <- IR#typeParameterIR_impl_b*}) = $TypOps#typeParameterListIR_of_callableTypeDefIR(IR#externMethodTypeDefIR_b as Static#callableTypeDefIR))
     -- if (|IR#typeParameterIR_expl_a*{IR#typeParameterIR_expl_a <- IR#typeParameterIR_expl_a*}| = |IR#typeParameterIR_expl_b*{IR#typeParameterIR_expl_b <- IR#typeParameterIR_expl_b*}|)
     -- if (|IR#typeParameterIR_impl_a*{IR#typeParameterIR_impl_a <- IR#typeParameterIR_impl_a*}| = |IR#typeParameterIR_impl_b*{IR#typeParameterIR_impl_b <- IR#typeParameterIR_impl_b*}|)
-    -- if (IR#typeParameterIR_fresh*{IR#typeParameterIR_fresh <- IR#typeParameterIR_fresh*} = $IR#fresh_typeIds(|IR#typeParameterIR_expl_a*{IR#typeParameterIR_expl_a <- IR#typeParameterIR_expl_a*} ++ IR#typeParameterIR_impl_a*{IR#typeParameterIR_impl_a <- IR#typeParameterIR_impl_a*}|))
+    -- if (IR#B = $Stdlib#union_set<IR#typeId>($TypOps#free_callableTypeDefIR(IR#externMethodTypeDefIR_a as Static#callableTypeDefIR), $TypOps#free_callableTypeDefIR(IR#externMethodTypeDefIR_b as Static#callableTypeDefIR)))
+    -- if (IR#typeParameterIR_fresh*{IR#typeParameterIR_fresh <- IR#typeParameterIR_fresh*} = $IR#fresh_typeIds(IR#B, |IR#typeParameterIR_expl_a*{IR#typeParameterIR_expl_a <- IR#typeParameterIR_expl_a*} ++ IR#typeParameterIR_impl_a*{IR#typeParameterIR_impl_a <- IR#typeParameterIR_impl_a*}|))
     -- if (IR#typeParameterIR_a*{IR#typeParameterIR_a <- IR#typeParameterIR_a*} = IR#typeParameterIR_expl_a*{IR#typeParameterIR_expl_a <- IR#typeParameterIR_expl_a*} ++ IR#typeParameterIR_impl_a*{IR#typeParameterIR_impl_a <- IR#typeParameterIR_impl_a*})
     -- if (TypOps#theta_a = `{ IR#typeParameterIR_a ':' _NAME IR#typeParameterIR_fresh as IR#typeIR*{IR#typeParameterIR_a <- IR#typeParameterIR_a*, IR#typeParameterIR_fresh <- IR#typeParameterIR_fresh*} `})
     -- if (Static#externMethodTypeIR_a as Static#callableTypeIR = $TypOps#callableTypeIR_of_callableTypeDefIR(IR#externMethodTypeDefIR_a as Static#callableTypeDefIR))
@@ -7754,15 +7758,15 @@ def $TypCtx#empty_typingContext : TypCtx#typingContext =
   -- if (TypCtx#localTypingLayer = {KIND _EMPTY, TYPE $TypCtx#empty_typeDefEnv, FRAMES [$TypCtx#empty_typeFrame]})
   -- if (TypCtx#TC = {CONTROL CONT, LOOP OUT, GLOBAL TypCtx#globalTypingLayer, BLOCK TypCtx#blockTypingLayer, LOCAL TypCtx#localTypingLayer})
 
-def $TypCtx#bound(Common#cursor, TypCtx#typingContext) : TypOps#bound =
+def $TypCtx#bound(Common#cursor, TypCtx#typingContext) : IR#bound =
 
   clause 0 : (GLOBAL, TypCtx#TC) = `{ [] `}
 
   clause 1 : (BLOCK, TypCtx#TC) = $Stdlib#dom_map<IR#typeId, Static#typeDefIR>(TypCtx#TC.BLOCK.TYPE)
 
-  clause 2 : (LOCAL, TypCtx#TC) = $Stdlib#union_set<IR#typeId>(TypOps#B_block, TypOps#B_local)
-  -- if (TypOps#B_block = $TypCtx#bound(BLOCK, TypCtx#TC))
-  -- if (TypOps#B_local = $Stdlib#dom_map<IR#typeId, Static#typeDefIR>(TypCtx#TC.LOCAL.TYPE))
+  clause 2 : (LOCAL, TypCtx#TC) = $Stdlib#union_set<IR#typeId>(IR#B_block, IR#B_local)
+  -- if (IR#B_block = $TypCtx#bound(BLOCK, TypCtx#TC))
+  -- if (IR#B_local = $Stdlib#dom_map<IR#typeId, Static#typeDefIR>(TypCtx#TC.LOCAL.TYPE))
 
 def $TypCtx#enter(TypCtx#typingContext) : TypCtx#typingContext =
 
@@ -8236,194 +8240,194 @@ def $TypCtx#tableEntry_lpm_prefix'(IR#value, nat) : nat =
 
 mod Wf
 
-relation Wf#Type: TypOps#bound |- IR#typeIR
+relation Wf#Type: IR#bound |- IR#typeIR
 
   rulegroup baseTypeIR
 
-    rule baseTypeIR: TypOps#B |- IR#baseTypeIR as IR#typeIR
+    rule baseTypeIR: IR#B |- IR#baseTypeIR as IR#typeIR
 
   rulegroup nameTypeIR
 
-    rule nameTypeIR: TypOps#B |- _NAME IR#typeId as IR#typeIR
-    -- if $Stdlib#in_set<IR#typeId>(IR#typeId, TypOps#B)
+    rule nameTypeIR: IR#B |- _NAME IR#typeId as IR#typeIR
+    -- if $Stdlib#in_set<IR#typeId>(IR#typeId, IR#B)
 
   rulegroup typedefTypeIR
 
-    rule typedefTypeIR: TypOps#B |- TYPEDEF IR#_typeId IR#typeIR as IR#typeIR
+    rule typedefTypeIR: IR#B |- TYPEDEF IR#_typeId IR#typeIR as IR#typeIR
     -- if $Wf#nestable_typedef(IR#typeIR)
-    -- if Wf#Type: TypOps#B |- IR#typeIR holds
+    -- if Wf#Type: IR#B |- IR#typeIR holds
 
   rulegroup newTypeIR
 
-    rule newTypeIR: TypOps#B |- TYPE IR#_typeId IR#typeIR as IR#typeIR
+    rule newTypeIR: IR#B |- TYPE IR#_typeId IR#typeIR as IR#typeIR
     -- if $Wf#nestable_new(IR#typeIR)
-    -- if Wf#Type: TypOps#B |- IR#typeIR holds
+    -- if Wf#Type: IR#B |- IR#typeIR holds
 
   rulegroup listTypeIR
 
-    rule listTypeIR: TypOps#B |- LIST `< IR#typeIR `> as IR#typeIR
+    rule listTypeIR: IR#B |- LIST `< IR#typeIR `> as IR#typeIR
     -- if $Wf#nestable_list(IR#typeIR)
-    -- if Wf#Type: TypOps#B |- IR#typeIR holds
+    -- if Wf#Type: IR#B |- IR#typeIR holds
 
   rulegroup tupleTypeIR
 
-    rule tupleTypeIR: TypOps#B |- TUPLE `< IR#typeIR*{IR#typeIR <- IR#typeIR*} `> as IR#typeIR
+    rule tupleTypeIR: IR#B |- TUPLE `< IR#typeIR*{IR#typeIR <- IR#typeIR*} `> as IR#typeIR
     -- (if $Wf#nestable_tuple(IR#typeIR))*{IR#typeIR <- IR#typeIR*}
-    -- (if Wf#Type: TypOps#B |- IR#typeIR holds)*{IR#typeIR <- IR#typeIR*}
+    -- (if Wf#Type: IR#B |- IR#typeIR holds)*{IR#typeIR <- IR#typeIR*}
 
   rulegroup arrayTypeIR
 
-    rule arrayTypeIR: TypOps#B |- ARRAY IR#typeIR `[ _nat `] as IR#typeIR
+    rule arrayTypeIR: IR#B |- ARRAY IR#typeIR `[ _nat `] as IR#typeIR
     -- if $Wf#nestable_array(IR#typeIR)
-    -- if Wf#Type: TypOps#B |- IR#typeIR holds
+    -- if Wf#Type: IR#B |- IR#typeIR holds
 
   rulegroup headerStackTypeIR
 
-    rule headerStackTypeIR: TypOps#B |- HEADER_STACK IR#typeIR `[ _nat `] as IR#typeIR
+    rule headerStackTypeIR: IR#B |- HEADER_STACK IR#typeIR `[ _nat `] as IR#typeIR
     -- if $Wf#nestable_headerStack(IR#typeIR)
-    -- if Wf#Type: TypOps#B |- IR#typeIR holds
+    -- if Wf#Type: IR#B |- IR#typeIR holds
 
   rulegroup structTypeIR
 
-    rule structTypeIR: TypOps#B |- STRUCT IR#_typeId `< IR#_typeArgumentIR*{IR#_typeArgumentIR <- IR#_typeArgumentIR*} `> `{ P4#_annotationList IR#typeIR_field IR#nameIR_field ';'*{IR#nameIR_field <- IR#nameIR_field*, IR#typeIR_field <- IR#typeIR_field*, P4#_annotationList <- P4#_annotationList*} `} as IR#typeIR
+    rule structTypeIR: IR#B |- STRUCT IR#_typeId `< IR#_typeArgumentIR*{IR#_typeArgumentIR <- IR#_typeArgumentIR*} `> `{ P4#_annotationList IR#typeIR_field IR#nameIR_field ';'*{IR#nameIR_field <- IR#nameIR_field*, IR#typeIR_field <- IR#typeIR_field*, P4#_annotationList <- P4#_annotationList*} `} as IR#typeIR
     -- if $Stdlib#distinct_<IR#nameIR>(IR#nameIR_field*{IR#nameIR_field <- IR#nameIR_field*})
     -- (if $Wf#nestable_struct(IR#typeIR_field))*{IR#typeIR_field <- IR#typeIR_field*}
-    -- (if Wf#Type: TypOps#B |- IR#typeIR_field holds)*{IR#typeIR_field <- IR#typeIR_field*}
+    -- (if Wf#Type: IR#B |- IR#typeIR_field holds)*{IR#typeIR_field <- IR#typeIR_field*}
 
   rulegroup headerTypeIR
 
-    rule headerTypeIR: TypOps#B |- HEADER IR#_typeId `< IR#_typeArgumentIR*{IR#_typeArgumentIR <- IR#_typeArgumentIR*} `> `{ P4#_annotationList IR#typeIR_field IR#nameIR_field ';'*{IR#nameIR_field <- IR#nameIR_field*, IR#typeIR_field <- IR#typeIR_field*, P4#_annotationList <- P4#_annotationList*} `} as IR#typeIR
+    rule headerTypeIR: IR#B |- HEADER IR#_typeId `< IR#_typeArgumentIR*{IR#_typeArgumentIR <- IR#_typeArgumentIR*} `> `{ P4#_annotationList IR#typeIR_field IR#nameIR_field ';'*{IR#nameIR_field <- IR#nameIR_field*, IR#typeIR_field <- IR#typeIR_field*, P4#_annotationList <- P4#_annotationList*} `} as IR#typeIR
     -- if $Stdlib#distinct_<IR#nameIR>(IR#nameIR_field*{IR#nameIR_field <- IR#nameIR_field*})
     -- (if $Wf#nestable_header(IR#typeIR_field))*{IR#typeIR_field <- IR#typeIR_field*}
-    -- (if Wf#Type: TypOps#B |- IR#typeIR_field holds)*{IR#typeIR_field <- IR#typeIR_field*}
+    -- (if Wf#Type: IR#B |- IR#typeIR_field holds)*{IR#typeIR_field <- IR#typeIR_field*}
 
   rulegroup headerUnionTypeIR
 
-    rule headerUnionTypeIR: TypOps#B |- HEADER_UNION IR#_typeId `< IR#_typeArgumentIR*{IR#_typeArgumentIR <- IR#_typeArgumentIR*} `> `{ P4#_annotationList IR#typeIR_field IR#nameIR_field ';'*{IR#nameIR_field <- IR#nameIR_field*, IR#typeIR_field <- IR#typeIR_field*, P4#_annotationList <- P4#_annotationList*} `} as IR#typeIR
+    rule headerUnionTypeIR: IR#B |- HEADER_UNION IR#_typeId `< IR#_typeArgumentIR*{IR#_typeArgumentIR <- IR#_typeArgumentIR*} `> `{ P4#_annotationList IR#typeIR_field IR#nameIR_field ';'*{IR#nameIR_field <- IR#nameIR_field*, IR#typeIR_field <- IR#typeIR_field*, P4#_annotationList <- P4#_annotationList*} `} as IR#typeIR
     -- if $Stdlib#distinct_<IR#nameIR>(IR#nameIR_field*{IR#nameIR_field <- IR#nameIR_field*})
     -- (if $Wf#nestable_headerUnion(IR#typeIR_field))*{IR#typeIR_field <- IR#typeIR_field*}
-    -- (if Wf#Type: TypOps#B |- IR#typeIR_field holds)*{IR#typeIR_field <- IR#typeIR_field*}
+    -- (if Wf#Type: IR#B |- IR#typeIR_field holds)*{IR#typeIR_field <- IR#typeIR_field*}
 
   rulegroup enumTypeIR
 
-    rule non-serializable: TypOps#B |- ENUM IR#_typeId `{ IR#nameIR_field*{IR#nameIR_field <- IR#nameIR_field*} `} as IR#typeIR
+    rule non-serializable: IR#B |- ENUM IR#_typeId `{ IR#nameIR_field*{IR#nameIR_field <- IR#nameIR_field*} `} as IR#typeIR
     -- if $Stdlib#distinct_<IR#nameIR>(IR#nameIR_field*{IR#nameIR_field <- IR#nameIR_field*})
 
-    rule serializable: TypOps#B |- ENUM IR#_typeId `< IR#typeIR `> `{ IR#nameIR_field '=' IR#_value ';'*{IR#_value <- IR#_value*, IR#nameIR_field <- IR#nameIR_field*} `} as IR#typeIR
+    rule serializable: IR#B |- ENUM IR#_typeId `< IR#typeIR `> `{ IR#nameIR_field '=' IR#_value ';'*{IR#_value <- IR#_value*, IR#nameIR_field <- IR#nameIR_field*} `} as IR#typeIR
     -- if $Stdlib#distinct_<IR#nameIR>(IR#nameIR_field*{IR#nameIR_field <- IR#nameIR_field*})
     -- if $Wf#nestable_enum_serializable(IR#typeIR)
-    -- if Wf#Type: TypOps#B |- IR#typeIR holds
+    -- if Wf#Type: IR#B |- IR#typeIR holds
 
   rulegroup externObjectTypeIR
 
-    rule externObjectTypeIR: TypOps#B |- EXTERN IR#_typeId `< IR#_typeArgumentIR*{IR#_typeArgumentIR <- IR#_typeArgumentIR*} `> `{ IR#_callableId ':' IR#externMethodTypeDefIR*{IR#_callableId <- IR#_callableId*, IR#externMethodTypeDefIR <- IR#externMethodTypeDefIR*} `} as IR#typeIR
-    -- (if Wf#CallableTypeDef: TypOps#B |- IR#externMethodTypeDefIR as Static#callableTypeDefIR holds)*{IR#externMethodTypeDefIR <- IR#externMethodTypeDefIR*}
+    rule externObjectTypeIR: IR#B |- EXTERN IR#_typeId `< IR#_typeArgumentIR*{IR#_typeArgumentIR <- IR#_typeArgumentIR*} `> `{ IR#_callableId ':' IR#externMethodTypeDefIR*{IR#_callableId <- IR#_callableId*, IR#externMethodTypeDefIR <- IR#externMethodTypeDefIR*} `} as IR#typeIR
+    -- (if Wf#CallableTypeDef: IR#B |- IR#externMethodTypeDefIR as Static#callableTypeDefIR holds)*{IR#externMethodTypeDefIR <- IR#externMethodTypeDefIR*}
 
   rulegroup parserObjectTypeIR
 
-    rule parserObjectTypeIR: TypOps#B |- PARSER IR#_typeId `< IR#_typeArgumentIR*{IR#_typeArgumentIR <- IR#_typeArgumentIR*} `> `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) as IR#typeIR
-    -- (if Wf#ParameterType: TypOps#B |- IR#parameterIR holds)*{IR#parameterIR <- IR#parameterIR*}
+    rule parserObjectTypeIR: IR#B |- PARSER IR#_typeId `< IR#_typeArgumentIR*{IR#_typeArgumentIR <- IR#_typeArgumentIR*} `> `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) as IR#typeIR
+    -- (if Wf#ParameterType: IR#B |- IR#parameterIR holds)*{IR#parameterIR <- IR#parameterIR*}
 
   rulegroup controlObjectTypeIR
 
-    rule controlObjectTypeIR: TypOps#B |- CONTROL IR#_typeId `< IR#_typeArgumentIR*{IR#_typeArgumentIR <- IR#_typeArgumentIR*} `> `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) as IR#typeIR
-    -- (if Wf#ParameterType: TypOps#B |- IR#parameterIR holds)*{IR#parameterIR <- IR#parameterIR*}
+    rule controlObjectTypeIR: IR#B |- CONTROL IR#_typeId `< IR#_typeArgumentIR*{IR#_typeArgumentIR <- IR#_typeArgumentIR*} `> `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) as IR#typeIR
+    -- (if Wf#ParameterType: IR#B |- IR#parameterIR holds)*{IR#parameterIR <- IR#parameterIR*}
 
   rulegroup packageObjectTypeIR
 
-    rule packageObjectTypeIR: TypOps#B |- PACKAGE IR#_typeId `< IR#_typeArgumentIR*{IR#_typeArgumentIR <- IR#_typeArgumentIR*} `> `{ IR#typeIR*{IR#typeIR <- IR#typeIR*} `} as IR#typeIR
-    -- (if Wf#Type: TypOps#B |- IR#typeIR holds)*{IR#typeIR <- IR#typeIR*}
+    rule packageObjectTypeIR: IR#B |- PACKAGE IR#_typeId `< IR#_typeArgumentIR*{IR#_typeArgumentIR <- IR#_typeArgumentIR*} `> `{ IR#typeIR*{IR#typeIR <- IR#typeIR*} `} as IR#typeIR
+    -- (if Wf#Type: IR#B |- IR#typeIR holds)*{IR#typeIR <- IR#typeIR*}
 
   rulegroup tableObjectTypeIR
 
-    rule tableObjectTypeIR: TypOps#B |- TABLE IR#_typeId `{ IR#tableMetadataStructTypeIR `} as IR#typeIR
-    -- if Wf#Type: TypOps#B |- IR#tableMetadataStructTypeIR as IR#typeIR holds
+    rule tableObjectTypeIR: IR#B |- TABLE IR#_typeId `{ IR#tableMetadataStructTypeIR `} as IR#typeIR
+    -- if Wf#Type: IR#B |- IR#tableMetadataStructTypeIR as IR#typeIR holds
 
   rulegroup defaultTypeIR
 
-    rule defaultTypeIR: TypOps#B |- DEFAULT as IR#typeIR
+    rule defaultTypeIR: IR#B |- DEFAULT as IR#typeIR
 
   rulegroup invalidHeaderTypeIR
 
-    rule invalidHeaderTypeIR: TypOps#B |- HEADER_INVALID as IR#typeIR
+    rule invalidHeaderTypeIR: IR#B |- HEADER_INVALID as IR#typeIR
 
   rulegroup sequenceTypeIR
 
-    rule non-default: TypOps#B |- SEQ `< IR#typeIR*{IR#typeIR <- IR#typeIR*} `> as IR#typeIR
-    -- (if Wf#Type: TypOps#B |- IR#typeIR holds)*{IR#typeIR <- IR#typeIR*}
+    rule non-default: IR#B |- SEQ `< IR#typeIR*{IR#typeIR <- IR#typeIR*} `> as IR#typeIR
+    -- (if Wf#Type: IR#B |- IR#typeIR holds)*{IR#typeIR <- IR#typeIR*}
 
-    rule default: TypOps#B |- SEQ `< IR#typeIR*{IR#typeIR <- IR#typeIR*} ',' '...' `> as IR#typeIR
-    -- (if Wf#Type: TypOps#B |- IR#typeIR holds)*{IR#typeIR <- IR#typeIR*}
+    rule default: IR#B |- SEQ `< IR#typeIR*{IR#typeIR <- IR#typeIR*} ',' '...' `> as IR#typeIR
+    -- (if Wf#Type: IR#B |- IR#typeIR holds)*{IR#typeIR <- IR#typeIR*}
 
   rulegroup recordTypeIR
 
-    rule non-default: TypOps#B |- RECORD `{ P4#_annotationList IR#typeIR_field IR#nameIR_field ';'*{IR#nameIR_field <- IR#nameIR_field*, IR#typeIR_field <- IR#typeIR_field*, P4#_annotationList <- P4#_annotationList*} `} as IR#typeIR
+    rule non-default: IR#B |- RECORD `{ P4#_annotationList IR#typeIR_field IR#nameIR_field ';'*{IR#nameIR_field <- IR#nameIR_field*, IR#typeIR_field <- IR#typeIR_field*, P4#_annotationList <- P4#_annotationList*} `} as IR#typeIR
     -- if $Stdlib#distinct_<IR#nameIR>(IR#nameIR_field*{IR#nameIR_field <- IR#nameIR_field*})
-    -- (if Wf#Type: TypOps#B |- IR#typeIR_field holds)*{IR#typeIR_field <- IR#typeIR_field*}
+    -- (if Wf#Type: IR#B |- IR#typeIR_field holds)*{IR#typeIR_field <- IR#typeIR_field*}
 
-    rule default: TypOps#B |- RECORD `{ P4#_annotationList IR#typeIR_field IR#nameIR_field ';'*{IR#nameIR_field <- IR#nameIR_field*, IR#typeIR_field <- IR#typeIR_field*, P4#_annotationList <- P4#_annotationList*} ',' '...' `} as IR#typeIR
+    rule default: IR#B |- RECORD `{ P4#_annotationList IR#typeIR_field IR#nameIR_field ';'*{IR#nameIR_field <- IR#nameIR_field*, IR#typeIR_field <- IR#typeIR_field*, P4#_annotationList <- P4#_annotationList*} ',' '...' `} as IR#typeIR
     -- if $Stdlib#distinct_<IR#nameIR>(IR#nameIR_field*{IR#nameIR_field <- IR#nameIR_field*})
-    -- (if Wf#Type: TypOps#B |- IR#typeIR_field holds)*{IR#typeIR_field <- IR#typeIR_field*}
+    -- (if Wf#Type: IR#B |- IR#typeIR_field holds)*{IR#typeIR_field <- IR#typeIR_field*}
 
   rulegroup setTypeIR
 
-    rule setTypeIR: TypOps#B |- SET `< IR#typeIR `> as IR#typeIR
+    rule setTypeIR: IR#B |- SET `< IR#typeIR `> as IR#typeIR
     -- if $Wf#nestable_set(IR#typeIR)
-    -- if Wf#Type: TypOps#B |- IR#typeIR holds
+    -- if Wf#Type: IR#B |- IR#typeIR holds
 
   rulegroup tableMetadataTypeIR
 
-    rule enum: TypOps#B |- TABLE_ENUM IR#_typeId `{ IR#nameIR*{IR#nameIR <- IR#nameIR*} `} as IR#typeIR
+    rule enum: IR#B |- TABLE_ENUM IR#_typeId `{ IR#nameIR*{IR#nameIR <- IR#nameIR*} `} as IR#typeIR
     -- if $Stdlib#distinct_<IR#nameIR>(IR#nameIR*{IR#nameIR <- IR#nameIR*})
 
-    rule struct: TypOps#B |- TABLE_STRUCT IR#_typeId `{ HIT IR#_boolTypeIR ';' MISS IR#_boolTypeIR' ';' ACTION_RUN IR#tableMetadataEnumTypeIR ';' `} as IR#typeIR
-    -- if Wf#Type: TypOps#B |- IR#tableMetadataEnumTypeIR as IR#typeIR holds
+    rule struct: IR#B |- TABLE_STRUCT IR#_typeId `{ HIT IR#_boolTypeIR ';' MISS IR#_boolTypeIR' ';' ACTION_RUN IR#tableMetadataEnumTypeIR ';' `} as IR#typeIR
+    -- if Wf#Type: IR#B |- IR#tableMetadataEnumTypeIR as IR#typeIR holds
 
-relation Wf#TypeDef: TypOps#bound |- Static#typeDefIR
+relation Wf#TypeDef: IR#bound |- Static#typeDefIR
 
   rulegroup
 
-    rule : TypOps#B |- Static#typeDefIR
+    rule : IR#B |- Static#typeDefIR
     -- if ((IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}, IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}) = $TypOps#typeParameterListIR_of_typeDefIR(Static#typeDefIR))
     -- if (IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*} = IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ++ IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*})
     -- if $Stdlib#distinct_<IR#typeId>(IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*})
     -- if (IR#typeIR_base = $TypOps#typeIR_of_typeDefIR(Static#typeDefIR))
-    -- if (TypOps#B_inner = $Stdlib#union_set<IR#typeId>(TypOps#B, `{ IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*} `}))
-    -- if Wf#Type: TypOps#B_inner |- IR#typeIR_base holds
+    -- if (IR#B_inner = $Stdlib#union_set<IR#typeId>(IR#B, `{ IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*} `}))
+    -- if Wf#Type: IR#B_inner |- IR#typeIR_base holds
 
-relation Wf#ParameterType: TypOps#bound |- IR#parameterIR
+relation Wf#ParameterType: IR#bound |- IR#parameterIR
 
   rulegroup
 
-    rule non-default: TypOps#B |- P4#_annotationList P4#direction IR#typeIR IR#_id ?()
-    -- if Wf#Type: TypOps#B |- IR#typeIR holds
+    rule non-default: IR#B |- P4#_annotationList P4#direction IR#typeIR IR#_id ?()
+    -- if Wf#Type: IR#B |- IR#typeIR holds
     -- if (IR#typeIR_unroll = $TypOps#unroll_typeIR(IR#typeIR))
     -- if ~IR#typeIR_unroll <: IR#synthesizedTypeIR
     -- if ((((IR#typeIR_unroll = INT as IR#typeIR) \/ IR#typeIR_unroll <: IR#stringTypeIR) \/ IR#typeIR_unroll <: IR#objectTypeIR) => (P4#direction = _EMPTY))
 
-    rule default: TypOps#B |- P4#annotationList P4#direction IR#typeIR IR#_id ?(IR#parameterInitializerIR)
-    -- if Wf#Type: TypOps#B |- IR#typeIR holds
+    rule default: IR#B |- P4#annotationList P4#direction IR#typeIR IR#_id ?(IR#parameterInitializerIR)
+    -- if Wf#Type: IR#B |- IR#typeIR holds
     -- if (IR#typeIR_unroll = $TypOps#unroll_typeIR(IR#typeIR))
     -- if ~IR#typeIR_unroll <: IR#synthesizedTypeIR
     -- if ((((IR#typeIR_unroll = INT as IR#typeIR) \/ IR#typeIR_unroll <: IR#stringTypeIR) \/ IR#typeIR_unroll <: IR#objectTypeIR) => (P4#direction = _EMPTY))
     -- if ((P4#direction = IN) \/ (P4#direction = _EMPTY))
     -- if ~$TypOps#optional_annotation_of_parameterIR'(P4#annotationList)
 
-relation Wf#ReturnType: TypOps#bound |- IR#typeIR
+relation Wf#ReturnType: IR#bound |- IR#typeIR
 
   rulegroup
 
-    rule : TypOps#B |- IR#typeIR_ret
-    -- if Wf#Type: TypOps#B |- IR#typeIR_ret holds
+    rule : IR#B |- IR#typeIR_ret
+    -- if Wf#Type: IR#B |- IR#typeIR_ret holds
     -- if (IR#typeIR_unroll = $TypOps#unroll_typeIR(IR#typeIR_ret))
     -- if ((~(IR#typeIR_unroll = INT as IR#typeIR) /\ ~IR#typeIR_unroll <: IR#synthesizedTypeIR) /\ ~IR#typeIR_unroll <: IR#objectTypeIR)
 
-relation Wf#CallableType: TypOps#bound |- Static#callableTypeIR
+relation Wf#CallableType: IR#bound |- Static#callableTypeIR
 
   rulegroup actionTypeIR
 
-    rule actionTypeIR: TypOps#B |- P4#_annotationList ACTION IR#_nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) as Static#callableTypeIR
-    -- (if Wf#ParameterType: TypOps#B |- IR#parameterIR holds)*{IR#parameterIR <- IR#parameterIR*}
+    rule actionTypeIR: IR#B |- P4#_annotationList ACTION IR#_nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) as Static#callableTypeIR
+    -- (if Wf#ParameterType: IR#B |- IR#parameterIR holds)*{IR#parameterIR <- IR#parameterIR*}
     -- (if ~$TypOps#is_optional_parameterIR(IR#parameterIR))*{IR#parameterIR <- IR#parameterIR*}
     -- (if (P4#_annotationList' P4#direction IR#typeIR IR#_id IR#_parameterInitializerOptIR = IR#parameterIR))*{IR#_id <- IR#_id*, IR#_parameterInitializerOptIR <- IR#_parameterInitializerOptIR*, IR#parameterIR <- IR#parameterIR*, IR#typeIR <- IR#typeIR*, P4#_annotationList' <- P4#_annotationList'*, P4#direction <- P4#direction*}
     -- if $Wf#directionless_trailing(P4#direction*{P4#direction <- P4#direction*})
@@ -8431,137 +8435,137 @@ relation Wf#CallableType: TypOps#bound |- Static#callableTypeIR
 
   rulegroup definedFunctionTypeIR
 
-    rule definedFunctionTypeIR: TypOps#B |- FUNCTION IR#_nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_ret as Static#callableTypeIR
-    -- (if Wf#ParameterType: TypOps#B |- IR#parameterIR holds)*{IR#parameterIR <- IR#parameterIR*}
+    rule definedFunctionTypeIR: IR#B |- FUNCTION IR#_nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_ret as Static#callableTypeIR
+    -- (if Wf#ParameterType: IR#B |- IR#parameterIR holds)*{IR#parameterIR <- IR#parameterIR*}
     -- (if ~$TypOps#is_optional_parameterIR(IR#parameterIR))*{IR#parameterIR <- IR#parameterIR*}
     -- (if (P4#_annotationList P4#_direction IR#typeIR IR#_id IR#_parameterInitializerOptIR = IR#parameterIR))*{IR#_id <- IR#_id*, IR#_parameterInitializerOptIR <- IR#_parameterInitializerOptIR*, IR#parameterIR <- IR#parameterIR*, IR#typeIR <- IR#typeIR*, P4#_annotationList <- P4#_annotationList*, P4#_direction <- P4#_direction*}
     -- (if $Wf#nestable_definedFunction(IR#typeIR))*{IR#typeIR <- IR#typeIR*}
-    -- if Wf#ReturnType: TypOps#B |- IR#typeIR_ret holds
+    -- if Wf#ReturnType: IR#B |- IR#typeIR_ret holds
 
   rulegroup externFunctionTypeIR
 
-    rule externFunctionTypeIR: TypOps#B |- EXTERN_FUNCTION IR#_nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_ret as Static#callableTypeIR
-    -- (if Wf#ParameterType: TypOps#B |- IR#parameterIR holds)*{IR#parameterIR <- IR#parameterIR*}
+    rule externFunctionTypeIR: IR#B |- EXTERN_FUNCTION IR#_nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_ret as Static#callableTypeIR
+    -- (if Wf#ParameterType: IR#B |- IR#parameterIR holds)*{IR#parameterIR <- IR#parameterIR*}
     -- (if (P4#_annotationList P4#_direction IR#typeIR IR#_id IR#_parameterInitializerOptIR = IR#parameterIR))*{IR#_id <- IR#_id*, IR#_parameterInitializerOptIR <- IR#_parameterInitializerOptIR*, IR#parameterIR <- IR#parameterIR*, IR#typeIR <- IR#typeIR*, P4#_annotationList <- P4#_annotationList*, P4#_direction <- P4#_direction*}
     -- (if $Wf#nestable_externFunction(IR#typeIR))*{IR#typeIR <- IR#typeIR*}
-    -- if Wf#ReturnType: TypOps#B |- IR#typeIR_ret holds
+    -- if Wf#ReturnType: IR#B |- IR#typeIR_ret holds
 
   rulegroup builtinMethodTypeIR
 
-    rule builtinMethodTypeIR: TypOps#B |- Static#builtinMethodTypeIR as Static#callableTypeIR
+    rule builtinMethodTypeIR: IR#B |- Static#builtinMethodTypeIR as Static#callableTypeIR
 
   rulegroup externMethodTypeIR
 
-    rule non-abstract: TypOps#B |- EXTERN_METHOD IR#_nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_ret as Static#callableTypeIR
-    -- (if Wf#ParameterType: TypOps#B |- IR#parameterIR holds)*{IR#parameterIR <- IR#parameterIR*}
+    rule non-abstract: IR#B |- EXTERN_METHOD IR#_nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_ret as Static#callableTypeIR
+    -- (if Wf#ParameterType: IR#B |- IR#parameterIR holds)*{IR#parameterIR <- IR#parameterIR*}
     -- (if (P4#_annotationList P4#_direction IR#typeIR IR#_id IR#_parameterInitializerOptIR = IR#parameterIR))*{IR#_id <- IR#_id*, IR#_parameterInitializerOptIR <- IR#_parameterInitializerOptIR*, IR#parameterIR <- IR#parameterIR*, IR#typeIR <- IR#typeIR*, P4#_annotationList <- P4#_annotationList*, P4#_direction <- P4#_direction*}
     -- (if $Wf#nestable_externMethod(IR#typeIR))*{IR#typeIR <- IR#typeIR*}
-    -- if Wf#ReturnType: TypOps#B |- IR#typeIR_ret holds
+    -- if Wf#ReturnType: IR#B |- IR#typeIR_ret holds
 
-    rule abstract: TypOps#B |- EXTERN_METHOD ABSTRACT IR#_nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_ret as Static#callableTypeIR
-    -- (if Wf#ParameterType: TypOps#B |- IR#parameterIR holds)*{IR#parameterIR <- IR#parameterIR*}
+    rule abstract: IR#B |- EXTERN_METHOD ABSTRACT IR#_nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_ret as Static#callableTypeIR
+    -- (if Wf#ParameterType: IR#B |- IR#parameterIR holds)*{IR#parameterIR <- IR#parameterIR*}
     -- (if ~$TypOps#is_optional_parameterIR(IR#parameterIR))*{IR#parameterIR <- IR#parameterIR*}
     -- (if (P4#_annotationList P4#_direction IR#typeIR IR#_id IR#_parameterInitializerOptIR = IR#parameterIR))*{IR#_id <- IR#_id*, IR#_parameterInitializerOptIR <- IR#_parameterInitializerOptIR*, IR#parameterIR <- IR#parameterIR*, IR#typeIR <- IR#typeIR*, P4#_annotationList <- P4#_annotationList*, P4#_direction <- P4#_direction*}
     -- (if $Wf#nestable_externMethod(IR#typeIR))*{IR#typeIR <- IR#typeIR*}
-    -- if Wf#ReturnType: TypOps#B |- IR#typeIR_ret holds
+    -- if Wf#ReturnType: IR#B |- IR#typeIR_ret holds
 
   rulegroup parserApplyMethodTypeIR
 
-    rule parserApplyMethodTypeIR: TypOps#B |- PARSER_APPLY `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) as Static#callableTypeIR
-    -- (if Wf#ParameterType: TypOps#B |- IR#parameterIR holds)*{IR#parameterIR <- IR#parameterIR*}
+    rule parserApplyMethodTypeIR: IR#B |- PARSER_APPLY `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) as Static#callableTypeIR
+    -- (if Wf#ParameterType: IR#B |- IR#parameterIR holds)*{IR#parameterIR <- IR#parameterIR*}
     -- (if ~$TypOps#is_optional_parameterIR(IR#parameterIR))*{IR#parameterIR <- IR#parameterIR*}
     -- (if (P4#_annotationList P4#_direction IR#typeIR IR#_id IR#_parameterInitializerOptIR = IR#parameterIR))*{IR#_id <- IR#_id*, IR#_parameterInitializerOptIR <- IR#_parameterInitializerOptIR*, IR#parameterIR <- IR#parameterIR*, IR#typeIR <- IR#typeIR*, P4#_annotationList <- P4#_annotationList*, P4#_direction <- P4#_direction*}
     -- (if $Wf#nestable_parserApplyMethod(IR#typeIR))*{IR#typeIR <- IR#typeIR*}
 
   rulegroup controlApplyMethodTypeIR
 
-    rule controlApplyMethodTypeIR: TypOps#B |- CONTROL_APPLY `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) as Static#callableTypeIR
-    -- (if Wf#ParameterType: TypOps#B |- IR#parameterIR holds)*{IR#parameterIR <- IR#parameterIR*}
+    rule controlApplyMethodTypeIR: IR#B |- CONTROL_APPLY `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) as Static#callableTypeIR
+    -- (if Wf#ParameterType: IR#B |- IR#parameterIR holds)*{IR#parameterIR <- IR#parameterIR*}
     -- (if ~$TypOps#is_optional_parameterIR(IR#parameterIR))*{IR#parameterIR <- IR#parameterIR*}
     -- (if (P4#_annotationList P4#_direction IR#typeIR IR#_id IR#_parameterInitializerOptIR = IR#parameterIR))*{IR#_id <- IR#_id*, IR#_parameterInitializerOptIR <- IR#_parameterInitializerOptIR*, IR#parameterIR <- IR#parameterIR*, IR#typeIR <- IR#typeIR*, P4#_annotationList <- P4#_annotationList*, P4#_direction <- P4#_direction*}
     -- (if $Wf#nestable_controlApplyMethod(IR#typeIR))*{IR#typeIR <- IR#typeIR*}
 
   rulegroup tableApplyMethodTypeIR
 
-    rule tableApplyMethodTypeIR: TypOps#B |- TABLE_APPLY ':' IR#tableMetadataStructTypeIR as Static#callableTypeIR
+    rule tableApplyMethodTypeIR: IR#B |- TABLE_APPLY ':' IR#tableMetadataStructTypeIR as Static#callableTypeIR
 
-relation Wf#CallableTypeDef: TypOps#bound |- Static#callableTypeDefIR
+relation Wf#CallableTypeDef: IR#bound |- Static#callableTypeDefIR
 
   rulegroup
 
-    rule : TypOps#B |- Static#callableTypeDefIR
+    rule : IR#B |- Static#callableTypeDefIR
     -- if ((IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}, IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}) = $TypOps#typeParameterListIR_of_callableTypeDefIR(Static#callableTypeDefIR))
     -- if (IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*} = IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ++ IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*})
     -- if $Stdlib#distinct_<IR#typeId>(IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*})
     -- if (Static#callableTypeIR_base = $TypOps#callableTypeIR_of_callableTypeDefIR(Static#callableTypeDefIR))
-    -- if (TypOps#B_inner = $Stdlib#union_set<IR#typeId>(TypOps#B, `{ IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*} `}))
-    -- if Wf#CallableType: TypOps#B_inner |- Static#callableTypeIR_base holds
+    -- if (IR#B_inner = $Stdlib#union_set<IR#typeId>(IR#B, `{ IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*} `}))
+    -- if Wf#CallableType: IR#B_inner |- Static#callableTypeIR_base holds
 
-relation Wf#ConstructorParameterType: TypOps#bound |- IR#parameterIR
+relation Wf#ConstructorParameterType: IR#bound |- IR#parameterIR
 
   rulegroup
 
-    rule : TypOps#B |- Static#constructorParameterIR
+    rule : IR#B |- Static#constructorParameterIR
     -- if (P4#_annotationList _EMPTY IR#_typeIR IR#_id IR#_parameterInitializerOptIR = Static#constructorParameterIR)
-    -- if Wf#ParameterType: TypOps#B |- Static#constructorParameterIR holds
+    -- if Wf#ParameterType: IR#B |- Static#constructorParameterIR holds
 
-relation Wf#ConstructorType: TypOps#bound |- Static#constructorTypeIR
+relation Wf#ConstructorType: IR#bound |- Static#constructorTypeIR
 
   rulegroup externObjectTypeIR
 
-    rule externObjectTypeIR: TypOps#B |- CONSTRUCTOR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_object
-    -- (if Wf#ConstructorParameterType: TypOps#B |- IR#parameterIR holds)*{IR#parameterIR <- IR#parameterIR*}
-    -- if Wf#Type: TypOps#B |- IR#typeIR_object holds
+    rule externObjectTypeIR: IR#B |- CONSTRUCTOR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_object
+    -- (if Wf#ConstructorParameterType: IR#B |- IR#parameterIR holds)*{IR#parameterIR <- IR#parameterIR*}
+    -- if Wf#Type: IR#B |- IR#typeIR_object holds
     -- if (IR#externObjectTypeIR as IR#typeIR = $TypOps#unroll_typeIR(IR#typeIR_object))
     -- (if (P4#_annotationList P4#_direction IR#typeIR IR#_id IR#_parameterInitializerOptIR = IR#parameterIR))*{IR#_id <- IR#_id*, IR#_parameterInitializerOptIR <- IR#_parameterInitializerOptIR*, IR#parameterIR <- IR#parameterIR*, IR#typeIR <- IR#typeIR*, P4#_annotationList <- P4#_annotationList*, P4#_direction <- P4#_direction*}
     -- (if $Wf#nestable_constructor_extern(IR#typeIR))*{IR#typeIR <- IR#typeIR*}
 
   rulegroup parserObjectTypeIR
 
-    rule parserObjectTypeIR: TypOps#B |- CONSTRUCTOR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_object
-    -- (if Wf#ConstructorParameterType: TypOps#B |- IR#parameterIR holds)*{IR#parameterIR <- IR#parameterIR*}
+    rule parserObjectTypeIR: IR#B |- CONSTRUCTOR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_object
+    -- (if Wf#ConstructorParameterType: IR#B |- IR#parameterIR holds)*{IR#parameterIR <- IR#parameterIR*}
     -- (if ~$TypOps#is_optional_parameterIR(IR#parameterIR))*{IR#parameterIR <- IR#parameterIR*}
-    -- if Wf#Type: TypOps#B |- IR#typeIR_object holds
+    -- if Wf#Type: IR#B |- IR#typeIR_object holds
     -- if (IR#parserObjectTypeIR as IR#typeIR = $TypOps#unroll_typeIR(IR#typeIR_object))
     -- (if (P4#_annotationList P4#_direction IR#typeIR IR#_id IR#_parameterInitializerOptIR = IR#parameterIR))*{IR#_id <- IR#_id*, IR#_parameterInitializerOptIR <- IR#_parameterInitializerOptIR*, IR#parameterIR <- IR#parameterIR*, IR#typeIR <- IR#typeIR*, P4#_annotationList <- P4#_annotationList*, P4#_direction <- P4#_direction*}
     -- (if $Wf#nestable_constructor_parser(IR#typeIR))*{IR#typeIR <- IR#typeIR*}
 
   rulegroup controlObjectTypeIR
 
-    rule controlObjectTypeIR: TypOps#B |- CONSTRUCTOR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_object
-    -- (if Wf#ConstructorParameterType: TypOps#B |- IR#parameterIR holds)*{IR#parameterIR <- IR#parameterIR*}
+    rule controlObjectTypeIR: IR#B |- CONSTRUCTOR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_object
+    -- (if Wf#ConstructorParameterType: IR#B |- IR#parameterIR holds)*{IR#parameterIR <- IR#parameterIR*}
     -- (if ~$TypOps#is_optional_parameterIR(IR#parameterIR))*{IR#parameterIR <- IR#parameterIR*}
-    -- if Wf#Type: TypOps#B |- IR#typeIR_object holds
+    -- if Wf#Type: IR#B |- IR#typeIR_object holds
     -- if (IR#controlObjectTypeIR as IR#typeIR = $TypOps#unroll_typeIR(IR#typeIR_object))
     -- (if (P4#_annotationList P4#_direction IR#typeIR IR#_id IR#_parameterInitializerOptIR = IR#parameterIR))*{IR#_id <- IR#_id*, IR#_parameterInitializerOptIR <- IR#_parameterInitializerOptIR*, IR#parameterIR <- IR#parameterIR*, IR#typeIR <- IR#typeIR*, P4#_annotationList <- P4#_annotationList*, P4#_direction <- P4#_direction*}
     -- (if $Wf#nestable_constructor_control(IR#typeIR))*{IR#typeIR <- IR#typeIR*}
 
   rulegroup tableObjectTypeIR
 
-    rule tableObjectTypeIR: TypOps#B |- CONSTRUCTOR `( [] `) ':' IR#typeIR_object
-    -- if Wf#Type: TypOps#B |- IR#typeIR_object holds
+    rule tableObjectTypeIR: IR#B |- CONSTRUCTOR `( [] `) ':' IR#typeIR_object
+    -- if Wf#Type: IR#B |- IR#typeIR_object holds
     -- if (IR#tableObjectTypeIR as IR#typeIR = $TypOps#unroll_typeIR(IR#typeIR_object))
 
   rulegroup packageObjectTypeIR
 
-    rule packageObjectTypeIR: TypOps#B |- CONSTRUCTOR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_object
-    -- (if Wf#ConstructorParameterType: TypOps#B |- IR#parameterIR holds)*{IR#parameterIR <- IR#parameterIR*}
-    -- if Wf#Type: TypOps#B |- IR#typeIR_object holds
+    rule packageObjectTypeIR: IR#B |- CONSTRUCTOR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_object
+    -- (if Wf#ConstructorParameterType: IR#B |- IR#parameterIR holds)*{IR#parameterIR <- IR#parameterIR*}
+    -- if Wf#Type: IR#B |- IR#typeIR_object holds
     -- if (IR#packageObjectTypeIR as IR#typeIR = $TypOps#unroll_typeIR(IR#typeIR_object))
     -- (if (P4#_annotationList P4#_direction IR#typeIR IR#_id IR#_parameterInitializerOptIR = IR#parameterIR))*{IR#_id <- IR#_id*, IR#_parameterInitializerOptIR <- IR#_parameterInitializerOptIR*, IR#parameterIR <- IR#parameterIR*, IR#typeIR <- IR#typeIR*, P4#_annotationList <- P4#_annotationList*, P4#_direction <- P4#_direction*}
     -- (if $Wf#nestable_constructor_package(IR#typeIR))*{IR#typeIR <- IR#typeIR*}
 
-relation Wf#ConstructorTypeDef: TypOps#bound |- Static#constructorTypeDefIR
+relation Wf#ConstructorTypeDef: IR#bound |- Static#constructorTypeDefIR
 
   rulegroup
 
-    rule : TypOps#B |- Static#constructorTypeDefIR
+    rule : IR#B |- Static#constructorTypeDefIR
     -- if (CONSTRUCTOR `< IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ',' IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*} `> `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_object = Static#constructorTypeDefIR)
     -- if $Wf#definable_constructor(IR#typeIR_object)
     -- if (IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*} = IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ++ IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*})
     -- if $Stdlib#distinct_<IR#typeId>(IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*})
-    -- if (TypOps#B_inner = $Stdlib#union_set<IR#typeId>(TypOps#B, `{ IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*} `}))
-    -- if Wf#ConstructorType: TypOps#B_inner |- CONSTRUCTOR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_object holds
+    -- if (IR#B_inner = $Stdlib#union_set<IR#typeId>(IR#B, `{ IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*} `}))
+    -- if Wf#ConstructorType: IR#B_inner |- CONSTRUCTOR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_object holds
 
 tbl def $Wf#nestable_typedef(IR#typeIR) : bool =
   row 0 :
@@ -9635,9 +9639,9 @@ def $ChoiceInfer#infer(IR#typeId*, IR#parameterIR*, IR#parameterIR*, IR#argument
   clause 1 : (IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*}, IR#parameterIR*{IR#parameterIR <- IR#parameterIR*}, IR#parameterIR_optional*{IR#parameterIR_optional <- IR#parameterIR_optional*}, IR#argumentIR*{IR#argumentIR <- IR#argumentIR*}) = ChoiceInfer#inference_resolved
   -- if (IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} =/= [])
   -- if (ChoiceInfer#strictness_init = $ChoiceInfer#empty_strictness(IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*}))
-  -- if (TypOps#B = $TypOps#free_parameterIRs(IR#parameterIR*{IR#parameterIR <- IR#parameterIR*}))
-  -- if (TypOps#B_optional = $TypOps#free_parameterIRs(IR#parameterIR_optional*{IR#parameterIR_optional <- IR#parameterIR_optional*}))
-  -- if (`{ IR#typeId_free*{IR#typeId_free <- IR#typeId_free*} `} = $Stdlib#diff_set<IR#typeId>(TypOps#B_optional, TypOps#B))
+  -- if (IR#B = $TypOps#free_parameterIRs(IR#parameterIR*{IR#parameterIR <- IR#parameterIR*}))
+  -- if (IR#B_optional = $TypOps#free_parameterIRs(IR#parameterIR_optional*{IR#parameterIR_optional <- IR#parameterIR_optional*}))
+  -- if (`{ IR#typeId_free*{IR#typeId_free <- IR#typeId_free*} `} = $Stdlib#diff_set<IR#typeId>(IR#B_optional, IR#B))
   -- if (ChoiceInfer#strict*{ChoiceInfer#strict <- ChoiceInfer#strict*} = $Stdlib#repeat_<ChoiceInfer#strict>(LAX, |IR#typeId_free*{IR#typeId_free <- IR#typeId_free*}|))
   -- if (ChoiceInfer#strictness = $Stdlib#adds_map<IR#typeId, ChoiceInfer#strict>(ChoiceInfer#strictness_init, IR#typeId_free*{IR#typeId_free <- IR#typeId_free*}, ChoiceInfer#strict*{ChoiceInfer#strict <- ChoiceInfer#strict*}))
   -- if (ChoiceInfer#constraint_init = $ChoiceInfer#empty_constraint(IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*}))
@@ -9948,7 +9952,7 @@ relation StaticEval#Expr: Common#cursor TypCtx#typingContext |- IR#typedExpressi
 
     rule static_assert: Common#p TypCtx#TC |- IR#prefixedNameIR as IR#callableTargetIR `< IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) as IR#expressionIR '#' IR#_expressionNoteIR ~> IR#boolValue as IR#value
     -- if (?(IR#_callableId ':' Static#functionTypeDefIR as Static#callableTypeDefIR '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*}) = $TypCtx#find_callableDef_overloaded(Common#p, TypCtx#TC, IR#prefixedNameIR, IR#argumentIR*{IR#argumentIR <- IR#argumentIR*}))
-    -- if ((Static#externFunctionTypeIR as Static#callableTypeIR, IR#_typeId*{IR#_typeId <- IR#_typeId*}) = $TypOps#specialize_callableTypeDefIR(Static#functionTypeDefIR as Static#callableTypeDefIR, IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*}))
+    -- if ((Static#externFunctionTypeIR as Static#callableTypeIR, IR#_typeId*{IR#_typeId <- IR#_typeId*}) = $TypOps#specialize_callableTypeDefIR($TypCtx#bound(Common#p, TypCtx#TC), Static#functionTypeDefIR as Static#callableTypeDefIR, IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*}))
     -- if (EXTERN_FUNCTION "static_assert" `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' BOOL as IR#typeIR = Static#externFunctionTypeIR)
     -- (if (P4#_annotationList P4#_direction IR#_typeIR IR#nameIR_param IR#_parameterInitializerOptIR = IR#parameterIR))*{IR#_parameterInitializerOptIR <- IR#_parameterInitializerOptIR*, IR#_typeIR <- IR#_typeIR*, IR#nameIR_param <- IR#nameIR_param*, IR#parameterIR <- IR#parameterIR*, P4#_annotationList <- P4#_annotationList*, P4#_direction <- P4#_direction*}
     -- if (TypCtx#TC_callee_0 = $TypCtx#empty_typingContext)
@@ -10005,38 +10009,38 @@ syntax Typing#instctxt =
    | NAMED (from Typing#instctxt)
    | ANON (from Typing#instctxt)
 
-relation Typing#Type: Common#cursor TypCtx#typingContext |- P4#typeOrVoid : IR#typeIR '#' IR#typeId*
+relation Typing#Type: Common#cursor TypCtx#typingContext IR#bound |- P4#typeOrVoid : IR#typeIR '#' IR#typeId*
 
   rulegroup void
 
-    rule void: Common#p TypCtx#TC |- VOID : VOID as IR#typeIR '#' []
+    rule void: Common#p TypCtx#TC IR#B |- VOID : VOID as IR#typeIR '#' []
 
   rulegroup boolean
 
-    rule boolean: Common#p TypCtx#TC |- BOOL as P4#typeOrVoid : BOOL as IR#typeIR '#' []
+    rule boolean: Common#p TypCtx#TC IR#B |- BOOL as P4#typeOrVoid : BOOL as IR#typeIR '#' []
 
   rulegroup error
 
-    rule error: Common#p TypCtx#TC |- ERROR as P4#typeOrVoid : ERROR as IR#typeIR '#' []
+    rule error: Common#p TypCtx#TC IR#B |- ERROR as P4#typeOrVoid : ERROR as IR#typeIR '#' []
 
   rulegroup matchKind
 
-    rule matchKind: Common#p TypCtx#TC |- MATCH_KIND as P4#typeOrVoid : MATCH_KIND as IR#typeIR '#' []
+    rule matchKind: Common#p TypCtx#TC IR#B |- MATCH_KIND as P4#typeOrVoid : MATCH_KIND as IR#typeIR '#' []
 
   rulegroup string
 
-    rule string: Common#p TypCtx#TC |- STRING as P4#typeOrVoid : STRING as IR#typeIR '#' []
+    rule string: Common#p TypCtx#TC IR#B |- STRING as P4#typeOrVoid : STRING as IR#typeIR '#' []
 
   rulegroup arbitraryInt
 
-    rule arbitraryInt: Common#p TypCtx#TC |- INT as P4#typeOrVoid : INT as IR#typeIR '#' []
+    rule arbitraryInt: Common#p TypCtx#TC IR#B |- INT as P4#typeOrVoid : INT as IR#typeIR '#' []
 
   rulegroup fixedInt
 
-    rule integer: Common#p TypCtx#TC |- INT `< Stdlib#n as int `> as P4#typeOrVoid : INT `< Stdlib#n `> as IR#typeIR '#' []
+    rule integer: Common#p TypCtx#TC IR#B |- INT `< Stdlib#n as int `> as P4#typeOrVoid : INT `< Stdlib#n `> as IR#typeIR '#' []
     -- if (Stdlib#n > 0)
 
-    rule expression: Common#p TypCtx#TC |- INT `< `( P4#expression `) `> as P4#typeOrVoid : INT `< Stdlib#n `> as IR#typeIR '#' []
+    rule expression: Common#p TypCtx#TC IR#B |- INT `< `( P4#expression `) `> as P4#typeOrVoid : INT `< Stdlib#n `> as IR#typeIR '#' []
     -- Typing#Expr: Common#p TypCtx#TC |- P4#expression : IR#typedExpressionIR
     -- if (LCTK = $IR#ctk_of_typedExpressionIR(IR#typedExpressionIR))
     -- StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR ~> IR#integerValue as IR#value
@@ -10045,11 +10049,11 @@ relation Typing#Type: Common#cursor TypCtx#typingContext |- P4#typeOrVoid : IR#t
 
   rulegroup fixedBit
 
-    rule none: Common#p TypCtx#TC |- BIT as P4#typeOrVoid : BIT `< 1 `> as IR#typeIR '#' []
+    rule none: Common#p TypCtx#TC IR#B |- BIT as P4#typeOrVoid : BIT `< 1 `> as IR#typeIR '#' []
 
-    rule integer: Common#p TypCtx#TC |- BIT `< Stdlib#n as int `> as P4#typeOrVoid : BIT `< Stdlib#n `> as IR#typeIR '#' []
+    rule integer: Common#p TypCtx#TC IR#B |- BIT `< Stdlib#n as int `> as P4#typeOrVoid : BIT `< Stdlib#n `> as IR#typeIR '#' []
 
-    rule expression: Common#p TypCtx#TC |- BIT `< `( P4#expression `) `> as P4#typeOrVoid : BIT `< Stdlib#n `> as IR#typeIR '#' []
+    rule expression: Common#p TypCtx#TC IR#B |- BIT `< `( P4#expression `) `> as P4#typeOrVoid : BIT `< Stdlib#n `> as IR#typeIR '#' []
     -- Typing#Expr: Common#p TypCtx#TC |- P4#expression : IR#typedExpressionIR
     -- if (LCTK = $IR#ctk_of_typedExpressionIR(IR#typedExpressionIR))
     -- StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR ~> IR#integerValue as IR#value
@@ -10057,9 +10061,9 @@ relation Typing#Type: Common#cursor TypCtx#typingContext |- P4#typeOrVoid : IR#t
 
   rulegroup variableBit
 
-    rule integer: Common#p TypCtx#TC |- VARBIT `< Stdlib#n as int `> as P4#typeOrVoid : VARBIT `< Stdlib#n `> as IR#typeIR '#' []
+    rule integer: Common#p TypCtx#TC IR#B |- VARBIT `< Stdlib#n as int `> as P4#typeOrVoid : VARBIT `< Stdlib#n `> as IR#typeIR '#' []
 
-    rule expression: Common#p TypCtx#TC |- VARBIT `< `( P4#expression `) `> as P4#typeOrVoid : VARBIT `< Stdlib#n `> as IR#typeIR '#' []
+    rule expression: Common#p TypCtx#TC IR#B |- VARBIT `< `( P4#expression `) `> as P4#typeOrVoid : VARBIT `< Stdlib#n `> as IR#typeIR '#' []
     -- Typing#Expr: Common#p TypCtx#TC |- P4#expression : IR#typedExpressionIR
     -- if (LCTK = $IR#ctk_of_typedExpressionIR(IR#typedExpressionIR))
     -- StaticEval#Expr: Common#p TypCtx#TC |- IR#typedExpressionIR ~> IR#integerValue as IR#value
@@ -10067,16 +10071,16 @@ relation Typing#Type: Common#cursor TypCtx#typingContext |- P4#typeOrVoid : IR#t
 
   rulegroup prefixedTypeName-identifier
 
-    rule identifier: Common#p TypCtx#TC |- _ID IR#typeId as P4#typeOrVoid : IR#typeIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
-    -- Typing#Type: Common#p TypCtx#TC |- _TID IR#typeId as P4#typeOrVoid : IR#typeIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
+    rule identifier: Common#p TypCtx#TC IR#B |- _ID IR#typeId as P4#typeOrVoid : IR#typeIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
+    -- Typing#Type: Common#p TypCtx#TC IR#B |- _TID IR#typeId as P4#typeOrVoid : IR#typeIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
 
-    rule monomorphic: Common#p TypCtx#TC |- P4#prefixedTypeName as P4#typeOrVoid : IR#typeIR '#' []
+    rule monomorphic: Common#p TypCtx#TC IR#B |- P4#prefixedTypeName as P4#typeOrVoid : IR#typeIR '#' []
     -- if (IR#prefixedNameIR = $IR#prefixedTypeName(P4#prefixedTypeName))
     -- if (?(Static#typeDefIR) = $TypCtx#find_typeDef(Common#p, TypCtx#TC, IR#prefixedNameIR))
     -- if $TypOps#is_monomorphic_typeDefIR(Static#typeDefIR)
     -- if (IR#typeIR = $TypOps#typeIR_of_typeDefIR(Static#typeDefIR))
 
-    rule polymorphic: Common#p TypCtx#TC |- P4#prefixedTypeName as P4#typeOrVoid : IR#typeIR '#' []
+    rule polymorphic: Common#p TypCtx#TC IR#B |- P4#prefixedTypeName as P4#typeOrVoid : IR#typeIR '#' []
     -- if (IR#prefixedNameIR = $IR#prefixedTypeName(P4#prefixedTypeName))
     -- if (?(Static#typeDefIR) = $TypCtx#find_typeDef(Common#p, TypCtx#TC, IR#prefixedNameIR))
     -- if ~$TypOps#is_monomorphic_typeDefIR(Static#typeDefIR)
@@ -10084,17 +10088,17 @@ relation Typing#Type: Common#cursor TypCtx#typingContext |- P4#typeOrVoid : IR#t
 
   rulegroup specializedType
 
-    rule specializedType: Common#p TypCtx#TC |- P4#prefixedTypeName `< P4#typeArgumentList `> as P4#typeOrVoid : IR#typeIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
+    rule specializedType: Common#p TypCtx#TC IR#B |- P4#prefixedTypeName `< P4#typeArgumentList `> as P4#typeOrVoid : IR#typeIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
     -- if (IR#prefixedNameIR = $IR#prefixedTypeName(P4#prefixedTypeName))
     -- if (?(Static#typeDefIR) = $TypCtx#find_typeDef(Common#p, TypCtx#TC, IR#prefixedNameIR))
     -- if $TypOps#is_polymorphic_typeDefIR(Static#typeDefIR)
-    -- Typing#TypeArgumentList: Common#p TypCtx#TC |- P4#typeArgumentList : IR#typeIR_arg*{IR#typeIR_arg <- IR#typeIR_arg*} '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
+    -- Typing#TypeArgumentList: Common#p TypCtx#TC IR#B |- P4#typeArgumentList : IR#typeIR_arg*{IR#typeIR_arg <- IR#typeIR_arg*} '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
     -- if (IR#typeIR = $TypOps#specialize_typeDefIR(Static#typeDefIR, IR#typeIR_arg*{IR#typeIR_arg <- IR#typeIR_arg*}))
 
   rulegroup headerStackType
 
-    rule headerStackType: Common#p TypCtx#TC |- P4#type `[ P4#expression_size `] as P4#typeOrVoid : HEADER_STACK IR#typeIR_base `[ Stdlib#n_size `] as IR#typeIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
-    -- Typing#Type: Common#p TypCtx#TC |- P4#type as P4#typeOrVoid : IR#typeIR_base '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
+    rule headerStackType: Common#p TypCtx#TC IR#B |- P4#type `[ P4#expression_size `] as P4#typeOrVoid : HEADER_STACK IR#typeIR_base `[ Stdlib#n_size `] as IR#typeIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
+    -- Typing#Type: Common#p TypCtx#TC IR#B |- P4#type as P4#typeOrVoid : IR#typeIR_base '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
     -- if (IR#typeIR_base' = $TypOps#unroll_typeIR(IR#typeIR_base))
     -- if (IR#typeIR_base' <: IR#headerTypeIR \/ IR#typeIR_base' <: IR#headerUnionTypeIR)
     -- Typing#Expr: Common#p TypCtx#TC |- P4#expression_size : IR#typedExpressionIR_size
@@ -10105,8 +10109,8 @@ relation Typing#Type: Common#cursor TypCtx#typingContext |- P4#typeOrVoid : IR#t
 
   rulegroup arrayType
 
-    rule arrayType: Common#p TypCtx#TC |- P4#type `[ P4#expression_size `] as P4#typeOrVoid : ARRAY IR#typeIR_base `[ Stdlib#n_size `] as IR#typeIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
-    -- Typing#Type: Common#p TypCtx#TC |- P4#type as P4#typeOrVoid : IR#typeIR_base '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
+    rule arrayType: Common#p TypCtx#TC IR#B |- P4#type `[ P4#expression_size `] as P4#typeOrVoid : ARRAY IR#typeIR_base `[ Stdlib#n_size `] as IR#typeIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
+    -- Typing#Type: Common#p TypCtx#TC IR#B |- P4#type as P4#typeOrVoid : IR#typeIR_base '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
     -- if (IR#typeIR_base' = $TypOps#unroll_typeIR(IR#typeIR_base))
     -- if ~(IR#typeIR_base' <: IR#headerTypeIR \/ IR#typeIR_base' <: IR#headerUnionTypeIR)
     -- Typing#Expr: Common#p TypCtx#TC |- P4#expression_size : IR#typedExpressionIR_size
@@ -10117,13 +10121,13 @@ relation Typing#Type: Common#cursor TypCtx#typingContext |- P4#typeOrVoid : IR#t
 
   rulegroup listType
 
-    rule listType: Common#p TypCtx#TC |- LIST `< P4#typeArgument `> as P4#typeOrVoid : LIST `< IR#typeIR_arg `> as IR#typeIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
-    -- Typing#TypeArgument: Common#p TypCtx#TC |- P4#typeArgument : IR#typeIR_arg '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
+    rule listType: Common#p TypCtx#TC IR#B |- LIST `< P4#typeArgument `> as P4#typeOrVoid : LIST `< IR#typeIR_arg `> as IR#typeIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
+    -- Typing#TypeArgument: Common#p TypCtx#TC IR#B |- P4#typeArgument : IR#typeIR_arg '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
 
   rulegroup tupleType
 
-    rule tupleType: Common#p TypCtx#TC |- TUPLE `< P4#typeArgumentList `> as P4#typeOrVoid : TUPLE `< IR#typeIR_arg*{IR#typeIR_arg <- IR#typeIR_arg*} `> as IR#typeIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
-    -- Typing#TypeArgumentList: Common#p TypCtx#TC |- P4#typeArgumentList : IR#typeIR_arg*{IR#typeIR_arg <- IR#typeIR_arg*} '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
+    rule tupleType: Common#p TypCtx#TC IR#B |- TUPLE `< P4#typeArgumentList `> as P4#typeOrVoid : TUPLE `< IR#typeIR_arg*{IR#typeIR_arg <- IR#typeIR_arg*} `> as IR#typeIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
+    -- Typing#TypeArgumentList: Common#p TypCtx#TC IR#B |- P4#typeArgumentList : IR#typeIR_arg*{IR#typeIR_arg <- IR#typeIR_arg*} '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
 
 relation Typing#TypeParameterListOpt: Common#cursor TypCtx#typingContext |- P4#typeParameterListOpt : TypCtx#typingContext IR#typeId*
 
@@ -10134,40 +10138,41 @@ relation Typing#TypeParameterListOpt: Common#cursor TypCtx#typingContext |- P4#t
     -- (if (IR#typeId = $IR#name(P4#typeParameter)))*{IR#typeId <- IR#typeId*, P4#typeParameter <- P4#typeParameter*}
     -- if (TypCtx#TC_1 = $TypCtx#add_typeParameters(Common#p, TypCtx#TC_0, IR#typeId*{IR#typeId <- IR#typeId*}))
 
-relation Typing#TypeArgument: Common#cursor TypCtx#typingContext |- P4#typeArgument : IR#typeArgumentIR '#' IR#typeId*
+relation Typing#TypeArgument: Common#cursor TypCtx#typingContext IR#bound |- P4#typeArgument : IR#typeArgumentIR '#' IR#typeId*
 
   rulegroup
 
-    rule type: Common#p TypCtx#TC |- P4#type as P4#typeArgument : IR#typeIR '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}
-    -- Typing#Type: Common#p TypCtx#TC |- P4#type as P4#typeOrVoid : IR#typeIR '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}
+    rule type: Common#p TypCtx#TC IR#B |- P4#type as P4#typeArgument : IR#typeIR '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}
+    -- Typing#Type: Common#p TypCtx#TC IR#B |- P4#type as P4#typeOrVoid : IR#typeIR '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}
 
-    rule void: Common#p TypCtx#TC |- VOID as P4#typeArgument : VOID as IR#typeIR '#' []
+    rule void: Common#p TypCtx#TC IR#B |- VOID as P4#typeArgument : VOID as IR#typeIR '#' []
 
-    rule dontcare: Common#p TypCtx#TC |- '_' as P4#typeArgument : _NAME IR#typeId_impl as IR#typeIR '#' [IR#typeId_impl]
-    -- if (IR#typeId_impl = $IR#fresh_typeId)
+    rule dontcare: Common#p TypCtx#TC IR#B |- '_' as P4#typeArgument : _NAME IR#typeId_impl as IR#typeIR '#' [IR#typeId_impl]
+    -- if (IR#typeId_impl = $IR#fresh_typeId(IR#B))
 
-    rule nonTypeName: Common#p TypCtx#TC |- P4#nonTypeName as P4#typeArgument : _NAME IR#typeId as IR#typeIR '#' []
+    rule nonTypeName: Common#p TypCtx#TC IR#B |- P4#nonTypeName as P4#typeArgument : _NAME IR#typeId as IR#typeIR '#' []
     -- if (IR#typeId = $IR#name(P4#nonTypeName as P4#name))
     -- if Wf#Type: $TypCtx#bound(Common#p, TypCtx#TC) |- _NAME IR#typeId as IR#typeIR holds
 
-relation Typing#TypeArguments: Common#cursor TypCtx#typingContext |- P4#typeArgument* : IR#typeArgumentListIR '#' IR#typeId*
+relation Typing#TypeArguments: Common#cursor TypCtx#typingContext IR#bound |- P4#typeArgument* : IR#typeArgumentListIR '#' IR#typeId*
 
   rulegroup
 
-    rule nil: Common#p TypCtx#TC |- [] : [] '#' []
+    rule nil: Common#p TypCtx#TC IR#B |- [] : [] '#' []
 
-    rule cons: Common#p TypCtx#TC |- P4#typeArgument_h :: P4#typeArgument_t*{P4#typeArgument_t <- P4#typeArgument_t*} : IR#typeArgumentIR_h :: IR#typeArgumentIR_t*{IR#typeArgumentIR_t <- IR#typeArgumentIR_t*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}
-    -- Typing#TypeArgument: Common#p TypCtx#TC |- P4#typeArgument_h : IR#typeArgumentIR_h '#' IR#typeId_impl_h*{IR#typeId_impl_h <- IR#typeId_impl_h*}
-    -- Typing#TypeArguments: Common#p TypCtx#TC |- P4#typeArgument_t*{P4#typeArgument_t <- P4#typeArgument_t*} : IR#typeArgumentIR_t*{IR#typeArgumentIR_t <- IR#typeArgumentIR_t*} '#' IR#typeId_impl_t*{IR#typeId_impl_t <- IR#typeId_impl_t*}
+    rule cons: Common#p TypCtx#TC IR#B |- P4#typeArgument_h :: P4#typeArgument_t*{P4#typeArgument_t <- P4#typeArgument_t*} : IR#typeArgumentIR_h :: IR#typeArgumentIR_t*{IR#typeArgumentIR_t <- IR#typeArgumentIR_t*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}
+    -- Typing#TypeArgument: Common#p TypCtx#TC IR#B |- P4#typeArgument_h : IR#typeArgumentIR_h '#' IR#typeId_impl_h*{IR#typeId_impl_h <- IR#typeId_impl_h*}
+    -- if (IR#B_t = $Stdlib#union_set<IR#typeId>(IR#B, `{ IR#typeId_impl_h*{IR#typeId_impl_h <- IR#typeId_impl_h*} `}))
+    -- Typing#TypeArguments: Common#p TypCtx#TC IR#B_t |- P4#typeArgument_t*{P4#typeArgument_t <- P4#typeArgument_t*} : IR#typeArgumentIR_t*{IR#typeArgumentIR_t <- IR#typeArgumentIR_t*} '#' IR#typeId_impl_t*{IR#typeId_impl_t <- IR#typeId_impl_t*}
     -- if (IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} = IR#typeId_impl_h*{IR#typeId_impl_h <- IR#typeId_impl_h*} ++ IR#typeId_impl_t*{IR#typeId_impl_t <- IR#typeId_impl_t*})
 
-relation Typing#TypeArgumentList: Common#cursor TypCtx#typingContext |- P4#typeArgumentList : IR#typeArgumentListIR '#' IR#typeId*
+relation Typing#TypeArgumentList: Common#cursor TypCtx#typingContext IR#bound |- P4#typeArgumentList : IR#typeArgumentListIR '#' IR#typeId*
 
   rulegroup
 
-    rule : Common#p TypCtx#TC |- P4#typeArgumentList : IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}
+    rule : Common#p TypCtx#TC IR#B |- P4#typeArgumentList : IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}
     -- if (P4#typeArgument*{P4#typeArgument <- P4#typeArgument*} = $P4#flatten_typeArgumentList(P4#typeArgumentList))
-    -- Typing#TypeArguments: Common#p TypCtx#TC |- P4#typeArgument*{P4#typeArgument <- P4#typeArgument*} : IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}
+    -- Typing#TypeArguments: Common#p TypCtx#TC IR#B |- P4#typeArgument*{P4#typeArgument <- P4#typeArgument*} : IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}
 
 relation Typing#Expr: Common#cursor TypCtx#typingContext |- P4#expression : IR#typedExpressionIR
 
@@ -10419,7 +10424,7 @@ relation Typing#Expr: Common#cursor TypCtx#typingContext |- P4#expression : IR#t
   rulegroup castExpression
 
     rule castExpression: Common#p TypCtx#TC |- `( P4#type_t `) P4#expression as P4#expression : IR#expressionIR_cast '#' IR#expressionNoteIR
-    -- Typing#Type: Common#p TypCtx#TC |- P4#type_t as P4#typeOrVoid : IR#typeIR_t '#' []
+    -- Typing#Type: Common#p TypCtx#TC $TypCtx#bound(Common#p, TypCtx#TC) |- P4#type_t as P4#typeOrVoid : IR#typeIR_t '#' []
     -- if Wf#Type: $TypCtx#bound(Common#p, TypCtx#TC) |- IR#typeIR_t holds
     -- Typing#Expr: Common#p TypCtx#TC |- P4#expression : IR#typedExpressionIR
     -- if (IR#typeIR = $IR#type_of_typedExpressionIR(IR#typedExpressionIR))
@@ -10766,7 +10771,7 @@ relation Typing#Expr: Common#cursor TypCtx#typingContext |- P4#expression : IR#t
     rule non-typeArgumentList-static_assert: Common#p TypCtx#TC |- P4#callableTarget as P4#callTarget `( P4#argumentList `) as P4#expression : IR#literalExpressionIR as IR#expressionIR '#' IR#expressionNoteIR
     -- Typing#CallableTarget: Common#p TypCtx#TC |- P4#callableTarget : IR#callableTargetIR
     -- Typing#ArgumentList: Common#p TypCtx#TC |- P4#argumentList : IR#argumentIR*{IR#argumentIR <- IR#argumentIR*}
-    -- Typing#CallableType: Common#p TypCtx#TC |- IR#callableTargetIR `< [] `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#callableTypeIR `< '#' IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
+    -- Typing#CallableType: Common#p TypCtx#TC $TypCtx#bound(Common#p, TypCtx#TC) |- IR#callableTargetIR `< [] `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#callableTypeIR `< '#' IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
     -- if (IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} = _NAME IR#typeId_infer as IR#typeIR*{IR#typeId_infer <- IR#typeId_infer*})
     -- Typing#Call: Common#p TypCtx#TC |- Static#callableTypeIR `< IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} '#' IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `) : IR#typeIR_ret `< IR#typeArgumentIR_inferred*{IR#typeArgumentIR_inferred <- IR#typeArgumentIR_inferred*} `> `( IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*} `)
     -- if (IR#typeIR_ret =/= VOID as IR#typeIR)
@@ -10780,7 +10785,7 @@ relation Typing#Expr: Common#cursor TypCtx#typingContext |- P4#expression : IR#t
     rule non-typeArgumentList: Common#p TypCtx#TC |- P4#callableTarget as P4#callTarget `( P4#argumentList `) as P4#expression : IR#callExpressionIR as IR#expressionIR '#' IR#expressionNoteIR
     -- Typing#CallableTarget: Common#p TypCtx#TC |- P4#callableTarget : IR#callableTargetIR
     -- Typing#ArgumentList: Common#p TypCtx#TC |- P4#argumentList : IR#argumentIR*{IR#argumentIR <- IR#argumentIR*}
-    -- Typing#CallableType: Common#p TypCtx#TC |- IR#callableTargetIR `< [] `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#callableTypeIR `< '#' IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
+    -- Typing#CallableType: Common#p TypCtx#TC $TypCtx#bound(Common#p, TypCtx#TC) |- IR#callableTargetIR `< [] `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#callableTypeIR `< '#' IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
     -- if (IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} = _NAME IR#typeId_infer as IR#typeIR*{IR#typeId_infer <- IR#typeId_infer*})
     -- Typing#Call: Common#p TypCtx#TC |- Static#callableTypeIR `< IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} '#' IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `) : IR#typeIR_ret `< IR#typeArgumentIR_inferred*{IR#typeArgumentIR_inferred <- IR#typeArgumentIR_inferred*} `> `( IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*} `)
     -- if (IR#typeIR_ret =/= VOID as IR#typeIR)
@@ -10792,9 +10797,10 @@ relation Typing#Expr: Common#cursor TypCtx#typingContext |- P4#expression : IR#t
     rule typeArgumentList: Common#p TypCtx#TC |- P4#callableTarget `< P4#realTypeArgumentList `> `( P4#argumentList `) as P4#expression : IR#callExpressionIR as IR#expressionIR '#' IR#expressionNoteIR
     -- Typing#CallableTarget: Common#p TypCtx#TC |- P4#callableTarget : IR#callableTargetIR
     -- if (P4#realTypeArgument*{P4#realTypeArgument <- P4#realTypeArgument*} = $P4#flatten_realTypeArgumentList(P4#realTypeArgumentList))
-    -- Typing#TypeArguments: Common#p TypCtx#TC |- P4#realTypeArgument*{P4#realTypeArgument <- P4#realTypeArgument*} as P4#typeArgument* : IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}
+    -- Typing#TypeArguments: Common#p TypCtx#TC $TypCtx#bound(Common#p, TypCtx#TC) |- P4#realTypeArgument*{P4#realTypeArgument <- P4#realTypeArgument*} as P4#typeArgument* : IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}
     -- Typing#ArgumentList: Common#p TypCtx#TC |- P4#argumentList : IR#argumentIR*{IR#argumentIR <- IR#argumentIR*}
-    -- Typing#CallableType: Common#p TypCtx#TC |- IR#callableTargetIR `< IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#callableTypeIR `< '#' IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
+    -- if (IR#B = $Stdlib#union_set<IR#typeId>($TypCtx#bound(Common#p, TypCtx#TC), `{ IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `}))
+    -- Typing#CallableType: Common#p TypCtx#TC IR#B |- IR#callableTargetIR `< IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#callableTypeIR `< '#' IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
     -- if (IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} = IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} ++ _NAME IR#typeId_inserted as IR#typeIR*{IR#typeId_inserted <- IR#typeId_inserted*})
     -- if (IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} = IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} ++ IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*})
     -- Typing#Call: Common#p TypCtx#TC |- Static#callableTypeIR `< IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} '#' IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `) : IR#typeIR_ret `< IR#typeArgumentIR_inferred*{IR#typeArgumentIR_inferred <- IR#typeArgumentIR_inferred*} `> `( IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*} `)
@@ -10809,7 +10815,7 @@ relation Typing#Expr: Common#cursor TypCtx#typingContext |- P4#expression : IR#t
     -- Typing#ArgumentList: Common#p TypCtx#TC |- P4#argumentList : IR#argumentIR*{IR#argumentIR <- IR#argumentIR*}
     -- if (IR#prefixedNameIR = $IR#prefixedTypeName(P4#prefixedTypeName))
     -- if (IR#constructorTargetIR = IR#prefixedNameIR `< [] `>)
-    -- Typing#ConstructorType: Common#p TypCtx#TC |- IR#constructorTargetIR `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#constructorTypeIR `< '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
+    -- Typing#ConstructorType: Common#p TypCtx#TC $TypCtx#bound(Common#p, TypCtx#TC) |- IR#constructorTargetIR `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#constructorTypeIR `< '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
     -- if (IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} = _NAME IR#typeId_impl as IR#typeIR*{IR#typeId_impl <- IR#typeId_impl*})
     -- Typing#Inst: Common#p TypCtx#TC ANON |- Static#constructorTypeIR `< IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `) : IR#typeIR_object `< IR#typeArgumentIR_inferred*{IR#typeArgumentIR_inferred <- IR#typeArgumentIR_inferred*} `> `( IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*} `)
     -- if $Typing#is_concrete_extern_object(IR#typeIR_object)
@@ -10817,11 +10823,12 @@ relation Typing#Expr: Common#cursor TypCtx#typingContext |- P4#expression : IR#t
     -- if (IR#expressionNoteIR = `( IR#typeIR_object CTK `))
 
     rule specializedType: Common#p TypCtx#TC |- P4#prefixedTypeName `< P4#typeArgumentList `> as P4#callTarget `( P4#argumentList `) as P4#expression : IR#callExpressionIR as IR#expressionIR '#' IR#expressionNoteIR
-    -- Typing#TypeArgumentList: Common#p TypCtx#TC |- P4#typeArgumentList : IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}
+    -- Typing#TypeArgumentList: Common#p TypCtx#TC $TypCtx#bound(Common#p, TypCtx#TC) |- P4#typeArgumentList : IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}
     -- Typing#ArgumentList: Common#p TypCtx#TC |- P4#argumentList : IR#argumentIR*{IR#argumentIR <- IR#argumentIR*}
     -- if (IR#prefixedNameIR = $IR#prefixedTypeName(P4#prefixedTypeName))
     -- if (IR#constructorTargetIR = IR#prefixedNameIR `< IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} `>)
-    -- Typing#ConstructorType: Common#p TypCtx#TC |- IR#constructorTargetIR `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#constructorTypeIR `< '#' IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
+    -- if (IR#B = $Stdlib#union_set<IR#typeId>($TypCtx#bound(Common#p, TypCtx#TC), `{ IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `}))
+    -- Typing#ConstructorType: Common#p TypCtx#TC IR#B |- IR#constructorTargetIR `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#constructorTypeIR `< '#' IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
     -- if (IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} = IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} ++ _NAME IR#typeId_inserted as IR#typeIR*{IR#typeId_inserted <- IR#typeId_inserted*})
     -- if (IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} = IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} ++ IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*})
     -- Typing#Inst: Common#p TypCtx#TC ANON |- Static#constructorTypeIR `< IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} '#' IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `) : IR#typeIR_object `< IR#typeArgumentIR_inferred*{IR#typeArgumentIR_inferred <- IR#typeArgumentIR_inferred*} `> `( IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*} `)
@@ -11029,7 +11036,7 @@ relation Typing#Stmt: Common#cursor TypCtx#typingContext |- P4#statement : TypCt
     rule callStatement-no-typeArgumentList-static_assert: Common#p TypCtx#TC |- P4#lvalue_callable `( P4#argumentList `) ';' as P4#statement : TypCtx#TC IR#emptyStatementIR as IR#statementIR
     -- Typing#CallableTarget_lvalue: Common#p TypCtx#TC |- P4#lvalue_callable : IR#callableTargetIR
     -- Typing#ArgumentList: Common#p TypCtx#TC |- P4#argumentList : IR#argumentIR*{IR#argumentIR <- IR#argumentIR*}
-    -- Typing#CallableType: Common#p TypCtx#TC |- IR#callableTargetIR `< [] `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#callableTypeIR `< '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
+    -- Typing#CallableType: Common#p TypCtx#TC $TypCtx#bound(Common#p, TypCtx#TC) |- IR#callableTargetIR `< [] `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#callableTypeIR `< '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
     -- if (IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} = _NAME IR#typeId_impl as IR#typeIR*{IR#typeId_impl <- IR#typeId_impl*})
     -- Typing#Call: Common#p TypCtx#TC |- Static#callableTypeIR `< IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `) : IR#typeIR_ret `< IR#typeArgumentIR_inferred*{IR#typeArgumentIR_inferred <- IR#typeArgumentIR_inferred*} `> `( IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*} `)
     -- if $Typing#is_static_assert_callableTypeIR(Static#callableTypeIR)
@@ -11041,7 +11048,7 @@ relation Typing#Stmt: Common#cursor TypCtx#typingContext |- P4#statement : TypCt
     rule callStatement-no-typeArgumentList: Common#p TypCtx#TC |- P4#lvalue_callable `( P4#argumentList `) ';' as P4#statement : TypCtx#TC IR#callStatementIR as IR#statementIR
     -- Typing#CallableTarget_lvalue: Common#p TypCtx#TC |- P4#lvalue_callable : IR#callableTargetIR
     -- Typing#ArgumentList: Common#p TypCtx#TC |- P4#argumentList : IR#argumentIR*{IR#argumentIR <- IR#argumentIR*}
-    -- Typing#CallableType: Common#p TypCtx#TC |- IR#callableTargetIR `< [] `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#callableTypeIR `< '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
+    -- Typing#CallableType: Common#p TypCtx#TC $TypCtx#bound(Common#p, TypCtx#TC) |- IR#callableTargetIR `< [] `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#callableTypeIR `< '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
     -- if (IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} = _NAME IR#typeId_impl as IR#typeIR*{IR#typeId_impl <- IR#typeId_impl*})
     -- Typing#Call: Common#p TypCtx#TC |- Static#callableTypeIR `< IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `) : IR#typeIR_ret `< IR#typeArgumentIR_inferred*{IR#typeArgumentIR_inferred <- IR#typeArgumentIR_inferred*} `> `( IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*} `)
     -- if ~$Typing#is_static_assert_callableTypeIR(Static#callableTypeIR)
@@ -11049,9 +11056,10 @@ relation Typing#Stmt: Common#cursor TypCtx#typingContext |- P4#statement : TypCt
 
     rule callStatement-typeArgumentList: Common#p TypCtx#TC |- P4#lvalue_callable `< P4#typeArgumentList `> `( P4#argumentList `) ';' as P4#statement : TypCtx#TC IR#callStatementIR as IR#statementIR
     -- Typing#CallableTarget_lvalue: Common#p TypCtx#TC |- P4#lvalue_callable : IR#callableTargetIR
-    -- Typing#TypeArgumentList: Common#p TypCtx#TC |- P4#typeArgumentList : IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}
+    -- Typing#TypeArgumentList: Common#p TypCtx#TC $TypCtx#bound(Common#p, TypCtx#TC) |- P4#typeArgumentList : IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}
     -- Typing#ArgumentList: Common#p TypCtx#TC |- P4#argumentList : IR#argumentIR*{IR#argumentIR <- IR#argumentIR*}
-    -- Typing#CallableType: Common#p TypCtx#TC |- IR#callableTargetIR `< IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#callableTypeIR `< '#' IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
+    -- if (IR#B = $Stdlib#union_set<IR#typeId>($TypCtx#bound(Common#p, TypCtx#TC), `{ IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `}))
+    -- Typing#CallableType: Common#p TypCtx#TC IR#B |- IR#callableTargetIR `< IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#callableTypeIR `< '#' IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
     -- if (IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} = IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} ++ _NAME IR#typeId_inserted as IR#typeIR*{IR#typeId_inserted <- IR#typeId_inserted*})
     -- if (IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} = IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} ++ IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*})
     -- Typing#Call: Common#p TypCtx#TC |- Static#callableTypeIR `< IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} '#' IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `) : IR#typeIR_ret `< IR#typeArgumentIR_inferred*{IR#typeArgumentIR_inferred <- IR#typeArgumentIR_inferred*} `> `( IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*} `)
@@ -11136,7 +11144,7 @@ relation Typing#Stmt: Common#cursor TypCtx#typingContext |- P4#statement : TypCt
   rulegroup forStatement-in
 
     rule no-annotations: LOCAL TypCtx#TC_0 |- P4#annotationList FOR `( P4#type P4#name IN P4#forCollectionExpression `) P4#statement as P4#statement : TypCtx#TC_7 IR#forStatementIR as IR#statementIR
-    -- Typing#Type: LOCAL TypCtx#TC_0 |- P4#type as P4#typeOrVoid : IR#typeIR '#' []
+    -- Typing#Type: LOCAL TypCtx#TC_0 $TypCtx#bound(LOCAL, TypCtx#TC_0) |- P4#type as P4#typeOrVoid : IR#typeIR '#' []
     -- if Wf#Type: $TypCtx#bound(LOCAL, TypCtx#TC_0) |- IR#typeIR holds
     -- if $TypOps#is_assignable_typeIR(IR#typeIR)
     -- Typing#ForCollectionExpr: TypCtx#TC_0 IR#typeIR |- P4#forCollectionExpression : IR#forCollectionExpressionIR
@@ -11216,21 +11224,21 @@ relation Typing#Block: TypCtx#typingContext |- P4#blockStatement : TypCtx#typing
     -- Typing#BlockElementStmtList: TypCtx#TC_0 |- P4#blockElementStatementList : TypCtx#TC_1 IR#blockElementStatementIR*{IR#blockElementStatementIR <- IR#blockElementStatementIR*}
     -- if (IR#blockStatementIR = P4#annotationList `{ IR#blockElementStatementIR*{IR#blockElementStatementIR <- IR#blockElementStatementIR*} `})
 
-relation Typing#Parameter: Common#cursor TypCtx#typingContext |- P4#parameter : IR#parameterIR '#' IR#typeId*
+relation Typing#Parameter: Common#cursor TypCtx#typingContext IR#bound |- P4#parameter : IR#parameterIR '#' IR#typeId*
 
   rulegroup
 
-    rule non-initializer: Common#p TypCtx#TC |- P4#annotationList P4#direction P4#type P4#name _EMPTY : IR#parameterIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
-    -- Typing#Type: Common#p TypCtx#TC |- P4#type as P4#typeOrVoid : IR#typeIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
-    -- if (TypOps#B = $Stdlib#union_set<IR#typeId>($TypCtx#bound(Common#p, TypCtx#TC), `{ IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*} `}))
-    -- if Wf#Type: TypOps#B |- IR#typeIR holds
+    rule non-initializer: Common#p TypCtx#TC IR#B |- P4#annotationList P4#direction P4#type P4#name _EMPTY : IR#parameterIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
+    -- Typing#Type: Common#p TypCtx#TC IR#B |- P4#type as P4#typeOrVoid : IR#typeIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
+    -- if (IR#B_wf = $Stdlib#union_set<IR#typeId>($TypCtx#bound(Common#p, TypCtx#TC), `{ IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*} `}))
+    -- if Wf#Type: IR#B_wf |- IR#typeIR holds
     -- if (IR#nameIR = $IR#name(P4#name))
     -- if (IR#parameterIR = P4#annotationList P4#direction IR#typeIR IR#nameIR ?())
 
-    rule initializer-ctk: Common#p TypCtx#TC |- P4#annotationList P4#direction P4#type P4#name '=' P4#expression_init as P4#initializerOpt : IR#parameterIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
-    -- Typing#Type: Common#p TypCtx#TC |- P4#type as P4#typeOrVoid : IR#typeIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
-    -- if (TypOps#B = $Stdlib#union_set<IR#typeId>($TypCtx#bound(Common#p, TypCtx#TC), `{ IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*} `}))
-    -- if Wf#Type: TypOps#B |- IR#typeIR holds
+    rule initializer-ctk: Common#p TypCtx#TC IR#B |- P4#annotationList P4#direction P4#type P4#name '=' P4#expression_init as P4#initializerOpt : IR#parameterIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
+    -- Typing#Type: Common#p TypCtx#TC IR#B |- P4#type as P4#typeOrVoid : IR#typeIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
+    -- if (IR#B_wf = $Stdlib#union_set<IR#typeId>($TypCtx#bound(Common#p, TypCtx#TC), `{ IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*} `}))
+    -- if Wf#Type: IR#B_wf |- IR#typeIR holds
     -- Typing#Expr: Common#p TypCtx#TC |- P4#expression_init : IR#typedExpressionIR_init
     -- if (IR#typeIR_init = $IR#type_of_typedExpressionIR(IR#typedExpressionIR_init))
     -- if (CTK = $IR#ctk_of_typedExpressionIR(IR#typedExpressionIR_init))
@@ -11239,10 +11247,10 @@ relation Typing#Parameter: Common#cursor TypCtx#typingContext |- P4#parameter : 
     -- if (IR#parameterInitializerIR = '=' IR#typedExpressionIR_init_cast as IR#parameterInitializerIR)
     -- if (IR#parameterIR = P4#annotationList P4#direction IR#typeIR IR#nameIR ?(IR#parameterInitializerIR))
 
-    rule initializer-lctk: Common#p TypCtx#TC |- P4#annotationList P4#direction P4#type P4#name '=' P4#expression_init as P4#initializerOpt : IR#parameterIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
-    -- Typing#Type: Common#p TypCtx#TC |- P4#type as P4#typeOrVoid : IR#typeIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
-    -- if (TypOps#B = $Stdlib#union_set<IR#typeId>($TypCtx#bound(Common#p, TypCtx#TC), `{ IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*} `}))
-    -- if Wf#Type: TypOps#B |- IR#typeIR holds
+    rule initializer-lctk: Common#p TypCtx#TC IR#B |- P4#annotationList P4#direction P4#type P4#name '=' P4#expression_init as P4#initializerOpt : IR#parameterIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
+    -- Typing#Type: Common#p TypCtx#TC IR#B |- P4#type as P4#typeOrVoid : IR#typeIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
+    -- if (IR#B_wf = $Stdlib#union_set<IR#typeId>($TypCtx#bound(Common#p, TypCtx#TC), `{ IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*} `}))
+    -- if Wf#Type: IR#B_wf |- IR#typeIR holds
     -- Typing#Expr: Common#p TypCtx#TC |- P4#expression_init : IR#typedExpressionIR_init
     -- if (IR#typeIR_init = $IR#type_of_typedExpressionIR(IR#typedExpressionIR_init))
     -- if (LCTK = $IR#ctk_of_typedExpressionIR(IR#typedExpressionIR_init))
@@ -11258,7 +11266,7 @@ relation Typing#ParameterList: Common#cursor TypCtx#typingContext |- P4#paramete
 
     rule : Common#p TypCtx#TC_0 |- P4#parameterList : TypCtx#TC_1 IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
     -- if (P4#parameter*{P4#parameter <- P4#parameter*} = $P4#flatten_parameterList(P4#parameterList))
-    -- Typing#Parameters: Common#p TypCtx#TC_0 |- P4#parameter*{P4#parameter <- P4#parameter*} : IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
+    -- Typing#Parameters: Common#p TypCtx#TC_0 $TypCtx#bound(Common#p, TypCtx#TC_0) |- P4#parameter*{P4#parameter <- P4#parameter*} : IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
     -- if (TypCtx#TC_1 = $TypCtx#add_parameters(Common#p, TypCtx#TC_0, IR#parameterIR*{IR#parameterIR <- IR#parameterIR*}))
 
 relation Typing#ConstructorParameterListOpt: TypCtx#typingContext |- P4#constructorParameterListOpt : TypCtx#typingContext IR#constructorParameterListIR '#' IR#typeId*
@@ -11267,7 +11275,7 @@ relation Typing#ConstructorParameterListOpt: TypCtx#typingContext |- P4#construc
 
     rule : TypCtx#TC_0 |- P4#constructorParameterListOpt : TypCtx#TC_1 Static#constructorParameterIR*{Static#constructorParameterIR <- Static#constructorParameterIR*} '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
     -- if (P4#constructorParameter*{P4#constructorParameter <- P4#constructorParameter*} = $P4#flatten_constructorParameterListOpt(P4#constructorParameterListOpt))
-    -- Typing#Parameters: BLOCK TypCtx#TC_0 |- P4#constructorParameter*{P4#constructorParameter <- P4#constructorParameter*} : Static#constructorParameterIR*{Static#constructorParameterIR <- Static#constructorParameterIR*} '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
+    -- Typing#Parameters: BLOCK TypCtx#TC_0 $TypCtx#bound(BLOCK, TypCtx#TC_0) |- P4#constructorParameter*{P4#constructorParameter <- P4#constructorParameter*} : Static#constructorParameterIR*{Static#constructorParameterIR <- Static#constructorParameterIR*} '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
     -- if (TypCtx#TC_1 = $TypCtx#add_parameters(BLOCK, TypCtx#TC_0, Static#constructorParameterIR*{Static#constructorParameterIR <- Static#constructorParameterIR*}))
 
 def $Typing#callableId_of_externMethodPrototype(P4#externMethodPrototype) : IR#callableId =
@@ -11297,7 +11305,7 @@ relation Typing#ExternMethod: TypCtx#typingContext IR#typeId |- P4#externMethodP
     -- if (IR#nameIR = $IR#name(P4#name))
     -- if (IR#nameIR =/= IR#typeId_extern)
     -- Typing#TypeParameterListOpt: LOCAL TypCtx#TC_0 |- P4#typeParameterListOpt : TypCtx#TC_1 IR#typeId_expl*{IR#typeId_expl <- IR#typeId_expl*}
-    -- Typing#Type: LOCAL TypCtx#TC_1 |- P4#typeOrVoid : IR#typeIR_ret '#' []
+    -- Typing#Type: LOCAL TypCtx#TC_1 $TypCtx#bound(LOCAL, TypCtx#TC_1) |- P4#typeOrVoid : IR#typeIR_ret '#' []
     -- if (TypCtx#TC_2 = TypCtx#TC_1[LOCAL.KIND = EXTERN_METHOD ':' IR#typeIR_ret as TypCtx#localKind])
     -- Typing#ParameterList: LOCAL TypCtx#TC_2 |- P4#parameterList : TypCtx#TC_3 IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}
     -- if (IR#externMethodTypeDefIR = EXTERN_METHOD IR#nameIR `< IR#typeId_expl*{IR#typeId_expl <- IR#typeId_expl*} ',' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_ret)
@@ -11309,7 +11317,7 @@ relation Typing#ExternMethod: TypCtx#typingContext IR#typeId |- P4#externMethodP
     -- if (IR#nameIR = $IR#name(P4#name))
     -- if (IR#nameIR =/= IR#typeId_extern)
     -- Typing#TypeParameterListOpt: LOCAL TypCtx#TC_0 |- P4#typeParameterListOpt : TypCtx#TC_1 IR#typeId_expl*{IR#typeId_expl <- IR#typeId_expl*}
-    -- Typing#Type: LOCAL TypCtx#TC_1 |- P4#typeOrVoid : IR#typeIR_ret '#' []
+    -- Typing#Type: LOCAL TypCtx#TC_1 $TypCtx#bound(LOCAL, TypCtx#TC_1) |- P4#typeOrVoid : IR#typeIR_ret '#' []
     -- if (TypCtx#TC_2 = TypCtx#TC_1[LOCAL.KIND = EXTERN_METHOD ABSTRACT ':' IR#typeIR_ret as TypCtx#localKind])
     -- Typing#ParameterList: LOCAL TypCtx#TC_2 |- P4#parameterList : TypCtx#TC_3 IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}
     -- if (IR#externMethodTypeDefIR = EXTERN_METHOD ABSTRACT IR#nameIR `< IR#typeId_expl*{IR#typeId_expl <- IR#typeId_expl*} ',' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_ret)
@@ -11479,7 +11487,7 @@ relation Typing#ParserLocalDecl: TypCtx#typingContext |- P4#parserLocalDeclarati
   rulegroup valueSetDeclaration
 
     rule valueSetDeclaration: TypCtx#TC_0 |- P4#annotationList VALUE_SET `< P4#valueSetType `> `( P4#expression `) P4#name ';' as P4#parserLocalDeclaration : TypCtx#TC_1 IR#valueSetDeclarationIR as IR#parserLocalDeclarationIR
-    -- Typing#Type: BLOCK TypCtx#TC_0 |- P4#valueSetType as P4#typeOrVoid : IR#typeIR '#' []
+    -- Typing#Type: BLOCK TypCtx#TC_0 $TypCtx#bound(BLOCK, TypCtx#TC_0) |- P4#valueSetType as P4#typeOrVoid : IR#typeIR '#' []
     -- if Wf#Type: $TypCtx#bound(BLOCK, TypCtx#TC_0) |- SET `< IR#typeIR `> as IR#typeIR holds
     -- Typing#Expr: BLOCK TypCtx#TC_0 |- P4#expression : IR#typedExpressionIR
     -- if (DYN =/= $IR#ctk_of_typedExpressionIR(IR#typedExpressionIR))
@@ -11890,7 +11898,7 @@ relation Typing#VarDecl: Common#cursor TypCtx#typingContext |- P4#variableDeclar
   rulegroup
 
     rule non-initializer: Common#p TypCtx#TC_0 |- P4#annotationList P4#type P4#name _EMPTY ';' : TypCtx#TC_1 IR#variableDeclarationIR
-    -- Typing#Type: Common#p TypCtx#TC_0 |- P4#type as P4#typeOrVoid : IR#typeIR '#' []
+    -- Typing#Type: Common#p TypCtx#TC_0 $TypCtx#bound(Common#p, TypCtx#TC_0) |- P4#type as P4#typeOrVoid : IR#typeIR '#' []
     -- if Wf#Type: $TypCtx#bound(Common#p, TypCtx#TC_0) |- IR#typeIR holds
     -- if $TypOps#is_assignable_typeIR(IR#typeIR)
     -- if (IR#nameIR = $IR#name(P4#name))
@@ -11898,7 +11906,7 @@ relation Typing#VarDecl: Common#cursor TypCtx#typingContext |- P4#variableDeclar
     -- if (IR#variableDeclarationIR = P4#annotationList IR#typeIR IR#nameIR ?() ';')
 
     rule initializer: Common#p TypCtx#TC_0 |- P4#annotationList P4#type P4#name '=' P4#expression_init as P4#initializerOpt ';' : TypCtx#TC_1 IR#variableDeclarationIR
-    -- Typing#Type: Common#p TypCtx#TC_0 |- P4#type as P4#typeOrVoid : IR#typeIR '#' []
+    -- Typing#Type: Common#p TypCtx#TC_0 $TypCtx#bound(Common#p, TypCtx#TC_0) |- P4#type as P4#typeOrVoid : IR#typeIR '#' []
     -- if Wf#Type: $TypCtx#bound(Common#p, TypCtx#TC_0) |- IR#typeIR holds
     -- if $TypOps#is_assignable_typeIR(IR#typeIR)
     -- Typing#Expr: Common#p TypCtx#TC_0 |- P4#expression_init : IR#typedExpressionIR_init
@@ -11912,7 +11920,7 @@ relation Typing#ConstDecl: Common#cursor TypCtx#typingContext |- P4#constantDecl
   rulegroup
 
     rule : Common#p TypCtx#TC_0 |- P4#annotationList CONST P4#type P4#name '=' P4#expression_value ';' : TypCtx#TC_1 IR#constantDeclarationIR
-    -- Typing#Type: Common#p TypCtx#TC_0 |- P4#type as P4#typeOrVoid : IR#typeIR '#' []
+    -- Typing#Type: Common#p TypCtx#TC_0 $TypCtx#bound(Common#p, TypCtx#TC_0) |- P4#type as P4#typeOrVoid : IR#typeIR '#' []
     -- if Wf#Type: $TypCtx#bound(Common#p, TypCtx#TC_0) |- IR#typeIR holds
     -- Typing#Expr: Common#p TypCtx#TC_0 |- P4#expression_value : IR#typedExpressionIR_value
     -- if (LCTK = $IR#ctk_of_typedExpressionIR(IR#typedExpressionIR_value))
@@ -11944,7 +11952,7 @@ relation Typing#FuncDecl: Common#cursor TypCtx#typingContext |- P4#functionDecla
 
     rule : Common#p TypCtx#TC_0 |- P4#annotationList P4#typeOrVoid P4#name P4#typeParameterListOpt `( P4#parameterList `) P4#blockStatement : TypCtx#TC_6 IR#functionDeclarationIR
     -- Typing#TypeParameterListOpt: LOCAL TypCtx#TC_0 |- P4#typeParameterListOpt : TypCtx#TC_1 IR#typeId_expl*{IR#typeId_expl <- IR#typeId_expl*}
-    -- Typing#Type: LOCAL TypCtx#TC_1 |- P4#typeOrVoid : IR#typeIR_ret '#' []
+    -- Typing#Type: LOCAL TypCtx#TC_1 $TypCtx#bound(LOCAL, TypCtx#TC_1) |- P4#typeOrVoid : IR#typeIR_ret '#' []
     -- Typing#ParameterList: LOCAL TypCtx#TC_1 |- P4#parameterList : TypCtx#TC_2 IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}
     -- if (TypCtx#TC_3 = TypCtx#TC_2[LOCAL.KIND = FUNCTION ':' IR#typeIR_ret as TypCtx#localKind])
     -- if (TypCtx#TC_4 = TypCtx#TC_3[CONTROL = CONT][LOOP = OUT])
@@ -12022,7 +12030,7 @@ relation Typing#Decl: TypCtx#typingContext |- P4#declaration : TypCtx#typingCont
     rule externFunctionDeclaration: TypCtx#TC_0 |- P4#annotationList EXTERN P4#typeOrVoid P4#name P4#typeParameterListOpt `( P4#parameterList `) ';' as P4#declaration : TypCtx#TC_4 IR#externFunctionDeclarationIR as IR#declarationIR
     -- Typing#TypeParameterListOpt: LOCAL TypCtx#TC_0 |- P4#typeParameterListOpt : TypCtx#TC_1 IR#typeId_expl*{IR#typeId_expl <- IR#typeId_expl*}
     -- Typing#ParameterList: LOCAL TypCtx#TC_1 |- P4#parameterList : TypCtx#TC_2 IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}
-    -- Typing#Type: LOCAL TypCtx#TC_1 |- P4#typeOrVoid : IR#typeIR_ret '#' []
+    -- Typing#Type: LOCAL TypCtx#TC_1 $TypCtx#bound(LOCAL, TypCtx#TC_1) |- P4#typeOrVoid : IR#typeIR_ret '#' []
     -- if (TypCtx#TC_3 = TypCtx#TC_2[LOCAL.KIND = EXTERN_FUNCTION ':' IR#typeIR_ret as TypCtx#localKind])
     -- if (IR#callableId = $IR#callableId(P4#name, P4#parameterList))
     -- if (IR#nameIR = $IR#name(P4#name))
@@ -12115,9 +12123,9 @@ relation Typing#Decl: TypCtx#typingContext |- P4#declaration : TypCtx#typingCont
   rulegroup enumTypeDeclaration-serializable
 
     rule enumTypeDeclaration-serializable: TypCtx#TC_0 |- P4#annotationList ENUM P4#type P4#name `{ P4#namedExpressionList_field P4#_trailingCommaOpt `} as P4#declaration : TypCtx#TC_3 IR#enumTypeDeclarationIR as IR#declarationIR
-    -- if (TypOps#B = $TypCtx#bound(GLOBAL, TypCtx#TC_0))
-    -- Typing#Type: GLOBAL TypCtx#TC_0 |- P4#type as P4#typeOrVoid : IR#typeIR '#' []
-    -- if Wf#Type: TypOps#B |- IR#typeIR holds
+    -- if (IR#B = $TypCtx#bound(GLOBAL, TypCtx#TC_0))
+    -- Typing#Type: GLOBAL TypCtx#TC_0 IR#B |- P4#type as P4#typeOrVoid : IR#typeIR '#' []
+    -- if Wf#Type: IR#B |- IR#typeIR holds
     -- if (IR#nameIR = $IR#name(P4#name))
     -- Typing#Enum_serializable_fieldList: TypCtx#TC_0 IR#nameIR IR#typeIR |- P4#namedExpressionList_field : TypCtx#TC_1 IR#namedValueIR_field*{IR#namedValueIR_field <- IR#namedValueIR_field*}
     -- (if (IR#nameIR_field '=' IR#value_field = IR#namedValueIR_field))*{IR#nameIR_field <- IR#nameIR_field*, IR#namedValueIR_field <- IR#namedValueIR_field*, IR#value_field <- IR#value_field*}
@@ -12125,7 +12133,7 @@ relation Typing#Decl: TypCtx#typingContext |- P4#declaration : TypCtx#typingCont
     -- if (Static#enumTypeDefIR = ENUM IR#nameIR `< IR#typeIR `> `{ IR#nameIR_field '=' IR#value_field ';'*{IR#nameIR_field <- IR#nameIR_field*, IR#value_field <- IR#value_field*} `} as IR#enumTypeIR)
     -- (if (TypCtx#varTypeIR = _EMPTY Static#enumTypeDefIR as IR#typeIR LCTK ?(IR#value_field)))*{IR#value_field <- IR#value_field*, TypCtx#varTypeIR <- TypCtx#varTypeIR*}
     -- if (TypCtx#TC_2 = $TypCtx#add_vars(GLOBAL, TypCtx#TC_0, IR#id_field*{IR#id_field <- IR#id_field*}, TypCtx#varTypeIR*{TypCtx#varTypeIR <- TypCtx#varTypeIR*}))
-    -- if Wf#TypeDef: TypOps#B |- Static#enumTypeDefIR as Static#typeDefIR holds
+    -- if Wf#TypeDef: IR#B |- Static#enumTypeDefIR as Static#typeDefIR holds
     -- if (TypCtx#TC_3 = $TypCtx#add_typeDef(GLOBAL, TypCtx#TC_2, IR#nameIR, Static#enumTypeDefIR as Static#typeDefIR))
     -- if (IR#enumTypeDeclarationIR = P4#annotationList ENUM IR#typeIR IR#nameIR `{ IR#namedValueIR_field*{IR#namedValueIR_field <- IR#namedValueIR_field*} `})
 
@@ -12134,7 +12142,7 @@ relation Typing#Decl: TypCtx#typingContext |- P4#declaration : TypCtx#typingCont
     rule structTypeDeclaration: TypCtx#TC_0 |- P4#annotationList STRUCT P4#name P4#typeParameterListOpt `{ P4#typeFieldList `} as P4#declaration : TypCtx#TC_2 IR#structTypeDeclarationIR as IR#declarationIR
     -- Typing#TypeParameterListOpt: BLOCK TypCtx#TC_0 |- P4#typeParameterListOpt : TypCtx#TC_1 IR#typeId*{IR#typeId <- IR#typeId*}
     -- if (P4#annotationList_field P4#type_field P4#name_field ';'*{P4#annotationList_field <- P4#annotationList_field*, P4#name_field <- P4#name_field*, P4#type_field <- P4#type_field*} = $P4#flatten_typeFieldList(P4#typeFieldList))
-    -- (Typing#Type: BLOCK TypCtx#TC_1 |- P4#type_field as P4#typeOrVoid : IR#typeIR_field '#' [])*{IR#typeIR_field <- IR#typeIR_field*, P4#type_field <- P4#type_field*}
+    -- (Typing#Type: BLOCK TypCtx#TC_1 $TypCtx#bound(BLOCK, TypCtx#TC_1) |- P4#type_field as P4#typeOrVoid : IR#typeIR_field '#' [])*{IR#typeIR_field <- IR#typeIR_field*, P4#type_field <- P4#type_field*}
     -- if (IR#nameIR = $IR#name(P4#name))
     -- (if (IR#nameIR_field = $IR#name(P4#name_field)))*{IR#nameIR_field <- IR#nameIR_field*, P4#name_field <- P4#name_field*}
     -- if (Static#structTypeDefIR = STRUCT IR#nameIR `< IR#typeId*{IR#typeId <- IR#typeId*} `> `{ P4#annotationList_field IR#typeIR_field IR#nameIR_field ';'*{IR#nameIR_field <- IR#nameIR_field*, IR#typeIR_field <- IR#typeIR_field*, P4#annotationList_field <- P4#annotationList_field*} `})
@@ -12147,7 +12155,7 @@ relation Typing#Decl: TypCtx#typingContext |- P4#declaration : TypCtx#typingCont
     rule headerTypeDeclaration: TypCtx#TC_0 |- P4#annotationList HEADER P4#name P4#typeParameterListOpt `{ P4#typeFieldList `} as P4#declaration : TypCtx#TC_2 IR#headerTypeDeclarationIR as IR#declarationIR
     -- Typing#TypeParameterListOpt: BLOCK TypCtx#TC_0 |- P4#typeParameterListOpt : TypCtx#TC_1 IR#typeId*{IR#typeId <- IR#typeId*}
     -- if (P4#annotationList_f P4#type_f P4#name_f ';'*{P4#annotationList_f <- P4#annotationList_f*, P4#name_f <- P4#name_f*, P4#type_f <- P4#type_f*} = $P4#flatten_typeFieldList(P4#typeFieldList))
-    -- (Typing#Type: BLOCK TypCtx#TC_1 |- P4#type_f as P4#typeOrVoid : IR#typeIR_f '#' [])*{IR#typeIR_f <- IR#typeIR_f*, P4#type_f <- P4#type_f*}
+    -- (Typing#Type: BLOCK TypCtx#TC_1 $TypCtx#bound(BLOCK, TypCtx#TC_1) |- P4#type_f as P4#typeOrVoid : IR#typeIR_f '#' [])*{IR#typeIR_f <- IR#typeIR_f*, P4#type_f <- P4#type_f*}
     -- if (IR#nameIR = $IR#name(P4#name))
     -- (if (IR#nameIR_f = $IR#name(P4#name_f)))*{IR#nameIR_f <- IR#nameIR_f*, P4#name_f <- P4#name_f*}
     -- if (Static#headerTypeDefIR = HEADER IR#nameIR `< IR#typeId*{IR#typeId <- IR#typeId*} `> `{ P4#annotationList_f IR#typeIR_f IR#nameIR_f ';'*{IR#nameIR_f <- IR#nameIR_f*, IR#typeIR_f <- IR#typeIR_f*, P4#annotationList_f <- P4#annotationList_f*} `})
@@ -12160,7 +12168,7 @@ relation Typing#Decl: TypCtx#typingContext |- P4#declaration : TypCtx#typingCont
     rule headerUnionTypeDeclaration: TypCtx#TC_0 |- P4#annotationList HEADER_UNION P4#name P4#typeParameterListOpt `{ P4#typeFieldList `} as P4#declaration : TypCtx#TC_2 IR#headerUnionTypeDeclarationIR as IR#declarationIR
     -- Typing#TypeParameterListOpt: BLOCK TypCtx#TC_0 |- P4#typeParameterListOpt : TypCtx#TC_1 IR#typeId*{IR#typeId <- IR#typeId*}
     -- if (P4#annotationList_f P4#type_f P4#name_f ';'*{P4#annotationList_f <- P4#annotationList_f*, P4#name_f <- P4#name_f*, P4#type_f <- P4#type_f*} = $P4#flatten_typeFieldList(P4#typeFieldList))
-    -- (Typing#Type: BLOCK TypCtx#TC_1 |- P4#type_f as P4#typeOrVoid : IR#typeIR_f '#' [])*{IR#typeIR_f <- IR#typeIR_f*, P4#type_f <- P4#type_f*}
+    -- (Typing#Type: BLOCK TypCtx#TC_1 $TypCtx#bound(BLOCK, TypCtx#TC_1) |- P4#type_f as P4#typeOrVoid : IR#typeIR_f '#' [])*{IR#typeIR_f <- IR#typeIR_f*, P4#type_f <- P4#type_f*}
     -- if (IR#nameIR = $IR#name(P4#name))
     -- (if (IR#nameIR_f = $IR#name(P4#name_f)))*{IR#nameIR_f <- IR#nameIR_f*, P4#name_f <- P4#name_f*}
     -- if (Static#headerUnionTypeDefIR = HEADER_UNION IR#nameIR `< IR#typeId*{IR#typeId <- IR#typeId*} `> `{ P4#annotationList_f IR#typeIR_f IR#nameIR_f ';'*{IR#nameIR_f <- IR#nameIR_f*, IR#typeIR_f <- IR#typeIR_f*, P4#annotationList_f <- P4#annotationList_f*} `})
@@ -12171,12 +12179,12 @@ relation Typing#Decl: TypCtx#typingContext |- P4#declaration : TypCtx#typingCont
   rulegroup typedefDeclaration-typedef
 
     rule type: TypCtx#TC_0 |- P4#annotationList TYPEDEF P4#type as P4#typedef P4#name ';' as P4#declaration : TypCtx#TC_1 IR#typedefDeclarationIR as IR#declarationIR
-    -- if (TypOps#B = $TypCtx#bound(GLOBAL, TypCtx#TC_0))
-    -- Typing#Type: GLOBAL TypCtx#TC_0 |- P4#type as P4#typeOrVoid : IR#typeIR '#' []
-    -- if Wf#Type: TypOps#B |- IR#typeIR holds
+    -- if (IR#B = $TypCtx#bound(GLOBAL, TypCtx#TC_0))
+    -- Typing#Type: GLOBAL TypCtx#TC_0 IR#B |- P4#type as P4#typeOrVoid : IR#typeIR '#' []
+    -- if Wf#Type: IR#B |- IR#typeIR holds
     -- if (IR#nameIR = $IR#name(P4#name))
     -- if (Static#typeDefIR_typedef = TYPEDEF IR#nameIR IR#typeIR as Static#typeDefIR)
-    -- if Wf#TypeDef: TypOps#B |- Static#typeDefIR_typedef holds
+    -- if Wf#TypeDef: IR#B |- Static#typeDefIR_typedef holds
     -- if (TypCtx#TC_1 = $TypCtx#add_typeDef(GLOBAL, TypCtx#TC_0, IR#nameIR, Static#typeDefIR_typedef))
     -- if (IR#typedefDeclarationIR = P4#annotationList TYPEDEF IR#typeIR as IR#typedefIR IR#nameIR ';')
 
@@ -12208,12 +12216,12 @@ relation Typing#Decl: TypCtx#typingContext |- P4#declaration : TypCtx#typingCont
   rulegroup typedefDeclaration-newtype
 
     rule typedefDeclaration-newtype: TypCtx#TC_0 |- P4#annotationList TYPE P4#type P4#name ';' as P4#declaration : TypCtx#TC_1 IR#typedefDeclarationIR as IR#declarationIR
-    -- if (TypOps#B = $TypCtx#bound(GLOBAL, TypCtx#TC_0))
-    -- Typing#Type: GLOBAL TypCtx#TC_0 |- P4#type as P4#typeOrVoid : IR#typeIR '#' []
-    -- if Wf#Type: TypOps#B |- IR#typeIR holds
+    -- if (IR#B = $TypCtx#bound(GLOBAL, TypCtx#TC_0))
+    -- Typing#Type: GLOBAL TypCtx#TC_0 IR#B |- P4#type as P4#typeOrVoid : IR#typeIR '#' []
+    -- if Wf#Type: IR#B |- IR#typeIR holds
     -- if (IR#nameIR = $IR#name(P4#name))
     -- if (IR#newTypeIR = TYPE IR#nameIR IR#typeIR)
-    -- if Wf#TypeDef: TypOps#B |- IR#newTypeIR as Static#typeDefIR holds
+    -- if Wf#TypeDef: IR#B |- IR#newTypeIR as Static#typeDefIR holds
     -- if (TypCtx#TC_1 = $TypCtx#add_typeDef(GLOBAL, TypCtx#TC_0, IR#nameIR, IR#newTypeIR as Static#typeDefIR))
     -- if (IR#typedefDeclarationIR = P4#annotationList TYPE IR#typeIR IR#nameIR ';')
 
@@ -12244,19 +12252,19 @@ relation Typing#Decl: TypCtx#typingContext |- P4#declaration : TypCtx#typingCont
   rulegroup packageTypeDeclaration
 
     rule packageTypeDeclaration: TypCtx#TC_0 |- P4#annotationList PACKAGE P4#name P4#typeParameterListOpt `( P4#parameterList `) ';' as P4#declaration : TypCtx#TC_5 IR#packageTypeDeclarationIR as IR#declarationIR
-    -- if (TypOps#B = $TypCtx#bound(GLOBAL, TypCtx#TC_0))
+    -- if (IR#B = $TypCtx#bound(GLOBAL, TypCtx#TC_0))
     -- if (TypCtx#TC_1 = TypCtx#TC_0[BLOCK.KIND = PACKAGE])
     -- Typing#TypeParameterListOpt: BLOCK TypCtx#TC_1 |- P4#typeParameterListOpt : TypCtx#TC_2 IR#typeId_expl*{IR#typeId_expl <- IR#typeId_expl*}
     -- Typing#ConstructorParameterListOpt: TypCtx#TC_2 |- `( P4#parameterList `) : TypCtx#TC_3 Static#constructorParameterIR*{Static#constructorParameterIR <- Static#constructorParameterIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}
     -- if (IR#nameIR = $IR#name(P4#name))
     -- (if (P4#_annotationList P4#_direction IR#typeIR_package_inner IR#_id IR#_parameterInitializerOptIR = Static#constructorParameterIR))*{IR#_id <- IR#_id*, IR#_parameterInitializerOptIR <- IR#_parameterInitializerOptIR*, IR#typeIR_package_inner <- IR#typeIR_package_inner*, P4#_annotationList <- P4#_annotationList*, P4#_direction <- P4#_direction*, Static#constructorParameterIR <- Static#constructorParameterIR*}
     -- if (Static#packageObjectTypeDefIR = PACKAGE IR#nameIR `< IR#typeId_expl*{IR#typeId_expl <- IR#typeId_expl*} ',' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `{ IR#typeIR_package_inner*{IR#typeIR_package_inner <- IR#typeIR_package_inner*} `})
-    -- if Wf#TypeDef: TypOps#B |- Static#packageObjectTypeDefIR as Static#typeDefIR holds
+    -- if Wf#TypeDef: IR#B |- Static#packageObjectTypeDefIR as Static#typeDefIR holds
     -- if (TypCtx#TC_4 = $TypCtx#add_typeDef(GLOBAL, TypCtx#TC_0, IR#nameIR, Static#packageObjectTypeDefIR as Static#typeDefIR))
     -- if (IR#constructorId = $IR#constructorId(P4#name, `( P4#parameterList `)))
     -- if (IR#typeIR_package = $TypOps#typeIR_of_typeDefIR(Static#packageObjectTypeDefIR as Static#typeDefIR))
     -- if (Static#constructorTypeDefIR = CONSTRUCTOR `< IR#typeId_expl*{IR#typeId_expl <- IR#typeId_expl*} ',' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( Static#constructorParameterIR*{Static#constructorParameterIR <- Static#constructorParameterIR*} `) ':' IR#typeIR_package)
-    -- if Wf#ConstructorTypeDef: TypOps#B |- Static#constructorTypeDefIR holds
+    -- if Wf#ConstructorTypeDef: IR#B |- Static#constructorTypeDefIR holds
     -- if (TypCtx#TC_5 = $TypCtx#add_constructorDef_non_overload(TypCtx#TC_4, IR#constructorId, Static#constructorTypeDefIR))
     -- if (IR#packageTypeDeclarationIR = P4#annotationList PACKAGE IR#nameIR `< IR#typeId_expl*{IR#typeId_expl <- IR#typeId_expl*} ',' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( Static#constructorParameterIR*{Static#constructorParameterIR <- Static#constructorParameterIR*} `) ';')
 
@@ -12373,22 +12381,22 @@ relation Typing#CallableTarget_lvalue: Common#cursor TypCtx#typingContext |- P4#
     -- if (P4#expression = $P4#lvalue_as_expression(P4#lvalue))
     -- Typing#CallableTarget: Common#p TypCtx#TC |- P4#expression : IR#callableTargetIR
 
-relation Typing#CallableType: Common#cursor TypCtx#typingContext |- IR#callableTargetIR `< IR#typeArgumentListIR `> `( IR#argumentIR* `) : Static#callableTypeIR `< '#' IR#typeId* `> `( '#' IR#id* '#' IR#id* `)
+relation Typing#CallableType: Common#cursor TypCtx#typingContext IR#bound |- IR#callableTargetIR `< IR#typeArgumentListIR `> `( IR#argumentIR* `) : Static#callableTypeIR `< '#' IR#typeId* `> `( '#' IR#id* '#' IR#id* `)
 
   rulegroup actionTypeIR
 
-    rule actionTypeIR: Common#p TypCtx#TC |- IR#prefixedNameIR as IR#callableTargetIR `< [] `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#actionTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
+    rule actionTypeIR: Common#p TypCtx#TC IR#B |- IR#prefixedNameIR as IR#callableTargetIR `< [] `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#actionTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
     -- if (?(IR#callableId ':' Static#actionTypeIR as Static#callableTypeDefIR '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*}) = $TypCtx#find_callableDef_overloaded(Common#p, TypCtx#TC, IR#prefixedNameIR, IR#argumentIR*{IR#argumentIR <- IR#argumentIR*}))
 
   rulegroup functionTypeIR
 
-    rule functionTypeIR: Common#p TypCtx#TC |- IR#prefixedNameIR as IR#callableTargetIR `< IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#functionTypeIR as Static#callableTypeIR `< '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
+    rule functionTypeIR: Common#p TypCtx#TC IR#B |- IR#prefixedNameIR as IR#callableTargetIR `< IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#functionTypeIR as Static#callableTypeIR `< '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
     -- if (?(IR#callableId ':' Static#functionTypeDefIR as Static#callableTypeDefIR '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*}) = $TypCtx#find_callableDef_overloaded(Common#p, TypCtx#TC, IR#prefixedNameIR, IR#argumentIR*{IR#argumentIR <- IR#argumentIR*}))
-    -- if ((Static#functionTypeIR, IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}) as (Static#callableTypeIR, IR#typeId*) = $TypOps#specialize_callableTypeDefIR(Static#functionTypeDefIR as Static#callableTypeDefIR, IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*}))
+    -- if ((Static#functionTypeIR, IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}) as (Static#callableTypeIR, IR#typeId*) = $TypOps#specialize_callableTypeDefIR(IR#B, Static#functionTypeDefIR as Static#callableTypeDefIR, IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*}))
 
   rulegroup builtinMethodTypeIR-size
 
-    rule builtinMethodTypeIR-size: Common#p TypCtx#TC |- IR#typedExpressionIR_base '.' IR#nameIR `< [] `> `( [] `) : Static#methodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' [] '#' [] `)
+    rule builtinMethodTypeIR-size: Common#p TypCtx#TC IR#B |- IR#typedExpressionIR_base '.' IR#nameIR `< [] `> `( [] `) : Static#methodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' [] '#' [] `)
     -- if IR#nameIR <- ["minSizeInBits", "minSizeInBytes", "maxSizeInBits", "maxSizeInBytes"]
     -- if (IR#typeIR_base = $IR#type_of_typedExpressionIR(IR#typedExpressionIR_base))
     -- if $TypOps#is_serializable_typeIR(IR#typeIR_base)
@@ -12396,7 +12404,7 @@ relation Typing#CallableType: Common#cursor TypCtx#typingContext |- IR#callableT
 
   rulegroup builtinMethodTypeIR-header-stack-push-front
 
-    rule builtinMethodTypeIR-header-stack-push-front: Common#p TypCtx#TC |- IR#typedExpressionIR_base '.' "push_front" `< [] `> `( [IR#argumentIR] `) : Static#methodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' [] '#' [] `)
+    rule builtinMethodTypeIR-header-stack-push-front: Common#p TypCtx#TC IR#B |- IR#typedExpressionIR_base '.' "push_front" `< [] `> `( [IR#argumentIR] `) : Static#methodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' [] '#' [] `)
     -- if (IR#typeIR_base = $IR#type_of_typedExpressionIR(IR#typedExpressionIR_base))
     -- if (HEADER_STACK IR#typeIR `[ _nat `] as IR#typeIR = $TypOps#unroll_typeIR(IR#typeIR_base))
     -- if (?(IR#typedLvalueIR_base) = $IR#typedExpressionIR_as_typedLvalueIR(IR#typedExpressionIR_base))
@@ -12406,7 +12414,7 @@ relation Typing#CallableType: Common#cursor TypCtx#typingContext |- IR#callableT
 
   rulegroup builtinMethodTypeIR-header-stack-pop-front
 
-    rule builtinMethodTypeIR-header-stack-pop-front: Common#p TypCtx#TC |- IR#typedExpressionIR_base '.' "pop_front" `< [] `> `( [IR#argumentIR] `) : Static#methodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' [] '#' [] `)
+    rule builtinMethodTypeIR-header-stack-pop-front: Common#p TypCtx#TC IR#B |- IR#typedExpressionIR_base '.' "pop_front" `< [] `> `( [IR#argumentIR] `) : Static#methodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' [] '#' [] `)
     -- if (IR#typeIR_base = $IR#type_of_typedExpressionIR(IR#typedExpressionIR_base))
     -- if (HEADER_STACK IR#typeIR `[ _nat `] as IR#typeIR = $TypOps#unroll_typeIR(IR#typeIR_base))
     -- if (?(IR#typedLvalueIR_base) = $IR#typedExpressionIR_as_typedLvalueIR(IR#typedExpressionIR_base))
@@ -12416,12 +12424,12 @@ relation Typing#CallableType: Common#cursor TypCtx#typingContext |- IR#callableT
 
   rulegroup builtinMethodTypeIR-header
 
-    rule isValid: Common#p TypCtx#TC |- IR#typedExpressionIR_base '.' "isValid" `< [] `> `( [] `) : Static#methodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' [] '#' [] `)
+    rule isValid: Common#p TypCtx#TC IR#B |- IR#typedExpressionIR_base '.' "isValid" `< [] `> `( [] `) : Static#methodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' [] '#' [] `)
     -- if (IR#typeIR_base = $IR#type_of_typedExpressionIR(IR#typedExpressionIR_base))
     -- if (HEADER IR#_typeId `< IR#_typeArgumentIR*{IR#_typeArgumentIR <- IR#_typeArgumentIR*} `> `{ IR#_fieldTypeIR*{IR#_fieldTypeIR <- IR#_fieldTypeIR*} `} as IR#typeIR = $TypOps#unroll_typeIR(IR#typeIR_base))
     -- if (Static#methodTypeIR = BUILTIN_IS_VALID as Static#methodTypeIR)
 
-    rule setValid: Common#p TypCtx#TC |- IR#typedExpressionIR_base '.' "setValid" `< [] `> `( [] `) : Static#methodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' [] '#' [] `)
+    rule setValid: Common#p TypCtx#TC IR#B |- IR#typedExpressionIR_base '.' "setValid" `< [] `> `( [] `) : Static#methodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' [] '#' [] `)
     -- if (IR#typeIR_base = $IR#type_of_typedExpressionIR(IR#typedExpressionIR_base))
     -- if (HEADER IR#_typeId `< IR#_typeArgumentIR*{IR#_typeArgumentIR <- IR#_typeArgumentIR*} `> `{ IR#_fieldTypeIR*{IR#_fieldTypeIR <- IR#_fieldTypeIR*} `} as IR#typeIR = $TypOps#unroll_typeIR(IR#typeIR_base))
     -- if (?(IR#typedLvalueIR_base) = $IR#typedExpressionIR_as_typedLvalueIR(IR#typedExpressionIR_base))
@@ -12429,7 +12437,7 @@ relation Typing#CallableType: Common#cursor TypCtx#typingContext |- IR#callableT
     -- Typing#Lvalue: Common#p TypCtx#TC |- P4#lvalue_base : IR#_typedLvalueIR
     -- if (Static#methodTypeIR = BUILTIN_SET_VALID as Static#methodTypeIR)
 
-    rule setInvalid: Common#p TypCtx#TC |- IR#typedExpressionIR_base '.' "setInvalid" `< [] `> `( [] `) : Static#methodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' [] '#' [] `)
+    rule setInvalid: Common#p TypCtx#TC IR#B |- IR#typedExpressionIR_base '.' "setInvalid" `< [] `> `( [] `) : Static#methodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' [] '#' [] `)
     -- if (IR#typeIR_base = $IR#type_of_typedExpressionIR(IR#typedExpressionIR_base))
     -- if (HEADER IR#_typeId `< IR#_typeArgumentIR*{IR#_typeArgumentIR <- IR#_typeArgumentIR*} `> `{ IR#_fieldTypeIR*{IR#_fieldTypeIR <- IR#_fieldTypeIR*} `} as IR#typeIR = $TypOps#unroll_typeIR(IR#typeIR_base))
     -- if (?(IR#typedLvalueIR_base) = $IR#typedExpressionIR_as_typedLvalueIR(IR#typedExpressionIR_base))
@@ -12439,23 +12447,23 @@ relation Typing#CallableType: Common#cursor TypCtx#typingContext |- IR#callableT
 
   rulegroup builtinMethodTypeIR-header-union
 
-    rule isValid: Common#p TypCtx#TC |- IR#typedExpressionIR_base '.' "isValid" `< [] `> `( [] `) : Static#methodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' [] '#' [] `)
+    rule isValid: Common#p TypCtx#TC IR#B |- IR#typedExpressionIR_base '.' "isValid" `< [] `> `( [] `) : Static#methodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' [] '#' [] `)
     -- if (IR#typeIR_base = $IR#type_of_typedExpressionIR(IR#typedExpressionIR_base))
     -- if (HEADER_UNION IR#_typeId `< IR#_typeArgumentIR*{IR#_typeArgumentIR <- IR#_typeArgumentIR*} `> `{ IR#_fieldTypeIR*{IR#_fieldTypeIR <- IR#_fieldTypeIR*} `} as IR#typeIR = $TypOps#unroll_typeIR(IR#typeIR_base))
     -- if (Static#methodTypeIR = BUILTIN_IS_VALID as Static#methodTypeIR)
 
   rulegroup externMethodTypeIR
 
-    rule externMethodTypeIR: Common#p TypCtx#TC |- IR#typedExpressionIR_base '.' IR#nameIR `< IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#externMethodTypeIR as Static#callableTypeIR `< '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
+    rule externMethodTypeIR: Common#p TypCtx#TC IR#B |- IR#typedExpressionIR_base '.' IR#nameIR `< IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#externMethodTypeIR as Static#callableTypeIR `< '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
     -- if (IR#typeIR_base = $IR#type_of_typedExpressionIR(IR#typedExpressionIR_base))
     -- if (EXTERN IR#typeId `< IR#_typeArgumentIR*{IR#_typeArgumentIR <- IR#_typeArgumentIR*} `> `{ IR#callableId_extern ':' IR#externMethodTypeDefIR_extern*{IR#callableId_extern <- IR#callableId_extern*, IR#externMethodTypeDefIR_extern <- IR#externMethodTypeDefIR_extern*} `} as IR#typeIR = $TypOps#unroll_typeIR(IR#typeIR_base))
     -- if (Overload#callTargetKey = $Overload#callTargetKey(IR#nameIR, IR#argumentIR*{IR#argumentIR <- IR#argumentIR*}))
     -- if (?(IR#_callableId ':' IR#externMethodTypeDefIR '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*}) = $Overload#find_overloaded<IR#externMethodTypeDefIR>(`{ IR#callableId_extern ':' IR#externMethodTypeDefIR_extern*{IR#callableId_extern <- IR#callableId_extern*, IR#externMethodTypeDefIR_extern <- IR#externMethodTypeDefIR_extern*} `}, Overload#callTargetKey, $TypOps#parameterListIR_of_externMethodTypeDefIR))
-    -- if ((Static#externMethodTypeIR, IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}) as (Static#callableTypeIR, IR#typeId*) = $TypOps#specialize_callableTypeDefIR(IR#externMethodTypeDefIR as Static#callableTypeDefIR, IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*}))
+    -- if ((Static#externMethodTypeIR, IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}) as (Static#callableTypeIR, IR#typeId*) = $TypOps#specialize_callableTypeDefIR(IR#B, IR#externMethodTypeDefIR as Static#callableTypeDefIR, IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*}))
 
   rulegroup parserApplyMethodTypeIR
 
-    rule parserApplyMethodTypeIR: Common#p TypCtx#TC |- IR#typedExpressionIR_base '.' "apply" `< [] `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#parserApplyMethodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
+    rule parserApplyMethodTypeIR: Common#p TypCtx#TC IR#B |- IR#typedExpressionIR_base '.' "apply" `< [] `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#parserApplyMethodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
     -- if (IR#typeIR_base = $IR#type_of_typedExpressionIR(IR#typedExpressionIR_base))
     -- if (PARSER IR#_typeId `< IR#_typeArgumentIR*{IR#_typeArgumentIR <- IR#_typeArgumentIR*} `> `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) as IR#typeIR = $TypOps#unroll_typeIR(IR#typeIR_base))
     -- if (Static#parserApplyMethodTypeIR = PARSER_APPLY `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `))
@@ -12466,7 +12474,7 @@ relation Typing#CallableType: Common#cursor TypCtx#typingContext |- IR#callableT
 
   rulegroup controlApplyMethodTypeIR
 
-    rule controlApplyMethodTypeIR: Common#p TypCtx#TC |- IR#typedExpressionIR_base '.' "apply" `< [] `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#controlApplyMethodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
+    rule controlApplyMethodTypeIR: Common#p TypCtx#TC IR#B |- IR#typedExpressionIR_base '.' "apply" `< [] `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#controlApplyMethodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
     -- if (IR#typeIR_base = $IR#type_of_typedExpressionIR(IR#typedExpressionIR_base))
     -- if (CONTROL IR#_typeId `< IR#_typeArgumentIR*{IR#_typeArgumentIR <- IR#_typeArgumentIR*} `> `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) as IR#typeIR = $TypOps#unroll_typeIR(IR#typeIR_base))
     -- if (Static#controlApplyMethodTypeIR = CONTROL_APPLY `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `))
@@ -12477,15 +12485,15 @@ relation Typing#CallableType: Common#cursor TypCtx#typingContext |- IR#callableT
 
   rulegroup tableApplyMethodTypeIR
 
-    rule tableApplyMethodTypeIR: Common#p TypCtx#TC |- IR#typedExpressionIR_base '.' "apply" `< [] `> `( [] `) : Static#tableApplyMethodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' [] '#' [] `)
+    rule tableApplyMethodTypeIR: Common#p TypCtx#TC IR#B |- IR#typedExpressionIR_base '.' "apply" `< [] `> `( [] `) : Static#tableApplyMethodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' [] '#' [] `)
     -- if (IR#typeIR_base = $IR#type_of_typedExpressionIR(IR#typedExpressionIR_base))
     -- if (TABLE IR#_typeId `{ IR#tableMetadataStructTypeIR `} as IR#typeIR = $TypOps#unroll_typeIR(IR#typeIR_base))
     -- if (Static#tableApplyMethodTypeIR = TABLE_APPLY ':' IR#tableMetadataStructTypeIR)
 
   rulegroup parenthesized
 
-    rule parenthesized: Common#p TypCtx#TC |- `( IR#callableTargetIR `) `< IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#callableTypeIR `< '#' IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
-    -- Typing#CallableType: Common#p TypCtx#TC |- IR#callableTargetIR `< IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#callableTypeIR `< '#' IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
+    rule parenthesized: Common#p TypCtx#TC IR#B |- `( IR#callableTargetIR `) `< IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#callableTypeIR `< '#' IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
+    -- Typing#CallableType: Common#p TypCtx#TC IR#B |- IR#callableTargetIR `< IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#callableTypeIR `< '#' IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
 
 relation Typing#Call: Common#cursor TypCtx#typingContext |- Static#callableTypeIR `< IR#typeArgumentListIR '#' IR#typeId* `> `( IR#argumentListIR '#' IR#id* '#' IR#id* `) : IR#typeIR `< IR#typeArgumentListIR `> `( IR#argumentListIR `)
 
@@ -12507,8 +12515,8 @@ relation Typing#Call: Common#cursor TypCtx#typingContext |- Static#callableTypeI
     -- (if (IR#parameterIR_aligned_inferred = $TypOps#subst_parameterIR(ChoiceInfer#inference, IR#parameterIR_aligned)))*{IR#parameterIR_aligned <- IR#parameterIR_aligned*, IR#parameterIR_aligned_inferred <- IR#parameterIR_aligned_inferred*}
     -- if (IR#typeIR_ret_inferred = $TypOps#subst_typeIR(ChoiceInfer#inference, IR#typeIR_ret))
     -- if (Static#functionTypeIR_inferred = FUNCTION IR#nameIR `( IR#parameterIR_aligned_inferred*{IR#parameterIR_aligned_inferred <- IR#parameterIR_aligned_inferred*} `) ':' IR#typeIR_ret_inferred as Static#functionTypeIR)
-    -- if (TypOps#B = $TypCtx#bound(Common#p, TypCtx#TC))
-    -- if Wf#CallableType: TypOps#B |- Static#functionTypeIR_inferred as Static#callableTypeIR holds
+    -- if (IR#B = $TypCtx#bound(Common#p, TypCtx#TC))
+    -- if Wf#CallableType: IR#B |- Static#functionTypeIR_inferred as Static#callableTypeIR holds
     -- if $Typing#callable_definedFunction(Common#p, TypCtx#TC)
     -- Typing#Call_convention: Common#p TypCtx#TC NOACTION |- IR#parameterIR_aligned_inferred*{IR#parameterIR_aligned_inferred <- IR#parameterIR_aligned_inferred*} '@' IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} : IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*}
 
@@ -12522,8 +12530,8 @@ relation Typing#Call: Common#cursor TypCtx#typingContext |- Static#callableTypeI
     -- (if (IR#parameterIR_aligned_inferred = $TypOps#subst_parameterIR(ChoiceInfer#inference, IR#parameterIR_aligned)))*{IR#parameterIR_aligned <- IR#parameterIR_aligned*, IR#parameterIR_aligned_inferred <- IR#parameterIR_aligned_inferred*}
     -- if (IR#typeIR_ret_inferred = $TypOps#subst_typeIR(ChoiceInfer#inference, IR#typeIR_ret))
     -- if (Static#externFunctionTypeIR_inferred = EXTERN_FUNCTION IR#nameIR `( IR#parameterIR_aligned_inferred*{IR#parameterIR_aligned_inferred <- IR#parameterIR_aligned_inferred*} `) ':' IR#typeIR_ret_inferred)
-    -- if (TypOps#B = $TypCtx#bound(Common#p, TypCtx#TC))
-    -- if Wf#CallableType: TypOps#B |- Static#externFunctionTypeIR_inferred as Static#callableTypeIR holds
+    -- if (IR#B = $TypCtx#bound(Common#p, TypCtx#TC))
+    -- if Wf#CallableType: IR#B |- Static#externFunctionTypeIR_inferred as Static#callableTypeIR holds
     -- if $Typing#callable_externFunction(Common#p, TypCtx#TC, IR#nameIR)
     -- Typing#Call_convention: Common#p TypCtx#TC NOACTION |- IR#parameterIR_aligned_inferred*{IR#parameterIR_aligned_inferred <- IR#parameterIR_aligned_inferred*} '@' IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} : IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*}
 
@@ -12544,8 +12552,8 @@ relation Typing#Call: Common#cursor TypCtx#typingContext |- Static#callableTypeI
     -- (if (IR#parameterIR_aligned_inferred = $TypOps#subst_parameterIR(ChoiceInfer#inference, IR#parameterIR_aligned)))*{IR#parameterIR_aligned <- IR#parameterIR_aligned*, IR#parameterIR_aligned_inferred <- IR#parameterIR_aligned_inferred*}
     -- if (IR#typeIR_ret_inferred = $TypOps#subst_typeIR(ChoiceInfer#inference, IR#typeIR_ret))
     -- if (Static#externMethodTypeIR_inferred = EXTERN_METHOD IR#nameIR `( IR#parameterIR_aligned_inferred*{IR#parameterIR_aligned_inferred <- IR#parameterIR_aligned_inferred*} `) ':' IR#typeIR_ret_inferred)
-    -- if (TypOps#B = $TypCtx#bound(Common#p, TypCtx#TC))
-    -- if Wf#CallableType: TypOps#B |- Static#externMethodTypeIR_inferred as Static#callableTypeIR holds
+    -- if (IR#B = $TypCtx#bound(Common#p, TypCtx#TC))
+    -- if Wf#CallableType: IR#B |- Static#externMethodTypeIR_inferred as Static#callableTypeIR holds
     -- if $Typing#callable_externMethod(Common#p, TypCtx#TC)
     -- Typing#Call_convention: Common#p TypCtx#TC NOACTION |- IR#parameterIR_aligned_inferred*{IR#parameterIR_aligned_inferred <- IR#parameterIR_aligned_inferred*} '@' IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} : IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*}
 
@@ -12557,8 +12565,8 @@ relation Typing#Call: Common#cursor TypCtx#typingContext |- Static#callableTypeI
     -- (if (IR#parameterIR_aligned_inferred = $TypOps#subst_parameterIR(ChoiceInfer#inference, IR#parameterIR_aligned)))*{IR#parameterIR_aligned <- IR#parameterIR_aligned*, IR#parameterIR_aligned_inferred <- IR#parameterIR_aligned_inferred*}
     -- if (IR#typeIR_ret_inferred = $TypOps#subst_typeIR(ChoiceInfer#inference, IR#typeIR_ret))
     -- if (Static#externMethodTypeIR_inferred = EXTERN_METHOD ABSTRACT IR#nameIR `( IR#parameterIR_aligned_inferred*{IR#parameterIR_aligned_inferred <- IR#parameterIR_aligned_inferred*} `) ':' IR#typeIR_ret_inferred)
-    -- if (TypOps#B = $TypCtx#bound(Common#p, TypCtx#TC))
-    -- if Wf#CallableType: TypOps#B |- Static#externMethodTypeIR_inferred as Static#callableTypeIR holds
+    -- if (IR#B = $TypCtx#bound(Common#p, TypCtx#TC))
+    -- if Wf#CallableType: IR#B |- Static#externMethodTypeIR_inferred as Static#callableTypeIR holds
     -- if $Typing#callable_externMethod(Common#p, TypCtx#TC)
     -- Typing#Call_convention: Common#p TypCtx#TC NOACTION |- IR#parameterIR_aligned_inferred*{IR#parameterIR_aligned_inferred <- IR#parameterIR_aligned_inferred*} '@' IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} : IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*}
 
@@ -12584,26 +12592,26 @@ relation Typing#Call: Common#cursor TypCtx#typingContext |- Static#callableTypeI
     -- if (TABLE_APPLY ':' IR#tableMetadataStructTypeIR = Static#tableApplyMethodTypeIR)
     -- if $Typing#callable_tableApplyMethod(Common#p, TypCtx#TC)
 
-relation Typing#ConstructorType: Common#cursor TypCtx#typingContext |- IR#constructorTargetIR `( IR#argumentIR* `) : Static#constructorTypeIR `< '#' IR#typeId* `> `( '#' IR#id* '#' IR#id* `)
+relation Typing#ConstructorType: Common#cursor TypCtx#typingContext IR#bound |- IR#constructorTargetIR `( IR#argumentIR* `) : Static#constructorTypeIR `< '#' IR#typeId* `> `( '#' IR#id* '#' IR#id* `)
 
   rulegroup
 
-    rule non-aliased-none-type: Common#p TypCtx#TC |- IR#prefixedNameIR `< IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#constructorTypeIR `< '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
+    rule non-aliased-none-type: Common#p TypCtx#TC IR#B |- IR#prefixedNameIR `< IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#constructorTypeIR `< '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
     -- if (?() = $TypCtx#find_typeDef(Common#p, TypCtx#TC, IR#prefixedNameIR))
     -- if (?(IR#callableId ':' Static#constructorTypeDefIR '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*}) = $TypCtx#find_constructorDef_overloaded(TypCtx#TC, IR#prefixedNameIR, IR#argumentIR*{IR#argumentIR <- IR#argumentIR*}))
-    -- if ((Static#constructorTypeIR, IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}) = $TypOps#specialize_constructorTypeDefIR(Static#constructorTypeDefIR, IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*}))
+    -- if ((Static#constructorTypeIR, IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}) = $TypOps#specialize_constructorTypeDefIR(IR#B, Static#constructorTypeDefIR, IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*}))
 
-    rule non-aliased-some-type: Common#p TypCtx#TC |- IR#prefixedNameIR `< IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#constructorTypeIR `< '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
+    rule non-aliased-some-type: Common#p TypCtx#TC IR#B |- IR#prefixedNameIR `< IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#constructorTypeIR `< '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
     -- if (?(Static#typeDefIR) = $TypCtx#find_typeDef(Common#p, TypCtx#TC, IR#prefixedNameIR))
     -- if ~Static#typeDefIR <: IR#typedefTypeIR
     -- if (?(IR#callableId ':' Static#constructorTypeDefIR '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*}) = $TypCtx#find_constructorDef_overloaded(TypCtx#TC, IR#prefixedNameIR, IR#argumentIR*{IR#argumentIR <- IR#argumentIR*}))
-    -- if ((Static#constructorTypeIR, IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}) = $TypOps#specialize_constructorTypeDefIR(Static#constructorTypeDefIR, IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*}))
+    -- if ((Static#constructorTypeIR, IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}) = $TypOps#specialize_constructorTypeDefIR(IR#B, Static#constructorTypeDefIR, IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*}))
 
-    rule aliased: Common#p TypCtx#TC |- IR#prefixedNameIR `< [] `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#constructorTypeIR `< '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
+    rule aliased: Common#p TypCtx#TC IR#B |- IR#prefixedNameIR `< [] `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#constructorTypeIR `< '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
     -- if (?(TYPEDEF IR#nameIR_alias IR#typeIR_alias as Static#typeDefIR) = $TypCtx#find_typeDef(Common#p, TypCtx#TC, IR#prefixedNameIR))
     -- if ((IR#nameIR, IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*}) = $Typing#resolve_type_alias(IR#typeIR_alias))
     -- if (?(IR#callableId ':' Static#constructorTypeDefIR '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*}) = $TypCtx#find_constructorDef_overloaded(TypCtx#TC, _BARE IR#nameIR, IR#argumentIR*{IR#argumentIR <- IR#argumentIR*}))
-    -- if ((Static#constructorTypeIR, IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}) = $TypOps#specialize_constructorTypeDefIR(Static#constructorTypeDefIR, IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*}))
+    -- if ((Static#constructorTypeIR, IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}) = $TypOps#specialize_constructorTypeDefIR(IR#B, Static#constructorTypeDefIR, IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*}))
 
 relation Typing#Inst: Common#cursor TypCtx#typingContext Typing#instctxt |- Static#constructorTypeIR `< IR#typeArgumentListIR '#' IR#typeId* `> `( IR#argumentListIR '#' IR#id* '#' IR#id* `) : IR#typeIR `< IR#typeArgumentListIR `> `( IR#argumentListIR `)
 
@@ -12905,15 +12913,16 @@ def $Typing#is_concrete_extern_object''(IR#externMethodTypeDefIR) : bool =
 
   clause -1 : (IR#externMethodTypeDefIR) = false
 
-relation Typing#Parameters: Common#cursor TypCtx#typingContext |- P4#parameter* : IR#parameterListIR '#' IR#typeId*
+relation Typing#Parameters: Common#cursor TypCtx#typingContext IR#bound |- P4#parameter* : IR#parameterListIR '#' IR#typeId*
 
   rulegroup
 
-    rule nil: Common#p TypCtx#TC |- [] : [] '#' []
+    rule nil: Common#p TypCtx#TC IR#B |- [] : [] '#' []
 
-    rule cons: Common#p TypCtx#TC |- P4#parameter_h :: P4#parameter_t*{P4#parameter_t <- P4#parameter_t*} : IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
-    -- Typing#Parameter: Common#p TypCtx#TC |- P4#parameter_h : IR#parameterIR_h '#' IR#typeId_fresh_h*{IR#typeId_fresh_h <- IR#typeId_fresh_h*}
-    -- Typing#Parameters: Common#p TypCtx#TC |- P4#parameter_t*{P4#parameter_t <- P4#parameter_t*} : IR#parameterIR_t*{IR#parameterIR_t <- IR#parameterIR_t*} '#' IR#typeId_fresh_t*{IR#typeId_fresh_t <- IR#typeId_fresh_t*}
+    rule cons: Common#p TypCtx#TC IR#B |- P4#parameter_h :: P4#parameter_t*{P4#parameter_t <- P4#parameter_t*} : IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
+    -- Typing#Parameter: Common#p TypCtx#TC IR#B |- P4#parameter_h : IR#parameterIR_h '#' IR#typeId_fresh_h*{IR#typeId_fresh_h <- IR#typeId_fresh_h*}
+    -- if (IR#B_t = $Stdlib#union_set<IR#typeId>(IR#B, `{ IR#typeId_fresh_h*{IR#typeId_fresh_h <- IR#typeId_fresh_h*} `}))
+    -- Typing#Parameters: Common#p TypCtx#TC IR#B_t |- P4#parameter_t*{P4#parameter_t <- P4#parameter_t*} : IR#parameterIR_t*{IR#parameterIR_t <- IR#parameterIR_t*} '#' IR#typeId_fresh_t*{IR#typeId_fresh_t <- IR#typeId_fresh_t*}
     -- if (IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} = IR#parameterIR_h :: IR#parameterIR_t*{IR#parameterIR_t <- IR#parameterIR_t*})
     -- if (IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*} = IR#typeId_fresh_h*{IR#typeId_fresh_h <- IR#typeId_fresh_h*} ++ IR#typeId_fresh_t*{IR#typeId_fresh_t <- IR#typeId_fresh_t*})
 
@@ -12943,14 +12952,14 @@ relation Typing#ForInitStmt: TypCtx#typingContext |- P4#forInitStatement : TypCt
   rulegroup
 
     rule variableDeclaration-non-initializer: TypCtx#TC_0 |- P4#annotationList P4#type P4#name _EMPTY : TypCtx#TC_1 P4#annotationList IR#typeIR IR#nameIR ?()
-    -- Typing#Type: LOCAL TypCtx#TC_0 |- P4#type as P4#typeOrVoid : IR#typeIR '#' []
+    -- Typing#Type: LOCAL TypCtx#TC_0 $TypCtx#bound(LOCAL, TypCtx#TC_0) |- P4#type as P4#typeOrVoid : IR#typeIR '#' []
     -- if Wf#Type: $TypCtx#bound(LOCAL, TypCtx#TC_0) |- IR#typeIR holds
     -- if $TypOps#is_assignable_typeIR(IR#typeIR)
     -- if (IR#nameIR = $IR#name(P4#name))
     -- if (TypCtx#TC_1 = $TypCtx#add_var(LOCAL, TypCtx#TC_0, IR#nameIR, INOUT IR#typeIR DYN ?()))
 
     rule variableDeclaration-initializer: TypCtx#TC_0 |- P4#annotationList P4#type P4#name '=' P4#expression_init as P4#initializerOpt : TypCtx#TC_1 P4#annotationList IR#typeIR IR#nameIR ?('=' IR#typedExpressionIR_init_cast)
-    -- Typing#Type: LOCAL TypCtx#TC_0 |- P4#type as P4#typeOrVoid : IR#typeIR '#' []
+    -- Typing#Type: LOCAL TypCtx#TC_0 $TypCtx#bound(LOCAL, TypCtx#TC_0) |- P4#type as P4#typeOrVoid : IR#typeIR '#' []
     -- if Wf#Type: $TypCtx#bound(LOCAL, TypCtx#TC_0) |- IR#typeIR holds
     -- if $TypOps#is_assignable_typeIR(IR#typeIR)
     -- Typing#Expr: LOCAL TypCtx#TC_0 |- P4#expression_init : IR#typedExpressionIR_init
@@ -13174,11 +13183,12 @@ relation Typing#InstDecl_non_objectInitializer: Common#cursor TypCtx#typingConte
 
     rule : Common#p TypCtx#TC_0 |- P4#annotationList P4#prefixedTypeName `< P4#typeArgumentList `> `( P4#argumentList `) P4#name ';' : TypCtx#TC_1 IR#instantiationIR
     -- if $Anno#has_at_most_one_name_annotation(P4#annotationList)
-    -- Typing#TypeArgumentList: Common#p TypCtx#TC_0 |- P4#typeArgumentList : IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}
+    -- Typing#TypeArgumentList: Common#p TypCtx#TC_0 $TypCtx#bound(Common#p, TypCtx#TC_0) |- P4#typeArgumentList : IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}
     -- Typing#ArgumentList: Common#p TypCtx#TC_0 |- P4#argumentList : IR#argumentIR*{IR#argumentIR <- IR#argumentIR*}
     -- if (IR#prefixedNameIR = $IR#prefixedTypeName(P4#prefixedTypeName))
     -- if (IR#constructorTargetIR = IR#prefixedNameIR `< IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} `>)
-    -- Typing#ConstructorType: Common#p TypCtx#TC_0 |- IR#constructorTargetIR `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#constructorTypeIR `< '#' IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
+    -- if (IR#B = $Stdlib#union_set<IR#typeId>($TypCtx#bound(Common#p, TypCtx#TC_0), `{ IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `}))
+    -- Typing#ConstructorType: Common#p TypCtx#TC_0 IR#B |- IR#constructorTargetIR `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#constructorTypeIR `< '#' IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
     -- if (IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} = IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} ++ _NAME IR#typeId_inserted as IR#typeIR*{IR#typeId_inserted <- IR#typeId_inserted*})
     -- if (IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} = IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} ++ IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*})
     -- Typing#Inst: Common#p TypCtx#TC_0 NAMED |- Static#constructorTypeIR `< IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} '#' IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `) : IR#typeIR_object `< IR#typeArgumentIR_inferred*{IR#typeArgumentIR_inferred <- IR#typeArgumentIR_inferred*} `> `( IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*} `)
@@ -13205,7 +13215,7 @@ relation Typing#ObjectDecl: Common#cursor TypCtx#typingContext TypCtx#typeFrame 
     -- if (TypCtx#TC_2 = TypCtx#TC_1[BLOCK.FRAME = TypCtx#typeFrame])
     -- Typing#TypeParameterListOpt: LOCAL TypCtx#TC_2 |- P4#typeParameterListOpt : TypCtx#TC_3 IR#typeId_expl*{IR#typeId_expl <- IR#typeId_expl*}
     -- Typing#ParameterList: LOCAL TypCtx#TC_3 |- P4#parameterList : TypCtx#TC_4 IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}
-    -- Typing#Type: LOCAL TypCtx#TC_3 |- P4#typeOrVoid : IR#typeIR_ret '#' []
+    -- Typing#Type: LOCAL TypCtx#TC_3 $TypCtx#bound(LOCAL, TypCtx#TC_3) |- P4#typeOrVoid : IR#typeIR_ret '#' []
     -- if (TypCtx#TC_5 = TypCtx#TC_4[LOCAL.KIND = EXTERN_METHOD ':' IR#typeIR_ret as TypCtx#localKind])
     -- if (TypCtx#TC_6 = TypCtx#TC_5[CONTROL = CONT][LOOP = OUT])
     -- Typing#Block: TypCtx#TC_6 |- P4#blockStatement : TypCtx#TC_7 IR#blockStatementIR
@@ -13254,11 +13264,12 @@ relation Typing#InstDecl_objectInitializer: Common#cursor TypCtx#typingContext |
 
     rule : Common#p TypCtx#TC_0 |- P4#annotationList P4#prefixedTypeName `< P4#typeArgumentList `> `( P4#argumentList `) P4#name '=' `{ P4#objectDeclarationList `} ';' : TypCtx#TC_2 IR#instantiationIR
     -- if $Anno#has_at_most_one_name_annotation(P4#annotationList)
-    -- Typing#TypeArgumentList: Common#p TypCtx#TC_0 |- P4#typeArgumentList : IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}
+    -- Typing#TypeArgumentList: Common#p TypCtx#TC_0 $TypCtx#bound(Common#p, TypCtx#TC_0) |- P4#typeArgumentList : IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}
     -- Typing#ArgumentList: Common#p TypCtx#TC_0 |- P4#argumentList : IR#argumentIR*{IR#argumentIR <- IR#argumentIR*}
     -- if (IR#prefixedNameIR = $IR#prefixedTypeName(P4#prefixedTypeName))
     -- if (IR#constructorTargetIR = IR#prefixedNameIR `< IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} `>)
-    -- Typing#ConstructorType: Common#p TypCtx#TC_0 |- IR#constructorTargetIR `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#constructorTypeIR `< '#' IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
+    -- if (IR#B = $Stdlib#union_set<IR#typeId>($TypCtx#bound(Common#p, TypCtx#TC_0), `{ IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `}))
+    -- Typing#ConstructorType: Common#p TypCtx#TC_0 IR#B |- IR#constructorTargetIR `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#constructorTypeIR `< '#' IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
     -- if (IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} = IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} ++ _NAME IR#typeId_inserted as IR#typeIR*{IR#typeId_inserted <- IR#typeId_inserted*})
     -- if (IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} = IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} ++ IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*})
     -- Typing#Inst: Common#p TypCtx#TC_0 NAMED |- Static#constructorTypeIR `< IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} '#' IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `) : IR#typeIR_object `< IR#typeArgumentIR_inferred*{IR#typeArgumentIR_inferred <- IR#typeArgumentIR_inferred*} `> `( IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*} `)
@@ -14589,9 +14600,10 @@ relation Inst#DirectApplicationStmt: Common#cursor InstCtx#instContext InstCtx#s
     -- if (IR#typeId = $IR#flatten_prefixedNameIR(IR#prefixedNameIR))
     -- if (InstCtx#IC_callee = $InstCtx#enter_path(InstCtx#IC, IR#typeId))
     -- Inst#Constructor_call: Common#p InstCtx#IC_callee InstCtx#STO_0 |- Dynamic#constructorDef `< IR#typeArgumentListIR_inst `> `( [] '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `) : InstCtx#STO_1 Dynamic#object
-    -- if (IR#typeId_fresh = $IR#fresh_typeId)
+    -- if (`{ IR#objectId_store*{IR#objectId_store <- IR#objectId_store*} `} = $Stdlib#dom_map<IR#objectId, Dynamic#object>(InstCtx#STO_1))
+    -- if (IR#B_store = `{ $Stdlib#concat_<IR#nameIR>(IR#objectId_store*{IR#objectId_store <- IR#objectId_store*}) `})
+    -- if (IR#nameIR = $IR#fresh_typeId(IR#B_store))
     -- if (IR#typeIR = _NAME IR#typeId as IR#typeIR)
-    -- if (IR#nameIR = $Stdlib#concat_text([IR#typeId, "_", IR#typeId_fresh]))
     -- if (IR#objectId = InstCtx#IC.PATH ++ [IR#nameIR])
     -- if (InstCtx#STO_2 = $InstCtx#add_store(InstCtx#STO_1, IR#objectId, Dynamic#object))
     -- if (IR#constantDeclarationIR = _EMPTY CONST IR#typeIR IR#nameIR '=' _VALUE REF IR#objectId as IR#value ';')
