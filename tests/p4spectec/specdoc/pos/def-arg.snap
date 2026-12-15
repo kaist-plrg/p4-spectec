@@ -1,0 +1,59 @@
+---
+source: test-driver/src/harness/fixture.rs
+---
+== adoc-el
+
+var A#n : nat
+
+dec $A#id(nat) : nat
+
+def $A#id(n) = n
+
+dec $A#apply(def $k(nat) : nat, nat) : nat
+
+def $A#apply(def $k, n) = $k(n)
+
+dec $A#twice(nat) : nat
+
+def $A#twice(n) = $A#apply(def $A#id, $A#apply(def $A#id, n))
+
+== latex-el
+
+\mathsf{A\#}\mathsf{n} : \mathbb{N}
+
+\mathrm{A\#id}\left(\mathbb{N}\right) : \mathbb{N}
+
+\begin{aligned}
+\mathrm{A\#id}\left(\mathsf{n}\right) & = & \mathsf{n}
+\end{aligned}
+
+\mathrm{A\#apply}\left(\mathrm{k}\left(\mathbb{N}\right) : \mathbb{N}, \mathbb{N}\right) : \mathbb{N}
+
+\begin{aligned}
+\mathrm{A\#apply}\left(\mathrm{k}, \mathsf{n}\right) & = & \mathrm{k}\left(\mathsf{n}\right)
+\end{aligned}
+
+\mathrm{A\#twice}\left(\mathbb{N}\right) : \mathbb{N}
+
+\begin{aligned}
+\mathrm{A\#twice}\left(\mathsf{n}\right) & = & \mathrm{A\#apply}\left(\mathrm{A\#id}, \mathrm{A\#apply}\left(\mathrm{A\#id}, \mathsf{n}\right)\right)
+\end{aligned}
+
+== adoc-pl
+
+<<A.id,$A#id([.spectec-metavar]##n##)>>
+
+. Return [.spectec-code]``[.spectec-metavar]##n##``.
+
+<<A.apply,$A#apply($k, [.spectec-metavar]##n##)>>
+
+. Return ? [.spectec-code]``$k([.spectec-metavar]##n##)``.
+
+If the above does not return, the function returns nothing.
+
+<<A.twice,$A#twice([.spectec-metavar]##n##)>>
+
+. Let [.spectec-code]``[.spectec-metavar]##n'##`` be ? «<<A.apply,[.spectec-code]``$A#apply``>>[.spectec-code]``(``<<A.id,[.spectec-code]``$A#id``>>[.spectec-code]``,`` [.spectec-code]``[.spectec-metavar]##n##)``».
+. Return ? «<<A.apply,[.spectec-code]``$A#apply``>>[.spectec-code]``(``<<A.id,[.spectec-code]``$A#id``>>[.spectec-code]``,`` [.spectec-code]``[.spectec-metavar]##n'##)``».
+
+If the above does not return, the function returns nothing.

@@ -346,7 +346,7 @@ impl Code {
 //   _       -> ``++_++``
 //   A#n     -> ``A#n``
 //   $f      -> $f
-//   $A#f    -> $A#f
+//   $A#f    -> $A#f, linked in code as xref:#A.f[``$A#f``]
 
 /// Renders a function name, bare or qualified, after its `$`.
 fn string_of_defname(name: &impl Print) -> String {
@@ -385,6 +385,20 @@ impl Code {
                 Code::seq([code_module, Code::of_id(&qid.id)])
             }
         }
+    }
+
+    /// Renders a function name, linked to its definition when it is global.
+    ///
+    /// Only the name is linked, so links inside the arguments stay apart.
+    fn of_defname(name: &pl::Name, span: &Span) -> Code {
+        let code_name = Code::token(string_of_defname(name));
+        // A local function parameter has no anchor
+        let Some(qid) = name.as_qualified() else {
+            return code_name;
+        };
+        let mut qid_link = qid.clone();
+        qid_link.id.span = *span;
+        Code::link(Link::Subject(Subject::Function(qid_link)), code_name)
     }
 }
 
@@ -544,7 +558,7 @@ fn is_compound_exp(exp: &pl::Exp) -> bool {
 impl Code {
     // - Expression
     //
-    //   $e_num(n)   -> xref:#A.e_num[``$e_num(n)``]
+    //   $e_num(n)   -> xref:#A.e_num[``$e_num``]``(n)``
     //   n*[m]       -> ``n^{asterisk}^[m]``
 
     /// Renders an expression in compact code form.
@@ -903,7 +917,7 @@ impl Code {
 
     // - Function calls
     //
-    //   $e_num(n)   -> xref:#A.e_num[``$e_num(n)``]
+    //   $e_num(n)   -> xref:#A.e_num[``$e_num``]``(n)``
 
     fn of_call_exp(
         collisions: &Collisions,
@@ -912,22 +926,15 @@ impl Code {
         targs: &[pl::Targ],
         args: &[pl::Arg],
     ) -> Code {
-        let text_name = string_of_defname(name);
+        let code_name = Code::of_defname(name, span_hint);
         let text_targs = string_of_targs(collisions, targs);
         let code_args = Code::of_args(collisions, args);
-        let code_call = Code::seq([Code::token(text_name), Code::token(text_targs), code_args]);
-        // A local function parameter has no anchor
-        let Some(qid) = name.as_qualified() else {
-            return code_call;
-        };
-        let mut qid_link = qid.clone();
-        qid_link.id.span = *span_hint;
-        Code::link(Link::Subject(Subject::Function(qid_link)), code_call)
+        Code::seq([code_name, Code::token(text_targs), code_args])
     }
 
     // - Iterated expressions
     //
-    //   $e_num(n)*   -> xref:#A.e_num[``$e_num(n)``]``^{asterisk}^``
+    //   $e_num(n)*   -> xref:#A.e_num[``$e_num``]``(n)^{asterisk}^``
 
     fn of_iter_exp(collisions: &Collisions, exp_inner: &pl::Exp, iter_exp: &pl::ExpIter) -> Code {
         // Iterations without variables render as their body
@@ -1398,7 +1405,7 @@ impl Prose {
     // - Function calls
     //
     //   $modulo(n, 42), hinted %0 "mod" %1   -> ``n`` mod ``42``<sup>$A#modulo</sup>
-    //   $e_num(n), unhinted                  -> xref:#A.e_num[``$e_num(n)``]
+    //   $e_num(n), unhinted                  -> xref:#A.e_num[``$e_num``]``(n)``
 
     fn of_call_exp(
         collisions: &Collisions,
@@ -1436,7 +1443,7 @@ impl Prose {
 
     // - Iterated expressions
     //
-    //   $e_num(n)*   -> xref:#A.e_num[``$e_num(n)``]``^{asterisk}^``
+    //   $e_num(n)*   -> xref:#A.e_num[``$e_num``]``(n)^{asterisk}^``
 
     fn of_iter_exp(collisions: &Collisions, exp_inner: &pl::Exp, iter_exp: &pl::ExpIter) -> Prose {
         // Iterations without variables render as their body
@@ -1624,13 +1631,15 @@ fn string_of_targs(collisions: &Collisions, targs: &[pl::Targ]) -> String {
 
 // == Arguments
 //
-//   $e_num(n)   -> xref:#A.e_num[``$e_num(n)``]
+//   n          -> ``n``
+//   def $A#g   -> xref:#A.g[``$A#g``]
+//   def $k     -> ``$k``, a local function parameter
 
 impl Code {
     fn of_arg(collisions: &Collisions, arg: &pl::Arg) -> Code {
         match &arg.node {
             pl::ArgKind::Exp(exp) => Code::of_exp(collisions, exp),
-            pl::ArgKind::Def(name) => Code::token(string_of_defname(name)),
+            pl::ArgKind::Def(name) => Code::of_defname(name, &arg.span),
         }
     }
 
@@ -1649,7 +1658,7 @@ impl Prose {
     fn of_arg(collisions: &Collisions, arg: &pl::Arg) -> Prose {
         match &arg.node {
             pl::ArgKind::Exp(exp) => Prose::of_exp(collisions, exp),
-            pl::ArgKind::Def(name) => Prose::code(Code::token(string_of_defname(name))),
+            pl::ArgKind::Def(name) => Prose::code(Code::of_defname(name, &arg.span)),
         }
     }
 }
