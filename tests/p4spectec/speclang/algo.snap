@@ -20499,17 +20499,18 @@ relation Typing#FuncDecl: Common#cursor TypCtx#typingContext |- P4#functionDecla
     -- Typing#Type: LOCAL TypCtx#TC_1 $TypCtx#bound(LOCAL, TypCtx#TC_1) |- P4#typeOrVoid : IR#typeIR_ret '#' IR#typeId*{IR#typeId <- IR#typeId*}
     -- if IR#typeId*{IR#typeId <- IR#typeId*} matches []
     -- Typing#ParameterList: LOCAL TypCtx#TC_1 |- P4#parameterList : TypCtx#TC_2 IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}
-    -- let TypCtx#TC_3 = TypCtx#TC_2[LOCAL.KIND = FUNCTION ':' IR#typeIR_ret as TypCtx#localKind]
-    -- let TypCtx#TC_4 = TypCtx#TC_3[CONTROL = CONT][LOOP = OUT]
-    -- Typing#Block: TypCtx#TC_4 |- P4#blockStatement : TypCtx#TC_5 IR#blockStatementIR
-    -- if ((TypCtx#TC_5.CONTROL = RET) \/ (IR#typeIR_ret = VOID as IR#typeIR))
+    -- let TypCtx#TC_3 = $TypCtx#add_typeParameters(LOCAL, TypCtx#TC_2, IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*})
+    -- let TypCtx#TC_4 = TypCtx#TC_3[LOCAL.KIND = FUNCTION ':' IR#typeIR_ret as TypCtx#localKind]
+    -- let TypCtx#TC_5 = TypCtx#TC_4[CONTROL = CONT][LOOP = OUT]
+    -- Typing#Block: TypCtx#TC_5 |- P4#blockStatement : TypCtx#TC_6 IR#blockStatementIR
+    -- if ((TypCtx#TC_6.CONTROL = RET) \/ (IR#typeIR_ret = VOID as IR#typeIR))
     -- let IR#callableId = $IR#callableId(P4#name, P4#parameterList)
     -- let IR#nameIR = $IR#name(P4#name)
     -- let Static#definedFunctionTypeDefIR = FUNCTION IR#nameIR `< IR#typeId_expl*{IR#typeId_expl <- IR#typeId_expl*} ',' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_ret
     -- if Wf#CallableTypeDef: $TypCtx#bound(Common#p, TypCtx#TC_0) |- Static#definedFunctionTypeDefIR as Static#callableTypeDefIR holds
-    -- let TypCtx#TC_6 = $TypCtx#add_callableDef_overload(Common#p, TypCtx#TC_0, IR#callableId, Static#definedFunctionTypeDefIR as Static#callableTypeDefIR)
+    -- let TypCtx#TC_7 = $TypCtx#add_callableDef_overload(Common#p, TypCtx#TC_0, IR#callableId, Static#definedFunctionTypeDefIR as Static#callableTypeDefIR)
     -- let IR#functionDeclarationIR = P4#annotationList IR#typeIR_ret IR#nameIR `< IR#typeId_expl*{IR#typeId_expl <- IR#typeId_expl*} ',' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) IR#blockStatementIR
-    -- output: % % |- % : TypCtx#TC_6 IR#functionDeclarationIR
+    -- output: % % |- % : TypCtx#TC_7 IR#functionDeclarationIR
 
 relation Typing#ActionDecl: Common#cursor TypCtx#typingContext |- P4#actionDeclaration : TypCtx#typingContext IR#actionDeclarationIR
 
@@ -23134,10 +23135,11 @@ relation Typing#ObjectDecl: Common#cursor TypCtx#typingContext TypCtx#typeFrame 
     -- Typing#ParameterList: LOCAL TypCtx#TC_3 |- P4#parameterList : TypCtx#TC_4 IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}
     -- Typing#Type: LOCAL TypCtx#TC_3 $TypCtx#bound(LOCAL, TypCtx#TC_3) |- P4#typeOrVoid : IR#typeIR_ret '#' IR#typeId*{IR#typeId <- IR#typeId*}
     -- if IR#typeId*{IR#typeId <- IR#typeId*} matches []
-    -- let TypCtx#TC_5 = TypCtx#TC_4[LOCAL.KIND = EXTERN_METHOD ':' IR#typeIR_ret as TypCtx#localKind]
-    -- let TypCtx#TC_6 = TypCtx#TC_5[CONTROL = CONT][LOOP = OUT]
-    -- Typing#Block: TypCtx#TC_6 |- P4#blockStatement : TypCtx#TC_7 IR#blockStatementIR
-    -- if ((TypCtx#TC_7.CONTROL = RET) \/ (IR#typeIR_ret = VOID as IR#typeIR))
+    -- let TypCtx#TC_5 = $TypCtx#add_typeParameters(LOCAL, TypCtx#TC_4, IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*})
+    -- let TypCtx#TC_6 = TypCtx#TC_5[LOCAL.KIND = EXTERN_METHOD ':' IR#typeIR_ret as TypCtx#localKind]
+    -- let TypCtx#TC_7 = TypCtx#TC_6[CONTROL = CONT][LOOP = OUT]
+    -- Typing#Block: TypCtx#TC_7 |- P4#blockStatement : TypCtx#TC_8 IR#blockStatementIR
+    -- if ((TypCtx#TC_8.CONTROL = RET) \/ (IR#typeIR_ret = VOID as IR#typeIR))
     -- let IR#callableId = $IR#callableId(P4#name, P4#parameterList)
     -- let IR#nameIR = $IR#name(P4#name)
     -- let IR#externMethodTypeDefIR = EXTERN_METHOD IR#nameIR `< IR#typeId_expl*{IR#typeId_expl <- IR#typeId_expl*} ',' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_ret

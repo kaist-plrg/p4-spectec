@@ -28448,31 +28448,33 @@ relation Typing#FuncDecl: Common#p TypCtx#TC_0 |- P4#annotationList P4#typeOrVoi
 
       1. (Typing#ParameterList: LOCAL TypCtx#TC_1 |- P4#parameterList : TypCtx#TC_2 IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*})
 
-        1. (Let TypCtx#TC_3 be TypCtx#TC_2[LOCAL.KIND = FUNCTION ':' IR#typeIR_ret as TypCtx#localKind])
+        1. (Let TypCtx#TC_3 be $TypCtx#add_typeParameters(LOCAL, TypCtx#TC_2, IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}))
 
-          1. (Let TypCtx#TC_4 be TypCtx#TC_3[CONTROL = CONT][LOOP = OUT])
+          1. (Let TypCtx#TC_4 be TypCtx#TC_3[LOCAL.KIND = FUNCTION ':' IR#typeIR_ret as TypCtx#localKind])
 
-            1. (Typing#Block: TypCtx#TC_4 |- P4#blockStatement : TypCtx#TC_5 IR#blockStatementIR)
+            1. (Let TypCtx#TC_5 be TypCtx#TC_4[CONTROL = CONT][LOOP = OUT])
 
-              1. If (((TypCtx#TC_5.CONTROL = RET) \/ (IR#typeIR_ret = VOID as IR#typeIR))), then
+              1. (Typing#Block: TypCtx#TC_5 |- P4#blockStatement : TypCtx#TC_6 IR#blockStatementIR)
 
-                1. (Let IR#callableId be $IR#callableId(P4#name, P4#parameterList))
+                1. If (((TypCtx#TC_6.CONTROL = RET) \/ (IR#typeIR_ret = VOID as IR#typeIR))), then
 
-                  1. (Let IR#nameIR be $IR#name(P4#name))
+                  1. (Let IR#callableId be $IR#callableId(P4#name, P4#parameterList))
 
-                    1. (Let Static#definedFunctionTypeDefIR be FUNCTION IR#nameIR `< IR#typeId_expl*{IR#typeId_expl <- IR#typeId_expl*} ',' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_ret)
+                    1. (Let IR#nameIR be $IR#name(P4#name))
 
-                      1. If (Wf#CallableTypeDef: $TypCtx#bound(Common#p, TypCtx#TC_0) |- Static#definedFunctionTypeDefIR as Static#callableTypeDefIR) holds, then
+                      1. (Let Static#definedFunctionTypeDefIR be FUNCTION IR#nameIR `< IR#typeId_expl*{IR#typeId_expl <- IR#typeId_expl*} ',' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_ret)
 
-                        1. (Let TypCtx#TC_6 be $TypCtx#add_callableDef_overload(Common#p, TypCtx#TC_0, IR#callableId, Static#definedFunctionTypeDefIR as Static#callableTypeDefIR))
+                        1. If (Wf#CallableTypeDef: $TypCtx#bound(Common#p, TypCtx#TC_0) |- Static#definedFunctionTypeDefIR as Static#callableTypeDefIR) holds, then
 
-                          1. (Let IR#functionDeclarationIR be P4#annotationList IR#typeIR_ret IR#nameIR `< IR#typeId_expl*{IR#typeId_expl <- IR#typeId_expl*} ',' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) IR#blockStatementIR)
+                          1. (Let TypCtx#TC_7 be $TypCtx#add_callableDef_overload(Common#p, TypCtx#TC_0, IR#callableId, Static#definedFunctionTypeDefIR as Static#callableTypeDefIR))
 
-                            1. Result in: % % |- % : TypCtx#TC_6 IR#functionDeclarationIR
+                            1. (Let IR#functionDeclarationIR be P4#annotationList IR#typeIR_ret IR#nameIR `< IR#typeId_expl*{IR#typeId_expl <- IR#typeId_expl*} ',' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) IR#blockStatementIR)
 
-                      1. Else Dangling
+                              1. Result in: % % |- % : TypCtx#TC_7 IR#functionDeclarationIR
 
-              1. Else Dangling
+                        1. Else Dangling
+
+                1. Else Dangling
 
     1. Else Dangling
 
@@ -31705,35 +31707,37 @@ relation Typing#ObjectDecl: Common#p TypCtx#TC_0 TypCtx#typeFrame IR#externMetho
 
                 1. If (IR#typeId*{IR#typeId <- IR#typeId*} matches []), then
 
-                  1. (Let TypCtx#TC_5 be TypCtx#TC_4[LOCAL.KIND = EXTERN_METHOD ':' IR#typeIR_ret as TypCtx#localKind])
+                  1. (Let TypCtx#TC_5 be $TypCtx#add_typeParameters(LOCAL, TypCtx#TC_4, IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}))
 
-                    1. (Let TypCtx#TC_6 be TypCtx#TC_5[CONTROL = CONT][LOOP = OUT])
+                    1. (Let TypCtx#TC_6 be TypCtx#TC_5[LOCAL.KIND = EXTERN_METHOD ':' IR#typeIR_ret as TypCtx#localKind])
 
-                      1. (Typing#Block: TypCtx#TC_6 |- P4#blockStatement : TypCtx#TC_7 IR#blockStatementIR)
+                      1. (Let TypCtx#TC_7 be TypCtx#TC_6[CONTROL = CONT][LOOP = OUT])
 
-                        1. If (((TypCtx#TC_7.CONTROL = RET) \/ (IR#typeIR_ret = VOID as IR#typeIR))), then
+                        1. (Typing#Block: TypCtx#TC_7 |- P4#blockStatement : TypCtx#TC_8 IR#blockStatementIR)
 
-                          1. (Let IR#callableId be $IR#callableId(P4#name, P4#parameterList))
+                          1. If (((TypCtx#TC_8.CONTROL = RET) \/ (IR#typeIR_ret = VOID as IR#typeIR))), then
 
-                            1. (Let IR#nameIR be $IR#name(P4#name))
+                            1. (Let IR#callableId be $IR#callableId(P4#name, P4#parameterList))
 
-                              1. (Let IR#externMethodTypeDefIR be EXTERN_METHOD IR#nameIR `< IR#typeId_expl*{IR#typeId_expl <- IR#typeId_expl*} ',' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_ret)
+                              1. (Let IR#nameIR be $IR#name(P4#name))
 
-                                1. If (Wf#CallableTypeDef: $TypCtx#bound(Common#p, TypCtx#TC_0) |- IR#externMethodTypeDefIR as Static#callableTypeDefIR) holds, then
+                                1. (Let IR#externMethodTypeDefIR be EXTERN_METHOD IR#nameIR `< IR#typeId_expl*{IR#typeId_expl <- IR#typeId_expl*} ',' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_ret)
 
-                                  1. If (~$Stdlib#in_set<IR#callableId>(IR#callableId, $Stdlib#dom_map<IR#callableId, IR#externMethodTypeDefIR>(IR#externMethodTypeDefEnv))), then
+                                  1. If (Wf#CallableTypeDef: $TypCtx#bound(Common#p, TypCtx#TC_0) |- IR#externMethodTypeDefIR as Static#callableTypeDefIR) holds, then
 
-                                    1. (Let IR#externMethodTypeDefEnv_init be $Stdlib#add_map<IR#callableId, IR#externMethodTypeDefIR>(IR#externMethodTypeDefEnv, IR#callableId, IR#externMethodTypeDefIR))
+                                    1. If (~$Stdlib#in_set<IR#callableId>(IR#callableId, $Stdlib#dom_map<IR#callableId, IR#externMethodTypeDefIR>(IR#externMethodTypeDefEnv))), then
 
-                                      1. (Let IR#functionDeclarationIR be P4#annotationList IR#typeIR_ret IR#nameIR `< IR#typeId_expl*{IR#typeId_expl <- IR#typeId_expl*} ',' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) IR#blockStatementIR)
+                                      1. (Let IR#externMethodTypeDefEnv_init be $Stdlib#add_map<IR#callableId, IR#externMethodTypeDefIR>(IR#externMethodTypeDefEnv, IR#callableId, IR#externMethodTypeDefIR))
 
-                                        1. Result in: % % % % |- % : TypCtx#typeFrame IR#externMethodTypeDefEnv_init IR#functionDeclarationIR as IR#objectDeclarationIR
+                                        1. (Let IR#functionDeclarationIR be P4#annotationList IR#typeIR_ret IR#nameIR `< IR#typeId_expl*{IR#typeId_expl <- IR#typeId_expl*} ',' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) IR#blockStatementIR)
+
+                                          1. Result in: % % % % |- % : TypCtx#typeFrame IR#externMethodTypeDefEnv_init IR#functionDeclarationIR as IR#objectDeclarationIR
+
+                                    1. Else Dangling
 
                                   1. Else Dangling
 
-                                1. Else Dangling
-
-                        1. Else Dangling
+                          1. Else Dangling
 
                 1. Else Dangling
 

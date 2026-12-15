@@ -27029,26 +27029,27 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(3)}} & \mathsf{LOCAL}\,{\mathsf{TC}}_{\mathsf{2}} \mathrel{\vdash} \mathsf{typeParameterListOpt} : {\mathsf{TC}}_{\mathsf{3}}\,{{\mathsf{typeId}}_{\mathsf{expl}}}^{\ast} \\
 {\scriptstyle\mathtt{(4)}} & \mathsf{LOCAL}\,{\mathsf{TC}}_{\mathsf{3}} \mathrel{\vdash} \mathsf{parameterList} : {\mathsf{TC}}_{\mathsf{4}}\,{\mathsf{parameterIR}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast} \\
 {\scriptstyle\mathtt{(5)}} & \mathsf{LOCAL}\,{\mathsf{TC}}_{\mathsf{3}}\,\mathrm{TypCtx\#bound}\left(\mathsf{LOCAL}, {\mathsf{TC}}_{\mathsf{3}}\right) \mathrel{\vdash} \mathsf{typeOrVoid} : {\mathsf{typeIR}}_{\mathsf{ret}}\,\mathbin{\mathtt{\#}}\,\epsilon \\
-{\scriptstyle\mathtt{(6)}} & {\mathsf{TC}}_{\mathsf{5}} = {\mathsf{TC}}_{\mathsf{4}}\left[\mathsf{LOCAL}.\mathsf{KIND} = \left(\mathsf{EXTERN\_METHOD}\,\mathbin{\mathtt{:}}\,{\mathsf{typeIR}}_{\mathsf{ret}}\right)\right] \\
-{\scriptstyle\mathtt{(7)}} & {\mathsf{TC}}_{\mathsf{6}} = {\mathsf{TC}}_{\mathsf{5}}\left[\mathsf{CONTROL} = \mathsf{CONT}\right]\left[\mathsf{LOOP} = \mathsf{OUT}\right] \\
-{\scriptstyle\mathtt{(8)}} & {\mathsf{TC}}_{\mathsf{6}} \mathrel{\vdash} \mathsf{blockStatement} : {\mathsf{TC}}_{\mathsf{7}}\,\mathsf{blockStatementIR} \\
-{\scriptstyle\mathtt{(9)}} & {{\mathsf{TC}}_{\mathsf{7}}}_{\mathsf{CONTROL}} = \mathsf{RET} \lor {\mathsf{typeIR}}_{\mathsf{ret}} = \mathsf{VOID} \\
-{\scriptstyle\mathtt{(10)}} & \mathsf{callableId} = \mathrm{IR\#callableId}\left(\mathsf{name}, \mathsf{parameterList}\right) \\
-{\scriptstyle\mathtt{(11)}} & \mathsf{nameIR} = \mathrm{IR\#name}\left(\mathsf{name}\right) \\
-{\scriptstyle\mathtt{(12)}} & \mathsf{externMethodTypeDefIR} \\
+{\scriptstyle\mathtt{(6)}} & {\mathsf{TC}}_{\mathsf{5}} = \mathrm{TypCtx\#add\_typeParameters}\left(\mathsf{LOCAL}, {\mathsf{TC}}_{\mathsf{4}}, {{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}\right) \\
+{\scriptstyle\mathtt{(7)}} & {\mathsf{TC}}_{\mathsf{6}} = {\mathsf{TC}}_{\mathsf{5}}\left[\mathsf{LOCAL}.\mathsf{KIND} = \left(\mathsf{EXTERN\_METHOD}\,\mathbin{\mathtt{:}}\,{\mathsf{typeIR}}_{\mathsf{ret}}\right)\right] \\
+{\scriptstyle\mathtt{(8)}} & {\mathsf{TC}}_{\mathsf{7}} = {\mathsf{TC}}_{\mathsf{6}}\left[\mathsf{CONTROL} = \mathsf{CONT}\right]\left[\mathsf{LOOP} = \mathsf{OUT}\right] \\
+{\scriptstyle\mathtt{(9)}} & {\mathsf{TC}}_{\mathsf{7}} \mathrel{\vdash} \mathsf{blockStatement} : {\mathsf{TC}}_{\mathsf{8}}\,\mathsf{blockStatementIR} \\
+{\scriptstyle\mathtt{(10)}} & {{\mathsf{TC}}_{\mathsf{8}}}_{\mathsf{CONTROL}} = \mathsf{RET} \lor {\mathsf{typeIR}}_{\mathsf{ret}} = \mathsf{VOID} \\
+{\scriptstyle\mathtt{(11)}} & \mathsf{callableId} = \mathrm{IR\#callableId}\left(\mathsf{name}, \mathsf{parameterList}\right) \\
+{\scriptstyle\mathtt{(12)}} & \mathsf{nameIR} = \mathrm{IR\#name}\left(\mathsf{name}\right) \\
+{\scriptstyle\mathtt{(13)}} & \mathsf{externMethodTypeDefIR} \\
  & \quad\quad= \begin{array}{l}
 \mathsf{EXTERN\_METHOD}\,\mathsf{nameIR}\,\left\langle{{\mathsf{typeId}}_{\mathsf{expl}}}^{\ast}\,\mathbin{\mathtt{,}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}\right\rangle\,\left({\mathsf{parameterIR}}^{\ast}\right)\,\mathbin{\mathtt{:}} \\
 \quad\quad{\mathsf{typeIR}}_{\mathsf{ret}}
 \end{array} \\
-{\scriptstyle\mathtt{(13)}} & \mathrm{TypCtx\#bound}\left(\mathsf{p}, {\mathsf{TC}}_{\mathsf{0}}\right) \mathrel{\vdash} \mathsf{externMethodTypeDefIR} \\
-{\scriptstyle\mathtt{(14)}} & \neg \mathrm{Stdlib\#in\_set}\left\langle\mathsf{callableId}\right\rangle\left(\begin{array}{l}
+{\scriptstyle\mathtt{(14)}} & \mathrm{TypCtx\#bound}\left(\mathsf{p}, {\mathsf{TC}}_{\mathsf{0}}\right) \mathrel{\vdash} \mathsf{externMethodTypeDefIR} \\
+{\scriptstyle\mathtt{(15)}} & \neg \mathrm{Stdlib\#in\_set}\left\langle\mathsf{callableId}\right\rangle\left(\begin{array}{l}
 \mathsf{callableId}, \\
 \mathrm{Stdlib\#dom\_map}\left\langle\begin{array}{l}
 \mathsf{callableId}, \\
 \mathsf{externMethodTypeDefIR}
 \end{array}\right\rangle\left(\mathsf{externMethodTypeDefEnv}\right)
 \end{array}\right) \\
-{\scriptstyle\mathtt{(15)}} & {\mathsf{externMethodTypeDefEnv}}_{\mathsf{init}} \\
+{\scriptstyle\mathtt{(16)}} & {\mathsf{externMethodTypeDefEnv}}_{\mathsf{init}} \\
  & \quad\quad= \mathrm{Stdlib\#add\_map}\left\langle\begin{array}{l}
 \mathsf{callableId}, \\
 \quad\quad\mathsf{externMethodTypeDefIR}
@@ -27057,7 +27058,7 @@ source: test-driver/tests/speclang.rs
 \quad\quad\mathsf{callableId}, \\
 \quad\quad\mathsf{externMethodTypeDefIR}
 \end{array}\right) \\
-{\scriptstyle\mathtt{(16)}} & \mathsf{functionDeclarationIR} \\
+{\scriptstyle\mathtt{(17)}} & \mathsf{functionDeclarationIR} \\
  & \quad\quad= \begin{array}{l}
 \mathsf{annotationList} \\
 \quad\quad\left({\mathsf{typeIR}}_{\mathsf{ret}}\,\mathsf{nameIR}\,\left\langle{{\mathsf{typeId}}_{\mathsf{expl}}}^{\ast}\,\mathbin{\mathtt{,}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}\right\rangle\,\left({\mathsf{parameterIR}}^{\ast}\right)\right) \\
@@ -27353,23 +27354,24 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(1)}} & \mathsf{LOCAL}\,{\mathsf{TC}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{typeParameterListOpt} : {\mathsf{TC}}_{\mathsf{1}}\,{{\mathsf{typeId}}_{\mathsf{expl}}}^{\ast} \\
 {\scriptstyle\mathtt{(2)}} & \mathsf{LOCAL}\,{\mathsf{TC}}_{\mathsf{1}}\,\mathrm{TypCtx\#bound}\left(\mathsf{LOCAL}, {\mathsf{TC}}_{\mathsf{1}}\right) \mathrel{\vdash} \mathsf{typeOrVoid} : {\mathsf{typeIR}}_{\mathsf{ret}}\,\mathbin{\mathtt{\#}}\,\epsilon \\
 {\scriptstyle\mathtt{(3)}} & \mathsf{LOCAL}\,{\mathsf{TC}}_{\mathsf{1}} \mathrel{\vdash} \mathsf{parameterList} : {\mathsf{TC}}_{\mathsf{2}}\,{\mathsf{parameterIR}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast} \\
-{\scriptstyle\mathtt{(4)}} & {\mathsf{TC}}_{\mathsf{3}} = {\mathsf{TC}}_{\mathsf{2}}\left[\mathsf{LOCAL}.\mathsf{KIND} = \mathsf{FUNCTION}\,\mathbin{\mathtt{:}}\,{\mathsf{typeIR}}_{\mathsf{ret}}\right] \\
-{\scriptstyle\mathtt{(5)}} & {\mathsf{TC}}_{\mathsf{4}} = {\mathsf{TC}}_{\mathsf{3}}\left[\mathsf{CONTROL} = \mathsf{CONT}\right]\left[\mathsf{LOOP} = \mathsf{OUT}\right] \\
-{\scriptstyle\mathtt{(6)}} & {\mathsf{TC}}_{\mathsf{4}} \mathrel{\vdash} \mathsf{blockStatement} : {\mathsf{TC}}_{\mathsf{5}}\,\mathsf{blockStatementIR} \\
-{\scriptstyle\mathtt{(7)}} & {{\mathsf{TC}}_{\mathsf{5}}}_{\mathsf{CONTROL}} = \mathsf{RET} \lor {\mathsf{typeIR}}_{\mathsf{ret}} = \mathsf{VOID} \\
-{\scriptstyle\mathtt{(8)}} & \mathsf{callableId} = \mathrm{IR\#callableId}\left(\mathsf{name}, \mathsf{parameterList}\right) \\
-{\scriptstyle\mathtt{(9)}} & \mathsf{nameIR} = \mathrm{IR\#name}\left(\mathsf{name}\right) \\
-{\scriptstyle\mathtt{(10)}} & \mathsf{definedFunctionTypeDefIR} \\
+{\scriptstyle\mathtt{(4)}} & {\mathsf{TC}}_{\mathsf{3}} = \mathrm{TypCtx\#add\_typeParameters}\left(\mathsf{LOCAL}, {\mathsf{TC}}_{\mathsf{2}}, {{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}\right) \\
+{\scriptstyle\mathtt{(5)}} & {\mathsf{TC}}_{\mathsf{4}} = {\mathsf{TC}}_{\mathsf{3}}\left[\mathsf{LOCAL}.\mathsf{KIND} = \mathsf{FUNCTION}\,\mathbin{\mathtt{:}}\,{\mathsf{typeIR}}_{\mathsf{ret}}\right] \\
+{\scriptstyle\mathtt{(6)}} & {\mathsf{TC}}_{\mathsf{5}} = {\mathsf{TC}}_{\mathsf{4}}\left[\mathsf{CONTROL} = \mathsf{CONT}\right]\left[\mathsf{LOOP} = \mathsf{OUT}\right] \\
+{\scriptstyle\mathtt{(7)}} & {\mathsf{TC}}_{\mathsf{5}} \mathrel{\vdash} \mathsf{blockStatement} : {\mathsf{TC}}_{\mathsf{6}}\,\mathsf{blockStatementIR} \\
+{\scriptstyle\mathtt{(8)}} & {{\mathsf{TC}}_{\mathsf{6}}}_{\mathsf{CONTROL}} = \mathsf{RET} \lor {\mathsf{typeIR}}_{\mathsf{ret}} = \mathsf{VOID} \\
+{\scriptstyle\mathtt{(9)}} & \mathsf{callableId} = \mathrm{IR\#callableId}\left(\mathsf{name}, \mathsf{parameterList}\right) \\
+{\scriptstyle\mathtt{(10)}} & \mathsf{nameIR} = \mathrm{IR\#name}\left(\mathsf{name}\right) \\
+{\scriptstyle\mathtt{(11)}} & \mathsf{definedFunctionTypeDefIR} \\
  & \quad\quad= \mathsf{FUNCTION}\,\mathsf{nameIR}\,\left\langle{{\mathsf{typeId}}_{\mathsf{expl}}}^{\ast}\,\mathbin{\mathtt{,}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}\right\rangle\,\left({\mathsf{parameterIR}}^{\ast}\right)\,\mathbin{\mathtt{:}}\,{\mathsf{typeIR}}_{\mathsf{ret}} \\
-{\scriptstyle\mathtt{(11)}} & \mathrm{TypCtx\#bound}\left(\mathsf{p}, {\mathsf{TC}}_{\mathsf{0}}\right) \mathrel{\vdash} \mathsf{definedFunctionTypeDefIR} \\
-{\scriptstyle\mathtt{(12)}} & {\mathsf{TC}}_{\mathsf{6}} \\
+{\scriptstyle\mathtt{(12)}} & \mathrm{TypCtx\#bound}\left(\mathsf{p}, {\mathsf{TC}}_{\mathsf{0}}\right) \mathrel{\vdash} \mathsf{definedFunctionTypeDefIR} \\
+{\scriptstyle\mathtt{(13)}} & {\mathsf{TC}}_{\mathsf{7}} \\
  & \quad\quad= \mathrm{TypCtx\#add\_callableDef\_overload}\left(\begin{array}{l}
 \mathsf{p}, \\
 \quad\quad{\mathsf{TC}}_{\mathsf{0}}, \\
 \quad\quad\mathsf{callableId}, \\
 \quad\quad\mathsf{definedFunctionTypeDefIR}
 \end{array}\right) \\
-{\scriptstyle\mathtt{(13)}} & \mathsf{functionDeclarationIR} \\
+{\scriptstyle\mathtt{(14)}} & \mathsf{functionDeclarationIR} \\
  & \quad\quad= \begin{array}{l}
 \mathsf{annotationList} \\
 \quad\quad\left({\mathsf{typeIR}}_{\mathsf{ret}}\,\mathsf{nameIR}\,\left\langle{{\mathsf{typeId}}_{\mathsf{expl}}}^{\ast}\,\mathbin{\mathtt{,}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}\right\rangle\,\left({\mathsf{parameterIR}}^{\ast}\right)\right) \\
@@ -27381,7 +27383,7 @@ source: test-driver/tests/speclang.rs
 \mathsf{annotationList}\,\left(\mathsf{typeOrVoid}\,\mathsf{name}\,\mathsf{typeParameterListOpt}\,\left(\mathsf{parameterList}\right)\right) \\
 \quad\quad\mathsf{blockStatement}
 \end{array} \\
-\quad\quad\quad\quad: {\mathsf{TC}}_{\mathsf{6}}\,\mathsf{functionDeclarationIR}
+\quad\quad\quad\quad: {\mathsf{TC}}_{\mathsf{7}}\,\mathsf{functionDeclarationIR}
 \end{array}}}
 \end{array}
 

@@ -17685,10 +17685,11 @@ rulegroup Typing#ObjectDecl {
         LOCAL TC_3 |- parameterList : TC_4 parameterIR* '#' typeId_impl*
     -- Typing#Type:
         LOCAL TC_3 $TypCtx#bound(LOCAL, TC_3) |- typeOrVoid : typeIR_ret '#' eps
-    -- if TC_5 = TC_4[LOCAL.KIND = (EXTERN_METHOD ':' typeIR_ret)]
-    -- if TC_6 = TC_5[CONTROL = CONT][LOOP = OUT]
-    -- Typing#Block: TC_6 |- blockStatement : TC_7 blockStatementIR
-    -- if TC_7.CONTROL = RET \/ typeIR_ret = VOID
+    -- if TC_5 = $TypCtx#add_typeParameters(LOCAL, TC_4, typeId_impl*)
+    -- if TC_6 = TC_5[LOCAL.KIND = (EXTERN_METHOD ':' typeIR_ret)]
+    -- if TC_7 = TC_6[CONTROL = CONT][LOOP = OUT]
+    -- Typing#Block: TC_7 |- blockStatement : TC_8 blockStatementIR
+    -- if TC_8.CONTROL = RET \/ typeIR_ret = VOID
     -- if callableId = $IR#callableId(name, parameterList)
     -- if nameIR = $IR#name(name)
     -- if externMethodTypeDefIR
@@ -17909,24 +17910,25 @@ rule Typing#FuncDecl:
   p TC_0
       |- annotationList
       (typeOrVoid name typeParameterListOpt `( parameterList `)) blockStatement
-          : TC_6 functionDeclarationIR
+          : TC_7 functionDeclarationIR
   -- Typing#TypeParameterListOpt:
       LOCAL TC_0 |- typeParameterListOpt : TC_1 typeId_expl*
   -- Typing#Type:
       LOCAL TC_1 $TypCtx#bound(LOCAL, TC_1) |- typeOrVoid : typeIR_ret '#' eps
   -- Typing#ParameterList:
       LOCAL TC_1 |- parameterList : TC_2 parameterIR* '#' typeId_impl*
-  -- if TC_3 = TC_2[LOCAL.KIND = FUNCTION ':' typeIR_ret]
-  -- if TC_4 = TC_3[CONTROL = CONT][LOOP = OUT]
-  -- Typing#Block: TC_4 |- blockStatement : TC_5 blockStatementIR
-  -- if TC_5.CONTROL = RET \/ typeIR_ret = VOID
+  -- if TC_3 = $TypCtx#add_typeParameters(LOCAL, TC_2, typeId_impl*)
+  -- if TC_4 = TC_3[LOCAL.KIND = FUNCTION ':' typeIR_ret]
+  -- if TC_5 = TC_4[CONTROL = CONT][LOOP = OUT]
+  -- Typing#Block: TC_5 |- blockStatement : TC_6 blockStatementIR
+  -- if TC_6.CONTROL = RET \/ typeIR_ret = VOID
   -- if callableId = $IR#callableId(name, parameterList)
   -- if nameIR = $IR#name(name)
   -- if definedFunctionTypeDefIR
       = FUNCTION nameIR `< typeId_expl* ',' typeId_impl* `> `( parameterIR* `)
       ':' typeIR_ret
   -- Wf#CallableTypeDef: $TypCtx#bound(p, TC_0) |- definedFunctionTypeDefIR
-  -- if TC_6
+  -- if TC_7
       = $TypCtx#add_callableDef_overload(
           p,
           TC_0,
