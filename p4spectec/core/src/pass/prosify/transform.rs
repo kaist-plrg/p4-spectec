@@ -851,11 +851,12 @@ fn prosify_dispatch_if_instr(
         iter_exps: instr_sl.iter_exps,
         block: block_pl,
         dangle: instr_sl.dangle,
+        fallible: false,
     };
     let instr_kind_pl = pl::InstrKind::If(instr_pl);
     let instr_pl = crate::annotated_note_phrase! {
         node: instr_kind_pl,
-        note: None,
+        note: (),
         span: span,
     };
     Ok(pl::Block { instrs: vec![instr_pl] })
@@ -886,11 +887,12 @@ fn prosify_dispatch_hold_instr(
         not_exp: not_exp_pl,
         iter_exps: instr_sl.iter_exps,
         hold_case: hold_case_pl,
+        fallible: false,
     };
     let instr_kind_pl = pl::InstrKind::Hold(instr_pl);
     let instr_pl = crate::annotated_note_phrase! {
         node: instr_kind_pl,
-        note: None,
+        note: (),
         span: span,
         hints: hints.into_shared(),
     };
@@ -929,7 +931,7 @@ fn prosify_dispatch_case(
 ) -> Result<pl::Case<pl::DispatchInstr>, ProseError> {
     let guard_pl = prosify_guard(ctx, &case_sl.guard)?;
     let block_pl = prosify_dispatch_block(ctx, case_sl.block)?;
-    Ok(pl::Case { guard: guard_pl, block: block_pl, fallthrough: None })
+    Ok(pl::Case { guard: guard_pl, block: block_pl, fallible: false })
 }
 
 /// Converts a case analysis.
@@ -949,11 +951,12 @@ fn prosify_dispatch_case_instr(
         cases: cases_pl,
         totality: instr_sl.totality,
         dangle: instr_sl.dangle,
+        fallible: false,
     };
     let instr_kind_pl = pl::InstrKind::Case(instr_pl);
     let instr_pl = crate::annotated_note_phrase! {
         node: instr_kind_pl,
-        note: None,
+        note: (),
         span: span,
     };
     Ok(pl::Block { instrs: vec![instr_pl] })
@@ -981,12 +984,16 @@ fn prosify_dispatch_let_instr(
         annot::Hints::default()
     };
     let exp_r_pl = prosify_exp(ctx, &instr_sl.exp_r)?;
-    let instr_pl =
-        pl::LetInstr { exp_l: exp_l_pl, exp_r: exp_r_pl, iter_instrs: instr_sl.iter_instrs };
+    let instr_pl = pl::LetInstr {
+        exp_l: exp_l_pl,
+        exp_r: exp_r_pl,
+        iter_instrs: instr_sl.iter_instrs,
+        fallible: false,
+    };
     let instr_kind_pl = pl::InstrKind::Let(instr_pl);
     let instr_pl = crate::annotated_note_phrase! {
         node: instr_kind_pl,
-        note: None,
+        note: (),
         span: span,
         hints: hints.into_shared(),
     };
@@ -1006,11 +1013,11 @@ fn prosify_dispatch_debug_instr(
     span: Span,
 ) -> Result<pl::DispatchBlock, ProseError> {
     let exp_pl = prosify_exp(ctx, &instr_sl.exp)?;
-    let instr_pl = pl::DebugInstr { exp: exp_pl };
+    let instr_pl = pl::DebugInstr { exp: exp_pl, fallible: false };
     let instr_kind_pl = pl::InstrKind::Debug(instr_pl);
     let instr_pl = crate::annotated_note_phrase! {
         node: instr_kind_pl,
-        note: None,
+        note: (),
         span: span,
     };
     let block_follow_pl = prosify_dispatch_instr(ctx, *instr_sl.instr)?;
@@ -1051,7 +1058,7 @@ fn prosify_dispatch_rulegroup_instr(
     let instr_kind_pl = pl::InstrKind::Tier(instr_pl);
     let instr_pl = crate::annotated_note_phrase! {
         node: instr_kind_pl,
-        note: None,
+        note: (),
         span: span,
         hints: hints.into_shared(),
     };
@@ -1086,7 +1093,7 @@ fn prosify_dispatch_block(
             let instr_kind_pl = pl::InstrKind::Tier(instr_pl);
             let instr_pl = crate::annotated_note_phrase! {
                 node: instr_kind_pl,
-                note: None,
+                note: (),
                 span: span,
             };
             Ok(pl::Block { instrs: vec![instr_pl] })
@@ -1131,11 +1138,12 @@ fn prosify_group_if_instr(
         iter_exps: instr_sl.iter_exps,
         block: block_pl,
         dangle: instr_sl.dangle,
+        fallible: false,
     };
     let instr_kind_pl = pl::InstrKind::If(instr_pl);
     let instr_pl = crate::annotated_note_phrase! {
         node: instr_kind_pl,
-        note: None,
+        note: (),
         span: span,
     };
     Ok(pl::Block { instrs: vec![instr_pl] })
@@ -1166,11 +1174,12 @@ fn prosify_group_hold_instr(
         not_exp: not_exp_pl,
         iter_exps: instr_sl.iter_exps,
         hold_case: hold_case_pl,
+        fallible: false,
     };
     let instr_kind_pl = pl::InstrKind::Hold(instr_pl);
     let instr_pl = crate::annotated_note_phrase! {
         node: instr_kind_pl,
-        note: None,
+        note: (),
         span: span,
         hints: hints.into_shared(),
     };
@@ -1209,7 +1218,7 @@ fn prosify_group_case(
 ) -> Result<pl::Case<pl::GroupInstr>, ProseError> {
     let guard_pl = prosify_guard(ctx, &case_sl.guard)?;
     let block_pl = prosify_group_block(ctx, case_sl.block)?;
-    Ok(pl::Case { guard: guard_pl, block: block_pl, fallthrough: None })
+    Ok(pl::Case { guard: guard_pl, block: block_pl, fallible: false })
 }
 
 /// Converts a case analysis.
@@ -1229,11 +1238,12 @@ fn prosify_group_case_instr(
         cases: cases_pl,
         totality: instr_sl.totality,
         dangle: instr_sl.dangle,
+        fallible: false,
     };
     let instr_kind_pl = pl::InstrKind::Case(instr_pl);
     let instr_pl = crate::annotated_note_phrase! {
         node: instr_kind_pl,
-        note: None,
+        note: (),
         span: span,
     };
     Ok(pl::Block { instrs: vec![instr_pl] })
@@ -1261,12 +1271,16 @@ fn prosify_group_let_instr(
         annot::Hints::default()
     };
     let exp_r_pl = prosify_exp(ctx, &instr_sl.exp_r)?;
-    let instr_pl =
-        pl::LetInstr { exp_l: exp_l_pl, exp_r: exp_r_pl, iter_instrs: instr_sl.iter_instrs };
+    let instr_pl = pl::LetInstr {
+        exp_l: exp_l_pl,
+        exp_r: exp_r_pl,
+        iter_instrs: instr_sl.iter_instrs,
+        fallible: false,
+    };
     let instr_kind_pl = pl::InstrKind::Let(instr_pl);
     let instr_pl = crate::annotated_note_phrase! {
         node: instr_kind_pl,
-        note: None,
+        note: (),
         span: span,
         hints: hints.into_shared(),
     };
@@ -1286,11 +1300,11 @@ fn prosify_group_debug_instr(
     span: Span,
 ) -> Result<pl::GroupBlock, ProseError> {
     let exp_pl = prosify_exp(ctx, &instr_sl.exp)?;
-    let instr_pl = pl::DebugInstr { exp: exp_pl };
+    let instr_pl = pl::DebugInstr { exp: exp_pl, fallible: false };
     let instr_kind_pl = pl::InstrKind::Debug(instr_pl);
     let instr_pl = crate::annotated_note_phrase! {
         node: instr_kind_pl,
-        note: None,
+        note: (),
         span: span,
     };
     let block_follow_pl = prosify_group_instr(ctx, *instr_sl.instr)?;
@@ -1336,7 +1350,7 @@ fn prosify_group_rule_instr(
     let instr_kind_pl = pl::InstrKind::Tier(instr_pl);
     let instr_pl = crate::annotated_note_phrase! {
         node: instr_kind_pl,
-        note: None,
+        note: (),
         span: span,
         hints: hints.into_shared(),
     };
@@ -1367,14 +1381,17 @@ fn prosify_group_result_instr(
         validate_hint_prose_out(&hints, instr_sl.exps.len())?;
     }
     let exps_output_pl = prosify_exps(ctx, &instr_sl.exps)?;
-    let instr_pl =
-        pl::ResultInstr { rel_signature: instr_sl.rel_signature, exps_output: exps_output_pl };
+    let instr_pl = pl::ResultInstr {
+        rel_signature: instr_sl.rel_signature,
+        exps_output: exps_output_pl,
+        fallible: false,
+    };
     let tier_pl = pl::GroupInstr::Result(instr_pl);
     let instr_pl = pl::TierInstr { tier: tier_pl };
     let instr_kind_pl = pl::InstrKind::Tier(instr_pl);
     let instr_pl = crate::annotated_note_phrase! {
         node: instr_kind_pl,
-        note: None,
+        note: (),
         span: span,
         hints: hints.into_shared(),
     };
@@ -1390,13 +1407,13 @@ fn prosify_group_return_instr(
     span: Span,
 ) -> Result<pl::GroupBlock, ProseError> {
     let exp_pl = prosify_exp(ctx, &instr_sl.exp)?;
-    let instr_pl = pl::ReturnInstr { exp: exp_pl };
+    let instr_pl = pl::ReturnInstr { exp: exp_pl, fallible: false };
     let tier_pl = pl::GroupInstr::Return(instr_pl);
     let instr_pl = pl::TierInstr { tier: tier_pl };
     let instr_kind_pl = pl::InstrKind::Tier(instr_pl);
     let instr_pl = crate::annotated_note_phrase! {
         node: instr_kind_pl,
-        note: None,
+        note: (),
         span: span,
     };
     Ok(pl::Block { instrs: vec![instr_pl] })
@@ -1427,7 +1444,7 @@ fn prosify_group_block(ctx: &Context, block_sl: sl::Block) -> Result<pl::GroupBl
             let instr_kind_pl = pl::InstrKind::Tier(instr_pl);
             let instr_pl = crate::annotated_note_phrase! {
                 node: instr_kind_pl,
-                note: None,
+                note: (),
                 span: span,
             };
             Ok(pl::Block { instrs: vec![instr_pl] })

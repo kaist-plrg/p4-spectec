@@ -112,6 +112,7 @@ fn shorten_if_instr<Tier>(
     let exp_l = take_binding_exp(&mut instr_if.block);
     let block = shorten_block(instr_if.block);
     let dangle = instr_if.dangle;
+    let fallible = instr_if.fallible;
     match instr_if.exp.node.node {
         ExpKind::Sub(exp_r, typ) => pl::InstrKind::IfLetSub(pl::IfLetSubInstr {
             target: typ,
@@ -119,6 +120,7 @@ fn shorten_if_instr<Tier>(
             exp_r: *exp_r,
             block,
             dangle,
+            fallible,
         }),
         ExpKind::Match(exp_r, pattern) => pl::InstrKind::IfLetMatch(pl::IfLetMatchInstr {
             pattern,
@@ -126,6 +128,7 @@ fn shorten_if_instr<Tier>(
             exp_r: *exp_r,
             block,
             dangle,
+            fallible,
         }),
         _ => unreachable!("validated conditional binding"),
     }
@@ -175,27 +178,30 @@ fn as_opt_var_name(exp: &pl::Exp) -> Option<&Name> {
     }
 }
 
+/// An option test: its scrutinee, its body, and whether a call in it may have no result.
+type SomeTest<'a, Tier> = (&'a pl::Exp, &'a pl::Block<Tier>, bool);
+
 /// Takes the option test and its body from an `if` or `check` without iterations.
-fn find_some_test<Tier>(instr: &pl::Instr<Tier>) -> Option<(&pl::Exp, &pl::Block<Tier>)> {
-    let (exp, block) = match &instr.node.node {
+fn find_some_test<Tier>(instr: &pl::Instr<Tier>) -> Option<SomeTest<'_, Tier>> {
+    let (exp, block, fallible) = match &instr.node.node {
         pl::InstrKind::If(instr_if) if instr_if.iter_exps.is_empty() => {
-            (&instr_if.exp, &instr_if.block)
+            (&instr_if.exp, &instr_if.block, instr_if.fallible)
         }
         pl::InstrKind::Check(instr_check) if instr_check.iter_exps.is_empty() => {
-            (&instr_check.exp, &instr_check.block)
+            (&instr_check.exp, &instr_check.block, instr_check.fallible)
         }
         _ => return None,
     };
     let ExpKind::Match(exp_scrut, Pattern::Opt(OptPattern::Some)) = &exp.node.node else {
         return None;
     };
-    Some((exp_scrut, block))
+    Some((exp_scrut, block, fallible))
 }
 
 /// Checks that `let x? = e`, its test, and the unwrap in the test's body fold into one binding.
 ///
 /// The fold hides the test and the name `x?`,
-/// so the steps must fail to one place and nothing after them may read `x?`.
+/// so the test may call nothing the let does not and nothing after them may read `x?`.
 fn is_unwrap<Tier: FreeNames>(
     instr_let: &pl::Instr<Tier>,
     instr_test: &pl::Instr<Tier>,
@@ -208,7 +214,9 @@ fn is_unwrap<Tier: FreeNames>(
     }
     let Some(name_opt) = as_opt_var_name(&let_opt.exp_l) else { return false };
     // The next step tests that very variable for a value
-    let Some((exp_scrut, block)) = find_some_test(instr_test) else { return false };
+    let Some((exp_scrut, block, fallible_test)) = find_some_test(instr_test) else {
+        return false;
+    };
     if !as_opt_var_name(exp_scrut).is_some_and(|name| name.syntax_eq(name_opt)) {
         return false;
     }
@@ -218,17 +226,12 @@ fn is_unwrap<Tier: FreeNames>(
     if !matches!(let_unwrap.exp_l.node.node, ExpKind::Opt(Some(_)))
         || !as_opt_var_name(&let_unwrap.exp_r).is_some_and(|name| name.syntax_eq(name_opt))
         || !let_unwrap.iter_instrs.is_empty()
-        || instr_unwrap.node.note.is_some()
+        || let_unwrap.fallible
     {
         return false;
     }
-    // The test fails where the binding does
-    if instr_test
-        .node
-        .note
-        .as_ref()
-        .is_some_and(|fallthrough| Some(fallthrough) != instr_let.node.note.as_ref())
-    {
+    // The folded binding shows only the let's call
+    if fallible_test && !let_opt.fallible {
         return false;
     }
     // Nothing after the fold reads the option
@@ -247,7 +250,7 @@ fn fold_unwrap<Tier>(
         unreachable!("validated option let")
     };
     let pattern = Pattern::Opt(OptPattern::Some);
-    instr_test.node.note = instr_let.node.note;
+    // The folded binding is fallible where the let was
     instr_test.node.node = match instr_test.node.node {
         pl::InstrKind::If(mut instr_if) => {
             let exp_l = take_binding_exp(&mut instr_if.block);
@@ -257,6 +260,7 @@ fn fold_unwrap<Tier>(
                 exp_r: let_opt.exp_r,
                 block: instr_if.block,
                 dangle: instr_if.dangle,
+                fallible: let_opt.fallible,
             })
         }
         pl::InstrKind::Check(mut instr_check) => {
@@ -266,6 +270,7 @@ fn fold_unwrap<Tier>(
                 exp_l,
                 exp_r: let_opt.exp_r,
                 block: instr_check.block,
+                fallible: let_opt.fallible,
             })
         }
         _ => unreachable!("validated option test"),
@@ -298,7 +303,8 @@ fn shorten_unwraps<Tier: FreeNames>(mut instrs: Vec<pl::Instr<Tier>>) -> Vec<pl:
 /// The renderer shows it in one sentence:
 /// "Let t* be e, for each p in p*".
 fn shorten_let_each<Tier>(instr: &mut pl::Instr<Tier>) {
-    let pl::InstrKind::Let(pl::LetInstr { exp_l, exp_r, iter_instrs }) = &instr.node.node else {
+    let pl::InstrKind::Let(pl::LetInstr { exp_l, exp_r, iter_instrs, fallible }) = &instr.node.node
+    else {
         return;
     };
     // One iteration whose only output is the bound variable itself
@@ -315,8 +321,12 @@ fn shorten_let_each<Tier>(instr: &mut pl::Instr<Tier>) {
         return;
     }
     let iter = pl::EachIter { iter: iter_instr.iter, vars_bound: iter_instr.vars_bound.clone() };
-    instr.node.node =
-        pl::InstrKind::LetEach(pl::LetEachInstr { var: var.clone(), exp_r: exp_r.clone(), iter });
+    instr.node.node = pl::InstrKind::LetEach(pl::LetEachInstr {
+        var: var.clone(),
+        exp_r: exp_r.clone(),
+        iter,
+        fallible: *fallible,
+    });
 }
 
 // == Destructuring
@@ -345,7 +355,8 @@ fn shorten_destruct<Tier>(instr: &mut pl::Instr<Tier>) {
     else {
         return;
     };
-    let pl::InstrKind::Let(pl::LetInstr { exp_l, exp_r, iter_instrs }) = &instr.node.node else {
+    let pl::InstrKind::Let(pl::LetInstr { exp_l, exp_r, iter_instrs, fallible }) = &instr.node.node
+    else {
         return;
     };
     let pl::ExpKind::Case(not_exp) = &exp_l.node.node else {
@@ -362,9 +373,10 @@ fn shorten_destruct<Tier>(instr: &mut pl::Instr<Tier>) {
         .map(|(exp, name)| visible(exp).then(|| name.node.clone()));
     // Destructure directly, or once per element of a single iteration
     let instr_kind = match iter_instrs.as_slice() {
-        [] => shorten_destruct_instr(exps, names, exp_r),
+        [] => shorten_destruct_instr(exps, names, exp_r, *fallible),
         [iter_instr] => {
-            let Some(instr_kind) = shorten_destruct_each_instr(exps, names, exp_r, iter_instr)
+            let Some(instr_kind) =
+                shorten_destruct_each_instr(exps, names, exp_r, iter_instr, *fallible)
             else {
                 return;
             };
@@ -380,9 +392,10 @@ fn shorten_destruct_instr<Tier>(
     exps: &[pl::Exp],
     names: impl Iterator<Item = Option<String>>,
     exp_r: &pl::Exp,
+    fallible: bool,
 ) -> pl::InstrKind<Tier> {
     let bindings = names.zip(exps.iter().cloned()).collect();
-    pl::InstrKind::Destruct(pl::DestructInstr { bindings, exp: exp_r.clone() })
+    pl::InstrKind::Destruct(pl::DestructInstr { bindings, exp: exp_r.clone(), fallible })
 }
 
 /// Pairs each field name with the collected variable the field binds.
@@ -393,6 +406,7 @@ fn shorten_destruct_each_instr<Tier>(
     names: impl Iterator<Item = Option<String>>,
     exp_r: &pl::Exp,
     iter_instr: &pl::InstrIter,
+    fallible: bool,
 ) -> Option<pl::InstrKind<Tier>> {
     // Each field must be a variable the iteration collects
     let fields: Vec<_> = exps
@@ -414,7 +428,12 @@ fn shorten_destruct_each_instr<Tier>(
         return None;
     }
     let iter = pl::EachIter { iter: iter_instr.iter, vars_bound: iter_instr.vars_bound.clone() };
-    Some(pl::InstrKind::DestructEach(pl::DestructEachInstr { fields, exp: exp_r.clone(), iter }))
+    Some(pl::InstrKind::DestructEach(pl::DestructEachInstr {
+        fields,
+        exp: exp_r.clone(),
+        iter,
+        fallible,
+    }))
 }
 
 // - Dispatch instruction
@@ -463,7 +482,8 @@ fn shorten_dispatch_instr_kind(
         | pl::InstrKind::LetEach(_)
         | pl::InstrKind::Debug(_)
         | pl::InstrKind::Destruct(_)
-        | pl::InstrKind::DestructEach(_)) => kind,
+        | pl::InstrKind::DestructEach(_)
+        | pl::InstrKind::End(_)) => kind,
     }
 }
 
@@ -565,7 +585,8 @@ fn shorten_group_instr_kind(
         | pl::InstrKind::LetEach(_)
         | pl::InstrKind::Debug(_)
         | pl::InstrKind::Destruct(_)
-        | pl::InstrKind::DestructEach(_)) => kind,
+        | pl::InstrKind::DestructEach(_)
+        | pl::InstrKind::End(_)) => kind,
     }
 }
 

@@ -146,18 +146,30 @@ impl Prepare<PrepareContext<'_>> for pl::ParamKind {
 
 // = Blocks
 
+/// Takes off the end step, so the step before it keeps the block's position.
+///
+/// The end step recovers nothing:
+/// a block that an otherwise block or a later group can follow
+/// is already prepared in non-tail position.
+fn pop_end<Tier>(instrs: &mut Vec<pl::Instr<Tier>>) -> Option<pl::Instr<Tier>> {
+    instrs.pop_if(|instr| matches!(instr.node.node, pl::InstrKind::End(_)))
+}
+
 impl Prepare<PrepareContext<'_>> for pl::DispatchBlock {
     type Output = ast::DispatchBlock;
 
     fn prepare(self, ctx: &mut PrepareContext<'_>) -> Self::Output {
         let pos = ctx.pos;
-        let len = self.instrs.len();
-        let mut instrs = Vec::with_capacity(len);
-        for (idx, instr) in self.instrs.into_iter().enumerate() {
+        let mut instrs_source = self.instrs;
+        let instr_end_opt = pop_end(&mut instrs_source);
+        let len = instrs_source.len();
+        let mut instrs = Vec::with_capacity(len + 1);
+        for (idx, instr) in instrs_source.into_iter().enumerate() {
             // Each instruction is placed by whether it is the block's last
             let pos_instr = if idx + 1 == len { pos } else { Position::NonTail };
             instrs.push(instr.prepare(&mut ctx.at(pos_instr)));
         }
+        instrs.extend(instr_end_opt.map(|instr| instr.prepare(ctx)));
         ast::Block { instrs }
     }
 }
@@ -170,6 +182,7 @@ impl Prepare<PrepareContext<'_>> for pl::GroupBlock {
     fn prepare(self, ctx: &mut PrepareContext<'_>) -> Self::Output {
         let pos = ctx.pos;
         let mut instrs_source = self.instrs;
+        let instr_end_opt = pop_end(&mut instrs_source);
         let mut instr_tail = None;
         // Compare source expressions before their mixops become arena handles
         if ctx.tco
@@ -206,10 +219,13 @@ impl Prepare<PrepareContext<'_>> for pl::GroupBlock {
         if let Some((instr_rule, note, span, hints)) = instr_tail {
             let instr_rule = instr_rule.prepare(&mut ctx.at(pos));
             let call = ast::TailRel { qid: instr_rule.qid, exps_input: instr_rule.exps_input };
-            let tier = ast::GroupInstr::Result(ast::ResultInstr::Tail(call));
+            // A relation call may not apply
+            let conclusion = ast::RelResult::Tail(call);
+            let tier = ast::GroupInstr::Result(ast::ResultInstr { conclusion, fallible: true });
             let node = ast::InstrKind::Tier(ast::TierInstr { tier });
             instrs.push(Annotated { node: NotePhrase { node, note, span }, hints });
         }
+        instrs.extend(instr_end_opt.map(|instr| instr.prepare(ctx)));
         ast::Block { instrs }
     }
 }
@@ -290,6 +306,7 @@ where
             pl::InstrKind::Debug(instr) => ast::InstrKind::Debug(instr.prepare(ctx)),
             pl::InstrKind::Destruct(instr) => ast::InstrKind::Destruct(instr.prepare(ctx)),
             pl::InstrKind::DestructEach(instr) => ast::InstrKind::DestructEach(instr.prepare(ctx)),
+            pl::InstrKind::End(end) => ast::InstrKind::End(end),
             pl::InstrKind::Tier(instr) => ast::InstrKind::Tier(instr.prepare(ctx)),
         }
     }
@@ -308,7 +325,7 @@ where
         let exp = self.exp.prepare(&mut ctx.il());
         let iter_exps = self.iter_exps.prepare(&mut ctx.il());
         let block = self.block.prepare(ctx);
-        ast::IfInstr { exp, iter_exps, block, dangle: self.dangle }
+        ast::IfInstr { exp, iter_exps, block, dangle: self.dangle, fallible: self.fallible }
     }
 }
 
@@ -333,7 +350,14 @@ where
             .prepare(&mut ctx.il_exp_iter_for(ExpIterFor::Assign));
         let exp_r = self.exp_r.prepare(&mut ctx.il());
         let block = self.block.prepare(ctx);
-        ast::IfLetSubInstr { target, exp_l, exp_r, block, dangle: self.dangle }
+        ast::IfLetSubInstr {
+            target,
+            exp_l,
+            exp_r,
+            block,
+            dangle: self.dangle,
+            fallible: self.fallible,
+        }
     }
 }
 
@@ -352,7 +376,14 @@ where
             .prepare(&mut ctx.il_exp_iter_for(ExpIterFor::Assign));
         let exp_r = self.exp_r.prepare(&mut ctx.il());
         let block = self.block.prepare(ctx);
-        ast::IfLetMatchInstr { pattern, exp_l, exp_r, block, dangle: self.dangle }
+        ast::IfLetMatchInstr {
+            pattern,
+            exp_l,
+            exp_r,
+            block,
+            dangle: self.dangle,
+            fallible: self.fallible,
+        }
     }
 }
 
@@ -371,7 +402,7 @@ where
             .prepare(&mut ctx.il_exp_iter_for(ExpIterFor::Assign));
         let exp_r = self.exp_r.prepare(&mut ctx.il());
         let block = self.block.prepare(ctx);
-        ast::CheckLetMatchInstr { pattern, exp_l, exp_r, block }
+        ast::CheckLetMatchInstr { pattern, exp_l, exp_r, block, fallible: self.fallible }
     }
 }
 
@@ -388,7 +419,7 @@ where
         let exp = self.exp.prepare(&mut ctx.il());
         let iter_exps = self.iter_exps.prepare(&mut ctx.il());
         let block = self.block.prepare(ctx);
-        ast::CheckInstr { exp, iter_exps, block }
+        ast::CheckInstr { exp, iter_exps, block, fallible: self.fallible }
     }
 }
 
@@ -405,7 +436,7 @@ where
         let not_exp = self.not_exp.prepare(&mut ctx.il());
         let iter_exps = self.iter_exps.prepare(&mut ctx.il());
         let hold_case = self.hold_case.prepare(ctx);
-        ast::HoldInstr { qid: self.qid, not_exp, iter_exps, hold_case }
+        ast::HoldInstr { qid: self.qid, not_exp, iter_exps, hold_case, fallible: self.fallible }
     }
 }
 
@@ -426,9 +457,15 @@ where
         for case in self.cases {
             let guard = ast::Guard::prepare(ctx, case.guard, &typ_scrut);
             let block = case.block.prepare(ctx);
-            cases.push(ast::Case { guard, block, fallthrough: case.fallthrough });
+            cases.push(ast::Case { guard, block, fallible: case.fallible });
         }
-        ast::CaseInstr { exp, cases, totality: self.totality, dangle: self.dangle }
+        ast::CaseInstr {
+            exp,
+            cases,
+            totality: self.totality,
+            dangle: self.dangle,
+            fallible: self.fallible,
+        }
     }
 }
 
@@ -444,7 +481,7 @@ impl Prepare<PrepareContext<'_>> for pl::LetInstr {
             .prepare(&mut ctx.il_exp_iter_for(ExpIterFor::Assign));
         let exp_r = self.exp_r.prepare(&mut ctx.il());
         let iter_instrs = self.iter_instrs.prepare(&mut ctx.il());
-        ast::LetInstr { exp_l, exp_r, iter_instrs }
+        ast::LetInstr { exp_l, exp_r, iter_instrs, fallible: self.fallible }
     }
 }
 
@@ -460,7 +497,12 @@ impl Prepare<PrepareContext<'_>> for pl::LetEachInstr {
         let iter_instr = pl::InstrIter { iter, vars_bound, vars_bind: vec![self.var] };
         let ast::InstrIter { iter, vars_bound, vars_bind } = iter_instr.prepare(&mut ctx.il());
         let [var] = <[_; 1]>::try_from(vars_bind).expect("a let-each binds one variable");
-        ast::LetEachInstr { var, exp_r, iter: ast::EachIter { iter, vars_bound } }
+        ast::LetEachInstr {
+            var,
+            exp_r,
+            iter: ast::EachIter { iter, vars_bound },
+            fallible: self.fallible,
+        }
     }
 }
 
@@ -470,7 +512,7 @@ impl Prepare<PrepareContext<'_>> for pl::DebugInstr {
     type Output = ast::DebugInstr;
 
     fn prepare(self, ctx: &mut PrepareContext<'_>) -> Self::Output {
-        ast::DebugInstr { exp: self.exp.prepare(&mut ctx.il()) }
+        ast::DebugInstr { exp: self.exp.prepare(&mut ctx.il()), fallible: self.fallible }
     }
 }
 
@@ -487,7 +529,7 @@ impl Prepare<PrepareContext<'_>> for pl::DestructInstr {
             bindings.push((name, exp));
         }
         let exp = self.exp.prepare(&mut ctx.il());
-        ast::DestructInstr { bindings, exp }
+        ast::DestructInstr { bindings, exp, fallible: self.fallible }
     }
 }
 
@@ -504,7 +546,12 @@ impl Prepare<PrepareContext<'_>> for pl::DestructEachInstr {
         let iter_instr = pl::InstrIter { iter, vars_bound, vars_bind: vars };
         let ast::InstrIter { iter, vars_bound, vars_bind } = iter_instr.prepare(&mut ctx.il());
         let fields = names.into_iter().zip(vars_bind).collect();
-        ast::DestructEachInstr { fields, exp, iter: ast::EachIter { iter, vars_bound } }
+        ast::DestructEachInstr {
+            fields,
+            exp,
+            iter: ast::EachIter { iter, vars_bound },
+            fallible: self.fallible,
+        }
     }
 }
 
@@ -557,7 +604,8 @@ impl Prepare<PrepareContext<'_>> for pl::ResultInstr {
     type Output = ast::ResultInstr;
 
     fn prepare(self, ctx: &mut PrepareContext<'_>) -> Self::Output {
-        ast::ResultInstr::Values(self.exps_output.prepare(&mut ctx.il()))
+        let conclusion = ast::RelResult::Values(self.exps_output.prepare(&mut ctx.il()));
+        ast::ResultInstr { conclusion, fallible: self.fallible }
     }
 }
 
@@ -569,7 +617,9 @@ impl Prepare<PrepareContext<'_>> for pl::ReturnInstr {
     fn prepare(self, ctx: &mut PrepareContext<'_>) -> Self::Output {
         // A call returned in tail position is made in place of the function
         let tail = ctx.tco && ctx.pos == Position::Tail;
-        ast::ReturnInstr::prepare(il_source::Exp::from(self.exp), &mut ctx.il(), tail)
+        let conclusion =
+            ast::FuncReturn::prepare(il_source::Exp::from(self.exp), &mut ctx.il(), tail);
+        ast::ReturnInstr { conclusion, fallible: self.fallible }
     }
 }
 

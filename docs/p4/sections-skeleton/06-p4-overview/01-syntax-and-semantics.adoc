@@ -90,9 +90,14 @@ ${rulegroup-prose: Typing#Expr/unaryExpression-lnot}
 
 // Added
 `$compat_lnot` checks whether the operand is compatible with logical not.
-The algorithm checks that its optional result is present before binding the
-contained type. The following algorithm defines type checking of bitwise
-negation expressions.
+If its optional result is present, the algorithm binds the contained type.
+A step marked `?` may produce no result; then every following step at the
+same or deeper nesting is skipped. The line below the steps says what follows
+when no step concludes: here, the next case, `unaryExpression-uplusminus`, is
+tried.
+
+// Added
+The following algorithm defines type checking of bitwise negation expressions.
 
 // Added
 ${rulegroup-source: Typing#Expr/unaryExpression-bnot}
@@ -102,33 +107,6 @@ ${rulegroup-prose: Typing#Expr/unaryExpression-bnot}
 // Added
 And so on for other variants of P4 expressions. These prose algorithms are
 presented throughout this specification.
-
-====== Conditions and optional results
-
-// Added
-Some algorithms return an optional value to indicate possible failure.
-The following algorithm computes modulo of two natural numbers
-(including zero).
-
-// Added
-${func-source: Stdlib#modulo}
-${func-latex: Stdlib#modulo}
-${func-prose: Stdlib#modulo}
-
-// Added
-Because the divisor may be zero, the result is optional. Now consider the case
-when the algorithm is called.
-
-// Added
-${func-source: Stdlib#modulo_42}
-${func-latex: Stdlib#modulo_42}
-${func-prose: Stdlib#modulo_42}
-
-// Added
-The algorithm first obtains the optional result, checks that it is present,
-and then binds its contained value. A failed check prevents this invocation
-from producing a result. When another alternative can still succeed, the
-condition is written as an `If` branch instead.
 
 ifdef::backend-html5[]
 ===== Formal inference rules

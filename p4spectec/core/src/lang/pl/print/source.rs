@@ -279,37 +279,14 @@ impl Print for [Arg] {
     }
 }
 
-// - Fall-through notes
+// - Fallible steps
 //
-//   Next          -> [→ next]
-//   Group(nil)    -> [→ group nil]
-//   Else          -> [→ otherwise]
-//   Fail          -> [FAIL]
+//   true    -> ? $f(x)
+//   false   -> $f(x)
 
-impl Print for Fallthrough {
-    fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
-        match self {
-            Fallthrough::Next => printer.write_str("[→ next]"),
-            Fallthrough::Group(id_group) => {
-                printer.write_str("[→ group ")?;
-                id_group.print(printer)?;
-                printer.write_char(']')
-            }
-            Fallthrough::Else => printer.write_str("[→ otherwise]"),
-            Fallthrough::Fail => printer.write_str("[FAIL]"),
-        }
-    }
-}
-
-/// Appends a step's fall-through note after a space, if present.
-impl Print for Option<Fallthrough> {
-    fn print(&self, printer: &mut Printer<'_>) -> fmt::Result {
-        if let Some(fallthrough) = self {
-            printer.write_char(' ')?;
-            fallthrough.print(printer)?;
-        }
-        Ok(())
-    }
+/// Prints `? ` before an expression whose call may have no result.
+fn write_fallible(output: &mut Printer<'_>, fallible: bool) -> fmt::Result {
+    if fallible { output.write_str("? ") } else { Ok(()) }
 }
 
 // - Instructions
@@ -336,14 +313,14 @@ fn write_instr_with<Tier>(
 
     match &instr.node.node {
         // `If (cond), then` and the block, marking a dangling else
-        InstrKind::If(IfInstr { exp, iter_exps, block, dangle }) => {
+        InstrKind::If(IfInstr { exp, iter_exps, block, dangle, fallible }) => {
             write_order(output)?;
             output.write_str("If (")?;
+            write_fallible(output, *fallible)?;
             exp.print(output)?;
             output.write_char(')')?;
             iter_exps.as_slice().print(output)?;
             output.write_str(", then")?;
-            instr.node.note.print(output)?;
             if !short {
                 output.write_str("\n\n")?;
                 write_block_with(output, block, tier_printer, level + 1, 0)?;
@@ -353,16 +330,23 @@ fn write_instr_with<Tier>(
             }
             Ok(())
         }
-        InstrKind::IfLetSub(IfLetSubInstr { target: typ, exp_l, exp_r, block, dangle }) => {
+        InstrKind::IfLetSub(IfLetSubInstr {
+            target: typ,
+            exp_l,
+            exp_r,
+            block,
+            dangle,
+            fallible,
+        }) => {
             write_order(output)?;
             output.write_str("If let ")?;
             exp_l.print(output)?;
             output.write_str(" of type ")?;
             typ.print(output)?;
             output.write_str(" be ")?;
+            write_fallible(output, *fallible)?;
             exp_r.print(output)?;
             output.write_str(", then")?;
-            instr.node.note.print(output)?;
             if !short {
                 output.write_str("\n\n")?;
                 write_block_with(output, block, tier_printer, level + 1, 0)?;
@@ -372,16 +356,23 @@ fn write_instr_with<Tier>(
             }
             Ok(())
         }
-        InstrKind::IfLetMatch(IfLetMatchInstr { exp_l, exp_r, block, dangle, pattern, .. }) => {
+        InstrKind::IfLetMatch(IfLetMatchInstr {
+            exp_l,
+            exp_r,
+            block,
+            dangle,
+            pattern,
+            fallible,
+        }) => {
             write_order(output)?;
             output.write_str("If let ")?;
             exp_l.print(output)?;
             output.write_str(" be ")?;
+            write_fallible(output, *fallible)?;
             exp_r.print(output)?;
             output.write_str(" matching pattern ")?;
             pattern.print(output)?;
             output.write_str(", then")?;
-            instr.node.note.print(output)?;
             if !short {
                 output.write_str("\n\n")?;
                 write_block_with(output, block, tier_printer, level + 1, 0)?;
@@ -391,39 +382,42 @@ fn write_instr_with<Tier>(
             }
             Ok(())
         }
-        InstrKind::CheckLetMatch(CheckLetMatchInstr { exp_l, exp_r, block, pattern }) => {
+        InstrKind::CheckLetMatch(CheckLetMatchInstr { exp_l, exp_r, block, pattern, fallible }) => {
             write_order(output)?;
             output.write_str("Check let ")?;
             exp_l.print(output)?;
             output.write_str(" be ")?;
+            write_fallible(output, *fallible)?;
             exp_r.print(output)?;
             output.write_str(" matching pattern ")?;
             pattern.print(output)?;
-            instr.node.note.print(output)?;
+            // A required binding never falls through, so its body continues the steps
             if !short {
                 output.write_str("\n\n")?;
-                write_block_with(output, block, tier_printer, level + 1, 0)?;
+                write_block_with(output, block, tier_printer, level, index)?;
             }
             Ok(())
         }
-        InstrKind::Check(CheckInstr { exp, iter_exps, block }) => {
+        InstrKind::Check(CheckInstr { exp, iter_exps, block, fallible }) => {
             write_order(output)?;
             output.write_str("Check (")?;
+            write_fallible(output, *fallible)?;
             exp.print(output)?;
             output.write_char(')')?;
             iter_exps.as_slice().print(output)?;
-            instr.node.note.print(output)?;
+            // A required condition never falls through, so its body continues the steps
             if !short {
                 output.write_str("\n\n")?;
-                write_block_with(output, block, tier_printer, level + 1, 0)?;
+                write_block_with(output, block, tier_printer, level, index)?;
             }
             Ok(())
         }
         // `If (rel: args) holds, then` in one of two shapes
-        InstrKind::Hold(HoldInstr { qid, not_exp, iter_exps, hold_case }) => {
+        InstrKind::Hold(HoldInstr { qid, not_exp, iter_exps, hold_case, fallible }) => {
             // The heading reads the same for holds and does-not-holds
             let write_holding = |output: &mut Printer<'_>, negative: bool| {
                 output.write_str("If (")?;
+                write_fallible(output, *fallible)?;
                 qid.print(output)?;
                 output.write_str(": ")?;
                 not_exp.print_with(output, |exp| exp)?;
@@ -431,8 +425,7 @@ fn write_instr_with<Tier>(
                 iter_exps.as_slice().print(output)?;
                 output.write_char(' ')?;
                 output.write_str(if negative { "does not hold" } else { "holds" })?;
-                output.write_str(", then")?;
-                instr.node.note.print(output)
+                output.write_str(", then")
             };
             match hold_case {
                 // Both branches: then-block, `Else,`, else-block
@@ -463,14 +456,14 @@ fn write_instr_with<Tier>(
             }
         }
         // `Case analysis on` and the numbered arms
-        InstrKind::Case(CaseInstr { exp, cases, totality, dangle }) => {
+        InstrKind::Case(CaseInstr { exp, cases, totality, dangle, fallible }) => {
             write_order(output)?;
             output.write_str("Case analysis on ")?;
+            write_fallible(output, *fallible)?;
             exp.print(output)?;
             if *totality == Totality::Total {
                 output.write_str(" (total)")?;
             }
-            instr.node.note.print(output)?;
             if !short {
                 output.write_str("\n\n")?;
                 write_cases_with(output, cases, tier_printer, level + 1)?;
@@ -481,38 +474,37 @@ fn write_instr_with<Tier>(
             Ok(())
         }
         // `(Let x be e)` with its iterations
-        InstrKind::Let(LetInstr { exp_l, exp_r, iter_instrs }) => {
+        InstrKind::Let(LetInstr { exp_l, exp_r, iter_instrs, fallible }) => {
             write_order(output)?;
             output.write_str("(Let ")?;
             exp_l.print(output)?;
             output.write_str(" be ")?;
+            write_fallible(output, *fallible)?;
             exp_r.print(output)?;
             output.write_char(')')?;
-            iter_instrs.as_slice().print(output)?;
-            instr.node.note.print(output)
+            iter_instrs.as_slice().print(output)
         }
         // `(LetEach x be e)` with its one iteration
-        InstrKind::LetEach(LetEachInstr { var, exp_r, iter }) => {
+        InstrKind::LetEach(LetEachInstr { var, exp_r, iter, fallible }) => {
             write_order(output)?;
             output.write_str("(LetEach ")?;
             var.print(output)?;
             output.write_str(" be ")?;
+            write_fallible(output, *fallible)?;
             exp_r.print(output)?;
             output.write_char(')')?;
             let vars_bound = iter.vars_bound.clone();
-            InstrIter { iter: iter.iter, vars_bound, vars_bind: vec![var.clone()] }
-                .print(output)?;
-            instr.node.note.print(output)
+            InstrIter { iter: iter.iter, vars_bound, vars_bind: vec![var.clone()] }.print(output)
         }
         // `Debug:` and the expression
-        InstrKind::Debug(DebugInstr { exp }) => {
+        InstrKind::Debug(DebugInstr { exp, fallible }) => {
             write_order(output)?;
             output.write_str("Debug: ")?;
-            exp.print(output)?;
-            instr.node.note.print(output)
+            write_fallible(output, *fallible)?;
+            exp.print(output)
         }
         // `(Destruct (fields) = e)`
-        InstrKind::Destruct(DestructInstr { bindings: fields, exp: exp_r }) => {
+        InstrKind::Destruct(DestructInstr { bindings: fields, exp: exp_r, fallible }) => {
             write_order(output)?;
             output.write_str("(Destruct (")?;
             for (index, (_, exp)) in fields.iter().enumerate() {
@@ -522,12 +514,12 @@ fn write_instr_with<Tier>(
                 exp.print(output)?;
             }
             output.write_str(") = ")?;
+            write_fallible(output, *fallible)?;
             exp_r.print(output)?;
-            output.write_char(')')?;
-            instr.node.note.print(output)
+            output.write_char(')')
         }
         // `(DestructEach (fields) = e)` with its one iteration
-        InstrKind::DestructEach(DestructEachInstr { fields, exp: exp_r, iter }) => {
+        InstrKind::DestructEach(DestructEachInstr { fields, exp: exp_r, iter, fallible }) => {
             write_order(output)?;
             output.write_str("(DestructEach (")?;
             for (index, (_, var)) in fields.iter().enumerate() {
@@ -537,18 +529,17 @@ fn write_instr_with<Tier>(
                 var.print(output)?;
             }
             output.write_str(") = ")?;
+            write_fallible(output, *fallible)?;
             exp_r.print(output)?;
             output.write_char(')')?;
             let vars_bind: Vec<Var> = fields.iter().map(|(_, var)| var.clone()).collect();
             let vars_bound = iter.vars_bound.clone();
-            InstrIter { iter: iter.iter, vars_bound, vars_bind }.print(output)?;
-            instr.node.note.print(output)
+            InstrIter { iter: iter.iter, vars_bound, vars_bind }.print(output)
         }
-        // The tier's own step; only steps without blocks carry a note
-        InstrKind::Tier(TierInstr { tier }) => {
-            tier_printer(output, tier, short, level, index)?;
-            instr.node.note.print(output)
-        }
+        // The tier's own step
+        // The block prints its end step as the end line
+        InstrKind::End(_) => unreachable!("an end step closes its block"),
+        InstrKind::Tier(TierInstr { tier }) => tier_printer(output, tier, short, level, index),
     }
 }
 
@@ -579,18 +570,20 @@ fn write_group_instr_with(
             output.write_str("The relation holds")
         }
         // `Result in:` with the outputs in the notation
-        GroupInstr::Result(ResultInstr { rel_signature, exps_output }) => {
+        GroupInstr::Result(ResultInstr { rel_signature, exps_output, fallible }) => {
             output.write_str("Result in: ")?;
+            write_fallible(output, *fallible)?;
             write_reloutput(output, rel_signature, exps_output)
         }
         // `Return` and the value
-        GroupInstr::Return(ReturnInstr { exp }) => {
+        GroupInstr::Return(ReturnInstr { exp, fallible }) => {
             output.write_str("Return ")?;
+            write_fallible(output, *fallible)?;
             exp.print(output)
         }
-        // `(rel: args)` with its iterations
+        // `(? rel: args)` with its iterations; a relation may not apply
         GroupInstr::Rule(RuleInstr { qid, not_exp, iter_instrs, .. }) => {
-            output.write_char('(')?;
+            output.write_str("(? ")?;
             qid.print(output)?;
             output.write_str(": ")?;
             not_exp.print_with(output, |exp| exp)?;
@@ -774,8 +767,8 @@ fn write_case_with<Tier>(
     index: usize,
 ) -> fmt::Result {
     write!(output, "{}{index}. Case ", "  ".repeat(level))?;
+    write_fallible(output, case.fallible)?;
     case.guard.print(output)?;
-    case.fallthrough.print(output)?;
     output.write_str("\n\n")?;
     write_block_with(output, &case.block, tier_printer, level + 1, 0)
 }
@@ -790,7 +783,24 @@ fn write_block_with<Tier>(
     level: usize,
     index: usize,
 ) -> fmt::Result {
-    for (offset, instr) in block.instrs.iter().enumerate() {
+    let (instrs, end_opt) = block.split_end();
+    write_instrs_with(output, instrs, tier_printer, level, index)?;
+    // The end step stands unnumbered below the steps
+    match end_opt {
+        Some(end) => write_block_end(output, level, end),
+        None => Ok(()),
+    }
+}
+
+/// Prints instructions as consecutive steps numbered after `index`.
+fn write_instrs_with<Tier>(
+    output: &mut Printer<'_>,
+    instrs: &[Instr<Tier>],
+    tier_printer: TierPrinter<Tier>,
+    level: usize,
+    index: usize,
+) -> fmt::Result {
+    for (offset, instr) in instrs.iter().enumerate() {
         if offset != 0 {
             output.write_str("\n\n")?;
         }
@@ -799,7 +809,27 @@ fn write_block_with<Tier>(
     Ok(())
 }
 
-/// Prints the otherwise block as the next step, if present.
+// - End lines
+//
+//   Group(g)    -> If no step above concludes, continue with Group g.
+//   Otherwise   -> If no step above concludes, continue with Otherwise.
+//   Unmatch     -> If no step above concludes, there is no result.
+
+/// Prints the line that says what follows when no step above concludes.
+fn write_block_end(output: &mut Printer<'_>, level: usize, end: &End) -> fmt::Result {
+    write!(output, "\n\n{}If no step above concludes, ", "  ".repeat(level))?;
+    match end {
+        End::Group(id_group) => {
+            output.write_str("continue with Group ")?;
+            id_group.print(output)?;
+            output.write_char('.')
+        }
+        End::Otherwise => output.write_str("continue with Otherwise."),
+        End::Unmatch => output.write_str("there is no result."),
+    }
+}
+
+/// Prints the otherwise block as the next step.
 fn write_elseblock_opt_with<Tier>(
     output: &mut Printer<'_>,
     block: &Option<Block<Tier>>,
@@ -807,11 +837,9 @@ fn write_elseblock_opt_with<Tier>(
     level: usize,
     index: usize,
 ) -> fmt::Result {
-    if let Some(block) = block {
-        write!(output, "\n\n{}{next}. Otherwise,\n\n", "  ".repeat(level), next = index + 1)?;
-        write_block_with(output, block, tier_printer, level + 1, 0)?;
-    }
-    Ok(())
+    let Some(block) = block else { return Ok(()) };
+    write!(output, "\n\n{}{next}. Otherwise,\n\n", "  ".repeat(level), next = index + 1)?;
+    write_block_with(output, block, tier_printer, level + 1, 0)
 }
 
 // - Table rows
@@ -915,7 +943,7 @@ impl Print for DefinedRel {
             &self.block_else_opt,
             write_dispatch_instr_with,
             0,
-            self.block.instrs.len(),
+            self.block.split_end().0.len(),
         )
     }
 }
@@ -1037,13 +1065,20 @@ impl Print for DefinedFunc {
             var_decl.print(printer)?;
         }
         printer.write_str("\n\n")?;
-        self.block.print(printer)?;
+        match &self.block_else_opt {
+            // The otherwise clause right below the body stands in for its end line
+            Some(_) => {
+                let (instrs, _) = self.block.split_end();
+                write_instrs_with(printer, instrs, write_group_instr_with, 0, 0)?;
+            }
+            None => self.block.print(printer)?,
+        }
         write_elseblock_opt_with(
             printer,
             &self.block_else_opt,
             write_group_instr_with,
             0,
-            self.block.instrs.len(),
+            self.block.split_end().0.len(),
         )
     }
 }

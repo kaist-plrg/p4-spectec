@@ -3,7 +3,6 @@
 //! Callers supply function and relation lookups after collecting document titles
 //! Group and otherwise destinations are derived from qualified names
 //! One context tracks emitted destinations across all fragments in the batch
-//! and numbers alternative blocks so their arm anchors stay distinct
 //!
 //! Names come printed, `Cast#f`; anchors write them `Cast.f`,
 //! since an AsciiDoc or HTML id holds no `#`.
@@ -48,7 +47,6 @@ impl Presentation {
 pub struct AnchorContext<'a> {
     func: &'a dyn Fn(Presentation, &str) -> Option<String>,
     rel: &'a dyn Fn(Presentation, &str) -> Option<String>,
-    counter_blocks: usize,
     emitted: BTreeSet<String>,
 }
 
@@ -65,7 +63,7 @@ impl<'a> AnchorContext<'a> {
         func: &'a dyn Fn(Presentation, &str) -> Option<String>,
         rel: &'a dyn Fn(Presentation, &str) -> Option<String>,
     ) -> Self {
-        Self { func, rel, counter_blocks: 0, emitted: BTreeSet::new() }
+        Self { func, rel, emitted: BTreeSet::new() }
     }
 
     /// Writes a printed qualified name as an anchor id.
@@ -103,18 +101,6 @@ impl<'a> AnchorContext<'a> {
             DefKind::Rel => "rel",
         };
         format!("{prefix}:{}-else", Self::anchor_id(name_def))
-    }
-
-    /// Allocates the anchor prefix of an alternative block, distinct within the batch.
-    pub fn block_fresh(&mut self) -> String {
-        self.counter_blocks += 1;
-        format!("bk-{}", self.counter_blocks)
-    }
-
-    /// Returns the anchor of an ordered arm within an alternative block.
-    pub fn arm(&self, anchor_block: &str, idx: usize) -> String {
-        let num = idx + 1;
-        format!("{anchor_block}-arm-{num}")
     }
 
     /// Registers a destination and reports whether this is its first declaration.

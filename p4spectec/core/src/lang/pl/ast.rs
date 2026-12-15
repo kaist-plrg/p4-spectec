@@ -2,8 +2,11 @@
 //!
 //! Types, values, operators, and patterns are re-exported from SL.
 //! Expressions, instructions, and definitions carry prose hints.
-//! Instructions and case arms carry an optional `Fallthrough` note
-//! saying where control goes when they fail and no following instruction recovers.
+//! Instructions that evaluate expressions, and case arms,
+//! carry a `fallible` flag: a call in them may have no result,
+//! which skips the rest of their block.
+//! Definition and rule-group bodies end with an `End` step
+//! saying what follows when no step concludes.
 //! Instructions are generic over a `Tier`, the instruction kind it alone has:
 //! `DispatchInstr` selects a rule group, `GroupInstr` runs its body.
 //! The stage parameter `P` (`stage::Stage`) resolves identifiers,
@@ -169,21 +172,6 @@ pub enum ArgKind {
 
 pub type Dangle = sl::ast::Dangle;
 
-// Falling through
-
-#[derive(Clone, Debug, PartialEq)]
-/// Where control goes when an instruction fails and no following instruction recovers.
-pub enum Fallthrough {
-    /// To the named rule group.
-    Group(Id),
-    /// To the next alternative.
-    Next,
-    /// To the otherwise block.
-    Else,
-    /// Nowhere: evaluation fails.
-    Fail,
-}
-
 // Holding conditions
 
 #[derive(Clone, Debug, PartialEq)]
@@ -206,8 +194,8 @@ pub type Totality = sl::ast::Totality;
 pub struct Case<Tier, P: Stage = Source> {
     pub guard: Guard<P>,
     pub block: Block<Tier, P>,
-    /// Where control goes when testing this arm fails.
-    pub fallthrough: Option<Fallthrough>,
+    /// A call in the guard may have no result, skipping the rest of the block.
+    pub fallible: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -231,8 +219,8 @@ pub enum Guard<P: Stage = Source> {
 
 // Instructions
 
-/// An instruction with its fall-through note, before annotation.
-pub type InstrNode<Tier, P = Source> = NotePhrase<InstrKind<Tier, P>, Option<Fallthrough>>;
+/// An instruction before annotation.
+pub type InstrNode<Tier, P = Source> = NotePhrase<InstrKind<Tier, P>, ()>;
 /// An instruction with prose hints.
 pub type Instr<Tier, P = Source> = annot::Annotated<InstrNode<Tier, P>>;
 
@@ -263,6 +251,8 @@ pub enum InstrKind<Tier, P: Stage = Source> {
     Destruct(DestructInstr<P>),
     /// Shorthand: bind lists by destructuring one value per element of an iteration.
     DestructEach(DestructEachInstr<P>),
+    /// End a body whose steps concluded nothing, saying what follows.
+    End(End),
     /// The tier's own instruction.
     Tier(TierInstr<Tier>),
 }
@@ -274,6 +264,8 @@ pub struct IfInstr<Tier, P: Stage = Source> {
     pub iter_exps: Vec<ExpIter<P::Var>>,
     pub block: Block<Tier, P>,
     pub dangle: Dangle,
+    /// A call in the condition may have no result, skipping the rest of the block.
+    pub fallible: bool,
 }
 #[derive(Clone, Debug, PartialEq)]
 /// Bind a value with the required subtype and run the block.
@@ -283,6 +275,8 @@ pub struct IfLetSubInstr<Tier, P: Stage = Source> {
     pub exp_r: P::Exp,
     pub block: Block<Tier, P>,
     pub dangle: Dangle,
+    /// A call in `exp_r` may have no result, skipping the rest of the block.
+    pub fallible: bool,
 }
 #[derive(Clone, Debug, PartialEq)]
 /// Bind a value matching the pattern and run the block.
@@ -292,6 +286,8 @@ pub struct IfLetMatchInstr<Tier, P: Stage = Source> {
     pub exp_r: P::Exp,
     pub block: Block<Tier, P>,
     pub dangle: Dangle,
+    /// A call in `exp_r` may have no result, skipping the rest of the block.
+    pub fallible: bool,
 }
 #[derive(Clone, Debug, PartialEq)]
 /// Bind a value required to match the pattern and continue with the block.
@@ -300,6 +296,8 @@ pub struct CheckLetMatchInstr<Tier, P: Stage = Source> {
     pub exp_l: P::Exp,
     pub exp_r: P::Exp,
     pub block: Block<Tier, P>,
+    /// A call in `exp_r` may have no result, skipping the rest of the block.
+    pub fallible: bool,
 }
 #[derive(Clone, Debug, PartialEq)]
 /// A condition required to reach the conclusion, with bindings scoped to its block.
@@ -307,6 +305,8 @@ pub struct CheckInstr<Tier, P: Stage = Source> {
     pub exp: P::Exp,
     pub iter_exps: Vec<ExpIter<P::Var>>,
     pub block: Block<Tier, P>,
+    /// A call in the condition may have no result, skipping the rest of the block.
+    pub fallible: bool,
 }
 #[derive(Clone, Debug, PartialEq)]
 /// Run a branch by whether the relation applies under its iterations.
@@ -315,6 +315,8 @@ pub struct HoldInstr<Tier, P: Stage = Source> {
     pub not_exp: NotExp<P>,
     pub iter_exps: Vec<ExpIter<P::Var>>,
     pub hold_case: HoldCase<Tier, P>,
+    /// A call in the relation's arguments may have no result, skipping the rest of the block.
+    pub fallible: bool,
 }
 #[derive(Clone, Debug, PartialEq)]
 /// Case analysis on an expression.
@@ -323,6 +325,8 @@ pub struct CaseInstr<Tier, P: Stage = Source> {
     pub cases: Vec<Case<Tier, P>>,
     pub dangle: Dangle,
     pub totality: Totality,
+    /// A call in the scrutinee may have no result, skipping the rest of the block.
+    pub fallible: bool,
 }
 #[derive(Clone, Debug, PartialEq)]
 /// Bind `exp_l` to `exp_r` under the iterations.
@@ -330,6 +334,8 @@ pub struct LetInstr<P: Stage = Source> {
     pub exp_l: P::Exp,
     pub exp_r: P::Exp,
     pub iter_instrs: Vec<InstrIter<P::Var>>,
+    /// A call in `exp_r` may have no result, skipping the rest of the block.
+    pub fallible: bool,
 }
 #[derive(Clone, Debug, PartialEq)]
 /// Bind `var` to `exp_r` once per element, collecting `var` one dimension up.
@@ -337,17 +343,23 @@ pub struct LetEachInstr<P: Stage = Source> {
     pub var: P::Var,
     pub exp_r: P::Exp,
     pub iter: EachIter<P::Var>,
+    /// A call in `exp_r` may have no result, skipping the rest of the block.
+    pub fallible: bool,
 }
 #[derive(Clone, Debug, PartialEq)]
 /// Print the expression.
 pub struct DebugInstr<P: Stage = Source> {
     pub exp: P::Exp,
+    /// A call in `exp` may have no result, skipping the rest of the block.
+    pub fallible: bool,
 }
 #[derive(Clone, Debug, PartialEq)]
 /// Bind each field expression, named when shown, from `exp`.
 pub struct DestructInstr<P: Stage = Source> {
     pub bindings: Vec<(Option<String>, P::Exp)>,
     pub exp: P::Exp,
+    /// A call in `exp` may have no result, skipping the rest of the block.
+    pub fallible: bool,
 }
 #[derive(Clone, Debug, PartialEq)]
 /// Bind each field variable, named when shown, from `exp` once per element,
@@ -356,6 +368,8 @@ pub struct DestructEachInstr<P: Stage = Source> {
     pub fields: Vec<(Option<String>, P::Var)>,
     pub exp: P::Exp,
     pub iter: EachIter<P::Var>,
+    /// A call in `exp` may have no result, skipping the rest of the block.
+    pub fallible: bool,
 }
 #[derive(Clone, Debug, PartialEq)]
 /// The tier-specific instruction.
@@ -368,6 +382,7 @@ pub struct TierInstr<Tier> {
 pub struct Block<Tier, P: Stage = Source> {
     pub instrs: Vec<Instr<Tier, P>>,
 }
+
 pub type InstrIter<V = Var> = sl::ast::InstrIter<V>;
 #[derive(Clone, Debug, PartialEq)]
 /// An iteration reading `vars_bound` once per element; its instruction names the outputs.
@@ -400,11 +415,15 @@ pub enum GroupInstr<P: Stage = Source> {
 pub struct ResultInstr<P: Stage = Source> {
     pub rel_signature: RelSignature,
     pub exps_output: Vec<P::Exp>,
+    /// A call in the outputs may have no result, skipping the rest of the block.
+    pub fallible: bool,
 }
 #[derive(Clone, Debug, PartialEq)]
 /// The function's result.
 pub struct ReturnInstr<P: Stage = Source> {
     pub exp: P::Exp,
+    /// A call in `exp` may have no result, skipping the rest of the block.
+    pub fallible: bool,
 }
 #[derive(Clone, Debug, PartialEq)]
 /// A relation call under its iterations; the hint marks the input arguments.
@@ -443,6 +462,16 @@ pub struct RuleGroupInstr<P: Stage = Source> {
     pub rel_signature: RelSignature,
     pub exps_input: Vec<P::Exp>,
     pub block: GroupBlock<P>,
+}
+#[derive(Clone, Debug, PartialEq)]
+/// What follows a body whose steps conclude nothing.
+pub enum End {
+    /// The named rule group runs.
+    Group(Id),
+    /// The definition's otherwise block runs.
+    Otherwise,
+    /// The definition has no result.
+    Unmatch,
 }
 #[derive(Clone, Debug, PartialEq)]
 /// Alternative dispatch blocks; the first that concludes wins.

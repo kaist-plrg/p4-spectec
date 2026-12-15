@@ -193,7 +193,18 @@ where
             (InstrKind::DestructEach(instr_l), InstrKind::DestructEach(instr_r)) => {
                 instr_l.syntax_eq(instr_r)
             }
+            (InstrKind::End(end_l), InstrKind::End(end_r)) => end_l.syntax_eq(end_r),
             (InstrKind::Tier(instr_l), InstrKind::Tier(instr_r)) => instr_l.syntax_eq(instr_r),
+            _ => false,
+        }
+    }
+}
+
+impl SyntaxEq for End {
+    fn syntax_eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (End::Group(id_l), End::Group(id_r)) => id_l.syntax_eq(id_r),
+            (End::Otherwise, End::Otherwise) | (End::Unmatch, End::Unmatch) => true,
             _ => false,
         }
     }

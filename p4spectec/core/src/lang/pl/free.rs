@@ -105,6 +105,7 @@ impl<Tier: FreeNames> FreeNames for InstrKind<Tier> {
             Self::Debug(instr) => instr.free_names(),
             Self::Destruct(instr) => instr.free_names(),
             Self::DestructEach(instr) => instr.free_names(),
+            Self::End(_) => NameSet::new(),
             Self::Tier(instr) => instr.free_names(),
         }
     }
