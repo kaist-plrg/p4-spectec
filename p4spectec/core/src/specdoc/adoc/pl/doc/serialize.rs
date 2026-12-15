@@ -10,7 +10,7 @@
 
 use std::collections::BTreeSet;
 
-use crate::lang::{common::source::Span, traits::print::Print};
+use crate::lang::traits::print::Print;
 
 use crate::diagnostic::{Diagnostic, Report};
 
@@ -318,7 +318,7 @@ impl<'ctx, 'a> Serializer<'ctx, 'a> {
             Prose::Link(link, prose_inner) => {
                 self.ser_link_prose(link_ctx, lint, link, prose_inner)
             }
-            Prose::HintName(link, name) => self.ser_hint_name_prose(link_ctx, link, name),
+            Prose::HintName(link, name) => self.ser_hint_name_prose(link_ctx, lint, link, name),
             Prose::Seq(proses) => self.ser_seq_prose(link_ctx, lint, proses),
             Prose::Empty => Serializer::ser_empty_prose(),
         }
@@ -369,15 +369,24 @@ impl<'ctx, 'a> Serializer<'ctx, 'a> {
     //   HintName(Subject(Function(A#f)), "$A#f")
     //   -> +++&#8201;<sup class="hint-name"><a href="#A.f">$A#f</a></sup>+++
     //
-    //   ... unresolved, or inside an outer link
+    //   ... unresolved, or inside an outer link with a warning
     //   -> +++&#8201;<sup class="hint-name">$A#f</sup>+++
 
-    fn ser_hint_name_prose(&self, link_ctx: Option<&Link>, link: &Link, name: &str) -> String {
-        // An outer link cannot hold another anchor
-        let target_opt = link_ctx.map_or_else(|| link.target(self.anchor_ctx), |_| None);
-        let text = match target_opt {
-            Some(target) => format!("<a href=\"#{target}\">{name}</a>"),
-            None => name.to_owned(),
+    fn ser_hint_name_prose(
+        &mut self,
+        link_ctx: Option<&Link>,
+        lint: bool,
+        link: &Link,
+        name: &str,
+    ) -> String {
+        let text = match (link_ctx, link.target(self.anchor_ctx)) {
+            // An outer link cannot hold another anchor
+            (Some(link_outer), Some(_)) => {
+                self.warn_nested(lint, link_outer, link);
+                name.to_owned()
+            }
+            (None, Some(target)) => format!("<a href=\"#{target}\">{name}</a>"),
+            (_, None) => name.to_owned(),
         };
         // A thin space keeps `t^*` from reading into the name
         format!("+++&#8201;<sup class=\"hint-name\">{text}</sup>+++")
@@ -527,9 +536,6 @@ impl<'ctx, 'a> Serializer<'ctx, 'a> {
 //   ser_prose(anchor_ctx, Link(Subject(Function(A#f)), Text("x")))
 //   -> xref:#A.f[x]
 //
-//   ser_prose_in_link(Link(Direct("t"), Code(Token("x"))))
-//   -> ``x``
-//
 //   ser_code(anchor_ctx, Seq([Token("a "), Link(Direct("f"), Token("b"))]))
 //   -> a xref:#f[b]
 
@@ -541,17 +547,6 @@ pub fn ser_prose(
 ) -> String {
     let mut serializer = Serializer::new(anchor_ctx, warnings);
     serializer.ser_prose(None, true, prose)
-}
-
-/// Serializes a link label without creating nested cross-references.
-pub fn ser_prose_in_link(prose: &Prose) -> String {
-    // The empty outer target suppresses direct links as well as subjects
-    let anchor_ctx = AnchorContext::default();
-    Serializer::new(&anchor_ctx, &mut Vec::new()).ser_prose(
-        Some(&Link::Direct(crate::phrase! { node: "".into(), span: Span::default() })),
-        false,
-        prose,
-    )
 }
 
 /// Serializes code without monospace markup and collects delimiter warnings.

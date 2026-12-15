@@ -1253,28 +1253,21 @@ impl Prose {
 
     // - Case expressions
     //
-    //   INT n   -> ``+INT+`` ``n``
+    //   INT n                               -> ``+INT+`` ``n``
+    //   BOX n, hinted "boxed" %0 in A#box   -> boxed ``n``
 
     fn of_case_exp(collisions: &Collisions, exp: &pl::Exp, not_exp: &pl::NotExp) -> Prose {
-        // Hinted variant values link their prose to the type definition
-        if let (Some(hint), pl::TypKind::Var(name_typ, _)) =
-            (&exp.hints.node.prose, exp.node.note.as_ref())
+        // Hinted variant values read as their hint, which describes the type
+        if let (Some(hint), pl::TypKind::Var(..)) = (&exp.hints.node.prose, exp.node.note.as_ref())
         {
             let exps = not_exp.args().iter().collect::<Vec<_>>();
-            let prose_case = alternate(
+            return alternate(
                 hint,
                 &|text_body| reindent_lines(0, text_body),
                 &|&exp| Prose::of_exp(collisions, exp),
                 &exps,
                 false,
             );
-            // A type parameter has no anchor
-            let Some(qid) = name_typ.as_qualified() else {
-                return prose_case;
-            };
-            let mut qid_link = qid.clone();
-            qid_link.id.span = hint.span;
-            return Prose::link(Link::Subject(Subject::Type(qid_link)), prose_case);
         }
 
         Prose::code(Code::of_case_exp(collisions, not_exp))
@@ -2267,6 +2260,8 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     //   rule Even/cons: |- n_a :: n_b :: n*
     //     -- Even: |- n*
     //   -> . If ``n^{asterisk}^`` has even length<sup>A#Even</sup>: then, the relation holds.
+    //
+    //   unhinted   -> . If «``|-`` ``n^{asterisk}^``»<sup>A#Even</sup> holds: ...
 
     /// Builds the heading of a positive or negative relation holding branch.
     fn render_hold_head<Tier>(
@@ -2303,7 +2298,8 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
                 let code_not = Code::of_mixfix(hold_instr.not_exp.as_ref(), &|exp| {
                     Code::of_exp(collisions, exp)
                 });
-                let prose_rel = Prose::link(link, Prose::code(code_not));
+                let prose_name = Prose::hint_name(link, hold_instr.qid.to_string());
+                let prose_rel = Prose::seq([Prose::code(code_not), prose_name]);
                 let text_verdict = if hold { " holds" } else { " does not hold" };
                 Prose::seq([prose_rel, Prose::text(text_verdict)])
             }
@@ -2536,7 +2532,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
 
     // - Rule instructions
     //
-    //   -- Double: n_t* ~> m*   -> . Let xref:#A.Double[``n~t~^{asterisk}^`` ``+~>+`` ``m^{asterisk}^``].
+    //   -- Double: n_t* ~> m*   -> . Let ? «``n~t~^{asterisk}^`` ``+~>+`` ``m^{asterisk}^``»<sup>A#Double</sup>
 
     /// Renders a relation application and its bound outputs.
     fn render_rule_instr(
@@ -2573,7 +2569,6 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
                 &exps_output,
                 false,
             );
-            let text_output = serialize::ser_prose_in_link(&prose_output);
             let prose_input = alternate(
                 hint_input,
                 &unindent_lines,
@@ -2583,7 +2578,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             );
             Prose::seq([
                 Prose::text("Let "),
-                Prose::text(text_output),
+                prose_output,
                 Prose::text(" be "),
                 Prose::of_fallible(true),
                 Prose::text("the result of "),
@@ -2596,7 +2591,8 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             Prose::seq([
                 Prose::text("Let "),
                 Prose::of_fallible(true),
-                Prose::link(link, Prose::code(code_not)),
+                Prose::code(code_not),
+                Prose::hint_name(link, rule_instr.qid.to_string()),
             ])
         };
         // Wrap bindings that produce iterated outputs in open blocks

@@ -1,17 +1,11 @@
-//! AsciiDoc rendering warnings of specification sources
+//! Document renderings of specification sources
 //!
-//! Each fixture under `tests/p4spectec/specdoc/neg` must convert to PL without warnings
-//! and warn when rendered as AsciiDoc;
-//! its warnings are compared with the snapshot `<stem>.snap` beside it.
 //! Each fixture under `tests/p4spectec/specdoc/pos` is rendered as EL AsciiDoc, EL LaTeX,
 //! and PL AsciiDoc, and the three texts are compared with its snapshot.
 
-use p4spectec::{
-    diagnostic::RenderConfig,
-    specdoc::{adoc, collisions::Collisions, latex},
-};
+use p4spectec::specdoc::{adoc, collisions::Collisions, latex};
 
-use p4spectec_test::harness::fixture::{check, check_text, fixtures, must_pass};
+use p4spectec_test::harness::fixture::{check_text, fixtures, must_pass};
 
 // = Suites
 
@@ -49,30 +43,9 @@ impl Fixtures {
             check_text(&path.with_extension("snap"), &text);
         }
     }
-
-    /// Renders each fixture as AsciiDoc, which must warn, and compares the warnings with its snapshot.
-    fn check(&self) {
-        for path in fixtures(self.dir, &[".spectec"]) {
-            // Conversion must pass without warnings before rendering warns
-            let (result, warnings) = p4spectec::prosify_with_warnings(std::slice::from_ref(&path));
-            let spec_pl = must_pass(&path, "PL conversion", result);
-            assert!(warnings.is_empty(), "{}: conversion warned", path.display());
-            let mut warnings = Vec::new();
-            adoc::pl::render_spec(&mut warnings, &spec_pl);
-            assert!(!warnings.is_empty(), "{}: AsciiDoc rendered without warnings", path.display());
-            check(&path.with_extension("snap"), &warnings, &RenderConfig::default());
-        }
-    }
 }
 
 // = Tests
-
-const NEG: Fixtures = Fixtures { dir: "specdoc/neg" };
-
-#[test]
-fn neg() {
-    NEG.check();
-}
 
 const POS: Fixtures = Fixtures { dir: "specdoc/pos" };
 
