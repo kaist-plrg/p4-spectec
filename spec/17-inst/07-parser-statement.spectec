@@ -102,6 +102,7 @@ rulegroup ParserStmt/parserConditionalStatementIR {
 ;;; constantDeclarationIR
 ;;; variableDeclarationIR
 ;;; parserStatementIR
+;;; _HOISTED instantiationIR
 
 rulegroup ParserBlockElementStmt {
 
@@ -120,6 +121,13 @@ rulegroup ParserBlockElementStmt {
                 : IC_1 STO_1 parserStatementIR_inst
     -- ParserStmt: IC_0 STO_0 |- parserStatementIR
                                     : IC_1 STO_1 parserStatementIR_inst
+
+  rule ParserBlockElementStmt/instantiationIR:
+    IC_0 STO_0 |- _HOISTED instantiationIR
+                : IC_1 STO_1 constantDeclarationIR
+    -- InstDecl:
+        LOCAL IC_0 STO_0 |- instantiationIR
+                          : IC_1 STO_1 constantDeclarationIR
 
 }
 

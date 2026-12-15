@@ -1,0 +1,1008 @@
+mod Hoist
+use Stdlib
+use P4
+use IR
+
+;;
+;;;; Constructor hoisting
+;;;; Moves every constructor call in run-time code into an instantiation
+;;;; right before the statement or local declaration it came from,
+;;;; so that Inst#Decls instantiates it and evaluation never meets one
+;;
+;; An instantiation hoisted out of a statement becomes an element
+;; of the enclosing block or parser state, and the scope of the statement
+;; sees the constants declared before it there.
+;; A statement that is not such an element, such as a branch of
+;; a conditional, is wrapped in a block to hold its instantiations.
+;; An instantiation hoisted out of a local declaration
+;; becomes a local declaration of the parser or control.
+;;
+
+relation Expr:
+  |- typedExpressionIR : instantiationIR* typedExpressionIR
+  hint(input %0)
+  hint(prose_in "hoisting constructor calls out of" %0)
+  hint(prose_out "instantiations" %1 "and" %2)
+
+relation Argument:
+  |- argumentIR : instantiationIR* argumentIR
+  hint(input %0)
+  hint(prose_in "hoisting constructor calls out of" %0)
+  hint(prose_out "instantiations" %1 "and" %2)
+
+relation CallableTarget:
+  |- callableTargetIR : instantiationIR* callableTargetIR
+  hint(input %0)
+  hint(prose_in "hoisting constructor calls out of" %0)
+  hint(prose_out "instantiations" %1 "and" %2)
+
+relation Lvalue:
+  |- typedLvalueIR : instantiationIR* typedLvalueIR
+  hint(input %0)
+  hint(prose_in "hoisting constructor calls out of" %0)
+  hint(prose_out "instantiations" %1 "and" %2)
+
+relation Stmt:
+  |- statementIR : instantiationIR* statementIR
+  hint(input %0)
+  hint(prose_in "hoisting constructor calls out of" %0)
+  hint(prose_out "instantiations" %1 "and" %2)
+
+relation ScopedStmt:
+  |- statementIR : statementIR
+  hint(input %0)
+  hint(prose_in "hoisting constructor calls out of" %0 "in its own scope")
+  hint(prose_out %1)
+
+relation ForInitStmt:
+  |- forInitStatementIR : instantiationIR* forInitStatementIR
+  hint(input %0)
+  hint(prose_in "hoisting constructor calls out of" %0)
+  hint(prose_out "instantiations" %1 "and" %2)
+
+relation ForUpdateStmt:
+  |- forUpdateStatementIR : instantiationIR* forUpdateStatementIR
+  hint(input %0)
+  hint(prose_in "hoisting constructor calls out of" %0)
+  hint(prose_out "instantiations" %1 "and" %2)
+
+relation ForCollectionExpr:
+  |- forCollectionExpressionIR : instantiationIR* forCollectionExpressionIR
+  hint(input %0)
+  hint(prose_in "hoisting constructor calls out of" %0)
+  hint(prose_out "instantiations" %1 "and" %2)
+
+relation SwitchCase:
+  |- switchCaseIR : switchCaseIR
+  hint(input %0)
+  hint(prose_in "hoisting constructor calls out of" %0)
+  hint(prose_out %1)
+
+relation VarDecl:
+  |- variableDeclarationIR : instantiationIR* variableDeclarationIR
+  hint(input %0)
+  hint(prose_in "hoisting constructor calls out of" %0)
+  hint(prose_out "instantiations" %1 "and" %2)
+
+relation BlockElementStmt:
+  |- blockElementStatementIR : blockElementStatementIR*
+  hint(input %0)
+  hint(prose_in "hoisting constructor calls out of" %0)
+  hint(prose_out %1)
+
+relation Block:
+  |- blockStatementIR : blockStatementIR
+  hint(input %0)
+  hint(prose_in "hoisting constructor calls out of" %0)
+  hint(prose_out %1)
+
+relation ParserStmt:
+  |- parserStatementIR : instantiationIR* parserStatementIR
+  hint(input %0)
+  hint(prose_in "hoisting constructor calls out of" %0)
+  hint(prose_out "instantiations" %1 "and" %2)
+
+relation ScopedParserStmt:
+  |- parserStatementIR : parserStatementIR
+  hint(input %0)
+  hint(prose_in "hoisting constructor calls out of" %0 "in its own scope")
+  hint(prose_out %1)
+
+relation ParserBlockElementStmt:
+  |- parserBlockElementStatementIR : parserBlockElementStatementIR*
+  hint(input %0)
+  hint(prose_in "hoisting constructor calls out of" %0)
+  hint(prose_out %1)
+
+relation Transition:
+  |- transitionStatementIR : instantiationIR* transitionStatementIR
+  hint(input %0)
+  hint(prose_in "hoisting constructor calls out of" %0)
+  hint(prose_out "instantiations" %1 "and" %2)
+
+relation ParserState:
+  |- parserStateIR : parserStateIR
+  hint(input %0)
+  hint(prose_in "hoisting constructor calls out of" %0)
+  hint(prose_out %1)
+
+relation TableActionRef:
+  |- tableActionReferenceIR : instantiationIR* tableActionReferenceIR
+  hint(input %0)
+  hint(prose_in "hoisting constructor calls out of" %0)
+  hint(prose_out "instantiations" %1 "and" %2)
+
+relation TableProperty:
+  |- tablePropertyIR : instantiationIR* tablePropertyIR
+  hint(input %0)
+  hint(prose_in "hoisting constructor calls out of" %0)
+  hint(prose_out "instantiations" %1 "and" %2)
+
+relation ControlLocalDecl:
+  |- controlLocalDeclarationIR : instantiationIR* controlLocalDeclarationIR
+  hint(input %0)
+  hint(prose_in "hoisting constructor calls out of" %0)
+  hint(prose_out "instantiations" %1 "and" %2)
+
+relation ControlLocalDecls:
+  |- controlLocalDeclarationIR* : controlLocalDeclarationIR*
+  hint(input %0)
+  hint(prose_in "hoisting constructor calls out of" %0)
+  hint(prose_out %1)
+
+relation ParserLocalDecl:
+  |- parserLocalDeclarationIR : instantiationIR* parserLocalDeclarationIR
+  hint(input %0)
+  hint(prose_in "hoisting constructor calls out of" %0)
+  hint(prose_out "instantiations" %1 "and" %2)
+
+relation ParserLocalDecls:
+  |- parserLocalDeclarationIR* : parserLocalDeclarationIR*
+  hint(input %0)
+  hint(prose_in "hoisting constructor calls out of" %0)
+  hint(prose_out %1)
+
+relation Decl:
+  |- declarationIR : declarationIR
+  hint(input %0)
+  hint(prose_in "hoisting constructor calls out of" %0)
+  hint(prose_out %1)
+
+relation Decls:
+  |- declarationIR* : declarationIR*
+  hint(input %0)
+  hint(prose_in "hoisting constructor calls out of" %0)
+  hint(prose_out %1)
+
+;;
+;; Expression hoisting
+;;
+;; syntax typedExpressionIR
+;;
+
+;;; constructorTargetIR `( argumentListIR )
+
+rule Expr/callExpressionIR-constructor:
+  |- (constructorTargetIR `( argumentListIR `)) '#' `( typeIR _ `)
+   : [ instantiationIR ] ((_BARE nameIR) '#' `( typeIR CTK `))
+  ---- ;; name the instance after its type, with a fresh suffix
+  -- if prefixedNameIR `< _ `> = constructorTargetIR
+  -- if typeId = $flatten_prefixedNameIR(prefixedNameIR)
+  -- if typeId_fresh = $fresh_typeId()
+  -- if nameIR = $concat_text([ typeId, "_", typeId_fresh ])
+  ---- ;; keep the arguments as they are,
+  ---- ;; since Inst#Copy_in_arg instantiates nested constructor calls
+  -- if instantiationIR
+      = _EMPTY typeIR constructorTargetIR `( argumentListIR `) nameIR eps ';'
+
+;;; callableTargetIR `< typeArgumentListIR > `( argumentListIR )
+
+rule Expr/callExpressionIR-callable:
+  |- (callableTargetIR `< typeArgumentListIR `> `( argumentIR* `))
+       '#' expressionNoteIR
+   : (instantiationIR_target* ++ $concat_<instantiationIR>(instantiationIR_arg**))
+     ((callableTargetIR_hoisted `< typeArgumentListIR `> `( argumentIR_hoisted* `))
+       '#' expressionNoteIR)
+  -- CallableTarget:
+      |- callableTargetIR : instantiationIR_target* callableTargetIR_hoisted
+  -- (Argument: |- argumentIR : instantiationIR_arg* argumentIR_hoisted)*
+
+;;; unop typedExpressionIR
+
+rule Expr/unaryExpressionIR:
+  |- (unop typedExpressionIR) '#' expressionNoteIR
+   : instantiationIR* ((unop typedExpressionIR_hoisted) '#' expressionNoteIR)
+  -- Expr: |- typedExpressionIR : instantiationIR* typedExpressionIR_hoisted
+
+;;; typedExpressionIR binop typedExpressionIR
+
+rule Expr/binaryExpressionIR:
+  |- (typedExpressionIR_l binop typedExpressionIR_r) '#' expressionNoteIR
+   : (instantiationIR_l* ++ instantiationIR_r*)
+     ((typedExpressionIR_l_hoisted binop typedExpressionIR_r_hoisted)
+       '#' expressionNoteIR)
+  -- Expr: |- typedExpressionIR_l : instantiationIR_l* typedExpressionIR_l_hoisted
+  -- Expr: |- typedExpressionIR_r : instantiationIR_r* typedExpressionIR_r_hoisted
+
+;;; typedExpressionIR `? typedExpressionIR `: typedExpressionIR
+
+rule Expr/ternaryExpressionIR:
+  |- (typedExpressionIR_cond '?' typedExpressionIR_then ':' typedExpressionIR_else)
+       '#' expressionNoteIR
+   : (instantiationIR_cond* ++ instantiationIR_then* ++ instantiationIR_else*)
+     ((typedExpressionIR_cond_hoisted
+         '?' typedExpressionIR_then_hoisted ':' typedExpressionIR_else_hoisted)
+       '#' expressionNoteIR)
+  -- Expr:
+      |- typedExpressionIR_cond : instantiationIR_cond* typedExpressionIR_cond_hoisted
+  -- Expr:
+      |- typedExpressionIR_then : instantiationIR_then* typedExpressionIR_then_hoisted
+  -- Expr:
+      |- typedExpressionIR_else : instantiationIR_else* typedExpressionIR_else_hoisted
+
+;;; `( typeIR ) typedExpressionIR
+
+rule Expr/castExpressionIR:
+  |- (`( typeIR `) typedExpressionIR) '#' expressionNoteIR
+   : instantiationIR*
+     ((`( typeIR `) typedExpressionIR_hoisted) '#' expressionNoteIR)
+  -- Expr: |- typedExpressionIR : instantiationIR* typedExpressionIR_hoisted
+
+;;; SEQ `{ typedExpressionListIR }
+;;; SEQ `{ typedExpressionListIR `, `... }
+
+rulegroup Expr/sequenceExpressionIR {
+
+  rule Expr/sequence:
+    |- (SEQ `{ typedExpressionIR* `}) '#' expressionNoteIR
+     : ($concat_<instantiationIR>(instantiationIR**))
+       ((SEQ `{ typedExpressionIR_hoisted* `}) '#' expressionNoteIR)
+    -- (Expr: |- typedExpressionIR : instantiationIR* typedExpressionIR_hoisted)*
+
+  rule Expr/sequence-default:
+    |- (SEQ `{ typedExpressionIR* ',' '...' `}) '#' expressionNoteIR
+     : ($concat_<instantiationIR>(instantiationIR**))
+       ((SEQ `{ typedExpressionIR_hoisted* ',' '...' `}) '#' expressionNoteIR)
+    -- (Expr: |- typedExpressionIR : instantiationIR* typedExpressionIR_hoisted)*
+
+}
+
+;;; RECORD `{ namedExpressionListIR }
+;;; RECORD `{ namedExpressionListIR `, `... }
+
+rulegroup Expr/recordExpressionIR {
+
+  rule Expr/record:
+    |- (RECORD `{ (nameIR '=' typedExpressionIR)* `}) '#' expressionNoteIR
+     : ($concat_<instantiationIR>(instantiationIR**))
+       ((RECORD `{ (nameIR '=' typedExpressionIR_hoisted)* `}) '#' expressionNoteIR)
+    -- (Expr: |- typedExpressionIR : instantiationIR* typedExpressionIR_hoisted)*
+
+  rule Expr/record-default:
+    |- (RECORD `{ (nameIR '=' typedExpressionIR)* ',' '...' `}) '#' expressionNoteIR
+     : ($concat_<instantiationIR>(instantiationIR**))
+       ((RECORD `{ (nameIR '=' typedExpressionIR_hoisted)* ',' '...' `})
+         '#' expressionNoteIR)
+    -- (Expr: |- typedExpressionIR : instantiationIR* typedExpressionIR_hoisted)*
+
+}
+
+;;; typedExpressionIR `. nameIR
+
+rule Expr/memberAccessExpressionIR:
+  |- (typedExpressionIR_base '.' nameIR) '#' expressionNoteIR
+   : instantiationIR*
+     ((typedExpressionIR_base_hoisted '.' nameIR) '#' expressionNoteIR)
+  -- Expr:
+      |- typedExpressionIR_base : instantiationIR* typedExpressionIR_base_hoisted
+
+;;; typedExpressionIR `[ typedExpressionIR ]
+
+rule Expr/indexAccessExpressionIR:
+  |- (typedExpressionIR_base `[ typedExpressionIR_index `]) '#' expressionNoteIR
+   : (instantiationIR_base* ++ instantiationIR_index*)
+     ((typedExpressionIR_base_hoisted `[ typedExpressionIR_index_hoisted `])
+       '#' expressionNoteIR)
+  -- Expr:
+      |- typedExpressionIR_base : instantiationIR_base* typedExpressionIR_base_hoisted
+  -- Expr:
+      |- typedExpressionIR_index : instantiationIR_index* typedExpressionIR_index_hoisted
+
+;;; typedExpressionIR `[ typedExpressionIR sliceop typedExpressionIR ]
+
+rule Expr/sliceAccessExpressionIR:
+  |- (typedExpressionIR_base `[ typedExpressionIR_l sliceop typedExpressionIR_r `])
+       '#' expressionNoteIR
+   : (instantiationIR_base* ++ instantiationIR_l* ++ instantiationIR_r*)
+     ((typedExpressionIR_base_hoisted
+         `[ typedExpressionIR_l_hoisted sliceop typedExpressionIR_r_hoisted `])
+       '#' expressionNoteIR)
+  -- Expr:
+      |- typedExpressionIR_base : instantiationIR_base* typedExpressionIR_base_hoisted
+  -- Expr: |- typedExpressionIR_l : instantiationIR_l* typedExpressionIR_l_hoisted
+  -- Expr: |- typedExpressionIR_r : instantiationIR_r* typedExpressionIR_r_hoisted
+
+;;; `( typedExpressionIR )
+
+rule Expr/parenthesizedExpressionIR:
+  |- (`( typedExpressionIR `)) '#' expressionNoteIR
+   : instantiationIR* ((`( typedExpressionIR_hoisted `)) '#' expressionNoteIR)
+  -- Expr: |- typedExpressionIR : instantiationIR* typedExpressionIR_hoisted
+
+;; literals, references, default expressions, invalid headers,
+;; error accesses and type member accesses hold no sub-expression
+
+rule Expr/others:
+  |- typedExpressionIR : eps typedExpressionIR
+  -- otherwise
+
+;;
+;; Argument hoisting
+;;
+;; syntax argumentIR
+;;
+
+rule Argument/typedExpressionIR:
+  |- typedExpressionIR : instantiationIR* typedExpressionIR_hoisted
+  -- Expr: |- typedExpressionIR : instantiationIR* typedExpressionIR_hoisted
+
+rule Argument/named:
+  |- nameIR '=' typedExpressionIR
+   : instantiationIR* (nameIR '=' typedExpressionIR_hoisted)
+  -- Expr: |- typedExpressionIR : instantiationIR* typedExpressionIR_hoisted
+
+;; missing arguments hold no expression
+
+rule Argument/others:
+  |- argumentIR : eps argumentIR
+  -- otherwise
+
+;;
+;; Callable target hoisting
+;;
+;; syntax callableTargetIR
+;;
+
+;;; typedExpressionIR `. nameIR
+
+rule CallableTarget/typedExpressionIR:
+  |- typedExpressionIR_base '.' nameIR
+   : instantiationIR* (typedExpressionIR_base_hoisted '.' nameIR)
+  -- Expr:
+      |- typedExpressionIR_base : instantiationIR* typedExpressionIR_base_hoisted
+
+;;; `( callableTargetIR )
+
+rule CallableTarget/parenthesized:
+  |- `( callableTargetIR `)
+   : instantiationIR* (`( callableTargetIR_hoisted `))
+  -- CallableTarget: |- callableTargetIR : instantiationIR* callableTargetIR_hoisted
+
+;; references and type members hold no expression
+
+rule CallableTarget/others:
+  |- callableTargetIR : eps callableTargetIR
+  -- otherwise
+
+;;
+;; Lvalue hoisting
+;;
+;; syntax typedLvalueIR
+;;
+
+;;; typedLvalueIR `. nameIR
+
+rule Lvalue/member:
+  |- (typedLvalueIR_base '.' nameIR) '#' lvalueNoteIR
+   : instantiationIR* ((typedLvalueIR_base_hoisted '.' nameIR) '#' lvalueNoteIR)
+  -- Lvalue: |- typedLvalueIR_base : instantiationIR* typedLvalueIR_base_hoisted
+
+;;; typedLvalueIR `[ typedExpressionIR ]
+
+rule Lvalue/index:
+  |- (typedLvalueIR_base `[ typedExpressionIR_index `]) '#' lvalueNoteIR
+   : (instantiationIR_base* ++ instantiationIR_index*)
+     ((typedLvalueIR_base_hoisted `[ typedExpressionIR_index_hoisted `])
+       '#' lvalueNoteIR)
+  -- Lvalue: |- typedLvalueIR_base : instantiationIR_base* typedLvalueIR_base_hoisted
+  -- Expr:
+      |- typedExpressionIR_index : instantiationIR_index* typedExpressionIR_index_hoisted
+
+;;; typedLvalueIR `[ typedExpressionIR sliceop typedExpressionIR ]
+
+rule Lvalue/slice:
+  |- (typedLvalueIR_base `[ typedExpressionIR_l sliceop typedExpressionIR_r `])
+       '#' lvalueNoteIR
+   : (instantiationIR_base* ++ instantiationIR_l* ++ instantiationIR_r*)
+     ((typedLvalueIR_base_hoisted
+         `[ typedExpressionIR_l_hoisted sliceop typedExpressionIR_r_hoisted `])
+       '#' lvalueNoteIR)
+  -- Lvalue: |- typedLvalueIR_base : instantiationIR_base* typedLvalueIR_base_hoisted
+  -- Expr: |- typedExpressionIR_l : instantiationIR_l* typedExpressionIR_l_hoisted
+  -- Expr: |- typedExpressionIR_r : instantiationIR_r* typedExpressionIR_r_hoisted
+
+;;; `( typedLvalueIR )
+
+rule Lvalue/parenthesized:
+  |- (`( typedLvalueIR `)) '#' lvalueNoteIR
+   : instantiationIR* ((`( typedLvalueIR_hoisted `)) '#' lvalueNoteIR)
+  -- Lvalue: |- typedLvalueIR : instantiationIR* typedLvalueIR_hoisted
+
+;; references hold no expression
+
+rule Lvalue/others:
+  |- typedLvalueIR : eps typedLvalueIR
+  -- otherwise
+
+;;
+;; Statement hoisting
+;;
+;; syntax statementIR
+;;
+
+;;; assignmentStatementIR
+
+rule Stmt/assignmentStatementIR:
+  |- typedLvalueIR assignop typedExpressionIR ';'
+   : (instantiationIR_l* ++ instantiationIR_r*)
+     (typedLvalueIR_hoisted assignop typedExpressionIR_hoisted ';')
+  -- Lvalue: |- typedLvalueIR : instantiationIR_l* typedLvalueIR_hoisted
+  -- Expr: |- typedExpressionIR : instantiationIR_r* typedExpressionIR_hoisted
+
+;;; callStatementIR
+
+rule Stmt/callStatementIR:
+  |- callableTargetIR `< typeArgumentListIR `> `( argumentIR* `) ';'
+   : (instantiationIR_target* ++ $concat_<instantiationIR>(instantiationIR_arg**))
+     (callableTargetIR_hoisted `< typeArgumentListIR `> `( argumentIR_hoisted* `) ';')
+  -- CallableTarget:
+      |- callableTargetIR : instantiationIR_target* callableTargetIR_hoisted
+  -- (Argument: |- argumentIR : instantiationIR_arg* argumentIR_hoisted)*
+
+;;; returnStatementIR
+
+rule Stmt/returnStatementIR:
+  |- RETURN typedExpressionIR ';'
+   : instantiationIR* (RETURN typedExpressionIR_hoisted ';')
+  -- Expr: |- typedExpressionIR : instantiationIR* typedExpressionIR_hoisted
+
+;;; blockStatementIR
+
+rule Stmt/blockStatementIR:
+  |- blockStatementIR : eps blockStatementIR_hoisted
+  -- Block: |- blockStatementIR : blockStatementIR_hoisted
+
+;;; conditionalStatementIR
+
+rulegroup Stmt/conditionalStatementIR {
+
+  rule Stmt/non-else:
+    |- IF `( typedExpressionIR_cond `) statementIR_then
+     : instantiationIR*
+       (IF `( typedExpressionIR_cond_hoisted `) statementIR_then_hoisted)
+    -- Expr:
+        |- typedExpressionIR_cond : instantiationIR* typedExpressionIR_cond_hoisted
+    -- ScopedStmt: |- statementIR_then : statementIR_then_hoisted
+
+  rule Stmt/else:
+    |- IF `( typedExpressionIR_cond `) statementIR_then ELSE statementIR_else
+     : instantiationIR*
+       (IF `( typedExpressionIR_cond_hoisted `) statementIR_then_hoisted
+        ELSE statementIR_else_hoisted)
+    -- Expr:
+        |- typedExpressionIR_cond : instantiationIR* typedExpressionIR_cond_hoisted
+    -- ScopedStmt: |- statementIR_then : statementIR_then_hoisted
+    -- ScopedStmt: |- statementIR_else : statementIR_else_hoisted
+
+}
+
+;;; forStatementIR
+
+;; the header is evaluated in the scope around the loop,
+;; so its instantiations go before the loop
+
+rule Stmt/forStatementIR-three-clause:
+  |- annotationList FOR
+       `( forInitStatementIR* ';' typedExpressionIR_cond ';' forUpdateStatementIR* `)
+       statementIR_body
+   : ($concat_<instantiationIR>(instantiationIR_init**)
+      ++ instantiationIR_cond*
+      ++ $concat_<instantiationIR>(instantiationIR_update**))
+     (annotationList FOR
+        `( forInitStatementIR_hoisted* ';' typedExpressionIR_cond_hoisted ';'
+           forUpdateStatementIR_hoisted* `)
+        statementIR_body_hoisted)
+  -- (ForInitStmt:
+        |- forInitStatementIR : instantiationIR_init* forInitStatementIR_hoisted)*
+  -- Expr:
+      |- typedExpressionIR_cond : instantiationIR_cond* typedExpressionIR_cond_hoisted
+  -- (ForUpdateStmt:
+        |- forUpdateStatementIR : instantiationIR_update* forUpdateStatementIR_hoisted)*
+  -- ScopedStmt: |- statementIR_body : statementIR_body_hoisted
+
+rulegroup Stmt/forStatementIR-in {
+
+  rule Stmt/no-annotations:
+    |- annotationList FOR
+         `( typeIR nameIR IN forCollectionExpressionIR `) statementIR_body
+     : instantiationIR*
+       (annotationList FOR
+          `( typeIR nameIR IN forCollectionExpressionIR_hoisted `)
+          statementIR_body_hoisted)
+    -- ForCollectionExpr:
+        |- forCollectionExpressionIR : instantiationIR* forCollectionExpressionIR_hoisted
+    -- ScopedStmt: |- statementIR_body : statementIR_body_hoisted
+
+  rule Stmt/annotations:
+    |- annotationList FOR
+         `( annotationList_var typeIR nameIR IN forCollectionExpressionIR `)
+         statementIR_body
+     : instantiationIR*
+       (annotationList FOR
+          `( annotationList_var typeIR nameIR IN forCollectionExpressionIR_hoisted `)
+          statementIR_body_hoisted)
+    -- ForCollectionExpr:
+        |- forCollectionExpressionIR : instantiationIR* forCollectionExpressionIR_hoisted
+    -- ScopedStmt: |- statementIR_body : statementIR_body_hoisted
+
+}
+
+;;; switchStatementIR
+
+rule Stmt/switchStatementIR:
+  |- SWITCH `( typedExpressionIR `) `{ switchCaseIR* `}
+   : instantiationIR*
+     (SWITCH `( typedExpressionIR_hoisted `) `{ switchCaseIR_hoisted* `})
+  -- Expr: |- typedExpressionIR : instantiationIR* typedExpressionIR_hoisted
+  -- (SwitchCase: |- switchCaseIR : switchCaseIR_hoisted)*
+
+;; empty, exit, break and continue statements and return statements
+;; without a value hold no expression,
+;; and direct applications are left to Inst#DirectApplicationStmt
+
+rule Stmt/others:
+  |- statementIR : eps statementIR
+  -- otherwise
+
+;;; statementIR in its own scope
+
+rulegroup ScopedStmt {
+
+  rule ScopedStmt/none:
+    |- statementIR : statementIR_hoisted
+    -- Stmt: |- statementIR : instantiationIR* statementIR_hoisted
+    -- if instantiationIR* = eps
+
+  rule ScopedStmt/some:
+    |- statementIR : blockStatementIR
+    -- Stmt: |- statementIR : instantiationIR* statementIR_hoisted
+    -- if instantiationIR* =/= eps
+    ---- ;; wrap the statement in a block to hold the instantiations
+    -- if blockStatementIR
+        = _EMPTY `{ (_HOISTED instantiationIR)* ++ [ statementIR_hoisted ] `}
+
+}
+
+;;; forInitStatementIR
+
+rule ForInitStmt/initializer:
+  |- annotationList typeIR nameIR ('=' typedExpressionIR)
+   : instantiationIR* (annotationList typeIR nameIR ('=' typedExpressionIR_hoisted))
+  -- Expr: |- typedExpressionIR : instantiationIR* typedExpressionIR_hoisted
+
+rule ForInitStmt/forUpdateStatementIR:
+  |- forUpdateStatementIR : instantiationIR* forUpdateStatementIR_hoisted
+  -- ForUpdateStmt:
+      |- forUpdateStatementIR : instantiationIR* forUpdateStatementIR_hoisted
+
+;; variable declarations without an initializer hold no expression
+
+rule ForInitStmt/others:
+  |- forInitStatementIR : eps forInitStatementIR
+  -- otherwise
+
+;;; forUpdateStatementIR
+
+rule ForUpdateStmt/call:
+  |- callableTargetIR `< typeArgumentListIR `> `( argumentIR* `)
+   : (instantiationIR_target* ++ $concat_<instantiationIR>(instantiationIR_arg**))
+     (callableTargetIR_hoisted `< typeArgumentListIR `> `( argumentIR_hoisted* `))
+  -- CallableTarget:
+      |- callableTargetIR : instantiationIR_target* callableTargetIR_hoisted
+  -- (Argument: |- argumentIR : instantiationIR_arg* argumentIR_hoisted)*
+
+rule ForUpdateStmt/assignment:
+  |- typedLvalueIR assignop typedExpressionIR
+   : (instantiationIR_l* ++ instantiationIR_r*)
+     (typedLvalueIR_hoisted assignop typedExpressionIR_hoisted)
+  -- Lvalue: |- typedLvalueIR : instantiationIR_l* typedLvalueIR_hoisted
+  -- Expr: |- typedExpressionIR : instantiationIR_r* typedExpressionIR_hoisted
+
+;;; forCollectionExpressionIR
+
+rule ForCollectionExpr/typedExpressionIR:
+  |- typedExpressionIR : instantiationIR* typedExpressionIR_hoisted
+  -- Expr: |- typedExpressionIR : instantiationIR* typedExpressionIR_hoisted
+
+rule ForCollectionExpr/range:
+  |- typedExpressionIR_l '..' typedExpressionIR_r
+   : (instantiationIR_l* ++ instantiationIR_r*)
+     (typedExpressionIR_l_hoisted '..' typedExpressionIR_r_hoisted)
+  -- Expr: |- typedExpressionIR_l : instantiationIR_l* typedExpressionIR_l_hoisted
+  -- Expr: |- typedExpressionIR_r : instantiationIR_r* typedExpressionIR_r_hoisted
+
+;;; switchCaseIR
+
+;; switch labels are compile-time known, so they are left as they are
+
+rule SwitchCase/blockStatementIR:
+  |- switchLabelIR ':' blockStatementIR
+   : switchLabelIR ':' blockStatementIR_hoisted
+  -- Block: |- blockStatementIR : blockStatementIR_hoisted
+
+;; fall-through cases hold no statement
+
+rule SwitchCase/others:
+  |- switchCaseIR : switchCaseIR
+  -- otherwise
+
+;;
+;; Block statement hoisting
+;;
+
+;;; variableDeclarationIR
+
+rule VarDecl/initializer:
+  |- annotationList typeIR nameIR ('=' typedExpressionIR) ';'
+   : instantiationIR*
+     (annotationList typeIR nameIR ('=' typedExpressionIR_hoisted) ';')
+  -- Expr: |- typedExpressionIR : instantiationIR* typedExpressionIR_hoisted
+
+rule VarDecl/others:
+  |- variableDeclarationIR : eps variableDeclarationIR
+  -- otherwise
+
+;;; blockElementStatementIR
+
+rule BlockElementStmt/variableDeclarationIR:
+  |- variableDeclarationIR
+   : ((_HOISTED instantiationIR)* ++ [ variableDeclarationIR_hoisted ])
+  -- VarDecl:
+      |- variableDeclarationIR : instantiationIR* variableDeclarationIR_hoisted
+
+rule BlockElementStmt/statementIR:
+  |- statementIR : ((_HOISTED instantiationIR)* ++ [ statementIR_hoisted ])
+  -- Stmt: |- statementIR : instantiationIR* statementIR_hoisted
+
+;; constant declarations are already evaluated
+
+rule BlockElementStmt/others:
+  |- blockElementStatementIR : [ blockElementStatementIR ]
+  -- otherwise
+
+;;; blockStatementIR
+
+rule Block:
+  |- annotationList `{ blockElementStatementIR* `}
+   : annotationList
+       `{ $concat_<blockElementStatementIR>(blockElementStatementIR_hoisted**) `}
+  -- (BlockElementStmt:
+        |- blockElementStatementIR : blockElementStatementIR_hoisted*)*
+
+;;
+;; Parser statement hoisting
+;;
+;; syntax parserStatementIR
+;;
+
+rule ParserStmt/assignmentStatementIR:
+  |- typedLvalueIR assignop typedExpressionIR ';'
+   : (instantiationIR_l* ++ instantiationIR_r*)
+     (typedLvalueIR_hoisted assignop typedExpressionIR_hoisted ';')
+  -- Lvalue: |- typedLvalueIR : instantiationIR_l* typedLvalueIR_hoisted
+  -- Expr: |- typedExpressionIR : instantiationIR_r* typedExpressionIR_hoisted
+
+rule ParserStmt/callStatementIR:
+  |- callableTargetIR `< typeArgumentListIR `> `( argumentIR* `) ';'
+   : (instantiationIR_target* ++ $concat_<instantiationIR>(instantiationIR_arg**))
+     (callableTargetIR_hoisted `< typeArgumentListIR `> `( argumentIR_hoisted* `) ';')
+  -- CallableTarget:
+      |- callableTargetIR : instantiationIR_target* callableTargetIR_hoisted
+  -- (Argument: |- argumentIR : instantiationIR_arg* argumentIR_hoisted)*
+
+rule ParserStmt/parserBlockStatementIR:
+  |- annotationList `{ parserBlockElementStatementIR* `}
+   : eps
+     (annotationList
+        `{ $concat_<parserBlockElementStatementIR>(
+             parserBlockElementStatementIR_hoisted**) `})
+  -- (ParserBlockElementStmt:
+        |- parserBlockElementStatementIR : parserBlockElementStatementIR_hoisted*)*
+
+rulegroup ParserStmt/parserConditionalStatementIR {
+
+  rule ParserStmt/non-else:
+    |- IF `( typedExpressionIR_cond `) parserStatementIR_then
+     : instantiationIR*
+       (IF `( typedExpressionIR_cond_hoisted `) parserStatementIR_then_hoisted)
+    -- Expr:
+        |- typedExpressionIR_cond : instantiationIR* typedExpressionIR_cond_hoisted
+    -- ScopedParserStmt: |- parserStatementIR_then : parserStatementIR_then_hoisted
+
+  rule ParserStmt/else:
+    |- IF `( typedExpressionIR_cond `) parserStatementIR_then
+         ELSE parserStatementIR_else
+     : instantiationIR*
+       (IF `( typedExpressionIR_cond_hoisted `) parserStatementIR_then_hoisted
+        ELSE parserStatementIR_else_hoisted)
+    -- Expr:
+        |- typedExpressionIR_cond : instantiationIR* typedExpressionIR_cond_hoisted
+    -- ScopedParserStmt: |- parserStatementIR_then : parserStatementIR_then_hoisted
+    -- ScopedParserStmt: |- parserStatementIR_else : parserStatementIR_else_hoisted
+
+}
+
+;; empty statements hold no expression,
+;; and direct applications are left to Inst#DirectApplicationStmt
+
+rule ParserStmt/others:
+  |- parserStatementIR : eps parserStatementIR
+  -- otherwise
+
+;;; parserStatementIR in its own scope
+
+rulegroup ScopedParserStmt {
+
+  rule ScopedParserStmt/none:
+    |- parserStatementIR : parserStatementIR_hoisted
+    -- ParserStmt: |- parserStatementIR : instantiationIR* parserStatementIR_hoisted
+    -- if instantiationIR* = eps
+
+  rule ScopedParserStmt/some:
+    |- parserStatementIR : parserBlockStatementIR
+    -- ParserStmt: |- parserStatementIR : instantiationIR* parserStatementIR_hoisted
+    -- if instantiationIR* =/= eps
+    ---- ;; wrap the statement in a block to hold the instantiations
+    -- if parserBlockStatementIR
+        = _EMPTY `{ (_HOISTED instantiationIR)* ++ [ parserStatementIR_hoisted ] `}
+
+}
+
+;;; parserBlockElementStatementIR
+
+rule ParserBlockElementStmt/variableDeclarationIR:
+  |- variableDeclarationIR
+   : ((_HOISTED instantiationIR)* ++ [ variableDeclarationIR_hoisted ])
+  -- VarDecl:
+      |- variableDeclarationIR : instantiationIR* variableDeclarationIR_hoisted
+
+rule ParserBlockElementStmt/parserStatementIR:
+  |- parserStatementIR : ((_HOISTED instantiationIR)* ++ [ parserStatementIR_hoisted ])
+  -- ParserStmt: |- parserStatementIR : instantiationIR* parserStatementIR_hoisted
+
+;; constant declarations are already evaluated
+
+rule ParserBlockElementStmt/others:
+  |- parserBlockElementStatementIR : [ parserBlockElementStatementIR ]
+  -- otherwise
+
+;;
+;; Parser state hoisting
+;;
+
+;;; transitionStatementIR
+
+;; select keysets are compile-time known, so they are left as they are
+
+rule Transition/selectExpressionIR:
+  |- TRANSITION (SELECT `( typedExpressionIR* `) `{ selectCaseListIR `})
+   : ($concat_<instantiationIR>(instantiationIR**))
+     (TRANSITION (SELECT `( typedExpressionIR_hoisted* `) `{ selectCaseListIR `}))
+  -- (Expr: |- typedExpressionIR : instantiationIR* typedExpressionIR_hoisted)*
+
+rule Transition/others:
+  |- transitionStatementIR : eps transitionStatementIR
+  -- otherwise
+
+;;; parserStateIR
+
+rule ParserState:
+  |- annotationList STATE nameIR
+       `{ parserBlockElementStatementIR* transitionStatementIR `}
+   : annotationList STATE nameIR
+       `{ ($concat_<parserBlockElementStatementIR>(
+             parserBlockElementStatementIR_hoisted**)
+           ++ (_HOISTED instantiationIR_trans)*)
+          transitionStatementIR_hoisted `}
+  -- (ParserBlockElementStmt:
+        |- parserBlockElementStatementIR : parserBlockElementStatementIR_hoisted*)*
+  -- Transition:
+      |- transitionStatementIR : instantiationIR_trans* transitionStatementIR_hoisted
+
+;;
+;; Table hoisting
+;;
+
+;;; tableActionReferenceIR
+
+rule TableActionRef:
+  |- prefixedNameIR controlPlaneNameIR `( argumentIR* `)
+   : ($concat_<instantiationIR>(instantiationIR**))
+     (prefixedNameIR controlPlaneNameIR `( argumentIR_hoisted* `))
+  -- (Argument: |- argumentIR : instantiationIR* argumentIR_hoisted)*
+
+;;; tablePropertyIR
+
+rule TableProperty/tableKeysPropertyIR:
+  |- KEY '=' `{ (typedExpressionIR '#' nameIR_key ':' nameIR_matchKind
+                   annotationList ';')* `}
+   : ($concat_<instantiationIR>(instantiationIR**))
+     (KEY '=' `{ (typedExpressionIR_hoisted '#' nameIR_key ':' nameIR_matchKind
+                   annotationList ';')* `})
+  -- (Expr: |- typedExpressionIR : instantiationIR* typedExpressionIR_hoisted)*
+
+rule TableProperty/tableActionsPropertyIR:
+  |- ACTIONS '=' `{ (annotationList tableActionReferenceIR
+                       '#' `( parameterListIR ',' parameterListIR_control `) ';')* `}
+   : ($concat_<instantiationIR>(instantiationIR**))
+     (ACTIONS '=' `{ (annotationList tableActionReferenceIR_hoisted
+                       '#' `( parameterListIR ',' parameterListIR_control `) ';')* `})
+  -- (TableActionRef:
+        |- tableActionReferenceIR : instantiationIR* tableActionReferenceIR_hoisted)*
+
+rule TableProperty/tableDefaultActionPropertyIR:
+  |- annotationList constOptIR DEFAULT_ACTION '=' tableActionReferenceIR ';'
+   : instantiationIR*
+     (annotationList constOptIR DEFAULT_ACTION '=' tableActionReferenceIR_hoisted ';')
+  -- TableActionRef:
+      |- tableActionReferenceIR : instantiationIR* tableActionReferenceIR_hoisted
+
+;; entry keysets are compile-time known, so they are left as they are
+
+rule TableProperty/tableEntriesPropertyIR:
+  |- annotationList constOptIR ENTRIES '='
+       `{ (constOptIR_entry tableEntryPriorityOptIR keysetExpressionIR
+             ':' tableActionReferenceIR annotationList_entry ';')* `}
+   : ($concat_<instantiationIR>(instantiationIR**))
+     (annotationList constOptIR ENTRIES '='
+        `{ (constOptIR_entry tableEntryPriorityOptIR keysetExpressionIR
+              ':' tableActionReferenceIR_hoisted annotationList_entry ';')* `})
+  -- (TableActionRef:
+        |- tableActionReferenceIR : instantiationIR* tableActionReferenceIR_hoisted)*
+
+;; custom properties are evaluated by Inst#TableProperty
+
+rule TableProperty/others:
+  |- tablePropertyIR : eps tablePropertyIR
+  -- otherwise
+
+;;
+;; Control local declaration hoisting
+;;
+
+rule ControlLocalDecl/variableDeclarationIR:
+  |- variableDeclarationIR : instantiationIR* variableDeclarationIR_hoisted
+  -- VarDecl:
+      |- variableDeclarationIR : instantiationIR* variableDeclarationIR_hoisted
+
+rule ControlLocalDecl/actionDeclarationIR:
+  |- annotationList ACTION nameIR `( parameterListIR `) blockStatementIR
+   : eps (annotationList ACTION nameIR `( parameterListIR `) blockStatementIR_hoisted)
+  -- Block: |- blockStatementIR : blockStatementIR_hoisted
+
+rule ControlLocalDecl/tableDeclarationIR:
+  |- annotationList TABLE typeIR nameIR `{ tablePropertyIR* `}
+   : ($concat_<instantiationIR>(instantiationIR**))
+     (annotationList TABLE typeIR nameIR `{ tablePropertyIR_hoisted* `})
+  -- (TableProperty: |- tablePropertyIR : instantiationIR* tablePropertyIR_hoisted)*
+
+;; constant and instantiation declarations hold no run-time code
+
+rule ControlLocalDecl/others:
+  |- controlLocalDeclarationIR : eps controlLocalDeclarationIR
+  -- otherwise
+
+rulegroup ControlLocalDecls {
+
+  rule ControlLocalDecls/nil:
+    |- eps : eps
+
+  rule ControlLocalDecls/cons:
+    |- controlLocalDeclarationIR_h :: controlLocalDeclarationIR_t*
+     : (instantiationIR_h* ++ [ controlLocalDeclarationIR_h_hoisted ]
+        ++ controlLocalDeclarationIR_t_hoisted*)
+    -- ControlLocalDecl:
+        |- controlLocalDeclarationIR_h
+         : instantiationIR_h* controlLocalDeclarationIR_h_hoisted
+    -- ControlLocalDecls:
+        |- controlLocalDeclarationIR_t* : controlLocalDeclarationIR_t_hoisted*
+
+}
+
+;;
+;; Parser local declaration hoisting
+;;
+
+rule ParserLocalDecl/variableDeclarationIR:
+  |- variableDeclarationIR : instantiationIR* variableDeclarationIR_hoisted
+  -- VarDecl:
+      |- variableDeclarationIR : instantiationIR* variableDeclarationIR_hoisted
+
+;; constant, instantiation and value set declarations hold no run-time code
+
+rule ParserLocalDecl/others:
+  |- parserLocalDeclarationIR : eps parserLocalDeclarationIR
+  -- otherwise
+
+rulegroup ParserLocalDecls {
+
+  rule ParserLocalDecls/nil:
+    |- eps : eps
+
+  rule ParserLocalDecls/cons:
+    |- parserLocalDeclarationIR_h :: parserLocalDeclarationIR_t*
+     : (instantiationIR_h* ++ [ parserLocalDeclarationIR_h_hoisted ]
+        ++ parserLocalDeclarationIR_t_hoisted*)
+    -- ParserLocalDecl:
+        |- parserLocalDeclarationIR_h
+         : instantiationIR_h* parserLocalDeclarationIR_h_hoisted
+    -- ParserLocalDecls:
+        |- parserLocalDeclarationIR_t* : parserLocalDeclarationIR_t_hoisted*
+
+}
+
+;;
+;; Declaration hoisting
+;;
+;; syntax declarationIR
+;;
+
+;;; parserDeclarationIR
+
+rule Decl/parserDeclarationIR:
+  |- annotationList PARSER nameIR
+       `< typeParameterListIR_expl ',' typeParameterListIR_impl `>
+       `( parameterListIR `) `( constructorParameterListIR `)
+       `{ parserLocalDeclarationListIR parserStateIR* `}
+   : annotationList PARSER nameIR
+       `< typeParameterListIR_expl ',' typeParameterListIR_impl `>
+       `( parameterListIR `) `( constructorParameterListIR `)
+       `{ parserLocalDeclarationListIR_hoisted parserStateIR_hoisted* `}
+  -- ParserLocalDecls:
+      |- parserLocalDeclarationListIR : parserLocalDeclarationListIR_hoisted
+  -- (ParserState: |- parserStateIR : parserStateIR_hoisted)*
+
+;;; controlDeclarationIR
+
+rule Decl/controlDeclarationIR:
+  |- annotationList CONTROL nameIR
+       `< typeParameterListIR_expl ',' typeParameterListIR_impl `>
+       `( parameterListIR `) `( constructorParameterListIR `)
+       `{ controlLocalDeclarationListIR APPLY controlBodyIR `}
+   : annotationList CONTROL nameIR
+       `< typeParameterListIR_expl ',' typeParameterListIR_impl `>
+       `( parameterListIR `) `( constructorParameterListIR `)
+       `{ controlLocalDeclarationListIR_hoisted APPLY controlBodyIR_hoisted `}
+  -- ControlLocalDecls:
+      |- controlLocalDeclarationListIR : controlLocalDeclarationListIR_hoisted
+  -- Block: |- controlBodyIR : controlBodyIR_hoisted
+
+;;; actionDeclarationIR
+
+rule Decl/actionDeclarationIR:
+  |- annotationList ACTION nameIR `( parameterListIR `) blockStatementIR
+   : annotationList ACTION nameIR `( parameterListIR `) blockStatementIR_hoisted
+  -- Block: |- blockStatementIR : blockStatementIR_hoisted
+
+;; other declarations hold no run-time code, except function bodies,
+;; whose instantiation would need the type arguments of each call
+
+rule Decl/others:
+  |- declarationIR : declarationIR
+  -- otherwise
+
+;;; declarationListIR
+
+rule Decls:
+  |- declarationIR* : declarationIR_hoisted*
+  -- (Decl: |- declarationIR : declarationIR_hoisted)*

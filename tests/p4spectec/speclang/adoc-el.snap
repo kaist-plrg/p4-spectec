@@ -2831,6 +2831,7 @@ IR#variableDeclarationIR
 
 IR#blockElementStatementIR
     : constantDeclarationIR | variableDeclarationIR | statementIR
+    | _HOISTED instantiationIR
     ;
 
 IR#blockElementStatementListIR = blockElementStatementIR*
@@ -3039,6 +3040,7 @@ IR#parserStatementIR
 
 IR#parserBlockElementStatementIR
     : constantDeclarationIR | variableDeclarationIR | parserStatementIR
+    | _HOISTED instantiationIR
     ;
 
 IR#parserStateIR
@@ -22009,6 +22011,1227 @@ def $InstCtx#subst_type(LOCAL, IC, typeIR) = typeIR_subst
 
 
 
+relation Hoist#Expr:
+   |- typedExpressionIR : instantiationIR* typedExpressionIR
+
+relation Hoist#Argument:
+   |- argumentIR : instantiationIR* argumentIR
+
+relation Hoist#CallableTarget:
+   |- callableTargetIR : instantiationIR* callableTargetIR
+
+relation Hoist#Lvalue:
+   |- typedLvalueIR : instantiationIR* typedLvalueIR
+
+relation Hoist#Stmt:
+   |- statementIR : instantiationIR* statementIR
+
+relation Hoist#ScopedStmt:
+   |- statementIR : statementIR
+
+relation Hoist#ForInitStmt:
+   |- forInitStatementIR : instantiationIR* forInitStatementIR
+
+relation Hoist#ForUpdateStmt:
+   |- forUpdateStatementIR : instantiationIR* forUpdateStatementIR
+
+relation Hoist#ForCollectionExpr:
+   |- forCollectionExpressionIR : instantiationIR* forCollectionExpressionIR
+
+relation Hoist#SwitchCase:
+   |- switchCaseIR : switchCaseIR
+
+relation Hoist#VarDecl:
+   |- variableDeclarationIR : instantiationIR* variableDeclarationIR
+
+relation Hoist#BlockElementStmt:
+   |- blockElementStatementIR : blockElementStatementIR*
+
+relation Hoist#Block:
+   |- blockStatementIR : blockStatementIR
+
+relation Hoist#ParserStmt:
+   |- parserStatementIR : instantiationIR* parserStatementIR
+
+relation Hoist#ScopedParserStmt:
+   |- parserStatementIR : parserStatementIR
+
+relation Hoist#ParserBlockElementStmt:
+   |- parserBlockElementStatementIR : parserBlockElementStatementIR*
+
+relation Hoist#Transition:
+   |- transitionStatementIR : instantiationIR* transitionStatementIR
+
+relation Hoist#ParserState:
+   |- parserStateIR : parserStateIR
+
+relation Hoist#TableActionRef:
+   |- tableActionReferenceIR : instantiationIR* tableActionReferenceIR
+
+relation Hoist#TableProperty:
+   |- tablePropertyIR : instantiationIR* tablePropertyIR
+
+relation Hoist#ControlLocalDecl:
+   |- controlLocalDeclarationIR : instantiationIR* controlLocalDeclarationIR
+
+relation Hoist#ControlLocalDecls:
+   |- controlLocalDeclarationIR* : controlLocalDeclarationIR*
+
+relation Hoist#ParserLocalDecl:
+   |- parserLocalDeclarationIR : instantiationIR* parserLocalDeclarationIR
+
+relation Hoist#ParserLocalDecls:
+   |- parserLocalDeclarationIR* : parserLocalDeclarationIR*
+
+relation Hoist#Decl:
+   |- declarationIR : declarationIR
+
+relation Hoist#Decls:
+   |- declarationIR* : declarationIR*
+
+
+
+
+
+rule Hoist#Expr/callExpressionIR-constructor:
+
+      |- (constructorTargetIR `( argumentListIR `)) '#' `( typeIR _ `)
+          : [instantiationIR] ((_BARE nameIR) '#' `( typeIR CTK `))
+  -- if prefixedNameIR `< _ `> = constructorTargetIR
+  -- if typeId = $IR#flatten_prefixedNameIR(prefixedNameIR)
+  -- if typeId_fresh = $IR#fresh_typeId()
+  -- if nameIR = $Stdlib#concat_text([typeId, "_", typeId_fresh])
+  -- if instantiationIR
+      = _EMPTY typeIR constructorTargetIR `( argumentListIR `) nameIR eps ';'
+
+
+
+
+
+rule Hoist#Expr/callExpressionIR-callable:
+
+      |- (callableTargetIR `< typeArgumentListIR `> `( argumentIR* `)) '#'
+      expressionNoteIR
+          : (
+            instantiationIR_target*
+                ++ $Stdlib#concat_<instantiationIR>(instantiationIR_arg**))
+          (
+            (
+              callableTargetIR_hoisted `< typeArgumentListIR `>
+              `( argumentIR_hoisted* `)) '#' expressionNoteIR)
+  -- Hoist#CallableTarget:
+       |- callableTargetIR : instantiationIR_target* callableTargetIR_hoisted
+  -- (Hoist#Argument:  |- argumentIR : instantiationIR_arg* argumentIR_hoisted)*
+
+
+
+
+
+rule Hoist#Expr/unaryExpressionIR:
+
+      |- (unop typedExpressionIR) '#' expressionNoteIR
+          : instantiationIR*
+          ((unop typedExpressionIR_hoisted) '#' expressionNoteIR)
+  -- Hoist#Expr:
+       |- typedExpressionIR : instantiationIR* typedExpressionIR_hoisted
+
+
+
+
+
+rule Hoist#Expr/binaryExpressionIR:
+
+      |- (typedExpressionIR_l binop typedExpressionIR_r) '#' expressionNoteIR
+          : (instantiationIR_l* ++ instantiationIR_r*)
+          (
+            (typedExpressionIR_l_hoisted binop typedExpressionIR_r_hoisted) '#'
+            expressionNoteIR)
+  -- Hoist#Expr:
+       |- typedExpressionIR_l : instantiationIR_l* typedExpressionIR_l_hoisted
+  -- Hoist#Expr:
+       |- typedExpressionIR_r : instantiationIR_r* typedExpressionIR_r_hoisted
+
+
+
+
+
+rule Hoist#Expr/ternaryExpressionIR:
+
+      |- (
+        typedExpressionIR_cond '?' typedExpressionIR_then ':'
+        typedExpressionIR_else) '#' expressionNoteIR
+          : (
+            instantiationIR_cond* ++ instantiationIR_then*
+                ++ instantiationIR_else*)
+          (
+            (
+              typedExpressionIR_cond_hoisted '?' typedExpressionIR_then_hoisted
+              ':' typedExpressionIR_else_hoisted) '#' expressionNoteIR)
+  -- Hoist#Expr:
+
+          |- typedExpressionIR_cond
+              : instantiationIR_cond* typedExpressionIR_cond_hoisted
+  -- Hoist#Expr:
+
+          |- typedExpressionIR_then
+              : instantiationIR_then* typedExpressionIR_then_hoisted
+  -- Hoist#Expr:
+
+          |- typedExpressionIR_else
+              : instantiationIR_else* typedExpressionIR_else_hoisted
+
+
+
+
+
+rule Hoist#Expr/castExpressionIR:
+
+      |- (`( typeIR `) typedExpressionIR) '#' expressionNoteIR
+          : instantiationIR*
+          ((`( typeIR `) typedExpressionIR_hoisted) '#' expressionNoteIR)
+  -- Hoist#Expr:
+       |- typedExpressionIR : instantiationIR* typedExpressionIR_hoisted
+
+
+
+
+
+rulegroup Hoist#Expr/sequenceExpressionIR {
+
+  rule Hoist#Expr/sequence:
+
+        |- (SEQ `{ typedExpressionIR* `}) '#' expressionNoteIR
+            : ($Stdlib#concat_<instantiationIR>(instantiationIR**))
+            ((SEQ `{ typedExpressionIR_hoisted* `}) '#' expressionNoteIR)
+    -- (Hoist#Expr:
+         |- typedExpressionIR : instantiationIR* typedExpressionIR_hoisted)*
+
+  rule Hoist#Expr/sequence-default:
+
+        |- (SEQ `{ typedExpressionIR* ',' '...' `}) '#' expressionNoteIR
+            : ($Stdlib#concat_<instantiationIR>(instantiationIR**))
+            (
+              (SEQ `{ typedExpressionIR_hoisted* ',' '...' `}) '#'
+              expressionNoteIR)
+    -- (Hoist#Expr:
+         |- typedExpressionIR : instantiationIR* typedExpressionIR_hoisted)*
+
+}
+
+
+
+
+
+rulegroup Hoist#Expr/recordExpressionIR {
+
+  rule Hoist#Expr/record:
+
+        |- (RECORD `{ (nameIR '=' typedExpressionIR)* `}) '#' expressionNoteIR
+            : ($Stdlib#concat_<instantiationIR>(instantiationIR**))
+            (
+              (RECORD `{ (nameIR '=' typedExpressionIR_hoisted)* `}) '#'
+              expressionNoteIR)
+    -- (Hoist#Expr:
+         |- typedExpressionIR : instantiationIR* typedExpressionIR_hoisted)*
+
+  rule Hoist#Expr/record-default:
+
+        |- (RECORD `{ (nameIR '=' typedExpressionIR)* ',' '...' `}) '#'
+        expressionNoteIR
+            : ($Stdlib#concat_<instantiationIR>(instantiationIR**))
+            (
+              (RECORD `{ (nameIR '=' typedExpressionIR_hoisted)* ',' '...' `})
+              '#' expressionNoteIR)
+    -- (Hoist#Expr:
+         |- typedExpressionIR : instantiationIR* typedExpressionIR_hoisted)*
+
+}
+
+
+
+
+
+rule Hoist#Expr/memberAccessExpressionIR:
+
+      |- (typedExpressionIR_base '.' nameIR) '#' expressionNoteIR
+          : instantiationIR*
+          ((typedExpressionIR_base_hoisted '.' nameIR) '#' expressionNoteIR)
+  -- Hoist#Expr:
+
+          |- typedExpressionIR_base
+              : instantiationIR* typedExpressionIR_base_hoisted
+
+
+
+
+
+rule Hoist#Expr/indexAccessExpressionIR:
+
+      |- (typedExpressionIR_base `[ typedExpressionIR_index `]) '#'
+      expressionNoteIR
+          : (instantiationIR_base* ++ instantiationIR_index*)
+          (
+            (
+              typedExpressionIR_base_hoisted
+              `[ typedExpressionIR_index_hoisted `]) '#' expressionNoteIR)
+  -- Hoist#Expr:
+
+          |- typedExpressionIR_base
+              : instantiationIR_base* typedExpressionIR_base_hoisted
+  -- Hoist#Expr:
+
+          |- typedExpressionIR_index
+              : instantiationIR_index* typedExpressionIR_index_hoisted
+
+
+
+
+
+rule Hoist#Expr/sliceAccessExpressionIR:
+
+      |- (
+        typedExpressionIR_base
+        `[ typedExpressionIR_l sliceop typedExpressionIR_r `]) '#'
+      expressionNoteIR
+          : (instantiationIR_base* ++ instantiationIR_l* ++ instantiationIR_r*)
+          (
+            (
+              typedExpressionIR_base_hoisted
+              `[
+                typedExpressionIR_l_hoisted sliceop typedExpressionIR_r_hoisted
+              `]) '#' expressionNoteIR)
+  -- Hoist#Expr:
+
+          |- typedExpressionIR_base
+              : instantiationIR_base* typedExpressionIR_base_hoisted
+  -- Hoist#Expr:
+       |- typedExpressionIR_l : instantiationIR_l* typedExpressionIR_l_hoisted
+  -- Hoist#Expr:
+       |- typedExpressionIR_r : instantiationIR_r* typedExpressionIR_r_hoisted
+
+
+
+
+
+rule Hoist#Expr/parenthesizedExpressionIR:
+
+      |- (`( typedExpressionIR `)) '#' expressionNoteIR
+          : instantiationIR*
+          ((`( typedExpressionIR_hoisted `)) '#' expressionNoteIR)
+  -- Hoist#Expr:
+       |- typedExpressionIR : instantiationIR* typedExpressionIR_hoisted
+
+
+
+
+
+rule Hoist#Expr/others:
+   |- typedExpressionIR : eps typedExpressionIR
+  -- otherwise
+
+
+
+
+
+rule Hoist#Argument/typedExpressionIR:
+   |- typedExpressionIR : instantiationIR* typedExpressionIR_hoisted
+  -- Hoist#Expr:
+       |- typedExpressionIR : instantiationIR* typedExpressionIR_hoisted
+
+rule Hoist#Argument/named:
+
+      |- nameIR '=' typedExpressionIR
+          : instantiationIR* (nameIR '=' typedExpressionIR_hoisted)
+  -- Hoist#Expr:
+       |- typedExpressionIR : instantiationIR* typedExpressionIR_hoisted
+
+
+
+
+
+rule Hoist#Argument/others:
+   |- argumentIR : eps argumentIR
+  -- otherwise
+
+
+
+
+
+rule Hoist#CallableTarget/typedExpressionIR:
+
+      |- typedExpressionIR_base '.' nameIR
+          : instantiationIR* (typedExpressionIR_base_hoisted '.' nameIR)
+  -- Hoist#Expr:
+
+          |- typedExpressionIR_base
+              : instantiationIR* typedExpressionIR_base_hoisted
+
+
+
+
+
+rule Hoist#CallableTarget/parenthesized:
+   |- `( callableTargetIR `) : instantiationIR* (`( callableTargetIR_hoisted `))
+  -- Hoist#CallableTarget:
+       |- callableTargetIR : instantiationIR* callableTargetIR_hoisted
+
+
+
+
+
+rule Hoist#CallableTarget/others:
+   |- callableTargetIR : eps callableTargetIR
+  -- otherwise
+
+
+
+
+
+rule Hoist#Lvalue/member:
+
+      |- (typedLvalueIR_base '.' nameIR) '#' lvalueNoteIR
+          : instantiationIR*
+          ((typedLvalueIR_base_hoisted '.' nameIR) '#' lvalueNoteIR)
+  -- Hoist#Lvalue:
+       |- typedLvalueIR_base : instantiationIR* typedLvalueIR_base_hoisted
+
+
+
+
+
+rule Hoist#Lvalue/index:
+
+      |- (typedLvalueIR_base `[ typedExpressionIR_index `]) '#' lvalueNoteIR
+          : (instantiationIR_base* ++ instantiationIR_index*)
+          (
+            (typedLvalueIR_base_hoisted `[ typedExpressionIR_index_hoisted `])
+            '#' lvalueNoteIR)
+  -- Hoist#Lvalue:
+       |- typedLvalueIR_base : instantiationIR_base* typedLvalueIR_base_hoisted
+  -- Hoist#Expr:
+
+          |- typedExpressionIR_index
+              : instantiationIR_index* typedExpressionIR_index_hoisted
+
+
+
+
+
+rule Hoist#Lvalue/slice:
+
+      |- (
+        typedLvalueIR_base
+        `[ typedExpressionIR_l sliceop typedExpressionIR_r `]) '#' lvalueNoteIR
+          : (instantiationIR_base* ++ instantiationIR_l* ++ instantiationIR_r*)
+          (
+            (
+              typedLvalueIR_base_hoisted
+              `[
+                typedExpressionIR_l_hoisted sliceop typedExpressionIR_r_hoisted
+              `]) '#' lvalueNoteIR)
+  -- Hoist#Lvalue:
+       |- typedLvalueIR_base : instantiationIR_base* typedLvalueIR_base_hoisted
+  -- Hoist#Expr:
+       |- typedExpressionIR_l : instantiationIR_l* typedExpressionIR_l_hoisted
+  -- Hoist#Expr:
+       |- typedExpressionIR_r : instantiationIR_r* typedExpressionIR_r_hoisted
+
+
+
+
+
+rule Hoist#Lvalue/parenthesized:
+
+      |- (`( typedLvalueIR `)) '#' lvalueNoteIR
+          : instantiationIR* ((`( typedLvalueIR_hoisted `)) '#' lvalueNoteIR)
+  -- Hoist#Lvalue:  |- typedLvalueIR : instantiationIR* typedLvalueIR_hoisted
+
+
+
+
+
+rule Hoist#Lvalue/others:
+   |- typedLvalueIR : eps typedLvalueIR
+  -- otherwise
+
+
+
+
+
+rule Hoist#Stmt/assignmentStatementIR:
+
+      |- typedLvalueIR assignop typedExpressionIR ';'
+          : (instantiationIR_l* ++ instantiationIR_r*)
+          (typedLvalueIR_hoisted assignop typedExpressionIR_hoisted ';')
+  -- Hoist#Lvalue:  |- typedLvalueIR : instantiationIR_l* typedLvalueIR_hoisted
+  -- Hoist#Expr:
+       |- typedExpressionIR : instantiationIR_r* typedExpressionIR_hoisted
+
+
+
+
+
+rule Hoist#Stmt/callStatementIR:
+
+      |- callableTargetIR `< typeArgumentListIR `> `( argumentIR* `) ';'
+          : (
+            instantiationIR_target*
+                ++ $Stdlib#concat_<instantiationIR>(instantiationIR_arg**))
+          (
+            callableTargetIR_hoisted `< typeArgumentListIR `>
+            `( argumentIR_hoisted* `) ';')
+  -- Hoist#CallableTarget:
+       |- callableTargetIR : instantiationIR_target* callableTargetIR_hoisted
+  -- (Hoist#Argument:  |- argumentIR : instantiationIR_arg* argumentIR_hoisted)*
+
+
+
+
+
+rule Hoist#Stmt/returnStatementIR:
+
+      |- RETURN typedExpressionIR ';'
+          : instantiationIR* (RETURN typedExpressionIR_hoisted ';')
+  -- Hoist#Expr:
+       |- typedExpressionIR : instantiationIR* typedExpressionIR_hoisted
+
+
+
+
+
+rule Hoist#Stmt/blockStatementIR:
+   |- blockStatementIR : eps blockStatementIR_hoisted
+  -- Hoist#Block:  |- blockStatementIR : blockStatementIR_hoisted
+
+
+
+
+
+rulegroup Hoist#Stmt/conditionalStatementIR {
+
+  rule Hoist#Stmt/non-else:
+
+        |- IF `( typedExpressionIR_cond `) statementIR_then
+            : instantiationIR*
+            (IF `( typedExpressionIR_cond_hoisted `) statementIR_then_hoisted)
+    -- Hoist#Expr:
+
+            |- typedExpressionIR_cond
+                : instantiationIR* typedExpressionIR_cond_hoisted
+    -- Hoist#ScopedStmt:  |- statementIR_then : statementIR_then_hoisted
+
+  rule Hoist#Stmt/else:
+
+        |- IF `( typedExpressionIR_cond `) statementIR_then ELSE
+        statementIR_else
+            : instantiationIR*
+            (
+              IF `( typedExpressionIR_cond_hoisted `) statementIR_then_hoisted
+              ELSE statementIR_else_hoisted)
+    -- Hoist#Expr:
+
+            |- typedExpressionIR_cond
+                : instantiationIR* typedExpressionIR_cond_hoisted
+    -- Hoist#ScopedStmt:  |- statementIR_then : statementIR_then_hoisted
+    -- Hoist#ScopedStmt:  |- statementIR_else : statementIR_else_hoisted
+
+}
+
+
+
+
+
+rule Hoist#Stmt/forStatementIR-three-clause:
+
+      |- annotationList FOR
+      `(
+        forInitStatementIR* ';' typedExpressionIR_cond ';' forUpdateStatementIR*
+      `) statementIR_body
+          : (
+            $Stdlib#concat_<instantiationIR>(instantiationIR_init**)
+                ++ instantiationIR_cond*
+                ++ $Stdlib#concat_<instantiationIR>(instantiationIR_update**))
+          (
+            annotationList FOR
+            `(
+              forInitStatementIR_hoisted* ';' typedExpressionIR_cond_hoisted ';'
+              forUpdateStatementIR_hoisted*
+            `) statementIR_body_hoisted)
+  -- (Hoist#ForInitStmt:
+
+          |- forInitStatementIR
+              : instantiationIR_init* forInitStatementIR_hoisted)*
+  -- Hoist#Expr:
+
+          |- typedExpressionIR_cond
+              : instantiationIR_cond* typedExpressionIR_cond_hoisted
+  -- (Hoist#ForUpdateStmt:
+
+          |- forUpdateStatementIR
+              : instantiationIR_update* forUpdateStatementIR_hoisted)*
+  -- Hoist#ScopedStmt:  |- statementIR_body : statementIR_body_hoisted
+
+rulegroup Hoist#Stmt/forStatementIR-in {
+
+  rule Hoist#Stmt/no-annotations:
+
+        |- annotationList FOR `( typeIR nameIR IN forCollectionExpressionIR `)
+        statementIR_body
+            : instantiationIR*
+            (
+              annotationList FOR
+              `( typeIR nameIR IN forCollectionExpressionIR_hoisted `)
+              statementIR_body_hoisted)
+    -- Hoist#ForCollectionExpr:
+
+            |- forCollectionExpressionIR
+                : instantiationIR* forCollectionExpressionIR_hoisted
+    -- Hoist#ScopedStmt:  |- statementIR_body : statementIR_body_hoisted
+
+  rule Hoist#Stmt/annotations:
+
+        |- annotationList FOR
+        `( annotationList_var typeIR nameIR IN forCollectionExpressionIR `)
+        statementIR_body
+            : instantiationIR*
+            (
+              annotationList FOR
+              `(
+                annotationList_var typeIR nameIR IN
+                forCollectionExpressionIR_hoisted
+              `) statementIR_body_hoisted)
+    -- Hoist#ForCollectionExpr:
+
+            |- forCollectionExpressionIR
+                : instantiationIR* forCollectionExpressionIR_hoisted
+    -- Hoist#ScopedStmt:  |- statementIR_body : statementIR_body_hoisted
+
+}
+
+
+
+
+
+rule Hoist#Stmt/switchStatementIR:
+
+      |- SWITCH `( typedExpressionIR `) `{ switchCaseIR* `}
+          : instantiationIR*
+          (SWITCH `( typedExpressionIR_hoisted `) `{ switchCaseIR_hoisted* `})
+  -- Hoist#Expr:
+       |- typedExpressionIR : instantiationIR* typedExpressionIR_hoisted
+  -- (Hoist#SwitchCase:  |- switchCaseIR : switchCaseIR_hoisted)*
+
+
+
+
+
+rule Hoist#Stmt/others:
+   |- statementIR : eps statementIR
+  -- otherwise
+
+
+
+
+
+rulegroup Hoist#ScopedStmt {
+
+  rule Hoist#ScopedStmt/none:
+     |- statementIR : statementIR_hoisted
+    -- Hoist#Stmt:  |- statementIR : instantiationIR* statementIR_hoisted
+    -- if instantiationIR* = eps
+
+  rule Hoist#ScopedStmt/some:
+     |- statementIR : blockStatementIR
+    -- Hoist#Stmt:  |- statementIR : instantiationIR* statementIR_hoisted
+    -- if instantiationIR* =/= eps
+    -- if blockStatementIR
+        = _EMPTY `{ (_HOISTED instantiationIR)* ++ [statementIR_hoisted] `}
+
+}
+
+
+
+
+
+rule Hoist#ForInitStmt/initializer:
+
+      |- annotationList typeIR nameIR ('=' typedExpressionIR)
+          : instantiationIR*
+          (annotationList typeIR nameIR ('=' typedExpressionIR_hoisted))
+  -- Hoist#Expr:
+       |- typedExpressionIR : instantiationIR* typedExpressionIR_hoisted
+
+rule Hoist#ForInitStmt/forUpdateStatementIR:
+   |- forUpdateStatementIR : instantiationIR* forUpdateStatementIR_hoisted
+  -- Hoist#ForUpdateStmt:
+       |- forUpdateStatementIR : instantiationIR* forUpdateStatementIR_hoisted
+
+
+
+
+
+rule Hoist#ForInitStmt/others:
+   |- forInitStatementIR : eps forInitStatementIR
+  -- otherwise
+
+
+
+
+
+rule Hoist#ForUpdateStmt/call:
+
+      |- callableTargetIR `< typeArgumentListIR `> `( argumentIR* `)
+          : (
+            instantiationIR_target*
+                ++ $Stdlib#concat_<instantiationIR>(instantiationIR_arg**))
+          (
+            callableTargetIR_hoisted `< typeArgumentListIR `>
+            `( argumentIR_hoisted* `))
+  -- Hoist#CallableTarget:
+       |- callableTargetIR : instantiationIR_target* callableTargetIR_hoisted
+  -- (Hoist#Argument:  |- argumentIR : instantiationIR_arg* argumentIR_hoisted)*
+
+rule Hoist#ForUpdateStmt/assignment:
+
+      |- typedLvalueIR assignop typedExpressionIR
+          : (instantiationIR_l* ++ instantiationIR_r*)
+          (typedLvalueIR_hoisted assignop typedExpressionIR_hoisted)
+  -- Hoist#Lvalue:  |- typedLvalueIR : instantiationIR_l* typedLvalueIR_hoisted
+  -- Hoist#Expr:
+       |- typedExpressionIR : instantiationIR_r* typedExpressionIR_hoisted
+
+
+
+
+
+rule Hoist#ForCollectionExpr/typedExpressionIR:
+   |- typedExpressionIR : instantiationIR* typedExpressionIR_hoisted
+  -- Hoist#Expr:
+       |- typedExpressionIR : instantiationIR* typedExpressionIR_hoisted
+
+rule Hoist#ForCollectionExpr/range:
+
+      |- typedExpressionIR_l '..' typedExpressionIR_r
+          : (instantiationIR_l* ++ instantiationIR_r*)
+          (typedExpressionIR_l_hoisted '..' typedExpressionIR_r_hoisted)
+  -- Hoist#Expr:
+       |- typedExpressionIR_l : instantiationIR_l* typedExpressionIR_l_hoisted
+  -- Hoist#Expr:
+       |- typedExpressionIR_r : instantiationIR_r* typedExpressionIR_r_hoisted
+
+
+
+
+
+rule Hoist#SwitchCase/blockStatementIR:
+
+      |- switchLabelIR ':' blockStatementIR
+          : switchLabelIR ':' blockStatementIR_hoisted
+  -- Hoist#Block:  |- blockStatementIR : blockStatementIR_hoisted
+
+
+
+
+
+rule Hoist#SwitchCase/others:
+   |- switchCaseIR : switchCaseIR
+  -- otherwise
+
+
+
+
+
+rule Hoist#VarDecl/initializer:
+
+      |- annotationList typeIR nameIR ('=' typedExpressionIR) ';'
+          : instantiationIR*
+          (annotationList typeIR nameIR ('=' typedExpressionIR_hoisted) ';')
+  -- Hoist#Expr:
+       |- typedExpressionIR : instantiationIR* typedExpressionIR_hoisted
+
+rule Hoist#VarDecl/others:
+   |- variableDeclarationIR : eps variableDeclarationIR
+  -- otherwise
+
+
+
+
+
+rule Hoist#BlockElementStmt/variableDeclarationIR:
+
+      |- variableDeclarationIR
+          : ((_HOISTED instantiationIR)* ++ [variableDeclarationIR_hoisted])
+  -- Hoist#VarDecl:
+       |- variableDeclarationIR : instantiationIR* variableDeclarationIR_hoisted
+
+rule Hoist#BlockElementStmt/statementIR:
+   |- statementIR : ((_HOISTED instantiationIR)* ++ [statementIR_hoisted])
+  -- Hoist#Stmt:  |- statementIR : instantiationIR* statementIR_hoisted
+
+
+
+
+
+rule Hoist#BlockElementStmt/others:
+   |- blockElementStatementIR : [blockElementStatementIR]
+  -- otherwise
+
+
+
+
+
+rule Hoist#Block:
+
+      |- annotationList `{ blockElementStatementIR* `}
+          : annotationList
+          `{
+            $Stdlib#concat_<blockElementStatementIR>(
+                blockElementStatementIR_hoisted**)
+          `}
+  -- (Hoist#BlockElementStmt:
+       |- blockElementStatementIR : blockElementStatementIR_hoisted*)*
+
+
+
+
+
+rule Hoist#ParserStmt/assignmentStatementIR:
+
+      |- typedLvalueIR assignop typedExpressionIR ';'
+          : (instantiationIR_l* ++ instantiationIR_r*)
+          (typedLvalueIR_hoisted assignop typedExpressionIR_hoisted ';')
+  -- Hoist#Lvalue:  |- typedLvalueIR : instantiationIR_l* typedLvalueIR_hoisted
+  -- Hoist#Expr:
+       |- typedExpressionIR : instantiationIR_r* typedExpressionIR_hoisted
+
+rule Hoist#ParserStmt/callStatementIR:
+
+      |- callableTargetIR `< typeArgumentListIR `> `( argumentIR* `) ';'
+          : (
+            instantiationIR_target*
+                ++ $Stdlib#concat_<instantiationIR>(instantiationIR_arg**))
+          (
+            callableTargetIR_hoisted `< typeArgumentListIR `>
+            `( argumentIR_hoisted* `) ';')
+  -- Hoist#CallableTarget:
+       |- callableTargetIR : instantiationIR_target* callableTargetIR_hoisted
+  -- (Hoist#Argument:  |- argumentIR : instantiationIR_arg* argumentIR_hoisted)*
+
+rule Hoist#ParserStmt/parserBlockStatementIR:
+
+      |- annotationList `{ parserBlockElementStatementIR* `}
+          : eps
+          (
+            annotationList
+            `{
+              $Stdlib#concat_<parserBlockElementStatementIR>(
+                  parserBlockElementStatementIR_hoisted**)
+            `})
+  -- (Hoist#ParserBlockElementStmt:
+
+          |- parserBlockElementStatementIR
+              : parserBlockElementStatementIR_hoisted*)*
+
+rulegroup Hoist#ParserStmt/parserConditionalStatementIR {
+
+  rule Hoist#ParserStmt/non-else:
+
+        |- IF `( typedExpressionIR_cond `) parserStatementIR_then
+            : instantiationIR*
+            (
+              IF `( typedExpressionIR_cond_hoisted `)
+              parserStatementIR_then_hoisted)
+    -- Hoist#Expr:
+
+            |- typedExpressionIR_cond
+                : instantiationIR* typedExpressionIR_cond_hoisted
+    -- Hoist#ScopedParserStmt:
+         |- parserStatementIR_then : parserStatementIR_then_hoisted
+
+  rule Hoist#ParserStmt/else:
+
+        |- IF `( typedExpressionIR_cond `) parserStatementIR_then ELSE
+        parserStatementIR_else
+            : instantiationIR*
+            (
+              IF `( typedExpressionIR_cond_hoisted `)
+              parserStatementIR_then_hoisted ELSE
+              parserStatementIR_else_hoisted)
+    -- Hoist#Expr:
+
+            |- typedExpressionIR_cond
+                : instantiationIR* typedExpressionIR_cond_hoisted
+    -- Hoist#ScopedParserStmt:
+         |- parserStatementIR_then : parserStatementIR_then_hoisted
+    -- Hoist#ScopedParserStmt:
+         |- parserStatementIR_else : parserStatementIR_else_hoisted
+
+}
+
+
+
+
+
+rule Hoist#ParserStmt/others:
+   |- parserStatementIR : eps parserStatementIR
+  -- otherwise
+
+
+
+
+
+rulegroup Hoist#ScopedParserStmt {
+
+  rule Hoist#ScopedParserStmt/none:
+     |- parserStatementIR : parserStatementIR_hoisted
+    -- Hoist#ParserStmt:
+         |- parserStatementIR : instantiationIR* parserStatementIR_hoisted
+    -- if instantiationIR* = eps
+
+  rule Hoist#ScopedParserStmt/some:
+     |- parserStatementIR : parserBlockStatementIR
+    -- Hoist#ParserStmt:
+         |- parserStatementIR : instantiationIR* parserStatementIR_hoisted
+    -- if instantiationIR* =/= eps
+    -- if parserBlockStatementIR
+        = _EMPTY
+        `{ (_HOISTED instantiationIR)* ++ [parserStatementIR_hoisted] `}
+
+}
+
+
+
+
+
+rule Hoist#ParserBlockElementStmt/variableDeclarationIR:
+
+      |- variableDeclarationIR
+          : ((_HOISTED instantiationIR)* ++ [variableDeclarationIR_hoisted])
+  -- Hoist#VarDecl:
+       |- variableDeclarationIR : instantiationIR* variableDeclarationIR_hoisted
+
+rule Hoist#ParserBlockElementStmt/parserStatementIR:
+
+      |- parserStatementIR
+          : ((_HOISTED instantiationIR)* ++ [parserStatementIR_hoisted])
+  -- Hoist#ParserStmt:
+       |- parserStatementIR : instantiationIR* parserStatementIR_hoisted
+
+
+
+
+
+rule Hoist#ParserBlockElementStmt/others:
+   |- parserBlockElementStatementIR : [parserBlockElementStatementIR]
+  -- otherwise
+
+
+
+
+
+
+
+
+
+rule Hoist#Transition/selectExpressionIR:
+
+      |- TRANSITION (SELECT `( typedExpressionIR* `) `{ selectCaseListIR `})
+          : ($Stdlib#concat_<instantiationIR>(instantiationIR**))
+          (
+            TRANSITION
+            (SELECT `( typedExpressionIR_hoisted* `) `{ selectCaseListIR `}))
+  -- (Hoist#Expr:
+       |- typedExpressionIR : instantiationIR* typedExpressionIR_hoisted)*
+
+rule Hoist#Transition/others:
+   |- transitionStatementIR : eps transitionStatementIR
+  -- otherwise
+
+
+
+
+
+rule Hoist#ParserState:
+
+      |- annotationList STATE nameIR
+      `{ parserBlockElementStatementIR* transitionStatementIR `}
+          : annotationList STATE nameIR
+          `{
+            (
+              $Stdlib#concat_<parserBlockElementStatementIR>(
+                  parserBlockElementStatementIR_hoisted**)
+                  ++ (_HOISTED instantiationIR_trans)*)
+            transitionStatementIR_hoisted
+          `}
+  -- (Hoist#ParserBlockElementStmt:
+
+          |- parserBlockElementStatementIR
+              : parserBlockElementStatementIR_hoisted*)*
+  -- Hoist#Transition:
+
+          |- transitionStatementIR
+              : instantiationIR_trans* transitionStatementIR_hoisted
+
+
+
+
+
+rule Hoist#TableActionRef:
+
+      |- prefixedNameIR controlPlaneNameIR `( argumentIR* `)
+          : ($Stdlib#concat_<instantiationIR>(instantiationIR**))
+          (prefixedNameIR controlPlaneNameIR `( argumentIR_hoisted* `))
+  -- (Hoist#Argument:  |- argumentIR : instantiationIR* argumentIR_hoisted)*
+
+
+
+
+
+rule Hoist#TableProperty/tableKeysPropertyIR:
+
+      |- KEY '='
+      `{
+        (
+          typedExpressionIR '#' nameIR_key ':' nameIR_matchKind annotationList
+          ';')*
+      `}
+          : ($Stdlib#concat_<instantiationIR>(instantiationIR**))
+          (
+            KEY '='
+            `{
+              (
+                typedExpressionIR_hoisted '#' nameIR_key ':' nameIR_matchKind
+                annotationList ';')*
+            `})
+  -- (Hoist#Expr:
+       |- typedExpressionIR : instantiationIR* typedExpressionIR_hoisted)*
+
+rule Hoist#TableProperty/tableActionsPropertyIR:
+
+      |- ACTIONS '='
+      `{
+        (
+          annotationList tableActionReferenceIR '#'
+          `( parameterListIR ',' parameterListIR_control `) ';')*
+      `}
+          : ($Stdlib#concat_<instantiationIR>(instantiationIR**))
+          (
+            ACTIONS '='
+            `{
+              (
+                annotationList tableActionReferenceIR_hoisted '#'
+                `( parameterListIR ',' parameterListIR_control `) ';')*
+            `})
+  -- (Hoist#TableActionRef:
+
+          |- tableActionReferenceIR
+              : instantiationIR* tableActionReferenceIR_hoisted)*
+
+rule Hoist#TableProperty/tableDefaultActionPropertyIR:
+
+      |- annotationList constOptIR DEFAULT_ACTION '=' tableActionReferenceIR ';'
+          : instantiationIR*
+          (
+            annotationList constOptIR DEFAULT_ACTION '='
+            tableActionReferenceIR_hoisted ';')
+  -- Hoist#TableActionRef:
+
+          |- tableActionReferenceIR
+              : instantiationIR* tableActionReferenceIR_hoisted
+
+
+
+
+
+rule Hoist#TableProperty/tableEntriesPropertyIR:
+
+      |- annotationList constOptIR ENTRIES '='
+      `{
+        (
+          constOptIR_entry tableEntryPriorityOptIR keysetExpressionIR ':'
+          tableActionReferenceIR annotationList_entry ';')*
+      `}
+          : ($Stdlib#concat_<instantiationIR>(instantiationIR**))
+          (
+            annotationList constOptIR ENTRIES '='
+            `{
+              (
+                constOptIR_entry tableEntryPriorityOptIR keysetExpressionIR ':'
+                tableActionReferenceIR_hoisted annotationList_entry ';')*
+            `})
+  -- (Hoist#TableActionRef:
+
+          |- tableActionReferenceIR
+              : instantiationIR* tableActionReferenceIR_hoisted)*
+
+
+
+
+
+rule Hoist#TableProperty/others:
+   |- tablePropertyIR : eps tablePropertyIR
+  -- otherwise
+
+
+
+
+
+rule Hoist#ControlLocalDecl/variableDeclarationIR:
+   |- variableDeclarationIR : instantiationIR* variableDeclarationIR_hoisted
+  -- Hoist#VarDecl:
+       |- variableDeclarationIR : instantiationIR* variableDeclarationIR_hoisted
+
+rule Hoist#ControlLocalDecl/actionDeclarationIR:
+
+      |- annotationList ACTION nameIR `( parameterListIR `) blockStatementIR
+          : eps
+          (
+            annotationList ACTION nameIR `( parameterListIR `)
+            blockStatementIR_hoisted)
+  -- Hoist#Block:  |- blockStatementIR : blockStatementIR_hoisted
+
+rule Hoist#ControlLocalDecl/tableDeclarationIR:
+
+      |- annotationList TABLE typeIR nameIR `{ tablePropertyIR* `}
+          : ($Stdlib#concat_<instantiationIR>(instantiationIR**))
+          (annotationList TABLE typeIR nameIR `{ tablePropertyIR_hoisted* `})
+  -- (Hoist#TableProperty:
+       |- tablePropertyIR : instantiationIR* tablePropertyIR_hoisted)*
+
+
+
+
+
+rule Hoist#ControlLocalDecl/others:
+   |- controlLocalDeclarationIR : eps controlLocalDeclarationIR
+  -- otherwise
+
+rulegroup Hoist#ControlLocalDecls {
+
+  rule Hoist#ControlLocalDecls/nil:
+     |- eps : eps
+
+  rule Hoist#ControlLocalDecls/cons:
+
+        |- controlLocalDeclarationIR_h :: controlLocalDeclarationIR_t*
+            : (
+              instantiationIR_h* ++ [controlLocalDeclarationIR_h_hoisted]
+                  ++ controlLocalDeclarationIR_t_hoisted*)
+    -- Hoist#ControlLocalDecl:
+
+            |- controlLocalDeclarationIR_h
+                : instantiationIR_h* controlLocalDeclarationIR_h_hoisted
+    -- Hoist#ControlLocalDecls:
+         |- controlLocalDeclarationIR_t* : controlLocalDeclarationIR_t_hoisted*
+
+}
+
+
+
+
+
+rule Hoist#ParserLocalDecl/variableDeclarationIR:
+   |- variableDeclarationIR : instantiationIR* variableDeclarationIR_hoisted
+  -- Hoist#VarDecl:
+       |- variableDeclarationIR : instantiationIR* variableDeclarationIR_hoisted
+
+
+
+
+
+rule Hoist#ParserLocalDecl/others:
+   |- parserLocalDeclarationIR : eps parserLocalDeclarationIR
+  -- otherwise
+
+rulegroup Hoist#ParserLocalDecls {
+
+  rule Hoist#ParserLocalDecls/nil:
+     |- eps : eps
+
+  rule Hoist#ParserLocalDecls/cons:
+
+        |- parserLocalDeclarationIR_h :: parserLocalDeclarationIR_t*
+            : (
+              instantiationIR_h* ++ [parserLocalDeclarationIR_h_hoisted]
+                  ++ parserLocalDeclarationIR_t_hoisted*)
+    -- Hoist#ParserLocalDecl:
+
+            |- parserLocalDeclarationIR_h
+                : instantiationIR_h* parserLocalDeclarationIR_h_hoisted
+    -- Hoist#ParserLocalDecls:
+         |- parserLocalDeclarationIR_t* : parserLocalDeclarationIR_t_hoisted*
+
+}
+
+
+
+
+
+rule Hoist#Decl/parserDeclarationIR:
+
+      |- annotationList PARSER nameIR
+      `< typeParameterListIR_expl ',' typeParameterListIR_impl `>
+      `( parameterListIR `) `( constructorParameterListIR `)
+      `{ parserLocalDeclarationListIR parserStateIR* `}
+          : annotationList PARSER nameIR
+          `< typeParameterListIR_expl ',' typeParameterListIR_impl `>
+          `( parameterListIR `) `( constructorParameterListIR `)
+          `{ parserLocalDeclarationListIR_hoisted parserStateIR_hoisted* `}
+  -- Hoist#ParserLocalDecls:
+       |- parserLocalDeclarationListIR : parserLocalDeclarationListIR_hoisted
+  -- (Hoist#ParserState:  |- parserStateIR : parserStateIR_hoisted)*
+
+
+
+
+
+rule Hoist#Decl/controlDeclarationIR:
+
+      |- annotationList CONTROL nameIR
+      `< typeParameterListIR_expl ',' typeParameterListIR_impl `>
+      `( parameterListIR `) `( constructorParameterListIR `)
+      `{ controlLocalDeclarationListIR APPLY controlBodyIR `}
+          : annotationList CONTROL nameIR
+          `< typeParameterListIR_expl ',' typeParameterListIR_impl `>
+          `( parameterListIR `) `( constructorParameterListIR `)
+          `{
+            controlLocalDeclarationListIR_hoisted APPLY controlBodyIR_hoisted
+          `}
+  -- Hoist#ControlLocalDecls:
+       |- controlLocalDeclarationListIR : controlLocalDeclarationListIR_hoisted
+  -- Hoist#Block:  |- controlBodyIR : controlBodyIR_hoisted
+
+
+
+
+
+rule Hoist#Decl/actionDeclarationIR:
+
+      |- annotationList ACTION nameIR `( parameterListIR `) blockStatementIR
+          : annotationList ACTION nameIR `( parameterListIR `)
+          blockStatementIR_hoisted
+  -- Hoist#Block:  |- blockStatementIR : blockStatementIR_hoisted
+
+
+
+
+
+rule Hoist#Decl/others:
+   |- declarationIR : declarationIR
+  -- otherwise
+
+
+
+
+
+rule Hoist#Decls:
+   |- declarationIR* : declarationIR_hoisted*
+  -- (Hoist#Decl:  |- declarationIR : declarationIR_hoisted)*
+
+
+
+
+
 relation Inst#Expr:
   cursor instContext store |- typedExpressionIR : store value
 
@@ -22132,7 +23355,7 @@ relation Inst#FuncDecl:
   cursor instContext |- functionDeclarationIR : instContext
 
 relation Inst#ActionDecl:
-  cursor instContext |- actionDeclarationIR : instContext
+  cursor instContext store |- actionDeclarationIR : instContext store
 
 relation Inst#Decl:
   instContext store |- declarationIR : instContext store
@@ -22872,6 +24095,11 @@ rulegroup Inst#BlockElementStmt {
     IC_0 STO_0 |- statementIR : IC_1 STO_1 statementIR_inst
     -- Inst#Stmt: LOCAL IC_0 STO_0 |- statementIR : IC_1 STO_1 statementIR_inst
 
+  rule Inst#BlockElementStmt/instantiationIR:
+    IC_0 STO_0 |- _HOISTED instantiationIR : IC_1 STO_1 constantDeclarationIR
+    -- Inst#InstDecl:
+        LOCAL IC_0 STO_0 |- instantiationIR : IC_1 STO_1 constantDeclarationIR
+
 }
 
 
@@ -23102,21 +24330,24 @@ def $Inst#controlPlaneName_of_action(objectId, annotationList, nameIR)
   -- if nameIR_local = $Anno#name_annotation_default(annotationList, nameIR)
 
 rule Inst#ActionDecl:
-  p IC_0
+  p IC_0 STO_0
       |- annotationList ACTION nameIR `( parameterListIR `) blockStatementIR
-          : IC_1
+          : IC_1 STO_1
   -- if nameIR_controlPlane
       = $Inst#controlPlaneName_of_action(IC_0.PATH, annotationList, nameIR)
+  -- if IC_body = $InstCtx#inherit(BLOCK, IC_0)
+  -- Inst#Block:
+      IC_body STO_0 |- blockStatementIR : _ STO_1 blockStatementIR_inst
   -- if callableId = $Dynamic#callableId_IR(nameIR, parameterListIR)
   -- if actionDef
       = annotationList ACTION nameIR nameIR_controlPlane `( parameterListIR `)
-      blockStatementIR
+      blockStatementIR_inst
   -- if IC_1
       = $InstCtx#add_callableDef_non_overload(p, IC_0, callableId, actionDef)
 
 rule Inst#Decl/actionDeclarationIR:
-  IC_0 STO |- actionDeclarationIR : IC_1 STO
-  -- Inst#ActionDecl: GLOBAL IC_0 |- actionDeclarationIR : IC_1
+  IC_0 STO_0 |- actionDeclarationIR : IC_1 STO_1
+  -- Inst#ActionDecl: GLOBAL IC_0 STO_0 |- actionDeclarationIR : IC_1 STO_1
 
 
 
@@ -23524,9 +24755,10 @@ rulegroup Inst#Decls {
 rule Inst#Program:
    |- p4program : IC_1.GLOBAL STO_1
   -- Typing#Program:  |- p4program : (declarationIR* ';')
+  -- Hoist#Decls:  |- declarationIR* : declarationIR_hoisted*
   -- if IC_0 = $InstCtx#empty_instContext()
   -- if STO_0 = $InstCtx#empty_store()
-  -- Inst#Decls: IC_0 STO_0 |- declarationIR* : IC_1 STO_1
+  -- Inst#Decls: IC_0 STO_0 |- declarationIR_hoisted* : IC_1 STO_1
 
 
 
@@ -23701,6 +24933,11 @@ rulegroup Inst#ParserBlockElementStmt {
     IC_0 STO_0 |- parserStatementIR : IC_1 STO_1 parserStatementIR_inst
     -- Inst#ParserStmt:
         IC_0 STO_0 |- parserStatementIR : IC_1 STO_1 parserStatementIR_inst
+
+  rule Inst#ParserBlockElementStmt/instantiationIR:
+    IC_0 STO_0 |- _HOISTED instantiationIR : IC_1 STO_1 constantDeclarationIR
+    -- Inst#InstDecl:
+        LOCAL IC_0 STO_0 |- instantiationIR : IC_1 STO_1 constantDeclarationIR
 
 }
 
@@ -24066,8 +25303,8 @@ rule Inst#ControlLocalDecl/variableDeclarationIR:
 
 
 rule Inst#ControlLocalDecl/actionDeclarationIR:
-  IC_0 STO |- actionDeclarationIR : IC_1 STO eps
-  -- Inst#ActionDecl: BLOCK IC_0 |- actionDeclarationIR : IC_1
+  IC_0 STO_0 |- actionDeclarationIR : IC_1 STO_1 eps
+  -- Inst#ActionDecl: BLOCK IC_0 STO_0 |- actionDeclarationIR : IC_1 STO_1
 
 
 

@@ -5985,8 +5985,7 @@ If no step above concludes, there is no result.
 . Else if [.spectec-code]``[.spectec-metavar]##blockElementStatementIR##`` is a [.spectec-code]``variableDeclarationIR``, call it [.spectec-code]``[.spectec-metavar]##variableDeclarationIR##``:
  .. Let [.spectec-code]``[.spectec-metavar]##variableDeclaration##[.spectec-iter]##^?^##`` be ? <<IROps.lift_variableDeclarationIR,[.spectec-code]``$IROps#lift_variableDeclarationIR([.spectec-metavar]##variableDeclarationIR##)``>>.
  .. Return [.spectec-code]``[.spectec-metavar]##variableDeclaration##[.spectec-iter]##^?^##``.
-. Else:
- .. Let [.spectec-code]``[.spectec-metavar]##statementIR##`` be [.spectec-code]``[.spectec-metavar]##blockElementStatementIR##``.
+. Else if [.spectec-code]``[.spectec-metavar]##blockElementStatementIR##`` is a [.spectec-code]``statementIR``, call it [.spectec-code]``[.spectec-metavar]##statementIR##``:
  .. Let [.spectec-code]``[.spectec-metavar]##statement##[.spectec-iter]##^?^##`` be ? <<IROps.lift_statementIR,[.spectec-code]``$IROps#lift_statementIR([.spectec-metavar]##statementIR##)``>>.
  .. Return [.spectec-code]``[.spectec-metavar]##statement##[.spectec-iter]##^?^##``.
 
@@ -6644,8 +6643,7 @@ If no step above concludes, there is no result.
 . Else if [.spectec-code]``[.spectec-metavar]##parserBlockElementStatementIR##`` is a [.spectec-code]``variableDeclarationIR``, call it [.spectec-code]``[.spectec-metavar]##variableDeclarationIR##``:
  .. Let [.spectec-code]``[.spectec-metavar]##variableDeclaration##[.spectec-iter]##^?^##`` be ? <<IROps.lift_variableDeclarationIR,[.spectec-code]``$IROps#lift_variableDeclarationIR([.spectec-metavar]##variableDeclarationIR##)``>>.
  .. Return [.spectec-code]``[.spectec-metavar]##variableDeclaration##[.spectec-iter]##^?^##``.
-. Else:
- .. Let [.spectec-code]``[.spectec-metavar]##parserStatementIR##`` be [.spectec-code]``[.spectec-metavar]##parserBlockElementStatementIR##``.
+. Else if [.spectec-code]``[.spectec-metavar]##parserBlockElementStatementIR##`` is a [.spectec-code]``parserStatementIR``, call it [.spectec-code]``[.spectec-metavar]##parserStatementIR##``:
  .. Let [.spectec-code]``[.spectec-metavar]##parserStatement##[.spectec-iter]##^?^##`` be ? <<IROps.lift_parserStatementIR,[.spectec-code]``$IROps#lift_parserStatementIR([.spectec-metavar]##parserStatementIR##)``>>.
  .. Return [.spectec-code]``[.spectec-metavar]##parserStatement##[.spectec-iter]##^?^##``.
 
@@ -17011,6 +17009,1070 @@ If no step above concludes, there is no result.
 
 If no step above concludes, there is no result.
 
+xref:#Hoist.Expr[Hoist#Expr]:
+
+* Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR##``:
+* The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR##``.
+
+Hoisting constructor calls out of <<IR.typedExpressionIR,«[.spectec-code]``[.spectec-metavar]##constructorTargetIR##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##argumentListIR##`` [.spectec-code]``[.spectec-atom]##+)+##``» annotated with a pair of type [.spectec-code]``[.spectec-metavar]##typeIR##`` and compile-time known-ness [.spectec-code]``[.spectec-metavar]##ctk##``>>+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++:
+
+. Let «[.spectec-code]``[.spectec-metavar]##prefixedNameIR##`` [.spectec-code]``[.spectec-atom]##+<+##`` [.spectec-code]``++_++`` [.spectec-code]``[.spectec-atom]##+>+##``» be [.spectec-code]``[.spectec-metavar]##constructorTargetIR##``.
+. Let [.spectec-code]``[.spectec-metavar]##typeId##`` be ? the string form of  [.spectec-code]``[.spectec-metavar]##prefixedNameIR##``+++&#8201;<sup class="hint-name"><a href="#IR.flatten_prefixedNameIR">$IR#flatten_prefixedNameIR</a></sup>+++.
+. Let [.spectec-code]``[.spectec-metavar]##typeId ~fresh~##`` be ? a fresh type variable+++&#8201;<sup class="hint-name"><a href="#IR.fresh_typeId">$IR#fresh_typeId</a></sup>+++.
+. Let [.spectec-code]``[.spectec-metavar]##nameIR##`` be ? the concatenation of «[.spectec-code]``+[+`` [.spectec-code]``[.spectec-metavar]##typeId##,`` [.spectec-code]``{quot}_{quot},`` [.spectec-code]``[.spectec-metavar]##typeId ~fresh~##`` [.spectec-code]``+]+``»+++&#8201;<sup class="hint-name"><a href="#Stdlib.concat_text">$Stdlib#concat_text</a></sup>+++.
+. Let [.spectec-code]``[.spectec-metavar]##instantiationIR##`` be «[.spectec-code]``[.spectec-atom]##{nbsp}~EMPTY~##`` [.spectec-code]``[.spectec-metavar]##typeIR##`` [.spectec-code]``[.spectec-metavar]##constructorTargetIR##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##argumentListIR##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``·`` [.spectec-code]``[.spectec-atom]##+;+##``».
+. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##`` and <<IR.typedExpressionIR,«[.spectec-code]``[.spectec-atom]##{nbsp}~BARE~##`` [.spectec-code]``[.spectec-metavar]##nameIR##``» annotated with a pair of type [.spectec-code]``[.spectec-metavar]##typeIR##`` and compile-time known-ness [.spectec-code]``[.spectec-atom]##+CTK+##``>>.
+
+If no step above concludes, continue with <<Hoist.Expr-callExpressionIR-callable,Group callExpressionIR-callable>>.
+
+Hoisting constructor calls out of <<IR.typedExpressionIR,«[.spectec-code]``[.spectec-metavar]##callableTargetIR##`` [.spectec-code]``[.spectec-atom]##+<+##`` [.spectec-code]``[.spectec-metavar]##typeArgumentListIR##`` [.spectec-code]``[.spectec-atom]##+>+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##argumentIR##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+)+##``» annotated with [.spectec-code]``[.spectec-metavar]##expressionNoteIR##``>>+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++:
+
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~target~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##callableTargetIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##callableTargetIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.CallableTarget">Hoist#CallableTarget</a></sup>+++.
+. For each [.spectec-code]``[.spectec-metavar]##argumentIR##`` in [.spectec-code]``[.spectec-metavar]##argumentIR##[.spectec-iter]## {asterisk}##``:
++
+--
+ ** Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~arg~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##argumentIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##argumentIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Argument">Hoist#Argument</a></sup>+++.
+--
++
+Let [.spectec-code]``[.spectec-metavar]##argumentIR ~hoisted~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##instantiationIR ~arg~##[.spectec-iter]## {asterisk}##[.spectec-iter]## {asterisk}##`` be the resulting lists.
+. Let [.spectec-code]``[.spectec-metavar]##instantiationIR'##[.spectec-iter]## {asterisk}##`` be ? <<Stdlib.concat_,[.spectec-code]``$Stdlib#concat_<instantiationIR>([.spectec-metavar]##instantiationIR ~arg~##[.spectec-iter]## {asterisk}##[.spectec-iter]## {asterisk}##)``>>.
+. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~target~##[.spectec-iter]## {asterisk}##`` concatenated with [.spectec-code]``[.spectec-metavar]##instantiationIR'##[.spectec-iter]## {asterisk}##`` and <<IR.typedExpressionIR,«[.spectec-code]``[.spectec-metavar]##callableTargetIR ~hoisted~##`` [.spectec-code]``[.spectec-atom]##+<+##`` [.spectec-code]``[.spectec-metavar]##typeArgumentListIR##`` [.spectec-code]``[.spectec-atom]##+>+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##argumentIR ~hoisted~##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+)+##``» annotated with [.spectec-code]``[.spectec-metavar]##expressionNoteIR##``>>.
+
+If no step above concludes, continue with <<rel:Hoist.Expr-else,Otherwise>>.
+
+Hoisting constructor calls out of <<IR.typedExpressionIR,«[.spectec-code]``[.spectec-metavar]##unop##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR##``» annotated with [.spectec-code]``[.spectec-metavar]##expressionNoteIR##``>>+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++:
+
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and <<IR.typedExpressionIR,«[.spectec-code]``[.spectec-metavar]##unop##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##``» annotated with [.spectec-code]``[.spectec-metavar]##expressionNoteIR##``>>.
+
+If no step above concludes, continue with <<rel:Hoist.Expr-else,Otherwise>>.
+
+Hoisting constructor calls out of <<IR.typedExpressionIR,«[.spectec-code]``[.spectec-metavar]##typedExpressionIR ~l~##`` [.spectec-code]``[.spectec-metavar]##binop##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~r~##``» annotated with [.spectec-code]``[.spectec-metavar]##expressionNoteIR##``>>+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++:
+
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~l~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~l_hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~l~##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~r~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~r_hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~r~##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~l~##[.spectec-iter]## {asterisk}##`` concatenated with [.spectec-code]``[.spectec-metavar]##instantiationIR ~r~##[.spectec-iter]## {asterisk}##`` and <<IR.typedExpressionIR,«[.spectec-code]``[.spectec-metavar]##typedExpressionIR ~l_hoisted~##`` [.spectec-code]``[.spectec-metavar]##binop##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~r_hoisted~##``» annotated with [.spectec-code]``[.spectec-metavar]##expressionNoteIR##``>>.
+
+If no step above concludes, continue with <<rel:Hoist.Expr-else,Otherwise>>.
+
+Hoisting constructor calls out of <<IR.typedExpressionIR,«[.spectec-code]``[.spectec-metavar]##typedExpressionIR ~cond~##`` [.spectec-code]``[.spectec-atom]##+?+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~then~##`` [.spectec-code]``[.spectec-atom]##+:+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~else~##``» annotated with [.spectec-code]``[.spectec-metavar]##expressionNoteIR##``>>+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++:
+
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~cond~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~cond_hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~cond~##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~then~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~then_hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~then~##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~else~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~else_hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~else~##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~cond~##[.spectec-iter]## {asterisk}##`` concatenated with [.spectec-code]``[.spectec-metavar]##instantiationIR ~then~##[.spectec-iter]## {asterisk}##`` concatenated with [.spectec-code]``[.spectec-metavar]##instantiationIR ~else~##[.spectec-iter]## {asterisk}##`` and <<IR.typedExpressionIR,«[.spectec-code]``[.spectec-metavar]##typedExpressionIR ~cond_hoisted~##`` [.spectec-code]``[.spectec-atom]##+?+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~then_hoisted~##`` [.spectec-code]``[.spectec-atom]##+:+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~else_hoisted~##``» annotated with [.spectec-code]``[.spectec-metavar]##expressionNoteIR##``>>.
+
+If no step above concludes, continue with <<rel:Hoist.Expr-else,Otherwise>>.
+
+Hoisting constructor calls out of <<IR.typedExpressionIR,«[.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##typeIR##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR##``» annotated with [.spectec-code]``[.spectec-metavar]##expressionNoteIR##``>>+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++:
+
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and <<IR.typedExpressionIR,«[.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##typeIR##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##``» annotated with [.spectec-code]``[.spectec-metavar]##expressionNoteIR##``>>.
+
+If no step above concludes, continue with <<rel:Hoist.Expr-else,Otherwise>>.
+
+Hoisting constructor calls out of <<IR.typedExpressionIR,[.spectec-code]``[.spectec-metavar]##sequenceExpressionIR##`` annotated with [.spectec-code]``[.spectec-metavar]##expressionNoteIR##``>>+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++:
+
+. If [.spectec-code]``[.spectec-metavar]##sequenceExpressionIR##`` has the form «[.spectec-code]``[.spectec-atom]##+SEQ+##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+}+##``»:
+ .. For each [.spectec-code]``[.spectec-metavar]##typedExpressionIR##`` in [.spectec-code]``[.spectec-metavar]##typedExpressionIR##[.spectec-iter]## {asterisk}##``:
++
+--
+  *** Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+--
++
+Let [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##[.spectec-iter]## {asterisk}##`` be the resulting lists.
+ .. The result is ? instantiations <<Stdlib.concat_,[.spectec-code]``$Stdlib#concat_<instantiationIR>([.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##[.spectec-iter]## {asterisk}##)``>> and <<IR.typedExpressionIR,«[.spectec-code]``[.spectec-atom]##+SEQ+##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+}+##``» annotated with [.spectec-code]``[.spectec-metavar]##expressionNoteIR##``>>.
+. Else:
+ .. Let «[.spectec-code]``[.spectec-atom]##+SEQ+##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+,+##`` [.spectec-code]``[.spectec-atom]##+...+##`` [.spectec-code]``[.spectec-atom]##+}+##``» be [.spectec-code]``[.spectec-metavar]##sequenceExpressionIR##``.
+ .. For each [.spectec-code]``[.spectec-metavar]##typedExpressionIR##`` in [.spectec-code]``[.spectec-metavar]##typedExpressionIR##[.spectec-iter]## {asterisk}##``:
++
+--
+  *** Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+--
++
+Let [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##[.spectec-iter]## {asterisk}##`` be the resulting lists.
+ .. The result is ? instantiations <<Stdlib.concat_,[.spectec-code]``$Stdlib#concat_<instantiationIR>([.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##[.spectec-iter]## {asterisk}##)``>> and <<IR.typedExpressionIR,«[.spectec-code]``[.spectec-atom]##+SEQ+##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+,+##`` [.spectec-code]``[.spectec-atom]##+...+##`` [.spectec-code]``[.spectec-atom]##+}+##``» annotated with [.spectec-code]``[.spectec-metavar]##expressionNoteIR##``>>.
+
+If no step above concludes, continue with <<rel:Hoist.Expr-else,Otherwise>>.
+
+Hoisting constructor calls out of <<IR.typedExpressionIR,[.spectec-code]``[.spectec-metavar]##recordExpressionIR##`` annotated with [.spectec-code]``[.spectec-metavar]##expressionNoteIR##``>>+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++:
+
+. If [.spectec-code]``[.spectec-metavar]##recordExpressionIR##`` has the form «[.spectec-code]``[.spectec-atom]##+RECORD+##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``(`` [.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``[.spectec-atom]##+=+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR##`` [.spectec-code]``)[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+}+##``»:
+ .. For each [.spectec-code]``[.spectec-metavar]##typedExpressionIR##`` in [.spectec-code]``[.spectec-metavar]##typedExpressionIR##[.spectec-iter]## {asterisk}##``:
++
+--
+  *** Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+--
++
+Let [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##[.spectec-iter]## {asterisk}##`` be the resulting lists.
+ .. The result is ? instantiations <<Stdlib.concat_,[.spectec-code]``$Stdlib#concat_<instantiationIR>([.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##[.spectec-iter]## {asterisk}##)``>> and <<IR.typedExpressionIR,«[.spectec-code]``[.spectec-atom]##+RECORD+##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``(`` [.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``[.spectec-atom]##+=+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##`` [.spectec-code]``)[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+}+##``» annotated with [.spectec-code]``[.spectec-metavar]##expressionNoteIR##``>>.
+. Else:
+ .. Let «[.spectec-code]``[.spectec-atom]##+RECORD+##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``(`` [.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``[.spectec-atom]##+=+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR##`` [.spectec-code]``)[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+,+##`` [.spectec-code]``[.spectec-atom]##+...+##`` [.spectec-code]``[.spectec-atom]##+}+##``» be [.spectec-code]``[.spectec-metavar]##recordExpressionIR##``.
+ .. For each [.spectec-code]``[.spectec-metavar]##typedExpressionIR##`` in [.spectec-code]``[.spectec-metavar]##typedExpressionIR##[.spectec-iter]## {asterisk}##``:
++
+--
+  *** Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+--
++
+Let [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##[.spectec-iter]## {asterisk}##`` be the resulting lists.
+ .. The result is ? instantiations <<Stdlib.concat_,[.spectec-code]``$Stdlib#concat_<instantiationIR>([.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##[.spectec-iter]## {asterisk}##)``>> and <<IR.typedExpressionIR,«[.spectec-code]``[.spectec-atom]##+RECORD+##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``(`` [.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``[.spectec-atom]##+=+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##`` [.spectec-code]``)[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+,+##`` [.spectec-code]``[.spectec-atom]##+...+##`` [.spectec-code]``[.spectec-atom]##+}+##``» annotated with [.spectec-code]``[.spectec-metavar]##expressionNoteIR##``>>.
+
+If no step above concludes, continue with <<rel:Hoist.Expr-else,Otherwise>>.
+
+Hoisting constructor calls out of <<IR.typedExpressionIR,«[.spectec-code]``[.spectec-metavar]##typedExpressionIR ~base~##`` [.spectec-code]``[.spectec-atom]##+.+##`` [.spectec-code]``[.spectec-metavar]##nameIR##``» annotated with [.spectec-code]``[.spectec-metavar]##expressionNoteIR##``>>+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++:
+
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~base_hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~base~##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and <<IR.typedExpressionIR,«[.spectec-code]``[.spectec-metavar]##typedExpressionIR ~base_hoisted~##`` [.spectec-code]``[.spectec-atom]##+.+##`` [.spectec-code]``[.spectec-metavar]##nameIR##``» annotated with [.spectec-code]``[.spectec-metavar]##expressionNoteIR##``>>.
+
+If no step above concludes, continue with <<rel:Hoist.Expr-else,Otherwise>>.
+
+Hoisting constructor calls out of <<IR.typedExpressionIR,«[.spectec-code]``[.spectec-metavar]##typedExpressionIR ~base~##`` [.spectec-code]``[.spectec-atom]##+[+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~index~##`` [.spectec-code]``[.spectec-atom]##+]+##``» annotated with [.spectec-code]``[.spectec-metavar]##expressionNoteIR##``>>+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++:
+
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~base~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~base_hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~base~##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~index~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~index_hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~index~##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~base~##[.spectec-iter]## {asterisk}##`` concatenated with [.spectec-code]``[.spectec-metavar]##instantiationIR ~index~##[.spectec-iter]## {asterisk}##`` and <<IR.typedExpressionIR,«[.spectec-code]``[.spectec-metavar]##typedExpressionIR ~base_hoisted~##`` [.spectec-code]``[.spectec-atom]##+[+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~index_hoisted~##`` [.spectec-code]``[.spectec-atom]##+]+##``» annotated with [.spectec-code]``[.spectec-metavar]##expressionNoteIR##``>>.
+
+If no step above concludes, continue with <<rel:Hoist.Expr-else,Otherwise>>.
+
+Hoisting constructor calls out of <<IR.typedExpressionIR,«[.spectec-code]``[.spectec-metavar]##typedExpressionIR ~base~##`` [.spectec-code]``[.spectec-atom]##+[+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~l~##`` [.spectec-code]``[.spectec-metavar]##sliceop##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~r~##`` [.spectec-code]``[.spectec-atom]##+]+##``» annotated with [.spectec-code]``[.spectec-metavar]##expressionNoteIR##``>>+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++:
+
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~base~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~base_hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~base~##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~l~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~l_hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~l~##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~r~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~r_hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~r~##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~base~##[.spectec-iter]## {asterisk}##`` concatenated with [.spectec-code]``[.spectec-metavar]##instantiationIR ~l~##[.spectec-iter]## {asterisk}##`` concatenated with [.spectec-code]``[.spectec-metavar]##instantiationIR ~r~##[.spectec-iter]## {asterisk}##`` and <<IR.typedExpressionIR,«[.spectec-code]``[.spectec-metavar]##typedExpressionIR ~base_hoisted~##`` [.spectec-code]``[.spectec-atom]##+[+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~l_hoisted~##`` [.spectec-code]``[.spectec-metavar]##sliceop##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~r_hoisted~##`` [.spectec-code]``[.spectec-atom]##+]+##``» annotated with [.spectec-code]``[.spectec-metavar]##expressionNoteIR##``>>.
+
+If no step above concludes, continue with <<rel:Hoist.Expr-else,Otherwise>>.
+
+Hoisting constructor calls out of <<IR.typedExpressionIR,«[.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR##`` [.spectec-code]``[.spectec-atom]##+)+##``» annotated with [.spectec-code]``[.spectec-metavar]##expressionNoteIR##``>>+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++:
+
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and <<IR.typedExpressionIR,«[.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##`` [.spectec-code]``[.spectec-atom]##+)+##``» annotated with [.spectec-code]``[.spectec-metavar]##expressionNoteIR##``>>.
+
+If no step above concludes, continue with <<rel:Hoist.Expr-else,Otherwise>>.
+
+. +++<span id="rel:Hoist.Expr-else"></span>+++Otherwise:
+ .. Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR'##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++:
+  ... The result is instantiations [.spectec-code]``·`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR'##``.
+
+xref:#Hoist.Expr[Hoist#Expr] dispatch:
+
+. Try:
+ .. Let [.spectec-code]``[.spectec-metavar]##expressionIR##`` and <<IR.expressionNoteIR,a pair of type [.spectec-code]``[.spectec-metavar]##typeIR##`` and compile-time known-ness [.spectec-code]``[.spectec-metavar]##ctk##``>> be the expression and the note of [.spectec-code]``[.spectec-metavar]##typedExpressionIR'##``.
+ .. If [.spectec-code]``[.spectec-metavar]##expressionIR##`` is a [.spectec-code]``callExpressionIR``, call it [.spectec-code]``[.spectec-metavar]##callExpressionIR##``:
+  ... If [.spectec-code]``[.spectec-metavar]##callExpressionIR##`` has the form «[.spectec-code]``[.spectec-metavar]##constructorTargetIR##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##argumentListIR##`` [.spectec-code]``[.spectec-atom]##+)+##``»: goto xref:#Hoist.Expr-callExpressionIR-constructor[callExpressionIR-constructor]
+. Then, try:
+ .. Let [.spectec-code]``[.spectec-metavar]##expressionIR##`` and [.spectec-code]``[.spectec-metavar]##expressionNoteIR##`` be the expression and the note of [.spectec-code]``[.spectec-metavar]##typedExpressionIR'##``.
+ .. If [.spectec-code]``[.spectec-metavar]##expressionIR##`` is a [.spectec-code]``callExpressionIR``, call it [.spectec-code]``[.spectec-metavar]##callExpressionIR##``:
+  ... If [.spectec-code]``[.spectec-metavar]##callExpressionIR##`` has the form «[.spectec-code]``[.spectec-metavar]##callableTargetIR##`` [.spectec-code]``[.spectec-atom]##+<+##`` [.spectec-code]``[.spectec-metavar]##typeArgumentListIR##`` [.spectec-code]``[.spectec-atom]##+>+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##argumentIR##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+)+##``»: goto xref:#Hoist.Expr-callExpressionIR-callable[callExpressionIR-callable]
+ .. Else if [.spectec-code]``[.spectec-metavar]##expressionIR##`` is an [.spectec-code]``unaryExpressionIR`` of the form «[.spectec-code]``[.spectec-metavar]##unop##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR##``»: goto xref:#Hoist.Expr-unaryExpressionIR[unaryExpressionIR]
+ .. Else if [.spectec-code]``[.spectec-metavar]##expressionIR##`` is a [.spectec-code]``binaryExpressionIR`` of the form «[.spectec-code]``[.spectec-metavar]##typedExpressionIR ~l~##`` [.spectec-code]``[.spectec-metavar]##binop##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~r~##``»: goto xref:#Hoist.Expr-binaryExpressionIR[binaryExpressionIR]
+ .. Else if [.spectec-code]``[.spectec-metavar]##expressionIR##`` is a [.spectec-code]``ternaryExpressionIR`` of the form «[.spectec-code]``[.spectec-metavar]##typedExpressionIR ~cond~##`` [.spectec-code]``[.spectec-atom]##+?+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~then~##`` [.spectec-code]``[.spectec-atom]##+:+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~else~##``»: goto xref:#Hoist.Expr-ternaryExpressionIR[ternaryExpressionIR]
+ .. Else if [.spectec-code]``[.spectec-metavar]##expressionIR##`` is a [.spectec-code]``castExpressionIR`` of the form «[.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##typeIR##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR##``»: goto xref:#Hoist.Expr-castExpressionIR[castExpressionIR]
+ .. Else if [.spectec-code]``[.spectec-metavar]##expressionIR##`` is a [.spectec-code]``sequenceExpressionIR``, call it [.spectec-code]``[.spectec-metavar]##sequenceExpressionIR##``: goto xref:#Hoist.Expr-sequenceExpressionIR[sequenceExpressionIR]
+ .. Else if [.spectec-code]``[.spectec-metavar]##expressionIR##`` is a [.spectec-code]``recordExpressionIR``, call it [.spectec-code]``[.spectec-metavar]##recordExpressionIR##``: goto xref:#Hoist.Expr-recordExpressionIR[recordExpressionIR]
+ .. Else if [.spectec-code]``[.spectec-metavar]##expressionIR##`` is a [.spectec-code]``memberAccessExpressionIR`` of the form «[.spectec-code]``[.spectec-metavar]##memberAccessBaseIR##`` [.spectec-code]``[.spectec-atom]##+.+##`` [.spectec-code]``[.spectec-metavar]##nameIR##``»:
+  ... If [.spectec-code]``[.spectec-metavar]##memberAccessBaseIR##`` is a [.spectec-code]``typedExpressionIR``, call it [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~base~##``: goto xref:#Hoist.Expr-memberAccessExpressionIR[memberAccessExpressionIR]
+ .. Else if [.spectec-code]``[.spectec-metavar]##expressionIR##`` is an [.spectec-code]``indexAccessExpressionIR`` of the form «[.spectec-code]``[.spectec-metavar]##typedExpressionIR ~base~##`` [.spectec-code]``[.spectec-atom]##+[+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~index~##`` [.spectec-code]``[.spectec-atom]##+]+##``»: goto xref:#Hoist.Expr-indexAccessExpressionIR[indexAccessExpressionIR]
+ .. Else if [.spectec-code]``[.spectec-metavar]##expressionIR##`` is a [.spectec-code]``sliceAccessExpressionIR`` of the form «[.spectec-code]``[.spectec-metavar]##typedExpressionIR ~base~##`` [.spectec-code]``[.spectec-atom]##+[+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~l~##`` [.spectec-code]``[.spectec-metavar]##sliceop##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~r~##`` [.spectec-code]``[.spectec-atom]##+]+##``»: goto xref:#Hoist.Expr-sliceAccessExpressionIR[sliceAccessExpressionIR]
+ .. Else if [.spectec-code]``[.spectec-metavar]##expressionIR##`` is a [.spectec-code]``parenthesizedExpressionIR`` of the form «[.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR##`` [.spectec-code]``[.spectec-atom]##+)+##``»: goto xref:#Hoist.Expr-parenthesizedExpressionIR[parenthesizedExpressionIR]
+
+If no step above concludes, continue with <<rel:Hoist.Expr-else,Otherwise>>.
+
+xref:#Hoist.Argument[Hoist#Argument]:
+
+* Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##argumentIR##``:
+* The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##argumentIR##``.
+
+Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Argument">Hoist#Argument</a></sup>+++:
+
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##``.
+
+If no step above concludes, continue with <<rel:Hoist.Argument-else,Otherwise>>.
+
+Hoisting constructor calls out of «[.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``[.spectec-atom]##+=+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR##``»+++&#8201;<sup class="hint-name"><a href="#Hoist.Argument">Hoist#Argument</a></sup>+++:
+
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and «[.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``[.spectec-atom]##+=+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##``».
+
+If no step above concludes, continue with <<rel:Hoist.Argument-else,Otherwise>>.
+
+. +++<span id="rel:Hoist.Argument-else"></span>+++Otherwise:
+ .. Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##argumentIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Argument">Hoist#Argument</a></sup>+++:
+  ... The result is instantiations [.spectec-code]``·`` and [.spectec-code]``[.spectec-metavar]##argumentIR##``.
+
+xref:#Hoist.Argument[Hoist#Argument] dispatch:
+
+. If [.spectec-code]``[.spectec-metavar]##argumentIR##`` is a [.spectec-code]``typedExpressionIR``, call it [.spectec-code]``[.spectec-metavar]##typedExpressionIR##``: goto xref:#Hoist.Argument-typedExpressionIR[typedExpressionIR]
+. Else if [.spectec-code]``[.spectec-metavar]##argumentIR##`` has the form «[.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``[.spectec-atom]##+=+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR##``»: goto xref:#Hoist.Argument-named[named]
+
+If no step above concludes, continue with <<rel:Hoist.Argument-else,Otherwise>>.
+
+xref:#Hoist.CallableTarget[Hoist#CallableTarget]:
+
+* Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##callableTargetIR##``:
+* The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##callableTargetIR##``.
+
+Hoisting constructor calls out of «[.spectec-code]``[.spectec-metavar]##typedExpressionIR ~base~##`` [.spectec-code]``[.spectec-atom]##+.+##`` [.spectec-code]``[.spectec-metavar]##nameIR##``»+++&#8201;<sup class="hint-name"><a href="#Hoist.CallableTarget">Hoist#CallableTarget</a></sup>+++:
+
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~base_hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~base~##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and «[.spectec-code]``[.spectec-metavar]##typedExpressionIR ~base_hoisted~##`` [.spectec-code]``[.spectec-atom]##+.+##`` [.spectec-code]``[.spectec-metavar]##nameIR##``».
+
+If no step above concludes, continue with <<rel:Hoist.CallableTarget-else,Otherwise>>.
+
+Hoisting constructor calls out of «[.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##callableTargetIR##`` [.spectec-code]``[.spectec-atom]##+)+##``»+++&#8201;<sup class="hint-name"><a href="#Hoist.CallableTarget">Hoist#CallableTarget</a></sup>+++:
+
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##callableTargetIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##callableTargetIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.CallableTarget">Hoist#CallableTarget</a></sup>+++.
+. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and «[.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##callableTargetIR ~hoisted~##`` [.spectec-code]``[.spectec-atom]##+)+##``».
+
+If no step above concludes, continue with <<rel:Hoist.CallableTarget-else,Otherwise>>.
+
+. +++<span id="rel:Hoist.CallableTarget-else"></span>+++Otherwise:
+ .. Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##callableTargetIR'##``+++&#8201;<sup class="hint-name"><a href="#Hoist.CallableTarget">Hoist#CallableTarget</a></sup>+++:
+  ... The result is instantiations [.spectec-code]``·`` and [.spectec-code]``[.spectec-metavar]##callableTargetIR'##``.
+
+xref:#Hoist.CallableTarget[Hoist#CallableTarget] dispatch:
+
+. If [.spectec-code]``[.spectec-metavar]##callableTargetIR'##`` has the form «[.spectec-code]``[.spectec-metavar]##typedExpressionIR ~base~##`` [.spectec-code]``[.spectec-atom]##+.+##`` [.spectec-code]``[.spectec-metavar]##nameIR##``»: goto xref:#Hoist.CallableTarget-typedExpressionIR[typedExpressionIR]
+. Else if [.spectec-code]``[.spectec-metavar]##callableTargetIR'##`` has the form «[.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##callableTargetIR##`` [.spectec-code]``[.spectec-atom]##+)+##``»: goto xref:#Hoist.CallableTarget-parenthesized[parenthesized]
+
+If no step above concludes, continue with <<rel:Hoist.CallableTarget-else,Otherwise>>.
+
+xref:#Hoist.Lvalue[Hoist#Lvalue]:
+
+* Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedLvalueIR##``:
+* The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedLvalueIR##``.
+
+Hoisting constructor calls out of <<IR.typedLvalueIR,«[.spectec-code]``[.spectec-metavar]##typedLvalueIR ~base~##`` [.spectec-code]``[.spectec-atom]##+.+##`` [.spectec-code]``[.spectec-metavar]##nameIR##``» with note [.spectec-code]``[.spectec-metavar]##lvalueNoteIR##``>>+++&#8201;<sup class="hint-name"><a href="#Hoist.Lvalue">Hoist#Lvalue</a></sup>+++:
+
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedLvalueIR ~base_hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedLvalueIR ~base~##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Lvalue">Hoist#Lvalue</a></sup>+++.
+. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and <<IR.typedLvalueIR,«[.spectec-code]``[.spectec-metavar]##typedLvalueIR ~base_hoisted~##`` [.spectec-code]``[.spectec-atom]##+.+##`` [.spectec-code]``[.spectec-metavar]##nameIR##``» with note [.spectec-code]``[.spectec-metavar]##lvalueNoteIR##``>>.
+
+If no step above concludes, continue with <<rel:Hoist.Lvalue-else,Otherwise>>.
+
+Hoisting constructor calls out of <<IR.typedLvalueIR,«[.spectec-code]``[.spectec-metavar]##typedLvalueIR ~base~##`` [.spectec-code]``[.spectec-atom]##+[+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~index~##`` [.spectec-code]``[.spectec-atom]##+]+##``» with note [.spectec-code]``[.spectec-metavar]##lvalueNoteIR##``>>+++&#8201;<sup class="hint-name"><a href="#Hoist.Lvalue">Hoist#Lvalue</a></sup>+++:
+
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~base~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedLvalueIR ~base_hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedLvalueIR ~base~##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Lvalue">Hoist#Lvalue</a></sup>+++.
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~index~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~index_hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~index~##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~base~##[.spectec-iter]## {asterisk}##`` concatenated with [.spectec-code]``[.spectec-metavar]##instantiationIR ~index~##[.spectec-iter]## {asterisk}##`` and <<IR.typedLvalueIR,«[.spectec-code]``[.spectec-metavar]##typedLvalueIR ~base_hoisted~##`` [.spectec-code]``[.spectec-atom]##+[+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~index_hoisted~##`` [.spectec-code]``[.spectec-atom]##+]+##``» with note [.spectec-code]``[.spectec-metavar]##lvalueNoteIR##``>>.
+
+If no step above concludes, continue with <<rel:Hoist.Lvalue-else,Otherwise>>.
+
+Hoisting constructor calls out of <<IR.typedLvalueIR,«[.spectec-code]``[.spectec-metavar]##typedLvalueIR ~base~##`` [.spectec-code]``[.spectec-atom]##+[+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~l~##`` [.spectec-code]``[.spectec-metavar]##sliceop##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~r~##`` [.spectec-code]``[.spectec-atom]##+]+##``» with note [.spectec-code]``[.spectec-metavar]##lvalueNoteIR##``>>+++&#8201;<sup class="hint-name"><a href="#Hoist.Lvalue">Hoist#Lvalue</a></sup>+++:
+
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~base~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedLvalueIR ~base_hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedLvalueIR ~base~##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Lvalue">Hoist#Lvalue</a></sup>+++.
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~l~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~l_hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~l~##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~r~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~r_hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~r~##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~base~##[.spectec-iter]## {asterisk}##`` concatenated with [.spectec-code]``[.spectec-metavar]##instantiationIR ~l~##[.spectec-iter]## {asterisk}##`` concatenated with [.spectec-code]``[.spectec-metavar]##instantiationIR ~r~##[.spectec-iter]## {asterisk}##`` and <<IR.typedLvalueIR,«[.spectec-code]``[.spectec-metavar]##typedLvalueIR ~base_hoisted~##`` [.spectec-code]``[.spectec-atom]##+[+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~l_hoisted~##`` [.spectec-code]``[.spectec-metavar]##sliceop##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~r_hoisted~##`` [.spectec-code]``[.spectec-atom]##+]+##``» with note [.spectec-code]``[.spectec-metavar]##lvalueNoteIR##``>>.
+
+If no step above concludes, continue with <<rel:Hoist.Lvalue-else,Otherwise>>.
+
+Hoisting constructor calls out of <<IR.typedLvalueIR,«[.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##typedLvalueIR##`` [.spectec-code]``[.spectec-atom]##+)+##``» with note [.spectec-code]``[.spectec-metavar]##lvalueNoteIR##``>>+++&#8201;<sup class="hint-name"><a href="#Hoist.Lvalue">Hoist#Lvalue</a></sup>+++:
+
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedLvalueIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedLvalueIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Lvalue">Hoist#Lvalue</a></sup>+++.
+. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and <<IR.typedLvalueIR,«[.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##typedLvalueIR ~hoisted~##`` [.spectec-code]``[.spectec-atom]##+)+##``» with note [.spectec-code]``[.spectec-metavar]##lvalueNoteIR##``>>.
+
+If no step above concludes, continue with <<rel:Hoist.Lvalue-else,Otherwise>>.
+
+. +++<span id="rel:Hoist.Lvalue-else"></span>+++Otherwise:
+ .. Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedLvalueIR'##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Lvalue">Hoist#Lvalue</a></sup>+++:
+  ... The result is instantiations [.spectec-code]``·`` and [.spectec-code]``[.spectec-metavar]##typedLvalueIR'##``.
+
+xref:#Hoist.Lvalue[Hoist#Lvalue] dispatch:
+
+. Let [.spectec-code]``[.spectec-metavar]##lvalueIR##`` and [.spectec-code]``[.spectec-metavar]##lvalueNoteIR##`` be the lvalue and the note of [.spectec-code]``[.spectec-metavar]##typedLvalueIR'##``.
+. If [.spectec-code]``[.spectec-metavar]##lvalueIR##`` has the form «[.spectec-code]``[.spectec-metavar]##typedLvalueIR ~base~##`` [.spectec-code]``[.spectec-atom]##+.+##`` [.spectec-code]``[.spectec-metavar]##nameIR##``»: goto xref:#Hoist.Lvalue-member[member]
+. Else if [.spectec-code]``[.spectec-metavar]##lvalueIR##`` has the form «[.spectec-code]``[.spectec-metavar]##typedLvalueIR ~base~##`` [.spectec-code]``[.spectec-atom]##+[+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~index~##`` [.spectec-code]``[.spectec-atom]##+]+##``»: goto xref:#Hoist.Lvalue-index[index]
+. Else if [.spectec-code]``[.spectec-metavar]##lvalueIR##`` has the form «[.spectec-code]``[.spectec-metavar]##typedLvalueIR ~base~##`` [.spectec-code]``[.spectec-atom]##+[+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~l~##`` [.spectec-code]``[.spectec-metavar]##sliceop##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~r~##`` [.spectec-code]``[.spectec-atom]##+]+##``»: goto xref:#Hoist.Lvalue-slice[slice]
+. Else if [.spectec-code]``[.spectec-metavar]##lvalueIR##`` has the form «[.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##typedLvalueIR##`` [.spectec-code]``[.spectec-atom]##+)+##``»: goto xref:#Hoist.Lvalue-parenthesized[parenthesized]
+
+If no step above concludes, continue with <<rel:Hoist.Lvalue-else,Otherwise>>.
+
+xref:#Hoist.Stmt[Hoist#Stmt]:
+
+* Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##statementIR##``:
+* The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##statementIR##``.
+
+Hoisting constructor calls out of «[.spectec-code]``[.spectec-metavar]##typedLvalueIR##`` [.spectec-code]``[.spectec-metavar]##assignop##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR##`` [.spectec-code]``[.spectec-atom]##+;+##``»+++&#8201;<sup class="hint-name"><a href="#Hoist.Stmt">Hoist#Stmt</a></sup>+++:
+
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~l~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedLvalueIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedLvalueIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Lvalue">Hoist#Lvalue</a></sup>+++.
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~r~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~l~##[.spectec-iter]## {asterisk}##`` concatenated with [.spectec-code]``[.spectec-metavar]##instantiationIR ~r~##[.spectec-iter]## {asterisk}##`` and «[.spectec-code]``[.spectec-metavar]##typedLvalueIR ~hoisted~##`` [.spectec-code]``[.spectec-metavar]##assignop##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##`` [.spectec-code]``[.spectec-atom]##+;+##``».
+
+If no step above concludes, continue with <<rel:Hoist.Stmt-else,Otherwise>>.
+
+Hoisting constructor calls out of «[.spectec-code]``[.spectec-metavar]##callableTargetIR##`` [.spectec-code]``[.spectec-atom]##+<+##`` [.spectec-code]``[.spectec-metavar]##typeArgumentListIR##`` [.spectec-code]``[.spectec-atom]##+>+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##argumentIR##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-atom]##+;+##``»+++&#8201;<sup class="hint-name"><a href="#Hoist.Stmt">Hoist#Stmt</a></sup>+++:
+
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~target~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##callableTargetIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##callableTargetIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.CallableTarget">Hoist#CallableTarget</a></sup>+++.
+. For each [.spectec-code]``[.spectec-metavar]##argumentIR##`` in [.spectec-code]``[.spectec-metavar]##argumentIR##[.spectec-iter]## {asterisk}##``:
++
+--
+ ** Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~arg~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##argumentIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##argumentIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Argument">Hoist#Argument</a></sup>+++.
+--
++
+Let [.spectec-code]``[.spectec-metavar]##argumentIR ~hoisted~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##instantiationIR ~arg~##[.spectec-iter]## {asterisk}##[.spectec-iter]## {asterisk}##`` be the resulting lists.
+. Let [.spectec-code]``[.spectec-metavar]##instantiationIR'##[.spectec-iter]## {asterisk}##`` be ? <<Stdlib.concat_,[.spectec-code]``$Stdlib#concat_<instantiationIR>([.spectec-metavar]##instantiationIR ~arg~##[.spectec-iter]## {asterisk}##[.spectec-iter]## {asterisk}##)``>>.
+. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~target~##[.spectec-iter]## {asterisk}##`` concatenated with [.spectec-code]``[.spectec-metavar]##instantiationIR'##[.spectec-iter]## {asterisk}##`` and «[.spectec-code]``[.spectec-metavar]##callableTargetIR ~hoisted~##`` [.spectec-code]``[.spectec-atom]##+<+##`` [.spectec-code]``[.spectec-metavar]##typeArgumentListIR##`` [.spectec-code]``[.spectec-atom]##+>+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##argumentIR ~hoisted~##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-atom]##+;+##``».
+
+If no step above concludes, continue with <<rel:Hoist.Stmt-else,Otherwise>>.
+
+Hoisting constructor calls out of «[.spectec-code]``[.spectec-atom]##+RETURN+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR##`` [.spectec-code]``[.spectec-atom]##+;+##``»+++&#8201;<sup class="hint-name"><a href="#Hoist.Stmt">Hoist#Stmt</a></sup>+++:
+
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and «[.spectec-code]``[.spectec-atom]##+RETURN+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##`` [.spectec-code]``[.spectec-atom]##+;+##``».
+
+If no step above concludes, continue with <<rel:Hoist.Stmt-else,Otherwise>>.
+
+Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##blockStatementIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Stmt">Hoist#Stmt</a></sup>+++:
+
+. Let [.spectec-code]``[.spectec-metavar]##blockStatementIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##blockStatementIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Block">Hoist#Block</a></sup>+++.
+. The result is instantiations [.spectec-code]``·`` and [.spectec-code]``[.spectec-metavar]##blockStatementIR ~hoisted~##``.
+
+If no step above concludes, continue with <<rel:Hoist.Stmt-else,Otherwise>>.
+
+Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##conditionalStatementIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Stmt">Hoist#Stmt</a></sup>+++:
+
+. If [.spectec-code]``[.spectec-metavar]##conditionalStatementIR##`` has the form «[.spectec-code]``[.spectec-atom]##+IF+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~cond~##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-metavar]##statementIR ~then~##``»:
+ .. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~cond_hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~cond~##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+ .. Let [.spectec-code]``[.spectec-metavar]##statementIR ~then_hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##statementIR ~then~##`` in its own scope+++&#8201;<sup class="hint-name"><a href="#Hoist.ScopedStmt">Hoist#ScopedStmt</a></sup>+++.
+ .. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and «[.spectec-code]``[.spectec-atom]##+IF+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~cond_hoisted~##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-metavar]##statementIR ~then_hoisted~##``».
+. Else:
+ .. Let «[.spectec-code]``[.spectec-atom]##+IF+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~cond~##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-metavar]##statementIR ~then~##`` [.spectec-code]``[.spectec-atom]##+ELSE+##`` [.spectec-code]``[.spectec-metavar]##statementIR ~else~##``» be [.spectec-code]``[.spectec-metavar]##conditionalStatementIR##``.
+ .. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~cond_hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~cond~##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+ .. Let [.spectec-code]``[.spectec-metavar]##statementIR ~then_hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##statementIR ~then~##`` in its own scope+++&#8201;<sup class="hint-name"><a href="#Hoist.ScopedStmt">Hoist#ScopedStmt</a></sup>+++.
+ .. Let [.spectec-code]``[.spectec-metavar]##statementIR ~else_hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##statementIR ~else~##`` in its own scope+++&#8201;<sup class="hint-name"><a href="#Hoist.ScopedStmt">Hoist#ScopedStmt</a></sup>+++.
+ .. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and «[.spectec-code]``[.spectec-atom]##+IF+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~cond_hoisted~##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-metavar]##statementIR ~then_hoisted~##`` [.spectec-code]``[.spectec-atom]##+ELSE+##`` [.spectec-code]``[.spectec-metavar]##statementIR ~else_hoisted~##``».
+
+If no step above concludes, continue with <<rel:Hoist.Stmt-else,Otherwise>>.
+
+Hoisting constructor calls out of «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-atom]##+FOR+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##forInitStatementIR##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+;+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~cond~##`` [.spectec-code]``[.spectec-atom]##+;+##`` [.spectec-code]``[.spectec-metavar]##forUpdateStatementIR##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-metavar]##statementIR ~body~##``»+++&#8201;<sup class="hint-name"><a href="#Hoist.Stmt">Hoist#Stmt</a></sup>+++:
+
+. For each [.spectec-code]``[.spectec-metavar]##forInitStatementIR##`` in [.spectec-code]``[.spectec-metavar]##forInitStatementIR##[.spectec-iter]## {asterisk}##``:
++
+--
+ ** Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~init~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##forInitStatementIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##forInitStatementIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.ForInitStmt">Hoist#ForInitStmt</a></sup>+++.
+--
++
+Let [.spectec-code]``[.spectec-metavar]##forInitStatementIR ~hoisted~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##instantiationIR ~init~##[.spectec-iter]## {asterisk}##[.spectec-iter]## {asterisk}##`` be the resulting lists.
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~cond~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~cond_hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~cond~##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+. For each [.spectec-code]``[.spectec-metavar]##forUpdateStatementIR##`` in [.spectec-code]``[.spectec-metavar]##forUpdateStatementIR##[.spectec-iter]## {asterisk}##``:
++
+--
+ ** Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~update~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##forUpdateStatementIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##forUpdateStatementIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.ForUpdateStmt">Hoist#ForUpdateStmt</a></sup>+++.
+--
++
+Let [.spectec-code]``[.spectec-metavar]##forUpdateStatementIR ~hoisted~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##instantiationIR ~update~##[.spectec-iter]## {asterisk}##[.spectec-iter]## {asterisk}##`` be the resulting lists.
+. Let [.spectec-code]``[.spectec-metavar]##statementIR ~body_hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##statementIR ~body~##`` in its own scope+++&#8201;<sup class="hint-name"><a href="#Hoist.ScopedStmt">Hoist#ScopedStmt</a></sup>+++.
+. Let [.spectec-code]``[.spectec-metavar]##instantiationIR'##[.spectec-iter]## {asterisk}##`` be ? <<Stdlib.concat_,[.spectec-code]``$Stdlib#concat_<instantiationIR>([.spectec-metavar]##instantiationIR ~init~##[.spectec-iter]## {asterisk}##[.spectec-iter]## {asterisk}##)``>>.
+. Let [.spectec-code]``[.spectec-metavar]##instantiationIR''##[.spectec-iter]## {asterisk}##`` be ? <<Stdlib.concat_,[.spectec-code]``$Stdlib#concat_<instantiationIR>([.spectec-metavar]##instantiationIR ~update~##[.spectec-iter]## {asterisk}##[.spectec-iter]## {asterisk}##)``>>.
+. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR'##[.spectec-iter]## {asterisk}##`` concatenated with [.spectec-code]``[.spectec-metavar]##instantiationIR ~cond~##[.spectec-iter]## {asterisk}##`` concatenated with [.spectec-code]``[.spectec-metavar]##instantiationIR''##[.spectec-iter]## {asterisk}##`` and «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-atom]##+FOR+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##forInitStatementIR ~hoisted~##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+;+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~cond_hoisted~##`` [.spectec-code]``[.spectec-atom]##+;+##`` [.spectec-code]``[.spectec-metavar]##forUpdateStatementIR ~hoisted~##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-metavar]##statementIR ~body_hoisted~##``».
+
+If no step above concludes, continue with <<Hoist.Stmt-forStatementIR-in,Group forStatementIR-in>>.
+
+Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##forStatementIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Stmt">Hoist#Stmt</a></sup>+++:
+
+. If [.spectec-code]``[.spectec-metavar]##forStatementIR##`` has the form «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-atom]##+FOR+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##typeIR##`` [.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``[.spectec-atom]##+IN+##`` [.spectec-code]``[.spectec-metavar]##forCollectionExpressionIR##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-metavar]##statementIR ~body~##``»:
+ .. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##forCollectionExpressionIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##forCollectionExpressionIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.ForCollectionExpr">Hoist#ForCollectionExpr</a></sup>+++.
+ .. Let [.spectec-code]``[.spectec-metavar]##statementIR ~body_hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##statementIR ~body~##`` in its own scope+++&#8201;<sup class="hint-name"><a href="#Hoist.ScopedStmt">Hoist#ScopedStmt</a></sup>+++.
+ .. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-atom]##+FOR+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##typeIR##`` [.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``[.spectec-atom]##+IN+##`` [.spectec-code]``[.spectec-metavar]##forCollectionExpressionIR ~hoisted~##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-metavar]##statementIR ~body_hoisted~##``».
+. Else if [.spectec-code]``[.spectec-metavar]##forStatementIR##`` has the form «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-atom]##+FOR+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##annotationList ~var~##`` [.spectec-code]``[.spectec-metavar]##typeIR##`` [.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``[.spectec-atom]##+IN+##`` [.spectec-code]``[.spectec-metavar]##forCollectionExpressionIR##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-metavar]##statementIR ~body~##``»:
+ .. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##forCollectionExpressionIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##forCollectionExpressionIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.ForCollectionExpr">Hoist#ForCollectionExpr</a></sup>+++.
+ .. Let [.spectec-code]``[.spectec-metavar]##statementIR ~body_hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##statementIR ~body~##`` in its own scope+++&#8201;<sup class="hint-name"><a href="#Hoist.ScopedStmt">Hoist#ScopedStmt</a></sup>+++.
+ .. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-atom]##+FOR+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##annotationList ~var~##`` [.spectec-code]``[.spectec-metavar]##typeIR##`` [.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``[.spectec-atom]##+IN+##`` [.spectec-code]``[.spectec-metavar]##forCollectionExpressionIR ~hoisted~##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-metavar]##statementIR ~body_hoisted~##``».
+
+If no step above concludes, continue with <<rel:Hoist.Stmt-else,Otherwise>>.
+
+Hoisting constructor calls out of «[.spectec-code]``[.spectec-atom]##+SWITCH+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``[.spectec-metavar]##switchCaseIR##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+}+##``»+++&#8201;<sup class="hint-name"><a href="#Hoist.Stmt">Hoist#Stmt</a></sup>+++:
+
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+. For each [.spectec-code]``[.spectec-metavar]##switchCaseIR##`` in [.spectec-code]``[.spectec-metavar]##switchCaseIR##[.spectec-iter]## {asterisk}##``:
++
+--
+ ** Let [.spectec-code]``[.spectec-metavar]##switchCaseIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##switchCaseIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.SwitchCase">Hoist#SwitchCase</a></sup>+++.
+--
++
+Let [.spectec-code]``[.spectec-metavar]##switchCaseIR ~hoisted~##[.spectec-iter]## {asterisk}##`` be the resulting list.
+. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and «[.spectec-code]``[.spectec-atom]##+SWITCH+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``[.spectec-metavar]##switchCaseIR ~hoisted~##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+}+##``».
+
+If no step above concludes, continue with <<rel:Hoist.Stmt-else,Otherwise>>.
+
+. +++<span id="rel:Hoist.Stmt-else"></span>+++Otherwise:
+ .. Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##statementIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Stmt">Hoist#Stmt</a></sup>+++:
+  ... The result is instantiations [.spectec-code]``·`` and [.spectec-code]``[.spectec-metavar]##statementIR##``.
+
+xref:#Hoist.Stmt[Hoist#Stmt] dispatch:
+
+. If [.spectec-code]``[.spectec-metavar]##statementIR##`` is an [.spectec-code]``assignmentStatementIR`` of the form «[.spectec-code]``[.spectec-metavar]##typedLvalueIR##`` [.spectec-code]``[.spectec-metavar]##assignop##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR##`` [.spectec-code]``[.spectec-atom]##+;+##``»: goto xref:#Hoist.Stmt-assignmentStatementIR[assignmentStatementIR]
+. Else if [.spectec-code]``[.spectec-metavar]##statementIR##`` is a [.spectec-code]``callStatementIR`` of the form «[.spectec-code]``[.spectec-metavar]##callableTargetIR##`` [.spectec-code]``[.spectec-atom]##+<+##`` [.spectec-code]``[.spectec-metavar]##typeArgumentListIR##`` [.spectec-code]``[.spectec-atom]##+>+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##argumentIR##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-atom]##+;+##``»: goto xref:#Hoist.Stmt-callStatementIR[callStatementIR]
+. Else if [.spectec-code]``[.spectec-metavar]##statementIR##`` is a [.spectec-code]``returnStatementIR``, call it [.spectec-code]``[.spectec-metavar]##returnStatementIR##``:
+ .. If [.spectec-code]``[.spectec-metavar]##returnStatementIR##`` has the form «[.spectec-code]``[.spectec-atom]##+RETURN+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR##`` [.spectec-code]``[.spectec-atom]##+;+##``»: goto xref:#Hoist.Stmt-returnStatementIR[returnStatementIR]
+. Else if [.spectec-code]``[.spectec-metavar]##statementIR##`` is a [.spectec-code]``blockStatementIR``, call it [.spectec-code]``[.spectec-metavar]##blockStatementIR##``: goto xref:#Hoist.Stmt-blockStatementIR[blockStatementIR]
+. Else if [.spectec-code]``[.spectec-metavar]##statementIR##`` is a [.spectec-code]``conditionalStatementIR``, call it [.spectec-code]``[.spectec-metavar]##conditionalStatementIR##``: goto xref:#Hoist.Stmt-conditionalStatementIR[conditionalStatementIR]
+. Else if [.spectec-code]``[.spectec-metavar]##statementIR##`` is a [.spectec-code]``forStatementIR``, call it [.spectec-code]``[.spectec-metavar]##forStatementIR##``:
+ .. Try:
+  ... If [.spectec-code]``[.spectec-metavar]##forStatementIR##`` has the form «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-atom]##+FOR+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##forInitStatementIR##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+;+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~cond~##`` [.spectec-code]``[.spectec-atom]##+;+##`` [.spectec-code]``[.spectec-metavar]##forUpdateStatementIR##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-metavar]##statementIR ~body~##``»: goto xref:#Hoist.Stmt-forStatementIR-three-clause[forStatementIR-three-clause]
+ .. Then, try:
+  ... Goto xref:#Hoist.Stmt-forStatementIR-in[forStatementIR-in]
+. Else if [.spectec-code]``[.spectec-metavar]##statementIR##`` is a [.spectec-code]``switchStatementIR`` of the form «[.spectec-code]``[.spectec-atom]##+SWITCH+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``[.spectec-metavar]##switchCaseIR##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+}+##``»: goto xref:#Hoist.Stmt-switchStatementIR[switchStatementIR]
+
+If no step above concludes, continue with <<rel:Hoist.Stmt-else,Otherwise>>.
+
+xref:#Hoist.ScopedStmt[Hoist#ScopedStmt]:
+
+* Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##statementIR##`` in its own scope:
+* The result is [.spectec-code]``[.spectec-metavar]##statementIR##``.
+
+Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##statementIR##`` in its own scope+++&#8201;<sup class="hint-name"><a href="#Hoist.ScopedStmt">Hoist#ScopedStmt</a></sup>+++:
+
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##statementIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##statementIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Stmt">Hoist#Stmt</a></sup>+++.
+. If [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` has the form [.spectec-code]``[]``:
+ .. The result is [.spectec-code]``[.spectec-metavar]##statementIR ~hoisted~##``.
+. Else:
+ .. Let [.spectec-code]``[.spectec-metavar]##blockStatementIR##`` be «[.spectec-code]``[.spectec-atom]##{nbsp}~EMPTY~##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``(`` [.spectec-code]``[.spectec-atom]##{nbsp}~HOISTED~##`` [.spectec-code]``[.spectec-metavar]##instantiationIR##`` [.spectec-code]``)[.spectec-iter]## {asterisk}##`` [.spectec-code]``{pp}`` [.spectec-code]``[.spectec-metavar]##statementIR ~hoisted~##`` [.spectec-code]``[.spectec-atom]##+}+##``».
+ .. The result is [.spectec-code]``[.spectec-metavar]##blockStatementIR##``.
+
+If no step above concludes, there is no result.
+
+xref:#Hoist.ScopedStmt[Hoist#ScopedStmt] dispatch:
+ Goto xref:#Hoist.ScopedStmt-[]
+
+If no step above concludes, there is no result.
+
+xref:#Hoist.ForInitStmt[Hoist#ForInitStmt]:
+
+* Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##forInitStatementIR##``:
+* The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##forInitStatementIR##``.
+
+Hoisting constructor calls out of «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-metavar]##typeIR##`` [.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``[.spectec-atom]##+=+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR##``»+++&#8201;<sup class="hint-name"><a href="#Hoist.ForInitStmt">Hoist#ForInitStmt</a></sup>+++:
+
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-metavar]##typeIR##`` [.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``[.spectec-atom]##+=+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##``».
+
+If no step above concludes, continue with <<rel:Hoist.ForInitStmt-else,Otherwise>>.
+
+Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##forUpdateStatementIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.ForInitStmt">Hoist#ForInitStmt</a></sup>+++:
+
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##forUpdateStatementIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##forUpdateStatementIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.ForUpdateStmt">Hoist#ForUpdateStmt</a></sup>+++.
+. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##forUpdateStatementIR ~hoisted~##``.
+
+If no step above concludes, continue with <<rel:Hoist.ForInitStmt-else,Otherwise>>.
+
+. +++<span id="rel:Hoist.ForInitStmt-else"></span>+++Otherwise:
+ .. Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##forInitStatementIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.ForInitStmt">Hoist#ForInitStmt</a></sup>+++:
+  ... The result is instantiations [.spectec-code]``·`` and [.spectec-code]``[.spectec-metavar]##forInitStatementIR##``.
+
+xref:#Hoist.ForInitStmt[Hoist#ForInitStmt] dispatch:
+
+. If [.spectec-code]``[.spectec-metavar]##forInitStatementIR##`` has the form «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-metavar]##typeIR##`` [.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``[.spectec-metavar]##initializerOptIR##``»:
+ .. If [.spectec-code]``[.spectec-metavar]##initializerOptIR##`` is some «[.spectec-code]``[.spectec-atom]##+=+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR##``»: goto xref:#Hoist.ForInitStmt-initializer[initializer]
+. Else:
+ .. Let [.spectec-code]``[.spectec-metavar]##forUpdateStatementIR##`` be [.spectec-code]``[.spectec-metavar]##forInitStatementIR##``.
+ .. Goto xref:#Hoist.ForInitStmt-forUpdateStatementIR[forUpdateStatementIR]
+
+If no step above concludes, continue with <<rel:Hoist.ForInitStmt-else,Otherwise>>.
+
+xref:#Hoist.ForUpdateStmt[Hoist#ForUpdateStmt]:
+
+* Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##forUpdateStatementIR##``:
+* The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##forUpdateStatementIR##``.
+
+Hoisting constructor calls out of «[.spectec-code]``[.spectec-metavar]##callableTargetIR##`` [.spectec-code]``[.spectec-atom]##+<+##`` [.spectec-code]``[.spectec-metavar]##typeArgumentListIR##`` [.spectec-code]``[.spectec-atom]##+>+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##argumentIR##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+)+##``»+++&#8201;<sup class="hint-name"><a href="#Hoist.ForUpdateStmt">Hoist#ForUpdateStmt</a></sup>+++:
+
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~target~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##callableTargetIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##callableTargetIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.CallableTarget">Hoist#CallableTarget</a></sup>+++.
+. For each [.spectec-code]``[.spectec-metavar]##argumentIR##`` in [.spectec-code]``[.spectec-metavar]##argumentIR##[.spectec-iter]## {asterisk}##``:
++
+--
+ ** Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~arg~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##argumentIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##argumentIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Argument">Hoist#Argument</a></sup>+++.
+--
++
+Let [.spectec-code]``[.spectec-metavar]##argumentIR ~hoisted~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##instantiationIR ~arg~##[.spectec-iter]## {asterisk}##[.spectec-iter]## {asterisk}##`` be the resulting lists.
+. Let [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` be ? <<Stdlib.concat_,[.spectec-code]``$Stdlib#concat_<instantiationIR>([.spectec-metavar]##instantiationIR ~arg~##[.spectec-iter]## {asterisk}##[.spectec-iter]## {asterisk}##)``>>.
+. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~target~##[.spectec-iter]## {asterisk}##`` concatenated with [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and «[.spectec-code]``[.spectec-metavar]##callableTargetIR ~hoisted~##`` [.spectec-code]``[.spectec-atom]##+<+##`` [.spectec-code]``[.spectec-metavar]##typeArgumentListIR##`` [.spectec-code]``[.spectec-atom]##+>+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##argumentIR ~hoisted~##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+)+##``».
+
+If no step above concludes, there is no result.
+
+Hoisting constructor calls out of «[.spectec-code]``[.spectec-metavar]##typedLvalueIR##`` [.spectec-code]``[.spectec-metavar]##assignop##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR##``»+++&#8201;<sup class="hint-name"><a href="#Hoist.ForUpdateStmt">Hoist#ForUpdateStmt</a></sup>+++:
+
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~l~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedLvalueIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedLvalueIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Lvalue">Hoist#Lvalue</a></sup>+++.
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~r~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~l~##[.spectec-iter]## {asterisk}##`` concatenated with [.spectec-code]``[.spectec-metavar]##instantiationIR ~r~##[.spectec-iter]## {asterisk}##`` and «[.spectec-code]``[.spectec-metavar]##typedLvalueIR ~hoisted~##`` [.spectec-code]``[.spectec-metavar]##assignop##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##``».
+
+If no step above concludes, there is no result.
+
+xref:#Hoist.ForUpdateStmt[Hoist#ForUpdateStmt] dispatch:
+
+. If [.spectec-code]``[.spectec-metavar]##forUpdateStatementIR##`` has the form «[.spectec-code]``[.spectec-metavar]##callableTargetIR##`` [.spectec-code]``[.spectec-atom]##+<+##`` [.spectec-code]``[.spectec-metavar]##typeArgumentListIR##`` [.spectec-code]``[.spectec-atom]##+>+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##argumentIR##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+)+##``»: goto xref:#Hoist.ForUpdateStmt-call[call]
+. Else:
+ .. Let «[.spectec-code]``[.spectec-metavar]##typedLvalueIR##`` [.spectec-code]``[.spectec-metavar]##assignop##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR##``» be [.spectec-code]``[.spectec-metavar]##forUpdateStatementIR##``.
+ .. Goto xref:#Hoist.ForUpdateStmt-assignment[assignment]
+
+If no step above concludes, there is no result.
+
+xref:#Hoist.ForCollectionExpr[Hoist#ForCollectionExpr]:
+
+* Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##forCollectionExpressionIR##``:
+* The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##forCollectionExpressionIR##``.
+
+Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.ForCollectionExpr">Hoist#ForCollectionExpr</a></sup>+++:
+
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##``.
+
+If no step above concludes, there is no result.
+
+Hoisting constructor calls out of «[.spectec-code]``[.spectec-metavar]##typedExpressionIR ~l~##`` [.spectec-code]``[.spectec-atom]##+..+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~r~##``»+++&#8201;<sup class="hint-name"><a href="#Hoist.ForCollectionExpr">Hoist#ForCollectionExpr</a></sup>+++:
+
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~l~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~l_hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~l~##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~r~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~r_hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~r~##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~l~##[.spectec-iter]## {asterisk}##`` concatenated with [.spectec-code]``[.spectec-metavar]##instantiationIR ~r~##[.spectec-iter]## {asterisk}##`` and «[.spectec-code]``[.spectec-metavar]##typedExpressionIR ~l_hoisted~##`` [.spectec-code]``[.spectec-atom]##+..+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~r_hoisted~##``».
+
+If no step above concludes, there is no result.
+
+xref:#Hoist.ForCollectionExpr[Hoist#ForCollectionExpr] dispatch:
+
+. If [.spectec-code]``[.spectec-metavar]##forCollectionExpressionIR##`` is a [.spectec-code]``typedExpressionIR``, call it [.spectec-code]``[.spectec-metavar]##typedExpressionIR##``: goto xref:#Hoist.ForCollectionExpr-typedExpressionIR[typedExpressionIR]
+. Else:
+ .. Let «[.spectec-code]``[.spectec-metavar]##typedExpressionIR ~l~##`` [.spectec-code]``[.spectec-atom]##+..+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~r~##``» be [.spectec-code]``[.spectec-metavar]##forCollectionExpressionIR##``.
+ .. Goto xref:#Hoist.ForCollectionExpr-range[range]
+
+If no step above concludes, there is no result.
+
+xref:#Hoist.SwitchCase[Hoist#SwitchCase]:
+
+* Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##switchCaseIR##``:
+* The result is [.spectec-code]``[.spectec-metavar]##switchCaseIR##``.
+
+Hoisting constructor calls out of «[.spectec-code]``[.spectec-metavar]##switchLabelIR##`` [.spectec-code]``[.spectec-atom]##+:+##`` [.spectec-code]``[.spectec-metavar]##blockStatementIR##``»+++&#8201;<sup class="hint-name"><a href="#Hoist.SwitchCase">Hoist#SwitchCase</a></sup>+++:
+
+. Let [.spectec-code]``[.spectec-metavar]##blockStatementIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##blockStatementIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Block">Hoist#Block</a></sup>+++.
+. The result is «[.spectec-code]``[.spectec-metavar]##switchLabelIR##`` [.spectec-code]``[.spectec-atom]##+:+##`` [.spectec-code]``[.spectec-metavar]##blockStatementIR ~hoisted~##``».
+
+If no step above concludes, continue with <<rel:Hoist.SwitchCase-else,Otherwise>>.
+
+. +++<span id="rel:Hoist.SwitchCase-else"></span>+++Otherwise:
+ .. Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##switchCaseIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.SwitchCase">Hoist#SwitchCase</a></sup>+++: the result is [.spectec-code]``[.spectec-metavar]##switchCaseIR##``.
+
+xref:#Hoist.SwitchCase[Hoist#SwitchCase] dispatch:
+
+. If [.spectec-code]``[.spectec-metavar]##switchCaseIR##`` has the form «[.spectec-code]``[.spectec-metavar]##switchLabelIR##`` [.spectec-code]``[.spectec-atom]##+:+##`` [.spectec-code]``[.spectec-metavar]##blockStatementIR##``»: goto xref:#Hoist.SwitchCase-blockStatementIR[blockStatementIR]
+
+If no step above concludes, continue with <<rel:Hoist.SwitchCase-else,Otherwise>>.
+
+xref:#Hoist.VarDecl[Hoist#VarDecl]:
+
+* Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##variableDeclarationIR##``:
+* The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##variableDeclarationIR##``.
+
+Hoisting constructor calls out of «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-metavar]##typeIR##`` [.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``[.spectec-atom]##+=+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR##`` [.spectec-code]``[.spectec-atom]##+;+##``»+++&#8201;<sup class="hint-name"><a href="#Hoist.VarDecl">Hoist#VarDecl</a></sup>+++:
+
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-metavar]##typeIR##`` [.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``[.spectec-atom]##+=+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##`` [.spectec-code]``[.spectec-atom]##+;+##``».
+
+If no step above concludes, continue with <<rel:Hoist.VarDecl-else,Otherwise>>.
+
+. +++<span id="rel:Hoist.VarDecl-else"></span>+++Otherwise:
+ .. Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##variableDeclarationIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.VarDecl">Hoist#VarDecl</a></sup>+++:
+  ... The result is instantiations [.spectec-code]``·`` and [.spectec-code]``[.spectec-metavar]##variableDeclarationIR##``.
+
+xref:#Hoist.VarDecl[Hoist#VarDecl] dispatch:
+
+. Let «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-metavar]##typeIR##`` [.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``[.spectec-metavar]##initializerOptIR##`` [.spectec-code]``[.spectec-atom]##+;+##``» be [.spectec-code]``[.spectec-metavar]##variableDeclarationIR##``.
+. If [.spectec-code]``[.spectec-metavar]##initializerOptIR##`` is some «[.spectec-code]``[.spectec-atom]##+=+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR##``»: goto xref:#Hoist.VarDecl-initializer[initializer]
+
+If no step above concludes, continue with <<rel:Hoist.VarDecl-else,Otherwise>>.
+
+xref:#Hoist.BlockElementStmt[Hoist#BlockElementStmt]:
+
+* Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##blockElementStatementIR##``:
+* The result is [.spectec-code]``[.spectec-metavar]##blockElementStatementIR##[.spectec-iter]## {asterisk}##``.
+
+Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##variableDeclarationIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.BlockElementStmt">Hoist#BlockElementStmt</a></sup>+++:
+
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##variableDeclarationIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##variableDeclarationIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.VarDecl">Hoist#VarDecl</a></sup>+++.
+. The result is «[.spectec-code]``(`` [.spectec-code]``[.spectec-atom]##{nbsp}~HOISTED~##`` [.spectec-code]``[.spectec-metavar]##instantiationIR##`` [.spectec-code]``)[.spectec-iter]## {asterisk}##``» concatenated with [.spectec-code]``[.spectec-metavar]##variableDeclarationIR ~hoisted~##``.
+
+If no step above concludes, continue with <<rel:Hoist.BlockElementStmt-else,Otherwise>>.
+
+Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##statementIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.BlockElementStmt">Hoist#BlockElementStmt</a></sup>+++:
+
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##statementIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##statementIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Stmt">Hoist#Stmt</a></sup>+++.
+. The result is «[.spectec-code]``(`` [.spectec-code]``[.spectec-atom]##{nbsp}~HOISTED~##`` [.spectec-code]``[.spectec-metavar]##instantiationIR##`` [.spectec-code]``)[.spectec-iter]## {asterisk}##``» concatenated with [.spectec-code]``[.spectec-metavar]##statementIR ~hoisted~##``.
+
+If no step above concludes, continue with <<rel:Hoist.BlockElementStmt-else,Otherwise>>.
+
+. +++<span id="rel:Hoist.BlockElementStmt-else"></span>+++Otherwise:
+ .. Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##blockElementStatementIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.BlockElementStmt">Hoist#BlockElementStmt</a></sup>+++:
+  ... The result is [.spectec-code]``[.spectec-metavar]##blockElementStatementIR##``.
+
+xref:#Hoist.BlockElementStmt[Hoist#BlockElementStmt] dispatch:
+
+. If [.spectec-code]``[.spectec-metavar]##blockElementStatementIR##`` is a [.spectec-code]``variableDeclarationIR``, call it [.spectec-code]``[.spectec-metavar]##variableDeclarationIR##``: goto xref:#Hoist.BlockElementStmt-variableDeclarationIR[variableDeclarationIR]
+. Else if [.spectec-code]``[.spectec-metavar]##blockElementStatementIR##`` is a [.spectec-code]``statementIR``, call it [.spectec-code]``[.spectec-metavar]##statementIR##``: goto xref:#Hoist.BlockElementStmt-statementIR[statementIR]
+
+If no step above concludes, continue with <<rel:Hoist.BlockElementStmt-else,Otherwise>>.
+
+xref:#Hoist.Block[Hoist#Block]:
+
+* Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##blockStatementIR##``:
+* The result is [.spectec-code]``[.spectec-metavar]##blockStatementIR##``.
+
+Hoisting constructor calls out of «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``[.spectec-metavar]##blockElementStatementIR##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+}+##``»+++&#8201;<sup class="hint-name"><a href="#Hoist.Block">Hoist#Block</a></sup>+++:
+
+. For each [.spectec-code]``[.spectec-metavar]##blockElementStatementIR##`` in [.spectec-code]``[.spectec-metavar]##blockElementStatementIR##[.spectec-iter]## {asterisk}##``:
++
+--
+ ** Let [.spectec-code]``[.spectec-metavar]##blockElementStatementIR ~hoisted~##[.spectec-iter]## {asterisk}##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##blockElementStatementIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.BlockElementStmt">Hoist#BlockElementStmt</a></sup>+++.
+--
++
+Let [.spectec-code]``[.spectec-metavar]##blockElementStatementIR ~hoisted~##[.spectec-iter]## {asterisk}##[.spectec-iter]## {asterisk}##`` be the resulting list.
+. Let [.spectec-code]``[.spectec-metavar]##blockElementStatementIR'##[.spectec-iter]## {asterisk}##`` be ? <<Stdlib.concat_,[.spectec-code]``$Stdlib#concat_<blockElementStatementIR>([.spectec-metavar]##blockElementStatementIR ~hoisted~##[.spectec-iter]## {asterisk}##[.spectec-iter]## {asterisk}##)``>>.
+. The result is «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``[.spectec-metavar]##blockElementStatementIR'##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+}+##``».
+
+If no step above concludes, there is no result.
+
+xref:#Hoist.Block[Hoist#Block] dispatch:
+ Goto xref:#Hoist.Block-[]
+
+If no step above concludes, there is no result.
+
+xref:#Hoist.ParserStmt[Hoist#ParserStmt]:
+
+* Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##parserStatementIR##``:
+* The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##parserStatementIR##``.
+
+Hoisting constructor calls out of «[.spectec-code]``[.spectec-metavar]##typedLvalueIR##`` [.spectec-code]``[.spectec-metavar]##assignop##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR##`` [.spectec-code]``[.spectec-atom]##+;+##``»+++&#8201;<sup class="hint-name"><a href="#Hoist.ParserStmt">Hoist#ParserStmt</a></sup>+++:
+
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~l~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedLvalueIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedLvalueIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Lvalue">Hoist#Lvalue</a></sup>+++.
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~r~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~l~##[.spectec-iter]## {asterisk}##`` concatenated with [.spectec-code]``[.spectec-metavar]##instantiationIR ~r~##[.spectec-iter]## {asterisk}##`` and «[.spectec-code]``[.spectec-metavar]##typedLvalueIR ~hoisted~##`` [.spectec-code]``[.spectec-metavar]##assignop##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##`` [.spectec-code]``[.spectec-atom]##+;+##``».
+
+If no step above concludes, continue with <<rel:Hoist.ParserStmt-else,Otherwise>>.
+
+Hoisting constructor calls out of «[.spectec-code]``[.spectec-metavar]##callableTargetIR##`` [.spectec-code]``[.spectec-atom]##+<+##`` [.spectec-code]``[.spectec-metavar]##typeArgumentListIR##`` [.spectec-code]``[.spectec-atom]##+>+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##argumentIR##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-atom]##+;+##``»+++&#8201;<sup class="hint-name"><a href="#Hoist.ParserStmt">Hoist#ParserStmt</a></sup>+++:
+
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~target~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##callableTargetIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##callableTargetIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.CallableTarget">Hoist#CallableTarget</a></sup>+++.
+. For each [.spectec-code]``[.spectec-metavar]##argumentIR##`` in [.spectec-code]``[.spectec-metavar]##argumentIR##[.spectec-iter]## {asterisk}##``:
++
+--
+ ** Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~arg~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##argumentIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##argumentIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Argument">Hoist#Argument</a></sup>+++.
+--
++
+Let [.spectec-code]``[.spectec-metavar]##argumentIR ~hoisted~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##instantiationIR ~arg~##[.spectec-iter]## {asterisk}##[.spectec-iter]## {asterisk}##`` be the resulting lists.
+. Let [.spectec-code]``[.spectec-metavar]##instantiationIR'##[.spectec-iter]## {asterisk}##`` be ? <<Stdlib.concat_,[.spectec-code]``$Stdlib#concat_<instantiationIR>([.spectec-metavar]##instantiationIR ~arg~##[.spectec-iter]## {asterisk}##[.spectec-iter]## {asterisk}##)``>>.
+. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~target~##[.spectec-iter]## {asterisk}##`` concatenated with [.spectec-code]``[.spectec-metavar]##instantiationIR'##[.spectec-iter]## {asterisk}##`` and «[.spectec-code]``[.spectec-metavar]##callableTargetIR ~hoisted~##`` [.spectec-code]``[.spectec-atom]##+<+##`` [.spectec-code]``[.spectec-metavar]##typeArgumentListIR##`` [.spectec-code]``[.spectec-atom]##+>+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##argumentIR ~hoisted~##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-atom]##+;+##``».
+
+If no step above concludes, continue with <<rel:Hoist.ParserStmt-else,Otherwise>>.
+
+Hoisting constructor calls out of «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``[.spectec-metavar]##parserBlockElementStatementIR##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+}+##``»+++&#8201;<sup class="hint-name"><a href="#Hoist.ParserStmt">Hoist#ParserStmt</a></sup>+++:
+
+. For each [.spectec-code]``[.spectec-metavar]##parserBlockElementStatementIR##`` in [.spectec-code]``[.spectec-metavar]##parserBlockElementStatementIR##[.spectec-iter]## {asterisk}##``:
++
+--
+ ** Let [.spectec-code]``[.spectec-metavar]##parserBlockElementStatementIR ~hoisted~##[.spectec-iter]## {asterisk}##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##parserBlockElementStatementIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.ParserBlockElementStmt">Hoist#ParserBlockElementStmt</a></sup>+++.
+--
++
+Let [.spectec-code]``[.spectec-metavar]##parserBlockElementStatementIR ~hoisted~##[.spectec-iter]## {asterisk}##[.spectec-iter]## {asterisk}##`` be the resulting list.
+. Let [.spectec-code]``[.spectec-metavar]##parserBlockElementStatementIR'##[.spectec-iter]## {asterisk}##`` be ? <<Stdlib.concat_,[.spectec-code]``$Stdlib#concat_<parserBlockElementStatementIR>([.spectec-metavar]##parserBlockElementStatementIR ~hoisted~##[.spectec-iter]## {asterisk}##[.spectec-iter]## {asterisk}##)``>>.
+. The result is instantiations [.spectec-code]``·`` and «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``[.spectec-metavar]##parserBlockElementStatementIR'##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+}+##``».
+
+If no step above concludes, continue with <<rel:Hoist.ParserStmt-else,Otherwise>>.
+
+Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##parserConditionalStatementIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.ParserStmt">Hoist#ParserStmt</a></sup>+++:
+
+. If [.spectec-code]``[.spectec-metavar]##parserConditionalStatementIR##`` has the form «[.spectec-code]``[.spectec-atom]##+IF+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~cond~##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-metavar]##parserStatementIR ~then~##``»:
+ .. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~cond_hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~cond~##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+ .. Let [.spectec-code]``[.spectec-metavar]##parserStatementIR ~then_hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##parserStatementIR ~then~##`` in its own scope+++&#8201;<sup class="hint-name"><a href="#Hoist.ScopedParserStmt">Hoist#ScopedParserStmt</a></sup>+++.
+ .. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and «[.spectec-code]``[.spectec-atom]##+IF+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~cond_hoisted~##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-metavar]##parserStatementIR ~then_hoisted~##``».
+. Else:
+ .. Let «[.spectec-code]``[.spectec-atom]##+IF+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~cond~##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-metavar]##parserStatementIR ~then~##`` [.spectec-code]``[.spectec-atom]##+ELSE+##`` [.spectec-code]``[.spectec-metavar]##parserStatementIR ~else~##``» be [.spectec-code]``[.spectec-metavar]##parserConditionalStatementIR##``.
+ .. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~cond_hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~cond~##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+ .. Let [.spectec-code]``[.spectec-metavar]##parserStatementIR ~then_hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##parserStatementIR ~then~##`` in its own scope+++&#8201;<sup class="hint-name"><a href="#Hoist.ScopedParserStmt">Hoist#ScopedParserStmt</a></sup>+++.
+ .. Let [.spectec-code]``[.spectec-metavar]##parserStatementIR ~else_hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##parserStatementIR ~else~##`` in its own scope+++&#8201;<sup class="hint-name"><a href="#Hoist.ScopedParserStmt">Hoist#ScopedParserStmt</a></sup>+++.
+ .. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and «[.spectec-code]``[.spectec-atom]##+IF+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~cond_hoisted~##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-metavar]##parserStatementIR ~then_hoisted~##`` [.spectec-code]``[.spectec-atom]##+ELSE+##`` [.spectec-code]``[.spectec-metavar]##parserStatementIR ~else_hoisted~##``».
+
+If no step above concludes, continue with <<rel:Hoist.ParserStmt-else,Otherwise>>.
+
+. +++<span id="rel:Hoist.ParserStmt-else"></span>+++Otherwise:
+ .. Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##parserStatementIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.ParserStmt">Hoist#ParserStmt</a></sup>+++:
+  ... The result is instantiations [.spectec-code]``·`` and [.spectec-code]``[.spectec-metavar]##parserStatementIR##``.
+
+xref:#Hoist.ParserStmt[Hoist#ParserStmt] dispatch:
+
+. If [.spectec-code]``[.spectec-metavar]##parserStatementIR##`` is an [.spectec-code]``assignmentStatementIR`` of the form «[.spectec-code]``[.spectec-metavar]##typedLvalueIR##`` [.spectec-code]``[.spectec-metavar]##assignop##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR##`` [.spectec-code]``[.spectec-atom]##+;+##``»: goto xref:#Hoist.ParserStmt-assignmentStatementIR[assignmentStatementIR]
+. Else if [.spectec-code]``[.spectec-metavar]##parserStatementIR##`` is a [.spectec-code]``callStatementIR`` of the form «[.spectec-code]``[.spectec-metavar]##callableTargetIR##`` [.spectec-code]``[.spectec-atom]##+<+##`` [.spectec-code]``[.spectec-metavar]##typeArgumentListIR##`` [.spectec-code]``[.spectec-atom]##+>+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##argumentIR##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-atom]##+;+##``»: goto xref:#Hoist.ParserStmt-callStatementIR[callStatementIR]
+. Else if [.spectec-code]``[.spectec-metavar]##parserStatementIR##`` is a [.spectec-code]``parserBlockStatementIR`` of the form «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``[.spectec-metavar]##parserBlockElementStatementIR##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+}+##``»: goto xref:#Hoist.ParserStmt-parserBlockStatementIR[parserBlockStatementIR]
+. Else if [.spectec-code]``[.spectec-metavar]##parserStatementIR##`` is a [.spectec-code]``parserConditionalStatementIR``, call it [.spectec-code]``[.spectec-metavar]##parserConditionalStatementIR##``: goto xref:#Hoist.ParserStmt-parserConditionalStatementIR[parserConditionalStatementIR]
+
+If no step above concludes, continue with <<rel:Hoist.ParserStmt-else,Otherwise>>.
+
+xref:#Hoist.ScopedParserStmt[Hoist#ScopedParserStmt]:
+
+* Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##parserStatementIR##`` in its own scope:
+* The result is [.spectec-code]``[.spectec-metavar]##parserStatementIR##``.
+
+Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##parserStatementIR##`` in its own scope+++&#8201;<sup class="hint-name"><a href="#Hoist.ScopedParserStmt">Hoist#ScopedParserStmt</a></sup>+++:
+
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##parserStatementIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##parserStatementIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.ParserStmt">Hoist#ParserStmt</a></sup>+++.
+. If [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` has the form [.spectec-code]``[]``:
+ .. The result is [.spectec-code]``[.spectec-metavar]##parserStatementIR ~hoisted~##``.
+. Else:
+ .. Let [.spectec-code]``[.spectec-metavar]##parserBlockStatementIR##`` be «[.spectec-code]``[.spectec-atom]##{nbsp}~EMPTY~##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``(`` [.spectec-code]``[.spectec-atom]##{nbsp}~HOISTED~##`` [.spectec-code]``[.spectec-metavar]##instantiationIR##`` [.spectec-code]``)[.spectec-iter]## {asterisk}##`` [.spectec-code]``{pp}`` [.spectec-code]``[.spectec-metavar]##parserStatementIR ~hoisted~##`` [.spectec-code]``[.spectec-atom]##+}+##``».
+ .. The result is [.spectec-code]``[.spectec-metavar]##parserBlockStatementIR##``.
+
+If no step above concludes, there is no result.
+
+xref:#Hoist.ScopedParserStmt[Hoist#ScopedParserStmt] dispatch:
+ Goto xref:#Hoist.ScopedParserStmt-[]
+
+If no step above concludes, there is no result.
+
+xref:#Hoist.ParserBlockElementStmt[Hoist#ParserBlockElementStmt]:
+
+* Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##parserBlockElementStatementIR##``:
+* The result is [.spectec-code]``[.spectec-metavar]##parserBlockElementStatementIR##[.spectec-iter]## {asterisk}##``.
+
+Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##variableDeclarationIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.ParserBlockElementStmt">Hoist#ParserBlockElementStmt</a></sup>+++:
+
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##variableDeclarationIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##variableDeclarationIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.VarDecl">Hoist#VarDecl</a></sup>+++.
+. The result is «[.spectec-code]``(`` [.spectec-code]``[.spectec-atom]##{nbsp}~HOISTED~##`` [.spectec-code]``[.spectec-metavar]##instantiationIR##`` [.spectec-code]``)[.spectec-iter]## {asterisk}##``» concatenated with [.spectec-code]``[.spectec-metavar]##variableDeclarationIR ~hoisted~##``.
+
+If no step above concludes, continue with <<rel:Hoist.ParserBlockElementStmt-else,Otherwise>>.
+
+Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##parserStatementIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.ParserBlockElementStmt">Hoist#ParserBlockElementStmt</a></sup>+++:
+
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##parserStatementIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##parserStatementIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.ParserStmt">Hoist#ParserStmt</a></sup>+++.
+. The result is «[.spectec-code]``(`` [.spectec-code]``[.spectec-atom]##{nbsp}~HOISTED~##`` [.spectec-code]``[.spectec-metavar]##instantiationIR##`` [.spectec-code]``)[.spectec-iter]## {asterisk}##``» concatenated with [.spectec-code]``[.spectec-metavar]##parserStatementIR ~hoisted~##``.
+
+If no step above concludes, continue with <<rel:Hoist.ParserBlockElementStmt-else,Otherwise>>.
+
+. +++<span id="rel:Hoist.ParserBlockElementStmt-else"></span>+++Otherwise:
+ .. Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##parserBlockElementStatementIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.ParserBlockElementStmt">Hoist#ParserBlockElementStmt</a></sup>+++:
+  ... The result is [.spectec-code]``[.spectec-metavar]##parserBlockElementStatementIR##``.
+
+xref:#Hoist.ParserBlockElementStmt[Hoist#ParserBlockElementStmt] dispatch:
+
+. If [.spectec-code]``[.spectec-metavar]##parserBlockElementStatementIR##`` is a [.spectec-code]``variableDeclarationIR``, call it [.spectec-code]``[.spectec-metavar]##variableDeclarationIR##``: goto xref:#Hoist.ParserBlockElementStmt-variableDeclarationIR[variableDeclarationIR]
+. Else if [.spectec-code]``[.spectec-metavar]##parserBlockElementStatementIR##`` is a [.spectec-code]``parserStatementIR``, call it [.spectec-code]``[.spectec-metavar]##parserStatementIR##``: goto xref:#Hoist.ParserBlockElementStmt-parserStatementIR[parserStatementIR]
+
+If no step above concludes, continue with <<rel:Hoist.ParserBlockElementStmt-else,Otherwise>>.
+
+xref:#Hoist.Transition[Hoist#Transition]:
+
+* Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##transitionStatementIR##``:
+* The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##transitionStatementIR##``.
+
+Hoisting constructor calls out of «[.spectec-code]``[.spectec-atom]##+TRANSITION+##`` [.spectec-code]``[.spectec-atom]##+SELECT+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``[.spectec-metavar]##selectCaseListIR##`` [.spectec-code]``[.spectec-atom]##+}+##``»+++&#8201;<sup class="hint-name"><a href="#Hoist.Transition">Hoist#Transition</a></sup>+++:
+
+. For each [.spectec-code]``[.spectec-metavar]##typedExpressionIR##`` in [.spectec-code]``[.spectec-metavar]##typedExpressionIR##[.spectec-iter]## {asterisk}##``:
++
+--
+ ** Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+--
++
+Let [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##[.spectec-iter]## {asterisk}##`` be the resulting lists.
+. The result is ? instantiations <<Stdlib.concat_,[.spectec-code]``$Stdlib#concat_<instantiationIR>([.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##[.spectec-iter]## {asterisk}##)``>> and «[.spectec-code]``[.spectec-atom]##+TRANSITION+##`` [.spectec-code]``[.spectec-atom]##+SELECT+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``[.spectec-metavar]##selectCaseListIR##`` [.spectec-code]``[.spectec-atom]##+}+##``».
+
+If no step above concludes, continue with <<rel:Hoist.Transition-else,Otherwise>>.
+
+. +++<span id="rel:Hoist.Transition-else"></span>+++Otherwise:
+ .. Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##transitionStatementIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Transition">Hoist#Transition</a></sup>+++:
+  ... The result is instantiations [.spectec-code]``·`` and [.spectec-code]``[.spectec-metavar]##transitionStatementIR##``.
+
+xref:#Hoist.Transition[Hoist#Transition] dispatch:
+
+. Let «[.spectec-code]``[.spectec-atom]##+TRANSITION+##`` [.spectec-code]``[.spectec-metavar]##stateExpressionIR##``» be [.spectec-code]``[.spectec-metavar]##transitionStatementIR##``.
+. If [.spectec-code]``[.spectec-metavar]##stateExpressionIR##`` is a [.spectec-code]``selectExpressionIR`` of the form «[.spectec-code]``[.spectec-atom]##+SELECT+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``[.spectec-metavar]##selectCaseListIR##`` [.spectec-code]``[.spectec-atom]##+}+##``»: goto xref:#Hoist.Transition-selectExpressionIR[selectExpressionIR]
+
+If no step above concludes, continue with <<rel:Hoist.Transition-else,Otherwise>>.
+
+xref:#Hoist.ParserState[Hoist#ParserState]:
+
+* Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##parserStateIR##``:
+* The result is [.spectec-code]``[.spectec-metavar]##parserStateIR##``.
+
+Hoisting constructor calls out of «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-atom]##+STATE+##`` [.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``[.spectec-metavar]##parserBlockElementStatementIR##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-metavar]##transitionStatementIR##`` [.spectec-code]``[.spectec-atom]##+}+##``»+++&#8201;<sup class="hint-name"><a href="#Hoist.ParserState">Hoist#ParserState</a></sup>+++:
+
+. For each [.spectec-code]``[.spectec-metavar]##parserBlockElementStatementIR##`` in [.spectec-code]``[.spectec-metavar]##parserBlockElementStatementIR##[.spectec-iter]## {asterisk}##``:
++
+--
+ ** Let [.spectec-code]``[.spectec-metavar]##parserBlockElementStatementIR ~hoisted~##[.spectec-iter]## {asterisk}##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##parserBlockElementStatementIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.ParserBlockElementStmt">Hoist#ParserBlockElementStmt</a></sup>+++.
+--
++
+Let [.spectec-code]``[.spectec-metavar]##parserBlockElementStatementIR ~hoisted~##[.spectec-iter]## {asterisk}##[.spectec-iter]## {asterisk}##`` be the resulting list.
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~trans~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##transitionStatementIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##transitionStatementIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Transition">Hoist#Transition</a></sup>+++.
+. Let [.spectec-code]``[.spectec-metavar]##parserBlockElementStatementIR'##[.spectec-iter]## {asterisk}##`` be ? <<Stdlib.concat_,[.spectec-code]``$Stdlib#concat_<parserBlockElementStatementIR>([.spectec-metavar]##parserBlockElementStatementIR ~hoisted~##[.spectec-iter]## {asterisk}##[.spectec-iter]## {asterisk}##)``>>.
+. The result is «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-atom]##+STATE+##`` [.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``[.spectec-metavar]##parserBlockElementStatementIR'##[.spectec-iter]## {asterisk}##`` [.spectec-code]``{pp}`` [.spectec-code]``(`` [.spectec-code]``[.spectec-atom]##{nbsp}~HOISTED~##`` [.spectec-code]``[.spectec-metavar]##instantiationIR ~trans~##`` [.spectec-code]``)[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-metavar]##transitionStatementIR ~hoisted~##`` [.spectec-code]``[.spectec-atom]##+}+##``».
+
+If no step above concludes, there is no result.
+
+xref:#Hoist.ParserState[Hoist#ParserState] dispatch:
+ Goto xref:#Hoist.ParserState-[]
+
+If no step above concludes, there is no result.
+
+xref:#Hoist.TableActionRef[Hoist#TableActionRef]:
+
+* Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##tableActionReferenceIR##``:
+* The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##tableActionReferenceIR##``.
+
+Hoisting constructor calls out of «[.spectec-code]``[.spectec-metavar]##prefixedNameIR##`` [.spectec-code]``[.spectec-metavar]##controlPlaneNameIR##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##argumentIR##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+)+##``»+++&#8201;<sup class="hint-name"><a href="#Hoist.TableActionRef">Hoist#TableActionRef</a></sup>+++:
+
+. For each [.spectec-code]``[.spectec-metavar]##argumentIR##`` in [.spectec-code]``[.spectec-metavar]##argumentIR##[.spectec-iter]## {asterisk}##``:
++
+--
+ ** Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##argumentIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##argumentIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Argument">Hoist#Argument</a></sup>+++.
+--
++
+Let [.spectec-code]``[.spectec-metavar]##argumentIR ~hoisted~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##[.spectec-iter]## {asterisk}##`` be the resulting lists.
+. The result is ? instantiations <<Stdlib.concat_,[.spectec-code]``$Stdlib#concat_<instantiationIR>([.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##[.spectec-iter]## {asterisk}##)``>> and «[.spectec-code]``[.spectec-metavar]##prefixedNameIR##`` [.spectec-code]``[.spectec-metavar]##controlPlaneNameIR##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##argumentIR ~hoisted~##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+)+##``».
+
+If no step above concludes, there is no result.
+
+xref:#Hoist.TableActionRef[Hoist#TableActionRef] dispatch:
+ Goto xref:#Hoist.TableActionRef-[]
+
+If no step above concludes, there is no result.
+
+xref:#Hoist.TableProperty[Hoist#TableProperty]:
+
+* Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##tablePropertyIR##``:
+* The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##tablePropertyIR##``.
+
+Hoisting constructor calls out of «[.spectec-code]``[.spectec-atom]##+KEY+##`` [.spectec-code]``[.spectec-atom]##+=+##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``(`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR##`` [.spectec-code]``[.spectec-atom]##+#+##`` [.spectec-code]``[.spectec-metavar]##nameIR ~key~##`` [.spectec-code]``[.spectec-atom]##+:+##`` [.spectec-code]``[.spectec-metavar]##nameIR ~matchKind~##`` [.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-atom]##+;+##`` [.spectec-code]``)[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+}+##``»+++&#8201;<sup class="hint-name"><a href="#Hoist.TableProperty">Hoist#TableProperty</a></sup>+++:
+
+. For each [.spectec-code]``[.spectec-metavar]##typedExpressionIR##`` in [.spectec-code]``[.spectec-metavar]##typedExpressionIR##[.spectec-iter]## {asterisk}##``:
++
+--
+ ** Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##typedExpressionIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Expr">Hoist#Expr</a></sup>+++.
+--
++
+Let [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##[.spectec-iter]## {asterisk}##`` be the resulting lists.
+. The result is ? instantiations <<Stdlib.concat_,[.spectec-code]``$Stdlib#concat_<instantiationIR>([.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##[.spectec-iter]## {asterisk}##)``>> and «[.spectec-code]``[.spectec-atom]##+KEY+##`` [.spectec-code]``[.spectec-atom]##+=+##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``(`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR ~hoisted~##`` [.spectec-code]``[.spectec-atom]##+#+##`` [.spectec-code]``[.spectec-metavar]##nameIR ~key~##`` [.spectec-code]``[.spectec-atom]##+:+##`` [.spectec-code]``[.spectec-metavar]##nameIR ~matchKind~##`` [.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-atom]##+;+##`` [.spectec-code]``)[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+}+##``».
+
+If no step above concludes, continue with <<rel:Hoist.TableProperty-else,Otherwise>>.
+
+Hoisting constructor calls out of «[.spectec-code]``[.spectec-atom]##+ACTIONS+##`` [.spectec-code]``[.spectec-atom]##+=+##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``(`` [.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-metavar]##tableActionReferenceIR##`` [.spectec-code]``[.spectec-atom]##+#+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##parameterListIR##`` [.spectec-code]``[.spectec-atom]##+,+##`` [.spectec-code]``[.spectec-metavar]##parameterListIR ~control~##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-atom]##+;+##`` [.spectec-code]``)[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+}+##``»+++&#8201;<sup class="hint-name"><a href="#Hoist.TableProperty">Hoist#TableProperty</a></sup>+++:
+
+. For each [.spectec-code]``[.spectec-metavar]##tableActionReferenceIR##`` in [.spectec-code]``[.spectec-metavar]##tableActionReferenceIR##[.spectec-iter]## {asterisk}##``:
++
+--
+ ** Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##tableActionReferenceIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##tableActionReferenceIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.TableActionRef">Hoist#TableActionRef</a></sup>+++.
+--
++
+Let [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##tableActionReferenceIR ~hoisted~##[.spectec-iter]## {asterisk}##`` be the resulting lists.
+. The result is ? instantiations <<Stdlib.concat_,[.spectec-code]``$Stdlib#concat_<instantiationIR>([.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##[.spectec-iter]## {asterisk}##)``>> and «[.spectec-code]``[.spectec-atom]##+ACTIONS+##`` [.spectec-code]``[.spectec-atom]##+=+##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``(`` [.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-metavar]##tableActionReferenceIR ~hoisted~##`` [.spectec-code]``[.spectec-atom]##+#+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##parameterListIR##`` [.spectec-code]``[.spectec-atom]##+,+##`` [.spectec-code]``[.spectec-metavar]##parameterListIR ~control~##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-atom]##+;+##`` [.spectec-code]``)[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+}+##``».
+
+If no step above concludes, continue with <<rel:Hoist.TableProperty-else,Otherwise>>.
+
+Hoisting constructor calls out of «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-metavar]##constOptIR##`` [.spectec-code]``[.spectec-atom]##+DEFAULT_ACTION+##`` [.spectec-code]``[.spectec-atom]##+=+##`` [.spectec-code]``[.spectec-metavar]##tableActionReferenceIR##`` [.spectec-code]``[.spectec-atom]##+;+##``»+++&#8201;<sup class="hint-name"><a href="#Hoist.TableProperty">Hoist#TableProperty</a></sup>+++:
+
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##tableActionReferenceIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##tableActionReferenceIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.TableActionRef">Hoist#TableActionRef</a></sup>+++.
+. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-metavar]##constOptIR##`` [.spectec-code]``[.spectec-atom]##+DEFAULT_ACTION+##`` [.spectec-code]``[.spectec-atom]##+=+##`` [.spectec-code]``[.spectec-metavar]##tableActionReferenceIR ~hoisted~##`` [.spectec-code]``[.spectec-atom]##+;+##``».
+
+If no step above concludes, continue with <<rel:Hoist.TableProperty-else,Otherwise>>.
+
+Hoisting constructor calls out of «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-metavar]##constOptIR##`` [.spectec-code]``[.spectec-atom]##+ENTRIES+##`` [.spectec-code]``[.spectec-atom]##+=+##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``(`` [.spectec-code]``[.spectec-metavar]##constOptIR ~entry~##`` [.spectec-code]``[.spectec-metavar]##tableEntryPriorityOptIR##`` [.spectec-code]``[.spectec-metavar]##keysetExpressionIR##`` [.spectec-code]``[.spectec-atom]##+:+##`` [.spectec-code]``[.spectec-metavar]##tableActionReferenceIR##`` [.spectec-code]``[.spectec-metavar]##annotationList ~entry~##`` [.spectec-code]``[.spectec-atom]##+;+##`` [.spectec-code]``)[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+}+##``»+++&#8201;<sup class="hint-name"><a href="#Hoist.TableProperty">Hoist#TableProperty</a></sup>+++:
+
+. For each [.spectec-code]``[.spectec-metavar]##tableActionReferenceIR##`` in [.spectec-code]``[.spectec-metavar]##tableActionReferenceIR##[.spectec-iter]## {asterisk}##``:
++
+--
+ ** Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##tableActionReferenceIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##tableActionReferenceIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.TableActionRef">Hoist#TableActionRef</a></sup>+++.
+--
++
+Let [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##tableActionReferenceIR ~hoisted~##[.spectec-iter]## {asterisk}##`` be the resulting lists.
+. The result is ? instantiations <<Stdlib.concat_,[.spectec-code]``$Stdlib#concat_<instantiationIR>([.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##[.spectec-iter]## {asterisk}##)``>> and «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-metavar]##constOptIR##`` [.spectec-code]``[.spectec-atom]##+ENTRIES+##`` [.spectec-code]``[.spectec-atom]##+=+##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``(`` [.spectec-code]``[.spectec-metavar]##constOptIR ~entry~##`` [.spectec-code]``[.spectec-metavar]##tableEntryPriorityOptIR##`` [.spectec-code]``[.spectec-metavar]##keysetExpressionIR##`` [.spectec-code]``[.spectec-atom]##+:+##`` [.spectec-code]``[.spectec-metavar]##tableActionReferenceIR ~hoisted~##`` [.spectec-code]``[.spectec-metavar]##annotationList ~entry~##`` [.spectec-code]``[.spectec-atom]##+;+##`` [.spectec-code]``)[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+}+##``».
+
+If no step above concludes, continue with <<rel:Hoist.TableProperty-else,Otherwise>>.
+
+. +++<span id="rel:Hoist.TableProperty-else"></span>+++Otherwise:
+ .. Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##tablePropertyIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.TableProperty">Hoist#TableProperty</a></sup>+++:
+  ... The result is instantiations [.spectec-code]``·`` and [.spectec-code]``[.spectec-metavar]##tablePropertyIR##``.
+
+xref:#Hoist.TableProperty[Hoist#TableProperty] dispatch:
+
+. If [.spectec-code]``[.spectec-metavar]##tablePropertyIR##`` is a [.spectec-code]``tableKeysPropertyIR`` of the form «[.spectec-code]``[.spectec-atom]##+KEY+##`` [.spectec-code]``[.spectec-atom]##+=+##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``(`` [.spectec-code]``[.spectec-metavar]##typedExpressionIR##`` [.spectec-code]``[.spectec-atom]##+#+##`` [.spectec-code]``[.spectec-metavar]##nameIR ~key~##`` [.spectec-code]``[.spectec-atom]##+:+##`` [.spectec-code]``[.spectec-metavar]##nameIR ~matchKind~##`` [.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-atom]##+;+##`` [.spectec-code]``)[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+}+##``»: goto xref:#Hoist.TableProperty-tableKeysPropertyIR[tableKeysPropertyIR]
+. Else if [.spectec-code]``[.spectec-metavar]##tablePropertyIR##`` is a [.spectec-code]``tableActionsPropertyIR`` of the form «[.spectec-code]``[.spectec-atom]##+ACTIONS+##`` [.spectec-code]``[.spectec-atom]##+=+##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``(`` [.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-metavar]##tableActionReferenceIR##`` [.spectec-code]``[.spectec-atom]##+#+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##parameterListIR##`` [.spectec-code]``[.spectec-atom]##+,+##`` [.spectec-code]``[.spectec-metavar]##parameterListIR ~control~##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-atom]##+;+##`` [.spectec-code]``)[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+}+##``»: goto xref:#Hoist.TableProperty-tableActionsPropertyIR[tableActionsPropertyIR]
+. Else if [.spectec-code]``[.spectec-metavar]##tablePropertyIR##`` is a [.spectec-code]``tableDefaultActionPropertyIR`` of the form «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-metavar]##constOptIR##`` [.spectec-code]``[.spectec-atom]##+DEFAULT_ACTION+##`` [.spectec-code]``[.spectec-atom]##+=+##`` [.spectec-code]``[.spectec-metavar]##tableActionReferenceIR##`` [.spectec-code]``[.spectec-atom]##+;+##``»: goto xref:#Hoist.TableProperty-tableDefaultActionPropertyIR[tableDefaultActionPropertyIR]
+. Else if [.spectec-code]``[.spectec-metavar]##tablePropertyIR##`` is a [.spectec-code]``tableEntriesPropertyIR`` of the form «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-metavar]##constOptIR##`` [.spectec-code]``[.spectec-atom]##+ENTRIES+##`` [.spectec-code]``[.spectec-atom]##+=+##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``(`` [.spectec-code]``[.spectec-metavar]##constOptIR ~entry~##`` [.spectec-code]``[.spectec-metavar]##tableEntryPriorityOptIR##`` [.spectec-code]``[.spectec-metavar]##keysetExpressionIR##`` [.spectec-code]``[.spectec-atom]##+:+##`` [.spectec-code]``[.spectec-metavar]##tableActionReferenceIR##`` [.spectec-code]``[.spectec-metavar]##annotationList ~entry~##`` [.spectec-code]``[.spectec-atom]##+;+##`` [.spectec-code]``)[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+}+##``»: goto xref:#Hoist.TableProperty-tableEntriesPropertyIR[tableEntriesPropertyIR]
+
+If no step above concludes, continue with <<rel:Hoist.TableProperty-else,Otherwise>>.
+
+xref:#Hoist.ControlLocalDecl[Hoist#ControlLocalDecl]:
+
+* Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##controlLocalDeclarationIR##``:
+* The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##controlLocalDeclarationIR##``.
+
+Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##variableDeclarationIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.ControlLocalDecl">Hoist#ControlLocalDecl</a></sup>+++:
+
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##variableDeclarationIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##variableDeclarationIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.VarDecl">Hoist#VarDecl</a></sup>+++.
+. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##variableDeclarationIR ~hoisted~##``.
+
+If no step above concludes, continue with <<rel:Hoist.ControlLocalDecl-else,Otherwise>>.
+
+Hoisting constructor calls out of «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-atom]##+ACTION+##`` [.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##parameterListIR##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-metavar]##blockStatementIR##``»+++&#8201;<sup class="hint-name"><a href="#Hoist.ControlLocalDecl">Hoist#ControlLocalDecl</a></sup>+++:
+
+. Let [.spectec-code]``[.spectec-metavar]##blockStatementIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##blockStatementIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Block">Hoist#Block</a></sup>+++.
+. The result is instantiations [.spectec-code]``·`` and «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-atom]##+ACTION+##`` [.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##parameterListIR##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-metavar]##blockStatementIR ~hoisted~##``».
+
+If no step above concludes, continue with <<rel:Hoist.ControlLocalDecl-else,Otherwise>>.
+
+Hoisting constructor calls out of «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-atom]##+TABLE+##`` [.spectec-code]``[.spectec-metavar]##typeIR##`` [.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``[.spectec-metavar]##tablePropertyIR##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+}+##``»+++&#8201;<sup class="hint-name"><a href="#Hoist.ControlLocalDecl">Hoist#ControlLocalDecl</a></sup>+++:
+
+. For each [.spectec-code]``[.spectec-metavar]##tablePropertyIR##`` in [.spectec-code]``[.spectec-metavar]##tablePropertyIR##[.spectec-iter]## {asterisk}##``:
++
+--
+ ** Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##tablePropertyIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##tablePropertyIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.TableProperty">Hoist#TableProperty</a></sup>+++.
+--
++
+Let [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##tablePropertyIR ~hoisted~##[.spectec-iter]## {asterisk}##`` be the resulting lists.
+. The result is ? instantiations <<Stdlib.concat_,[.spectec-code]``$Stdlib#concat_<instantiationIR>([.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##[.spectec-iter]## {asterisk}##)``>> and «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-atom]##+TABLE+##`` [.spectec-code]``[.spectec-metavar]##typeIR##`` [.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``[.spectec-metavar]##tablePropertyIR ~hoisted~##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+}+##``».
+
+If no step above concludes, continue with <<rel:Hoist.ControlLocalDecl-else,Otherwise>>.
+
+. +++<span id="rel:Hoist.ControlLocalDecl-else"></span>+++Otherwise:
+ .. Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##controlLocalDeclarationIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.ControlLocalDecl">Hoist#ControlLocalDecl</a></sup>+++:
+  ... The result is instantiations [.spectec-code]``·`` and [.spectec-code]``[.spectec-metavar]##controlLocalDeclarationIR##``.
+
+xref:#Hoist.ControlLocalDecl[Hoist#ControlLocalDecl] dispatch:
+
+. If [.spectec-code]``[.spectec-metavar]##controlLocalDeclarationIR##`` is a [.spectec-code]``variableDeclarationIR``, call it [.spectec-code]``[.spectec-metavar]##variableDeclarationIR##``: goto xref:#Hoist.ControlLocalDecl-variableDeclarationIR[variableDeclarationIR]
+. Else if [.spectec-code]``[.spectec-metavar]##controlLocalDeclarationIR##`` is an [.spectec-code]``actionDeclarationIR`` of the form «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-atom]##+ACTION+##`` [.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##parameterListIR##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-metavar]##blockStatementIR##``»: goto xref:#Hoist.ControlLocalDecl-actionDeclarationIR[actionDeclarationIR]
+. Else if [.spectec-code]``[.spectec-metavar]##controlLocalDeclarationIR##`` is a [.spectec-code]``tableDeclarationIR`` of the form «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-atom]##+TABLE+##`` [.spectec-code]``[.spectec-metavar]##typeIR##`` [.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``[.spectec-metavar]##tablePropertyIR##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+}+##``»: goto xref:#Hoist.ControlLocalDecl-tableDeclarationIR[tableDeclarationIR]
+
+If no step above concludes, continue with <<rel:Hoist.ControlLocalDecl-else,Otherwise>>.
+
+xref:#Hoist.ControlLocalDecls[Hoist#ControlLocalDecls]:
+
+* Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##controlLocalDeclarationIR##[.spectec-iter]## {asterisk}##``:
+* The result is [.spectec-code]``[.spectec-metavar]##controlLocalDeclarationIR##[.spectec-iter]## {asterisk}##``.
+
+Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##controlLocalDeclarationIR##[.spectec-iter]## {asterisk}##``+++&#8201;<sup class="hint-name"><a href="#Hoist.ControlLocalDecls">Hoist#ControlLocalDecls</a></sup>+++:
+
+. If [.spectec-code]``[.spectec-metavar]##controlLocalDeclarationIR##[.spectec-iter]## {asterisk}##`` has the form [.spectec-code]``[]``: the result is [.spectec-code]``·``.
+. Else:
+ .. Let «[.spectec-code]``[.spectec-metavar]##controlLocalDeclarationIR ~h~##`` [.spectec-code]``{two-colons}`` [.spectec-code]``[.spectec-metavar]##controlLocalDeclarationIR ~t~##[.spectec-iter]## {asterisk}##``» be [.spectec-code]``[.spectec-metavar]##controlLocalDeclarationIR##[.spectec-iter]## {asterisk}##``.
+ .. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~h~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##controlLocalDeclarationIR ~h_hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##controlLocalDeclarationIR ~h~##``+++&#8201;<sup class="hint-name"><a href="#Hoist.ControlLocalDecl">Hoist#ControlLocalDecl</a></sup>+++.
+ .. Let [.spectec-code]``[.spectec-metavar]##controlLocalDeclarationIR ~t_hoisted~##[.spectec-iter]## {asterisk}##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##controlLocalDeclarationIR ~t~##[.spectec-iter]## {asterisk}##``+++&#8201;<sup class="hint-name"><a href="#Hoist.ControlLocalDecls">Hoist#ControlLocalDecls</a></sup>+++.
+ .. The result is [.spectec-code]``[.spectec-metavar]##instantiationIR ~h~##[.spectec-iter]## {asterisk}##`` concatenated with [.spectec-code]``[.spectec-metavar]##controlLocalDeclarationIR ~h_hoisted~##`` concatenated with [.spectec-code]``[.spectec-metavar]##controlLocalDeclarationIR ~t_hoisted~##[.spectec-iter]## {asterisk}##``.
+
+If no step above concludes, there is no result.
+
+xref:#Hoist.ControlLocalDecls[Hoist#ControlLocalDecls] dispatch:
+ Goto xref:#Hoist.ControlLocalDecls-[]
+
+If no step above concludes, there is no result.
+
+xref:#Hoist.ParserLocalDecl[Hoist#ParserLocalDecl]:
+
+* Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##parserLocalDeclarationIR##``:
+* The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##parserLocalDeclarationIR##``.
+
+Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##variableDeclarationIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.ParserLocalDecl">Hoist#ParserLocalDecl</a></sup>+++:
+
+. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##variableDeclarationIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##variableDeclarationIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.VarDecl">Hoist#VarDecl</a></sup>+++.
+. The result is instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##variableDeclarationIR ~hoisted~##``.
+
+If no step above concludes, continue with <<rel:Hoist.ParserLocalDecl-else,Otherwise>>.
+
+. +++<span id="rel:Hoist.ParserLocalDecl-else"></span>+++Otherwise:
+ .. Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##parserLocalDeclarationIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.ParserLocalDecl">Hoist#ParserLocalDecl</a></sup>+++:
+  ... The result is instantiations [.spectec-code]``·`` and [.spectec-code]``[.spectec-metavar]##parserLocalDeclarationIR##``.
+
+xref:#Hoist.ParserLocalDecl[Hoist#ParserLocalDecl] dispatch:
+
+. If [.spectec-code]``[.spectec-metavar]##parserLocalDeclarationIR##`` is a [.spectec-code]``variableDeclarationIR``, call it [.spectec-code]``[.spectec-metavar]##variableDeclarationIR##``: goto xref:#Hoist.ParserLocalDecl-variableDeclarationIR[variableDeclarationIR]
+
+If no step above concludes, continue with <<rel:Hoist.ParserLocalDecl-else,Otherwise>>.
+
+xref:#Hoist.ParserLocalDecls[Hoist#ParserLocalDecls]:
+
+* Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##parserLocalDeclarationIR##[.spectec-iter]## {asterisk}##``:
+* The result is [.spectec-code]``[.spectec-metavar]##parserLocalDeclarationIR##[.spectec-iter]## {asterisk}##``.
+
+Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##parserLocalDeclarationIR##[.spectec-iter]## {asterisk}##``+++&#8201;<sup class="hint-name"><a href="#Hoist.ParserLocalDecls">Hoist#ParserLocalDecls</a></sup>+++:
+
+. If [.spectec-code]``[.spectec-metavar]##parserLocalDeclarationIR##[.spectec-iter]## {asterisk}##`` has the form [.spectec-code]``[]``: the result is [.spectec-code]``·``.
+. Else:
+ .. Let «[.spectec-code]``[.spectec-metavar]##parserLocalDeclarationIR ~h~##`` [.spectec-code]``{two-colons}`` [.spectec-code]``[.spectec-metavar]##parserLocalDeclarationIR ~t~##[.spectec-iter]## {asterisk}##``» be [.spectec-code]``[.spectec-metavar]##parserLocalDeclarationIR##[.spectec-iter]## {asterisk}##``.
+ .. Let instantiations [.spectec-code]``[.spectec-metavar]##instantiationIR ~h~##[.spectec-iter]## {asterisk}##`` and [.spectec-code]``[.spectec-metavar]##parserLocalDeclarationIR ~h_hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##parserLocalDeclarationIR ~h~##``+++&#8201;<sup class="hint-name"><a href="#Hoist.ParserLocalDecl">Hoist#ParserLocalDecl</a></sup>+++.
+ .. Let [.spectec-code]``[.spectec-metavar]##parserLocalDeclarationIR ~t_hoisted~##[.spectec-iter]## {asterisk}##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##parserLocalDeclarationIR ~t~##[.spectec-iter]## {asterisk}##``+++&#8201;<sup class="hint-name"><a href="#Hoist.ParserLocalDecls">Hoist#ParserLocalDecls</a></sup>+++.
+ .. The result is [.spectec-code]``[.spectec-metavar]##instantiationIR ~h~##[.spectec-iter]## {asterisk}##`` concatenated with [.spectec-code]``[.spectec-metavar]##parserLocalDeclarationIR ~h_hoisted~##`` concatenated with [.spectec-code]``[.spectec-metavar]##parserLocalDeclarationIR ~t_hoisted~##[.spectec-iter]## {asterisk}##``.
+
+If no step above concludes, there is no result.
+
+xref:#Hoist.ParserLocalDecls[Hoist#ParserLocalDecls] dispatch:
+ Goto xref:#Hoist.ParserLocalDecls-[]
+
+If no step above concludes, there is no result.
+
+xref:#Hoist.Decl[Hoist#Decl]:
+
+* Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##declarationIR##``:
+* The result is [.spectec-code]``[.spectec-metavar]##declarationIR##``.
+
+Hoisting constructor calls out of «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-atom]##+PARSER+##`` [.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``[.spectec-atom]##+<+##`` [.spectec-code]``[.spectec-metavar]##typeParameterListIR ~expl~##`` [.spectec-code]``[.spectec-atom]##+,+##`` [.spectec-code]``[.spectec-metavar]##typeParameterListIR ~impl~##`` [.spectec-code]``[.spectec-atom]##+>+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##parameterListIR##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##constructorParameterListIR##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``[.spectec-metavar]##parserLocalDeclarationListIR##`` [.spectec-code]``[.spectec-metavar]##parserStateIR##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+}+##``»+++&#8201;<sup class="hint-name"><a href="#Hoist.Decl">Hoist#Decl</a></sup>+++:
+
+. Let [.spectec-code]``[.spectec-metavar]##parserLocalDeclarationListIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##parserLocalDeclarationListIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.ParserLocalDecls">Hoist#ParserLocalDecls</a></sup>+++.
+. For each [.spectec-code]``[.spectec-metavar]##parserStateIR##`` in [.spectec-code]``[.spectec-metavar]##parserStateIR##[.spectec-iter]## {asterisk}##``:
++
+--
+ ** Let [.spectec-code]``[.spectec-metavar]##parserStateIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##parserStateIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.ParserState">Hoist#ParserState</a></sup>+++.
+--
++
+Let [.spectec-code]``[.spectec-metavar]##parserStateIR ~hoisted~##[.spectec-iter]## {asterisk}##`` be the resulting list.
+. The result is «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-atom]##+PARSER+##`` [.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``[.spectec-atom]##+<+##`` [.spectec-code]``[.spectec-metavar]##typeParameterListIR ~expl~##`` [.spectec-code]``[.spectec-atom]##+,+##`` [.spectec-code]``[.spectec-metavar]##typeParameterListIR ~impl~##`` [.spectec-code]``[.spectec-atom]##+>+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##parameterListIR##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##constructorParameterListIR##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``[.spectec-metavar]##parserLocalDeclarationListIR ~hoisted~##`` [.spectec-code]``[.spectec-metavar]##parserStateIR ~hoisted~##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+}+##``».
+
+If no step above concludes, continue with <<rel:Hoist.Decl-else,Otherwise>>.
+
+Hoisting constructor calls out of «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-atom]##+CONTROL+##`` [.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``[.spectec-atom]##+<+##`` [.spectec-code]``[.spectec-metavar]##typeParameterListIR ~expl~##`` [.spectec-code]``[.spectec-atom]##+,+##`` [.spectec-code]``[.spectec-metavar]##typeParameterListIR ~impl~##`` [.spectec-code]``[.spectec-atom]##+>+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##parameterListIR##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##constructorParameterListIR##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``[.spectec-metavar]##controlLocalDeclarationListIR##`` [.spectec-code]``[.spectec-atom]##+APPLY+##`` [.spectec-code]``[.spectec-metavar]##controlBodyIR##`` [.spectec-code]``[.spectec-atom]##+}+##``»+++&#8201;<sup class="hint-name"><a href="#Hoist.Decl">Hoist#Decl</a></sup>+++:
+
+. Let [.spectec-code]``[.spectec-metavar]##controlLocalDeclarationListIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##controlLocalDeclarationListIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.ControlLocalDecls">Hoist#ControlLocalDecls</a></sup>+++.
+. Let [.spectec-code]``[.spectec-metavar]##controlBodyIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##controlBodyIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Block">Hoist#Block</a></sup>+++.
+. The result is «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-atom]##+CONTROL+##`` [.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``[.spectec-atom]##+<+##`` [.spectec-code]``[.spectec-metavar]##typeParameterListIR ~expl~##`` [.spectec-code]``[.spectec-atom]##+,+##`` [.spectec-code]``[.spectec-metavar]##typeParameterListIR ~impl~##`` [.spectec-code]``[.spectec-atom]##+>+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##parameterListIR##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##constructorParameterListIR##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``[.spectec-metavar]##controlLocalDeclarationListIR ~hoisted~##`` [.spectec-code]``[.spectec-atom]##+APPLY+##`` [.spectec-code]``[.spectec-metavar]##controlBodyIR ~hoisted~##`` [.spectec-code]``[.spectec-atom]##+}+##``».
+
+If no step above concludes, continue with <<rel:Hoist.Decl-else,Otherwise>>.
+
+Hoisting constructor calls out of «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-atom]##+ACTION+##`` [.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##parameterListIR##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-metavar]##blockStatementIR##``»+++&#8201;<sup class="hint-name"><a href="#Hoist.Decl">Hoist#Decl</a></sup>+++:
+
+. Let [.spectec-code]``[.spectec-metavar]##blockStatementIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##blockStatementIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Block">Hoist#Block</a></sup>+++.
+. The result is «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-atom]##+ACTION+##`` [.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##parameterListIR##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-metavar]##blockStatementIR ~hoisted~##``».
+
+If no step above concludes, continue with <<rel:Hoist.Decl-else,Otherwise>>.
+
+. +++<span id="rel:Hoist.Decl-else"></span>+++Otherwise:
+ .. Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##declarationIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Decl">Hoist#Decl</a></sup>+++: the result is [.spectec-code]``[.spectec-metavar]##declarationIR##``.
+
+xref:#Hoist.Decl[Hoist#Decl] dispatch:
+
+. If [.spectec-code]``[.spectec-metavar]##declarationIR##`` is a [.spectec-code]``parserDeclarationIR`` of the form «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-atom]##+PARSER+##`` [.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``[.spectec-atom]##+<+##`` [.spectec-code]``[.spectec-metavar]##typeParameterListIR ~expl~##`` [.spectec-code]``[.spectec-atom]##+,+##`` [.spectec-code]``[.spectec-metavar]##typeParameterListIR ~impl~##`` [.spectec-code]``[.spectec-atom]##+>+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##parameterListIR##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##constructorParameterListIR##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``[.spectec-metavar]##parserLocalDeclarationListIR##`` [.spectec-code]``[.spectec-metavar]##parserStateIR##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+}+##``»: goto xref:#Hoist.Decl-parserDeclarationIR[parserDeclarationIR]
+. Else if [.spectec-code]``[.spectec-metavar]##declarationIR##`` is a [.spectec-code]``controlDeclarationIR`` of the form «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-atom]##+CONTROL+##`` [.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``[.spectec-atom]##+<+##`` [.spectec-code]``[.spectec-metavar]##typeParameterListIR ~expl~##`` [.spectec-code]``[.spectec-atom]##+,+##`` [.spectec-code]``[.spectec-metavar]##typeParameterListIR ~impl~##`` [.spectec-code]``[.spectec-atom]##+>+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##parameterListIR##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##constructorParameterListIR##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-atom]##+{+##`` [.spectec-code]``[.spectec-metavar]##controlLocalDeclarationListIR##`` [.spectec-code]``[.spectec-atom]##+APPLY+##`` [.spectec-code]``[.spectec-metavar]##controlBodyIR##`` [.spectec-code]``[.spectec-atom]##+}+##``»: goto xref:#Hoist.Decl-controlDeclarationIR[controlDeclarationIR]
+. Else if [.spectec-code]``[.spectec-metavar]##declarationIR##`` is an [.spectec-code]``actionDeclarationIR`` of the form «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-atom]##+ACTION+##`` [.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##parameterListIR##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-metavar]##blockStatementIR##``»: goto xref:#Hoist.Decl-actionDeclarationIR[actionDeclarationIR]
+
+If no step above concludes, continue with <<rel:Hoist.Decl-else,Otherwise>>.
+
+xref:#Hoist.Decls[Hoist#Decls]:
+
+* Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##declarationIR##[.spectec-iter]## {asterisk}##``:
+* The result is [.spectec-code]``[.spectec-metavar]##declarationIR##[.spectec-iter]## {asterisk}##``.
+
+Hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##declarationIR##[.spectec-iter]## {asterisk}##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Decls">Hoist#Decls</a></sup>+++:
+
+. For each [.spectec-code]``[.spectec-metavar]##declarationIR##`` in [.spectec-code]``[.spectec-metavar]##declarationIR##[.spectec-iter]## {asterisk}##``:
++
+--
+ ** Let [.spectec-code]``[.spectec-metavar]##declarationIR ~hoisted~##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##declarationIR##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Decl">Hoist#Decl</a></sup>+++.
+--
++
+Let [.spectec-code]``[.spectec-metavar]##declarationIR ~hoisted~##[.spectec-iter]## {asterisk}##`` be the resulting list.
+. The result is [.spectec-code]``[.spectec-metavar]##declarationIR ~hoisted~##[.spectec-iter]## {asterisk}##``.
+
+If no step above concludes, there is no result.
+
+xref:#Hoist.Decls[Hoist#Decls] dispatch:
+ Goto xref:#Hoist.Decls-[]
+
+If no step above concludes, there is no result.
+
 xref:#Inst.Expr[Inst#Expr]:
 
 * Compile-time evaluation of [.spectec-code]``[.spectec-metavar]##typedExpressionIR##``, under context [.spectec-code]``[.spectec-metavar]##IC##`` and store [.spectec-code]``[.spectec-metavar]##STO##`` at [.spectec-code]``[.spectec-metavar]##p##``:
@@ -17487,10 +18549,13 @@ Compile-time evaluation of [.spectec-code]``[.spectec-metavar]##blockElementStat
  .. The result is context [.spectec-code]``[.spectec-metavar]##IC ~1~##``, store [.spectec-code]``[.spectec-metavar]##STO##``, and [.spectec-code]``[.spectec-metavar]##constantDeclarationIR##``.
 . Else if [.spectec-code]``[.spectec-metavar]##blockElementStatementIR##`` is a [.spectec-code]``variableDeclarationIR``, call it [.spectec-code]``[.spectec-metavar]##variableDeclarationIR##``:
  .. The result is context [.spectec-code]``[.spectec-metavar]##IC##``, store [.spectec-code]``[.spectec-metavar]##STO##``, and [.spectec-code]``[.spectec-metavar]##variableDeclarationIR##``.
-. Else:
- .. Let [.spectec-code]``[.spectec-metavar]##statementIR##`` be [.spectec-code]``[.spectec-metavar]##blockElementStatementIR##``.
+. Else if [.spectec-code]``[.spectec-metavar]##blockElementStatementIR##`` is a [.spectec-code]``statementIR``, call it [.spectec-code]``[.spectec-metavar]##statementIR##``:
  .. Let context [.spectec-code]``[.spectec-metavar]##IC ~1~##``, store [.spectec-code]``[.spectec-metavar]##STO ~1~##``, and [.spectec-code]``[.spectec-metavar]##statementIR ~inst~##`` be ? the result of compile-time evaluation of [.spectec-code]``[.spectec-metavar]##statementIR##``, under context [.spectec-code]``[.spectec-metavar]##IC##`` and store [.spectec-code]``[.spectec-metavar]##STO##`` at [.spectec-code]``[.spectec-atom]##+LOCAL+##``+++&#8201;<sup class="hint-name"><a href="#Inst.Stmt">Inst#Stmt</a></sup>+++.
  .. The result is context [.spectec-code]``[.spectec-metavar]##IC ~1~##``, store [.spectec-code]``[.spectec-metavar]##STO ~1~##``, and [.spectec-code]``[.spectec-metavar]##statementIR ~inst~##``.
+. Else:
+ .. Let «[.spectec-code]``[.spectec-atom]##{nbsp}~HOISTED~##`` [.spectec-code]``[.spectec-metavar]##instantiationIR##``» be [.spectec-code]``[.spectec-metavar]##blockElementStatementIR##``.
+ .. Let context [.spectec-code]``[.spectec-metavar]##IC ~1~##``, store [.spectec-code]``[.spectec-metavar]##STO ~1~##``, and reference to object [.spectec-code]``[.spectec-metavar]##constantDeclarationIR##`` be ? the result of loading [.spectec-code]``[.spectec-metavar]##instantiationIR##``, under context [.spectec-code]``[.spectec-metavar]##IC##`` and store [.spectec-code]``[.spectec-metavar]##STO##`` at [.spectec-code]``[.spectec-atom]##+LOCAL+##``+++&#8201;<sup class="hint-name"><a href="#Inst.InstDecl">Inst#InstDecl</a></sup>+++.
+ .. The result is context [.spectec-code]``[.spectec-metavar]##IC ~1~##``, store [.spectec-code]``[.spectec-metavar]##STO ~1~##``, and [.spectec-code]``[.spectec-metavar]##constantDeclarationIR##``.
 
 If no step above concludes, there is no result.
 
@@ -17672,10 +18737,13 @@ Compile-time evaluation of [.spectec-code]``[.spectec-metavar]##parserBlockEleme
  .. The result is context [.spectec-code]``[.spectec-metavar]##IC ~1~##``, store [.spectec-code]``[.spectec-metavar]##STO##``, and [.spectec-code]``[.spectec-metavar]##constantDeclarationIR##``.
 . Else if [.spectec-code]``[.spectec-metavar]##parserBlockElementStatementIR##`` is a [.spectec-code]``variableDeclarationIR``, call it [.spectec-code]``[.spectec-metavar]##variableDeclarationIR##``:
  .. The result is context [.spectec-code]``[.spectec-metavar]##IC##``, store [.spectec-code]``[.spectec-metavar]##STO##``, and [.spectec-code]``[.spectec-metavar]##variableDeclarationIR##``.
-. Else:
- .. Let [.spectec-code]``[.spectec-metavar]##parserStatementIR##`` be [.spectec-code]``[.spectec-metavar]##parserBlockElementStatementIR##``.
+. Else if [.spectec-code]``[.spectec-metavar]##parserBlockElementStatementIR##`` is a [.spectec-code]``parserStatementIR``, call it [.spectec-code]``[.spectec-metavar]##parserStatementIR##``:
  .. Let context [.spectec-code]``[.spectec-metavar]##IC ~1~##``, store [.spectec-code]``[.spectec-metavar]##STO ~1~##``, and [.spectec-code]``[.spectec-metavar]##parserStatementIR ~inst~##`` be ? the result of compile-time evaluation of [.spectec-code]``[.spectec-metavar]##parserStatementIR##``, under context [.spectec-code]``[.spectec-metavar]##IC##`` and store [.spectec-code]``[.spectec-metavar]##STO##``+++&#8201;<sup class="hint-name"><a href="#Inst.ParserStmt">Inst#ParserStmt</a></sup>+++.
  .. The result is context [.spectec-code]``[.spectec-metavar]##IC ~1~##``, store [.spectec-code]``[.spectec-metavar]##STO ~1~##``, and [.spectec-code]``[.spectec-metavar]##parserStatementIR ~inst~##``.
+. Else:
+ .. Let «[.spectec-code]``[.spectec-atom]##{nbsp}~HOISTED~##`` [.spectec-code]``[.spectec-metavar]##instantiationIR##``» be [.spectec-code]``[.spectec-metavar]##parserBlockElementStatementIR##``.
+ .. Let context [.spectec-code]``[.spectec-metavar]##IC ~1~##``, store [.spectec-code]``[.spectec-metavar]##STO ~1~##``, and reference to object [.spectec-code]``[.spectec-metavar]##constantDeclarationIR##`` be ? the result of loading [.spectec-code]``[.spectec-metavar]##instantiationIR##``, under context [.spectec-code]``[.spectec-metavar]##IC##`` and store [.spectec-code]``[.spectec-metavar]##STO##`` at [.spectec-code]``[.spectec-atom]##+LOCAL+##``+++&#8201;<sup class="hint-name"><a href="#Inst.InstDecl">Inst#InstDecl</a></sup>+++.
+ .. The result is context [.spectec-code]``[.spectec-metavar]##IC ~1~##``, store [.spectec-code]``[.spectec-metavar]##STO ~1~##``, and [.spectec-code]``[.spectec-metavar]##constantDeclarationIR##``.
 
 If no step above concludes, there is no result.
 
@@ -17982,8 +19050,8 @@ Compile-time evaluation of [.spectec-code]``[.spectec-metavar]##variableDeclarat
 
 Compile-time evaluation of [.spectec-code]``[.spectec-metavar]##actionDeclarationIR##``, under context [.spectec-code]``[.spectec-metavar]##IC ~0~##`` and store [.spectec-code]``[.spectec-metavar]##STO##``+++&#8201;<sup class="hint-name"><a href="#Inst.ControlLocalDecl">Inst#ControlLocalDecl</a></sup>+++:
 
-. Let context [.spectec-code]``[.spectec-metavar]##IC ~1~##`` be ? the result of loading [.spectec-code]``[.spectec-metavar]##actionDeclarationIR##``, under context [.spectec-code]``[.spectec-metavar]##IC ~0~##`` at [.spectec-code]``[.spectec-atom]##+BLOCK+##``+++&#8201;<sup class="hint-name"><a href="#Inst.ActionDecl">Inst#ActionDecl</a></sup>+++.
-. The result is context [.spectec-code]``[.spectec-metavar]##IC ~1~##``, store [.spectec-code]``[.spectec-metavar]##STO##``, and [.spectec-code]``·``.
+. Let context [.spectec-code]``[.spectec-metavar]##IC ~1~##`` and store [.spectec-code]``[.spectec-metavar]##STO ~1~##`` be ? the result of loading [.spectec-code]``[.spectec-metavar]##actionDeclarationIR##``, under context [.spectec-code]``[.spectec-metavar]##IC ~0~##`` and store [.spectec-code]``[.spectec-metavar]##STO##`` at [.spectec-code]``[.spectec-atom]##+BLOCK+##``+++&#8201;<sup class="hint-name"><a href="#Inst.ActionDecl">Inst#ActionDecl</a></sup>+++.
+. The result is context [.spectec-code]``[.spectec-metavar]##IC ~1~##``, store [.spectec-code]``[.spectec-metavar]##STO ~1~##``, and [.spectec-code]``·``.
 
 If no step above concludes, there is no result.
 
@@ -18126,16 +19194,18 @@ If no step above concludes, there is no result.
 
 xref:#Inst.ActionDecl[Inst#ActionDecl]:
 
-* Loading [.spectec-code]``[.spectec-metavar]##actionDeclarationIR##``, under context [.spectec-code]``[.spectec-metavar]##IC##`` at [.spectec-code]``[.spectec-metavar]##p##``:
-* The result is context [.spectec-code]``[.spectec-metavar]##IC##``.
+* Loading [.spectec-code]``[.spectec-metavar]##actionDeclarationIR##``, under context [.spectec-code]``[.spectec-metavar]##IC##`` and store [.spectec-code]``[.spectec-metavar]##STO##`` at [.spectec-code]``[.spectec-metavar]##p##``:
+* The result is context [.spectec-code]``[.spectec-metavar]##IC##`` and store [.spectec-code]``[.spectec-metavar]##STO##``.
 
-Loading «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-atom]##+ACTION+##`` [.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##parameterListIR##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-metavar]##blockStatementIR##``», under context [.spectec-code]``[.spectec-metavar]##IC ~0~##`` at [.spectec-code]``[.spectec-metavar]##p##``+++&#8201;<sup class="hint-name"><a href="#Inst.ActionDecl">Inst#ActionDecl</a></sup>+++:
+Loading «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-atom]##+ACTION+##`` [.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##parameterListIR##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-metavar]##blockStatementIR##``», under context [.spectec-code]``[.spectec-metavar]##IC ~0~##`` and store [.spectec-code]``[.spectec-metavar]##STO ~0~##`` at [.spectec-code]``[.spectec-metavar]##p##``+++&#8201;<sup class="hint-name"><a href="#Inst.ActionDecl">Inst#ActionDecl</a></sup>+++:
 
 . Let [.spectec-code]``[.spectec-metavar]##nameIR ~controlPlane~##`` be ? «<<Inst.controlPlaneName_of_action,[.spectec-code]``$Inst#controlPlaneName_of_action([.spectec-metavar]##IC ~0~##.[.spectec-atom]##+PATH+##,`` [.spectec-code]``[.spectec-metavar]##annotationList##,`` [.spectec-code]``[.spectec-metavar]##nameIR##)``>>».
+. Let [.spectec-code]``[.spectec-metavar]##IC ~body~##`` be ? an instantiation context same as [.spectec-code]``[.spectec-metavar]##IC ~0~##`` up to the [.spectec-code]``[.spectec-atom]##+BLOCK+##`` layer+++&#8201;<sup class="hint-name"><a href="#InstCtx.inherit">$InstCtx#inherit</a></sup>+++.
+. Let context [.spectec-code]``++_++``, store [.spectec-code]``[.spectec-metavar]##STO ~1~##``, and [.spectec-code]``[.spectec-metavar]##blockStatementIR ~inst~##`` be ? the result of compile-time evaluation of [.spectec-code]``[.spectec-metavar]##blockStatementIR##``, under context [.spectec-code]``[.spectec-metavar]##IC ~body~##``, and store [.spectec-code]``[.spectec-metavar]##STO ~0~##``+++&#8201;<sup class="hint-name"><a href="#Inst.Block">Inst#Block</a></sup>+++.
 . Let [.spectec-code]``[.spectec-metavar]##callableId##`` be ? the callable identifier for «[.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##parameterListIR##`` [.spectec-code]``[.spectec-atom]##+)+##``»+++&#8201;<sup class="hint-name"><a href="#Dynamic.callableId_IR">$Dynamic#callableId_IR</a></sup>+++.
-. Let [.spectec-code]``[.spectec-metavar]##actionDef##`` be «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-atom]##+ACTION+##`` [.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``[.spectec-metavar]##nameIR ~controlPlane~##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##parameterListIR##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-metavar]##blockStatementIR##``».
+. Let [.spectec-code]``[.spectec-metavar]##actionDef##`` be «[.spectec-code]``[.spectec-metavar]##annotationList##`` [.spectec-code]``[.spectec-atom]##+ACTION+##`` [.spectec-code]``[.spectec-metavar]##nameIR##`` [.spectec-code]``[.spectec-metavar]##nameIR ~controlPlane~##`` [.spectec-code]``[.spectec-atom]##+(+##`` [.spectec-code]``[.spectec-metavar]##parameterListIR##`` [.spectec-code]``[.spectec-atom]##+)+##`` [.spectec-code]``[.spectec-metavar]##blockStatementIR ~inst~##``».
 . Let [.spectec-code]``[.spectec-metavar]##IC ~1~##`` be ? [.spectec-code]``[.spectec-metavar]##IC ~0~##`` where [.spectec-code]``[.spectec-metavar]##callableId##`` to [.spectec-code]``[.spectec-metavar]##actionDef##`` is added as a non-overloaded callable to the [.spectec-code]``[.spectec-metavar]##p##`` layer+++&#8201;<sup class="hint-name"><a href="#InstCtx.add_callableDef_non_overload">$InstCtx#add_callableDef_non_overload</a></sup>+++.
-. The result is context [.spectec-code]``[.spectec-metavar]##IC ~1~##``.
+. The result is context [.spectec-code]``[.spectec-metavar]##IC ~1~##`` and store [.spectec-code]``[.spectec-metavar]##STO ~1~##``.
 
 If no step above concludes, there is no result.
 
@@ -18172,8 +19242,8 @@ If no step above concludes, there is no result.
 
 Loading [.spectec-code]``[.spectec-metavar]##actionDeclarationIR##``, under context [.spectec-code]``[.spectec-metavar]##IC ~0~##``, and store [.spectec-code]``[.spectec-metavar]##STO##``+++&#8201;<sup class="hint-name"><a href="#Inst.Decl">Inst#Decl</a></sup>+++:
 
-. Let context [.spectec-code]``[.spectec-metavar]##IC ~1~##`` be ? the result of loading [.spectec-code]``[.spectec-metavar]##actionDeclarationIR##``, under context [.spectec-code]``[.spectec-metavar]##IC ~0~##`` at [.spectec-code]``[.spectec-atom]##+GLOBAL+##``+++&#8201;<sup class="hint-name"><a href="#Inst.ActionDecl">Inst#ActionDecl</a></sup>+++.
-. The result is context [.spectec-code]``[.spectec-metavar]##IC ~1~##`` and store [.spectec-code]``[.spectec-metavar]##STO##``.
+. Let context [.spectec-code]``[.spectec-metavar]##IC ~1~##`` and store [.spectec-code]``[.spectec-metavar]##STO ~1~##`` be ? the result of loading [.spectec-code]``[.spectec-metavar]##actionDeclarationIR##``, under context [.spectec-code]``[.spectec-metavar]##IC ~0~##`` and store [.spectec-code]``[.spectec-metavar]##STO##`` at [.spectec-code]``[.spectec-atom]##+GLOBAL+##``+++&#8201;<sup class="hint-name"><a href="#Inst.ActionDecl">Inst#ActionDecl</a></sup>+++.
+. The result is context [.spectec-code]``[.spectec-metavar]##IC ~1~##`` and store [.spectec-code]``[.spectec-metavar]##STO ~1~##``.
 
 If no step above concludes, there is no result.
 
@@ -18444,9 +19514,10 @@ xref:#Inst.Program[Inst#Program]:
 Loading [.spectec-code]``[.spectec-metavar]##p4program##``+++&#8201;<sup class="hint-name"><a href="#Inst.Program">Inst#Program</a></sup>+++:
 
 . Let typed P4 program «[.spectec-code]``[.spectec-metavar]##declarationIR##[.spectec-iter]## {asterisk}##`` [.spectec-code]``[.spectec-atom]##+;+##``» be ? the result of typing [.spectec-code]``[.spectec-metavar]##p4program##``+++&#8201;<sup class="hint-name"><a href="#Typing.Program">Typing#Program</a></sup>+++.
+. Let [.spectec-code]``[.spectec-metavar]##declarationIR ~hoisted~##[.spectec-iter]## {asterisk}##`` be ? the result of hoisting constructor calls out of [.spectec-code]``[.spectec-metavar]##declarationIR##[.spectec-iter]## {asterisk}##``+++&#8201;<sup class="hint-name"><a href="#Hoist.Decls">Hoist#Decls</a></sup>+++.
 . Let [.spectec-code]``[.spectec-metavar]##IC ~0~##`` be ? an empty instantiation context+++&#8201;<sup class="hint-name"><a href="#InstCtx.empty_instContext">$InstCtx#empty_instContext</a></sup>+++.
 . Let [.spectec-code]``[.spectec-metavar]##STO ~0~##`` be ? an empty store+++&#8201;<sup class="hint-name"><a href="#InstCtx.empty_store">$InstCtx#empty_store</a></sup>+++.
-. Let context [.spectec-code]``[.spectec-metavar]##IC ~1~##`` and store [.spectec-code]``[.spectec-metavar]##STO ~1~##`` be ? the result of loading [.spectec-code]``[.spectec-metavar]##declarationIR##[.spectec-iter]## {asterisk}##``, under context [.spectec-code]``[.spectec-metavar]##IC ~0~##``, and store [.spectec-code]``[.spectec-metavar]##STO ~0~##``+++&#8201;<sup class="hint-name"><a href="#Inst.Decls">Inst#Decls</a></sup>+++.
+. Let context [.spectec-code]``[.spectec-metavar]##IC ~1~##`` and store [.spectec-code]``[.spectec-metavar]##STO ~1~##`` be ? the result of loading [.spectec-code]``[.spectec-metavar]##declarationIR ~hoisted~##[.spectec-iter]## {asterisk}##``, under context [.spectec-code]``[.spectec-metavar]##IC ~0~##``, and store [.spectec-code]``[.spectec-metavar]##STO ~0~##``+++&#8201;<sup class="hint-name"><a href="#Inst.Decls">Inst#Decls</a></sup>+++.
 . The result is global instantiation layer [.spectec-code]``[.spectec-metavar]##IC ~1~##.[.spectec-atom]##+GLOBAL+##`` and store [.spectec-code]``[.spectec-metavar]##STO ~1~##``.
 
 If no step above concludes, there is no result.
@@ -20324,8 +21395,7 @@ Runtime evaluation of [.spectec-code]``[.spectec-metavar]##blockElementStatement
 . Else if [.spectec-code]``[.spectec-metavar]##blockElementStatementIR##`` is a [.spectec-code]``variableDeclarationIR``, call it [.spectec-code]``[.spectec-metavar]##variableDeclarationIR##``:
  .. Let context [.spectec-code]``[.spectec-metavar]##EC ~1~##``, state [.spectec-code]``[.spectec-metavar]##ARCH ~1~##``, and result [.spectec-code]``[.spectec-metavar]##declarationResult##`` be ? the result of evaluating [.spectec-code]``[.spectec-metavar]##variableDeclarationIR##``, under context [.spectec-code]``[.spectec-metavar]##EC ~0~##`` and state [.spectec-code]``[.spectec-metavar]##ARCH##`` at [.spectec-code]``[.spectec-atom]##+LOCAL+##``+++&#8201;<sup class="hint-name"><a href="#Eval.VarDecl">Eval#VarDecl</a></sup>+++.
  .. The result is context [.spectec-code]``[.spectec-metavar]##EC ~1~##``, state [.spectec-code]``[.spectec-metavar]##ARCH ~1~##``, and [.spectec-code]``[.spectec-metavar]##declarationResult##``.
-. Else:
- .. Let [.spectec-code]``[.spectec-metavar]##statementIR##`` be [.spectec-code]``[.spectec-metavar]##blockElementStatementIR##``.
+. Else if [.spectec-code]``[.spectec-metavar]##blockElementStatementIR##`` is a [.spectec-code]``statementIR``, call it [.spectec-code]``[.spectec-metavar]##statementIR##``:
  .. Let context [.spectec-code]``[.spectec-metavar]##EC ~1~##``, state [.spectec-code]``[.spectec-metavar]##ARCH ~1~##``, and [.spectec-code]``[.spectec-metavar]##statementResult##`` be ? the result of runtime evaluation of [.spectec-code]``[.spectec-metavar]##statementIR##``, under context [.spectec-code]``[.spectec-metavar]##EC ~0~##`` and state [.spectec-code]``[.spectec-metavar]##ARCH##`` at [.spectec-code]``[.spectec-atom]##+LOCAL+##``+++&#8201;<sup class="hint-name"><a href="#Eval.Stmt">Eval#Stmt</a></sup>+++.
  .. The result is context [.spectec-code]``[.spectec-metavar]##EC ~1~##``, state [.spectec-code]``[.spectec-metavar]##ARCH ~1~##``, and [.spectec-code]``[.spectec-metavar]##statementResult##``.
 
@@ -20479,8 +21549,7 @@ Runtime evaluation of [.spectec-code]``[.spectec-metavar]##parserBlockElementSta
   ... The result is context [.spectec-code]``[.spectec-metavar]##EC ~1~##``, state [.spectec-code]``[.spectec-metavar]##ARCH ~1~##``, and [.spectec-code]``[.spectec-metavar]##rejectTransitionResult##``.
  .. Else if [.spectec-code]``[.spectec-metavar]##declarationResult##`` is a [.spectec-code]``continueEmptyResult``, call it [.spectec-code]``[.spectec-metavar]##continueEmptyResult##``:
   ... The result is context [.spectec-code]``[.spectec-metavar]##EC ~1~##``, state [.spectec-code]``[.spectec-metavar]##ARCH ~1~##``, and [.spectec-code]``[.spectec-atom]##{nbsp}~EMPTY~##``.
-. Else:
- .. Let [.spectec-code]``[.spectec-metavar]##parserStatementIR##`` be [.spectec-code]``[.spectec-metavar]##parserBlockElementStatementIR##``.
+. Else if [.spectec-code]``[.spectec-metavar]##parserBlockElementStatementIR##`` is a [.spectec-code]``parserStatementIR``, call it [.spectec-code]``[.spectec-metavar]##parserStatementIR##``:
  .. Let context [.spectec-code]``[.spectec-metavar]##EC ~1~##``, state [.spectec-code]``[.spectec-metavar]##ARCH ~1~##``, and [.spectec-code]``[.spectec-metavar]##parserStatementResult##`` be ? the result of runtime evaluation of [.spectec-code]``[.spectec-metavar]##parserStatementIR##``, under context [.spectec-code]``[.spectec-metavar]##EC ~0~##`` and state [.spectec-code]``[.spectec-metavar]##ARCH##``+++&#8201;<sup class="hint-name"><a href="#Eval.ParserStmt">Eval#ParserStmt</a></sup>+++.
  .. The result is context [.spectec-code]``[.spectec-metavar]##EC ~1~##``, state [.spectec-code]``[.spectec-metavar]##ARCH ~1~##``, and [.spectec-code]``[.spectec-metavar]##parserStatementResult##``.
 

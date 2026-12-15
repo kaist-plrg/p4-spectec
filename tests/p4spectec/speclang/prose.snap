@@ -3737,6 +3737,7 @@ syntax IR#blockElementStatementIR =
    | BREAK ';' (from P4#breakStatement)
    | CONTINUE ';' (from P4#continueStatement)
    | SWITCH `( IR#typedExpressionIR `) `{ IR#switchCaseListIR `} (from IR#switchStatementIR)
+   | _HOISTED IR#instantiationIR (from IR#blockElementStatementIR)  hint(print %0)
 
 syntax IR#blockElementStatementListIR = IR#blockElementStatementIR*
 
@@ -3910,6 +3911,7 @@ syntax IR#parserBlockElementStatementIR =
    | P4#annotationList `{ IR#parserBlockElementStatementListIR `} (from IR#parserBlockStatementIR)
    | IF `( IR#typedExpressionIR `) IR#parserStatementIR (from IR#parserConditionalStatementIR)
    | IF `( IR#typedExpressionIR `) IR#parserStatementIR ELSE IR#parserStatementIR (from IR#parserConditionalStatementIR)
+   | _HOISTED IR#instantiationIR (from IR#parserBlockElementStatementIR)  hint(print %0)
 
 syntax IR#parserStateIR =
    | P4#annotationList STATE IR#nameIR `{ IR#parserBlockElementStatementListIR IR#transitionStatementIR `} (from IR#parserStateIR)
@@ -13700,7 +13702,7 @@ If no step above concludes, there is no result.
 
 def $IROps#lift_blockElementStatementIR(IR#blockElementStatementIR)
 
-1. Case analysis on IR#blockElementStatementIR (total)
+1. Case analysis on IR#blockElementStatementIR
 
   1. Case (% has type IR#constantDeclarationIR, let IR#constantDeclarationIR = %)
 
@@ -13719,6 +13721,8 @@ def $IROps#lift_blockElementStatementIR(IR#blockElementStatementIR)
     1. (Let (P4#statement)?{P4#statement <- P4#statement?} be ? $IROps#lift_statementIR(IR#statementIR))
 
     2. Return ((P4#statement)?{P4#statement <- P4#statement?} as P4#blockElementStatement?)
+
+1. Else Dangling
 
 If no step above concludes, there is no result.
 
@@ -14582,7 +14586,7 @@ If no step above concludes, there is no result.
 
 def $IROps#lift_parserBlockElementStatementIR(IR#parserBlockElementStatementIR)
 
-1. Case analysis on IR#parserBlockElementStatementIR (total)
+1. Case analysis on IR#parserBlockElementStatementIR
 
   1. Case (% has type IR#constantDeclarationIR, let IR#constantDeclarationIR = %)
 
@@ -14601,6 +14605,8 @@ def $IROps#lift_parserBlockElementStatementIR(IR#parserBlockElementStatementIR)
     1. (Let (P4#parserStatement)?{P4#parserStatement <- P4#parserStatement?} be ? $IROps#lift_parserStatementIR(IR#parserStatementIR))
 
     2. Return ((P4#parserStatement)?{P4#parserStatement <- P4#parserStatement?} as P4#parserBlockElementStatement?)
+
+1. Else Dangling
 
 If no step above concludes, there is no result.
 
@@ -31509,6 +31515,1076 @@ def $InstCtx#subst_type(Common#p, InstCtx#IC, IR#typeIR)
 
 If no step above concludes, there is no result.
 
+mod Hoist
+
+relation Hoist#Expr: |- IR#typedExpressionIR' : % %
+
+1. Block (2 arms)
+
+Arm 1:
+
+  1. (Destruct (IR#expressionIR, (`( IR#typeIR IR#ctk `))) = IR#typedExpressionIR')
+
+  2. If let IR#callExpressionIR of type IR#callExpressionIR be IR#expressionIR, then
+
+    1. If let (IR#constructorTargetIR `( IR#argumentListIR `)) be IR#callExpressionIR matching pattern % `( % `), then
+
+      1. Group callExpressionIR-constructor: |- (((IR#constructorTargetIR `( IR#argumentListIR `)) as IR#expressionIR) '#' (`( IR#typeIR IR#ctk `))) : % %
+
+        1. (Let (IR#prefixedNameIR `< IR#_typeArgumentListIR `>) be IR#constructorTargetIR)
+
+        2. (Let IR#typeId be ? $IR#flatten_prefixedNameIR(IR#prefixedNameIR))
+
+        3. (Let IR#typeId_fresh be ? $IR#fresh_typeId)
+
+        4. (Let IR#nameIR be ? $Stdlib#concat_text([IR#typeId, "_", IR#typeId_fresh]))
+
+        5. (Let IR#instantiationIR be ((_EMPTY) IR#typeIR IR#constructorTargetIR `( IR#argumentListIR `) IR#nameIR ?() ';'))
+
+        6. Result in: |- % : [IR#instantiationIR] (((_BARE IR#nameIR) as IR#expressionIR) '#' (`( IR#typeIR (CTK) `)))
+
+        If no step above concludes, continue with Group callExpressionIR-callable.
+
+Arm 2:
+
+  1. (Destruct (IR#expressionIR, IR#expressionNoteIR) = IR#typedExpressionIR')
+
+  2. Case analysis on IR#expressionIR
+
+    1. Case (% has type IR#callExpressionIR, let IR#callExpressionIR = %)
+
+      1. If let (IR#callableTargetIR `< IR#typeArgumentListIR `> `( (IR#argumentIR)*{IR#argumentIR <- IR#argumentIR*} `)) be IR#callExpressionIR matching pattern % `< % `> `( % `), then
+
+        1. Group callExpressionIR-callable: |- (((IR#callableTargetIR `< IR#typeArgumentListIR `> `( (IR#argumentIR)*{IR#argumentIR <- IR#argumentIR*} `)) as IR#expressionIR) '#' IR#expressionNoteIR) : % %
+
+          1. (? Hoist#CallableTarget: |- IR#callableTargetIR : (IR#instantiationIR_target)*{IR#instantiationIR_target <- IR#instantiationIR_target*} IR#callableTargetIR_hoisted)
+
+          2. (? Hoist#Argument: |- IR#argumentIR : (IR#instantiationIR_arg)*{IR#instantiationIR_arg <- IR#instantiationIR_arg*} IR#argumentIR_hoisted)*{IR#argumentIR <- IR#argumentIR*, IR#argumentIR_hoisted -> IR#argumentIR_hoisted*, IR#instantiationIR_arg* -> IR#instantiationIR_arg**}
+
+          3. (Let (IR#instantiationIR')*{IR#instantiationIR' <- IR#instantiationIR'*} be ? $Stdlib#concat_<IR#instantiationIR>(((IR#instantiationIR_arg)*{IR#instantiationIR_arg <- IR#instantiationIR_arg*})*{IR#instantiationIR_arg* <- IR#instantiationIR_arg**}))
+
+          4. Result in: |- % : (IR#instantiationIR_target)*{IR#instantiationIR_target <- IR#instantiationIR_target*} ++ (IR#instantiationIR')*{IR#instantiationIR' <- IR#instantiationIR'*} (((IR#callableTargetIR_hoisted `< IR#typeArgumentListIR `> `( (IR#argumentIR_hoisted)*{IR#argumentIR_hoisted <- IR#argumentIR_hoisted*} `)) as IR#expressionIR) '#' IR#expressionNoteIR)
+
+          If no step above concludes, continue with Otherwise.
+
+    2. Case (% has type IR#unaryExpressionIR, let (P4#unop IR#typedExpressionIR) = %)
+
+      1. Group unaryExpressionIR: |- (((P4#unop IR#typedExpressionIR) as IR#expressionIR) '#' IR#expressionNoteIR) : % %
+
+        1. (? Hoist#Expr: |- IR#typedExpressionIR : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#typedExpressionIR_hoisted)
+
+        2. Result in: |- % : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} (((P4#unop IR#typedExpressionIR_hoisted) as IR#expressionIR) '#' IR#expressionNoteIR)
+
+        If no step above concludes, continue with Otherwise.
+
+    3. Case (% has type IR#binaryExpressionIR, let (IR#typedExpressionIR_l P4#binop IR#typedExpressionIR_r) = %)
+
+      1. Group binaryExpressionIR: |- (((IR#typedExpressionIR_l P4#binop IR#typedExpressionIR_r) as IR#expressionIR) '#' IR#expressionNoteIR) : % %
+
+        1. (? Hoist#Expr: |- IR#typedExpressionIR_l : (IR#instantiationIR_l)*{IR#instantiationIR_l <- IR#instantiationIR_l*} IR#typedExpressionIR_l_hoisted)
+
+        2. (? Hoist#Expr: |- IR#typedExpressionIR_r : (IR#instantiationIR_r)*{IR#instantiationIR_r <- IR#instantiationIR_r*} IR#typedExpressionIR_r_hoisted)
+
+        3. Result in: |- % : (IR#instantiationIR_l)*{IR#instantiationIR_l <- IR#instantiationIR_l*} ++ (IR#instantiationIR_r)*{IR#instantiationIR_r <- IR#instantiationIR_r*} (((IR#typedExpressionIR_l_hoisted P4#binop IR#typedExpressionIR_r_hoisted) as IR#expressionIR) '#' IR#expressionNoteIR)
+
+        If no step above concludes, continue with Otherwise.
+
+    4. Case (% has type IR#ternaryExpressionIR, let (IR#typedExpressionIR_cond '?' IR#typedExpressionIR_then ':' IR#typedExpressionIR_else) = %)
+
+      1. Group ternaryExpressionIR: |- (((IR#typedExpressionIR_cond '?' IR#typedExpressionIR_then ':' IR#typedExpressionIR_else) as IR#expressionIR) '#' IR#expressionNoteIR) : % %
+
+        1. (? Hoist#Expr: |- IR#typedExpressionIR_cond : (IR#instantiationIR_cond)*{IR#instantiationIR_cond <- IR#instantiationIR_cond*} IR#typedExpressionIR_cond_hoisted)
+
+        2. (? Hoist#Expr: |- IR#typedExpressionIR_then : (IR#instantiationIR_then)*{IR#instantiationIR_then <- IR#instantiationIR_then*} IR#typedExpressionIR_then_hoisted)
+
+        3. (? Hoist#Expr: |- IR#typedExpressionIR_else : (IR#instantiationIR_else)*{IR#instantiationIR_else <- IR#instantiationIR_else*} IR#typedExpressionIR_else_hoisted)
+
+        4. Result in: |- % : (IR#instantiationIR_cond)*{IR#instantiationIR_cond <- IR#instantiationIR_cond*} ++ (IR#instantiationIR_then)*{IR#instantiationIR_then <- IR#instantiationIR_then*} ++ (IR#instantiationIR_else)*{IR#instantiationIR_else <- IR#instantiationIR_else*} (((IR#typedExpressionIR_cond_hoisted '?' IR#typedExpressionIR_then_hoisted ':' IR#typedExpressionIR_else_hoisted) as IR#expressionIR) '#' IR#expressionNoteIR)
+
+        If no step above concludes, continue with Otherwise.
+
+    5. Case (% has type IR#castExpressionIR, let (`( IR#typeIR `) IR#typedExpressionIR) = %)
+
+      1. Group castExpressionIR: |- (((`( IR#typeIR `) IR#typedExpressionIR) as IR#expressionIR) '#' IR#expressionNoteIR) : % %
+
+        1. (? Hoist#Expr: |- IR#typedExpressionIR : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#typedExpressionIR_hoisted)
+
+        2. Result in: |- % : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} (((`( IR#typeIR `) IR#typedExpressionIR_hoisted) as IR#expressionIR) '#' IR#expressionNoteIR)
+
+        If no step above concludes, continue with Otherwise.
+
+    6. Case (% has type IR#sequenceExpressionIR, let IR#sequenceExpressionIR = %)
+
+      1. Group sequenceExpressionIR: |- ((IR#sequenceExpressionIR as IR#expressionIR) '#' IR#expressionNoteIR) : % %
+
+        1. Case analysis on IR#sequenceExpressionIR (total)
+
+          1. Case (% matches pattern SEQ `{ % `}, let (SEQ `{ (IR#typedExpressionIR)*{IR#typedExpressionIR <- IR#typedExpressionIR*} `}) = %)
+
+            1. (? Hoist#Expr: |- IR#typedExpressionIR : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#typedExpressionIR_hoisted)*{IR#typedExpressionIR <- IR#typedExpressionIR*, IR#instantiationIR* -> IR#instantiationIR**, IR#typedExpressionIR_hoisted -> IR#typedExpressionIR_hoisted*}
+
+            2. Result in: ? |- % : $Stdlib#concat_<IR#instantiationIR>(((IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*})*{IR#instantiationIR* <- IR#instantiationIR**}) (((SEQ `{ (IR#typedExpressionIR_hoisted)*{IR#typedExpressionIR_hoisted <- IR#typedExpressionIR_hoisted*} `}) as IR#expressionIR) '#' IR#expressionNoteIR)
+
+          2. Case (% matches pattern SEQ `{ % ',' '...' `}, let (SEQ `{ (IR#typedExpressionIR)*{IR#typedExpressionIR <- IR#typedExpressionIR*} ',' '...' `}) = %)
+
+            1. (? Hoist#Expr: |- IR#typedExpressionIR : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#typedExpressionIR_hoisted)*{IR#typedExpressionIR <- IR#typedExpressionIR*, IR#instantiationIR* -> IR#instantiationIR**, IR#typedExpressionIR_hoisted -> IR#typedExpressionIR_hoisted*}
+
+            2. Result in: ? |- % : $Stdlib#concat_<IR#instantiationIR>(((IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*})*{IR#instantiationIR* <- IR#instantiationIR**}) (((SEQ `{ (IR#typedExpressionIR_hoisted)*{IR#typedExpressionIR_hoisted <- IR#typedExpressionIR_hoisted*} ',' '...' `}) as IR#expressionIR) '#' IR#expressionNoteIR)
+
+        If no step above concludes, continue with Otherwise.
+
+    7. Case (% has type IR#recordExpressionIR, let IR#recordExpressionIR = %)
+
+      1. Group recordExpressionIR: |- ((IR#recordExpressionIR as IR#expressionIR) '#' IR#expressionNoteIR) : % %
+
+        1. Case analysis on IR#recordExpressionIR (total)
+
+          1. Case (% matches pattern RECORD `{ % `}, let (RECORD `{ ((IR#nameIR '=' IR#typedExpressionIR))*{IR#nameIR <- IR#nameIR*, IR#typedExpressionIR <- IR#typedExpressionIR*} `}) = %)
+
+            1. (? Hoist#Expr: |- IR#typedExpressionIR : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#typedExpressionIR_hoisted)*{IR#typedExpressionIR <- IR#typedExpressionIR*, IR#instantiationIR* -> IR#instantiationIR**, IR#typedExpressionIR_hoisted -> IR#typedExpressionIR_hoisted*}
+
+            2. Result in: ? |- % : $Stdlib#concat_<IR#instantiationIR>(((IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*})*{IR#instantiationIR* <- IR#instantiationIR**}) (((RECORD `{ ((IR#nameIR '=' IR#typedExpressionIR_hoisted))*{IR#nameIR <- IR#nameIR*, IR#typedExpressionIR_hoisted <- IR#typedExpressionIR_hoisted*} `}) as IR#expressionIR) '#' IR#expressionNoteIR)
+
+          2. Case (% matches pattern RECORD `{ % ',' '...' `}, let (RECORD `{ ((IR#nameIR '=' IR#typedExpressionIR))*{IR#nameIR <- IR#nameIR*, IR#typedExpressionIR <- IR#typedExpressionIR*} ',' '...' `}) = %)
+
+            1. (? Hoist#Expr: |- IR#typedExpressionIR : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#typedExpressionIR_hoisted)*{IR#typedExpressionIR <- IR#typedExpressionIR*, IR#instantiationIR* -> IR#instantiationIR**, IR#typedExpressionIR_hoisted -> IR#typedExpressionIR_hoisted*}
+
+            2. Result in: ? |- % : $Stdlib#concat_<IR#instantiationIR>(((IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*})*{IR#instantiationIR* <- IR#instantiationIR**}) (((RECORD `{ ((IR#nameIR '=' IR#typedExpressionIR_hoisted))*{IR#nameIR <- IR#nameIR*, IR#typedExpressionIR_hoisted <- IR#typedExpressionIR_hoisted*} ',' '...' `}) as IR#expressionIR) '#' IR#expressionNoteIR)
+
+        If no step above concludes, continue with Otherwise.
+
+    8. Case (% has type IR#memberAccessExpressionIR, let (IR#memberAccessBaseIR '.' IR#nameIR) = %)
+
+      1. If let IR#typedExpressionIR_base of type IR#typedExpressionIR be IR#memberAccessBaseIR, then
+
+        1. Group memberAccessExpressionIR: |- ((((IR#typedExpressionIR_base as IR#memberAccessBaseIR) '.' IR#nameIR) as IR#expressionIR) '#' IR#expressionNoteIR) : % %
+
+          1. (? Hoist#Expr: |- IR#typedExpressionIR_base : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#typedExpressionIR_base_hoisted)
+
+          2. Result in: |- % : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} ((((IR#typedExpressionIR_base_hoisted as IR#memberAccessBaseIR) '.' IR#nameIR) as IR#expressionIR) '#' IR#expressionNoteIR)
+
+          If no step above concludes, continue with Otherwise.
+
+    9. Case (% has type IR#indexAccessExpressionIR, let (IR#typedExpressionIR_base `[ IR#typedExpressionIR_index `]) = %)
+
+      1. Group indexAccessExpressionIR: |- (((IR#typedExpressionIR_base `[ IR#typedExpressionIR_index `]) as IR#expressionIR) '#' IR#expressionNoteIR) : % %
+
+        1. (? Hoist#Expr: |- IR#typedExpressionIR_base : (IR#instantiationIR_base)*{IR#instantiationIR_base <- IR#instantiationIR_base*} IR#typedExpressionIR_base_hoisted)
+
+        2. (? Hoist#Expr: |- IR#typedExpressionIR_index : (IR#instantiationIR_index)*{IR#instantiationIR_index <- IR#instantiationIR_index*} IR#typedExpressionIR_index_hoisted)
+
+        3. Result in: |- % : (IR#instantiationIR_base)*{IR#instantiationIR_base <- IR#instantiationIR_base*} ++ (IR#instantiationIR_index)*{IR#instantiationIR_index <- IR#instantiationIR_index*} (((IR#typedExpressionIR_base_hoisted `[ IR#typedExpressionIR_index_hoisted `]) as IR#expressionIR) '#' IR#expressionNoteIR)
+
+        If no step above concludes, continue with Otherwise.
+
+    10. Case (% has type IR#sliceAccessExpressionIR, let (IR#typedExpressionIR_base `[ IR#typedExpressionIR_l P4#sliceop IR#typedExpressionIR_r `]) = %)
+
+      1. Group sliceAccessExpressionIR: |- (((IR#typedExpressionIR_base `[ IR#typedExpressionIR_l P4#sliceop IR#typedExpressionIR_r `]) as IR#expressionIR) '#' IR#expressionNoteIR) : % %
+
+        1. (? Hoist#Expr: |- IR#typedExpressionIR_base : (IR#instantiationIR_base)*{IR#instantiationIR_base <- IR#instantiationIR_base*} IR#typedExpressionIR_base_hoisted)
+
+        2. (? Hoist#Expr: |- IR#typedExpressionIR_l : (IR#instantiationIR_l)*{IR#instantiationIR_l <- IR#instantiationIR_l*} IR#typedExpressionIR_l_hoisted)
+
+        3. (? Hoist#Expr: |- IR#typedExpressionIR_r : (IR#instantiationIR_r)*{IR#instantiationIR_r <- IR#instantiationIR_r*} IR#typedExpressionIR_r_hoisted)
+
+        4. Result in: |- % : (IR#instantiationIR_base)*{IR#instantiationIR_base <- IR#instantiationIR_base*} ++ (IR#instantiationIR_l)*{IR#instantiationIR_l <- IR#instantiationIR_l*} ++ (IR#instantiationIR_r)*{IR#instantiationIR_r <- IR#instantiationIR_r*} (((IR#typedExpressionIR_base_hoisted `[ IR#typedExpressionIR_l_hoisted P4#sliceop IR#typedExpressionIR_r_hoisted `]) as IR#expressionIR) '#' IR#expressionNoteIR)
+
+        If no step above concludes, continue with Otherwise.
+
+    11. Case (% has type IR#parenthesizedExpressionIR, let (`( IR#typedExpressionIR `)) = %)
+
+      1. Group parenthesizedExpressionIR: |- (((`( IR#typedExpressionIR `)) as IR#expressionIR) '#' IR#expressionNoteIR) : % %
+
+        1. (? Hoist#Expr: |- IR#typedExpressionIR : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#typedExpressionIR_hoisted)
+
+        2. Result in: |- % : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} (((`( IR#typedExpressionIR_hoisted `)) as IR#expressionIR) '#' IR#expressionNoteIR)
+
+        If no step above concludes, continue with Otherwise.
+
+If no step above concludes, continue with Otherwise.
+
+2. Otherwise,
+
+  1. Group others: |- IR#typedExpressionIR' : % %
+
+    1. Result in: |- % : [] IR#typedExpressionIR'
+
+relation Hoist#Argument: |- IR#argumentIR : % %
+
+1. Case analysis on IR#argumentIR
+
+  1. Case (% has type IR#typedExpressionIR, let IR#typedExpressionIR = %)
+
+    1. Group typedExpressionIR: |- (IR#typedExpressionIR as IR#argumentIR) : % %
+
+      1. (? Hoist#Expr: |- IR#typedExpressionIR : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#typedExpressionIR_hoisted)
+
+      2. Result in: |- % : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} (IR#typedExpressionIR_hoisted as IR#argumentIR)
+
+      If no step above concludes, continue with Otherwise.
+
+  2. Case (% matches pattern % '=' %, let (IR#nameIR '=' IR#typedExpressionIR) = %)
+
+    1. Group named: |- (IR#nameIR '=' IR#typedExpressionIR) : % %
+
+      1. (? Hoist#Expr: |- IR#typedExpressionIR : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#typedExpressionIR_hoisted)
+
+      2. Result in: |- % : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} (IR#nameIR '=' IR#typedExpressionIR_hoisted)
+
+      If no step above concludes, continue with Otherwise.
+
+If no step above concludes, continue with Otherwise.
+
+2. Otherwise,
+
+  1. Group others: |- IR#argumentIR : % %
+
+    1. Result in: |- % : [] IR#argumentIR
+
+relation Hoist#CallableTarget: |- IR#callableTargetIR' : % %
+
+1. Case analysis on IR#callableTargetIR'
+
+  1. Case (% matches pattern % '.' %, let (IR#typedExpressionIR_base '.' IR#nameIR) = %)
+
+    1. Group typedExpressionIR: |- (IR#typedExpressionIR_base '.' IR#nameIR) : % %
+
+      1. (? Hoist#Expr: |- IR#typedExpressionIR_base : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#typedExpressionIR_base_hoisted)
+
+      2. Result in: |- % : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} (IR#typedExpressionIR_base_hoisted '.' IR#nameIR)
+
+      If no step above concludes, continue with Otherwise.
+
+  2. Case (% matches pattern `( % `), let (`( IR#callableTargetIR `)) = %)
+
+    1. Group parenthesized: |- (`( IR#callableTargetIR `)) : % %
+
+      1. (? Hoist#CallableTarget: |- IR#callableTargetIR : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#callableTargetIR_hoisted)
+
+      2. Result in: |- % : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} (`( IR#callableTargetIR_hoisted `))
+
+      If no step above concludes, continue with Otherwise.
+
+If no step above concludes, continue with Otherwise.
+
+2. Otherwise,
+
+  1. Group others: |- IR#callableTargetIR' : % %
+
+    1. Result in: |- % : [] IR#callableTargetIR'
+
+relation Hoist#Lvalue: |- IR#typedLvalueIR' : % %
+
+1. (Destruct (IR#lvalueIR, IR#lvalueNoteIR) = IR#typedLvalueIR')
+
+2. Case analysis on IR#lvalueIR
+
+  1. Case (% matches pattern % '.' %, let (IR#typedLvalueIR_base '.' IR#nameIR) = %)
+
+    1. Group member: |- ((IR#typedLvalueIR_base '.' IR#nameIR) '#' IR#lvalueNoteIR) : % %
+
+      1. (? Hoist#Lvalue: |- IR#typedLvalueIR_base : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#typedLvalueIR_base_hoisted)
+
+      2. Result in: |- % : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} ((IR#typedLvalueIR_base_hoisted '.' IR#nameIR) '#' IR#lvalueNoteIR)
+
+      If no step above concludes, continue with Otherwise.
+
+  2. Case (% matches pattern % `[ % `], let (IR#typedLvalueIR_base `[ IR#typedExpressionIR_index `]) = %)
+
+    1. Group index: |- ((IR#typedLvalueIR_base `[ IR#typedExpressionIR_index `]) '#' IR#lvalueNoteIR) : % %
+
+      1. (? Hoist#Lvalue: |- IR#typedLvalueIR_base : (IR#instantiationIR_base)*{IR#instantiationIR_base <- IR#instantiationIR_base*} IR#typedLvalueIR_base_hoisted)
+
+      2. (? Hoist#Expr: |- IR#typedExpressionIR_index : (IR#instantiationIR_index)*{IR#instantiationIR_index <- IR#instantiationIR_index*} IR#typedExpressionIR_index_hoisted)
+
+      3. Result in: |- % : (IR#instantiationIR_base)*{IR#instantiationIR_base <- IR#instantiationIR_base*} ++ (IR#instantiationIR_index)*{IR#instantiationIR_index <- IR#instantiationIR_index*} ((IR#typedLvalueIR_base_hoisted `[ IR#typedExpressionIR_index_hoisted `]) '#' IR#lvalueNoteIR)
+
+      If no step above concludes, continue with Otherwise.
+
+  3. Case (% matches pattern % `[ % % % `], let (IR#typedLvalueIR_base `[ IR#typedExpressionIR_l P4#sliceop IR#typedExpressionIR_r `]) = %)
+
+    1. Group slice: |- ((IR#typedLvalueIR_base `[ IR#typedExpressionIR_l P4#sliceop IR#typedExpressionIR_r `]) '#' IR#lvalueNoteIR) : % %
+
+      1. (? Hoist#Lvalue: |- IR#typedLvalueIR_base : (IR#instantiationIR_base)*{IR#instantiationIR_base <- IR#instantiationIR_base*} IR#typedLvalueIR_base_hoisted)
+
+      2. (? Hoist#Expr: |- IR#typedExpressionIR_l : (IR#instantiationIR_l)*{IR#instantiationIR_l <- IR#instantiationIR_l*} IR#typedExpressionIR_l_hoisted)
+
+      3. (? Hoist#Expr: |- IR#typedExpressionIR_r : (IR#instantiationIR_r)*{IR#instantiationIR_r <- IR#instantiationIR_r*} IR#typedExpressionIR_r_hoisted)
+
+      4. Result in: |- % : (IR#instantiationIR_base)*{IR#instantiationIR_base <- IR#instantiationIR_base*} ++ (IR#instantiationIR_l)*{IR#instantiationIR_l <- IR#instantiationIR_l*} ++ (IR#instantiationIR_r)*{IR#instantiationIR_r <- IR#instantiationIR_r*} ((IR#typedLvalueIR_base_hoisted `[ IR#typedExpressionIR_l_hoisted P4#sliceop IR#typedExpressionIR_r_hoisted `]) '#' IR#lvalueNoteIR)
+
+      If no step above concludes, continue with Otherwise.
+
+  4. Case (% matches pattern `( % `), let (`( IR#typedLvalueIR `)) = %)
+
+    1. Group parenthesized: |- ((`( IR#typedLvalueIR `)) '#' IR#lvalueNoteIR) : % %
+
+      1. (? Hoist#Lvalue: |- IR#typedLvalueIR : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#typedLvalueIR_hoisted)
+
+      2. Result in: |- % : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} ((`( IR#typedLvalueIR_hoisted `)) '#' IR#lvalueNoteIR)
+
+      If no step above concludes, continue with Otherwise.
+
+If no step above concludes, continue with Otherwise.
+
+3. Otherwise,
+
+  1. Group others: |- IR#typedLvalueIR' : % %
+
+    1. Result in: |- % : [] IR#typedLvalueIR'
+
+relation Hoist#Stmt: |- IR#statementIR : % %
+
+1. Case analysis on IR#statementIR
+
+  1. Case (% has type IR#assignmentStatementIR, let (IR#typedLvalueIR P4#assignop IR#typedExpressionIR ';') = %)
+
+    1. Group assignmentStatementIR: |- ((IR#typedLvalueIR P4#assignop IR#typedExpressionIR ';') as IR#statementIR) : % %
+
+      1. (? Hoist#Lvalue: |- IR#typedLvalueIR : (IR#instantiationIR_l)*{IR#instantiationIR_l <- IR#instantiationIR_l*} IR#typedLvalueIR_hoisted)
+
+      2. (? Hoist#Expr: |- IR#typedExpressionIR : (IR#instantiationIR_r)*{IR#instantiationIR_r <- IR#instantiationIR_r*} IR#typedExpressionIR_hoisted)
+
+      3. Result in: |- % : (IR#instantiationIR_l)*{IR#instantiationIR_l <- IR#instantiationIR_l*} ++ (IR#instantiationIR_r)*{IR#instantiationIR_r <- IR#instantiationIR_r*} ((IR#typedLvalueIR_hoisted P4#assignop IR#typedExpressionIR_hoisted ';') as IR#statementIR)
+
+      If no step above concludes, continue with Otherwise.
+
+  2. Case (% has type IR#callStatementIR, let (IR#callableTargetIR `< IR#typeArgumentListIR `> `( (IR#argumentIR)*{IR#argumentIR <- IR#argumentIR*} `) ';') = %)
+
+    1. Group callStatementIR: |- ((IR#callableTargetIR `< IR#typeArgumentListIR `> `( (IR#argumentIR)*{IR#argumentIR <- IR#argumentIR*} `) ';') as IR#statementIR) : % %
+
+      1. (? Hoist#CallableTarget: |- IR#callableTargetIR : (IR#instantiationIR_target)*{IR#instantiationIR_target <- IR#instantiationIR_target*} IR#callableTargetIR_hoisted)
+
+      2. (? Hoist#Argument: |- IR#argumentIR : (IR#instantiationIR_arg)*{IR#instantiationIR_arg <- IR#instantiationIR_arg*} IR#argumentIR_hoisted)*{IR#argumentIR <- IR#argumentIR*, IR#argumentIR_hoisted -> IR#argumentIR_hoisted*, IR#instantiationIR_arg* -> IR#instantiationIR_arg**}
+
+      3. (Let (IR#instantiationIR')*{IR#instantiationIR' <- IR#instantiationIR'*} be ? $Stdlib#concat_<IR#instantiationIR>(((IR#instantiationIR_arg)*{IR#instantiationIR_arg <- IR#instantiationIR_arg*})*{IR#instantiationIR_arg* <- IR#instantiationIR_arg**}))
+
+      4. Result in: |- % : (IR#instantiationIR_target)*{IR#instantiationIR_target <- IR#instantiationIR_target*} ++ (IR#instantiationIR')*{IR#instantiationIR' <- IR#instantiationIR'*} ((IR#callableTargetIR_hoisted `< IR#typeArgumentListIR `> `( (IR#argumentIR_hoisted)*{IR#argumentIR_hoisted <- IR#argumentIR_hoisted*} `) ';') as IR#statementIR)
+
+      If no step above concludes, continue with Otherwise.
+
+  3. Case (% has type IR#returnStatementIR, let IR#returnStatementIR = %)
+
+    1. If let (RETURN IR#typedExpressionIR ';') be IR#returnStatementIR matching pattern RETURN % ';', then
+
+      1. Group returnStatementIR: |- ((RETURN IR#typedExpressionIR ';') as IR#statementIR) : % %
+
+        1. (? Hoist#Expr: |- IR#typedExpressionIR : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#typedExpressionIR_hoisted)
+
+        2. Result in: |- % : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} ((RETURN IR#typedExpressionIR_hoisted ';') as IR#statementIR)
+
+        If no step above concludes, continue with Otherwise.
+
+  4. Case (% has type IR#blockStatementIR, let IR#blockStatementIR = %)
+
+    1. Group blockStatementIR: |- (IR#blockStatementIR as IR#statementIR) : % %
+
+      1. (? Hoist#Block: |- IR#blockStatementIR : IR#blockStatementIR_hoisted)
+
+      2. Result in: |- % : [] (IR#blockStatementIR_hoisted as IR#statementIR)
+
+      If no step above concludes, continue with Otherwise.
+
+  5. Case (% has type IR#conditionalStatementIR, let IR#conditionalStatementIR = %)
+
+    1. Group conditionalStatementIR: |- (IR#conditionalStatementIR as IR#statementIR) : % %
+
+      1. Case analysis on IR#conditionalStatementIR (total)
+
+        1. Case (% matches pattern IF `( % `) %, let (IF `( IR#typedExpressionIR_cond `) IR#statementIR_then) = %)
+
+          1. (? Hoist#Expr: |- IR#typedExpressionIR_cond : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#typedExpressionIR_cond_hoisted)
+
+          2. (? Hoist#ScopedStmt: |- IR#statementIR_then : IR#statementIR_then_hoisted)
+
+          3. Result in: |- % : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} ((IF `( IR#typedExpressionIR_cond_hoisted `) IR#statementIR_then_hoisted) as IR#statementIR)
+
+        2. Case (% matches pattern IF `( % `) % ELSE %, let (IF `( IR#typedExpressionIR_cond `) IR#statementIR_then ELSE IR#statementIR_else) = %)
+
+          1. (? Hoist#Expr: |- IR#typedExpressionIR_cond : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#typedExpressionIR_cond_hoisted)
+
+          2. (? Hoist#ScopedStmt: |- IR#statementIR_then : IR#statementIR_then_hoisted)
+
+          3. (? Hoist#ScopedStmt: |- IR#statementIR_else : IR#statementIR_else_hoisted)
+
+          4. Result in: |- % : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} ((IF `( IR#typedExpressionIR_cond_hoisted `) IR#statementIR_then_hoisted ELSE IR#statementIR_else_hoisted) as IR#statementIR)
+
+      If no step above concludes, continue with Otherwise.
+
+  6. Case (% has type IR#forStatementIR, let IR#forStatementIR = %)
+
+    1. Block (2 arms)
+
+    Arm 1:
+
+      1. If let (P4#annotationList FOR `( (IR#forInitStatementIR)*{IR#forInitStatementIR <- IR#forInitStatementIR*} ';' IR#typedExpressionIR_cond ';' (IR#forUpdateStatementIR)*{IR#forUpdateStatementIR <- IR#forUpdateStatementIR*} `) IR#statementIR_body) be IR#forStatementIR matching pattern % FOR `( % ';' % ';' % `) %, then
+
+        1. Group forStatementIR-three-clause: |- ((P4#annotationList FOR `( (IR#forInitStatementIR)*{IR#forInitStatementIR <- IR#forInitStatementIR*} ';' IR#typedExpressionIR_cond ';' (IR#forUpdateStatementIR)*{IR#forUpdateStatementIR <- IR#forUpdateStatementIR*} `) IR#statementIR_body) as IR#statementIR) : % %
+
+          1. (? Hoist#ForInitStmt: |- IR#forInitStatementIR : (IR#instantiationIR_init)*{IR#instantiationIR_init <- IR#instantiationIR_init*} IR#forInitStatementIR_hoisted)*{IR#forInitStatementIR <- IR#forInitStatementIR*, IR#forInitStatementIR_hoisted -> IR#forInitStatementIR_hoisted*, IR#instantiationIR_init* -> IR#instantiationIR_init**}
+
+          2. (? Hoist#Expr: |- IR#typedExpressionIR_cond : (IR#instantiationIR_cond)*{IR#instantiationIR_cond <- IR#instantiationIR_cond*} IR#typedExpressionIR_cond_hoisted)
+
+          3. (? Hoist#ForUpdateStmt: |- IR#forUpdateStatementIR : (IR#instantiationIR_update)*{IR#instantiationIR_update <- IR#instantiationIR_update*} IR#forUpdateStatementIR_hoisted)*{IR#forUpdateStatementIR <- IR#forUpdateStatementIR*, IR#forUpdateStatementIR_hoisted -> IR#forUpdateStatementIR_hoisted*, IR#instantiationIR_update* -> IR#instantiationIR_update**}
+
+          4. (? Hoist#ScopedStmt: |- IR#statementIR_body : IR#statementIR_body_hoisted)
+
+          5. (Let (IR#instantiationIR')*{IR#instantiationIR' <- IR#instantiationIR'*} be ? $Stdlib#concat_<IR#instantiationIR>(((IR#instantiationIR_init)*{IR#instantiationIR_init <- IR#instantiationIR_init*})*{IR#instantiationIR_init* <- IR#instantiationIR_init**}))
+
+          6. (Let (IR#instantiationIR'')*{IR#instantiationIR'' <- IR#instantiationIR''*} be ? $Stdlib#concat_<IR#instantiationIR>(((IR#instantiationIR_update)*{IR#instantiationIR_update <- IR#instantiationIR_update*})*{IR#instantiationIR_update* <- IR#instantiationIR_update**}))
+
+          7. Result in: |- % : (IR#instantiationIR')*{IR#instantiationIR' <- IR#instantiationIR'*} ++ (IR#instantiationIR_cond)*{IR#instantiationIR_cond <- IR#instantiationIR_cond*} ++ (IR#instantiationIR'')*{IR#instantiationIR'' <- IR#instantiationIR''*} ((P4#annotationList FOR `( (IR#forInitStatementIR_hoisted)*{IR#forInitStatementIR_hoisted <- IR#forInitStatementIR_hoisted*} ';' IR#typedExpressionIR_cond_hoisted ';' (IR#forUpdateStatementIR_hoisted)*{IR#forUpdateStatementIR_hoisted <- IR#forUpdateStatementIR_hoisted*} `) IR#statementIR_body_hoisted) as IR#statementIR)
+
+          If no step above concludes, continue with Group forStatementIR-in.
+
+    Arm 2:
+
+      1. Group forStatementIR-in: |- (IR#forStatementIR as IR#statementIR) : % %
+
+        1. Case analysis on IR#forStatementIR
+
+          1. Case (% matches pattern % FOR `( % % IN % `) %, let (P4#annotationList FOR `( IR#typeIR IR#nameIR IN IR#forCollectionExpressionIR `) IR#statementIR_body) = %)
+
+            1. (? Hoist#ForCollectionExpr: |- IR#forCollectionExpressionIR : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#forCollectionExpressionIR_hoisted)
+
+            2. (? Hoist#ScopedStmt: |- IR#statementIR_body : IR#statementIR_body_hoisted)
+
+            3. Result in: |- % : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} ((P4#annotationList FOR `( IR#typeIR IR#nameIR IN IR#forCollectionExpressionIR_hoisted `) IR#statementIR_body_hoisted) as IR#statementIR)
+
+          2. Case (% matches pattern % FOR `( % % % IN % `) %, let (P4#annotationList FOR `( P4#annotationList_var IR#typeIR IR#nameIR IN IR#forCollectionExpressionIR `) IR#statementIR_body) = %)
+
+            1. (? Hoist#ForCollectionExpr: |- IR#forCollectionExpressionIR : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#forCollectionExpressionIR_hoisted)
+
+            2. (? Hoist#ScopedStmt: |- IR#statementIR_body : IR#statementIR_body_hoisted)
+
+            3. Result in: |- % : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} ((P4#annotationList FOR `( P4#annotationList_var IR#typeIR IR#nameIR IN IR#forCollectionExpressionIR_hoisted `) IR#statementIR_body_hoisted) as IR#statementIR)
+
+        If no step above concludes, continue with Otherwise.
+
+  7. Case (% has type IR#switchStatementIR, let (SWITCH `( IR#typedExpressionIR `) `{ (IR#switchCaseIR)*{IR#switchCaseIR <- IR#switchCaseIR*} `}) = %)
+
+    1. Group switchStatementIR: |- ((SWITCH `( IR#typedExpressionIR `) `{ (IR#switchCaseIR)*{IR#switchCaseIR <- IR#switchCaseIR*} `}) as IR#statementIR) : % %
+
+      1. (? Hoist#Expr: |- IR#typedExpressionIR : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#typedExpressionIR_hoisted)
+
+      2. (? Hoist#SwitchCase: |- IR#switchCaseIR : IR#switchCaseIR_hoisted)*{IR#switchCaseIR <- IR#switchCaseIR*, IR#switchCaseIR_hoisted -> IR#switchCaseIR_hoisted*}
+
+      3. Result in: |- % : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} ((SWITCH `( IR#typedExpressionIR_hoisted `) `{ (IR#switchCaseIR_hoisted)*{IR#switchCaseIR_hoisted <- IR#switchCaseIR_hoisted*} `}) as IR#statementIR)
+
+      If no step above concludes, continue with Otherwise.
+
+If no step above concludes, continue with Otherwise.
+
+2. Otherwise,
+
+  1. Group others: |- IR#statementIR : % %
+
+    1. Result in: |- % : [] IR#statementIR
+
+relation Hoist#ScopedStmt: |- IR#statementIR : %
+
+1. Group : |- IR#statementIR : %
+
+  1. (? Hoist#Stmt: |- IR#statementIR : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#statementIR_hoisted)
+
+  2. Case analysis on (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} (total)
+
+    1. Case (% matches pattern [])
+
+      1. Result in: |- % : IR#statementIR_hoisted
+
+    2. Case (% matches pattern _ :: _)
+
+      1. (Let IR#blockStatementIR be ((_EMPTY) `{ ((_HOISTED IR#instantiationIR))*{IR#instantiationIR <- IR#instantiationIR*} ++ ([IR#statementIR_hoisted] as IR#blockElementStatementIR*) `}))
+
+      2. Result in: |- % : (IR#blockStatementIR as IR#statementIR)
+
+  If no step above concludes, there is no result.
+
+If no step above concludes, there is no result.
+
+relation Hoist#ForInitStmt: |- IR#forInitStatementIR : % %
+
+1. Case analysis on IR#forInitStatementIR (total)
+
+  1. Case (% matches pattern % % % %, let (P4#annotationList IR#typeIR IR#nameIR IR#initializerOptIR) = %)
+
+    1. If let ?(('=' IR#typedExpressionIR)) be IR#initializerOptIR matching pattern (_), then
+
+      1. Group initializer: |- (P4#annotationList IR#typeIR IR#nameIR ?(('=' IR#typedExpressionIR))) : % %
+
+        1. (? Hoist#Expr: |- IR#typedExpressionIR : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#typedExpressionIR_hoisted)
+
+        2. Result in: |- % : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} (P4#annotationList IR#typeIR IR#nameIR ?(('=' IR#typedExpressionIR_hoisted)))
+
+        If no step above concludes, continue with Otherwise.
+
+  2. Case (% has type IR#forUpdateStatementIR, let IR#forUpdateStatementIR = %)
+
+    1. Group forUpdateStatementIR: |- (IR#forUpdateStatementIR as IR#forInitStatementIR) : % %
+
+      1. (? Hoist#ForUpdateStmt: |- IR#forUpdateStatementIR : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#forUpdateStatementIR_hoisted)
+
+      2. Result in: |- % : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} (IR#forUpdateStatementIR_hoisted as IR#forInitStatementIR)
+
+      If no step above concludes, continue with Otherwise.
+
+If no step above concludes, continue with Otherwise.
+
+2. Otherwise,
+
+  1. Group others: |- IR#forInitStatementIR : % %
+
+    1. Result in: |- % : [] IR#forInitStatementIR
+
+relation Hoist#ForUpdateStmt: |- IR#forUpdateStatementIR : % %
+
+1. Case analysis on IR#forUpdateStatementIR (total)
+
+  1. Case (% matches pattern % `< % `> `( % `), let (IR#callableTargetIR `< IR#typeArgumentListIR `> `( (IR#argumentIR)*{IR#argumentIR <- IR#argumentIR*} `)) = %)
+
+    1. Group call: |- (IR#callableTargetIR `< IR#typeArgumentListIR `> `( (IR#argumentIR)*{IR#argumentIR <- IR#argumentIR*} `)) : % %
+
+      1. (? Hoist#CallableTarget: |- IR#callableTargetIR : (IR#instantiationIR_target)*{IR#instantiationIR_target <- IR#instantiationIR_target*} IR#callableTargetIR_hoisted)
+
+      2. (? Hoist#Argument: |- IR#argumentIR : (IR#instantiationIR_arg)*{IR#instantiationIR_arg <- IR#instantiationIR_arg*} IR#argumentIR_hoisted)*{IR#argumentIR <- IR#argumentIR*, IR#argumentIR_hoisted -> IR#argumentIR_hoisted*, IR#instantiationIR_arg* -> IR#instantiationIR_arg**}
+
+      3. (Let (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} be ? $Stdlib#concat_<IR#instantiationIR>(((IR#instantiationIR_arg)*{IR#instantiationIR_arg <- IR#instantiationIR_arg*})*{IR#instantiationIR_arg* <- IR#instantiationIR_arg**}))
+
+      4. Result in: |- % : (IR#instantiationIR_target)*{IR#instantiationIR_target <- IR#instantiationIR_target*} ++ (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} (IR#callableTargetIR_hoisted `< IR#typeArgumentListIR `> `( (IR#argumentIR_hoisted)*{IR#argumentIR_hoisted <- IR#argumentIR_hoisted*} `))
+
+      If no step above concludes, there is no result.
+
+  2. Case (% matches pattern % % %, let (IR#typedLvalueIR P4#assignop IR#typedExpressionIR) = %)
+
+    1. Group assignment: |- (IR#typedLvalueIR P4#assignop IR#typedExpressionIR) : % %
+
+      1. (? Hoist#Lvalue: |- IR#typedLvalueIR : (IR#instantiationIR_l)*{IR#instantiationIR_l <- IR#instantiationIR_l*} IR#typedLvalueIR_hoisted)
+
+      2. (? Hoist#Expr: |- IR#typedExpressionIR : (IR#instantiationIR_r)*{IR#instantiationIR_r <- IR#instantiationIR_r*} IR#typedExpressionIR_hoisted)
+
+      3. Result in: |- % : (IR#instantiationIR_l)*{IR#instantiationIR_l <- IR#instantiationIR_l*} ++ (IR#instantiationIR_r)*{IR#instantiationIR_r <- IR#instantiationIR_r*} (IR#typedLvalueIR_hoisted P4#assignop IR#typedExpressionIR_hoisted)
+
+      If no step above concludes, there is no result.
+
+If no step above concludes, there is no result.
+
+relation Hoist#ForCollectionExpr: |- IR#forCollectionExpressionIR : % %
+
+1. Case analysis on IR#forCollectionExpressionIR (total)
+
+  1. Case (% has type IR#typedExpressionIR, let IR#typedExpressionIR = %)
+
+    1. Group typedExpressionIR: |- (IR#typedExpressionIR as IR#forCollectionExpressionIR) : % %
+
+      1. (? Hoist#Expr: |- IR#typedExpressionIR : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#typedExpressionIR_hoisted)
+
+      2. Result in: |- % : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} (IR#typedExpressionIR_hoisted as IR#forCollectionExpressionIR)
+
+      If no step above concludes, there is no result.
+
+  2. Case (% matches pattern % '..' %, let (IR#typedExpressionIR_l '..' IR#typedExpressionIR_r) = %)
+
+    1. Group range: |- (IR#typedExpressionIR_l '..' IR#typedExpressionIR_r) : % %
+
+      1. (? Hoist#Expr: |- IR#typedExpressionIR_l : (IR#instantiationIR_l)*{IR#instantiationIR_l <- IR#instantiationIR_l*} IR#typedExpressionIR_l_hoisted)
+
+      2. (? Hoist#Expr: |- IR#typedExpressionIR_r : (IR#instantiationIR_r)*{IR#instantiationIR_r <- IR#instantiationIR_r*} IR#typedExpressionIR_r_hoisted)
+
+      3. Result in: |- % : (IR#instantiationIR_l)*{IR#instantiationIR_l <- IR#instantiationIR_l*} ++ (IR#instantiationIR_r)*{IR#instantiationIR_r <- IR#instantiationIR_r*} (IR#typedExpressionIR_l_hoisted '..' IR#typedExpressionIR_r_hoisted)
+
+      If no step above concludes, there is no result.
+
+If no step above concludes, there is no result.
+
+relation Hoist#SwitchCase: |- IR#switchCaseIR : %
+
+1. If let (IR#switchLabelIR ':' IR#blockStatementIR) be IR#switchCaseIR matching pattern % ':' %, then
+
+  1. Group blockStatementIR: |- (IR#switchLabelIR ':' IR#blockStatementIR) : %
+
+    1. (? Hoist#Block: |- IR#blockStatementIR : IR#blockStatementIR_hoisted)
+
+    2. Result in: |- % : (IR#switchLabelIR ':' IR#blockStatementIR_hoisted)
+
+    If no step above concludes, continue with Otherwise.
+
+If no step above concludes, continue with Otherwise.
+
+2. Otherwise,
+
+  1. Group others: |- IR#switchCaseIR : %
+
+    1. Result in: |- % : IR#switchCaseIR
+
+relation Hoist#VarDecl: |- IR#variableDeclarationIR : % %
+
+1. (Let (P4#annotationList IR#typeIR IR#nameIR IR#initializerOptIR ';') be IR#variableDeclarationIR)
+
+2. If let ?(('=' IR#typedExpressionIR)) be IR#initializerOptIR matching pattern (_), then
+
+  1. Group initializer: |- (P4#annotationList IR#typeIR IR#nameIR ?(('=' IR#typedExpressionIR)) ';') : % %
+
+    1. (? Hoist#Expr: |- IR#typedExpressionIR : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#typedExpressionIR_hoisted)
+
+    2. Result in: |- % : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} (P4#annotationList IR#typeIR IR#nameIR ?(('=' IR#typedExpressionIR_hoisted)) ';')
+
+    If no step above concludes, continue with Otherwise.
+
+If no step above concludes, continue with Otherwise.
+
+3. Otherwise,
+
+  1. Group others: |- IR#variableDeclarationIR : % %
+
+    1. Result in: |- % : [] IR#variableDeclarationIR
+
+relation Hoist#BlockElementStmt: |- IR#blockElementStatementIR : %
+
+1. Case analysis on IR#blockElementStatementIR
+
+  1. Case (% has type IR#variableDeclarationIR, let IR#variableDeclarationIR = %)
+
+    1. Group variableDeclarationIR: |- (IR#variableDeclarationIR as IR#blockElementStatementIR) : %
+
+      1. (? Hoist#VarDecl: |- IR#variableDeclarationIR : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#variableDeclarationIR_hoisted)
+
+      2. Result in: |- % : ((_HOISTED IR#instantiationIR))*{IR#instantiationIR <- IR#instantiationIR*} ++ ([IR#variableDeclarationIR_hoisted] as IR#blockElementStatementIR*)
+
+      If no step above concludes, continue with Otherwise.
+
+  2. Case (% has type IR#statementIR, let IR#statementIR = %)
+
+    1. Group statementIR: |- (IR#statementIR as IR#blockElementStatementIR) : %
+
+      1. (? Hoist#Stmt: |- IR#statementIR : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#statementIR_hoisted)
+
+      2. Result in: |- % : ((_HOISTED IR#instantiationIR))*{IR#instantiationIR <- IR#instantiationIR*} ++ ([IR#statementIR_hoisted] as IR#blockElementStatementIR*)
+
+      If no step above concludes, continue with Otherwise.
+
+If no step above concludes, continue with Otherwise.
+
+2. Otherwise,
+
+  1. Group others: |- IR#blockElementStatementIR : %
+
+    1. Result in: |- % : [IR#blockElementStatementIR]
+
+relation Hoist#Block: |- (P4#annotationList `{ (IR#blockElementStatementIR)*{IR#blockElementStatementIR <- IR#blockElementStatementIR*} `}) : %
+
+1. Group : |- (P4#annotationList `{ (IR#blockElementStatementIR)*{IR#blockElementStatementIR <- IR#blockElementStatementIR*} `}) : %
+
+  1. (? Hoist#BlockElementStmt: |- IR#blockElementStatementIR : (IR#blockElementStatementIR_hoisted)*{IR#blockElementStatementIR_hoisted <- IR#blockElementStatementIR_hoisted*})*{IR#blockElementStatementIR <- IR#blockElementStatementIR*, IR#blockElementStatementIR_hoisted* -> IR#blockElementStatementIR_hoisted**}
+
+  2. (Let (IR#blockElementStatementIR')*{IR#blockElementStatementIR' <- IR#blockElementStatementIR'*} be ? $Stdlib#concat_<IR#blockElementStatementIR>(((IR#blockElementStatementIR_hoisted)*{IR#blockElementStatementIR_hoisted <- IR#blockElementStatementIR_hoisted*})*{IR#blockElementStatementIR_hoisted* <- IR#blockElementStatementIR_hoisted**}))
+
+  3. Result in: |- % : (P4#annotationList `{ (IR#blockElementStatementIR')*{IR#blockElementStatementIR' <- IR#blockElementStatementIR'*} `})
+
+  If no step above concludes, there is no result.
+
+If no step above concludes, there is no result.
+
+relation Hoist#ParserStmt: |- IR#parserStatementIR : % %
+
+1. Case analysis on IR#parserStatementIR
+
+  1. Case (% has type IR#assignmentStatementIR, let (IR#typedLvalueIR P4#assignop IR#typedExpressionIR ';') = %)
+
+    1. Group assignmentStatementIR: |- ((IR#typedLvalueIR P4#assignop IR#typedExpressionIR ';') as IR#parserStatementIR) : % %
+
+      1. (? Hoist#Lvalue: |- IR#typedLvalueIR : (IR#instantiationIR_l)*{IR#instantiationIR_l <- IR#instantiationIR_l*} IR#typedLvalueIR_hoisted)
+
+      2. (? Hoist#Expr: |- IR#typedExpressionIR : (IR#instantiationIR_r)*{IR#instantiationIR_r <- IR#instantiationIR_r*} IR#typedExpressionIR_hoisted)
+
+      3. Result in: |- % : (IR#instantiationIR_l)*{IR#instantiationIR_l <- IR#instantiationIR_l*} ++ (IR#instantiationIR_r)*{IR#instantiationIR_r <- IR#instantiationIR_r*} ((IR#typedLvalueIR_hoisted P4#assignop IR#typedExpressionIR_hoisted ';') as IR#parserStatementIR)
+
+      If no step above concludes, continue with Otherwise.
+
+  2. Case (% has type IR#callStatementIR, let (IR#callableTargetIR `< IR#typeArgumentListIR `> `( (IR#argumentIR)*{IR#argumentIR <- IR#argumentIR*} `) ';') = %)
+
+    1. Group callStatementIR: |- ((IR#callableTargetIR `< IR#typeArgumentListIR `> `( (IR#argumentIR)*{IR#argumentIR <- IR#argumentIR*} `) ';') as IR#parserStatementIR) : % %
+
+      1. (? Hoist#CallableTarget: |- IR#callableTargetIR : (IR#instantiationIR_target)*{IR#instantiationIR_target <- IR#instantiationIR_target*} IR#callableTargetIR_hoisted)
+
+      2. (? Hoist#Argument: |- IR#argumentIR : (IR#instantiationIR_arg)*{IR#instantiationIR_arg <- IR#instantiationIR_arg*} IR#argumentIR_hoisted)*{IR#argumentIR <- IR#argumentIR*, IR#argumentIR_hoisted -> IR#argumentIR_hoisted*, IR#instantiationIR_arg* -> IR#instantiationIR_arg**}
+
+      3. (Let (IR#instantiationIR')*{IR#instantiationIR' <- IR#instantiationIR'*} be ? $Stdlib#concat_<IR#instantiationIR>(((IR#instantiationIR_arg)*{IR#instantiationIR_arg <- IR#instantiationIR_arg*})*{IR#instantiationIR_arg* <- IR#instantiationIR_arg**}))
+
+      4. Result in: |- % : (IR#instantiationIR_target)*{IR#instantiationIR_target <- IR#instantiationIR_target*} ++ (IR#instantiationIR')*{IR#instantiationIR' <- IR#instantiationIR'*} ((IR#callableTargetIR_hoisted `< IR#typeArgumentListIR `> `( (IR#argumentIR_hoisted)*{IR#argumentIR_hoisted <- IR#argumentIR_hoisted*} `) ';') as IR#parserStatementIR)
+
+      If no step above concludes, continue with Otherwise.
+
+  3. Case (% has type IR#parserBlockStatementIR, let (P4#annotationList `{ (IR#parserBlockElementStatementIR)*{IR#parserBlockElementStatementIR <- IR#parserBlockElementStatementIR*} `}) = %)
+
+    1. Group parserBlockStatementIR: |- ((P4#annotationList `{ (IR#parserBlockElementStatementIR)*{IR#parserBlockElementStatementIR <- IR#parserBlockElementStatementIR*} `}) as IR#parserStatementIR) : % %
+
+      1. (? Hoist#ParserBlockElementStmt: |- IR#parserBlockElementStatementIR : (IR#parserBlockElementStatementIR_hoisted)*{IR#parserBlockElementStatementIR_hoisted <- IR#parserBlockElementStatementIR_hoisted*})*{IR#parserBlockElementStatementIR <- IR#parserBlockElementStatementIR*, IR#parserBlockElementStatementIR_hoisted* -> IR#parserBlockElementStatementIR_hoisted**}
+
+      2. (Let (IR#parserBlockElementStatementIR')*{IR#parserBlockElementStatementIR' <- IR#parserBlockElementStatementIR'*} be ? $Stdlib#concat_<IR#parserBlockElementStatementIR>(((IR#parserBlockElementStatementIR_hoisted)*{IR#parserBlockElementStatementIR_hoisted <- IR#parserBlockElementStatementIR_hoisted*})*{IR#parserBlockElementStatementIR_hoisted* <- IR#parserBlockElementStatementIR_hoisted**}))
+
+      3. Result in: |- % : [] ((P4#annotationList `{ (IR#parserBlockElementStatementIR')*{IR#parserBlockElementStatementIR' <- IR#parserBlockElementStatementIR'*} `}) as IR#parserStatementIR)
+
+      If no step above concludes, continue with Otherwise.
+
+  4. Case (% has type IR#parserConditionalStatementIR, let IR#parserConditionalStatementIR = %)
+
+    1. Group parserConditionalStatementIR: |- (IR#parserConditionalStatementIR as IR#parserStatementIR) : % %
+
+      1. Case analysis on IR#parserConditionalStatementIR (total)
+
+        1. Case (% matches pattern IF `( % `) %, let (IF `( IR#typedExpressionIR_cond `) IR#parserStatementIR_then) = %)
+
+          1. (? Hoist#Expr: |- IR#typedExpressionIR_cond : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#typedExpressionIR_cond_hoisted)
+
+          2. (? Hoist#ScopedParserStmt: |- IR#parserStatementIR_then : IR#parserStatementIR_then_hoisted)
+
+          3. Result in: |- % : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} ((IF `( IR#typedExpressionIR_cond_hoisted `) IR#parserStatementIR_then_hoisted) as IR#parserStatementIR)
+
+        2. Case (% matches pattern IF `( % `) % ELSE %, let (IF `( IR#typedExpressionIR_cond `) IR#parserStatementIR_then ELSE IR#parserStatementIR_else) = %)
+
+          1. (? Hoist#Expr: |- IR#typedExpressionIR_cond : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#typedExpressionIR_cond_hoisted)
+
+          2. (? Hoist#ScopedParserStmt: |- IR#parserStatementIR_then : IR#parserStatementIR_then_hoisted)
+
+          3. (? Hoist#ScopedParserStmt: |- IR#parserStatementIR_else : IR#parserStatementIR_else_hoisted)
+
+          4. Result in: |- % : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} ((IF `( IR#typedExpressionIR_cond_hoisted `) IR#parserStatementIR_then_hoisted ELSE IR#parserStatementIR_else_hoisted) as IR#parserStatementIR)
+
+      If no step above concludes, continue with Otherwise.
+
+If no step above concludes, continue with Otherwise.
+
+2. Otherwise,
+
+  1. Group others: |- IR#parserStatementIR : % %
+
+    1. Result in: |- % : [] IR#parserStatementIR
+
+relation Hoist#ScopedParserStmt: |- IR#parserStatementIR : %
+
+1. Group : |- IR#parserStatementIR : %
+
+  1. (? Hoist#ParserStmt: |- IR#parserStatementIR : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#parserStatementIR_hoisted)
+
+  2. Case analysis on (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} (total)
+
+    1. Case (% matches pattern [])
+
+      1. Result in: |- % : IR#parserStatementIR_hoisted
+
+    2. Case (% matches pattern _ :: _)
+
+      1. (Let IR#parserBlockStatementIR be ((_EMPTY) `{ ((_HOISTED IR#instantiationIR))*{IR#instantiationIR <- IR#instantiationIR*} ++ ([IR#parserStatementIR_hoisted] as IR#parserBlockElementStatementIR*) `}))
+
+      2. Result in: |- % : (IR#parserBlockStatementIR as IR#parserStatementIR)
+
+  If no step above concludes, there is no result.
+
+If no step above concludes, there is no result.
+
+relation Hoist#ParserBlockElementStmt: |- IR#parserBlockElementStatementIR : %
+
+1. Case analysis on IR#parserBlockElementStatementIR
+
+  1. Case (% has type IR#variableDeclarationIR, let IR#variableDeclarationIR = %)
+
+    1. Group variableDeclarationIR: |- (IR#variableDeclarationIR as IR#parserBlockElementStatementIR) : %
+
+      1. (? Hoist#VarDecl: |- IR#variableDeclarationIR : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#variableDeclarationIR_hoisted)
+
+      2. Result in: |- % : ((_HOISTED IR#instantiationIR))*{IR#instantiationIR <- IR#instantiationIR*} ++ ([IR#variableDeclarationIR_hoisted] as IR#parserBlockElementStatementIR*)
+
+      If no step above concludes, continue with Otherwise.
+
+  2. Case (% has type IR#parserStatementIR, let IR#parserStatementIR = %)
+
+    1. Group parserStatementIR: |- (IR#parserStatementIR as IR#parserBlockElementStatementIR) : %
+
+      1. (? Hoist#ParserStmt: |- IR#parserStatementIR : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#parserStatementIR_hoisted)
+
+      2. Result in: |- % : ((_HOISTED IR#instantiationIR))*{IR#instantiationIR <- IR#instantiationIR*} ++ ([IR#parserStatementIR_hoisted] as IR#parserBlockElementStatementIR*)
+
+      If no step above concludes, continue with Otherwise.
+
+If no step above concludes, continue with Otherwise.
+
+2. Otherwise,
+
+  1. Group others: |- IR#parserBlockElementStatementIR : %
+
+    1. Result in: |- % : [IR#parserBlockElementStatementIR]
+
+relation Hoist#Transition: |- IR#transitionStatementIR : % %
+
+1. (Let (TRANSITION IR#stateExpressionIR) be IR#transitionStatementIR)
+
+2. If let (SELECT `( (IR#typedExpressionIR)*{IR#typedExpressionIR <- IR#typedExpressionIR*} `) `{ IR#selectCaseListIR `}) of type IR#selectExpressionIR be IR#stateExpressionIR, then
+
+  1. Group selectExpressionIR: |- (TRANSITION ((SELECT `( (IR#typedExpressionIR)*{IR#typedExpressionIR <- IR#typedExpressionIR*} `) `{ IR#selectCaseListIR `}) as IR#stateExpressionIR)) : % %
+
+    1. (? Hoist#Expr: |- IR#typedExpressionIR : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#typedExpressionIR_hoisted)*{IR#typedExpressionIR <- IR#typedExpressionIR*, IR#instantiationIR* -> IR#instantiationIR**, IR#typedExpressionIR_hoisted -> IR#typedExpressionIR_hoisted*}
+
+    2. Result in: ? |- % : $Stdlib#concat_<IR#instantiationIR>(((IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*})*{IR#instantiationIR* <- IR#instantiationIR**}) (TRANSITION ((SELECT `( (IR#typedExpressionIR_hoisted)*{IR#typedExpressionIR_hoisted <- IR#typedExpressionIR_hoisted*} `) `{ IR#selectCaseListIR `}) as IR#stateExpressionIR))
+
+    If no step above concludes, continue with Otherwise.
+
+If no step above concludes, continue with Otherwise.
+
+3. Otherwise,
+
+  1. Group others: |- IR#transitionStatementIR : % %
+
+    1. Result in: |- % : [] IR#transitionStatementIR
+
+relation Hoist#ParserState: |- (P4#annotationList STATE IR#nameIR `{ (IR#parserBlockElementStatementIR)*{IR#parserBlockElementStatementIR <- IR#parserBlockElementStatementIR*} IR#transitionStatementIR `}) : %
+
+1. Group : |- (P4#annotationList STATE IR#nameIR `{ (IR#parserBlockElementStatementIR)*{IR#parserBlockElementStatementIR <- IR#parserBlockElementStatementIR*} IR#transitionStatementIR `}) : %
+
+  1. (? Hoist#ParserBlockElementStmt: |- IR#parserBlockElementStatementIR : (IR#parserBlockElementStatementIR_hoisted)*{IR#parserBlockElementStatementIR_hoisted <- IR#parserBlockElementStatementIR_hoisted*})*{IR#parserBlockElementStatementIR <- IR#parserBlockElementStatementIR*, IR#parserBlockElementStatementIR_hoisted* -> IR#parserBlockElementStatementIR_hoisted**}
+
+  2. (? Hoist#Transition: |- IR#transitionStatementIR : (IR#instantiationIR_trans)*{IR#instantiationIR_trans <- IR#instantiationIR_trans*} IR#transitionStatementIR_hoisted)
+
+  3. (Let (IR#parserBlockElementStatementIR')*{IR#parserBlockElementStatementIR' <- IR#parserBlockElementStatementIR'*} be ? $Stdlib#concat_<IR#parserBlockElementStatementIR>(((IR#parserBlockElementStatementIR_hoisted)*{IR#parserBlockElementStatementIR_hoisted <- IR#parserBlockElementStatementIR_hoisted*})*{IR#parserBlockElementStatementIR_hoisted* <- IR#parserBlockElementStatementIR_hoisted**}))
+
+  4. Result in: |- % : (P4#annotationList STATE IR#nameIR `{ (IR#parserBlockElementStatementIR')*{IR#parserBlockElementStatementIR' <- IR#parserBlockElementStatementIR'*} ++ ((_HOISTED IR#instantiationIR_trans))*{IR#instantiationIR_trans <- IR#instantiationIR_trans*} IR#transitionStatementIR_hoisted `})
+
+  If no step above concludes, there is no result.
+
+If no step above concludes, there is no result.
+
+relation Hoist#TableActionRef: |- (IR#prefixedNameIR IR#controlPlaneNameIR `( (IR#argumentIR)*{IR#argumentIR <- IR#argumentIR*} `)) : % %
+
+1. Group : |- (IR#prefixedNameIR IR#controlPlaneNameIR `( (IR#argumentIR)*{IR#argumentIR <- IR#argumentIR*} `)) : % %
+
+  1. (? Hoist#Argument: |- IR#argumentIR : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#argumentIR_hoisted)*{IR#argumentIR <- IR#argumentIR*, IR#argumentIR_hoisted -> IR#argumentIR_hoisted*, IR#instantiationIR* -> IR#instantiationIR**}
+
+  2. Result in: ? |- % : $Stdlib#concat_<IR#instantiationIR>(((IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*})*{IR#instantiationIR* <- IR#instantiationIR**}) (IR#prefixedNameIR IR#controlPlaneNameIR `( (IR#argumentIR_hoisted)*{IR#argumentIR_hoisted <- IR#argumentIR_hoisted*} `))
+
+  If no step above concludes, there is no result.
+
+If no step above concludes, there is no result.
+
+relation Hoist#TableProperty: |- IR#tablePropertyIR : % %
+
+1. Case analysis on IR#tablePropertyIR
+
+  1. Case (% has type IR#tableKeysPropertyIR, let (KEY '=' `{ ((IR#typedExpressionIR '#' IR#nameIR_key ':' IR#nameIR_matchKind P4#annotationList ';'))*{IR#nameIR_key <- IR#nameIR_key*, IR#nameIR_matchKind <- IR#nameIR_matchKind*, IR#typedExpressionIR <- IR#typedExpressionIR*, P4#annotationList <- P4#annotationList*} `}) = %)
+
+    1. Group tableKeysPropertyIR: |- ((KEY '=' `{ ((IR#typedExpressionIR '#' IR#nameIR_key ':' IR#nameIR_matchKind P4#annotationList ';'))*{IR#nameIR_key <- IR#nameIR_key*, IR#nameIR_matchKind <- IR#nameIR_matchKind*, IR#typedExpressionIR <- IR#typedExpressionIR*, P4#annotationList <- P4#annotationList*} `}) as IR#tablePropertyIR) : % %
+
+      1. (? Hoist#Expr: |- IR#typedExpressionIR : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#typedExpressionIR_hoisted)*{IR#typedExpressionIR <- IR#typedExpressionIR*, IR#instantiationIR* -> IR#instantiationIR**, IR#typedExpressionIR_hoisted -> IR#typedExpressionIR_hoisted*}
+
+      2. Result in: ? |- % : $Stdlib#concat_<IR#instantiationIR>(((IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*})*{IR#instantiationIR* <- IR#instantiationIR**}) ((KEY '=' `{ ((IR#typedExpressionIR_hoisted '#' IR#nameIR_key ':' IR#nameIR_matchKind P4#annotationList ';'))*{IR#nameIR_key <- IR#nameIR_key*, IR#nameIR_matchKind <- IR#nameIR_matchKind*, IR#typedExpressionIR_hoisted <- IR#typedExpressionIR_hoisted*, P4#annotationList <- P4#annotationList*} `}) as IR#tablePropertyIR)
+
+      If no step above concludes, continue with Otherwise.
+
+  2. Case (% has type IR#tableActionsPropertyIR, let (ACTIONS '=' `{ ((P4#annotationList IR#tableActionReferenceIR '#' `( IR#parameterListIR ',' IR#parameterListIR_control `) ';'))*{IR#parameterListIR <- IR#parameterListIR*, IR#parameterListIR_control <- IR#parameterListIR_control*, IR#tableActionReferenceIR <- IR#tableActionReferenceIR*, P4#annotationList <- P4#annotationList*} `}) = %)
+
+    1. Group tableActionsPropertyIR: |- ((ACTIONS '=' `{ ((P4#annotationList IR#tableActionReferenceIR '#' `( IR#parameterListIR ',' IR#parameterListIR_control `) ';'))*{IR#parameterListIR <- IR#parameterListIR*, IR#parameterListIR_control <- IR#parameterListIR_control*, IR#tableActionReferenceIR <- IR#tableActionReferenceIR*, P4#annotationList <- P4#annotationList*} `}) as IR#tablePropertyIR) : % %
+
+      1. (? Hoist#TableActionRef: |- IR#tableActionReferenceIR : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#tableActionReferenceIR_hoisted)*{IR#tableActionReferenceIR <- IR#tableActionReferenceIR*, IR#instantiationIR* -> IR#instantiationIR**, IR#tableActionReferenceIR_hoisted -> IR#tableActionReferenceIR_hoisted*}
+
+      2. Result in: ? |- % : $Stdlib#concat_<IR#instantiationIR>(((IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*})*{IR#instantiationIR* <- IR#instantiationIR**}) ((ACTIONS '=' `{ ((P4#annotationList IR#tableActionReferenceIR_hoisted '#' `( IR#parameterListIR ',' IR#parameterListIR_control `) ';'))*{IR#parameterListIR <- IR#parameterListIR*, IR#parameterListIR_control <- IR#parameterListIR_control*, IR#tableActionReferenceIR_hoisted <- IR#tableActionReferenceIR_hoisted*, P4#annotationList <- P4#annotationList*} `}) as IR#tablePropertyIR)
+
+      If no step above concludes, continue with Otherwise.
+
+  3. Case (% has type IR#tableDefaultActionPropertyIR, let (P4#annotationList IR#constOptIR DEFAULT_ACTION '=' IR#tableActionReferenceIR ';') = %)
+
+    1. Group tableDefaultActionPropertyIR: |- ((P4#annotationList IR#constOptIR DEFAULT_ACTION '=' IR#tableActionReferenceIR ';') as IR#tablePropertyIR) : % %
+
+      1. (? Hoist#TableActionRef: |- IR#tableActionReferenceIR : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#tableActionReferenceIR_hoisted)
+
+      2. Result in: |- % : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} ((P4#annotationList IR#constOptIR DEFAULT_ACTION '=' IR#tableActionReferenceIR_hoisted ';') as IR#tablePropertyIR)
+
+      If no step above concludes, continue with Otherwise.
+
+  4. Case (% has type IR#tableEntriesPropertyIR, let (P4#annotationList IR#constOptIR ENTRIES '=' `{ ((IR#constOptIR_entry IR#tableEntryPriorityOptIR IR#keysetExpressionIR ':' IR#tableActionReferenceIR P4#annotationList_entry ';'))*{IR#constOptIR_entry <- IR#constOptIR_entry*, IR#keysetExpressionIR <- IR#keysetExpressionIR*, IR#tableActionReferenceIR <- IR#tableActionReferenceIR*, IR#tableEntryPriorityOptIR <- IR#tableEntryPriorityOptIR*, P4#annotationList_entry <- P4#annotationList_entry*} `}) = %)
+
+    1. Group tableEntriesPropertyIR: |- ((P4#annotationList IR#constOptIR ENTRIES '=' `{ ((IR#constOptIR_entry IR#tableEntryPriorityOptIR IR#keysetExpressionIR ':' IR#tableActionReferenceIR P4#annotationList_entry ';'))*{IR#constOptIR_entry <- IR#constOptIR_entry*, IR#keysetExpressionIR <- IR#keysetExpressionIR*, IR#tableActionReferenceIR <- IR#tableActionReferenceIR*, IR#tableEntryPriorityOptIR <- IR#tableEntryPriorityOptIR*, P4#annotationList_entry <- P4#annotationList_entry*} `}) as IR#tablePropertyIR) : % %
+
+      1. (? Hoist#TableActionRef: |- IR#tableActionReferenceIR : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#tableActionReferenceIR_hoisted)*{IR#tableActionReferenceIR <- IR#tableActionReferenceIR*, IR#instantiationIR* -> IR#instantiationIR**, IR#tableActionReferenceIR_hoisted -> IR#tableActionReferenceIR_hoisted*}
+
+      2. Result in: ? |- % : $Stdlib#concat_<IR#instantiationIR>(((IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*})*{IR#instantiationIR* <- IR#instantiationIR**}) ((P4#annotationList IR#constOptIR ENTRIES '=' `{ ((IR#constOptIR_entry IR#tableEntryPriorityOptIR IR#keysetExpressionIR ':' IR#tableActionReferenceIR_hoisted P4#annotationList_entry ';'))*{IR#constOptIR_entry <- IR#constOptIR_entry*, IR#keysetExpressionIR <- IR#keysetExpressionIR*, IR#tableActionReferenceIR_hoisted <- IR#tableActionReferenceIR_hoisted*, IR#tableEntryPriorityOptIR <- IR#tableEntryPriorityOptIR*, P4#annotationList_entry <- P4#annotationList_entry*} `}) as IR#tablePropertyIR)
+
+      If no step above concludes, continue with Otherwise.
+
+If no step above concludes, continue with Otherwise.
+
+2. Otherwise,
+
+  1. Group others: |- IR#tablePropertyIR : % %
+
+    1. Result in: |- % : [] IR#tablePropertyIR
+
+relation Hoist#ControlLocalDecl: |- IR#controlLocalDeclarationIR : % %
+
+1. Case analysis on IR#controlLocalDeclarationIR
+
+  1. Case (% has type IR#variableDeclarationIR, let IR#variableDeclarationIR = %)
+
+    1. Group variableDeclarationIR: |- (IR#variableDeclarationIR as IR#controlLocalDeclarationIR) : % %
+
+      1. (? Hoist#VarDecl: |- IR#variableDeclarationIR : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#variableDeclarationIR_hoisted)
+
+      2. Result in: |- % : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} (IR#variableDeclarationIR_hoisted as IR#controlLocalDeclarationIR)
+
+      If no step above concludes, continue with Otherwise.
+
+  2. Case (% has type IR#actionDeclarationIR, let (P4#annotationList ACTION IR#nameIR `( IR#parameterListIR `) IR#blockStatementIR) = %)
+
+    1. Group actionDeclarationIR: |- ((P4#annotationList ACTION IR#nameIR `( IR#parameterListIR `) IR#blockStatementIR) as IR#controlLocalDeclarationIR) : % %
+
+      1. (? Hoist#Block: |- IR#blockStatementIR : IR#blockStatementIR_hoisted)
+
+      2. Result in: |- % : [] ((P4#annotationList ACTION IR#nameIR `( IR#parameterListIR `) IR#blockStatementIR_hoisted) as IR#controlLocalDeclarationIR)
+
+      If no step above concludes, continue with Otherwise.
+
+  3. Case (% has type IR#tableDeclarationIR, let (P4#annotationList TABLE IR#typeIR IR#nameIR `{ (IR#tablePropertyIR)*{IR#tablePropertyIR <- IR#tablePropertyIR*} `}) = %)
+
+    1. Group tableDeclarationIR: |- ((P4#annotationList TABLE IR#typeIR IR#nameIR `{ (IR#tablePropertyIR)*{IR#tablePropertyIR <- IR#tablePropertyIR*} `}) as IR#controlLocalDeclarationIR) : % %
+
+      1. (? Hoist#TableProperty: |- IR#tablePropertyIR : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#tablePropertyIR_hoisted)*{IR#tablePropertyIR <- IR#tablePropertyIR*, IR#instantiationIR* -> IR#instantiationIR**, IR#tablePropertyIR_hoisted -> IR#tablePropertyIR_hoisted*}
+
+      2. Result in: ? |- % : $Stdlib#concat_<IR#instantiationIR>(((IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*})*{IR#instantiationIR* <- IR#instantiationIR**}) ((P4#annotationList TABLE IR#typeIR IR#nameIR `{ (IR#tablePropertyIR_hoisted)*{IR#tablePropertyIR_hoisted <- IR#tablePropertyIR_hoisted*} `}) as IR#controlLocalDeclarationIR)
+
+      If no step above concludes, continue with Otherwise.
+
+If no step above concludes, continue with Otherwise.
+
+2. Otherwise,
+
+  1. Group others: |- IR#controlLocalDeclarationIR : % %
+
+    1. Result in: |- % : [] IR#controlLocalDeclarationIR
+
+relation Hoist#ControlLocalDecls: |- (IR#controlLocalDeclarationIR)*{IR#controlLocalDeclarationIR <- IR#controlLocalDeclarationIR*} : %
+
+1. Group : |- (IR#controlLocalDeclarationIR)*{IR#controlLocalDeclarationIR <- IR#controlLocalDeclarationIR*} : %
+
+  1. Case analysis on (IR#controlLocalDeclarationIR)*{IR#controlLocalDeclarationIR <- IR#controlLocalDeclarationIR*} (total)
+
+    1. Case (% matches pattern [])
+
+      1. Result in: |- % : []
+
+    2. Case (% matches pattern _ :: _)
+
+      1. (Let IR#controlLocalDeclarationIR_h :: (IR#controlLocalDeclarationIR_t)*{IR#controlLocalDeclarationIR_t <- IR#controlLocalDeclarationIR_t*} be (IR#controlLocalDeclarationIR)*{IR#controlLocalDeclarationIR <- IR#controlLocalDeclarationIR*})
+
+      2. (? Hoist#ControlLocalDecl: |- IR#controlLocalDeclarationIR_h : (IR#instantiationIR_h)*{IR#instantiationIR_h <- IR#instantiationIR_h*} IR#controlLocalDeclarationIR_h_hoisted)
+
+      3. (? Hoist#ControlLocalDecls: |- (IR#controlLocalDeclarationIR_t)*{IR#controlLocalDeclarationIR_t <- IR#controlLocalDeclarationIR_t*} : (IR#controlLocalDeclarationIR_t_hoisted)*{IR#controlLocalDeclarationIR_t_hoisted <- IR#controlLocalDeclarationIR_t_hoisted*})
+
+      4. Result in: |- % : ((IR#instantiationIR_h)*{IR#instantiationIR_h <- IR#instantiationIR_h*} as IR#controlLocalDeclarationIR*) ++ [IR#controlLocalDeclarationIR_h_hoisted] ++ (IR#controlLocalDeclarationIR_t_hoisted)*{IR#controlLocalDeclarationIR_t_hoisted <- IR#controlLocalDeclarationIR_t_hoisted*}
+
+  If no step above concludes, there is no result.
+
+If no step above concludes, there is no result.
+
+relation Hoist#ParserLocalDecl: |- IR#parserLocalDeclarationIR : % %
+
+1. If let IR#variableDeclarationIR of type IR#variableDeclarationIR be IR#parserLocalDeclarationIR, then
+
+  1. Group variableDeclarationIR: |- (IR#variableDeclarationIR as IR#parserLocalDeclarationIR) : % %
+
+    1. (? Hoist#VarDecl: |- IR#variableDeclarationIR : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} IR#variableDeclarationIR_hoisted)
+
+    2. Result in: |- % : (IR#instantiationIR)*{IR#instantiationIR <- IR#instantiationIR*} (IR#variableDeclarationIR_hoisted as IR#parserLocalDeclarationIR)
+
+    If no step above concludes, continue with Otherwise.
+
+If no step above concludes, continue with Otherwise.
+
+2. Otherwise,
+
+  1. Group others: |- IR#parserLocalDeclarationIR : % %
+
+    1. Result in: |- % : [] IR#parserLocalDeclarationIR
+
+relation Hoist#ParserLocalDecls: |- (IR#parserLocalDeclarationIR)*{IR#parserLocalDeclarationIR <- IR#parserLocalDeclarationIR*} : %
+
+1. Group : |- (IR#parserLocalDeclarationIR)*{IR#parserLocalDeclarationIR <- IR#parserLocalDeclarationIR*} : %
+
+  1. Case analysis on (IR#parserLocalDeclarationIR)*{IR#parserLocalDeclarationIR <- IR#parserLocalDeclarationIR*} (total)
+
+    1. Case (% matches pattern [])
+
+      1. Result in: |- % : []
+
+    2. Case (% matches pattern _ :: _)
+
+      1. (Let IR#parserLocalDeclarationIR_h :: (IR#parserLocalDeclarationIR_t)*{IR#parserLocalDeclarationIR_t <- IR#parserLocalDeclarationIR_t*} be (IR#parserLocalDeclarationIR)*{IR#parserLocalDeclarationIR <- IR#parserLocalDeclarationIR*})
+
+      2. (? Hoist#ParserLocalDecl: |- IR#parserLocalDeclarationIR_h : (IR#instantiationIR_h)*{IR#instantiationIR_h <- IR#instantiationIR_h*} IR#parserLocalDeclarationIR_h_hoisted)
+
+      3. (? Hoist#ParserLocalDecls: |- (IR#parserLocalDeclarationIR_t)*{IR#parserLocalDeclarationIR_t <- IR#parserLocalDeclarationIR_t*} : (IR#parserLocalDeclarationIR_t_hoisted)*{IR#parserLocalDeclarationIR_t_hoisted <- IR#parserLocalDeclarationIR_t_hoisted*})
+
+      4. Result in: |- % : ((IR#instantiationIR_h)*{IR#instantiationIR_h <- IR#instantiationIR_h*} as IR#parserLocalDeclarationIR*) ++ [IR#parserLocalDeclarationIR_h_hoisted] ++ (IR#parserLocalDeclarationIR_t_hoisted)*{IR#parserLocalDeclarationIR_t_hoisted <- IR#parserLocalDeclarationIR_t_hoisted*}
+
+  If no step above concludes, there is no result.
+
+If no step above concludes, there is no result.
+
+relation Hoist#Decl: |- IR#declarationIR : %
+
+1. Case analysis on IR#declarationIR
+
+  1. Case (% has type IR#parserDeclarationIR, let (P4#annotationList PARSER IR#nameIR `< IR#typeParameterListIR_expl ',' IR#typeParameterListIR_impl `> `( IR#parameterListIR `) `( IR#constructorParameterListIR `) `{ IR#parserLocalDeclarationListIR (IR#parserStateIR)*{IR#parserStateIR <- IR#parserStateIR*} `}) = %)
+
+    1. Group parserDeclarationIR: |- ((P4#annotationList PARSER IR#nameIR `< IR#typeParameterListIR_expl ',' IR#typeParameterListIR_impl `> `( IR#parameterListIR `) `( IR#constructorParameterListIR `) `{ IR#parserLocalDeclarationListIR (IR#parserStateIR)*{IR#parserStateIR <- IR#parserStateIR*} `}) as IR#declarationIR) : %
+
+      1. (? Hoist#ParserLocalDecls: |- IR#parserLocalDeclarationListIR : IR#parserLocalDeclarationListIR_hoisted)
+
+      2. (? Hoist#ParserState: |- IR#parserStateIR : IR#parserStateIR_hoisted)*{IR#parserStateIR <- IR#parserStateIR*, IR#parserStateIR_hoisted -> IR#parserStateIR_hoisted*}
+
+      3. Result in: |- % : ((P4#annotationList PARSER IR#nameIR `< IR#typeParameterListIR_expl ',' IR#typeParameterListIR_impl `> `( IR#parameterListIR `) `( IR#constructorParameterListIR `) `{ IR#parserLocalDeclarationListIR_hoisted (IR#parserStateIR_hoisted)*{IR#parserStateIR_hoisted <- IR#parserStateIR_hoisted*} `}) as IR#declarationIR)
+
+      If no step above concludes, continue with Otherwise.
+
+  2. Case (% has type IR#controlDeclarationIR, let (P4#annotationList CONTROL IR#nameIR `< IR#typeParameterListIR_expl ',' IR#typeParameterListIR_impl `> `( IR#parameterListIR `) `( IR#constructorParameterListIR `) `{ IR#controlLocalDeclarationListIR APPLY IR#controlBodyIR `}) = %)
+
+    1. Group controlDeclarationIR: |- ((P4#annotationList CONTROL IR#nameIR `< IR#typeParameterListIR_expl ',' IR#typeParameterListIR_impl `> `( IR#parameterListIR `) `( IR#constructorParameterListIR `) `{ IR#controlLocalDeclarationListIR APPLY IR#controlBodyIR `}) as IR#declarationIR) : %
+
+      1. (? Hoist#ControlLocalDecls: |- IR#controlLocalDeclarationListIR : IR#controlLocalDeclarationListIR_hoisted)
+
+      2. (? Hoist#Block: |- IR#controlBodyIR : IR#controlBodyIR_hoisted)
+
+      3. Result in: |- % : ((P4#annotationList CONTROL IR#nameIR `< IR#typeParameterListIR_expl ',' IR#typeParameterListIR_impl `> `( IR#parameterListIR `) `( IR#constructorParameterListIR `) `{ IR#controlLocalDeclarationListIR_hoisted APPLY IR#controlBodyIR_hoisted `}) as IR#declarationIR)
+
+      If no step above concludes, continue with Otherwise.
+
+  3. Case (% has type IR#actionDeclarationIR, let (P4#annotationList ACTION IR#nameIR `( IR#parameterListIR `) IR#blockStatementIR) = %)
+
+    1. Group actionDeclarationIR: |- ((P4#annotationList ACTION IR#nameIR `( IR#parameterListIR `) IR#blockStatementIR) as IR#declarationIR) : %
+
+      1. (? Hoist#Block: |- IR#blockStatementIR : IR#blockStatementIR_hoisted)
+
+      2. Result in: |- % : ((P4#annotationList ACTION IR#nameIR `( IR#parameterListIR `) IR#blockStatementIR_hoisted) as IR#declarationIR)
+
+      If no step above concludes, continue with Otherwise.
+
+If no step above concludes, continue with Otherwise.
+
+2. Otherwise,
+
+  1. Group others: |- IR#declarationIR : %
+
+    1. Result in: |- % : IR#declarationIR
+
+relation Hoist#Decls: |- (IR#declarationIR)*{IR#declarationIR <- IR#declarationIR*} : %
+
+1. Group : |- (IR#declarationIR)*{IR#declarationIR <- IR#declarationIR*} : %
+
+  1. (? Hoist#Decl: |- IR#declarationIR : IR#declarationIR_hoisted)*{IR#declarationIR <- IR#declarationIR*, IR#declarationIR_hoisted -> IR#declarationIR_hoisted*}
+
+  2. Result in: |- % : (IR#declarationIR_hoisted)*{IR#declarationIR_hoisted <- IR#declarationIR_hoisted*}
+
+  If no step above concludes, there is no result.
+
+If no step above concludes, there is no result.
+
 mod Inst
 
 relation Inst#Expr: Common#p InstCtx#IC InstCtx#STO |- (IR#expressionIR '#' IR#expressionNoteIR) : % %
@@ -32273,6 +33349,12 @@ relation Inst#BlockElementStmt: InstCtx#IC InstCtx#STO |- IR#blockElementStateme
 
       2. Result in: % % |- % : InstCtx#IC_1 InstCtx#STO_1 (IR#statementIR_inst as IR#blockElementStatementIR)
 
+    4. Case (% matches pattern _HOISTED %, let (_HOISTED IR#instantiationIR) = %)
+
+      1. (? Inst#InstDecl: (LOCAL) InstCtx#IC InstCtx#STO |- IR#instantiationIR : InstCtx#IC_1 InstCtx#STO_1 IR#constantDeclarationIR)
+
+      2. Result in: % % |- % : InstCtx#IC_1 InstCtx#STO_1 (IR#constantDeclarationIR as IR#blockElementStatementIR)
+
   If no step above concludes, there is no result.
 
 If no step above concludes, there is no result.
@@ -32484,6 +33566,12 @@ relation Inst#ParserBlockElementStmt: InstCtx#IC InstCtx#STO |- IR#parserBlockEl
       1. (? Inst#ParserStmt: InstCtx#IC InstCtx#STO |- IR#parserStatementIR : InstCtx#IC_1 InstCtx#STO_1 IR#parserStatementIR_inst)
 
       2. Result in: % % |- % : InstCtx#IC_1 InstCtx#STO_1 (IR#parserStatementIR_inst as IR#parserBlockElementStatementIR)
+
+    4. Case (% matches pattern _HOISTED %, let (_HOISTED IR#instantiationIR) = %)
+
+      1. (? Inst#InstDecl: (LOCAL) InstCtx#IC InstCtx#STO |- IR#instantiationIR : InstCtx#IC_1 InstCtx#STO_1 IR#constantDeclarationIR)
+
+      2. Result in: % % |- % : InstCtx#IC_1 InstCtx#STO_1 (IR#constantDeclarationIR as IR#parserBlockElementStatementIR)
 
   If no step above concludes, there is no result.
 
@@ -32821,9 +33909,9 @@ relation Inst#ControlLocalDecl: InstCtx#IC_0 InstCtx#STO |- IR#controlLocalDecla
 
     1. Group actionDeclarationIR: InstCtx#IC_0 InstCtx#STO |- (IR#actionDeclarationIR as IR#controlLocalDeclarationIR) : % % %
 
-      1. (? Inst#ActionDecl: (BLOCK) InstCtx#IC_0 |- IR#actionDeclarationIR : InstCtx#IC_1)
+      1. (? Inst#ActionDecl: (BLOCK) InstCtx#IC_0 InstCtx#STO |- IR#actionDeclarationIR : InstCtx#IC_1 InstCtx#STO_1)
 
-      2. Result in: % % |- % : InstCtx#IC_1 InstCtx#STO ?()
+      2. Result in: % % |- % : InstCtx#IC_1 InstCtx#STO_1 ?()
 
       If no step above concludes, there is no result.
 
@@ -32995,19 +34083,23 @@ relation Inst#FuncDecl: Common#p InstCtx#IC_0 |- (P4#annotationList (IR#typeIR I
 
 If no step above concludes, there is no result.
 
-relation Inst#ActionDecl: Common#p InstCtx#IC_0 |- (P4#annotationList ACTION IR#nameIR `( IR#parameterListIR `) IR#blockStatementIR) : %
+relation Inst#ActionDecl: Common#p InstCtx#IC_0 InstCtx#STO_0 |- (P4#annotationList ACTION IR#nameIR `( IR#parameterListIR `) IR#blockStatementIR) : % %
 
-1. Group : Common#p InstCtx#IC_0 |- (P4#annotationList ACTION IR#nameIR `( IR#parameterListIR `) IR#blockStatementIR) : %
+1. Group : Common#p InstCtx#IC_0 InstCtx#STO_0 |- (P4#annotationList ACTION IR#nameIR `( IR#parameterListIR `) IR#blockStatementIR) : % %
 
   1. (Let IR#nameIR_controlPlane be ? $Inst#controlPlaneName_of_action(InstCtx#IC_0.PATH, P4#annotationList, IR#nameIR))
 
-  2. (Let IR#callableId be ? $Dynamic#callableId_IR(IR#nameIR, IR#parameterListIR))
+  2. (Let InstCtx#IC_body be ? $InstCtx#inherit((BLOCK), InstCtx#IC_0))
 
-  3. (Let Dynamic#actionDef be (P4#annotationList ACTION IR#nameIR IR#nameIR_controlPlane `( IR#parameterListIR `) IR#blockStatementIR))
+  3. (? Inst#Block: InstCtx#IC_body InstCtx#STO_0 |- IR#blockStatementIR : InstCtx#_IC InstCtx#STO_1 IR#blockStatementIR_inst)
 
-  4. (Let InstCtx#IC_1 be ? $InstCtx#add_callableDef_non_overload(Common#p, InstCtx#IC_0, IR#callableId, (Dynamic#actionDef as Dynamic#callableDef)))
+  4. (Let IR#callableId be ? $Dynamic#callableId_IR(IR#nameIR, IR#parameterListIR))
 
-  5. Result in: % % |- % : InstCtx#IC_1
+  5. (Let Dynamic#actionDef be (P4#annotationList ACTION IR#nameIR IR#nameIR_controlPlane `( IR#parameterListIR `) IR#blockStatementIR_inst))
+
+  6. (Let InstCtx#IC_1 be ? $InstCtx#add_callableDef_non_overload(Common#p, InstCtx#IC_0, IR#callableId, (Dynamic#actionDef as Dynamic#callableDef)))
+
+  7. Result in: % % % |- % : InstCtx#IC_1 InstCtx#STO_1
 
   If no step above concludes, there is no result.
 
@@ -33051,9 +34143,9 @@ relation Inst#Decl: InstCtx#IC_0 InstCtx#STO |- IR#declarationIR : % %
 
     1. Group actionDeclarationIR: InstCtx#IC_0 InstCtx#STO |- (IR#actionDeclarationIR as IR#declarationIR) : % %
 
-      1. (? Inst#ActionDecl: (GLOBAL) InstCtx#IC_0 |- IR#actionDeclarationIR : InstCtx#IC_1)
+      1. (? Inst#ActionDecl: (GLOBAL) InstCtx#IC_0 InstCtx#STO |- IR#actionDeclarationIR : InstCtx#IC_1 InstCtx#STO_1)
 
-      2. Result in: % % |- % : InstCtx#IC_1 InstCtx#STO
+      2. Result in: % % |- % : InstCtx#IC_1 InstCtx#STO_1
 
       If no step above concludes, there is no result.
 
@@ -33409,13 +34501,15 @@ relation Inst#Program: |- P4#p4program : % %
 
   1. (? Typing#Program: |- P4#p4program : ((IR#declarationIR)*{IR#declarationIR <- IR#declarationIR*} ';'))
 
-  2. (Let InstCtx#IC_0 be ? $InstCtx#empty_instContext)
+  2. (? Hoist#Decls: |- (IR#declarationIR)*{IR#declarationIR <- IR#declarationIR*} : (IR#declarationIR_hoisted)*{IR#declarationIR_hoisted <- IR#declarationIR_hoisted*})
 
-  3. (Let InstCtx#STO_0 be ? $InstCtx#empty_store)
+  3. (Let InstCtx#IC_0 be ? $InstCtx#empty_instContext)
 
-  4. (? Inst#Decls: InstCtx#IC_0 InstCtx#STO_0 |- (IR#declarationIR)*{IR#declarationIR <- IR#declarationIR*} : InstCtx#IC_1 InstCtx#STO_1)
+  4. (Let InstCtx#STO_0 be ? $InstCtx#empty_store)
 
-  5. Result in: |- % : InstCtx#IC_1.GLOBAL InstCtx#STO_1
+  5. (? Inst#Decls: InstCtx#IC_0 InstCtx#STO_0 |- (IR#declarationIR_hoisted)*{IR#declarationIR_hoisted <- IR#declarationIR_hoisted*} : InstCtx#IC_1 InstCtx#STO_1)
+
+  6. Result in: |- % : InstCtx#IC_1.GLOBAL InstCtx#STO_1
 
   If no step above concludes, there is no result.
 
@@ -36711,7 +37805,7 @@ relation Eval#BlockElementStmt: EvalCtx#EC_0 EvalCtx#ARCH |- IR#blockElementStat
 
 1. Group : EvalCtx#EC_0 EvalCtx#ARCH |- IR#blockElementStatementIR : % % %
 
-  1. Case analysis on IR#blockElementStatementIR (total)
+  1. Case analysis on IR#blockElementStatementIR
 
     1. Case (% has type IR#constantDeclarationIR, let IR#constantDeclarationIR = %)
 
@@ -36730,6 +37824,8 @@ relation Eval#BlockElementStmt: EvalCtx#EC_0 EvalCtx#ARCH |- IR#blockElementStat
       1. (? Eval#Stmt: (LOCAL) EvalCtx#EC_0 EvalCtx#ARCH |- IR#statementIR : EvalCtx#EC_1 EvalCtx#ARCH_1 Eval#statementResult)
 
       2. Result in: % % |- % : EvalCtx#EC_1 EvalCtx#ARCH_1 Eval#statementResult
+
+  1. Else Dangling
 
   If no step above concludes, there is no result.
 
@@ -36937,7 +38033,7 @@ relation Eval#ParserBlockElementStmt: EvalCtx#EC_0 EvalCtx#ARCH |- IR#parserBloc
 
 1. Group : EvalCtx#EC_0 EvalCtx#ARCH |- IR#parserBlockElementStatementIR : % % %
 
-  1. Case analysis on IR#parserBlockElementStatementIR (total)
+  1. Case analysis on IR#parserBlockElementStatementIR
 
     1. Case (% has type IR#constantDeclarationIR, let IR#constantDeclarationIR = %)
 
@@ -36966,6 +38062,8 @@ relation Eval#ParserBlockElementStmt: EvalCtx#EC_0 EvalCtx#ARCH |- IR#parserBloc
       1. (? Eval#ParserStmt: EvalCtx#EC_0 EvalCtx#ARCH |- IR#parserStatementIR : EvalCtx#EC_1 EvalCtx#ARCH_1 Eval#parserStatementResult)
 
       2. Result in: % % |- % : EvalCtx#EC_1 EvalCtx#ARCH_1 Eval#parserStatementResult
+
+  1. Else Dangling
 
   If no step above concludes, there is no result.
 

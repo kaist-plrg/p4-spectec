@@ -256,6 +256,7 @@ rule Stmt/switchStatementIR:
 ;;; constantDeclarationIR
 ;;; variableDeclarationIR
 ;;; statementIR
+;;; _HOISTED instantiationIR
 
 rulegroup BlockElementStmt {
 
@@ -274,6 +275,13 @@ rulegroup BlockElementStmt {
                 : IC_1 STO_1 statementIR_inst
     -- Stmt: LOCAL IC_0 STO_0 |- statementIR
                                     : IC_1 STO_1 statementIR_inst
+
+  rule BlockElementStmt/instantiationIR:
+    IC_0 STO_0 |- _HOISTED instantiationIR
+                : IC_1 STO_1 constantDeclarationIR
+    -- InstDecl:
+        LOCAL IC_0 STO_0 |- instantiationIR
+                          : IC_1 STO_1 constantDeclarationIR
 
 }
 

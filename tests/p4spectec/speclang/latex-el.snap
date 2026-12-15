@@ -3512,7 +3512,8 @@ source: test-driver/tests/speclang.rs
 \begin{aligned}
 \mathsf{IR\#blockElementStatementIR} & \mathrel{::=} & \mathsf{constantDeclarationIR} \\
  & \mathrel{|} & \mathsf{variableDeclarationIR} \\
- & \mathrel{|} & \mathsf{statementIR}
+ & \mathrel{|} & \mathsf{statementIR} \\
+ & \mathrel{|} & {\,}_{\mathsf{HOISTED}}\,\mathsf{instantiationIR}
 \end{aligned}
 
 \mathsf{IR\#blockElementStatementListIR} \mathrel{::=} {\mathsf{blockElementStatementIR}}^{\ast}
@@ -3698,7 +3699,8 @@ source: test-driver/tests/speclang.rs
 \begin{aligned}
 \mathsf{IR\#parserBlockElementStatementIR} & \mathrel{::=} & \mathsf{constantDeclarationIR} \\
  & \mathrel{|} & \mathsf{variableDeclarationIR} \\
- & \mathrel{|} & \mathsf{parserStatementIR}
+ & \mathrel{|} & \mathsf{parserStatementIR} \\
+ & \mathrel{|} & {\,}_{\mathsf{HOISTED}}\,\mathsf{instantiationIR}
 \end{aligned}
 
 \begin{aligned}
@@ -32621,6 +32623,1163 @@ source: test-driver/tests/speclang.rs
 
 
 
+\mathrm{Hoist\#Expr} : \mathrel{\vdash} \mathsf{typedExpressionIR} : {\mathsf{instantiationIR}}^{\ast}\,\mathsf{typedExpressionIR}
+
+\mathrm{Hoist\#Argument} : \mathrel{\vdash} \mathsf{argumentIR} : {\mathsf{instantiationIR}}^{\ast}\,\mathsf{argumentIR}
+
+\mathrm{Hoist\#CallableTarget} : \mathrel{\vdash} \mathsf{callableTargetIR} : {\mathsf{instantiationIR}}^{\ast}\,\mathsf{callableTargetIR}
+
+\mathrm{Hoist\#Lvalue} : \mathrel{\vdash} \mathsf{typedLvalueIR} : {\mathsf{instantiationIR}}^{\ast}\,\mathsf{typedLvalueIR}
+
+\mathrm{Hoist\#Stmt} : \mathrel{\vdash} \mathsf{statementIR} : {\mathsf{instantiationIR}}^{\ast}\,\mathsf{statementIR}
+
+\mathrm{Hoist\#ScopedStmt} : \mathrel{\vdash} \mathsf{statementIR} : \mathsf{statementIR}
+
+\mathrm{Hoist\#ForInitStmt} : \mathrel{\vdash} \mathsf{forInitStatementIR} : {\mathsf{instantiationIR}}^{\ast}\,\mathsf{forInitStatementIR}
+
+\mathrm{Hoist\#ForUpdateStmt} : \mathrel{\vdash} \mathsf{forUpdateStatementIR} : {\mathsf{instantiationIR}}^{\ast}\,\mathsf{forUpdateStatementIR}
+
+\mathrm{Hoist\#ForCollectionExpr} : \mathrel{\vdash} \mathsf{forCollectionExpressionIR} : {\mathsf{instantiationIR}}^{\ast}\,\mathsf{forCollectionExpressionIR}
+
+\mathrm{Hoist\#SwitchCase} : \mathrel{\vdash} \mathsf{switchCaseIR} : \mathsf{switchCaseIR}
+
+\mathrm{Hoist\#VarDecl} : \mathrel{\vdash} \mathsf{variableDeclarationIR} : {\mathsf{instantiationIR}}^{\ast}\,\mathsf{variableDeclarationIR}
+
+\mathrm{Hoist\#BlockElementStmt} : \mathrel{\vdash} \mathsf{blockElementStatementIR} : {\mathsf{blockElementStatementIR}}^{\ast}
+
+\mathrm{Hoist\#Block} : \mathrel{\vdash} \mathsf{blockStatementIR} : \mathsf{blockStatementIR}
+
+\mathrm{Hoist\#ParserStmt} : \mathrel{\vdash} \mathsf{parserStatementIR} : {\mathsf{instantiationIR}}^{\ast}\,\mathsf{parserStatementIR}
+
+\mathrm{Hoist\#ScopedParserStmt} : \mathrel{\vdash} \mathsf{parserStatementIR} : \mathsf{parserStatementIR}
+
+\mathrm{Hoist\#ParserBlockElementStmt} : \mathrel{\vdash} \mathsf{parserBlockElementStatementIR} : {\mathsf{parserBlockElementStatementIR}}^{\ast}
+
+\mathrm{Hoist\#Transition} : \mathrel{\vdash} \mathsf{transitionStatementIR} : {\mathsf{instantiationIR}}^{\ast}\,\mathsf{transitionStatementIR}
+
+\mathrm{Hoist\#ParserState} : \mathrel{\vdash} \mathsf{parserStateIR} : \mathsf{parserStateIR}
+
+\mathrm{Hoist\#TableActionRef} : \mathrel{\vdash} \mathsf{tableActionReferenceIR} : {\mathsf{instantiationIR}}^{\ast}\,\mathsf{tableActionReferenceIR}
+
+\mathrm{Hoist\#TableProperty} : \mathrel{\vdash} \mathsf{tablePropertyIR} : {\mathsf{instantiationIR}}^{\ast}\,\mathsf{tablePropertyIR}
+
+\mathrm{Hoist\#ControlLocalDecl} : \mathrel{\vdash} \mathsf{controlLocalDeclarationIR} : {\mathsf{instantiationIR}}^{\ast}\,\mathsf{controlLocalDeclarationIR}
+
+\mathrm{Hoist\#ControlLocalDecls} : \mathrel{\vdash} {\mathsf{controlLocalDeclarationIR}}^{\ast} : {\mathsf{controlLocalDeclarationIR}}^{\ast}
+
+\mathrm{Hoist\#ParserLocalDecl} : \mathrel{\vdash} \mathsf{parserLocalDeclarationIR} : {\mathsf{instantiationIR}}^{\ast}\,\mathsf{parserLocalDeclarationIR}
+
+\mathrm{Hoist\#ParserLocalDecls} : \mathrel{\vdash} {\mathsf{parserLocalDeclarationIR}}^{\ast} : {\mathsf{parserLocalDeclarationIR}}^{\ast}
+
+\mathrm{Hoist\#Decl} : \mathrel{\vdash} \mathsf{declarationIR} : \mathsf{declarationIR}
+
+\mathrm{Hoist\#Decls} : \mathrel{\vdash} {\mathsf{declarationIR}}^{\ast} : {\mathsf{declarationIR}}^{\ast}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Expr-callExpressionIR-constructor}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{prefixedNameIR}\,\left\langle\mathsf{\_}\right\rangle = \mathsf{constructorTargetIR} \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{typeId} = \mathrm{IR\#flatten\_prefixedNameIR}\left(\mathsf{prefixedNameIR}\right) \\
+{\scriptstyle\mathtt{(3)}} & {\mathsf{typeId}}_{\mathsf{fresh}} = \mathrm{IR\#fresh\_typeId}\left(\right) \\
+{\scriptstyle\mathtt{(4)}} & \mathsf{nameIR} = \mathrm{Stdlib\#concat\_text}\left(\left[\mathsf{typeId}, \texttt{"\_"}, {\mathsf{typeId}}_{\mathsf{fresh}}\right]\right) \\
+{\scriptstyle\mathtt{(5)}} & \mathsf{instantiationIR} \\
+ & \quad\quad= {\,}_{\mathsf{EMPTY}}\,\mathsf{typeIR}\,\mathsf{constructorTargetIR}\,\left(\mathsf{argumentListIR}\right)\,\mathsf{nameIR}\,\epsilon\,\mathbin{\mathtt{;}}
+\end{array}}{\begin{array}{l}
+\mathrel{\vdash} \left(\mathsf{constructorTargetIR}\,\left(\mathsf{argumentListIR}\right)\right)\,\mathbin{\mathtt{\#}}\,\left(\mathsf{typeIR}\,\mathsf{\_}\right) \\
+\quad\quad: \left[\mathsf{instantiationIR}\right]\,\left(\left({\,}_{\mathsf{BARE}}\,\mathsf{nameIR}\right)\,\mathbin{\mathtt{\#}}\,\left(\mathsf{typeIR}\,\mathsf{CTK}\right)\right)
+\end{array}}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Expr-callExpressionIR-callable}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathrel{\vdash} \mathsf{callableTargetIR} : {{\mathsf{instantiationIR}}_{\mathsf{target}}}^{\ast}\,{\mathsf{callableTargetIR}}_{\mathsf{hoisted}} \\
+{\scriptstyle\mathtt{(2)}} & {\left(\mathrel{\vdash} \mathsf{argumentIR} : {{\mathsf{instantiationIR}}_{\mathsf{arg}}}^{\ast}\,{\mathsf{argumentIR}}_{\mathsf{hoisted}}\right)}^{\ast}
+\end{array}}{\begin{array}{l}
+\mathrel{\vdash} \left(\mathsf{callableTargetIR}\,\left\langle\mathsf{typeArgumentListIR}\right\rangle\,\left({\mathsf{argumentIR}}^{\ast}\right)\right)\,\mathbin{\mathtt{\#}}\,\mathsf{expressionNoteIR} \\
+\quad\quad: \begin{array}{l}
+\left(\begin{array}{l}
+{{\mathsf{instantiationIR}}_{\mathsf{target}}}^{\ast} \\
+\quad\quad\quad\quad\mathbin{+\!\!+} \mathrm{Stdlib\#concat\_}\left\langle\mathsf{instantiationIR}\right\rangle\left({{{\mathsf{instantiationIR}}_{\mathsf{arg}}}^{\ast}}^{\ast}\right)
+\end{array}\right) \\
+\quad\quad\left(\begin{array}{l}
+\left({\mathsf{callableTargetIR}}_{\mathsf{hoisted}}\,\left\langle\mathsf{typeArgumentListIR}\right\rangle\,\left({{\mathsf{argumentIR}}_{\mathsf{hoisted}}}^{\ast}\right)\right)\,\mathbin{\mathtt{\#}} \\
+\quad\quad\mathsf{expressionNoteIR}
+\end{array}\right)
+\end{array}
+\end{array}}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Expr-unaryExpressionIR}}} \\
+{\displaystyle \frac{\mathrel{\vdash} \mathsf{typedExpressionIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{hoisted}}}{\begin{array}{l}
+\mathrel{\vdash} \left(\mathsf{unop}\,\mathsf{typedExpressionIR}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{expressionNoteIR} \\
+\quad\quad: {\mathsf{instantiationIR}}^{\ast}\,\left(\left(\mathsf{unop}\,{\mathsf{typedExpressionIR}}_{\mathsf{hoisted}}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{expressionNoteIR}\right)
+\end{array}}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Expr-binaryExpressionIR}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{l}} : {{\mathsf{instantiationIR}}_{\mathsf{l}}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{l\_hoisted}} \\
+{\scriptstyle\mathtt{(2)}} & \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{r}} : {{\mathsf{instantiationIR}}_{\mathsf{r}}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{r\_hoisted}}
+\end{array}}{\begin{array}{l}
+\mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{l}}\,\mathsf{binop}\,{\mathsf{typedExpressionIR}}_{\mathsf{r}}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{expressionNoteIR} \\
+\quad\quad: \begin{array}{l}
+\left({{\mathsf{instantiationIR}}_{\mathsf{l}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{instantiationIR}}_{\mathsf{r}}}^{\ast}\right) \\
+\quad\quad\left(\left({\mathsf{typedExpressionIR}}_{\mathsf{l\_hoisted}}\,\mathsf{binop}\,{\mathsf{typedExpressionIR}}_{\mathsf{r\_hoisted}}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{expressionNoteIR}\right)
+\end{array}
+\end{array}}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Expr-ternaryExpressionIR}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{cond}} : {{\mathsf{instantiationIR}}_{\mathsf{cond}}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{cond\_hoisted}} \\
+{\scriptstyle\mathtt{(2)}} & \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{then}} : {{\mathsf{instantiationIR}}_{\mathsf{then}}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{then\_hoisted}} \\
+{\scriptstyle\mathtt{(3)}} & \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{else}} : {{\mathsf{instantiationIR}}_{\mathsf{else}}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{else\_hoisted}}
+\end{array}}{\begin{array}{l}
+\mathrel{\vdash} \begin{array}{l}
+\left({\mathsf{typedExpressionIR}}_{\mathsf{cond}}\,\mathbin{\mathtt{?}}\,{\mathsf{typedExpressionIR}}_{\mathsf{then}}\,\mathbin{\mathtt{:}}\,{\mathsf{typedExpressionIR}}_{\mathsf{else}}\right)\,\mathbin{\mathtt{\#}} \\
+\mathsf{expressionNoteIR}
+\end{array} \\
+\quad\quad: \begin{array}{l}
+\left({{\mathsf{instantiationIR}}_{\mathsf{cond}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{instantiationIR}}_{\mathsf{then}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{instantiationIR}}_{\mathsf{else}}}^{\ast}\right) \\
+\quad\quad\left(\left(\begin{array}{l}
+{\mathsf{typedExpressionIR}}_{\mathsf{cond\_hoisted}}\,\mathbin{\mathtt{?}}\,{\mathsf{typedExpressionIR}}_{\mathsf{then\_hoisted}}\,\mathbin{\mathtt{:}} \\
+\quad\quad{\mathsf{typedExpressionIR}}_{\mathsf{else\_hoisted}}
+\end{array}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{expressionNoteIR}\right)
+\end{array}
+\end{array}}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Expr-castExpressionIR}}} \\
+{\displaystyle \frac{\mathrel{\vdash} \mathsf{typedExpressionIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{hoisted}}}{\begin{array}{l}
+\mathrel{\vdash} \left(\left(\mathsf{typeIR}\right)\,\mathsf{typedExpressionIR}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{expressionNoteIR} \\
+\quad\quad: {\mathsf{instantiationIR}}^{\ast}\,\left(\left(\left(\mathsf{typeIR}\right)\,{\mathsf{typedExpressionIR}}_{\mathsf{hoisted}}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{expressionNoteIR}\right)
+\end{array}}}
+\end{array}
+
+
+
+\begin{gathered}
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Expr-sequence}}} \\
+{\displaystyle \frac{{\left(\mathrel{\vdash} \mathsf{typedExpressionIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{hoisted}}\right)}^{\ast}}{\begin{array}{l}
+\mathrel{\vdash} \left(\mathsf{SEQ}\,\left\{{\mathsf{typedExpressionIR}}^{\ast}\right\}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{expressionNoteIR} \\
+\quad\quad: \begin{array}{l}
+\left(\mathrm{Stdlib\#concat\_}\left\langle\mathsf{instantiationIR}\right\rangle\left({{\mathsf{instantiationIR}}^{\ast}}^{\ast}\right)\right) \\
+\quad\quad\left(\left(\mathsf{SEQ}\,\left\{{{\mathsf{typedExpressionIR}}_{\mathsf{hoisted}}}^{\ast}\right\}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{expressionNoteIR}\right)
+\end{array}
+\end{array}}}
+\end{array} \\[1ex]
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Expr-sequence-default}}} \\
+{\displaystyle \frac{{\left(\mathrel{\vdash} \mathsf{typedExpressionIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{hoisted}}\right)}^{\ast}}{\begin{array}{l}
+\mathrel{\vdash} \left(\mathsf{SEQ}\,\left\{{\mathsf{typedExpressionIR}}^{\ast}\,\mathbin{\mathtt{,}}\,\mathbin{\mathtt{...}}\right\}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{expressionNoteIR} \\
+\quad\quad: \begin{array}{l}
+\left(\mathrm{Stdlib\#concat\_}\left\langle\mathsf{instantiationIR}\right\rangle\left({{\mathsf{instantiationIR}}^{\ast}}^{\ast}\right)\right) \\
+\quad\quad\left(\left(\mathsf{SEQ}\,\left\{{{\mathsf{typedExpressionIR}}_{\mathsf{hoisted}}}^{\ast}\,\mathbin{\mathtt{,}}\,\mathbin{\mathtt{...}}\right\}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{expressionNoteIR}\right)
+\end{array}
+\end{array}}}
+\end{array}
+\end{gathered}
+
+
+
+\begin{gathered}
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Expr-record}}} \\
+{\displaystyle \frac{{\left(\mathrel{\vdash} \mathsf{typedExpressionIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{hoisted}}\right)}^{\ast}}{\begin{array}{l}
+\mathrel{\vdash} \left(\mathsf{RECORD}\,\left\{{\left(\mathsf{nameIR}\,\mathbin{\mathtt{=}}\,\mathsf{typedExpressionIR}\right)}^{\ast}\right\}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{expressionNoteIR} \\
+\quad\quad: \begin{array}{l}
+\left(\mathrm{Stdlib\#concat\_}\left\langle\mathsf{instantiationIR}\right\rangle\left({{\mathsf{instantiationIR}}^{\ast}}^{\ast}\right)\right) \\
+\quad\quad\left(\left(\mathsf{RECORD}\,\left\{{\left(\mathsf{nameIR}\,\mathbin{\mathtt{=}}\,{\mathsf{typedExpressionIR}}_{\mathsf{hoisted}}\right)}^{\ast}\right\}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{expressionNoteIR}\right)
+\end{array}
+\end{array}}}
+\end{array} \\[1ex]
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Expr-record-default}}} \\
+{\displaystyle \frac{{\left(\mathrel{\vdash} \mathsf{typedExpressionIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{hoisted}}\right)}^{\ast}}{\begin{array}{l}
+\mathrel{\vdash} \left(\mathsf{RECORD}\,\left\{{\left(\mathsf{nameIR}\,\mathbin{\mathtt{=}}\,\mathsf{typedExpressionIR}\right)}^{\ast}\,\mathbin{\mathtt{,}}\,\mathbin{\mathtt{...}}\right\}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{expressionNoteIR} \\
+\quad\quad: \begin{array}{l}
+\left(\mathrm{Stdlib\#concat\_}\left\langle\mathsf{instantiationIR}\right\rangle\left({{\mathsf{instantiationIR}}^{\ast}}^{\ast}\right)\right) \\
+\quad\quad\left(\left(\mathsf{RECORD}\,\left\{{\left(\mathsf{nameIR}\,\mathbin{\mathtt{=}}\,{\mathsf{typedExpressionIR}}_{\mathsf{hoisted}}\right)}^{\ast}\,\mathbin{\mathtt{,}}\,\mathbin{\mathtt{...}}\right\}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{expressionNoteIR}\right)
+\end{array}
+\end{array}}}
+\end{array}
+\end{gathered}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Expr-memberAccessExpressionIR}}} \\
+{\displaystyle \frac{\mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{base}} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{base\_hoisted}}}{\begin{array}{l}
+\mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{base}}\,\mathbin{\mathtt{.}}\,\mathsf{nameIR}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{expressionNoteIR} \\
+\quad\quad: {\mathsf{instantiationIR}}^{\ast}\,\left(\left({\mathsf{typedExpressionIR}}_{\mathsf{base\_hoisted}}\,\mathbin{\mathtt{.}}\,\mathsf{nameIR}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{expressionNoteIR}\right)
+\end{array}}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Expr-indexAccessExpressionIR}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{base}} : {{\mathsf{instantiationIR}}_{\mathsf{base}}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{base\_hoisted}} \\
+{\scriptstyle\mathtt{(2)}} & \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{index}} : {{\mathsf{instantiationIR}}_{\mathsf{index}}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{index\_hoisted}}
+\end{array}}{\begin{array}{l}
+\mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{base}}\,\left[{\mathsf{typedExpressionIR}}_{\mathsf{index}}\right]\right)\,\mathbin{\mathtt{\#}}\,\mathsf{expressionNoteIR} \\
+\quad\quad: \begin{array}{l}
+\left({{\mathsf{instantiationIR}}_{\mathsf{base}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{instantiationIR}}_{\mathsf{index}}}^{\ast}\right) \\
+\quad\quad\left(\left({\mathsf{typedExpressionIR}}_{\mathsf{base\_hoisted}}\,\left[{\mathsf{typedExpressionIR}}_{\mathsf{index\_hoisted}}\right]\right)\,\mathbin{\mathtt{\#}}\,\mathsf{expressionNoteIR}\right)
+\end{array}
+\end{array}}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Expr-sliceAccessExpressionIR}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{base}} : {{\mathsf{instantiationIR}}_{\mathsf{base}}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{base\_hoisted}} \\
+{\scriptstyle\mathtt{(2)}} & \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{l}} : {{\mathsf{instantiationIR}}_{\mathsf{l}}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{l\_hoisted}} \\
+{\scriptstyle\mathtt{(3)}} & \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{r}} : {{\mathsf{instantiationIR}}_{\mathsf{r}}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{r\_hoisted}}
+\end{array}}{\begin{array}{l}
+\mathrel{\vdash} \begin{array}{l}
+\left({\mathsf{typedExpressionIR}}_{\mathsf{base}}\,\left[{\mathsf{typedExpressionIR}}_{\mathsf{l}}\,\mathsf{sliceop}\,{\mathsf{typedExpressionIR}}_{\mathsf{r}}\right]\right)\,\mathbin{\mathtt{\#}} \\
+\mathsf{expressionNoteIR}
+\end{array} \\
+\quad\quad: \begin{array}{l}
+\left({{\mathsf{instantiationIR}}_{\mathsf{base}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{instantiationIR}}_{\mathsf{l}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{instantiationIR}}_{\mathsf{r}}}^{\ast}\right) \\
+\quad\quad\left(\begin{array}{l}
+\left(\begin{array}{l}
+{\mathsf{typedExpressionIR}}_{\mathsf{base\_hoisted}} \\
+\quad\quad\left[{\mathsf{typedExpressionIR}}_{\mathsf{l\_hoisted}}\,\mathsf{sliceop}\,{\mathsf{typedExpressionIR}}_{\mathsf{r\_hoisted}}\right]
+\end{array}\right)\,\mathbin{\mathtt{\#}} \\
+\quad\quad\mathsf{expressionNoteIR}
+\end{array}\right)
+\end{array}
+\end{array}}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Expr-parenthesizedExpressionIR}}} \\
+{\displaystyle \frac{\mathrel{\vdash} \mathsf{typedExpressionIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{hoisted}}}{\begin{array}{l}
+\mathrel{\vdash} \left(\left(\mathsf{typedExpressionIR}\right)\right)\,\mathbin{\mathtt{\#}}\,\mathsf{expressionNoteIR} \\
+\quad\quad: {\mathsf{instantiationIR}}^{\ast}\,\left(\left(\left({\mathsf{typedExpressionIR}}_{\mathsf{hoisted}}\right)\right)\,\mathbin{\mathtt{\#}}\,\mathsf{expressionNoteIR}\right)
+\end{array}}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Expr-others}}} \\
+{\displaystyle \frac{}{\mathrel{\vdash} \mathsf{typedExpressionIR} : \epsilon\,\mathsf{typedExpressionIR}}} \quad \quad \mathrm{otherwise}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Argument-typedExpressionIR}}} \\
+{\displaystyle \frac{\mathrel{\vdash} \mathsf{typedExpressionIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{hoisted}}}{\mathrel{\vdash} \mathsf{typedExpressionIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{hoisted}}}}
+\end{array}
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Argument-named}}} \\
+{\displaystyle \frac{\mathrel{\vdash} \mathsf{typedExpressionIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{hoisted}}}{\begin{array}{l}
+\mathrel{\vdash} \mathsf{nameIR}\,\mathbin{\mathtt{=}}\,\mathsf{typedExpressionIR} \\
+\quad\quad: {\mathsf{instantiationIR}}^{\ast}\,\left(\mathsf{nameIR}\,\mathbin{\mathtt{=}}\,{\mathsf{typedExpressionIR}}_{\mathsf{hoisted}}\right)
+\end{array}}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Argument-others}}} \\
+{\displaystyle \frac{}{\mathrel{\vdash} \mathsf{argumentIR} : \epsilon\,\mathsf{argumentIR}}} \quad \quad \mathrm{otherwise}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#CallableTarget-typedExpressionIR}}} \\
+{\displaystyle \frac{\mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{base}} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{base\_hoisted}}}{\begin{array}{l}
+\mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{base}}\,\mathbin{\mathtt{.}}\,\mathsf{nameIR} \\
+\quad\quad: {\mathsf{instantiationIR}}^{\ast}\,\left({\mathsf{typedExpressionIR}}_{\mathsf{base\_hoisted}}\,\mathbin{\mathtt{.}}\,\mathsf{nameIR}\right)
+\end{array}}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#CallableTarget-parenthesized}}} \\
+{\displaystyle \frac{\mathrel{\vdash} \mathsf{callableTargetIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{callableTargetIR}}_{\mathsf{hoisted}}}{\mathrel{\vdash} \left(\mathsf{callableTargetIR}\right) : {\mathsf{instantiationIR}}^{\ast}\,\left(\left({\mathsf{callableTargetIR}}_{\mathsf{hoisted}}\right)\right)}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#CallableTarget-others}}} \\
+{\displaystyle \frac{}{\mathrel{\vdash} \mathsf{callableTargetIR} : \epsilon\,\mathsf{callableTargetIR}}} \quad \quad \mathrm{otherwise}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Lvalue-member}}} \\
+{\displaystyle \frac{\mathrel{\vdash} {\mathsf{typedLvalueIR}}_{\mathsf{base}} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{typedLvalueIR}}_{\mathsf{base\_hoisted}}}{\begin{array}{l}
+\mathrel{\vdash} \left({\mathsf{typedLvalueIR}}_{\mathsf{base}}\,\mathbin{\mathtt{.}}\,\mathsf{nameIR}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{lvalueNoteIR} \\
+\quad\quad: {\mathsf{instantiationIR}}^{\ast}\,\left(\left({\mathsf{typedLvalueIR}}_{\mathsf{base\_hoisted}}\,\mathbin{\mathtt{.}}\,\mathsf{nameIR}\right)\,\mathbin{\mathtt{\#}}\,\mathsf{lvalueNoteIR}\right)
+\end{array}}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Lvalue-index}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathrel{\vdash} {\mathsf{typedLvalueIR}}_{\mathsf{base}} : {{\mathsf{instantiationIR}}_{\mathsf{base}}}^{\ast}\,{\mathsf{typedLvalueIR}}_{\mathsf{base\_hoisted}} \\
+{\scriptstyle\mathtt{(2)}} & \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{index}} : {{\mathsf{instantiationIR}}_{\mathsf{index}}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{index\_hoisted}}
+\end{array}}{\begin{array}{l}
+\mathrel{\vdash} \left({\mathsf{typedLvalueIR}}_{\mathsf{base}}\,\left[{\mathsf{typedExpressionIR}}_{\mathsf{index}}\right]\right)\,\mathbin{\mathtt{\#}}\,\mathsf{lvalueNoteIR} \\
+\quad\quad: \begin{array}{l}
+\left({{\mathsf{instantiationIR}}_{\mathsf{base}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{instantiationIR}}_{\mathsf{index}}}^{\ast}\right) \\
+\quad\quad\left(\left({\mathsf{typedLvalueIR}}_{\mathsf{base\_hoisted}}\,\left[{\mathsf{typedExpressionIR}}_{\mathsf{index\_hoisted}}\right]\right)\,\mathbin{\mathtt{\#}}\,\mathsf{lvalueNoteIR}\right)
+\end{array}
+\end{array}}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Lvalue-slice}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathrel{\vdash} {\mathsf{typedLvalueIR}}_{\mathsf{base}} : {{\mathsf{instantiationIR}}_{\mathsf{base}}}^{\ast}\,{\mathsf{typedLvalueIR}}_{\mathsf{base\_hoisted}} \\
+{\scriptstyle\mathtt{(2)}} & \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{l}} : {{\mathsf{instantiationIR}}_{\mathsf{l}}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{l\_hoisted}} \\
+{\scriptstyle\mathtt{(3)}} & \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{r}} : {{\mathsf{instantiationIR}}_{\mathsf{r}}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{r\_hoisted}}
+\end{array}}{\begin{array}{l}
+\mathrel{\vdash} \begin{array}{l}
+\left({\mathsf{typedLvalueIR}}_{\mathsf{base}}\,\left[{\mathsf{typedExpressionIR}}_{\mathsf{l}}\,\mathsf{sliceop}\,{\mathsf{typedExpressionIR}}_{\mathsf{r}}\right]\right)\,\mathbin{\mathtt{\#}} \\
+\mathsf{lvalueNoteIR}
+\end{array} \\
+\quad\quad: \begin{array}{l}
+\left({{\mathsf{instantiationIR}}_{\mathsf{base}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{instantiationIR}}_{\mathsf{l}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{instantiationIR}}_{\mathsf{r}}}^{\ast}\right) \\
+\quad\quad\left(\begin{array}{l}
+\left(\begin{array}{l}
+{\mathsf{typedLvalueIR}}_{\mathsf{base\_hoisted}} \\
+\quad\quad\left[{\mathsf{typedExpressionIR}}_{\mathsf{l\_hoisted}}\,\mathsf{sliceop}\,{\mathsf{typedExpressionIR}}_{\mathsf{r\_hoisted}}\right]
+\end{array}\right)\,\mathbin{\mathtt{\#}} \\
+\quad\quad\mathsf{lvalueNoteIR}
+\end{array}\right)
+\end{array}
+\end{array}}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Lvalue-parenthesized}}} \\
+{\displaystyle \frac{\mathrel{\vdash} \mathsf{typedLvalueIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{typedLvalueIR}}_{\mathsf{hoisted}}}{\begin{array}{l}
+\mathrel{\vdash} \left(\left(\mathsf{typedLvalueIR}\right)\right)\,\mathbin{\mathtt{\#}}\,\mathsf{lvalueNoteIR} \\
+\quad\quad: {\mathsf{instantiationIR}}^{\ast}\,\left(\left(\left({\mathsf{typedLvalueIR}}_{\mathsf{hoisted}}\right)\right)\,\mathbin{\mathtt{\#}}\,\mathsf{lvalueNoteIR}\right)
+\end{array}}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Lvalue-others}}} \\
+{\displaystyle \frac{}{\mathrel{\vdash} \mathsf{typedLvalueIR} : \epsilon\,\mathsf{typedLvalueIR}}} \quad \quad \mathrm{otherwise}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Stmt-assignmentStatementIR}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathrel{\vdash} \mathsf{typedLvalueIR} : {{\mathsf{instantiationIR}}_{\mathsf{l}}}^{\ast}\,{\mathsf{typedLvalueIR}}_{\mathsf{hoisted}} \\
+{\scriptstyle\mathtt{(2)}} & \mathrel{\vdash} \mathsf{typedExpressionIR} : {{\mathsf{instantiationIR}}_{\mathsf{r}}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{hoisted}}
+\end{array}}{\begin{array}{l}
+\mathrel{\vdash} \mathsf{typedLvalueIR}\,\mathsf{assignop}\,\mathsf{typedExpressionIR}\,\mathbin{\mathtt{;}} \\
+\quad\quad: \begin{array}{l}
+\left({{\mathsf{instantiationIR}}_{\mathsf{l}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{instantiationIR}}_{\mathsf{r}}}^{\ast}\right) \\
+\quad\quad\left({\mathsf{typedLvalueIR}}_{\mathsf{hoisted}}\,\mathsf{assignop}\,{\mathsf{typedExpressionIR}}_{\mathsf{hoisted}}\,\mathbin{\mathtt{;}}\right)
+\end{array}
+\end{array}}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Stmt-callStatementIR}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathrel{\vdash} \mathsf{callableTargetIR} : {{\mathsf{instantiationIR}}_{\mathsf{target}}}^{\ast}\,{\mathsf{callableTargetIR}}_{\mathsf{hoisted}} \\
+{\scriptstyle\mathtt{(2)}} & {\left(\mathrel{\vdash} \mathsf{argumentIR} : {{\mathsf{instantiationIR}}_{\mathsf{arg}}}^{\ast}\,{\mathsf{argumentIR}}_{\mathsf{hoisted}}\right)}^{\ast}
+\end{array}}{\begin{array}{l}
+\mathrel{\vdash} \mathsf{callableTargetIR}\,\left\langle\mathsf{typeArgumentListIR}\right\rangle\,\left({\mathsf{argumentIR}}^{\ast}\right)\,\mathbin{\mathtt{;}} \\
+\quad\quad: \begin{array}{l}
+\left(\begin{array}{l}
+{{\mathsf{instantiationIR}}_{\mathsf{target}}}^{\ast} \\
+\quad\quad\quad\quad\mathbin{+\!\!+} \mathrm{Stdlib\#concat\_}\left\langle\mathsf{instantiationIR}\right\rangle\left({{{\mathsf{instantiationIR}}_{\mathsf{arg}}}^{\ast}}^{\ast}\right)
+\end{array}\right) \\
+\quad\quad\left({\mathsf{callableTargetIR}}_{\mathsf{hoisted}}\,\left\langle\mathsf{typeArgumentListIR}\right\rangle\,\left({{\mathsf{argumentIR}}_{\mathsf{hoisted}}}^{\ast}\right)\,\mathbin{\mathtt{;}}\right)
+\end{array}
+\end{array}}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Stmt-returnStatementIR}}} \\
+{\displaystyle \frac{\mathrel{\vdash} \mathsf{typedExpressionIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{hoisted}}}{\begin{array}{l}
+\mathrel{\vdash} \mathsf{RETURN}\,\mathsf{typedExpressionIR}\,\mathbin{\mathtt{;}} \\
+\quad\quad: {\mathsf{instantiationIR}}^{\ast}\,\left(\mathsf{RETURN}\,{\mathsf{typedExpressionIR}}_{\mathsf{hoisted}}\,\mathbin{\mathtt{;}}\right)
+\end{array}}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Stmt-blockStatementIR}}} \\
+{\displaystyle \frac{\mathrel{\vdash} \mathsf{blockStatementIR} : {\mathsf{blockStatementIR}}_{\mathsf{hoisted}}}{\mathrel{\vdash} \mathsf{blockStatementIR} : \epsilon\,{\mathsf{blockStatementIR}}_{\mathsf{hoisted}}}}
+\end{array}
+
+
+
+\begin{gathered}
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Stmt-non-else}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{cond}} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{cond\_hoisted}} \\
+{\scriptstyle\mathtt{(2)}} & \mathrel{\vdash} {\mathsf{statementIR}}_{\mathsf{then}} : {\mathsf{statementIR}}_{\mathsf{then\_hoisted}}
+\end{array}}{\begin{array}{l}
+\mathrel{\vdash} \mathsf{IF}\,\left({\mathsf{typedExpressionIR}}_{\mathsf{cond}}\right)\,{\mathsf{statementIR}}_{\mathsf{then}} \\
+\quad\quad: {\mathsf{instantiationIR}}^{\ast}\,\left(\mathsf{IF}\,\left({\mathsf{typedExpressionIR}}_{\mathsf{cond\_hoisted}}\right)\,{\mathsf{statementIR}}_{\mathsf{then\_hoisted}}\right)
+\end{array}}}
+\end{array} \\[1ex]
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Stmt-else}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{cond}} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{cond\_hoisted}} \\
+{\scriptstyle\mathtt{(2)}} & \mathrel{\vdash} {\mathsf{statementIR}}_{\mathsf{then}} : {\mathsf{statementIR}}_{\mathsf{then\_hoisted}} \\
+{\scriptstyle\mathtt{(3)}} & \mathrel{\vdash} {\mathsf{statementIR}}_{\mathsf{else}} : {\mathsf{statementIR}}_{\mathsf{else\_hoisted}}
+\end{array}}{\begin{array}{l}
+\mathrel{\vdash} \mathsf{IF}\,\left({\mathsf{typedExpressionIR}}_{\mathsf{cond}}\right)\,{\mathsf{statementIR}}_{\mathsf{then}}\,\mathsf{ELSE}\,{\mathsf{statementIR}}_{\mathsf{else}} \\
+\quad\quad: \begin{array}{l}
+{\mathsf{instantiationIR}}^{\ast} \\
+\quad\quad\left(\mathsf{IF}\,\left({\mathsf{typedExpressionIR}}_{\mathsf{cond\_hoisted}}\right)\,{\mathsf{statementIR}}_{\mathsf{then\_hoisted}}\,\mathsf{ELSE}\,{\mathsf{statementIR}}_{\mathsf{else\_hoisted}}\right)
+\end{array}
+\end{array}}}
+\end{array}
+\end{gathered}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Stmt-forStatementIR-three-clause}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & {\left(\mathrel{\vdash} \mathsf{forInitStatementIR} : {{\mathsf{instantiationIR}}_{\mathsf{init}}}^{\ast}\,{\mathsf{forInitStatementIR}}_{\mathsf{hoisted}}\right)}^{\ast} \\
+{\scriptstyle\mathtt{(2)}} & \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{cond}} : {{\mathsf{instantiationIR}}_{\mathsf{cond}}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{cond\_hoisted}} \\
+{\scriptstyle\mathtt{(3)}} & {\left(\mathrel{\vdash} \mathsf{forUpdateStatementIR} : {{\mathsf{instantiationIR}}_{\mathsf{update}}}^{\ast}\,{\mathsf{forUpdateStatementIR}}_{\mathsf{hoisted}}\right)}^{\ast} \\
+{\scriptstyle\mathtt{(4)}} & \mathrel{\vdash} {\mathsf{statementIR}}_{\mathsf{body}} : {\mathsf{statementIR}}_{\mathsf{body\_hoisted}}
+\end{array}}{\begin{array}{l}
+\mathrel{\vdash} \begin{array}{l}
+\mathsf{annotationList}\,\mathsf{FOR} \\
+\left({\mathsf{forInitStatementIR}}^{\ast}\,\mathbin{\mathtt{;}}\,{\mathsf{typedExpressionIR}}_{\mathsf{cond}}\,\mathbin{\mathtt{;}}\,{\mathsf{forUpdateStatementIR}}^{\ast}\right) \\
+{\mathsf{statementIR}}_{\mathsf{body}}
+\end{array} \\
+\quad\quad: \begin{array}{l}
+\left(\begin{array}{l}
+\mathrm{Stdlib\#concat\_}\left\langle\mathsf{instantiationIR}\right\rangle\left({{{\mathsf{instantiationIR}}_{\mathsf{init}}}^{\ast}}^{\ast}\right) \\
+\quad\quad\quad\quad\mathbin{+\!\!+} {{\mathsf{instantiationIR}}_{\mathsf{cond}}}^{\ast} \\
+\quad\quad\quad\quad\mathbin{+\!\!+} \mathrm{Stdlib\#concat\_}\left\langle\mathsf{instantiationIR}\right\rangle\left({{{\mathsf{instantiationIR}}_{\mathsf{update}}}^{\ast}}^{\ast}\right)
+\end{array}\right) \\
+\quad\quad\left(\begin{array}{l}
+\mathsf{annotationList}\,\mathsf{FOR} \\
+\quad\quad\left(\begin{array}{l}
+{{\mathsf{forInitStatementIR}}_{\mathsf{hoisted}}}^{\ast}\,\mathbin{\mathtt{;}}\,{\mathsf{typedExpressionIR}}_{\mathsf{cond\_hoisted}}\,\mathbin{\mathtt{;}} \\
+\quad\quad{{\mathsf{forUpdateStatementIR}}_{\mathsf{hoisted}}}^{\ast}
+\end{array}\right)\,{\mathsf{statementIR}}_{\mathsf{body\_hoisted}}
+\end{array}\right)
+\end{array}
+\end{array}}}
+\end{array}
+
+\begin{gathered}
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Stmt-no-annotations}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathrel{\vdash} \mathsf{forCollectionExpressionIR} \\
+ & \quad\quad: {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{forCollectionExpressionIR}}_{\mathsf{hoisted}} \\
+{\scriptstyle\mathtt{(2)}} & \mathrel{\vdash} {\mathsf{statementIR}}_{\mathsf{body}} : {\mathsf{statementIR}}_{\mathsf{body\_hoisted}}
+\end{array}}{\begin{array}{l}
+\mathrel{\vdash} \begin{array}{l}
+\mathsf{annotationList}\,\mathsf{FOR}\,\left(\mathsf{typeIR}\,\mathsf{nameIR}\,\mathsf{IN}\,\mathsf{forCollectionExpressionIR}\right) \\
+{\mathsf{statementIR}}_{\mathsf{body}}
+\end{array} \\
+\quad\quad: \begin{array}{l}
+{\mathsf{instantiationIR}}^{\ast} \\
+\quad\quad\left(\begin{array}{l}
+\mathsf{annotationList}\,\mathsf{FOR}\,\left(\mathsf{typeIR}\,\mathsf{nameIR}\,\mathsf{IN}\,{\mathsf{forCollectionExpressionIR}}_{\mathsf{hoisted}}\right) \\
+\quad\quad{\mathsf{statementIR}}_{\mathsf{body\_hoisted}}
+\end{array}\right)
+\end{array}
+\end{array}}}
+\end{array} \\[1ex]
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Stmt-annotations}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathrel{\vdash} \mathsf{forCollectionExpressionIR} \\
+ & \quad\quad: {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{forCollectionExpressionIR}}_{\mathsf{hoisted}} \\
+{\scriptstyle\mathtt{(2)}} & \mathrel{\vdash} {\mathsf{statementIR}}_{\mathsf{body}} : {\mathsf{statementIR}}_{\mathsf{body\_hoisted}}
+\end{array}}{\begin{array}{l}
+\mathrel{\vdash} \begin{array}{l}
+\mathsf{annotationList}\,\mathsf{FOR} \\
+\left({\mathsf{annotationList}}_{\mathsf{var}}\,\mathsf{typeIR}\,\mathsf{nameIR}\,\mathsf{IN}\,\mathsf{forCollectionExpressionIR}\right)\,{\mathsf{statementIR}}_{\mathsf{body}}
+\end{array} \\
+\quad\quad: \begin{array}{l}
+{\mathsf{instantiationIR}}^{\ast} \\
+\quad\quad\left(\begin{array}{l}
+\mathsf{annotationList}\,\mathsf{FOR} \\
+\quad\quad\left({\mathsf{annotationList}}_{\mathsf{var}}\,\mathsf{typeIR}\,\mathsf{nameIR}\,\mathsf{IN}\,{\mathsf{forCollectionExpressionIR}}_{\mathsf{hoisted}}\right) \\
+\quad\quad{\mathsf{statementIR}}_{\mathsf{body\_hoisted}}
+\end{array}\right)
+\end{array}
+\end{array}}}
+\end{array}
+\end{gathered}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Stmt-switchStatementIR}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathrel{\vdash} \mathsf{typedExpressionIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{hoisted}} \\
+{\scriptstyle\mathtt{(2)}} & {\left(\mathrel{\vdash} \mathsf{switchCaseIR} : {\mathsf{switchCaseIR}}_{\mathsf{hoisted}}\right)}^{\ast}
+\end{array}}{\begin{array}{l}
+\mathrel{\vdash} \mathsf{SWITCH}\,\left(\mathsf{typedExpressionIR}\right)\,\left\{{\mathsf{switchCaseIR}}^{\ast}\right\} \\
+\quad\quad: {\mathsf{instantiationIR}}^{\ast}\,\left(\mathsf{SWITCH}\,\left({\mathsf{typedExpressionIR}}_{\mathsf{hoisted}}\right)\,\left\{{{\mathsf{switchCaseIR}}_{\mathsf{hoisted}}}^{\ast}\right\}\right)
+\end{array}}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Stmt-others}}} \\
+{\displaystyle \frac{}{\mathrel{\vdash} \mathsf{statementIR} : \epsilon\,\mathsf{statementIR}}} \quad \quad \mathrm{otherwise}
+\end{array}
+
+
+
+\begin{gathered}
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#ScopedStmt-none}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathrel{\vdash} \mathsf{statementIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{statementIR}}_{\mathsf{hoisted}} \\
+{\scriptstyle\mathtt{(2)}} & {\mathsf{instantiationIR}}^{\ast} = \epsilon
+\end{array}}{\mathrel{\vdash} \mathsf{statementIR} : {\mathsf{statementIR}}_{\mathsf{hoisted}}}}
+\end{array} \\[1ex]
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#ScopedStmt-some}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathrel{\vdash} \mathsf{statementIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{statementIR}}_{\mathsf{hoisted}} \\
+{\scriptstyle\mathtt{(2)}} & {\mathsf{instantiationIR}}^{\ast} \ne \epsilon \\
+{\scriptstyle\mathtt{(3)}} & \mathsf{blockStatementIR} = {\,}_{\mathsf{EMPTY}}\,\left\{{\left({\,}_{\mathsf{HOISTED}}\,\mathsf{instantiationIR}\right)}^{\ast} \mathbin{+\!\!+} \left[{\mathsf{statementIR}}_{\mathsf{hoisted}}\right]\right\}
+\end{array}}{\mathrel{\vdash} \mathsf{statementIR} : \mathsf{blockStatementIR}}}
+\end{array}
+\end{gathered}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#ForInitStmt-initializer}}} \\
+{\displaystyle \frac{\mathrel{\vdash} \mathsf{typedExpressionIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{hoisted}}}{\begin{array}{l}
+\mathrel{\vdash} \mathsf{annotationList}\,\mathsf{typeIR}\,\mathsf{nameIR}\,\left(\mathbin{\mathtt{=}}\,\mathsf{typedExpressionIR}\right) \\
+\quad\quad: \begin{array}{l}
+{\mathsf{instantiationIR}}^{\ast} \\
+\quad\quad\left(\mathsf{annotationList}\,\mathsf{typeIR}\,\mathsf{nameIR}\,\left(\mathbin{\mathtt{=}}\,{\mathsf{typedExpressionIR}}_{\mathsf{hoisted}}\right)\right)
+\end{array}
+\end{array}}}
+\end{array}
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#ForInitStmt-forUpdateStatementIR}}} \\
+{\displaystyle \frac{\mathrel{\vdash} \mathsf{forUpdateStatementIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{forUpdateStatementIR}}_{\mathsf{hoisted}}}{\mathrel{\vdash} \mathsf{forUpdateStatementIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{forUpdateStatementIR}}_{\mathsf{hoisted}}}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#ForInitStmt-others}}} \\
+{\displaystyle \frac{}{\mathrel{\vdash} \mathsf{forInitStatementIR} : \epsilon\,\mathsf{forInitStatementIR}}} \quad \quad \mathrm{otherwise}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#ForUpdateStmt-call}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathrel{\vdash} \mathsf{callableTargetIR} : {{\mathsf{instantiationIR}}_{\mathsf{target}}}^{\ast}\,{\mathsf{callableTargetIR}}_{\mathsf{hoisted}} \\
+{\scriptstyle\mathtt{(2)}} & {\left(\mathrel{\vdash} \mathsf{argumentIR} : {{\mathsf{instantiationIR}}_{\mathsf{arg}}}^{\ast}\,{\mathsf{argumentIR}}_{\mathsf{hoisted}}\right)}^{\ast}
+\end{array}}{\begin{array}{l}
+\mathrel{\vdash} \mathsf{callableTargetIR}\,\left\langle\mathsf{typeArgumentListIR}\right\rangle\,\left({\mathsf{argumentIR}}^{\ast}\right) \\
+\quad\quad: \begin{array}{l}
+\left(\begin{array}{l}
+{{\mathsf{instantiationIR}}_{\mathsf{target}}}^{\ast} \\
+\quad\quad\quad\quad\mathbin{+\!\!+} \mathrm{Stdlib\#concat\_}\left\langle\mathsf{instantiationIR}\right\rangle\left({{{\mathsf{instantiationIR}}_{\mathsf{arg}}}^{\ast}}^{\ast}\right)
+\end{array}\right) \\
+\quad\quad\left({\mathsf{callableTargetIR}}_{\mathsf{hoisted}}\,\left\langle\mathsf{typeArgumentListIR}\right\rangle\,\left({{\mathsf{argumentIR}}_{\mathsf{hoisted}}}^{\ast}\right)\right)
+\end{array}
+\end{array}}}
+\end{array}
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#ForUpdateStmt-assignment}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathrel{\vdash} \mathsf{typedLvalueIR} : {{\mathsf{instantiationIR}}_{\mathsf{l}}}^{\ast}\,{\mathsf{typedLvalueIR}}_{\mathsf{hoisted}} \\
+{\scriptstyle\mathtt{(2)}} & \mathrel{\vdash} \mathsf{typedExpressionIR} : {{\mathsf{instantiationIR}}_{\mathsf{r}}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{hoisted}}
+\end{array}}{\begin{array}{l}
+\mathrel{\vdash} \mathsf{typedLvalueIR}\,\mathsf{assignop}\,\mathsf{typedExpressionIR} \\
+\quad\quad: \begin{array}{l}
+\left({{\mathsf{instantiationIR}}_{\mathsf{l}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{instantiationIR}}_{\mathsf{r}}}^{\ast}\right) \\
+\quad\quad\left({\mathsf{typedLvalueIR}}_{\mathsf{hoisted}}\,\mathsf{assignop}\,{\mathsf{typedExpressionIR}}_{\mathsf{hoisted}}\right)
+\end{array}
+\end{array}}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#ForCollectionExpr-typedExpressionIR}}} \\
+{\displaystyle \frac{\mathrel{\vdash} \mathsf{typedExpressionIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{hoisted}}}{\mathrel{\vdash} \mathsf{typedExpressionIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{hoisted}}}}
+\end{array}
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#ForCollectionExpr-range}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{l}} : {{\mathsf{instantiationIR}}_{\mathsf{l}}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{l\_hoisted}} \\
+{\scriptstyle\mathtt{(2)}} & \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{r}} : {{\mathsf{instantiationIR}}_{\mathsf{r}}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{r\_hoisted}}
+\end{array}}{\begin{array}{l}
+\mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{l}}\,\mathbin{\mathtt{..}}\,{\mathsf{typedExpressionIR}}_{\mathsf{r}} \\
+\quad\quad: \begin{array}{l}
+\left({{\mathsf{instantiationIR}}_{\mathsf{l}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{instantiationIR}}_{\mathsf{r}}}^{\ast}\right) \\
+\quad\quad\left({\mathsf{typedExpressionIR}}_{\mathsf{l\_hoisted}}\,\mathbin{\mathtt{..}}\,{\mathsf{typedExpressionIR}}_{\mathsf{r\_hoisted}}\right)
+\end{array}
+\end{array}}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#SwitchCase-blockStatementIR}}} \\
+{\displaystyle \frac{\mathrel{\vdash} \mathsf{blockStatementIR} : {\mathsf{blockStatementIR}}_{\mathsf{hoisted}}}{\mathrel{\vdash} \mathsf{switchLabelIR}\,\mathbin{\mathtt{:}}\,\mathsf{blockStatementIR} : \mathsf{switchLabelIR}\,\mathbin{\mathtt{:}}\,{\mathsf{blockStatementIR}}_{\mathsf{hoisted}}}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#SwitchCase-others}}} \\
+{\displaystyle \frac{}{\mathrel{\vdash} \mathsf{switchCaseIR} : \mathsf{switchCaseIR}}} \quad \quad \mathrm{otherwise}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#VarDecl-initializer}}} \\
+{\displaystyle \frac{\mathrel{\vdash} \mathsf{typedExpressionIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{hoisted}}}{\begin{array}{l}
+\mathrel{\vdash} \mathsf{annotationList}\,\mathsf{typeIR}\,\mathsf{nameIR}\,\left(\mathbin{\mathtt{=}}\,\mathsf{typedExpressionIR}\right)\,\mathbin{\mathtt{;}} \\
+\quad\quad: \begin{array}{l}
+{\mathsf{instantiationIR}}^{\ast} \\
+\quad\quad\left(\mathsf{annotationList}\,\mathsf{typeIR}\,\mathsf{nameIR}\,\left(\mathbin{\mathtt{=}}\,{\mathsf{typedExpressionIR}}_{\mathsf{hoisted}}\right)\,\mathbin{\mathtt{;}}\right)
+\end{array}
+\end{array}}}
+\end{array}
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#VarDecl-others}}} \\
+{\displaystyle \frac{}{\mathrel{\vdash} \mathsf{variableDeclarationIR} : \epsilon\,\mathsf{variableDeclarationIR}}} \quad \quad \mathrm{otherwise}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#BlockElementStmt-variableDeclarationIR}}} \\
+{\displaystyle \frac{\mathrel{\vdash} \mathsf{variableDeclarationIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{variableDeclarationIR}}_{\mathsf{hoisted}}}{\begin{array}{l}
+\mathrel{\vdash} \mathsf{variableDeclarationIR} \\
+\quad\quad: \left({\left({\,}_{\mathsf{HOISTED}}\,\mathsf{instantiationIR}\right)}^{\ast} \mathbin{+\!\!+} \left[{\mathsf{variableDeclarationIR}}_{\mathsf{hoisted}}\right]\right)
+\end{array}}}
+\end{array}
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#BlockElementStmt-statementIR}}} \\
+{\displaystyle \frac{\mathrel{\vdash} \mathsf{statementIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{statementIR}}_{\mathsf{hoisted}}}{\mathrel{\vdash} \mathsf{statementIR} : \left({\left({\,}_{\mathsf{HOISTED}}\,\mathsf{instantiationIR}\right)}^{\ast} \mathbin{+\!\!+} \left[{\mathsf{statementIR}}_{\mathsf{hoisted}}\right]\right)}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#BlockElementStmt-others}}} \\
+{\displaystyle \frac{}{\mathrel{\vdash} \mathsf{blockElementStatementIR} : \left[\mathsf{blockElementStatementIR}\right]}} \quad \quad \mathrm{otherwise}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Block}}} \\
+{\displaystyle \frac{{\left(\mathrel{\vdash} \mathsf{blockElementStatementIR} : {{\mathsf{blockElementStatementIR}}_{\mathsf{hoisted}}}^{\ast}\right)}^{\ast}}{\begin{array}{l}
+\mathrel{\vdash} \mathsf{annotationList}\,\left\{{\mathsf{blockElementStatementIR}}^{\ast}\right\} \\
+\quad\quad: \begin{array}{l}
+\mathsf{annotationList} \\
+\quad\quad\left\{\mathrm{Stdlib\#concat\_}\left\langle\mathsf{blockElementStatementIR}\right\rangle\left({{{\mathsf{blockElementStatementIR}}_{\mathsf{hoisted}}}^{\ast}}^{\ast}\right)\right\}
+\end{array}
+\end{array}}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#ParserStmt-assignmentStatementIR}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathrel{\vdash} \mathsf{typedLvalueIR} : {{\mathsf{instantiationIR}}_{\mathsf{l}}}^{\ast}\,{\mathsf{typedLvalueIR}}_{\mathsf{hoisted}} \\
+{\scriptstyle\mathtt{(2)}} & \mathrel{\vdash} \mathsf{typedExpressionIR} : {{\mathsf{instantiationIR}}_{\mathsf{r}}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{hoisted}}
+\end{array}}{\begin{array}{l}
+\mathrel{\vdash} \mathsf{typedLvalueIR}\,\mathsf{assignop}\,\mathsf{typedExpressionIR}\,\mathbin{\mathtt{;}} \\
+\quad\quad: \begin{array}{l}
+\left({{\mathsf{instantiationIR}}_{\mathsf{l}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{instantiationIR}}_{\mathsf{r}}}^{\ast}\right) \\
+\quad\quad\left({\mathsf{typedLvalueIR}}_{\mathsf{hoisted}}\,\mathsf{assignop}\,{\mathsf{typedExpressionIR}}_{\mathsf{hoisted}}\,\mathbin{\mathtt{;}}\right)
+\end{array}
+\end{array}}}
+\end{array}
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#ParserStmt-callStatementIR}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathrel{\vdash} \mathsf{callableTargetIR} : {{\mathsf{instantiationIR}}_{\mathsf{target}}}^{\ast}\,{\mathsf{callableTargetIR}}_{\mathsf{hoisted}} \\
+{\scriptstyle\mathtt{(2)}} & {\left(\mathrel{\vdash} \mathsf{argumentIR} : {{\mathsf{instantiationIR}}_{\mathsf{arg}}}^{\ast}\,{\mathsf{argumentIR}}_{\mathsf{hoisted}}\right)}^{\ast}
+\end{array}}{\begin{array}{l}
+\mathrel{\vdash} \mathsf{callableTargetIR}\,\left\langle\mathsf{typeArgumentListIR}\right\rangle\,\left({\mathsf{argumentIR}}^{\ast}\right)\,\mathbin{\mathtt{;}} \\
+\quad\quad: \begin{array}{l}
+\left(\begin{array}{l}
+{{\mathsf{instantiationIR}}_{\mathsf{target}}}^{\ast} \\
+\quad\quad\quad\quad\mathbin{+\!\!+} \mathrm{Stdlib\#concat\_}\left\langle\mathsf{instantiationIR}\right\rangle\left({{{\mathsf{instantiationIR}}_{\mathsf{arg}}}^{\ast}}^{\ast}\right)
+\end{array}\right) \\
+\quad\quad\left({\mathsf{callableTargetIR}}_{\mathsf{hoisted}}\,\left\langle\mathsf{typeArgumentListIR}\right\rangle\,\left({{\mathsf{argumentIR}}_{\mathsf{hoisted}}}^{\ast}\right)\,\mathbin{\mathtt{;}}\right)
+\end{array}
+\end{array}}}
+\end{array}
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#ParserStmt-parserBlockStatementIR}}} \\
+{\displaystyle \frac{{\left(\mathrel{\vdash} \mathsf{parserBlockElementStatementIR} : {{\mathsf{parserBlockElementStatementIR}}_{\mathsf{hoisted}}}^{\ast}\right)}^{\ast}}{\begin{array}{l}
+\mathrel{\vdash} \mathsf{annotationList}\,\left\{{\mathsf{parserBlockElementStatementIR}}^{\ast}\right\} \\
+\quad\quad: \begin{array}{l}
+\epsilon \\
+\quad\quad\left(\begin{array}{l}
+\mathsf{annotationList} \\
+\quad\quad\left\{\mathrm{Stdlib\#concat\_}\left\langle\mathsf{parserBlockElementStatementIR}\right\rangle\left({{{\mathsf{parserBlockElementStatementIR}}_{\mathsf{hoisted}}}^{\ast}}^{\ast}\right)\right\}
+\end{array}\right)
+\end{array}
+\end{array}}}
+\end{array}
+
+\begin{gathered}
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#ParserStmt-non-else}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{cond}} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{cond\_hoisted}} \\
+{\scriptstyle\mathtt{(2)}} & \mathrel{\vdash} {\mathsf{parserStatementIR}}_{\mathsf{then}} : {\mathsf{parserStatementIR}}_{\mathsf{then\_hoisted}}
+\end{array}}{\begin{array}{l}
+\mathrel{\vdash} \mathsf{IF}\,\left({\mathsf{typedExpressionIR}}_{\mathsf{cond}}\right)\,{\mathsf{parserStatementIR}}_{\mathsf{then}} \\
+\quad\quad: {\mathsf{instantiationIR}}^{\ast}\,\left(\mathsf{IF}\,\left({\mathsf{typedExpressionIR}}_{\mathsf{cond\_hoisted}}\right)\,{\mathsf{parserStatementIR}}_{\mathsf{then\_hoisted}}\right)
+\end{array}}}
+\end{array} \\[1ex]
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#ParserStmt-else}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{cond}} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{cond\_hoisted}} \\
+{\scriptstyle\mathtt{(2)}} & \mathrel{\vdash} {\mathsf{parserStatementIR}}_{\mathsf{then}} : {\mathsf{parserStatementIR}}_{\mathsf{then\_hoisted}} \\
+{\scriptstyle\mathtt{(3)}} & \mathrel{\vdash} {\mathsf{parserStatementIR}}_{\mathsf{else}} : {\mathsf{parserStatementIR}}_{\mathsf{else\_hoisted}}
+\end{array}}{\begin{array}{l}
+\mathrel{\vdash} \mathsf{IF}\,\left({\mathsf{typedExpressionIR}}_{\mathsf{cond}}\right)\,{\mathsf{parserStatementIR}}_{\mathsf{then}}\,\mathsf{ELSE}\,{\mathsf{parserStatementIR}}_{\mathsf{else}} \\
+\quad\quad: \begin{array}{l}
+{\mathsf{instantiationIR}}^{\ast} \\
+\quad\quad\left(\begin{array}{l}
+\mathsf{IF}\,\left({\mathsf{typedExpressionIR}}_{\mathsf{cond\_hoisted}}\right)\,{\mathsf{parserStatementIR}}_{\mathsf{then\_hoisted}}\,\mathsf{ELSE} \\
+\quad\quad{\mathsf{parserStatementIR}}_{\mathsf{else\_hoisted}}
+\end{array}\right)
+\end{array}
+\end{array}}}
+\end{array}
+\end{gathered}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#ParserStmt-others}}} \\
+{\displaystyle \frac{}{\mathrel{\vdash} \mathsf{parserStatementIR} : \epsilon\,\mathsf{parserStatementIR}}} \quad \quad \mathrm{otherwise}
+\end{array}
+
+
+
+\begin{gathered}
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#ScopedParserStmt-none}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathrel{\vdash} \mathsf{parserStatementIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{parserStatementIR}}_{\mathsf{hoisted}} \\
+{\scriptstyle\mathtt{(2)}} & {\mathsf{instantiationIR}}^{\ast} = \epsilon
+\end{array}}{\mathrel{\vdash} \mathsf{parserStatementIR} : {\mathsf{parserStatementIR}}_{\mathsf{hoisted}}}}
+\end{array} \\[1ex]
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#ScopedParserStmt-some}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathrel{\vdash} \mathsf{parserStatementIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{parserStatementIR}}_{\mathsf{hoisted}} \\
+{\scriptstyle\mathtt{(2)}} & {\mathsf{instantiationIR}}^{\ast} \ne \epsilon \\
+{\scriptstyle\mathtt{(3)}} & \mathsf{parserBlockStatementIR} \\
+ & \quad\quad= {\,}_{\mathsf{EMPTY}}\,\left\{{\left({\,}_{\mathsf{HOISTED}}\,\mathsf{instantiationIR}\right)}^{\ast} \mathbin{+\!\!+} \left[{\mathsf{parserStatementIR}}_{\mathsf{hoisted}}\right]\right\}
+\end{array}}{\mathrel{\vdash} \mathsf{parserStatementIR} : \mathsf{parserBlockStatementIR}}}
+\end{array}
+\end{gathered}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#ParserBlockElementStmt-variableDeclarationIR}}} \\
+{\displaystyle \frac{\mathrel{\vdash} \mathsf{variableDeclarationIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{variableDeclarationIR}}_{\mathsf{hoisted}}}{\begin{array}{l}
+\mathrel{\vdash} \mathsf{variableDeclarationIR} \\
+\quad\quad: \left({\left({\,}_{\mathsf{HOISTED}}\,\mathsf{instantiationIR}\right)}^{\ast} \mathbin{+\!\!+} \left[{\mathsf{variableDeclarationIR}}_{\mathsf{hoisted}}\right]\right)
+\end{array}}}
+\end{array}
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#ParserBlockElementStmt-parserStatementIR}}} \\
+{\displaystyle \frac{\mathrel{\vdash} \mathsf{parserStatementIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{parserStatementIR}}_{\mathsf{hoisted}}}{\mathrel{\vdash} \mathsf{parserStatementIR} : \left({\left({\,}_{\mathsf{HOISTED}}\,\mathsf{instantiationIR}\right)}^{\ast} \mathbin{+\!\!+} \left[{\mathsf{parserStatementIR}}_{\mathsf{hoisted}}\right]\right)}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#ParserBlockElementStmt-others}}} \\
+{\displaystyle \frac{}{\begin{array}{l}
+\mathrel{\vdash} \mathsf{parserBlockElementStatementIR} \\
+\quad\quad: \left[\mathsf{parserBlockElementStatementIR}\right]
+\end{array}}} \quad \quad \mathrm{otherwise}
+\end{array}
+
+
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Transition-selectExpressionIR}}} \\
+{\displaystyle \frac{{\left(\mathrel{\vdash} \mathsf{typedExpressionIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{hoisted}}\right)}^{\ast}}{\begin{array}{l}
+\mathrel{\vdash} \mathsf{TRANSITION}\,\left(\mathsf{SELECT}\,\left({\mathsf{typedExpressionIR}}^{\ast}\right)\,\left\{\mathsf{selectCaseListIR}\right\}\right) \\
+\quad\quad: \begin{array}{l}
+\left(\mathrm{Stdlib\#concat\_}\left\langle\mathsf{instantiationIR}\right\rangle\left({{\mathsf{instantiationIR}}^{\ast}}^{\ast}\right)\right) \\
+\quad\quad\left(\mathsf{TRANSITION}\,\left(\mathsf{SELECT}\,\left({{\mathsf{typedExpressionIR}}_{\mathsf{hoisted}}}^{\ast}\right)\,\left\{\mathsf{selectCaseListIR}\right\}\right)\right)
+\end{array}
+\end{array}}}
+\end{array}
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Transition-others}}} \\
+{\displaystyle \frac{}{\mathrel{\vdash} \mathsf{transitionStatementIR} : \epsilon\,\mathsf{transitionStatementIR}}} \quad \quad \mathrm{otherwise}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#ParserState}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & {\left(\mathrel{\vdash} \mathsf{parserBlockElementStatementIR} : {{\mathsf{parserBlockElementStatementIR}}_{\mathsf{hoisted}}}^{\ast}\right)}^{\ast} \\
+{\scriptstyle\mathtt{(2)}} & \mathrel{\vdash} \mathsf{transitionStatementIR} : {{\mathsf{instantiationIR}}_{\mathsf{trans}}}^{\ast}\,{\mathsf{transitionStatementIR}}_{\mathsf{hoisted}}
+\end{array}}{\begin{array}{l}
+\mathrel{\vdash} \begin{array}{l}
+\mathsf{annotationList}\,\mathsf{STATE}\,\mathsf{nameIR} \\
+\left\{{\mathsf{parserBlockElementStatementIR}}^{\ast}\,\mathsf{transitionStatementIR}\right\}
+\end{array} \\
+\quad\quad: \begin{array}{l}
+\mathsf{annotationList}\,\mathsf{STATE}\,\mathsf{nameIR} \\
+\quad\quad\left\{\begin{array}{l}
+\left(\begin{array}{l}
+\mathrm{Stdlib\#concat\_}\left\langle\mathsf{parserBlockElementStatementIR}\right\rangle\left({{{\mathsf{parserBlockElementStatementIR}}_{\mathsf{hoisted}}}^{\ast}}^{\ast}\right) \\
+\quad\quad\quad\quad\mathbin{+\!\!+} {\left({\,}_{\mathsf{HOISTED}}\,{\mathsf{instantiationIR}}_{\mathsf{trans}}\right)}^{\ast}
+\end{array}\right) \\
+\quad\quad{\mathsf{transitionStatementIR}}_{\mathsf{hoisted}}
+\end{array}\right\}
+\end{array}
+\end{array}}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#TableActionRef}}} \\
+{\displaystyle \frac{{\left(\mathrel{\vdash} \mathsf{argumentIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{argumentIR}}_{\mathsf{hoisted}}\right)}^{\ast}}{\begin{array}{l}
+\mathrel{\vdash} \mathsf{prefixedNameIR}\,\mathsf{controlPlaneNameIR}\,\left({\mathsf{argumentIR}}^{\ast}\right) \\
+\quad\quad: \begin{array}{l}
+\left(\mathrm{Stdlib\#concat\_}\left\langle\mathsf{instantiationIR}\right\rangle\left({{\mathsf{instantiationIR}}^{\ast}}^{\ast}\right)\right) \\
+\quad\quad\left(\mathsf{prefixedNameIR}\,\mathsf{controlPlaneNameIR}\,\left({{\mathsf{argumentIR}}_{\mathsf{hoisted}}}^{\ast}\right)\right)
+\end{array}
+\end{array}}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#TableProperty-tableKeysPropertyIR}}} \\
+{\displaystyle \frac{{\left(\mathrel{\vdash} \mathsf{typedExpressionIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{typedExpressionIR}}_{\mathsf{hoisted}}\right)}^{\ast}}{\begin{array}{l}
+\mathrel{\vdash} \mathsf{KEY}\,\mathbin{\mathtt{=}}\,\left\{{\left(\mathsf{typedExpressionIR}\,\mathbin{\mathtt{\#}}\,{\mathsf{nameIR}}_{\mathsf{key}}\,\mathbin{\mathtt{:}}\,{\mathsf{nameIR}}_{\mathsf{matchKind}}\,\mathsf{annotationList}\,\mathbin{\mathtt{;}}\right)}^{\ast}\right\} \\
+\quad\quad: \begin{array}{l}
+\left(\mathrm{Stdlib\#concat\_}\left\langle\mathsf{instantiationIR}\right\rangle\left({{\mathsf{instantiationIR}}^{\ast}}^{\ast}\right)\right) \\
+\quad\quad\left(\begin{array}{l}
+\mathsf{KEY}\,\mathbin{\mathtt{=}} \\
+\quad\quad\left\{{\left({\mathsf{typedExpressionIR}}_{\mathsf{hoisted}}\,\mathbin{\mathtt{\#}}\,{\mathsf{nameIR}}_{\mathsf{key}}\,\mathbin{\mathtt{:}}\,{\mathsf{nameIR}}_{\mathsf{matchKind}}\,\mathsf{annotationList}\,\mathbin{\mathtt{;}}\right)}^{\ast}\right\}
+\end{array}\right)
+\end{array}
+\end{array}}}
+\end{array}
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#TableProperty-tableActionsPropertyIR}}} \\
+{\displaystyle \frac{{\left(\mathrel{\vdash} \mathsf{tableActionReferenceIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{tableActionReferenceIR}}_{\mathsf{hoisted}}\right)}^{\ast}}{\begin{array}{l}
+\mathrel{\vdash} \begin{array}{l}
+\mathsf{ACTIONS}\,\mathbin{\mathtt{=}} \\
+\left\{{\left(\begin{array}{l}
+\mathsf{annotationList}\,\mathsf{tableActionReferenceIR}\,\mathbin{\mathtt{\#}} \\
+\left(\mathsf{parameterListIR}\,\mathbin{\mathtt{,}}\,{\mathsf{parameterListIR}}_{\mathsf{control}}\right)\,\mathbin{\mathtt{;}}
+\end{array}\right)}^{\ast}\right\}
+\end{array} \\
+\quad\quad: \begin{array}{l}
+\left(\mathrm{Stdlib\#concat\_}\left\langle\mathsf{instantiationIR}\right\rangle\left({{\mathsf{instantiationIR}}^{\ast}}^{\ast}\right)\right) \\
+\quad\quad\left(\begin{array}{l}
+\mathsf{ACTIONS}\,\mathbin{\mathtt{=}} \\
+\quad\quad\left\{{\left(\begin{array}{l}
+\mathsf{annotationList}\,{\mathsf{tableActionReferenceIR}}_{\mathsf{hoisted}}\,\mathbin{\mathtt{\#}} \\
+\quad\quad\left(\mathsf{parameterListIR}\,\mathbin{\mathtt{,}}\,{\mathsf{parameterListIR}}_{\mathsf{control}}\right)\,\mathbin{\mathtt{;}}
+\end{array}\right)}^{\ast}\right\}
+\end{array}\right)
+\end{array}
+\end{array}}}
+\end{array}
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#TableProperty-tableDefaultActionPropertyIR}}} \\
+{\displaystyle \frac{\mathrel{\vdash} \mathsf{tableActionReferenceIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{tableActionReferenceIR}}_{\mathsf{hoisted}}}{\begin{array}{l}
+\mathrel{\vdash} \mathsf{annotationList}\,\mathsf{constOptIR}\,\mathsf{DEFAULT\_ACTION}\,\mathbin{\mathtt{=}}\,\mathsf{tableActionReferenceIR}\,\mathbin{\mathtt{;}} \\
+\quad\quad: \begin{array}{l}
+{\mathsf{instantiationIR}}^{\ast} \\
+\quad\quad\left(\mathsf{annotationList}\,\mathsf{constOptIR}\,\mathsf{DEFAULT\_ACTION}\,\mathbin{\mathtt{=}}\,{\mathsf{tableActionReferenceIR}}_{\mathsf{hoisted}}\,\mathbin{\mathtt{;}}\right)
+\end{array}
+\end{array}}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#TableProperty-tableEntriesPropertyIR}}} \\
+{\displaystyle \frac{{\left(\mathrel{\vdash} \mathsf{tableActionReferenceIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{tableActionReferenceIR}}_{\mathsf{hoisted}}\right)}^{\ast}}{\begin{array}{l}
+\mathrel{\vdash} \begin{array}{l}
+\mathsf{annotationList}\,\mathsf{constOptIR}\,\mathsf{ENTRIES}\,\mathbin{\mathtt{=}} \\
+\left\{{\left(\begin{array}{l}
+{\mathsf{constOptIR}}_{\mathsf{entry}}\,\mathsf{tableEntryPriorityOptIR}\,\mathsf{keysetExpressionIR}\,\mathbin{\mathtt{:}} \\
+\mathsf{tableActionReferenceIR}\,{\mathsf{annotationList}}_{\mathsf{entry}}\,\mathbin{\mathtt{;}}
+\end{array}\right)}^{\ast}\right\}
+\end{array} \\
+\quad\quad: \begin{array}{l}
+\left(\mathrm{Stdlib\#concat\_}\left\langle\mathsf{instantiationIR}\right\rangle\left({{\mathsf{instantiationIR}}^{\ast}}^{\ast}\right)\right) \\
+\quad\quad\left(\begin{array}{l}
+\mathsf{annotationList}\,\mathsf{constOptIR}\,\mathsf{ENTRIES}\,\mathbin{\mathtt{=}} \\
+\quad\quad\left\{{\left(\begin{array}{l}
+{\mathsf{constOptIR}}_{\mathsf{entry}}\,\mathsf{tableEntryPriorityOptIR}\,\mathsf{keysetExpressionIR}\,\mathbin{\mathtt{:}} \\
+\quad\quad{\mathsf{tableActionReferenceIR}}_{\mathsf{hoisted}}\,{\mathsf{annotationList}}_{\mathsf{entry}}\,\mathbin{\mathtt{;}}
+\end{array}\right)}^{\ast}\right\}
+\end{array}\right)
+\end{array}
+\end{array}}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#TableProperty-others}}} \\
+{\displaystyle \frac{}{\mathrel{\vdash} \mathsf{tablePropertyIR} : \epsilon\,\mathsf{tablePropertyIR}}} \quad \quad \mathrm{otherwise}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#ControlLocalDecl-variableDeclarationIR}}} \\
+{\displaystyle \frac{\mathrel{\vdash} \mathsf{variableDeclarationIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{variableDeclarationIR}}_{\mathsf{hoisted}}}{\mathrel{\vdash} \mathsf{variableDeclarationIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{variableDeclarationIR}}_{\mathsf{hoisted}}}}
+\end{array}
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#ControlLocalDecl-actionDeclarationIR}}} \\
+{\displaystyle \frac{\mathrel{\vdash} \mathsf{blockStatementIR} : {\mathsf{blockStatementIR}}_{\mathsf{hoisted}}}{\begin{array}{l}
+\mathrel{\vdash} \mathsf{annotationList}\,\mathsf{ACTION}\,\mathsf{nameIR}\,\left(\mathsf{parameterListIR}\right)\,\mathsf{blockStatementIR} \\
+\quad\quad: \epsilon\,\left(\mathsf{annotationList}\,\mathsf{ACTION}\,\mathsf{nameIR}\,\left(\mathsf{parameterListIR}\right)\,{\mathsf{blockStatementIR}}_{\mathsf{hoisted}}\right)
+\end{array}}}
+\end{array}
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#ControlLocalDecl-tableDeclarationIR}}} \\
+{\displaystyle \frac{{\left(\mathrel{\vdash} \mathsf{tablePropertyIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{tablePropertyIR}}_{\mathsf{hoisted}}\right)}^{\ast}}{\begin{array}{l}
+\mathrel{\vdash} \mathsf{annotationList}\,\mathsf{TABLE}\,\mathsf{typeIR}\,\mathsf{nameIR}\,\left\{{\mathsf{tablePropertyIR}}^{\ast}\right\} \\
+\quad\quad: \begin{array}{l}
+\left(\mathrm{Stdlib\#concat\_}\left\langle\mathsf{instantiationIR}\right\rangle\left({{\mathsf{instantiationIR}}^{\ast}}^{\ast}\right)\right) \\
+\quad\quad\left(\mathsf{annotationList}\,\mathsf{TABLE}\,\mathsf{typeIR}\,\mathsf{nameIR}\,\left\{{{\mathsf{tablePropertyIR}}_{\mathsf{hoisted}}}^{\ast}\right\}\right)
+\end{array}
+\end{array}}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#ControlLocalDecl-others}}} \\
+{\displaystyle \frac{}{\mathrel{\vdash} \mathsf{controlLocalDeclarationIR} : \epsilon\,\mathsf{controlLocalDeclarationIR}}} \quad \quad \mathrm{otherwise}
+\end{array}
+
+\begin{gathered}
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#ControlLocalDecls-nil}}} \\
+{\displaystyle \frac{}{\mathrel{\vdash} \epsilon : \epsilon}}
+\end{array} \\[1ex]
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#ControlLocalDecls-cons}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathrel{\vdash} {\mathsf{controlLocalDeclarationIR}}_{\mathsf{h}} \\
+ & \quad\quad: {{\mathsf{instantiationIR}}_{\mathsf{h}}}^{\ast}\,{\mathsf{controlLocalDeclarationIR}}_{\mathsf{h\_hoisted}} \\
+{\scriptstyle\mathtt{(2)}} & \mathrel{\vdash} {{\mathsf{controlLocalDeclarationIR}}_{\mathsf{t}}}^{\ast} : {{\mathsf{controlLocalDeclarationIR}}_{\mathsf{t\_hoisted}}}^{\ast}
+\end{array}}{\begin{array}{l}
+\mathrel{\vdash} {\mathsf{controlLocalDeclarationIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{controlLocalDeclarationIR}}_{\mathsf{t}}}^{\ast} \\
+\quad\quad: \left(\begin{array}{l}
+{{\mathsf{instantiationIR}}_{\mathsf{h}}}^{\ast} \mathbin{+\!\!+} \left[{\mathsf{controlLocalDeclarationIR}}_{\mathsf{h\_hoisted}}\right] \\
+\quad\quad\quad\quad\mathbin{+\!\!+} {{\mathsf{controlLocalDeclarationIR}}_{\mathsf{t\_hoisted}}}^{\ast}
+\end{array}\right)
+\end{array}}}
+\end{array}
+\end{gathered}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#ParserLocalDecl-variableDeclarationIR}}} \\
+{\displaystyle \frac{\mathrel{\vdash} \mathsf{variableDeclarationIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{variableDeclarationIR}}_{\mathsf{hoisted}}}{\mathrel{\vdash} \mathsf{variableDeclarationIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{variableDeclarationIR}}_{\mathsf{hoisted}}}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#ParserLocalDecl-others}}} \\
+{\displaystyle \frac{}{\mathrel{\vdash} \mathsf{parserLocalDeclarationIR} : \epsilon\,\mathsf{parserLocalDeclarationIR}}} \quad \quad \mathrm{otherwise}
+\end{array}
+
+\begin{gathered}
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#ParserLocalDecls-nil}}} \\
+{\displaystyle \frac{}{\mathrel{\vdash} \epsilon : \epsilon}}
+\end{array} \\[1ex]
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#ParserLocalDecls-cons}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathrel{\vdash} {\mathsf{parserLocalDeclarationIR}}_{\mathsf{h}} \\
+ & \quad\quad: {{\mathsf{instantiationIR}}_{\mathsf{h}}}^{\ast}\,{\mathsf{parserLocalDeclarationIR}}_{\mathsf{h\_hoisted}} \\
+{\scriptstyle\mathtt{(2)}} & \mathrel{\vdash} {{\mathsf{parserLocalDeclarationIR}}_{\mathsf{t}}}^{\ast} : {{\mathsf{parserLocalDeclarationIR}}_{\mathsf{t\_hoisted}}}^{\ast}
+\end{array}}{\begin{array}{l}
+\mathrel{\vdash} {\mathsf{parserLocalDeclarationIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{parserLocalDeclarationIR}}_{\mathsf{t}}}^{\ast} \\
+\quad\quad: \left(\begin{array}{l}
+{{\mathsf{instantiationIR}}_{\mathsf{h}}}^{\ast} \mathbin{+\!\!+} \left[{\mathsf{parserLocalDeclarationIR}}_{\mathsf{h\_hoisted}}\right] \\
+\quad\quad\quad\quad\mathbin{+\!\!+} {{\mathsf{parserLocalDeclarationIR}}_{\mathsf{t\_hoisted}}}^{\ast}
+\end{array}\right)
+\end{array}}}
+\end{array}
+\end{gathered}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Decl-parserDeclarationIR}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathrel{\vdash} \mathsf{parserLocalDeclarationListIR} : {\mathsf{parserLocalDeclarationListIR}}_{\mathsf{hoisted}} \\
+{\scriptstyle\mathtt{(2)}} & {\left(\mathrel{\vdash} \mathsf{parserStateIR} : {\mathsf{parserStateIR}}_{\mathsf{hoisted}}\right)}^{\ast}
+\end{array}}{\begin{array}{l}
+\mathrel{\vdash} \begin{array}{l}
+\mathsf{annotationList}\,\mathsf{PARSER}\,\mathsf{nameIR} \\
+\left\langle{\mathsf{typeParameterListIR}}_{\mathsf{expl}}\,\mathbin{\mathtt{,}}\,{\mathsf{typeParameterListIR}}_{\mathsf{impl}}\right\rangle\,\left(\mathsf{parameterListIR}\right) \\
+\left(\mathsf{constructorParameterListIR}\right)\,\left\{\mathsf{parserLocalDeclarationListIR}\,{\mathsf{parserStateIR}}^{\ast}\right\}
+\end{array} \\
+\quad\quad: \begin{array}{l}
+\mathsf{annotationList}\,\mathsf{PARSER}\,\mathsf{nameIR} \\
+\quad\quad\left\langle{\mathsf{typeParameterListIR}}_{\mathsf{expl}}\,\mathbin{\mathtt{,}}\,{\mathsf{typeParameterListIR}}_{\mathsf{impl}}\right\rangle\,\left(\mathsf{parameterListIR}\right) \\
+\quad\quad\left(\mathsf{constructorParameterListIR}\right) \\
+\quad\quad\left\{{\mathsf{parserLocalDeclarationListIR}}_{\mathsf{hoisted}}\,{{\mathsf{parserStateIR}}_{\mathsf{hoisted}}}^{\ast}\right\}
+\end{array}
+\end{array}}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Decl-controlDeclarationIR}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathrel{\vdash} \mathsf{controlLocalDeclarationListIR} : {\mathsf{controlLocalDeclarationListIR}}_{\mathsf{hoisted}} \\
+{\scriptstyle\mathtt{(2)}} & \mathrel{\vdash} \mathsf{controlBodyIR} : {\mathsf{controlBodyIR}}_{\mathsf{hoisted}}
+\end{array}}{\begin{array}{l}
+\mathrel{\vdash} \begin{array}{l}
+\mathsf{annotationList}\,\mathsf{CONTROL}\,\mathsf{nameIR} \\
+\left\langle{\mathsf{typeParameterListIR}}_{\mathsf{expl}}\,\mathbin{\mathtt{,}}\,{\mathsf{typeParameterListIR}}_{\mathsf{impl}}\right\rangle\,\left(\mathsf{parameterListIR}\right) \\
+\left(\mathsf{constructorParameterListIR}\right) \\
+\left\{\mathsf{controlLocalDeclarationListIR}\,\mathsf{APPLY}\,\mathsf{controlBodyIR}\right\}
+\end{array} \\
+\quad\quad: \begin{array}{l}
+\mathsf{annotationList}\,\mathsf{CONTROL}\,\mathsf{nameIR} \\
+\quad\quad\left\langle{\mathsf{typeParameterListIR}}_{\mathsf{expl}}\,\mathbin{\mathtt{,}}\,{\mathsf{typeParameterListIR}}_{\mathsf{impl}}\right\rangle\,\left(\mathsf{parameterListIR}\right) \\
+\quad\quad\left(\mathsf{constructorParameterListIR}\right) \\
+\quad\quad\left\{{\mathsf{controlLocalDeclarationListIR}}_{\mathsf{hoisted}}\,\mathsf{APPLY}\,{\mathsf{controlBodyIR}}_{\mathsf{hoisted}}\right\}
+\end{array}
+\end{array}}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Decl-actionDeclarationIR}}} \\
+{\displaystyle \frac{\mathrel{\vdash} \mathsf{blockStatementIR} : {\mathsf{blockStatementIR}}_{\mathsf{hoisted}}}{\begin{array}{l}
+\mathrel{\vdash} \mathsf{annotationList}\,\mathsf{ACTION}\,\mathsf{nameIR}\,\left(\mathsf{parameterListIR}\right)\,\mathsf{blockStatementIR} \\
+\quad\quad: \mathsf{annotationList}\,\mathsf{ACTION}\,\mathsf{nameIR}\,\left(\mathsf{parameterListIR}\right)\,{\mathsf{blockStatementIR}}_{\mathsf{hoisted}}
+\end{array}}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Decl-others}}} \\
+{\displaystyle \frac{}{\mathrel{\vdash} \mathsf{declarationIR} : \mathsf{declarationIR}}} \quad \quad \mathrm{otherwise}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Decls}}} \\
+{\displaystyle \frac{{\left(\mathrel{\vdash} \mathsf{declarationIR} : {\mathsf{declarationIR}}_{\mathsf{hoisted}}\right)}^{\ast}}{\mathrel{\vdash} {\mathsf{declarationIR}}^{\ast} : {{\mathsf{declarationIR}}_{\mathsf{hoisted}}}^{\ast}}}
+\end{array}
+
+
+
 \mathrm{Inst\#Expr} : \mathsf{cursor}\,\mathsf{instContext}\,\mathsf{store} \mathrel{\vdash} \mathsf{typedExpressionIR} : \mathsf{store}\,\mathsf{value}
 
 \mathrm{Inst\#Exprs} : \mathsf{cursor}\,\mathsf{instContext}\,\mathsf{store} \mathrel{\vdash} {\mathsf{typedExpressionIR}}^{\ast} : \mathsf{store}\,{\mathsf{value}}^{\ast}
@@ -32687,7 +33846,7 @@ source: test-driver/tests/speclang.rs
 
 \mathrm{Inst\#FuncDecl} : \mathsf{cursor}\,\mathsf{instContext} \mathrel{\vdash} \mathsf{functionDeclarationIR} : \mathsf{instContext}
 
-\mathrm{Inst\#ActionDecl} : \mathsf{cursor}\,\mathsf{instContext} \mathrel{\vdash} \mathsf{actionDeclarationIR} : \mathsf{instContext}
+\mathrm{Inst\#ActionDecl} : \mathsf{cursor}\,\mathsf{instContext}\,\mathsf{store} \mathrel{\vdash} \mathsf{actionDeclarationIR} : \mathsf{instContext}\,\mathsf{store}
 
 \mathrm{Inst\#Decl} : \mathsf{instContext}\,\mathsf{store} \mathrel{\vdash} \mathsf{declarationIR} : \mathsf{instContext}\,\mathsf{store}
 
@@ -33423,6 +34582,10 @@ source: test-driver/tests/speclang.rs
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Inst\#BlockElementStmt-statementIR}}} \\
 {\displaystyle \frac{\mathsf{LOCAL}\,{\mathsf{IC}}_{\mathsf{0}}\,{\mathsf{STO}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{statementIR} : {\mathsf{IC}}_{\mathsf{1}}\,{\mathsf{STO}}_{\mathsf{1}}\,{\mathsf{statementIR}}_{\mathsf{inst}}}{{\mathsf{IC}}_{\mathsf{0}}\,{\mathsf{STO}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{statementIR} : {\mathsf{IC}}_{\mathsf{1}}\,{\mathsf{STO}}_{\mathsf{1}}\,{\mathsf{statementIR}}_{\mathsf{inst}}}}
+\end{array} \\[1ex]
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Inst\#BlockElementStmt-instantiationIR}}} \\
+{\displaystyle \frac{\mathsf{LOCAL}\,{\mathsf{IC}}_{\mathsf{0}}\,{\mathsf{STO}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{instantiationIR} : {\mathsf{IC}}_{\mathsf{1}}\,{\mathsf{STO}}_{\mathsf{1}}\,\mathsf{constantDeclarationIR}}{{\mathsf{IC}}_{\mathsf{0}}\,{\mathsf{STO}}_{\mathsf{0}} \mathrel{\vdash} {\,}_{\mathsf{HOISTED}}\,\mathsf{instantiationIR} : {\mathsf{IC}}_{\mathsf{1}}\,{\mathsf{STO}}_{\mathsf{1}}\,\mathsf{constantDeclarationIR}}}
 \end{array}
 \end{gathered}
 
@@ -33721,19 +34884,25 @@ source: test-driver/tests/speclang.rs
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
 {\scriptstyle\mathtt{(1)}} & {\mathsf{nameIR}}_{\mathsf{controlPlane}} \\
  & \quad\quad= \mathrm{Inst\#controlPlaneName\_of\_action}\left({{\mathsf{IC}}_{\mathsf{0}}}_{\mathsf{PATH}}, \mathsf{annotationList}, \mathsf{nameIR}\right) \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{callableId} = \mathrm{Dynamic\#callableId\_IR}\left(\mathsf{nameIR}, \mathsf{parameterListIR}\right) \\
-{\scriptstyle\mathtt{(3)}} & \mathsf{actionDef} \\
+{\scriptstyle\mathtt{(2)}} & {\mathsf{IC}}_{\mathsf{body}} = \mathrm{InstCtx\#inherit}\left(\mathsf{BLOCK}, {\mathsf{IC}}_{\mathsf{0}}\right) \\
+{\scriptstyle\mathtt{(3)}} & {\mathsf{IC}}_{\mathsf{body}}\,{\mathsf{STO}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{blockStatementIR} : \mathsf{\_}\,{\mathsf{STO}}_{\mathsf{1}}\,{\mathsf{blockStatementIR}}_{\mathsf{inst}} \\
+{\scriptstyle\mathtt{(4)}} & \mathsf{callableId} = \mathrm{Dynamic\#callableId\_IR}\left(\mathsf{nameIR}, \mathsf{parameterListIR}\right) \\
+{\scriptstyle\mathtt{(5)}} & \mathsf{actionDef} \\
  & \quad\quad= \begin{array}{l}
 \mathsf{annotationList}\,\mathsf{ACTION}\,\mathsf{nameIR}\,{\mathsf{nameIR}}_{\mathsf{controlPlane}}\,\left(\mathsf{parameterListIR}\right) \\
-\quad\quad\mathsf{blockStatementIR}
+\quad\quad{\mathsf{blockStatementIR}}_{\mathsf{inst}}
 \end{array} \\
-{\scriptstyle\mathtt{(4)}} & {\mathsf{IC}}_{\mathsf{1}} = \mathrm{InstCtx\#add\_callableDef\_non\_overload}\left(\mathsf{p}, {\mathsf{IC}}_{\mathsf{0}}, \mathsf{callableId}, \mathsf{actionDef}\right)
-\end{array}}{\mathsf{p}\,{\mathsf{IC}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{annotationList}\,\mathsf{ACTION}\,\mathsf{nameIR}\,\left(\mathsf{parameterListIR}\right)\,\mathsf{blockStatementIR} : {\mathsf{IC}}_{\mathsf{1}}}}
+{\scriptstyle\mathtt{(6)}} & {\mathsf{IC}}_{\mathsf{1}} = \mathrm{InstCtx\#add\_callableDef\_non\_overload}\left(\mathsf{p}, {\mathsf{IC}}_{\mathsf{0}}, \mathsf{callableId}, \mathsf{actionDef}\right)
+\end{array}}{\begin{array}{l}
+\mathsf{p}\,{\mathsf{IC}}_{\mathsf{0}}\,{\mathsf{STO}}_{\mathsf{0}} \\
+\quad\quad\mathrel{\vdash} \mathsf{annotationList}\,\mathsf{ACTION}\,\mathsf{nameIR}\,\left(\mathsf{parameterListIR}\right)\,\mathsf{blockStatementIR} \\
+\quad\quad\quad\quad: {\mathsf{IC}}_{\mathsf{1}}\,{\mathsf{STO}}_{\mathsf{1}}
+\end{array}}}
 \end{array}
 
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Inst\#Decl-actionDeclarationIR}}} \\
-{\displaystyle \frac{\mathsf{GLOBAL}\,{\mathsf{IC}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{actionDeclarationIR} : {\mathsf{IC}}_{\mathsf{1}}}{{\mathsf{IC}}_{\mathsf{0}}\,\mathsf{STO} \mathrel{\vdash} \mathsf{actionDeclarationIR} : {\mathsf{IC}}_{\mathsf{1}}\,\mathsf{STO}}}
+{\displaystyle \frac{\mathsf{GLOBAL}\,{\mathsf{IC}}_{\mathsf{0}}\,{\mathsf{STO}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{actionDeclarationIR} : {\mathsf{IC}}_{\mathsf{1}}\,{\mathsf{STO}}_{\mathsf{1}}}{{\mathsf{IC}}_{\mathsf{0}}\,{\mathsf{STO}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{actionDeclarationIR} : {\mathsf{IC}}_{\mathsf{1}}\,{\mathsf{STO}}_{\mathsf{1}}}}
 \end{array}
 
 
@@ -34220,9 +35389,10 @@ source: test-driver/tests/speclang.rs
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Inst\#Program}}} \\
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
 {\scriptstyle\mathtt{(1)}} & \mathrel{\vdash} \mathsf{p4program} : \left({\mathsf{declarationIR}}^{\ast}\,\mathbin{\mathtt{;}}\right) \\
-{\scriptstyle\mathtt{(2)}} & {\mathsf{IC}}_{\mathsf{0}} = \mathrm{InstCtx\#empty\_instContext}\left(\right) \\
-{\scriptstyle\mathtt{(3)}} & {\mathsf{STO}}_{\mathsf{0}} = \mathrm{InstCtx\#empty\_store}\left(\right) \\
-{\scriptstyle\mathtt{(4)}} & {\mathsf{IC}}_{\mathsf{0}}\,{\mathsf{STO}}_{\mathsf{0}} \mathrel{\vdash} {\mathsf{declarationIR}}^{\ast} : {\mathsf{IC}}_{\mathsf{1}}\,{\mathsf{STO}}_{\mathsf{1}}
+{\scriptstyle\mathtt{(2)}} & \mathrel{\vdash} {\mathsf{declarationIR}}^{\ast} : {{\mathsf{declarationIR}}_{\mathsf{hoisted}}}^{\ast} \\
+{\scriptstyle\mathtt{(3)}} & {\mathsf{IC}}_{\mathsf{0}} = \mathrm{InstCtx\#empty\_instContext}\left(\right) \\
+{\scriptstyle\mathtt{(4)}} & {\mathsf{STO}}_{\mathsf{0}} = \mathrm{InstCtx\#empty\_store}\left(\right) \\
+{\scriptstyle\mathtt{(5)}} & {\mathsf{IC}}_{\mathsf{0}}\,{\mathsf{STO}}_{\mathsf{0}} \mathrel{\vdash} {{\mathsf{declarationIR}}_{\mathsf{hoisted}}}^{\ast} : {\mathsf{IC}}_{\mathsf{1}}\,{\mathsf{STO}}_{\mathsf{1}}
 \end{array}}{\mathrel{\vdash} \mathsf{p4program} : {{\mathsf{IC}}_{\mathsf{1}}}_{\mathsf{GLOBAL}}\,{\mathsf{STO}}_{\mathsf{1}}}}
 \end{array}
 
@@ -34393,6 +35563,10 @@ source: test-driver/tests/speclang.rs
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Inst\#ParserBlockElementStmt-parserStatementIR}}} \\
 {\displaystyle \frac{{\mathsf{IC}}_{\mathsf{0}}\,{\mathsf{STO}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{parserStatementIR} : {\mathsf{IC}}_{\mathsf{1}}\,{\mathsf{STO}}_{\mathsf{1}}\,{\mathsf{parserStatementIR}}_{\mathsf{inst}}}{{\mathsf{IC}}_{\mathsf{0}}\,{\mathsf{STO}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{parserStatementIR} : {\mathsf{IC}}_{\mathsf{1}}\,{\mathsf{STO}}_{\mathsf{1}}\,{\mathsf{parserStatementIR}}_{\mathsf{inst}}}}
+\end{array} \\[1ex]
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Inst\#ParserBlockElementStmt-instantiationIR}}} \\
+{\displaystyle \frac{\mathsf{LOCAL}\,{\mathsf{IC}}_{\mathsf{0}}\,{\mathsf{STO}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{instantiationIR} : {\mathsf{IC}}_{\mathsf{1}}\,{\mathsf{STO}}_{\mathsf{1}}\,\mathsf{constantDeclarationIR}}{{\mathsf{IC}}_{\mathsf{0}}\,{\mathsf{STO}}_{\mathsf{0}} \mathrel{\vdash} {\,}_{\mathsf{HOISTED}}\,\mathsf{instantiationIR} : {\mathsf{IC}}_{\mathsf{1}}\,{\mathsf{STO}}_{\mathsf{1}}\,\mathsf{constantDeclarationIR}}}
 \end{array}
 \end{gathered}
 
@@ -34882,7 +36056,7 @@ source: test-driver/tests/speclang.rs
 
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Inst\#ControlLocalDecl-actionDeclarationIR}}} \\
-{\displaystyle \frac{\mathsf{BLOCK}\,{\mathsf{IC}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{actionDeclarationIR} : {\mathsf{IC}}_{\mathsf{1}}}{{\mathsf{IC}}_{\mathsf{0}}\,\mathsf{STO} \mathrel{\vdash} \mathsf{actionDeclarationIR} : {\mathsf{IC}}_{\mathsf{1}}\,\mathsf{STO}\,\epsilon}}
+{\displaystyle \frac{\mathsf{BLOCK}\,{\mathsf{IC}}_{\mathsf{0}}\,{\mathsf{STO}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{actionDeclarationIR} : {\mathsf{IC}}_{\mathsf{1}}\,{\mathsf{STO}}_{\mathsf{1}}}{{\mathsf{IC}}_{\mathsf{0}}\,{\mathsf{STO}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{actionDeclarationIR} : {\mathsf{IC}}_{\mathsf{1}}\,{\mathsf{STO}}_{\mathsf{1}}\,\epsilon}}
 \end{array}
 
 

@@ -224,21 +224,26 @@ def $controlPlaneName_of_action(objectId, annotationList, nameIR)
   -- if nameIR_local = $name_annotation_default(annotationList, nameIR)
 
 rule ActionDecl:
-  p IC_0 |- annotationList ACTION nameIR `( parameterListIR `) blockStatementIR
-          : IC_1
+  p IC_0 STO_0 |- annotationList ACTION nameIR `( parameterListIR `) blockStatementIR
+                : IC_1 STO_1
   ---- ;; determine the control-plane name, using name annotation if exists
   -- if nameIR_controlPlane
       = $controlPlaneName_of_action(IC_0.PATH, annotationList, nameIR)
+  ---- ;; instantiate the body in a fresh local scope
+  -- if IC_body = $inherit(BLOCK, IC_0)
+  -- Block:
+      IC_body STO_0 |- blockStatementIR : _ STO_1 blockStatementIR_inst
   ---- ;; bind action definition to callable environment
   -- if callableId = $callableId_IR(nameIR, parameterListIR)
   -- if actionDef
-      = annotationList ACTION nameIR nameIR_controlPlane `( parameterListIR `) blockStatementIR
+      = annotationList ACTION nameIR nameIR_controlPlane
+          `( parameterListIR `) blockStatementIR_inst
   -- if IC_1 = $add_callableDef_non_overload(p, IC_0, callableId, actionDef)
 
 rule Decl/actionDeclarationIR:
-  IC_0 STO |- actionDeclarationIR : IC_1 STO
+  IC_0 STO_0 |- actionDeclarationIR : IC_1 STO_1
   -- ActionDecl:
-      GLOBAL IC_0 |- actionDeclarationIR : IC_1
+      GLOBAL IC_0 STO_0 |- actionDeclarationIR : IC_1 STO_1
 
 ;;; errorDeclarationIR
 ;;; syntax errorDeclarationIR = ERROR `{ nameListIR }
@@ -656,7 +661,9 @@ rule Program:
   |- p4program : IC_1.GLOBAL STO_1
   ---- ;; type check the program
   -- Typing#Program: |- p4program : (declarationIR* ';')
+  ---- ;; hoist constructor calls out of parser and control run-time code
+  -- Hoist#Decls: |- declarationIR* : declarationIR_hoisted*
   ---- ;; instantiate the declarations
   -- if IC_0 = $empty_instContext
   -- if STO_0 = $empty_store
-  -- Decls: IC_0 STO_0 |- declarationIR* : IC_1 STO_1
+  -- Decls: IC_0 STO_0 |- declarationIR_hoisted* : IC_1 STO_1
