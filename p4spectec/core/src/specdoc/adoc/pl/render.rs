@@ -3666,6 +3666,8 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
 // == Entry point
 //
 //   render_spec([Oracle, Sign])   -> the two definitions joined by a blank line
+//
+//   render_var(IR#typeIR)   -> [.spectec-code]``[.spectec-metavar]##typeIR##``
 
 /// Renders a function or relation title without its defined body.
 pub fn render_def_title(
@@ -3725,4 +3727,12 @@ pub fn render_spec(warnings: &mut Vec<Report>, spec: &pl::Spec) -> String {
         .filter_map(|def| render_def(&mut anchor_ctx, &collisions, warnings, def))
         .collect::<Vec<_>>()
         .join("\n\n")
+}
+
+/// Renders a metavariable as code.
+///
+/// The module shows only where the identifier collides, as in rendered definitions.
+pub fn render_var(collisions: &Collisions, qid_var: &pl::QId) -> String {
+    let code_var = Code::of_varname(collisions, &pl::Name::Qualified(qid_var.clone()));
+    serialize::ser_prose(&AnchorContext::default(), &mut Vec::new(), &Prose::code(code_var))
 }

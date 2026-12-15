@@ -57,6 +57,8 @@ pub(super) trait Kind<'spec> {
     const NAME: &'static str;
     const PREFIX: &'static str;
     const SUFFIX: &'static str;
+    /// Whether unused keys count as definitions the document leaves out.
+    const REPORTS_UNUSED: bool = true;
 
     fn init(spec_el: &'spec el::Spec, spec_pl: &'spec pl::Spec)
     -> BTreeMap<Self::Key, Self::Value>;
@@ -237,8 +239,8 @@ impl<'spec, SpliceKind: Kind<'spec>> Splice for Splicer<'spec, SpliceKind> {
 
     /// Collects unused totals and sorted key notes, skipping empty stores.
     fn warn_unused(&self, warnings: &mut Vec<Report>) {
-        // Skip stores with no key to leave unused
-        if self.store.cardinal() == 0 {
+        // Skip reference kinds, and stores with no key to leave unused
+        if !SpliceKind::REPORTS_UNUSED || self.store.cardinal() == 0 {
             return;
         }
         let keys = self
