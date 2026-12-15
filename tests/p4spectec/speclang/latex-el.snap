@@ -2610,29 +2610,39 @@ source: test-driver/tests/speclang.rs
 
 \mathsf{IR\#typeId} \mathrel{::=} \mathsf{nameIR}
 
-\mathrm{IR\#fresh\_typeId}\left(\right) : \mathsf{typeId} \quad \text{builtin}
+\mathsf{IR\#bound} \mathrel{::=} \mathsf{set}\left\langle\mathsf{typeId}\right\rangle
 
-\mathrm{IR\#fresh\_typeIds}\left(\mathbb{N}\right) : {\mathsf{typeId}}^{\ast}
+\mathsf{IR\#}\mathsf{B} : \mathsf{bound}
+
+\mathrm{IR\#fresh\_typeId}\left(\mathsf{bound}\right) : \mathsf{typeId} \quad \text{builtin}
+
+\mathrm{IR\#fresh\_typeIds}\left(\mathsf{bound}, \mathbb{N}\right) : {\mathsf{typeId}}^{\ast}
 
 \begin{aligned}
-\mathrm{IR\#fresh\_typeIds}\left(0\right) & = & \epsilon
+\mathrm{IR\#fresh\_typeIds}\left(\mathsf{B}, 0\right) & = & \epsilon
 \end{aligned}
 
 \mathrlap{\displaystyle \begin{array}{rcl}
-\mathrm{IR\#fresh\_typeIds}\left(\mathsf{n}\right) & = & \mathrm{IR\#fresh\_typeId}\left(\right) \mathbin{::} \mathrm{IR\#fresh\_typeIds}\left(\mathsf{n'}\right) \\
+\mathrm{IR\#fresh\_typeIds}\left(\mathsf{B}, \mathsf{n}\right) & = & {\mathsf{typeId}}_{\mathsf{h}} \mathbin{::} {{\mathsf{typeId}}_{\mathsf{t}}}^{\ast} \\
 \mathrlap{\displaystyle \quad\text{if}\,\begin{array}{r@{\quad}l}
 {\scriptstyle\mathtt{(1)}} & \mathsf{n} \ne 0 \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{n'} = \mathsf{n} - 1
+{\scriptstyle\mathtt{(2)}} & \mathsf{n'} = \mathsf{n} - 1 \\
+{\scriptstyle\mathtt{(3)}} & {\mathsf{typeId}}_{\mathsf{h}} = \mathrm{IR\#fresh\_typeId}\left(\mathsf{B}\right) \\
+{\scriptstyle\mathtt{(4)}} & {\mathsf{B}}_{\mathsf{t}} = \mathrm{Stdlib\#union\_set}\left\langle\mathsf{typeId}\right\rangle\left(\mathsf{B}, \left\{{\mathsf{typeId}}_{\mathsf{h}}\right\}\right) \\
+{\scriptstyle\mathtt{(5)}} & {{\mathsf{typeId}}_{\mathsf{t}}}^{\ast} = \mathrm{IR\#fresh\_typeIds}\left({\mathsf{B}}_{\mathsf{t}}, \mathsf{n'}\right)
 \end{array}}\smash{\hphantom{\begin{array}{r}
-\mathrm{IR\#fresh\_typeIds}\left(\mathsf{n}\right)
+\mathrm{IR\#fresh\_typeIds}\left(\mathsf{B}, \mathsf{n}\right)
 \end{array}}} &  &
 \end{array}}\smash{\hphantom{\begin{array}{l}
 \begin{array}{rcl}
-\mathrm{IR\#fresh\_typeIds}\left(\mathsf{n}\right) & = & \mathrm{IR\#fresh\_typeId}\left(\right) \mathbin{::} \mathrm{IR\#fresh\_typeIds}\left(\mathsf{n'}\right)
+\mathrm{IR\#fresh\_typeIds}\left(\mathsf{B}, \mathsf{n}\right) & = & {\mathsf{typeId}}_{\mathsf{h}} \mathbin{::} {{\mathsf{typeId}}_{\mathsf{t}}}^{\ast}
 \end{array} \\
 \quad\text{if}\,\begin{array}{r@{\quad}l}
 {\scriptstyle\mathtt{(1)}} & \mathsf{n} \ne 0 \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{n'} = \mathsf{n} - 1
+{\scriptstyle\mathtt{(2)}} & \mathsf{n'} = \mathsf{n} - 1 \\
+{\scriptstyle\mathtt{(3)}} & {\mathsf{typeId}}_{\mathsf{h}} = \mathrm{IR\#fresh\_typeId}\left(\mathsf{B}\right) \\
+{\scriptstyle\mathtt{(4)}} & {\mathsf{B}}_{\mathsf{t}} = \mathrm{Stdlib\#union\_set}\left\langle\mathsf{typeId}\right\rangle\left(\mathsf{B}, \left\{{\mathsf{typeId}}_{\mathsf{h}}\right\}\right) \\
+{\scriptstyle\mathtt{(5)}} & {{\mathsf{typeId}}_{\mathsf{t}}}^{\ast} = \mathrm{IR\#fresh\_typeIds}\left({\mathsf{B}}_{\mathsf{t}}, \mathsf{n'}\right)
 \end{array}
 \end{array}}}
 
@@ -5226,10 +5236,6 @@ source: test-driver/tests/speclang.rs
 
 
 
-\mathsf{TypOps\#bound} \mathrel{::=} \mathsf{set}\left\langle\mathsf{typeId}\right\rangle
-
-\mathsf{TypOps\#}\mathsf{B} : \mathsf{bound}
-
 \mathrm{TypOps\#free\_typeIR}\left(\mathsf{typeIR}\right) : \mathsf{bound}
 
 \mathrm{TypOps\#free\_typeDefIR}\left(\mathsf{typeDefIR}\right) : \mathsf{bound}
@@ -5615,8 +5621,8 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(1)}} & \left\{{{\mathsf{typeId}}_{\mathsf{free}}}^{\ast}\right\} = \mathrm{Stdlib\#diff\_set}\left\langle\mathsf{typeId}\right\rangle\left(\mathsf{B}, \left\{{\mathsf{typeParameterIR}}^{\ast}\right\}\right) \\
 {\scriptstyle\mathtt{(2)}} & {\left(\left({\mathsf{typeIR}}_{\mathsf{free}} = \mathrm{Stdlib\#find\_map}\left\langle\mathsf{typeId}, \mathsf{typeIR}\right\rangle\left(\mathsf{theta}, {\mathsf{typeId}}_{\mathsf{free}}\right)\right)\right)}^{\ast} \\
 {\scriptstyle\mathtt{(3)}} & {\mathsf{B}}_{\mathsf{capture}} = \mathrm{Stdlib\#unions\_set}\left\langle\mathsf{typeId}\right\rangle\left({\mathrm{TypOps\#free\_typeIR}\left({\mathsf{typeIR}}_{\mathsf{free}}\right)}^{\ast}\right) \\
-{\scriptstyle\mathtt{(4)}} & {{\mathsf{typeParameterIR}}_{\mathsf{fresh}}}^{\ast} = \mathrm{IR\#fresh\_typeIds}\left(\left|{\mathsf{typeParameterIR}}^{\ast}\right|\right) \\
-{\scriptstyle\mathtt{(5)}} & {\left(\left(\neg \mathrm{Stdlib\#in\_set}\left\langle\mathsf{typeId}\right\rangle\left({\mathsf{typeParameterIR}}_{\mathsf{fresh}}, {\mathsf{B}}_{\mathsf{capture}}\right)\right)\right)}^{\ast} \\
+{\scriptstyle\mathtt{(4)}} & {\mathsf{B}}_{\mathsf{avoid}} = \mathrm{Stdlib\#union\_set}\left\langle\mathsf{typeId}\right\rangle\left(\mathsf{B}, {\mathsf{B}}_{\mathsf{capture}}\right) \\
+{\scriptstyle\mathtt{(5)}} & {{\mathsf{typeParameterIR}}_{\mathsf{fresh}}}^{\ast} = \mathrm{IR\#fresh\_typeIds}\left({\mathsf{B}}_{\mathsf{avoid}}, \left|{\mathsf{typeParameterIR}}^{\ast}\right|\right) \\
 {\scriptstyle\mathtt{(6)}} & {\mathsf{theta}}_{\mathsf{fresh}} \\
  & \quad\quad= \mathrm{Stdlib\#adds\_map}\left\langle\begin{array}{l}
 \mathsf{typeId}, \\
@@ -5637,8 +5643,8 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(1)}} & \left\{{{\mathsf{typeId}}_{\mathsf{free}}}^{\ast}\right\} = \mathrm{Stdlib\#diff\_set}\left\langle\mathsf{typeId}\right\rangle\left(\mathsf{B}, \left\{{\mathsf{typeParameterIR}}^{\ast}\right\}\right) \\
 {\scriptstyle\mathtt{(2)}} & {\left(\left({\mathsf{typeIR}}_{\mathsf{free}} = \mathrm{Stdlib\#find\_map}\left\langle\mathsf{typeId}, \mathsf{typeIR}\right\rangle\left(\mathsf{theta}, {\mathsf{typeId}}_{\mathsf{free}}\right)\right)\right)}^{\ast} \\
 {\scriptstyle\mathtt{(3)}} & {\mathsf{B}}_{\mathsf{capture}} = \mathrm{Stdlib\#unions\_set}\left\langle\mathsf{typeId}\right\rangle\left({\mathrm{TypOps\#free\_typeIR}\left({\mathsf{typeIR}}_{\mathsf{free}}\right)}^{\ast}\right) \\
-{\scriptstyle\mathtt{(4)}} & {{\mathsf{typeParameterIR}}_{\mathsf{fresh}}}^{\ast} = \mathrm{IR\#fresh\_typeIds}\left(\left|{\mathsf{typeParameterIR}}^{\ast}\right|\right) \\
-{\scriptstyle\mathtt{(5)}} & {\left(\left(\neg \mathrm{Stdlib\#in\_set}\left\langle\mathsf{typeId}\right\rangle\left({\mathsf{typeParameterIR}}_{\mathsf{fresh}}, {\mathsf{B}}_{\mathsf{capture}}\right)\right)\right)}^{\ast} \\
+{\scriptstyle\mathtt{(4)}} & {\mathsf{B}}_{\mathsf{avoid}} = \mathrm{Stdlib\#union\_set}\left\langle\mathsf{typeId}\right\rangle\left(\mathsf{B}, {\mathsf{B}}_{\mathsf{capture}}\right) \\
+{\scriptstyle\mathtt{(5)}} & {{\mathsf{typeParameterIR}}_{\mathsf{fresh}}}^{\ast} = \mathrm{IR\#fresh\_typeIds}\left({\mathsf{B}}_{\mathsf{avoid}}, \left|{\mathsf{typeParameterIR}}^{\ast}\right|\right) \\
 {\scriptstyle\mathtt{(6)}} & {\mathsf{theta}}_{\mathsf{fresh}} \\
  & \quad\quad= \mathrm{Stdlib\#adds\_map}\left\langle\begin{array}{l}
 \mathsf{typeId}, \\
@@ -5661,9 +5667,12 @@ source: test-driver/tests/speclang.rs
 \end{array}\right) \\
 {\scriptstyle\mathtt{(2)}} & {\left(\left({\mathsf{typeIR}}_{\mathsf{free}} = \mathrm{Stdlib\#find\_map}\left\langle\mathsf{typeId}, \mathsf{typeIR}\right\rangle\left(\mathsf{theta}, {\mathsf{typeId}}_{\mathsf{free}}\right)\right)\right)}^{\ast} \\
 {\scriptstyle\mathtt{(3)}} & {\mathsf{B}}_{\mathsf{capture}} = \mathrm{Stdlib\#unions\_set}\left\langle\mathsf{typeId}\right\rangle\left({\mathrm{TypOps\#free\_typeIR}\left({\mathsf{typeIR}}_{\mathsf{free}}\right)}^{\ast}\right) \\
-{\scriptstyle\mathtt{(4)}} & {{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast} \\
- & \quad\quad= \mathrm{IR\#fresh\_typeIds}\left(\left|{{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{typeParameterIR}}_{\mathsf{impl}}}^{\ast}\right|\right) \\
-{\scriptstyle\mathtt{(5)}} & {\left(\left(\neg \mathrm{Stdlib\#in\_set}\left\langle\mathsf{typeId}\right\rangle\left({\mathsf{typeId}}_{\mathsf{fresh}}, {\mathsf{B}}_{\mathsf{capture}}\right)\right)\right)}^{\ast} \\
+{\scriptstyle\mathtt{(4)}} & {\mathsf{B}}_{\mathsf{avoid}} = \mathrm{Stdlib\#union\_set}\left\langle\mathsf{typeId}\right\rangle\left(\mathsf{B}, {\mathsf{B}}_{\mathsf{capture}}\right) \\
+{\scriptstyle\mathtt{(5)}} & {{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast} \\
+ & \quad\quad= \mathrm{IR\#fresh\_typeIds}\left(\begin{array}{l}
+{\mathsf{B}}_{\mathsf{avoid}}, \\
+\quad\quad\left|{{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{typeParameterIR}}_{\mathsf{impl}}}^{\ast}\right|
+\end{array}\right) \\
 {\scriptstyle\mathtt{(6)}} & {{\mathsf{typeParameterIR}}_{\mathsf{expl\_fresh}}}^{\ast} = {{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}\left[0 : \left|{{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast}\right|\right] \\
 {\scriptstyle\mathtt{(7)}} & {{\mathsf{typeParameterIR}}_{\mathsf{impl\_fresh}}}^{\ast} \\
  & \quad\quad= {{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}\left[\left|{{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast}\right| : \left|{{\mathsf{typeParameterIR}}_{\mathsf{impl}}}^{\ast}\right|\right] \\
@@ -5691,9 +5700,12 @@ source: test-driver/tests/speclang.rs
 \end{array}\right) \\
 {\scriptstyle\mathtt{(2)}} & {\left(\left({\mathsf{typeIR}}_{\mathsf{free}} = \mathrm{Stdlib\#find\_map}\left\langle\mathsf{typeId}, \mathsf{typeIR}\right\rangle\left(\mathsf{theta}, {\mathsf{typeId}}_{\mathsf{free}}\right)\right)\right)}^{\ast} \\
 {\scriptstyle\mathtt{(3)}} & {\mathsf{B}}_{\mathsf{capture}} = \mathrm{Stdlib\#unions\_set}\left\langle\mathsf{typeId}\right\rangle\left({\mathrm{TypOps\#free\_typeIR}\left({\mathsf{typeIR}}_{\mathsf{free}}\right)}^{\ast}\right) \\
-{\scriptstyle\mathtt{(4)}} & {{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast} \\
- & \quad\quad= \mathrm{IR\#fresh\_typeIds}\left(\left|{{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{typeParameterIR}}_{\mathsf{impl}}}^{\ast}\right|\right) \\
-{\scriptstyle\mathtt{(5)}} & {\left(\left(\neg \mathrm{Stdlib\#in\_set}\left\langle\mathsf{typeId}\right\rangle\left({\mathsf{typeId}}_{\mathsf{fresh}}, {\mathsf{B}}_{\mathsf{capture}}\right)\right)\right)}^{\ast} \\
+{\scriptstyle\mathtt{(4)}} & {\mathsf{B}}_{\mathsf{avoid}} = \mathrm{Stdlib\#union\_set}\left\langle\mathsf{typeId}\right\rangle\left(\mathsf{B}, {\mathsf{B}}_{\mathsf{capture}}\right) \\
+{\scriptstyle\mathtt{(5)}} & {{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast} \\
+ & \quad\quad= \mathrm{IR\#fresh\_typeIds}\left(\begin{array}{l}
+{\mathsf{B}}_{\mathsf{avoid}}, \\
+\quad\quad\left|{{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{typeParameterIR}}_{\mathsf{impl}}}^{\ast}\right|
+\end{array}\right) \\
 {\scriptstyle\mathtt{(6)}} & {{\mathsf{typeParameterIR}}_{\mathsf{expl\_fresh}}}^{\ast} = {{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}\left[0 : \left|{{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast}\right|\right] \\
 {\scriptstyle\mathtt{(7)}} & {{\mathsf{typeParameterIR}}_{\mathsf{impl\_fresh}}}^{\ast} \\
  & \quad\quad= {{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}\left[\left|{{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast}\right| : \left|{{\mathsf{typeParameterIR}}_{\mathsf{impl}}}^{\ast}\right|\right] \\
@@ -6792,16 +6804,16 @@ source: test-driver/tests/speclang.rs
 
 
 
-\mathrm{TypOps\#specialize\_callableTypeDefIR}\left(\mathsf{callableTypeDefIR}, {\mathsf{typeIR}}^{\ast}\right) : \left(\mathsf{callableTypeIR}, {\mathsf{typeId}}^{\ast}\right)
+\mathrm{TypOps\#specialize\_callableTypeDefIR}\left(\mathsf{bound}, \mathsf{callableTypeDefIR}, {\mathsf{typeIR}}^{\ast}\right) : \left(\mathsf{callableTypeIR}, {\mathsf{typeId}}^{\ast}\right)
 
 \mathrlap{\displaystyle \begin{array}{rcl}
-\mathrm{TypOps\#specialize\_callableTypeDefIR}\left({\mathsf{callableTypeDefIR}}_{\mathsf{base}}, {\mathsf{typeArgumentIR}}^{\ast}\right) & = & \left({\mathsf{callableTypeIR}}_{\mathsf{spec}}, {{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}\right) \\
+\mathrm{TypOps\#specialize\_callableTypeDefIR}\left(\mathsf{B}, {\mathsf{callableTypeDefIR}}_{\mathsf{base}}, {\mathsf{typeArgumentIR}}^{\ast}\right) & = & \left({\mathsf{callableTypeIR}}_{\mathsf{spec}}, {{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}\right) \\
 \mathrlap{\displaystyle \quad\text{if}\,\begin{array}{r@{\quad}l}
 {\scriptstyle\mathtt{(1)}} & \left({{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast}, {{\mathsf{typeParameterIR}}_{\mathsf{impl}}}^{\ast}\right) \\
  & \quad\quad= \mathrm{TypOps\#typeParameterListIR\_of\_callableTypeDefIR}\left({\mathsf{callableTypeDefIR}}_{\mathsf{base}}\right) \\
 {\scriptstyle\mathtt{(2)}} & {\mathsf{typeParameterIR}}^{\ast} = {{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{typeParameterIR}}_{\mathsf{impl}}}^{\ast} \\
 {\scriptstyle\mathtt{(3)}} & \left|{{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast}\right| = \left|{\mathsf{typeArgumentIR}}^{\ast}\right| \\
-{\scriptstyle\mathtt{(4)}} & {{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast} = \mathrm{IR\#fresh\_typeIds}\left(\left|{{\mathsf{typeParameterIR}}_{\mathsf{impl}}}^{\ast}\right|\right) \\
+{\scriptstyle\mathtt{(4)}} & {{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast} = \mathrm{IR\#fresh\_typeIds}\left(\mathsf{B}, \left|{{\mathsf{typeParameterIR}}_{\mathsf{impl}}}^{\ast}\right|\right) \\
 {\scriptstyle\mathtt{(5)}} & {\left(\left({\mathsf{typeArgumentIR}}_{\mathsf{impl}} = {\,}_{\mathsf{NAME}}\,{\mathsf{typeId}}_{\mathsf{fresh}}\right)\right)}^{\ast} \\
 {\scriptstyle\mathtt{(6)}} & \mathsf{theta} \\
  & \quad\quad= \left\{\begin{array}{l}
@@ -6813,18 +6825,18 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(8)}} & {\mathsf{callableTypeIR}}_{\mathsf{spec}} \\
  & \quad\quad= \mathrm{TypOps\#subst\_callableTypeIR}\left(\mathsf{theta}, {\mathsf{callableTypeIR}}_{\mathsf{base}}\right)
 \end{array}}\smash{\hphantom{\begin{array}{r}
-\mathrm{TypOps\#specialize\_callableTypeDefIR}\left({\mathsf{callableTypeDefIR}}_{\mathsf{base}}, {\mathsf{typeArgumentIR}}^{\ast}\right)
+\mathrm{TypOps\#specialize\_callableTypeDefIR}\left(\mathsf{B}, {\mathsf{callableTypeDefIR}}_{\mathsf{base}}, {\mathsf{typeArgumentIR}}^{\ast}\right)
 \end{array}}} &  &
 \end{array}}\smash{\hphantom{\begin{array}{l}
 \begin{array}{rcl}
-\mathrm{TypOps\#specialize\_callableTypeDefIR}\left({\mathsf{callableTypeDefIR}}_{\mathsf{base}}, {\mathsf{typeArgumentIR}}^{\ast}\right) & = & \left({\mathsf{callableTypeIR}}_{\mathsf{spec}}, {{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}\right)
+\mathrm{TypOps\#specialize\_callableTypeDefIR}\left(\mathsf{B}, {\mathsf{callableTypeDefIR}}_{\mathsf{base}}, {\mathsf{typeArgumentIR}}^{\ast}\right) & = & \left({\mathsf{callableTypeIR}}_{\mathsf{spec}}, {{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}\right)
 \end{array} \\
 \quad\text{if}\,\begin{array}{r@{\quad}l}
 {\scriptstyle\mathtt{(1)}} & \left({{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast}, {{\mathsf{typeParameterIR}}_{\mathsf{impl}}}^{\ast}\right) \\
  & \quad\quad= \mathrm{TypOps\#typeParameterListIR\_of\_callableTypeDefIR}\left({\mathsf{callableTypeDefIR}}_{\mathsf{base}}\right) \\
 {\scriptstyle\mathtt{(2)}} & {\mathsf{typeParameterIR}}^{\ast} = {{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{typeParameterIR}}_{\mathsf{impl}}}^{\ast} \\
 {\scriptstyle\mathtt{(3)}} & \left|{{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast}\right| = \left|{\mathsf{typeArgumentIR}}^{\ast}\right| \\
-{\scriptstyle\mathtt{(4)}} & {{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast} = \mathrm{IR\#fresh\_typeIds}\left(\left|{{\mathsf{typeParameterIR}}_{\mathsf{impl}}}^{\ast}\right|\right) \\
+{\scriptstyle\mathtt{(4)}} & {{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast} = \mathrm{IR\#fresh\_typeIds}\left(\mathsf{B}, \left|{{\mathsf{typeParameterIR}}_{\mathsf{impl}}}^{\ast}\right|\right) \\
 {\scriptstyle\mathtt{(5)}} & {\left(\left({\mathsf{typeArgumentIR}}_{\mathsf{impl}} = {\,}_{\mathsf{NAME}}\,{\mathsf{typeId}}_{\mathsf{fresh}}\right)\right)}^{\ast} \\
 {\scriptstyle\mathtt{(6)}} & \mathsf{theta} \\
  & \quad\quad= \left\{\begin{array}{l}
@@ -6839,13 +6851,13 @@ source: test-driver/tests/speclang.rs
 \end{array}}}
 
 \mathrlap{\displaystyle \begin{array}{rcl}
-\mathrm{TypOps\#specialize\_callableTypeDefIR}\left({\mathsf{callableTypeDefIR}}_{\mathsf{base}}, {\mathsf{typeArgumentIR}}^{\ast}\right) & = & \left({\mathsf{callableTypeIR}}_{\mathsf{spec}}, {{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}\right) \\
+\mathrm{TypOps\#specialize\_callableTypeDefIR}\left(\mathsf{B}, {\mathsf{callableTypeDefIR}}_{\mathsf{base}}, {\mathsf{typeArgumentIR}}^{\ast}\right) & = & \left({\mathsf{callableTypeIR}}_{\mathsf{spec}}, {{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}\right) \\
 \mathrlap{\displaystyle \quad\text{if}\,\begin{array}{r@{\quad}l}
 {\scriptstyle\mathtt{(1)}} & \left({{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast}, {{\mathsf{typeParameterIR}}_{\mathsf{impl}}}^{\ast}\right) \\
  & \quad\quad= \mathrm{TypOps\#typeParameterListIR\_of\_callableTypeDefIR}\left({\mathsf{callableTypeDefIR}}_{\mathsf{base}}\right) \\
 {\scriptstyle\mathtt{(2)}} & {\mathsf{typeParameterIR}}^{\ast} = {{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{typeParameterIR}}_{\mathsf{impl}}}^{\ast} \\
 {\scriptstyle\mathtt{(3)}} & \left|{{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast}\right| > 0 \land \left|{\mathsf{typeArgumentIR}}^{\ast}\right| = 0 \\
-{\scriptstyle\mathtt{(4)}} & {{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast} = \mathrm{IR\#fresh\_typeIds}\left(\left|{\mathsf{typeParameterIR}}^{\ast}\right|\right) \\
+{\scriptstyle\mathtt{(4)}} & {{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast} = \mathrm{IR\#fresh\_typeIds}\left(\mathsf{B}, \left|{\mathsf{typeParameterIR}}^{\ast}\right|\right) \\
 {\scriptstyle\mathtt{(5)}} & {\left(\left({\mathsf{typeArgumentIR}}_{\mathsf{fresh}} = {\,}_{\mathsf{NAME}}\,{\mathsf{typeId}}_{\mathsf{fresh}}\right)\right)}^{\ast} \\
 {\scriptstyle\mathtt{(6)}} & \mathsf{theta} = \left\{{\left(\mathsf{typeParameterIR}\,\mathbin{\mathtt{:}}\,{\mathsf{typeArgumentIR}}_{\mathsf{fresh}}\right)}^{\ast}\right\} \\
 {\scriptstyle\mathtt{(7)}} & {\mathsf{callableTypeIR}}_{\mathsf{base}} \\
@@ -6853,18 +6865,18 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(8)}} & {\mathsf{callableTypeIR}}_{\mathsf{spec}} \\
  & \quad\quad= \mathrm{TypOps\#subst\_callableTypeIR}\left(\mathsf{theta}, {\mathsf{callableTypeIR}}_{\mathsf{base}}\right)
 \end{array}}\smash{\hphantom{\begin{array}{r}
-\mathrm{TypOps\#specialize\_callableTypeDefIR}\left({\mathsf{callableTypeDefIR}}_{\mathsf{base}}, {\mathsf{typeArgumentIR}}^{\ast}\right)
+\mathrm{TypOps\#specialize\_callableTypeDefIR}\left(\mathsf{B}, {\mathsf{callableTypeDefIR}}_{\mathsf{base}}, {\mathsf{typeArgumentIR}}^{\ast}\right)
 \end{array}}} &  &
 \end{array}}\smash{\hphantom{\begin{array}{l}
 \begin{array}{rcl}
-\mathrm{TypOps\#specialize\_callableTypeDefIR}\left({\mathsf{callableTypeDefIR}}_{\mathsf{base}}, {\mathsf{typeArgumentIR}}^{\ast}\right) & = & \left({\mathsf{callableTypeIR}}_{\mathsf{spec}}, {{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}\right)
+\mathrm{TypOps\#specialize\_callableTypeDefIR}\left(\mathsf{B}, {\mathsf{callableTypeDefIR}}_{\mathsf{base}}, {\mathsf{typeArgumentIR}}^{\ast}\right) & = & \left({\mathsf{callableTypeIR}}_{\mathsf{spec}}, {{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}\right)
 \end{array} \\
 \quad\text{if}\,\begin{array}{r@{\quad}l}
 {\scriptstyle\mathtt{(1)}} & \left({{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast}, {{\mathsf{typeParameterIR}}_{\mathsf{impl}}}^{\ast}\right) \\
  & \quad\quad= \mathrm{TypOps\#typeParameterListIR\_of\_callableTypeDefIR}\left({\mathsf{callableTypeDefIR}}_{\mathsf{base}}\right) \\
 {\scriptstyle\mathtt{(2)}} & {\mathsf{typeParameterIR}}^{\ast} = {{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{typeParameterIR}}_{\mathsf{impl}}}^{\ast} \\
 {\scriptstyle\mathtt{(3)}} & \left|{{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast}\right| > 0 \land \left|{\mathsf{typeArgumentIR}}^{\ast}\right| = 0 \\
-{\scriptstyle\mathtt{(4)}} & {{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast} = \mathrm{IR\#fresh\_typeIds}\left(\left|{\mathsf{typeParameterIR}}^{\ast}\right|\right) \\
+{\scriptstyle\mathtt{(4)}} & {{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast} = \mathrm{IR\#fresh\_typeIds}\left(\mathsf{B}, \left|{\mathsf{typeParameterIR}}^{\ast}\right|\right) \\
 {\scriptstyle\mathtt{(5)}} & {\left(\left({\mathsf{typeArgumentIR}}_{\mathsf{fresh}} = {\,}_{\mathsf{NAME}}\,{\mathsf{typeId}}_{\mathsf{fresh}}\right)\right)}^{\ast} \\
 {\scriptstyle\mathtt{(6)}} & \mathsf{theta} = \left\{{\left(\mathsf{typeParameterIR}\,\mathbin{\mathtt{:}}\,{\mathsf{typeArgumentIR}}_{\mathsf{fresh}}\right)}^{\ast}\right\} \\
 {\scriptstyle\mathtt{(7)}} & {\mathsf{callableTypeIR}}_{\mathsf{base}} \\
@@ -6876,20 +6888,21 @@ source: test-driver/tests/speclang.rs
 
 
 
-\mathrm{TypOps\#specialize\_constructorTypeDefIR}\left(\mathsf{constructorTypeDefIR}, {\mathsf{typeIR}}^{\ast}\right) : \left(\mathsf{constructorTypeIR}, {\mathsf{typeId}}^{\ast}\right)
+\mathrm{TypOps\#specialize\_constructorTypeDefIR}\left(\mathsf{bound}, \mathsf{constructorTypeDefIR}, {\mathsf{typeIR}}^{\ast}\right) : \left(\mathsf{constructorTypeIR}, {\mathsf{typeId}}^{\ast}\right)
 
 \mathrlap{\displaystyle \begin{array}{rcl}
 \mathrm{TypOps\#specialize\_constructorTypeDefIR}\left(\begin{array}{l}
+\mathsf{B}, \\
 \begin{array}{l}
-\mathsf{CONSTRUCTOR} \\
-\left\langle{{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast}\,\mathbin{\mathtt{,}}\,{{\mathsf{typeParameterIR}}_{\mathsf{impl}}}^{\ast}\right\rangle\,\left({\mathsf{constructorParameterIR}}^{\ast}\right)\,\mathbin{\mathtt{:}}\,\mathsf{typeIR},
+\mathsf{CONSTRUCTOR}\,\left\langle{{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast}\,\mathbin{\mathtt{,}}\,{{\mathsf{typeParameterIR}}_{\mathsf{impl}}}^{\ast}\right\rangle \\
+\left({\mathsf{constructorParameterIR}}^{\ast}\right)\,\mathbin{\mathtt{:}}\,\mathsf{typeIR},
 \end{array} \\
 {\mathsf{typeArgumentIR}}^{\ast}
 \end{array}\right) & = & \left({\mathsf{constructorTypeIR}}_{\mathsf{spec}}, {{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}\right) \\
 \mathrlap{\displaystyle \quad\text{if}\,\begin{array}{r@{\quad}l}
 {\scriptstyle\mathtt{(1)}} & {\mathsf{typeParameterIR}}^{\ast} = {{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{typeParameterIR}}_{\mathsf{impl}}}^{\ast} \\
 {\scriptstyle\mathtt{(2)}} & \left|{{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast}\right| = \left|{\mathsf{typeArgumentIR}}^{\ast}\right| \\
-{\scriptstyle\mathtt{(3)}} & {{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast} = \mathrm{IR\#fresh\_typeIds}\left(\left|{{\mathsf{typeParameterIR}}_{\mathsf{impl}}}^{\ast}\right|\right) \\
+{\scriptstyle\mathtt{(3)}} & {{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast} = \mathrm{IR\#fresh\_typeIds}\left(\mathsf{B}, \left|{{\mathsf{typeParameterIR}}_{\mathsf{impl}}}^{\ast}\right|\right) \\
 {\scriptstyle\mathtt{(4)}} & {\left(\left({\mathsf{typeArgumentIR}}_{\mathsf{impl}} = {\,}_{\mathsf{NAME}}\,{\mathsf{typeId}}_{\mathsf{fresh}}\right)\right)}^{\ast} \\
 {\scriptstyle\mathtt{(5)}} & \mathsf{theta} \\
  & \quad\quad= \left\{\begin{array}{l}
@@ -6903,9 +6916,10 @@ source: test-driver/tests/speclang.rs
 \end{array}\right)
 \end{array}}\smash{\hphantom{\begin{array}{r}
 \mathrm{TypOps\#specialize\_constructorTypeDefIR}\left(\begin{array}{l}
+\mathsf{B}, \\
 \begin{array}{l}
-\mathsf{CONSTRUCTOR} \\
-\left\langle{{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast}\,\mathbin{\mathtt{,}}\,{{\mathsf{typeParameterIR}}_{\mathsf{impl}}}^{\ast}\right\rangle\,\left({\mathsf{constructorParameterIR}}^{\ast}\right)\,\mathbin{\mathtt{:}}\,\mathsf{typeIR},
+\mathsf{CONSTRUCTOR}\,\left\langle{{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast}\,\mathbin{\mathtt{,}}\,{{\mathsf{typeParameterIR}}_{\mathsf{impl}}}^{\ast}\right\rangle \\
+\left({\mathsf{constructorParameterIR}}^{\ast}\right)\,\mathbin{\mathtt{:}}\,\mathsf{typeIR},
 \end{array} \\
 {\mathsf{typeArgumentIR}}^{\ast}
 \end{array}\right)
@@ -6913,9 +6927,10 @@ source: test-driver/tests/speclang.rs
 \end{array}}\smash{\hphantom{\begin{array}{l}
 \begin{array}{rcl}
 \mathrm{TypOps\#specialize\_constructorTypeDefIR}\left(\begin{array}{l}
+\mathsf{B}, \\
 \begin{array}{l}
-\mathsf{CONSTRUCTOR} \\
-\left\langle{{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast}\,\mathbin{\mathtt{,}}\,{{\mathsf{typeParameterIR}}_{\mathsf{impl}}}^{\ast}\right\rangle\,\left({\mathsf{constructorParameterIR}}^{\ast}\right)\,\mathbin{\mathtt{:}}\,\mathsf{typeIR},
+\mathsf{CONSTRUCTOR}\,\left\langle{{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast}\,\mathbin{\mathtt{,}}\,{{\mathsf{typeParameterIR}}_{\mathsf{impl}}}^{\ast}\right\rangle \\
+\left({\mathsf{constructorParameterIR}}^{\ast}\right)\,\mathbin{\mathtt{:}}\,\mathsf{typeIR},
 \end{array} \\
 {\mathsf{typeArgumentIR}}^{\ast}
 \end{array}\right) & = & \left({\mathsf{constructorTypeIR}}_{\mathsf{spec}}, {{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}\right)
@@ -6923,7 +6938,7 @@ source: test-driver/tests/speclang.rs
 \quad\text{if}\,\begin{array}{r@{\quad}l}
 {\scriptstyle\mathtt{(1)}} & {\mathsf{typeParameterIR}}^{\ast} = {{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{typeParameterIR}}_{\mathsf{impl}}}^{\ast} \\
 {\scriptstyle\mathtt{(2)}} & \left|{{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast}\right| = \left|{\mathsf{typeArgumentIR}}^{\ast}\right| \\
-{\scriptstyle\mathtt{(3)}} & {{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast} = \mathrm{IR\#fresh\_typeIds}\left(\left|{{\mathsf{typeParameterIR}}_{\mathsf{impl}}}^{\ast}\right|\right) \\
+{\scriptstyle\mathtt{(3)}} & {{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast} = \mathrm{IR\#fresh\_typeIds}\left(\mathsf{B}, \left|{{\mathsf{typeParameterIR}}_{\mathsf{impl}}}^{\ast}\right|\right) \\
 {\scriptstyle\mathtt{(4)}} & {\left(\left({\mathsf{typeArgumentIR}}_{\mathsf{impl}} = {\,}_{\mathsf{NAME}}\,{\mathsf{typeId}}_{\mathsf{fresh}}\right)\right)}^{\ast} \\
 {\scriptstyle\mathtt{(5)}} & \mathsf{theta} \\
  & \quad\quad= \left\{\begin{array}{l}
@@ -6940,16 +6955,17 @@ source: test-driver/tests/speclang.rs
 
 \mathrlap{\displaystyle \begin{array}{rcl}
 \mathrm{TypOps\#specialize\_constructorTypeDefIR}\left(\begin{array}{l}
+\mathsf{B}, \\
 \begin{array}{l}
-\mathsf{CONSTRUCTOR} \\
-\left\langle{{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast}\,\mathbin{\mathtt{,}}\,{{\mathsf{typeParameterIR}}_{\mathsf{impl}}}^{\ast}\right\rangle\,\left({\mathsf{constructorParameterIR}}^{\ast}\right)\,\mathbin{\mathtt{:}}\,\mathsf{typeIR},
+\mathsf{CONSTRUCTOR}\,\left\langle{{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast}\,\mathbin{\mathtt{,}}\,{{\mathsf{typeParameterIR}}_{\mathsf{impl}}}^{\ast}\right\rangle \\
+\left({\mathsf{constructorParameterIR}}^{\ast}\right)\,\mathbin{\mathtt{:}}\,\mathsf{typeIR},
 \end{array} \\
 {\mathsf{typeArgumentIR}}^{\ast}
 \end{array}\right) & = & \left({\mathsf{constructorTypeIR}}_{\mathsf{spec}}, {{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}\right) \\
 \mathrlap{\displaystyle \quad\text{if}\,\begin{array}{r@{\quad}l}
 {\scriptstyle\mathtt{(1)}} & {\mathsf{typeParameterIR}}^{\ast} = {{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{typeParameterIR}}_{\mathsf{impl}}}^{\ast} \\
 {\scriptstyle\mathtt{(2)}} & \left|{{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast}\right| > 0 \land \left|{\mathsf{typeArgumentIR}}^{\ast}\right| = 0 \\
-{\scriptstyle\mathtt{(3)}} & {{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast} = \mathrm{IR\#fresh\_typeIds}\left(\left|{\mathsf{typeParameterIR}}^{\ast}\right|\right) \\
+{\scriptstyle\mathtt{(3)}} & {{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast} = \mathrm{IR\#fresh\_typeIds}\left(\mathsf{B}, \left|{\mathsf{typeParameterIR}}^{\ast}\right|\right) \\
 {\scriptstyle\mathtt{(4)}} & {\left(\left({\mathsf{typeArgumentIR}}_{\mathsf{fresh}} = {\,}_{\mathsf{NAME}}\,{\mathsf{typeId}}_{\mathsf{fresh}}\right)\right)}^{\ast} \\
 {\scriptstyle\mathtt{(5)}} & \mathsf{theta} = \left\{{\left(\mathsf{typeParameterIR}\,\mathbin{\mathtt{:}}\,{\mathsf{typeArgumentIR}}_{\mathsf{fresh}}\right)}^{\ast}\right\} \\
 {\scriptstyle\mathtt{(6)}} & {\mathsf{constructorTypeIR}}_{\mathsf{spec}} \\
@@ -6959,9 +6975,10 @@ source: test-driver/tests/speclang.rs
 \end{array}\right)
 \end{array}}\smash{\hphantom{\begin{array}{r}
 \mathrm{TypOps\#specialize\_constructorTypeDefIR}\left(\begin{array}{l}
+\mathsf{B}, \\
 \begin{array}{l}
-\mathsf{CONSTRUCTOR} \\
-\left\langle{{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast}\,\mathbin{\mathtt{,}}\,{{\mathsf{typeParameterIR}}_{\mathsf{impl}}}^{\ast}\right\rangle\,\left({\mathsf{constructorParameterIR}}^{\ast}\right)\,\mathbin{\mathtt{:}}\,\mathsf{typeIR},
+\mathsf{CONSTRUCTOR}\,\left\langle{{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast}\,\mathbin{\mathtt{,}}\,{{\mathsf{typeParameterIR}}_{\mathsf{impl}}}^{\ast}\right\rangle \\
+\left({\mathsf{constructorParameterIR}}^{\ast}\right)\,\mathbin{\mathtt{:}}\,\mathsf{typeIR},
 \end{array} \\
 {\mathsf{typeArgumentIR}}^{\ast}
 \end{array}\right)
@@ -6969,9 +6986,10 @@ source: test-driver/tests/speclang.rs
 \end{array}}\smash{\hphantom{\begin{array}{l}
 \begin{array}{rcl}
 \mathrm{TypOps\#specialize\_constructorTypeDefIR}\left(\begin{array}{l}
+\mathsf{B}, \\
 \begin{array}{l}
-\mathsf{CONSTRUCTOR} \\
-\left\langle{{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast}\,\mathbin{\mathtt{,}}\,{{\mathsf{typeParameterIR}}_{\mathsf{impl}}}^{\ast}\right\rangle\,\left({\mathsf{constructorParameterIR}}^{\ast}\right)\,\mathbin{\mathtt{:}}\,\mathsf{typeIR},
+\mathsf{CONSTRUCTOR}\,\left\langle{{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast}\,\mathbin{\mathtt{,}}\,{{\mathsf{typeParameterIR}}_{\mathsf{impl}}}^{\ast}\right\rangle \\
+\left({\mathsf{constructorParameterIR}}^{\ast}\right)\,\mathbin{\mathtt{:}}\,\mathsf{typeIR},
 \end{array} \\
 {\mathsf{typeArgumentIR}}^{\ast}
 \end{array}\right) & = & \left({\mathsf{constructorTypeIR}}_{\mathsf{spec}}, {{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}\right)
@@ -6979,7 +6997,7 @@ source: test-driver/tests/speclang.rs
 \quad\text{if}\,\begin{array}{r@{\quad}l}
 {\scriptstyle\mathtt{(1)}} & {\mathsf{typeParameterIR}}^{\ast} = {{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{typeParameterIR}}_{\mathsf{impl}}}^{\ast} \\
 {\scriptstyle\mathtt{(2)}} & \left|{{\mathsf{typeParameterIR}}_{\mathsf{expl}}}^{\ast}\right| > 0 \land \left|{\mathsf{typeArgumentIR}}^{\ast}\right| = 0 \\
-{\scriptstyle\mathtt{(3)}} & {{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast} = \mathrm{IR\#fresh\_typeIds}\left(\left|{\mathsf{typeParameterIR}}^{\ast}\right|\right) \\
+{\scriptstyle\mathtt{(3)}} & {{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast} = \mathrm{IR\#fresh\_typeIds}\left(\mathsf{B}, \left|{\mathsf{typeParameterIR}}^{\ast}\right|\right) \\
 {\scriptstyle\mathtt{(4)}} & {\left(\left({\mathsf{typeArgumentIR}}_{\mathsf{fresh}} = {\,}_{\mathsf{NAME}}\,{\mathsf{typeId}}_{\mathsf{fresh}}\right)\right)}^{\ast} \\
 {\scriptstyle\mathtt{(5)}} & \mathsf{theta} = \left\{{\left(\mathsf{typeParameterIR}\,\mathbin{\mathtt{:}}\,{\mathsf{typeArgumentIR}}_{\mathsf{fresh}}\right)}^{\ast}\right\} \\
 {\scriptstyle\mathtt{(6)}} & {\mathsf{constructorTypeIR}}_{\mathsf{spec}} \\
@@ -7215,21 +7233,26 @@ source: test-driver/tests/speclang.rs
  & \quad\quad= \mathrm{TypOps\#typeParameterListIR\_of\_callableTypeDefIR}\left({\mathsf{externMethodTypeDefIR}}_{\mathsf{b}}\right) \\
 {\scriptstyle\mathtt{(3)}} & \left|{{\mathsf{typeParameterIR}}_{\mathsf{expl\_a}}}^{\ast}\right| = \left|{{\mathsf{typeParameterIR}}_{\mathsf{expl\_b}}}^{\ast}\right| \\
 {\scriptstyle\mathtt{(4)}} & \left|{{\mathsf{typeParameterIR}}_{\mathsf{impl\_a}}}^{\ast}\right| = \left|{{\mathsf{typeParameterIR}}_{\mathsf{impl\_b}}}^{\ast}\right| \\
-{\scriptstyle\mathtt{(5)}} & {{\mathsf{typeParameterIR}}_{\mathsf{fresh}}}^{\ast} \\
- & \quad\quad= \mathrm{IR\#fresh\_typeIds}\left(\left|{{\mathsf{typeParameterIR}}_{\mathsf{expl\_a}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{typeParameterIR}}_{\mathsf{impl\_a}}}^{\ast}\right|\right) \\
-{\scriptstyle\mathtt{(6)}} & {{\mathsf{typeParameterIR}}_{\mathsf{a}}}^{\ast} = {{\mathsf{typeParameterIR}}_{\mathsf{expl\_a}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{typeParameterIR}}_{\mathsf{impl\_a}}}^{\ast} \\
-{\scriptstyle\mathtt{(7)}} & {\mathsf{theta}}_{\mathsf{a}} = \left\{{\left({\mathsf{typeParameterIR}}_{\mathsf{a}}\,\mathbin{\mathtt{:}}\,\left({\,}_{\mathsf{NAME}}\,{\mathsf{typeParameterIR}}_{\mathsf{fresh}}\right)\right)}^{\ast}\right\} \\
-{\scriptstyle\mathtt{(8)}} & {\mathsf{externMethodTypeIR}}_{\mathsf{a}} \\
+{\scriptstyle\mathtt{(5)}} & \mathsf{B} \\
+ & \quad\quad= \mathrm{Stdlib\#union\_set}\left\langle\mathsf{typeId}\right\rangle\left(\begin{array}{l}
+\mathrm{TypOps\#free\_callableTypeDefIR}\left({\mathsf{externMethodTypeDefIR}}_{\mathsf{a}}\right), \\
+\quad\quad\mathrm{TypOps\#free\_callableTypeDefIR}\left({\mathsf{externMethodTypeDefIR}}_{\mathsf{b}}\right)
+\end{array}\right) \\
+{\scriptstyle\mathtt{(6)}} & {{\mathsf{typeParameterIR}}_{\mathsf{fresh}}}^{\ast} \\
+ & \quad\quad= \mathrm{IR\#fresh\_typeIds}\left(\mathsf{B}, \left|{{\mathsf{typeParameterIR}}_{\mathsf{expl\_a}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{typeParameterIR}}_{\mathsf{impl\_a}}}^{\ast}\right|\right) \\
+{\scriptstyle\mathtt{(7)}} & {{\mathsf{typeParameterIR}}_{\mathsf{a}}}^{\ast} = {{\mathsf{typeParameterIR}}_{\mathsf{expl\_a}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{typeParameterIR}}_{\mathsf{impl\_a}}}^{\ast} \\
+{\scriptstyle\mathtt{(8)}} & {\mathsf{theta}}_{\mathsf{a}} = \left\{{\left({\mathsf{typeParameterIR}}_{\mathsf{a}}\,\mathbin{\mathtt{:}}\,\left({\,}_{\mathsf{NAME}}\,{\mathsf{typeParameterIR}}_{\mathsf{fresh}}\right)\right)}^{\ast}\right\} \\
+{\scriptstyle\mathtt{(9)}} & {\mathsf{externMethodTypeIR}}_{\mathsf{a}} \\
  & \quad\quad= \mathrm{TypOps\#callableTypeIR\_of\_callableTypeDefIR}\left({\mathsf{externMethodTypeDefIR}}_{\mathsf{a}}\right) \\
-{\scriptstyle\mathtt{(9)}} & {\mathsf{externMethodTypeIR}}_{\mathsf{a\_subst}} \\
+{\scriptstyle\mathtt{(10)}} & {\mathsf{externMethodTypeIR}}_{\mathsf{a\_subst}} \\
  & \quad\quad= \mathrm{TypOps\#subst\_callableTypeIR}\left({\mathsf{theta}}_{\mathsf{a}}, {\mathsf{externMethodTypeIR}}_{\mathsf{a}}\right) \\
-{\scriptstyle\mathtt{(10)}} & {{\mathsf{typeParameterIR}}_{\mathsf{b}}}^{\ast} = {{\mathsf{typeParameterIR}}_{\mathsf{expl\_b}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{typeParameterIR}}_{\mathsf{impl\_b}}}^{\ast} \\
-{\scriptstyle\mathtt{(11)}} & {\mathsf{theta}}_{\mathsf{b}} = \left\{{\left({\mathsf{typeParameterIR}}_{\mathsf{b}}\,\mathbin{\mathtt{:}}\,\left({\,}_{\mathsf{NAME}}\,{\mathsf{typeParameterIR}}_{\mathsf{fresh}}\right)\right)}^{\ast}\right\} \\
-{\scriptstyle\mathtt{(12)}} & {\mathsf{externMethodTypeIR}}_{\mathsf{b}} \\
+{\scriptstyle\mathtt{(11)}} & {{\mathsf{typeParameterIR}}_{\mathsf{b}}}^{\ast} = {{\mathsf{typeParameterIR}}_{\mathsf{expl\_b}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{typeParameterIR}}_{\mathsf{impl\_b}}}^{\ast} \\
+{\scriptstyle\mathtt{(12)}} & {\mathsf{theta}}_{\mathsf{b}} = \left\{{\left({\mathsf{typeParameterIR}}_{\mathsf{b}}\,\mathbin{\mathtt{:}}\,\left({\,}_{\mathsf{NAME}}\,{\mathsf{typeParameterIR}}_{\mathsf{fresh}}\right)\right)}^{\ast}\right\} \\
+{\scriptstyle\mathtt{(13)}} & {\mathsf{externMethodTypeIR}}_{\mathsf{b}} \\
  & \quad\quad= \mathrm{TypOps\#callableTypeIR\_of\_callableTypeDefIR}\left({\mathsf{externMethodTypeDefIR}}_{\mathsf{b}}\right) \\
-{\scriptstyle\mathtt{(13)}} & {\mathsf{externMethodTypeIR}}_{\mathsf{b\_subst}} \\
+{\scriptstyle\mathtt{(14)}} & {\mathsf{externMethodTypeIR}}_{\mathsf{b\_subst}} \\
  & \quad\quad= \mathrm{TypOps\#subst\_callableTypeIR}\left({\mathsf{theta}}_{\mathsf{b}}, {\mathsf{externMethodTypeIR}}_{\mathsf{b}}\right) \\
-{\scriptstyle\mathtt{(14)}} & {\mathsf{externMethodTypeIR}}_{\mathsf{a\_subst}} \sim {\mathsf{externMethodTypeIR}}_{\mathsf{b\_subst}}
+{\scriptstyle\mathtt{(15)}} & {\mathsf{externMethodTypeIR}}_{\mathsf{a\_subst}} \sim {\mathsf{externMethodTypeIR}}_{\mathsf{b\_subst}}
 \end{array}}{{\mathsf{externMethodTypeDefIR}}_{\mathsf{a}} \sim {\mathsf{externMethodTypeDefIR}}_{\mathsf{b}}}}
 \end{array}
 
@@ -23275,7 +23298,8 @@ source: test-driver/tests/speclang.rs
 \end{array}\right) \\
 {\scriptstyle\mathtt{(2)}} & \left(\mathsf{externFunctionTypeIR}, \mathsf{\_}\right) \\
  & \quad\quad= \mathrm{TypOps\#specialize\_callableTypeDefIR}\left(\begin{array}{l}
-\mathsf{functionTypeDefIR}, \\
+\mathrm{TypCtx\#bound}\left(\mathsf{p}, \mathsf{TC}\right), \\
+\quad\quad\mathsf{functionTypeDefIR}, \\
 \quad\quad{\mathsf{typeArgumentIR}}^{\ast}
 \end{array}\right) \\
 {\scriptstyle\mathtt{(3)}} & \mathsf{EXTERN\_FUNCTION}\,\texttt{"static\_assert"}\,\left({\mathsf{parameterIR}}^{\ast}\right)\,\mathbin{\mathtt{:}}\,\mathsf{BOOL} \\
@@ -23389,15 +23413,15 @@ source: test-driver/tests/speclang.rs
 
 
 
-\mathrm{Typing\#Type} : \mathsf{cursor}\,\mathsf{typingContext} \mathrel{\vdash} \mathsf{typeOrVoid} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,{\mathsf{typeId}}^{\ast}
+\mathrm{Typing\#Type} : \mathsf{cursor}\,\mathsf{typingContext}\,\mathsf{bound} \mathrel{\vdash} \mathsf{typeOrVoid} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,{\mathsf{typeId}}^{\ast}
 
 \mathrm{Typing\#TypeParameterListOpt} : \mathsf{cursor}\,\mathsf{typingContext} \mathrel{\vdash} \mathsf{typeParameterListOpt} : \mathsf{typingContext}\,{\mathsf{typeId}}^{\ast}
 
-\mathrm{Typing\#TypeArgument} : \mathsf{cursor}\,\mathsf{typingContext} \mathrel{\vdash} \mathsf{typeArgument} : \mathsf{typeArgumentIR}\,\mathbin{\mathtt{\#}}\,{\mathsf{typeId}}^{\ast}
+\mathrm{Typing\#TypeArgument} : \mathsf{cursor}\,\mathsf{typingContext}\,\mathsf{bound} \mathrel{\vdash} \mathsf{typeArgument} : \mathsf{typeArgumentIR}\,\mathbin{\mathtt{\#}}\,{\mathsf{typeId}}^{\ast}
 
-\mathrm{Typing\#TypeArguments} : \mathsf{cursor}\,\mathsf{typingContext} \mathrel{\vdash} {\mathsf{typeArgument}}^{\ast} : \mathsf{typeArgumentListIR}\,\mathbin{\mathtt{\#}}\,{\mathsf{typeId}}^{\ast}
+\mathrm{Typing\#TypeArguments} : \mathsf{cursor}\,\mathsf{typingContext}\,\mathsf{bound} \mathrel{\vdash} {\mathsf{typeArgument}}^{\ast} : \mathsf{typeArgumentListIR}\,\mathbin{\mathtt{\#}}\,{\mathsf{typeId}}^{\ast}
 
-\mathrm{Typing\#TypeArgumentList} : \mathsf{cursor}\,\mathsf{typingContext} \mathrel{\vdash} \mathsf{typeArgumentList} : \mathsf{typeArgumentListIR}\,\mathbin{\mathtt{\#}}\,{\mathsf{typeId}}^{\ast}
+\mathrm{Typing\#TypeArgumentList} : \mathsf{cursor}\,\mathsf{typingContext}\,\mathsf{bound} \mathrel{\vdash} \mathsf{typeArgumentList} : \mathsf{typeArgumentListIR}\,\mathbin{\mathtt{\#}}\,{\mathsf{typeId}}^{\ast}
 
 
 
@@ -23425,7 +23449,7 @@ source: test-driver/tests/speclang.rs
 
 
 
-\mathrm{Typing\#Parameter} : \mathsf{cursor}\,\mathsf{typingContext} \mathrel{\vdash} \mathsf{parameter} : \mathsf{parameterIR}\,\mathbin{\mathtt{\#}}\,{\mathsf{typeId}}^{\ast}
+\mathrm{Typing\#Parameter} : \mathsf{cursor}\,\mathsf{typingContext}\,\mathsf{bound} \mathrel{\vdash} \mathsf{parameter} : \mathsf{parameterIR}\,\mathbin{\mathtt{\#}}\,{\mathsf{typeId}}^{\ast}
 
 \mathrm{Typing\#ParameterList} : \mathsf{cursor}\,\mathsf{typingContext} \mathrel{\vdash} \mathsf{parameterList} : \mathsf{typingContext}\,\mathsf{parameterListIR}\,\mathbin{\mathtt{\#}}\,{\mathsf{typeId}}^{\ast}
 
@@ -23666,7 +23690,7 @@ source: test-driver/tests/speclang.rs
 
 \mathrm{Typing\#CallableTarget\_lvalue} : \mathsf{cursor}\,\mathsf{typingContext} \mathrel{\vdash} \mathsf{lvalue} : \mathsf{callableTargetIR}
 
-\mathrm{Typing\#CallableType} : \mathsf{cursor}\,\mathsf{typingContext} \mathrel{\vdash} \mathsf{callableTargetIR}\,\left\langle\mathsf{typeArgumentListIR}\right\rangle\,\left({\mathsf{argumentIR}}^{\ast}\right) : \mathsf{callableTypeIR}\,\left\langle\mathbin{\mathtt{\#}}\,{\mathsf{typeId}}^{\ast}\right\rangle\,\left(\mathbin{\mathtt{\#}}\,{\mathsf{id}}^{\ast}\,\mathbin{\mathtt{\#}}\,{\mathsf{id}}^{\ast}\right)
+\mathrm{Typing\#CallableType} : \mathsf{cursor}\,\mathsf{typingContext}\,\mathsf{bound} \mathrel{\vdash} \mathsf{callableTargetIR}\,\left\langle\mathsf{typeArgumentListIR}\right\rangle\,\left({\mathsf{argumentIR}}^{\ast}\right) : \mathsf{callableTypeIR}\,\left\langle\mathbin{\mathtt{\#}}\,{\mathsf{typeId}}^{\ast}\right\rangle\,\left(\mathbin{\mathtt{\#}}\,{\mathsf{id}}^{\ast}\,\mathbin{\mathtt{\#}}\,{\mathsf{id}}^{\ast}\right)
 
 
 
@@ -23674,7 +23698,7 @@ source: test-driver/tests/speclang.rs
 
 
 
-\mathrm{Typing\#ConstructorType} : \mathsf{cursor}\,\mathsf{typingContext} \mathrel{\vdash} \mathsf{constructorTargetIR}\,\left({\mathsf{argumentIR}}^{\ast}\right) : \mathsf{constructorTypeIR}\,\left\langle\mathbin{\mathtt{\#}}\,{\mathsf{typeId}}^{\ast}\right\rangle\,\left(\mathbin{\mathtt{\#}}\,{\mathsf{id}}^{\ast}\,\mathbin{\mathtt{\#}}\,{\mathsf{id}}^{\ast}\right)
+\mathrm{Typing\#ConstructorType} : \mathsf{cursor}\,\mathsf{typingContext}\,\mathsf{bound} \mathrel{\vdash} \mathsf{constructorTargetIR}\,\left({\mathsf{argumentIR}}^{\ast}\right) : \mathsf{constructorTypeIR}\,\left\langle\mathbin{\mathtt{\#}}\,{\mathsf{typeId}}^{\ast}\right\rangle\,\left(\mathbin{\mathtt{\#}}\,{\mathsf{id}}^{\ast}\,\mathbin{\mathtt{\#}}\,{\mathsf{id}}^{\ast}\right)
 
 
 
@@ -23691,42 +23715,42 @@ source: test-driver/tests/speclang.rs
 
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Type-void}}} \\
-{\displaystyle \frac{}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{VOID} : \mathsf{VOID}\,\mathbin{\mathtt{\#}}\,\epsilon}}
+{\displaystyle \frac{}{\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} \mathsf{VOID} : \mathsf{VOID}\,\mathbin{\mathtt{\#}}\,\epsilon}}
 \end{array}
 
 
 
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Type-boolean}}} \\
-{\displaystyle \frac{}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{BOOL} : \mathsf{BOOL}\,\mathbin{\mathtt{\#}}\,\epsilon}}
+{\displaystyle \frac{}{\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} \mathsf{BOOL} : \mathsf{BOOL}\,\mathbin{\mathtt{\#}}\,\epsilon}}
 \end{array}
 
 
 
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Type-error}}} \\
-{\displaystyle \frac{}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{ERROR} : \mathsf{ERROR}\,\mathbin{\mathtt{\#}}\,\epsilon}}
+{\displaystyle \frac{}{\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} \mathsf{ERROR} : \mathsf{ERROR}\,\mathbin{\mathtt{\#}}\,\epsilon}}
 \end{array}
 
 
 
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Type-matchKind}}} \\
-{\displaystyle \frac{}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{MATCH\_KIND} : \mathsf{MATCH\_KIND}\,\mathbin{\mathtt{\#}}\,\epsilon}}
+{\displaystyle \frac{}{\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} \mathsf{MATCH\_KIND} : \mathsf{MATCH\_KIND}\,\mathbin{\mathtt{\#}}\,\epsilon}}
 \end{array}
 
 
 
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Type-string}}} \\
-{\displaystyle \frac{}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{STRING} : \mathsf{STRING}\,\mathbin{\mathtt{\#}}\,\epsilon}}
+{\displaystyle \frac{}{\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} \mathsf{STRING} : \mathsf{STRING}\,\mathbin{\mathtt{\#}}\,\epsilon}}
 \end{array}
 
 
 
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Type-arbitraryInt}}} \\
-{\displaystyle \frac{}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{INT} : \mathsf{INT}\,\mathbin{\mathtt{\#}}\,\epsilon}}
+{\displaystyle \frac{}{\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} \mathsf{INT} : \mathsf{INT}\,\mathbin{\mathtt{\#}}\,\epsilon}}
 \end{array}
 
 
@@ -23734,7 +23758,7 @@ source: test-driver/tests/speclang.rs
 \begin{gathered}
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Type-integer}}} \\
-{\displaystyle \frac{\mathsf{n} > 0}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{INT}\,\left\langle\mathsf{n}\right\rangle : \left(\mathsf{INT}\,\left\langle\mathsf{n}\right\rangle\right)\,\mathbin{\mathtt{\#}}\,\epsilon}}
+{\displaystyle \frac{\mathsf{n} > 0}{\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} \mathsf{INT}\,\left\langle\mathsf{n}\right\rangle : \left(\mathsf{INT}\,\left\langle\mathsf{n}\right\rangle\right)\,\mathbin{\mathtt{\#}}\,\epsilon}}
 \end{array} \\[1ex]
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Type-expression}}} \\
@@ -23744,7 +23768,7 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(3)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{typedExpressionIR} \hookrightarrow \mathsf{integerValue} \\
 {\scriptstyle\mathtt{(4)}} & \mathsf{n} = \mathrm{ValOps\#nat\_of\_integerValue}\left(\mathsf{integerValue}\right) \\
 {\scriptstyle\mathtt{(5)}} & \mathsf{n} > 0
-\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{INT}\,\left\langle\left(\mathsf{expression}\right)\right\rangle : \left(\mathsf{INT}\,\left\langle\mathsf{n}\right\rangle\right)\,\mathbin{\mathtt{\#}}\,\epsilon}}
+\end{array}}{\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} \mathsf{INT}\,\left\langle\left(\mathsf{expression}\right)\right\rangle : \left(\mathsf{INT}\,\left\langle\mathsf{n}\right\rangle\right)\,\mathbin{\mathtt{\#}}\,\epsilon}}
 \end{array}
 \end{gathered}
 
@@ -23753,11 +23777,11 @@ source: test-driver/tests/speclang.rs
 \begin{gathered}
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Type-none}}} \\
-{\displaystyle \frac{}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{BIT} : \left(\mathsf{BIT}\,\left\langle1\right\rangle\right)\,\mathbin{\mathtt{\#}}\,\epsilon}}
+{\displaystyle \frac{}{\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} \mathsf{BIT} : \left(\mathsf{BIT}\,\left\langle1\right\rangle\right)\,\mathbin{\mathtt{\#}}\,\epsilon}}
 \end{array} \\[1ex]
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Type-integer}}} \\
-{\displaystyle \frac{}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{BIT}\,\left\langle\mathsf{n}\right\rangle : \left(\mathsf{BIT}\,\left\langle\mathsf{n}\right\rangle\right)\,\mathbin{\mathtt{\#}}\,\epsilon}}
+{\displaystyle \frac{}{\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} \mathsf{BIT}\,\left\langle\mathsf{n}\right\rangle : \left(\mathsf{BIT}\,\left\langle\mathsf{n}\right\rangle\right)\,\mathbin{\mathtt{\#}}\,\epsilon}}
 \end{array} \\[1ex]
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Type-expression}}} \\
@@ -23766,7 +23790,7 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(2)}} & \mathsf{LCTK} = \mathrm{IR\#ctk\_of\_typedExpressionIR}\left(\mathsf{typedExpressionIR}\right) \\
 {\scriptstyle\mathtt{(3)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{typedExpressionIR} \hookrightarrow \mathsf{integerValue} \\
 {\scriptstyle\mathtt{(4)}} & \mathsf{n} = \mathrm{ValOps\#nat\_of\_integerValue}\left(\mathsf{integerValue}\right)
-\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{BIT}\,\left\langle\left(\mathsf{expression}\right)\right\rangle : \left(\mathsf{BIT}\,\left\langle\mathsf{n}\right\rangle\right)\,\mathbin{\mathtt{\#}}\,\epsilon}}
+\end{array}}{\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} \mathsf{BIT}\,\left\langle\left(\mathsf{expression}\right)\right\rangle : \left(\mathsf{BIT}\,\left\langle\mathsf{n}\right\rangle\right)\,\mathbin{\mathtt{\#}}\,\epsilon}}
 \end{array}
 \end{gathered}
 
@@ -23775,7 +23799,7 @@ source: test-driver/tests/speclang.rs
 \begin{gathered}
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Type-integer}}} \\
-{\displaystyle \frac{}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{VARBIT}\,\left\langle\mathsf{n}\right\rangle : \left(\mathsf{VARBIT}\,\left\langle\mathsf{n}\right\rangle\right)\,\mathbin{\mathtt{\#}}\,\epsilon}}
+{\displaystyle \frac{}{\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} \mathsf{VARBIT}\,\left\langle\mathsf{n}\right\rangle : \left(\mathsf{VARBIT}\,\left\langle\mathsf{n}\right\rangle\right)\,\mathbin{\mathtt{\#}}\,\epsilon}}
 \end{array} \\[1ex]
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Type-expression}}} \\
@@ -23784,7 +23808,7 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(2)}} & \mathsf{LCTK} = \mathrm{IR\#ctk\_of\_typedExpressionIR}\left(\mathsf{typedExpressionIR}\right) \\
 {\scriptstyle\mathtt{(3)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{typedExpressionIR} \hookrightarrow \mathsf{integerValue} \\
 {\scriptstyle\mathtt{(4)}} & \mathsf{n} = \mathrm{ValOps\#nat\_of\_integerValue}\left(\mathsf{integerValue}\right)
-\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{VARBIT}\,\left\langle\left(\mathsf{expression}\right)\right\rangle : \left(\mathsf{VARBIT}\,\left\langle\mathsf{n}\right\rangle\right)\,\mathbin{\mathtt{\#}}\,\epsilon}}
+\end{array}}{\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} \mathsf{VARBIT}\,\left\langle\left(\mathsf{expression}\right)\right\rangle : \left(\mathsf{VARBIT}\,\left\langle\mathsf{n}\right\rangle\right)\,\mathbin{\mathtt{\#}}\,\epsilon}}
 \end{array}
 \end{gathered}
 
@@ -23793,7 +23817,7 @@ source: test-driver/tests/speclang.rs
 \begin{gathered}
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Type-identifier}}} \\
-{\displaystyle \frac{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\,}_{\mathsf{TID}}\,\mathsf{typeId} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\,}_{\mathsf{ID}}\,\mathsf{typeId} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}}}
+{\displaystyle \frac{\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} {\,}_{\mathsf{TID}}\,\mathsf{typeId} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}}{\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} {\,}_{\mathsf{ID}}\,\mathsf{typeId} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}}}
 \end{array} \\[1ex]
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Type-monomorphic}}} \\
@@ -23802,7 +23826,7 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(2)}} & \mathsf{typeDefIR} = \mathrm{TypCtx\#find\_typeDef}\left(\mathsf{p}, \mathsf{TC}, \mathsf{prefixedNameIR}\right) \\
 {\scriptstyle\mathtt{(3)}} & \mathrm{TypOps\#is\_monomorphic\_typeDefIR}\left(\mathsf{typeDefIR}\right) \\
 {\scriptstyle\mathtt{(4)}} & \mathsf{typeIR} = \mathrm{TypOps\#typeIR\_of\_typeDefIR}\left(\mathsf{typeDefIR}\right)
-\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{prefixedTypeName} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,\epsilon}}
+\end{array}}{\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} \mathsf{prefixedTypeName} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,\epsilon}}
 \end{array} \\[1ex]
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Type-polymorphic}}} \\
@@ -23811,7 +23835,7 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(2)}} & \mathsf{typeDefIR} = \mathrm{TypCtx\#find\_typeDef}\left(\mathsf{p}, \mathsf{TC}, \mathsf{prefixedNameIR}\right) \\
 {\scriptstyle\mathtt{(3)}} & \neg \mathrm{TypOps\#is\_monomorphic\_typeDefIR}\left(\mathsf{typeDefIR}\right) \\
 {\scriptstyle\mathtt{(4)}} & \mathsf{typeIR} = \mathrm{TypOps\#specialize\_typeDefIR}\left(\mathsf{typeDefIR}, \epsilon\right)
-\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{prefixedTypeName} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,\epsilon}}
+\end{array}}{\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} \mathsf{prefixedTypeName} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,\epsilon}}
 \end{array}
 \end{gathered}
 
@@ -23823,9 +23847,9 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(1)}} & \mathsf{prefixedNameIR} = \mathrm{IR\#prefixedTypeName}\left(\mathsf{prefixedTypeName}\right) \\
 {\scriptstyle\mathtt{(2)}} & \mathsf{typeDefIR} = \mathrm{TypCtx\#find\_typeDef}\left(\mathsf{p}, \mathsf{TC}, \mathsf{prefixedNameIR}\right) \\
 {\scriptstyle\mathtt{(3)}} & \mathrm{TypOps\#is\_polymorphic\_typeDefIR}\left(\mathsf{typeDefIR}\right) \\
-{\scriptstyle\mathtt{(4)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{typeArgumentList} : {{\mathsf{typeIR}}_{\mathsf{arg}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast} \\
+{\scriptstyle\mathtt{(4)}} & \mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} \mathsf{typeArgumentList} : {{\mathsf{typeIR}}_{\mathsf{arg}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast} \\
 {\scriptstyle\mathtt{(5)}} & \mathsf{typeIR} = \mathrm{TypOps\#specialize\_typeDefIR}\left(\mathsf{typeDefIR}, {{\mathsf{typeIR}}_{\mathsf{arg}}}^{\ast}\right)
-\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{prefixedTypeName}\,\left\langle\mathsf{typeArgumentList}\right\rangle : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}}}
+\end{array}}{\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} \mathsf{prefixedTypeName}\,\left\langle\mathsf{typeArgumentList}\right\rangle : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}}}
 \end{array}
 
 
@@ -23833,7 +23857,7 @@ source: test-driver/tests/speclang.rs
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Type-headerStackType}}} \\
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{type} : {\mathsf{typeIR}}_{\mathsf{base}}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast} \\
+{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} \mathsf{type} : {\mathsf{typeIR}}_{\mathsf{base}}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast} \\
 {\scriptstyle\mathtt{(2)}} & {\mathsf{typeIR}}_{\mathsf{base'}} = \mathrm{TypOps\#unroll\_typeIR}\left({\mathsf{typeIR}}_{\mathsf{base}}\right) \\
 {\scriptstyle\mathtt{(3)}} & {\mathsf{typeIR}}_{\mathsf{base'}} \mathrel{<:} \mathsf{headerTypeIR} \lor {\mathsf{typeIR}}_{\mathsf{base'}} \mathrel{<:} \mathsf{headerUnionTypeIR} \\
 {\scriptstyle\mathtt{(4)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{expression}}_{\mathsf{size}} : {\mathsf{typedExpressionIR}}_{\mathsf{size}} \\
@@ -23841,13 +23865,13 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(6)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{size}} \hookrightarrow {\mathsf{integerValue}}_{\mathsf{size}} \\
 {\scriptstyle\mathtt{(7)}} & {\mathsf{n}}_{\mathsf{size}} = \mathrm{ValOps\#nat\_of\_integerValue}\left({\mathsf{integerValue}}_{\mathsf{size}}\right) \\
 {\scriptstyle\mathtt{(8)}} & {\mathsf{n}}_{\mathsf{size}} > 0
-\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{type}\,\left[{\mathsf{expression}}_{\mathsf{size}}\right] : \left(\mathsf{HEADER\_STACK}\,{\mathsf{typeIR}}_{\mathsf{base}}\,\left[{\mathsf{n}}_{\mathsf{size}}\right]\right)\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}}}
+\end{array}}{\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} \mathsf{type}\,\left[{\mathsf{expression}}_{\mathsf{size}}\right] : \left(\mathsf{HEADER\_STACK}\,{\mathsf{typeIR}}_{\mathsf{base}}\,\left[{\mathsf{n}}_{\mathsf{size}}\right]\right)\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}}}
 \end{array}
 
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Type-arrayType}}} \\
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{type} : {\mathsf{typeIR}}_{\mathsf{base}}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast} \\
+{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} \mathsf{type} : {\mathsf{typeIR}}_{\mathsf{base}}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast} \\
 {\scriptstyle\mathtt{(2)}} & {\mathsf{typeIR}}_{\mathsf{base'}} = \mathrm{TypOps\#unroll\_typeIR}\left({\mathsf{typeIR}}_{\mathsf{base}}\right) \\
 {\scriptstyle\mathtt{(3)}} & \neg \left({\mathsf{typeIR}}_{\mathsf{base'}} \mathrel{<:} \mathsf{headerTypeIR} \lor {\mathsf{typeIR}}_{\mathsf{base'}} \mathrel{<:} \mathsf{headerUnionTypeIR}\right) \\
 {\scriptstyle\mathtt{(4)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{expression}}_{\mathsf{size}} : {\mathsf{typedExpressionIR}}_{\mathsf{size}} \\
@@ -23855,21 +23879,21 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(6)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typedExpressionIR}}_{\mathsf{size}} \hookrightarrow {\mathsf{integerValue}}_{\mathsf{size}} \\
 {\scriptstyle\mathtt{(7)}} & {\mathsf{n}}_{\mathsf{size}} = \mathrm{ValOps\#nat\_of\_integerValue}\left({\mathsf{integerValue}}_{\mathsf{size}}\right) \\
 {\scriptstyle\mathtt{(8)}} & {\mathsf{n}}_{\mathsf{size}} > 0
-\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{type}\,\left[{\mathsf{expression}}_{\mathsf{size}}\right] : \left(\mathsf{ARRAY}\,{\mathsf{typeIR}}_{\mathsf{base}}\,\left[{\mathsf{n}}_{\mathsf{size}}\right]\right)\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}}}
+\end{array}}{\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} \mathsf{type}\,\left[{\mathsf{expression}}_{\mathsf{size}}\right] : \left(\mathsf{ARRAY}\,{\mathsf{typeIR}}_{\mathsf{base}}\,\left[{\mathsf{n}}_{\mathsf{size}}\right]\right)\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}}}
 \end{array}
 
 
 
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Type-listType}}} \\
-{\displaystyle \frac{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{typeArgument} : {\mathsf{typeIR}}_{\mathsf{arg}}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{LIST}\,\left\langle\mathsf{typeArgument}\right\rangle : \left(\mathsf{LIST}\,\left\langle{\mathsf{typeIR}}_{\mathsf{arg}}\right\rangle\right)\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}}}
+{\displaystyle \frac{\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} \mathsf{typeArgument} : {\mathsf{typeIR}}_{\mathsf{arg}}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}}{\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} \mathsf{LIST}\,\left\langle\mathsf{typeArgument}\right\rangle : \left(\mathsf{LIST}\,\left\langle{\mathsf{typeIR}}_{\mathsf{arg}}\right\rangle\right)\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}}}
 \end{array}
 
 
 
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Type-tupleType}}} \\
-{\displaystyle \frac{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{typeArgumentList} : {{\mathsf{typeIR}}_{\mathsf{arg}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{TUPLE}\,\left\langle\mathsf{typeArgumentList}\right\rangle : \left(\mathsf{TUPLE}\,\left\langle{{\mathsf{typeIR}}_{\mathsf{arg}}}^{\ast}\right\rangle\right)\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}}}
+{\displaystyle \frac{\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} \mathsf{typeArgumentList} : {{\mathsf{typeIR}}_{\mathsf{arg}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}}{\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} \mathsf{TUPLE}\,\left\langle\mathsf{typeArgumentList}\right\rangle : \left(\mathsf{TUPLE}\,\left\langle{{\mathsf{typeIR}}_{\mathsf{arg}}}^{\ast}\right\rangle\right)\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}}}
 \end{array}
 
 
@@ -23877,22 +23901,22 @@ source: test-driver/tests/speclang.rs
 \begin{gathered}
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#TypeArgument-type}}} \\
-{\displaystyle \frac{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{type} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{type} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}}}
+{\displaystyle \frac{\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} \mathsf{type} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}}{\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} \mathsf{type} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}}}
 \end{array} \\[1ex]
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#TypeArgument-void}}} \\
-{\displaystyle \frac{}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{VOID} : \mathsf{VOID}\,\mathbin{\mathtt{\#}}\,\epsilon}}
+{\displaystyle \frac{}{\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} \mathsf{VOID} : \mathsf{VOID}\,\mathbin{\mathtt{\#}}\,\epsilon}}
 \end{array} \\[1ex]
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#TypeArgument-dontcare}}} \\
-{\displaystyle \frac{{\mathsf{typeId}}_{\mathsf{impl}} = \mathrm{IR\#fresh\_typeId}\left(\right)}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathbin{\mathtt{\_}} : \left({\,}_{\mathsf{NAME}}\,{\mathsf{typeId}}_{\mathsf{impl}}\right)\,\mathbin{\mathtt{\#}}\,{\mathsf{typeId}}_{\mathsf{impl}}}}
+{\displaystyle \frac{{\mathsf{typeId}}_{\mathsf{impl}} = \mathrm{IR\#fresh\_typeId}\left(\mathsf{B}\right)}{\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} \mathbin{\mathtt{\_}} : \left({\,}_{\mathsf{NAME}}\,{\mathsf{typeId}}_{\mathsf{impl}}\right)\,\mathbin{\mathtt{\#}}\,{\mathsf{typeId}}_{\mathsf{impl}}}}
 \end{array} \\[1ex]
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#TypeArgument-nonTypeName}}} \\
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
 {\scriptstyle\mathtt{(1)}} & \mathsf{typeId} = \mathrm{IR\#name}\left(\mathsf{nonTypeName}\right) \\
 {\scriptstyle\mathtt{(2)}} & \mathrm{TypCtx\#bound}\left(\mathsf{p}, \mathsf{TC}\right) \mathrel{\vdash} {\,}_{\mathsf{NAME}}\,\mathsf{typeId}
-\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{nonTypeName} : \left({\,}_{\mathsf{NAME}}\,\mathsf{typeId}\right)\,\mathbin{\mathtt{\#}}\,\epsilon}}
+\end{array}}{\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} \mathsf{nonTypeName} : \left({\,}_{\mathsf{NAME}}\,\mathsf{typeId}\right)\,\mathbin{\mathtt{\#}}\,\epsilon}}
 \end{array}
 \end{gathered}
 
@@ -23901,16 +23925,17 @@ source: test-driver/tests/speclang.rs
 \begin{gathered}
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#TypeArguments-nil}}} \\
-{\displaystyle \frac{}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \epsilon : \epsilon\,\mathbin{\mathtt{\#}}\,\epsilon}}
+{\displaystyle \frac{}{\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} \epsilon : \epsilon\,\mathbin{\mathtt{\#}}\,\epsilon}}
 \end{array} \\[1ex]
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#TypeArguments-cons}}} \\
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typeArgument}}_{\mathsf{h}} : {\mathsf{typeArgumentIR}}_{\mathsf{h}}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{impl\_h}}}^{\ast} \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {{\mathsf{typeArgument}}_{\mathsf{t}}}^{\ast} : {{\mathsf{typeArgumentIR}}_{\mathsf{t}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{impl\_t}}}^{\ast} \\
-{\scriptstyle\mathtt{(3)}} & {{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast} = {{\mathsf{typeId}}_{\mathsf{impl\_h}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{typeId}}_{\mathsf{impl\_t}}}^{\ast}
+{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} {\mathsf{typeArgument}}_{\mathsf{h}} : {\mathsf{typeArgumentIR}}_{\mathsf{h}}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{impl\_h}}}^{\ast} \\
+{\scriptstyle\mathtt{(2)}} & {\mathsf{B}}_{\mathsf{t}} = \mathrm{Stdlib\#union\_set}\left\langle\mathsf{typeId}\right\rangle\left(\mathsf{B}, \left\{{{\mathsf{typeId}}_{\mathsf{impl\_h}}}^{\ast}\right\}\right) \\
+{\scriptstyle\mathtt{(3)}} & \mathsf{p}\,\mathsf{TC}\,{\mathsf{B}}_{\mathsf{t}} \mathrel{\vdash} {{\mathsf{typeArgument}}_{\mathsf{t}}}^{\ast} : {{\mathsf{typeArgumentIR}}_{\mathsf{t}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{impl\_t}}}^{\ast} \\
+{\scriptstyle\mathtt{(4)}} & {{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast} = {{\mathsf{typeId}}_{\mathsf{impl\_h}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{typeId}}_{\mathsf{impl\_t}}}^{\ast}
 \end{array}}{\begin{array}{l}
-\mathsf{p}\,\mathsf{TC} \\
+\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \\
 \quad\quad\mathrel{\vdash} {\mathsf{typeArgument}}_{\mathsf{h}} \mathbin{::} {{\mathsf{typeArgument}}_{\mathsf{t}}}^{\ast} \\
 \quad\quad\quad\quad: \left({\mathsf{typeArgumentIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{typeArgumentIR}}_{\mathsf{t}}}^{\ast}\right)\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}
 \end{array}}}
@@ -23921,8 +23946,8 @@ source: test-driver/tests/speclang.rs
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#TypeArgumentList}}} \\
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
 {\scriptstyle\mathtt{(1)}} & {\mathsf{typeArgument}}^{\ast} = \mathrm{P4\#flatten\_typeArgumentList}\left(\mathsf{typeArgumentList}\right) \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{typeArgument}}^{\ast} : {\mathsf{typeArgumentIR}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}
-\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{typeArgumentList} : {\mathsf{typeArgumentIR}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}}}
+{\scriptstyle\mathtt{(2)}} & \mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} {\mathsf{typeArgument}}^{\ast} : {\mathsf{typeArgumentIR}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}
+\end{array}}{\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} \mathsf{typeArgumentList} : {\mathsf{typeArgumentIR}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}}}
 \end{array}
 
 
@@ -24767,7 +24792,7 @@ source: test-driver/tests/speclang.rs
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Expr-castExpression}}} \\
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{type}}_{\mathsf{t}} : {\mathsf{typeIR}}_{\mathsf{t}}\,\mathbin{\mathtt{\#}}\,\epsilon \\
+{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC}\,\mathrm{TypCtx\#bound}\left(\mathsf{p}, \mathsf{TC}\right) \mathrel{\vdash} {\mathsf{type}}_{\mathsf{t}} : {\mathsf{typeIR}}_{\mathsf{t}}\,\mathbin{\mathtt{\#}}\,\epsilon \\
 {\scriptstyle\mathtt{(2)}} & \mathrm{TypCtx\#bound}\left(\mathsf{p}, \mathsf{TC}\right) \mathrel{\vdash} {\mathsf{typeIR}}_{\mathsf{t}} \\
 {\scriptstyle\mathtt{(3)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{expression} : \mathsf{typedExpressionIR} \\
 {\scriptstyle\mathtt{(4)}} & \mathsf{typeIR} = \mathrm{IR\#type\_of\_typedExpressionIR}\left(\mathsf{typedExpressionIR}\right) \\
@@ -25489,7 +25514,7 @@ source: test-driver/tests/speclang.rs
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
 {\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{callableTarget} : \mathsf{callableTargetIR} \\
 {\scriptstyle\mathtt{(2)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{argumentList} : {\mathsf{argumentIR}}^{\ast} \\
-{\scriptstyle\mathtt{(3)}} & \mathsf{p}\,\mathsf{TC} \\
+{\scriptstyle\mathtt{(3)}} & \mathsf{p}\,\mathsf{TC}\,\mathrm{TypCtx\#bound}\left(\mathsf{p}, \mathsf{TC}\right) \\
  & \quad\quad\mathrel{\vdash} \mathsf{callableTargetIR}\,\left\langle\epsilon\right\rangle\,\left({\mathsf{argumentIR}}^{\ast}\right) \\
  & \quad\quad\quad\quad: \mathsf{callableTypeIR}\,\left\langle\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{infer}}}^{\ast}\right\rangle\,\left(\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}\right) \\
 {\scriptstyle\mathtt{(4)}} & {{\mathsf{typeArgumentIR}}_{\mathsf{infer}}}^{\ast} = {\left({\,}_{\mathsf{NAME}}\,{\mathsf{typeId}}_{\mathsf{infer}}\right)}^{\ast} \\
@@ -25514,7 +25539,7 @@ source: test-driver/tests/speclang.rs
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
 {\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{callableTarget} : \mathsf{callableTargetIR} \\
 {\scriptstyle\mathtt{(2)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{argumentList} : {\mathsf{argumentIR}}^{\ast} \\
-{\scriptstyle\mathtt{(3)}} & \mathsf{p}\,\mathsf{TC} \\
+{\scriptstyle\mathtt{(3)}} & \mathsf{p}\,\mathsf{TC}\,\mathrm{TypCtx\#bound}\left(\mathsf{p}, \mathsf{TC}\right) \\
  & \quad\quad\mathrel{\vdash} \mathsf{callableTargetIR}\,\left\langle\epsilon\right\rangle\,\left({\mathsf{argumentIR}}^{\ast}\right) \\
  & \quad\quad\quad\quad: \mathsf{callableTypeIR}\,\left\langle\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{infer}}}^{\ast}\right\rangle\,\left(\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}\right) \\
 {\scriptstyle\mathtt{(4)}} & {{\mathsf{typeArgumentIR}}_{\mathsf{infer}}}^{\ast} = {\left({\,}_{\mathsf{NAME}}\,{\mathsf{typeId}}_{\mathsf{infer}}\right)}^{\ast} \\
@@ -25538,24 +25563,26 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{callableTarget} : \mathsf{callableTargetIR} \\
 {\scriptstyle\mathtt{(2)}} & {\mathsf{realTypeArgument}}^{\ast} \\
  & \quad\quad= \mathrm{P4\#flatten\_realTypeArgumentList}\left(\mathsf{realTypeArgumentList}\right) \\
-{\scriptstyle\mathtt{(3)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{realTypeArgument}}^{\ast} : {\mathsf{typeArgumentIR}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast} \\
+{\scriptstyle\mathtt{(3)}} & \mathsf{p}\,\mathsf{TC}\,\mathrm{TypCtx\#bound}\left(\mathsf{p}, \mathsf{TC}\right) \\
+ & \quad\quad\mathrel{\vdash} {\mathsf{realTypeArgument}}^{\ast} : {\mathsf{typeArgumentIR}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast} \\
 {\scriptstyle\mathtt{(4)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{argumentList} : {\mathsf{argumentIR}}^{\ast} \\
-{\scriptstyle\mathtt{(5)}} & \mathsf{p}\,\mathsf{TC} \\
+{\scriptstyle\mathtt{(5)}} & \mathsf{B} = \mathrm{Stdlib\#union\_set}\left\langle\mathsf{typeId}\right\rangle\left(\mathrm{TypCtx\#bound}\left(\mathsf{p}, \mathsf{TC}\right), \left\{{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}\right\}\right) \\
+{\scriptstyle\mathtt{(6)}} & \mathsf{p}\,\mathsf{TC}\,\mathsf{B} \\
  & \quad\quad\mathrel{\vdash} \mathsf{callableTargetIR}\,\left\langle{\mathsf{typeArgumentIR}}^{\ast}\right\rangle\,\left({\mathsf{argumentIR}}^{\ast}\right) \\
  & \quad\quad\quad\quad: \mathsf{callableTypeIR}\,\left\langle\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{inserted}}}^{\ast}\right\rangle\,\left(\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}\right) \\
-{\scriptstyle\mathtt{(6)}} & {{\mathsf{typeArgumentIR}}_{\mathsf{infer}}}^{\ast} = {\mathsf{typeArgumentIR}}^{\ast} \mathbin{+\!\!+} {\left({\,}_{\mathsf{NAME}}\,{\mathsf{typeId}}_{\mathsf{inserted}}\right)}^{\ast} \\
-{\scriptstyle\mathtt{(7)}} & {{\mathsf{typeId}}_{\mathsf{infer}}}^{\ast} = {{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{typeId}}_{\mathsf{inserted}}}^{\ast} \\
-{\scriptstyle\mathtt{(8)}} & \mathsf{p}\,\mathsf{TC} \\
+{\scriptstyle\mathtt{(7)}} & {{\mathsf{typeArgumentIR}}_{\mathsf{infer}}}^{\ast} = {\mathsf{typeArgumentIR}}^{\ast} \mathbin{+\!\!+} {\left({\,}_{\mathsf{NAME}}\,{\mathsf{typeId}}_{\mathsf{inserted}}\right)}^{\ast} \\
+{\scriptstyle\mathtt{(8)}} & {{\mathsf{typeId}}_{\mathsf{infer}}}^{\ast} = {{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{typeId}}_{\mathsf{inserted}}}^{\ast} \\
+{\scriptstyle\mathtt{(9)}} & \mathsf{p}\,\mathsf{TC} \\
  & \quad\quad\mathrel{\vdash} \begin{array}{l}
 \mathsf{callableTypeIR}\,\left\langle{{\mathsf{typeArgumentIR}}_{\mathsf{infer}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{infer}}}^{\ast}\right\rangle \\
 \quad\quad\left({\mathsf{argumentIR}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}\right)
 \end{array} \\
  & \quad\quad\quad\quad: {\mathsf{typeIR}}_{\mathsf{ret}}\,\left\langle{{\mathsf{typeArgumentIR}}_{\mathsf{inferred}}}^{\ast}\right\rangle\,\left({{\mathsf{argumentIR}}_{\mathsf{cast}}}^{\ast}\right) \\
-{\scriptstyle\mathtt{(9)}} & {\mathsf{typeIR}}_{\mathsf{ret}} \ne \mathsf{VOID} \\
-{\scriptstyle\mathtt{(10)}} & \mathsf{ctk} = \mathrm{Typing\#is\_static\_callableTypeIR}\left(\mathsf{callableTypeIR}\right) \\
-{\scriptstyle\mathtt{(11)}} & \mathsf{callExpressionIR} \\
+{\scriptstyle\mathtt{(10)}} & {\mathsf{typeIR}}_{\mathsf{ret}} \ne \mathsf{VOID} \\
+{\scriptstyle\mathtt{(11)}} & \mathsf{ctk} = \mathrm{Typing\#is\_static\_callableTypeIR}\left(\mathsf{callableTypeIR}\right) \\
+{\scriptstyle\mathtt{(12)}} & \mathsf{callExpressionIR} \\
  & \quad\quad= \mathsf{callableTargetIR}\,\left\langle{{\mathsf{typeArgumentIR}}_{\mathsf{inferred}}}^{\ast}\right\rangle\,\left({{\mathsf{argumentIR}}_{\mathsf{cast}}}^{\ast}\right) \\
-{\scriptstyle\mathtt{(12)}} & \mathsf{expressionNoteIR} = \left({\mathsf{typeIR}}_{\mathsf{ret}}\,\mathsf{ctk}\right)
+{\scriptstyle\mathtt{(13)}} & \mathsf{expressionNoteIR} = \left({\mathsf{typeIR}}_{\mathsf{ret}}\,\mathsf{ctk}\right)
 \end{array}}{\begin{array}{l}
 \mathsf{p}\,\mathsf{TC} \\
 \quad\quad\mathrel{\vdash} \mathsf{callableTarget}\,\left\langle\mathsf{realTypeArgumentList}\right\rangle\,\left(\mathsf{argumentList}\right) \\
@@ -25621,7 +25648,7 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{argumentList} : {\mathsf{argumentIR}}^{\ast} \\
 {\scriptstyle\mathtt{(2)}} & \mathsf{prefixedNameIR} = \mathrm{IR\#prefixedTypeName}\left(\mathsf{prefixedTypeName}\right) \\
 {\scriptstyle\mathtt{(3)}} & \mathsf{constructorTargetIR} = \mathsf{prefixedNameIR}\,\left\langle\epsilon\right\rangle \\
-{\scriptstyle\mathtt{(4)}} & \mathsf{p}\,\mathsf{TC} \\
+{\scriptstyle\mathtt{(4)}} & \mathsf{p}\,\mathsf{TC}\,\mathrm{TypCtx\#bound}\left(\mathsf{p}, \mathsf{TC}\right) \\
  & \quad\quad\mathrel{\vdash} \mathsf{constructorTargetIR}\,\left({\mathsf{argumentIR}}^{\ast}\right) \\
  & \quad\quad\quad\quad: \mathsf{constructorTypeIR}\,\left\langle\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}\right\rangle\,\left(\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}\right) \\
 {\scriptstyle\mathtt{(5)}} & {{\mathsf{typeArgumentIR}}_{\mathsf{infer}}}^{\ast} = {\left({\,}_{\mathsf{NAME}}\,{\mathsf{typeId}}_{\mathsf{impl}}\right)}^{\ast} \\
@@ -25639,25 +25666,27 @@ source: test-driver/tests/speclang.rs
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Expr-specializedType}}} \\
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{typeArgumentList} : {\mathsf{typeArgumentIR}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast} \\
+{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC}\,\mathrm{TypCtx\#bound}\left(\mathsf{p}, \mathsf{TC}\right) \\
+ & \quad\quad\mathrel{\vdash} \mathsf{typeArgumentList} : {\mathsf{typeArgumentIR}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast} \\
 {\scriptstyle\mathtt{(2)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{argumentList} : {\mathsf{argumentIR}}^{\ast} \\
 {\scriptstyle\mathtt{(3)}} & \mathsf{prefixedNameIR} = \mathrm{IR\#prefixedTypeName}\left(\mathsf{prefixedTypeName}\right) \\
 {\scriptstyle\mathtt{(4)}} & \mathsf{constructorTargetIR} = \mathsf{prefixedNameIR}\,\left\langle{\mathsf{typeArgumentIR}}^{\ast}\right\rangle \\
-{\scriptstyle\mathtt{(5)}} & \mathsf{p}\,\mathsf{TC} \\
+{\scriptstyle\mathtt{(5)}} & \mathsf{B} = \mathrm{Stdlib\#union\_set}\left\langle\mathsf{typeId}\right\rangle\left(\mathrm{TypCtx\#bound}\left(\mathsf{p}, \mathsf{TC}\right), \left\{{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}\right\}\right) \\
+{\scriptstyle\mathtt{(6)}} & \mathsf{p}\,\mathsf{TC}\,\mathsf{B} \\
  & \quad\quad\mathrel{\vdash} \mathsf{constructorTargetIR}\,\left({\mathsf{argumentIR}}^{\ast}\right) \\
  & \quad\quad\quad\quad: \mathsf{constructorTypeIR}\,\left\langle\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{inserted}}}^{\ast}\right\rangle\,\left(\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}\right) \\
-{\scriptstyle\mathtt{(6)}} & {{\mathsf{typeArgumentIR}}_{\mathsf{infer}}}^{\ast} = {\mathsf{typeArgumentIR}}^{\ast} \mathbin{+\!\!+} {\left({\,}_{\mathsf{NAME}}\,{\mathsf{typeId}}_{\mathsf{inserted}}\right)}^{\ast} \\
-{\scriptstyle\mathtt{(7)}} & {{\mathsf{typeId}}_{\mathsf{infer}}}^{\ast} = {{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{typeId}}_{\mathsf{inserted}}}^{\ast} \\
-{\scriptstyle\mathtt{(8)}} & \mathsf{p}\,\mathsf{TC}\,\mathsf{ANON} \\
+{\scriptstyle\mathtt{(7)}} & {{\mathsf{typeArgumentIR}}_{\mathsf{infer}}}^{\ast} = {\mathsf{typeArgumentIR}}^{\ast} \mathbin{+\!\!+} {\left({\,}_{\mathsf{NAME}}\,{\mathsf{typeId}}_{\mathsf{inserted}}\right)}^{\ast} \\
+{\scriptstyle\mathtt{(8)}} & {{\mathsf{typeId}}_{\mathsf{infer}}}^{\ast} = {{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{typeId}}_{\mathsf{inserted}}}^{\ast} \\
+{\scriptstyle\mathtt{(9)}} & \mathsf{p}\,\mathsf{TC}\,\mathsf{ANON} \\
  & \quad\quad\mathrel{\vdash} \begin{array}{l}
 \mathsf{constructorTypeIR}\,\left\langle{{\mathsf{typeArgumentIR}}_{\mathsf{infer}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{infer}}}^{\ast}\right\rangle \\
 \quad\quad\left({\mathsf{argumentIR}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}\right)
 \end{array} \\
  & \quad\quad\quad\quad: {\mathsf{typeIR}}_{\mathsf{object}}\,\left\langle{{\mathsf{typeArgumentIR}}_{\mathsf{inferred}}}^{\ast}\right\rangle\,\left({{\mathsf{argumentIR}}_{\mathsf{cast}}}^{\ast}\right) \\
-{\scriptstyle\mathtt{(9)}} & \mathrm{Typing\#is\_concrete\_extern\_object}\left({\mathsf{typeIR}}_{\mathsf{object}}\right) \\
-{\scriptstyle\mathtt{(10)}} & \mathsf{callExpressionIR} \\
+{\scriptstyle\mathtt{(10)}} & \mathrm{Typing\#is\_concrete\_extern\_object}\left({\mathsf{typeIR}}_{\mathsf{object}}\right) \\
+{\scriptstyle\mathtt{(11)}} & \mathsf{callExpressionIR} \\
  & \quad\quad= \left(\mathsf{prefixedNameIR}\,\left\langle{{\mathsf{typeArgumentIR}}_{\mathsf{inferred}}}^{\ast}\right\rangle\right)\,\left({{\mathsf{argumentIR}}_{\mathsf{cast}}}^{\ast}\right) \\
-{\scriptstyle\mathtt{(11)}} & \mathsf{expressionNoteIR} = \left({\mathsf{typeIR}}_{\mathsf{object}}\,\mathsf{CTK}\right)
+{\scriptstyle\mathtt{(12)}} & \mathsf{expressionNoteIR} = \left({\mathsf{typeIR}}_{\mathsf{object}}\,\mathsf{CTK}\right)
 \end{array}}{\begin{array}{l}
 \mathsf{p}\,\mathsf{TC} \\
 \quad\quad\mathrel{\vdash} \left(\mathsf{prefixedTypeName}\,\left\langle\mathsf{typeArgumentList}\right\rangle\right)\,\left(\mathsf{argumentList}\right) \\
@@ -25951,19 +25980,19 @@ source: test-driver/tests/speclang.rs
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Parameter-non-initializer}}} \\
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{type} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast} \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{B} = \mathrm{Stdlib\#union\_set}\left\langle\mathsf{typeId}\right\rangle\left(\mathrm{TypCtx\#bound}\left(\mathsf{p}, \mathsf{TC}\right), \left\{{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}\right\}\right) \\
-{\scriptstyle\mathtt{(3)}} & \mathsf{B} \mathrel{\vdash} \mathsf{typeIR} \\
+{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} \mathsf{type} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast} \\
+{\scriptstyle\mathtt{(2)}} & {\mathsf{B}}_{\mathsf{wf}} = \mathrm{Stdlib\#union\_set}\left\langle\mathsf{typeId}\right\rangle\left(\mathrm{TypCtx\#bound}\left(\mathsf{p}, \mathsf{TC}\right), \left\{{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}\right\}\right) \\
+{\scriptstyle\mathtt{(3)}} & {\mathsf{B}}_{\mathsf{wf}} \mathrel{\vdash} \mathsf{typeIR} \\
 {\scriptstyle\mathtt{(4)}} & \mathsf{nameIR} = \mathrm{IR\#name}\left(\mathsf{name}\right) \\
 {\scriptstyle\mathtt{(5)}} & \mathsf{parameterIR} = \mathsf{annotationList}\,\mathsf{direction}\,\mathsf{typeIR}\,\mathsf{nameIR}\,\epsilon
-\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{annotationList}\,\mathsf{direction}\,\mathsf{type}\,\mathsf{name}\,{\,}_{\mathsf{EMPTY}} : \mathsf{parameterIR}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}}}
+\end{array}}{\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} \mathsf{annotationList}\,\mathsf{direction}\,\mathsf{type}\,\mathsf{name}\,{\,}_{\mathsf{EMPTY}} : \mathsf{parameterIR}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}}}
 \end{array} \\[1ex]
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Parameter-initializer-ctk}}} \\
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{type} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast} \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{B} = \mathrm{Stdlib\#union\_set}\left\langle\mathsf{typeId}\right\rangle\left(\mathrm{TypCtx\#bound}\left(\mathsf{p}, \mathsf{TC}\right), \left\{{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}\right\}\right) \\
-{\scriptstyle\mathtt{(3)}} & \mathsf{B} \mathrel{\vdash} \mathsf{typeIR} \\
+{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} \mathsf{type} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast} \\
+{\scriptstyle\mathtt{(2)}} & {\mathsf{B}}_{\mathsf{wf}} = \mathrm{Stdlib\#union\_set}\left\langle\mathsf{typeId}\right\rangle\left(\mathrm{TypCtx\#bound}\left(\mathsf{p}, \mathsf{TC}\right), \left\{{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}\right\}\right) \\
+{\scriptstyle\mathtt{(3)}} & {\mathsf{B}}_{\mathsf{wf}} \mathrel{\vdash} \mathsf{typeIR} \\
 {\scriptstyle\mathtt{(4)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{expression}}_{\mathsf{init}} : {\mathsf{typedExpressionIR}}_{\mathsf{init}} \\
 {\scriptstyle\mathtt{(5)}} & {\mathsf{typeIR}}_{\mathsf{init}} = \mathrm{IR\#type\_of\_typedExpressionIR}\left({\mathsf{typedExpressionIR}}_{\mathsf{init}}\right) \\
 {\scriptstyle\mathtt{(6)}} & \mathsf{CTK} = \mathrm{IR\#ctk\_of\_typedExpressionIR}\left({\mathsf{typedExpressionIR}}_{\mathsf{init}}\right) \\
@@ -25973,7 +26002,7 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(10)}} & \mathsf{parameterIR} \\
  & \quad\quad= \mathsf{annotationList}\,\mathsf{direction}\,\mathsf{typeIR}\,\mathsf{nameIR}\,\mathsf{parameterInitializerIR}
 \end{array}}{\begin{array}{l}
-\mathsf{p}\,\mathsf{TC} \\
+\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \\
 \quad\quad\mathrel{\vdash} \mathsf{annotationList}\,\mathsf{direction}\,\mathsf{type}\,\mathsf{name}\,\left(\mathbin{\mathtt{=}}\,{\mathsf{expression}}_{\mathsf{init}}\right) \\
 \quad\quad\quad\quad: \mathsf{parameterIR}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}
 \end{array}}}
@@ -25981,9 +26010,9 @@ source: test-driver/tests/speclang.rs
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Parameter-initializer-lctk}}} \\
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{type} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast} \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{B} = \mathrm{Stdlib\#union\_set}\left\langle\mathsf{typeId}\right\rangle\left(\mathrm{TypCtx\#bound}\left(\mathsf{p}, \mathsf{TC}\right), \left\{{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}\right\}\right) \\
-{\scriptstyle\mathtt{(3)}} & \mathsf{B} \mathrel{\vdash} \mathsf{typeIR} \\
+{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} \mathsf{type} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast} \\
+{\scriptstyle\mathtt{(2)}} & {\mathsf{B}}_{\mathsf{wf}} = \mathrm{Stdlib\#union\_set}\left\langle\mathsf{typeId}\right\rangle\left(\mathrm{TypCtx\#bound}\left(\mathsf{p}, \mathsf{TC}\right), \left\{{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}\right\}\right) \\
+{\scriptstyle\mathtt{(3)}} & {\mathsf{B}}_{\mathsf{wf}} \mathrel{\vdash} \mathsf{typeIR} \\
 {\scriptstyle\mathtt{(4)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{expression}}_{\mathsf{init}} : {\mathsf{typedExpressionIR}}_{\mathsf{init}} \\
 {\scriptstyle\mathtt{(5)}} & {\mathsf{typeIR}}_{\mathsf{init}} = \mathrm{IR\#type\_of\_typedExpressionIR}\left({\mathsf{typedExpressionIR}}_{\mathsf{init}}\right) \\
 {\scriptstyle\mathtt{(6)}} & \mathsf{LCTK} = \mathrm{IR\#ctk\_of\_typedExpressionIR}\left({\mathsf{typedExpressionIR}}_{\mathsf{init}}\right) \\
@@ -25994,7 +26023,7 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(11)}} & \mathsf{parameterIR} \\
  & \quad\quad= \mathsf{annotationList}\,\mathsf{direction}\,\mathsf{typeIR}\,\mathsf{nameIR}\,\mathsf{parameterInitializerIR}
 \end{array}}{\begin{array}{l}
-\mathsf{p}\,\mathsf{TC} \\
+\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \\
 \quad\quad\mathrel{\vdash} \mathsf{annotationList}\,\mathsf{direction}\,\mathsf{type}\,\mathsf{name}\,\left(\mathbin{\mathtt{=}}\,{\mathsf{expression}}_{\mathsf{init}}\right) \\
 \quad\quad\quad\quad: \mathsf{parameterIR}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}
 \end{array}}}
@@ -26003,21 +26032,22 @@ source: test-driver/tests/speclang.rs
 
 
 
-\mathrm{Typing\#Parameters} : \mathsf{cursor}\,\mathsf{typingContext} \mathrel{\vdash} {\mathsf{parameter}}^{\ast} : \mathsf{parameterListIR}\,\mathbin{\mathtt{\#}}\,{\mathsf{typeId}}^{\ast}
+\mathrm{Typing\#Parameters} : \mathsf{cursor}\,\mathsf{typingContext}\,\mathsf{bound} \mathrel{\vdash} {\mathsf{parameter}}^{\ast} : \mathsf{parameterListIR}\,\mathbin{\mathtt{\#}}\,{\mathsf{typeId}}^{\ast}
 
 \begin{gathered}
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Parameters-nil}}} \\
-{\displaystyle \frac{}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \epsilon : \epsilon\,\mathbin{\mathtt{\#}}\,\epsilon}}
+{\displaystyle \frac{}{\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} \epsilon : \epsilon\,\mathbin{\mathtt{\#}}\,\epsilon}}
 \end{array} \\[1ex]
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Parameters-cons}}} \\
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{parameter}}_{\mathsf{h}} : {\mathsf{parameterIR}}_{\mathsf{h}}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh\_h}}}^{\ast} \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {{\mathsf{parameter}}_{\mathsf{t}}}^{\ast} : {{\mathsf{parameterIR}}_{\mathsf{t}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh\_t}}}^{\ast} \\
-{\scriptstyle\mathtt{(3)}} & {\mathsf{parameterIR}}^{\ast} = {\mathsf{parameterIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{parameterIR}}_{\mathsf{t}}}^{\ast} \\
-{\scriptstyle\mathtt{(4)}} & {{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast} = {{\mathsf{typeId}}_{\mathsf{fresh\_h}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{typeId}}_{\mathsf{fresh\_t}}}^{\ast}
-\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{parameter}}_{\mathsf{h}} \mathbin{::} {{\mathsf{parameter}}_{\mathsf{t}}}^{\ast} : {\mathsf{parameterIR}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}}}
+{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} {\mathsf{parameter}}_{\mathsf{h}} : {\mathsf{parameterIR}}_{\mathsf{h}}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh\_h}}}^{\ast} \\
+{\scriptstyle\mathtt{(2)}} & {\mathsf{B}}_{\mathsf{t}} = \mathrm{Stdlib\#union\_set}\left\langle\mathsf{typeId}\right\rangle\left(\mathsf{B}, \left\{{{\mathsf{typeId}}_{\mathsf{fresh\_h}}}^{\ast}\right\}\right) \\
+{\scriptstyle\mathtt{(3)}} & \mathsf{p}\,\mathsf{TC}\,{\mathsf{B}}_{\mathsf{t}} \mathrel{\vdash} {{\mathsf{parameter}}_{\mathsf{t}}}^{\ast} : {{\mathsf{parameterIR}}_{\mathsf{t}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh\_t}}}^{\ast} \\
+{\scriptstyle\mathtt{(4)}} & {\mathsf{parameterIR}}^{\ast} = {\mathsf{parameterIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{parameterIR}}_{\mathsf{t}}}^{\ast} \\
+{\scriptstyle\mathtt{(5)}} & {{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast} = {{\mathsf{typeId}}_{\mathsf{fresh\_h}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{typeId}}_{\mathsf{fresh\_t}}}^{\ast}
+\end{array}}{\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \mathrel{\vdash} {\mathsf{parameter}}_{\mathsf{h}} \mathbin{::} {{\mathsf{parameter}}_{\mathsf{t}}}^{\ast} : {\mathsf{parameterIR}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}}}
 \end{array}
 \end{gathered}
 
@@ -26025,7 +26055,7 @@ source: test-driver/tests/speclang.rs
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#ParameterList}}} \\
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
 {\scriptstyle\mathtt{(1)}} & {\mathsf{parameter}}^{\ast} = \mathrm{P4\#flatten\_parameterList}\left(\mathsf{parameterList}\right) \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{p}\,{\mathsf{TC}}_{\mathsf{0}} \mathrel{\vdash} {\mathsf{parameter}}^{\ast} : {\mathsf{parameterIR}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast} \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{p}\,{\mathsf{TC}}_{\mathsf{0}}\,\mathrm{TypCtx\#bound}\left(\mathsf{p}, {\mathsf{TC}}_{\mathsf{0}}\right) \mathrel{\vdash} {\mathsf{parameter}}^{\ast} : {\mathsf{parameterIR}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast} \\
 {\scriptstyle\mathtt{(3)}} & {\mathsf{TC}}_{\mathsf{1}} = \mathrm{TypCtx\#add\_parameters}\left(\mathsf{p}, {\mathsf{TC}}_{\mathsf{0}}, {\mathsf{parameterIR}}^{\ast}\right)
 \end{array}}{\mathsf{p}\,{\mathsf{TC}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{parameterList} : {\mathsf{TC}}_{\mathsf{1}}\,{\mathsf{parameterIR}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}}}
 \end{array}
@@ -26037,7 +26067,8 @@ source: test-driver/tests/speclang.rs
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
 {\scriptstyle\mathtt{(1)}} & {\mathsf{constructorParameter}}^{\ast} \\
  & \quad\quad= \mathrm{P4\#flatten\_constructorParameterListOpt}\left(\mathsf{constructorParameterListOpt}\right) \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{BLOCK}\,{\mathsf{TC}}_{\mathsf{0}} \mathrel{\vdash} {\mathsf{constructorParameter}}^{\ast} : {\mathsf{constructorParameterIR}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast} \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{BLOCK}\,{\mathsf{TC}}_{\mathsf{0}}\,\mathrm{TypCtx\#bound}\left(\mathsf{BLOCK}, {\mathsf{TC}}_{\mathsf{0}}\right) \\
+ & \quad\quad\mathrel{\vdash} {\mathsf{constructorParameter}}^{\ast} : {\mathsf{constructorParameterIR}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast} \\
 {\scriptstyle\mathtt{(3)}} & {\mathsf{TC}}_{\mathsf{1}} = \mathrm{TypCtx\#add\_parameters}\left(\mathsf{BLOCK}, {\mathsf{TC}}_{\mathsf{0}}, {\mathsf{constructorParameterIR}}^{\ast}\right)
 \end{array}}{{\mathsf{TC}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{constructorParameterListOpt} : {\mathsf{TC}}_{\mathsf{1}}\,{\mathsf{constructorParameterIR}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{fresh}}}^{\ast}}}
 \end{array}
@@ -26090,7 +26121,7 @@ source: test-driver/tests/speclang.rs
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
 {\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{lvalue}}_{\mathsf{callable}} : \mathsf{callableTargetIR} \\
 {\scriptstyle\mathtt{(2)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{argumentList} : {\mathsf{argumentIR}}^{\ast} \\
-{\scriptstyle\mathtt{(3)}} & \mathsf{p}\,\mathsf{TC} \\
+{\scriptstyle\mathtt{(3)}} & \mathsf{p}\,\mathsf{TC}\,\mathrm{TypCtx\#bound}\left(\mathsf{p}, \mathsf{TC}\right) \\
  & \quad\quad\mathrel{\vdash} \mathsf{callableTargetIR}\,\left\langle\epsilon\right\rangle\,\left({\mathsf{argumentIR}}^{\ast}\right) \\
  & \quad\quad\quad\quad: \mathsf{callableTypeIR}\,\left\langle\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}\right\rangle\,\left(\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}\right) \\
 {\scriptstyle\mathtt{(4)}} & {{\mathsf{typeArgumentIR}}_{\mathsf{infer}}}^{\ast} = {\left({\,}_{\mathsf{NAME}}\,{\mathsf{typeId}}_{\mathsf{impl}}\right)}^{\ast} \\
@@ -26113,7 +26144,7 @@ source: test-driver/tests/speclang.rs
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
 {\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{lvalue}}_{\mathsf{callable}} : \mathsf{callableTargetIR} \\
 {\scriptstyle\mathtt{(2)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{argumentList} : {\mathsf{argumentIR}}^{\ast} \\
-{\scriptstyle\mathtt{(3)}} & \mathsf{p}\,\mathsf{TC} \\
+{\scriptstyle\mathtt{(3)}} & \mathsf{p}\,\mathsf{TC}\,\mathrm{TypCtx\#bound}\left(\mathsf{p}, \mathsf{TC}\right) \\
  & \quad\quad\mathrel{\vdash} \mathsf{callableTargetIR}\,\left\langle\epsilon\right\rangle\,\left({\mathsf{argumentIR}}^{\ast}\right) \\
  & \quad\quad\quad\quad: \mathsf{callableTypeIR}\,\left\langle\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}\right\rangle\,\left(\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}\right) \\
 {\scriptstyle\mathtt{(4)}} & {{\mathsf{typeArgumentIR}}_{\mathsf{infer}}}^{\ast} = {\left({\,}_{\mathsf{NAME}}\,{\mathsf{typeId}}_{\mathsf{impl}}\right)}^{\ast} \\
@@ -26132,20 +26163,22 @@ source: test-driver/tests/speclang.rs
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Stmt-callStatement-typeArgumentList}}} \\
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
 {\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{lvalue}}_{\mathsf{callable}} : \mathsf{callableTargetIR} \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{typeArgumentList} : {\mathsf{typeArgumentIR}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast} \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{p}\,\mathsf{TC}\,\mathrm{TypCtx\#bound}\left(\mathsf{p}, \mathsf{TC}\right) \\
+ & \quad\quad\mathrel{\vdash} \mathsf{typeArgumentList} : {\mathsf{typeArgumentIR}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast} \\
 {\scriptstyle\mathtt{(3)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{argumentList} : {\mathsf{argumentIR}}^{\ast} \\
-{\scriptstyle\mathtt{(4)}} & \mathsf{p}\,\mathsf{TC} \\
+{\scriptstyle\mathtt{(4)}} & \mathsf{B} = \mathrm{Stdlib\#union\_set}\left\langle\mathsf{typeId}\right\rangle\left(\mathrm{TypCtx\#bound}\left(\mathsf{p}, \mathsf{TC}\right), \left\{{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}\right\}\right) \\
+{\scriptstyle\mathtt{(5)}} & \mathsf{p}\,\mathsf{TC}\,\mathsf{B} \\
  & \quad\quad\mathrel{\vdash} \mathsf{callableTargetIR}\,\left\langle{\mathsf{typeArgumentIR}}^{\ast}\right\rangle\,\left({\mathsf{argumentIR}}^{\ast}\right) \\
  & \quad\quad\quad\quad: \mathsf{callableTypeIR}\,\left\langle\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{inserted}}}^{\ast}\right\rangle\,\left(\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}\right) \\
-{\scriptstyle\mathtt{(5)}} & {{\mathsf{typeArgumentIR}}_{\mathsf{infer}}}^{\ast} = {\mathsf{typeArgumentIR}}^{\ast} \mathbin{+\!\!+} {\left({\,}_{\mathsf{NAME}}\,{\mathsf{typeId}}_{\mathsf{inserted}}\right)}^{\ast} \\
-{\scriptstyle\mathtt{(6)}} & {{\mathsf{typeId}}_{\mathsf{infer}}}^{\ast} = {{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{typeId}}_{\mathsf{inserted}}}^{\ast} \\
-{\scriptstyle\mathtt{(7)}} & \mathsf{p}\,\mathsf{TC} \\
+{\scriptstyle\mathtt{(6)}} & {{\mathsf{typeArgumentIR}}_{\mathsf{infer}}}^{\ast} = {\mathsf{typeArgumentIR}}^{\ast} \mathbin{+\!\!+} {\left({\,}_{\mathsf{NAME}}\,{\mathsf{typeId}}_{\mathsf{inserted}}\right)}^{\ast} \\
+{\scriptstyle\mathtt{(7)}} & {{\mathsf{typeId}}_{\mathsf{infer}}}^{\ast} = {{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{typeId}}_{\mathsf{inserted}}}^{\ast} \\
+{\scriptstyle\mathtt{(8)}} & \mathsf{p}\,\mathsf{TC} \\
  & \quad\quad\mathrel{\vdash} \begin{array}{l}
 \mathsf{callableTypeIR}\,\left\langle{{\mathsf{typeArgumentIR}}_{\mathsf{infer}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{infer}}}^{\ast}\right\rangle \\
 \quad\quad\left({\mathsf{argumentIR}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}\right)
 \end{array} \\
  & \quad\quad\quad\quad: {\mathsf{typeIR}}_{\mathsf{ret}}\,\left\langle{{\mathsf{typeArgumentIR}}_{\mathsf{inferred}}}^{\ast}\right\rangle\,\left({{\mathsf{argumentIR}}_{\mathsf{cast}}}^{\ast}\right) \\
-{\scriptstyle\mathtt{(8)}} & \mathsf{callStatementIR} \\
+{\scriptstyle\mathtt{(9)}} & \mathsf{callStatementIR} \\
  & \quad\quad= \mathsf{callableTargetIR}\,\left\langle{{\mathsf{typeArgumentIR}}_{\mathsf{inferred}}}^{\ast}\right\rangle\,\left({{\mathsf{argumentIR}}_{\mathsf{cast}}}^{\ast}\right)\,\mathbin{\mathtt{;}}
 \end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{lvalue}}_{\mathsf{callable}}\,\left\langle\mathsf{typeArgumentList}\right\rangle\,\left(\mathsf{argumentList}\right)\,\mathbin{\mathtt{;}} : \mathsf{TC}\,\mathsf{callStatementIR}}}
 \end{array}
@@ -26311,7 +26344,7 @@ source: test-driver/tests/speclang.rs
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#ForInitStmt-variableDeclaration-non-initializer}}} \\
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \mathsf{LOCAL}\,{\mathsf{TC}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{type} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,\epsilon \\
+{\scriptstyle\mathtt{(1)}} & \mathsf{LOCAL}\,{\mathsf{TC}}_{\mathsf{0}}\,\mathrm{TypCtx\#bound}\left(\mathsf{LOCAL}, {\mathsf{TC}}_{\mathsf{0}}\right) \mathrel{\vdash} \mathsf{type} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,\epsilon \\
 {\scriptstyle\mathtt{(2)}} & \mathrm{TypCtx\#bound}\left(\mathsf{LOCAL}, {\mathsf{TC}}_{\mathsf{0}}\right) \mathrel{\vdash} \mathsf{typeIR} \\
 {\scriptstyle\mathtt{(3)}} & \mathrm{TypOps\#is\_assignable\_typeIR}\left(\mathsf{typeIR}\right) \\
 {\scriptstyle\mathtt{(4)}} & \mathsf{nameIR} = \mathrm{IR\#name}\left(\mathsf{name}\right) \\
@@ -26321,7 +26354,7 @@ source: test-driver/tests/speclang.rs
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#ForInitStmt-variableDeclaration-initializer}}} \\
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \mathsf{LOCAL}\,{\mathsf{TC}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{type} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,\epsilon \\
+{\scriptstyle\mathtt{(1)}} & \mathsf{LOCAL}\,{\mathsf{TC}}_{\mathsf{0}}\,\mathrm{TypCtx\#bound}\left(\mathsf{LOCAL}, {\mathsf{TC}}_{\mathsf{0}}\right) \mathrel{\vdash} \mathsf{type} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,\epsilon \\
 {\scriptstyle\mathtt{(2)}} & \mathrm{TypCtx\#bound}\left(\mathsf{LOCAL}, {\mathsf{TC}}_{\mathsf{0}}\right) \mathrel{\vdash} \mathsf{typeIR} \\
 {\scriptstyle\mathtt{(3)}} & \mathrm{TypOps\#is\_assignable\_typeIR}\left(\mathsf{typeIR}\right) \\
 {\scriptstyle\mathtt{(4)}} & \mathsf{LOCAL}\,{\mathsf{TC}}_{\mathsf{0}} \mathrel{\vdash} {\mathsf{expression}}_{\mathsf{init}} : {\mathsf{typedExpressionIR}}_{\mathsf{init}} \\
@@ -26493,7 +26526,7 @@ source: test-driver/tests/speclang.rs
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Stmt-no-annotations}}} \\
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \mathsf{LOCAL}\,{\mathsf{TC}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{type} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,\epsilon \\
+{\scriptstyle\mathtt{(1)}} & \mathsf{LOCAL}\,{\mathsf{TC}}_{\mathsf{0}}\,\mathrm{TypCtx\#bound}\left(\mathsf{LOCAL}, {\mathsf{TC}}_{\mathsf{0}}\right) \mathrel{\vdash} \mathsf{type} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,\epsilon \\
 {\scriptstyle\mathtt{(2)}} & \mathrm{TypCtx\#bound}\left(\mathsf{LOCAL}, {\mathsf{TC}}_{\mathsf{0}}\right) \mathrel{\vdash} \mathsf{typeIR} \\
 {\scriptstyle\mathtt{(3)}} & \mathrm{TypOps\#is\_assignable\_typeIR}\left(\mathsf{typeIR}\right) \\
 {\scriptstyle\mathtt{(4)}} & {\mathsf{TC}}_{\mathsf{0}}\,\mathsf{typeIR} \mathrel{\vdash} \mathsf{forCollectionExpression} : \mathsf{forCollectionExpressionIR} \\
@@ -26869,7 +26902,7 @@ source: test-driver/tests/speclang.rs
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#VarDecl-non-initializer}}} \\
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,{\mathsf{TC}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{type} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,\epsilon \\
+{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,{\mathsf{TC}}_{\mathsf{0}}\,\mathrm{TypCtx\#bound}\left(\mathsf{p}, {\mathsf{TC}}_{\mathsf{0}}\right) \mathrel{\vdash} \mathsf{type} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,\epsilon \\
 {\scriptstyle\mathtt{(2)}} & \mathrm{TypCtx\#bound}\left(\mathsf{p}, {\mathsf{TC}}_{\mathsf{0}}\right) \mathrel{\vdash} \mathsf{typeIR} \\
 {\scriptstyle\mathtt{(3)}} & \mathrm{TypOps\#is\_assignable\_typeIR}\left(\mathsf{typeIR}\right) \\
 {\scriptstyle\mathtt{(4)}} & \mathsf{nameIR} = \mathrm{IR\#name}\left(\mathsf{name}\right) \\
@@ -26880,7 +26913,7 @@ source: test-driver/tests/speclang.rs
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#VarDecl-initializer}}} \\
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,{\mathsf{TC}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{type} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,\epsilon \\
+{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,{\mathsf{TC}}_{\mathsf{0}}\,\mathrm{TypCtx\#bound}\left(\mathsf{p}, {\mathsf{TC}}_{\mathsf{0}}\right) \mathrel{\vdash} \mathsf{type} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,\epsilon \\
 {\scriptstyle\mathtt{(2)}} & \mathrm{TypCtx\#bound}\left(\mathsf{p}, {\mathsf{TC}}_{\mathsf{0}}\right) \mathrel{\vdash} \mathsf{typeIR} \\
 {\scriptstyle\mathtt{(3)}} & \mathrm{TypOps\#is\_assignable\_typeIR}\left(\mathsf{typeIR}\right) \\
 {\scriptstyle\mathtt{(4)}} & \mathsf{p}\,{\mathsf{TC}}_{\mathsf{0}} \mathrel{\vdash} {\mathsf{expression}}_{\mathsf{init}} : {\mathsf{typedExpressionIR}}_{\mathsf{init}} \\
@@ -26901,7 +26934,7 @@ source: test-driver/tests/speclang.rs
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#ConstDecl}}} \\
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,{\mathsf{TC}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{type} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,\epsilon \\
+{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,{\mathsf{TC}}_{\mathsf{0}}\,\mathrm{TypCtx\#bound}\left(\mathsf{p}, {\mathsf{TC}}_{\mathsf{0}}\right) \mathrel{\vdash} \mathsf{type} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,\epsilon \\
 {\scriptstyle\mathtt{(2)}} & \mathrm{TypCtx\#bound}\left(\mathsf{p}, {\mathsf{TC}}_{\mathsf{0}}\right) \mathrel{\vdash} \mathsf{typeIR} \\
 {\scriptstyle\mathtt{(3)}} & \mathsf{p}\,{\mathsf{TC}}_{\mathsf{0}} \mathrel{\vdash} {\mathsf{expression}}_{\mathsf{value}} : {\mathsf{typedExpressionIR}}_{\mathsf{value}} \\
 {\scriptstyle\mathtt{(4)}} & \mathsf{LCTK} = \mathrm{IR\#ctk\_of\_typedExpressionIR}\left({\mathsf{typedExpressionIR}}_{\mathsf{value}}\right) \\
@@ -26931,26 +26964,28 @@ source: test-driver/tests/speclang.rs
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#InstDecl\_non\_objectInitializer}}} \\
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
 {\scriptstyle\mathtt{(1)}} & \mathrm{Anno\#has\_at\_most\_one\_name\_annotation}\left(\mathsf{annotationList}\right) \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{p}\,{\mathsf{TC}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{typeArgumentList} : {\mathsf{typeArgumentIR}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast} \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{p}\,{\mathsf{TC}}_{\mathsf{0}}\,\mathrm{TypCtx\#bound}\left(\mathsf{p}, {\mathsf{TC}}_{\mathsf{0}}\right) \\
+ & \quad\quad\mathrel{\vdash} \mathsf{typeArgumentList} : {\mathsf{typeArgumentIR}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast} \\
 {\scriptstyle\mathtt{(3)}} & \mathsf{p}\,{\mathsf{TC}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{argumentList} : {\mathsf{argumentIR}}^{\ast} \\
 {\scriptstyle\mathtt{(4)}} & \mathsf{prefixedNameIR} = \mathrm{IR\#prefixedTypeName}\left(\mathsf{prefixedTypeName}\right) \\
 {\scriptstyle\mathtt{(5)}} & \mathsf{constructorTargetIR} = \mathsf{prefixedNameIR}\,\left\langle{\mathsf{typeArgumentIR}}^{\ast}\right\rangle \\
-{\scriptstyle\mathtt{(6)}} & \mathsf{p}\,{\mathsf{TC}}_{\mathsf{0}} \\
+{\scriptstyle\mathtt{(6)}} & \mathsf{B} = \mathrm{Stdlib\#union\_set}\left\langle\mathsf{typeId}\right\rangle\left(\mathrm{TypCtx\#bound}\left(\mathsf{p}, {\mathsf{TC}}_{\mathsf{0}}\right), \left\{{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}\right\}\right) \\
+{\scriptstyle\mathtt{(7)}} & \mathsf{p}\,{\mathsf{TC}}_{\mathsf{0}}\,\mathsf{B} \\
  & \quad\quad\mathrel{\vdash} \mathsf{constructorTargetIR}\,\left({\mathsf{argumentIR}}^{\ast}\right) \\
  & \quad\quad\quad\quad: \mathsf{constructorTypeIR}\,\left\langle\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{inserted}}}^{\ast}\right\rangle\,\left(\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}\right) \\
-{\scriptstyle\mathtt{(7)}} & {{\mathsf{typeArgumentIR}}_{\mathsf{infer}}}^{\ast} = {\mathsf{typeArgumentIR}}^{\ast} \mathbin{+\!\!+} {\left({\,}_{\mathsf{NAME}}\,{\mathsf{typeId}}_{\mathsf{inserted}}\right)}^{\ast} \\
-{\scriptstyle\mathtt{(8)}} & {{\mathsf{typeId}}_{\mathsf{infer}}}^{\ast} = {{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{typeId}}_{\mathsf{inserted}}}^{\ast} \\
-{\scriptstyle\mathtt{(9)}} & \mathsf{p}\,{\mathsf{TC}}_{\mathsf{0}}\,\mathsf{NAMED} \\
+{\scriptstyle\mathtt{(8)}} & {{\mathsf{typeArgumentIR}}_{\mathsf{infer}}}^{\ast} = {\mathsf{typeArgumentIR}}^{\ast} \mathbin{+\!\!+} {\left({\,}_{\mathsf{NAME}}\,{\mathsf{typeId}}_{\mathsf{inserted}}\right)}^{\ast} \\
+{\scriptstyle\mathtt{(9)}} & {{\mathsf{typeId}}_{\mathsf{infer}}}^{\ast} = {{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{typeId}}_{\mathsf{inserted}}}^{\ast} \\
+{\scriptstyle\mathtt{(10)}} & \mathsf{p}\,{\mathsf{TC}}_{\mathsf{0}}\,\mathsf{NAMED} \\
  & \quad\quad\mathrel{\vdash} \begin{array}{l}
 \mathsf{constructorTypeIR}\,\left\langle{{\mathsf{typeArgumentIR}}_{\mathsf{infer}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{infer}}}^{\ast}\right\rangle \\
 \quad\quad\left({\mathsf{argumentIR}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}\right)
 \end{array} \\
  & \quad\quad\quad\quad: {\mathsf{typeIR}}_{\mathsf{object}}\,\left\langle{{\mathsf{typeArgumentIR}}_{\mathsf{inferred}}}^{\ast}\right\rangle\,\left({{\mathsf{argumentIR}}_{\mathsf{cast}}}^{\ast}\right) \\
-{\scriptstyle\mathtt{(10)}} & \mathrm{Typing\#is\_concrete\_extern\_object}\left({\mathsf{typeIR}}_{\mathsf{object}}\right) \\
-{\scriptstyle\mathtt{(11)}} & \mathsf{nameIR} = \mathrm{IR\#name}\left(\mathsf{name}\right) \\
-{\scriptstyle\mathtt{(12)}} & {\mathsf{TC}}_{\mathsf{1}} = \mathrm{TypCtx\#add\_var}\left(\mathsf{p}, {\mathsf{TC}}_{\mathsf{0}}, \mathsf{nameIR}, {\,}_{\mathsf{EMPTY}}\,{\mathsf{typeIR}}_{\mathsf{object}}\,\mathsf{CTK}\,\epsilon\right) \\
-{\scriptstyle\mathtt{(13)}} & {\mathsf{constructorTargetIR}}_{\mathsf{inferred}} = \mathsf{prefixedNameIR}\,\left\langle{{\mathsf{typeArgumentIR}}_{\mathsf{inferred}}}^{\ast}\right\rangle \\
-{\scriptstyle\mathtt{(14)}} & \mathsf{instantiationIR} \\
+{\scriptstyle\mathtt{(11)}} & \mathrm{Typing\#is\_concrete\_extern\_object}\left({\mathsf{typeIR}}_{\mathsf{object}}\right) \\
+{\scriptstyle\mathtt{(12)}} & \mathsf{nameIR} = \mathrm{IR\#name}\left(\mathsf{name}\right) \\
+{\scriptstyle\mathtt{(13)}} & {\mathsf{TC}}_{\mathsf{1}} = \mathrm{TypCtx\#add\_var}\left(\mathsf{p}, {\mathsf{TC}}_{\mathsf{0}}, \mathsf{nameIR}, {\,}_{\mathsf{EMPTY}}\,{\mathsf{typeIR}}_{\mathsf{object}}\,\mathsf{CTK}\,\epsilon\right) \\
+{\scriptstyle\mathtt{(14)}} & {\mathsf{constructorTargetIR}}_{\mathsf{inferred}} = \mathsf{prefixedNameIR}\,\left\langle{{\mathsf{typeArgumentIR}}_{\mathsf{inferred}}}^{\ast}\right\rangle \\
+{\scriptstyle\mathtt{(15)}} & \mathsf{instantiationIR} \\
  & \quad\quad= \begin{array}{l}
 \mathsf{annotationList}\,{\mathsf{typeIR}}_{\mathsf{object}}\,{\mathsf{constructorTargetIR}}_{\mathsf{inferred}}\,\left({{\mathsf{argumentIR}}_{\mathsf{cast}}}^{\ast}\right) \\
 \quad\quad\mathsf{nameIR}\,\epsilon\,\mathbin{\mathtt{;}}
@@ -26993,27 +27028,28 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(2)}} & {\mathsf{TC}}_{\mathsf{2}} = {\mathsf{TC}}_{\mathsf{1}}\left[\mathsf{BLOCK}.\mathsf{FRAME} = \mathsf{typeFrame}\right] \\
 {\scriptstyle\mathtt{(3)}} & \mathsf{LOCAL}\,{\mathsf{TC}}_{\mathsf{2}} \mathrel{\vdash} \mathsf{typeParameterListOpt} : {\mathsf{TC}}_{\mathsf{3}}\,{{\mathsf{typeId}}_{\mathsf{expl}}}^{\ast} \\
 {\scriptstyle\mathtt{(4)}} & \mathsf{LOCAL}\,{\mathsf{TC}}_{\mathsf{3}} \mathrel{\vdash} \mathsf{parameterList} : {\mathsf{TC}}_{\mathsf{4}}\,{\mathsf{parameterIR}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast} \\
-{\scriptstyle\mathtt{(5)}} & \mathsf{LOCAL}\,{\mathsf{TC}}_{\mathsf{3}} \mathrel{\vdash} \mathsf{typeOrVoid} : {\mathsf{typeIR}}_{\mathsf{ret}}\,\mathbin{\mathtt{\#}}\,\epsilon \\
-{\scriptstyle\mathtt{(6)}} & {\mathsf{TC}}_{\mathsf{5}} = {\mathsf{TC}}_{\mathsf{4}}\left[\mathsf{LOCAL}.\mathsf{KIND} = \left(\mathsf{EXTERN\_METHOD}\,\mathbin{\mathtt{:}}\,{\mathsf{typeIR}}_{\mathsf{ret}}\right)\right] \\
-{\scriptstyle\mathtt{(7)}} & {\mathsf{TC}}_{\mathsf{6}} = {\mathsf{TC}}_{\mathsf{5}}\left[\mathsf{CONTROL} = \mathsf{CONT}\right]\left[\mathsf{LOOP} = \mathsf{OUT}\right] \\
-{\scriptstyle\mathtt{(8)}} & {\mathsf{TC}}_{\mathsf{6}} \mathrel{\vdash} \mathsf{blockStatement} : {\mathsf{TC}}_{\mathsf{7}}\,\mathsf{blockStatementIR} \\
-{\scriptstyle\mathtt{(9)}} & {{\mathsf{TC}}_{\mathsf{7}}}_{\mathsf{CONTROL}} = \mathsf{RET} \lor {\mathsf{typeIR}}_{\mathsf{ret}} = \mathsf{VOID} \\
-{\scriptstyle\mathtt{(10)}} & \mathsf{callableId} = \mathrm{IR\#callableId}\left(\mathsf{name}, \mathsf{parameterList}\right) \\
-{\scriptstyle\mathtt{(11)}} & \mathsf{nameIR} = \mathrm{IR\#name}\left(\mathsf{name}\right) \\
-{\scriptstyle\mathtt{(12)}} & \mathsf{externMethodTypeDefIR} \\
+{\scriptstyle\mathtt{(5)}} & \mathsf{LOCAL}\,{\mathsf{TC}}_{\mathsf{3}}\,\mathrm{TypCtx\#bound}\left(\mathsf{LOCAL}, {\mathsf{TC}}_{\mathsf{3}}\right) \mathrel{\vdash} \mathsf{typeOrVoid} : {\mathsf{typeIR}}_{\mathsf{ret}}\,\mathbin{\mathtt{\#}}\,\epsilon \\
+{\scriptstyle\mathtt{(6)}} & {\mathsf{TC}}_{\mathsf{5}} = \mathrm{TypCtx\#add\_typeParameters}\left(\mathsf{LOCAL}, {\mathsf{TC}}_{\mathsf{4}}, {{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}\right) \\
+{\scriptstyle\mathtt{(7)}} & {\mathsf{TC}}_{\mathsf{6}} = {\mathsf{TC}}_{\mathsf{5}}\left[\mathsf{LOCAL}.\mathsf{KIND} = \left(\mathsf{EXTERN\_METHOD}\,\mathbin{\mathtt{:}}\,{\mathsf{typeIR}}_{\mathsf{ret}}\right)\right] \\
+{\scriptstyle\mathtt{(8)}} & {\mathsf{TC}}_{\mathsf{7}} = {\mathsf{TC}}_{\mathsf{6}}\left[\mathsf{CONTROL} = \mathsf{CONT}\right]\left[\mathsf{LOOP} = \mathsf{OUT}\right] \\
+{\scriptstyle\mathtt{(9)}} & {\mathsf{TC}}_{\mathsf{7}} \mathrel{\vdash} \mathsf{blockStatement} : {\mathsf{TC}}_{\mathsf{8}}\,\mathsf{blockStatementIR} \\
+{\scriptstyle\mathtt{(10)}} & {{\mathsf{TC}}_{\mathsf{8}}}_{\mathsf{CONTROL}} = \mathsf{RET} \lor {\mathsf{typeIR}}_{\mathsf{ret}} = \mathsf{VOID} \\
+{\scriptstyle\mathtt{(11)}} & \mathsf{callableId} = \mathrm{IR\#callableId}\left(\mathsf{name}, \mathsf{parameterList}\right) \\
+{\scriptstyle\mathtt{(12)}} & \mathsf{nameIR} = \mathrm{IR\#name}\left(\mathsf{name}\right) \\
+{\scriptstyle\mathtt{(13)}} & \mathsf{externMethodTypeDefIR} \\
  & \quad\quad= \begin{array}{l}
 \mathsf{EXTERN\_METHOD}\,\mathsf{nameIR}\,\left\langle{{\mathsf{typeId}}_{\mathsf{expl}}}^{\ast}\,\mathbin{\mathtt{,}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}\right\rangle\,\left({\mathsf{parameterIR}}^{\ast}\right)\,\mathbin{\mathtt{:}} \\
 \quad\quad{\mathsf{typeIR}}_{\mathsf{ret}}
 \end{array} \\
-{\scriptstyle\mathtt{(13)}} & \mathrm{TypCtx\#bound}\left(\mathsf{p}, {\mathsf{TC}}_{\mathsf{0}}\right) \mathrel{\vdash} \mathsf{externMethodTypeDefIR} \\
-{\scriptstyle\mathtt{(14)}} & \neg \mathrm{Stdlib\#in\_set}\left\langle\mathsf{callableId}\right\rangle\left(\begin{array}{l}
+{\scriptstyle\mathtt{(14)}} & \mathrm{TypCtx\#bound}\left(\mathsf{p}, {\mathsf{TC}}_{\mathsf{0}}\right) \mathrel{\vdash} \mathsf{externMethodTypeDefIR} \\
+{\scriptstyle\mathtt{(15)}} & \neg \mathrm{Stdlib\#in\_set}\left\langle\mathsf{callableId}\right\rangle\left(\begin{array}{l}
 \mathsf{callableId}, \\
 \mathrm{Stdlib\#dom\_map}\left\langle\begin{array}{l}
 \mathsf{callableId}, \\
 \mathsf{externMethodTypeDefIR}
 \end{array}\right\rangle\left(\mathsf{externMethodTypeDefEnv}\right)
 \end{array}\right) \\
-{\scriptstyle\mathtt{(15)}} & {\mathsf{externMethodTypeDefEnv}}_{\mathsf{init}} \\
+{\scriptstyle\mathtt{(16)}} & {\mathsf{externMethodTypeDefEnv}}_{\mathsf{init}} \\
  & \quad\quad= \mathrm{Stdlib\#add\_map}\left\langle\begin{array}{l}
 \mathsf{callableId}, \\
 \quad\quad\mathsf{externMethodTypeDefIR}
@@ -27022,7 +27058,7 @@ source: test-driver/tests/speclang.rs
 \quad\quad\mathsf{callableId}, \\
 \quad\quad\mathsf{externMethodTypeDefIR}
 \end{array}\right) \\
-{\scriptstyle\mathtt{(16)}} & \mathsf{functionDeclarationIR} \\
+{\scriptstyle\mathtt{(17)}} & \mathsf{functionDeclarationIR} \\
  & \quad\quad= \begin{array}{l}
 \mathsf{annotationList} \\
 \quad\quad\left({\mathsf{typeIR}}_{\mathsf{ret}}\,\mathsf{nameIR}\,\left\langle{{\mathsf{typeId}}_{\mathsf{expl}}}^{\ast}\,\mathbin{\mathtt{,}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}\right\rangle\,\left({\mathsf{parameterIR}}^{\ast}\right)\right) \\
@@ -27188,38 +27224,40 @@ source: test-driver/tests/speclang.rs
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#InstDecl\_objectInitializer}}} \\
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
 {\scriptstyle\mathtt{(1)}} & \mathrm{Anno\#has\_at\_most\_one\_name\_annotation}\left(\mathsf{annotationList}\right) \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{p}\,{\mathsf{TC}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{typeArgumentList} : {\mathsf{typeArgumentIR}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast} \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{p}\,{\mathsf{TC}}_{\mathsf{0}}\,\mathrm{TypCtx\#bound}\left(\mathsf{p}, {\mathsf{TC}}_{\mathsf{0}}\right) \\
+ & \quad\quad\mathrel{\vdash} \mathsf{typeArgumentList} : {\mathsf{typeArgumentIR}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast} \\
 {\scriptstyle\mathtt{(3)}} & \mathsf{p}\,{\mathsf{TC}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{argumentList} : {\mathsf{argumentIR}}^{\ast} \\
 {\scriptstyle\mathtt{(4)}} & \mathsf{prefixedNameIR} = \mathrm{IR\#prefixedTypeName}\left(\mathsf{prefixedTypeName}\right) \\
 {\scriptstyle\mathtt{(5)}} & \mathsf{constructorTargetIR} = \mathsf{prefixedNameIR}\,\left\langle{\mathsf{typeArgumentIR}}^{\ast}\right\rangle \\
-{\scriptstyle\mathtt{(6)}} & \mathsf{p}\,{\mathsf{TC}}_{\mathsf{0}} \\
+{\scriptstyle\mathtt{(6)}} & \mathsf{B} = \mathrm{Stdlib\#union\_set}\left\langle\mathsf{typeId}\right\rangle\left(\mathrm{TypCtx\#bound}\left(\mathsf{p}, {\mathsf{TC}}_{\mathsf{0}}\right), \left\{{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}\right\}\right) \\
+{\scriptstyle\mathtt{(7)}} & \mathsf{p}\,{\mathsf{TC}}_{\mathsf{0}}\,\mathsf{B} \\
  & \quad\quad\mathrel{\vdash} \mathsf{constructorTargetIR}\,\left({\mathsf{argumentIR}}^{\ast}\right) \\
  & \quad\quad\quad\quad: \mathsf{constructorTypeIR}\,\left\langle\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{inserted}}}^{\ast}\right\rangle\,\left(\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}\right) \\
-{\scriptstyle\mathtt{(7)}} & {{\mathsf{typeArgumentIR}}_{\mathsf{infer}}}^{\ast} = {\mathsf{typeArgumentIR}}^{\ast} \mathbin{+\!\!+} {\left({\,}_{\mathsf{NAME}}\,{\mathsf{typeId}}_{\mathsf{inserted}}\right)}^{\ast} \\
-{\scriptstyle\mathtt{(8)}} & {{\mathsf{typeId}}_{\mathsf{infer}}}^{\ast} = {{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{typeId}}_{\mathsf{inserted}}}^{\ast} \\
-{\scriptstyle\mathtt{(9)}} & \mathsf{p}\,{\mathsf{TC}}_{\mathsf{0}}\,\mathsf{NAMED} \\
+{\scriptstyle\mathtt{(8)}} & {{\mathsf{typeArgumentIR}}_{\mathsf{infer}}}^{\ast} = {\mathsf{typeArgumentIR}}^{\ast} \mathbin{+\!\!+} {\left({\,}_{\mathsf{NAME}}\,{\mathsf{typeId}}_{\mathsf{inserted}}\right)}^{\ast} \\
+{\scriptstyle\mathtt{(9)}} & {{\mathsf{typeId}}_{\mathsf{infer}}}^{\ast} = {{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{typeId}}_{\mathsf{inserted}}}^{\ast} \\
+{\scriptstyle\mathtt{(10)}} & \mathsf{p}\,{\mathsf{TC}}_{\mathsf{0}}\,\mathsf{NAMED} \\
  & \quad\quad\mathrel{\vdash} \begin{array}{l}
 \mathsf{constructorTypeIR}\,\left\langle{{\mathsf{typeArgumentIR}}_{\mathsf{infer}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{infer}}}^{\ast}\right\rangle \\
 \quad\quad\left({\mathsf{argumentIR}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}\right)
 \end{array} \\
  & \quad\quad\quad\quad: {\mathsf{typeIR}}_{\mathsf{object}}\,\left\langle{{\mathsf{typeArgumentIR}}_{\mathsf{inferred}}}^{\ast}\right\rangle\,\left({{\mathsf{argumentIR}}_{\mathsf{cast}}}^{\ast}\right) \\
-{\scriptstyle\mathtt{(10)}} & \mathsf{EXTERN}\,{\mathsf{typeId}}_{\mathsf{extern}}\,\left\langle{{\mathsf{typeIR}}_{\mathsf{arg}}}^{\ast}\right\rangle\,{\mathsf{externMethodTypeDefEnv}}_{\mathsf{extern}} \\
+{\scriptstyle\mathtt{(11)}} & \mathsf{EXTERN}\,{\mathsf{typeId}}_{\mathsf{extern}}\,\left\langle{{\mathsf{typeIR}}_{\mathsf{arg}}}^{\ast}\right\rangle\,{\mathsf{externMethodTypeDefEnv}}_{\mathsf{extern}} \\
  & \quad\quad= \mathrm{TypOps\#unroll\_typeIR}\left({\mathsf{typeIR}}_{\mathsf{object}}\right) \\
-{\scriptstyle\mathtt{(11)}} & {\mathsf{TC}}_{\mathsf{1}} = \mathrm{TypCtx\#add\_var}\left(\mathsf{LOCAL}, {\mathsf{TC}}_{\mathsf{0}}, \texttt{"this"}, {\,}_{\mathsf{EMPTY}}\,{\mathsf{typeIR}}_{\mathsf{object}}\,\mathsf{CTK}\,\epsilon\right) \\
-{\scriptstyle\mathtt{(12)}} & \mathsf{p}\,{\mathsf{TC}}_{\mathsf{1}} \\
+{\scriptstyle\mathtt{(12)}} & {\mathsf{TC}}_{\mathsf{1}} = \mathrm{TypCtx\#add\_var}\left(\mathsf{LOCAL}, {\mathsf{TC}}_{\mathsf{0}}, \texttt{"this"}, {\,}_{\mathsf{EMPTY}}\,{\mathsf{typeIR}}_{\mathsf{object}}\,\mathsf{CTK}\,\epsilon\right) \\
+{\scriptstyle\mathtt{(13)}} & \mathsf{p}\,{\mathsf{TC}}_{\mathsf{1}} \\
  & \quad\quad\mathrel{\vdash} \mathsf{objectDeclarationList} \\
  & \quad\quad\quad\quad: {\mathsf{typeFrame}}_{\mathsf{init}}\,{\mathsf{externMethodTypeDefEnv}}_{\mathsf{init}}\,{\mathsf{objectDeclarationIR}}^{\ast} \\
-{\scriptstyle\mathtt{(13)}} & {\mathsf{externMethodTypeDefEnv}}_{\mathsf{init\_subst}} \\
+{\scriptstyle\mathtt{(14)}} & {\mathsf{externMethodTypeDefEnv}}_{\mathsf{init\_subst}} \\
  & \quad\quad= \mathrm{Typing\#subst\_externMethodTypeDefEnv}\left(\begin{array}{l}
 {\mathsf{externMethodTypeDefEnv}}_{\mathsf{extern}}, \\
 \quad\quad{\mathsf{externMethodTypeDefEnv}}_{\mathsf{init}}
 \end{array}\right) \\
-{\scriptstyle\mathtt{(14)}} & {\mathsf{typeIR}}_{\mathsf{object\_init}} = \mathsf{EXTERN}\,{\mathsf{typeId}}_{\mathsf{extern}}\,\left\langle{{\mathsf{typeIR}}_{\mathsf{arg}}}^{\ast}\right\rangle\,{\mathsf{externMethodTypeDefEnv}}_{\mathsf{init\_subst}} \\
-{\scriptstyle\mathtt{(15)}} & \mathrm{Typing\#is\_concrete\_extern\_object}\left({\mathsf{typeIR}}_{\mathsf{object\_init}}\right) \\
-{\scriptstyle\mathtt{(16)}} & \mathsf{nameIR} = \mathrm{IR\#name}\left(\mathsf{name}\right) \\
-{\scriptstyle\mathtt{(17)}} & {\mathsf{TC}}_{\mathsf{2}} = \mathrm{TypCtx\#add\_var}\left(\mathsf{p}, {\mathsf{TC}}_{\mathsf{0}}, \mathsf{nameIR}, {\,}_{\mathsf{EMPTY}}\,{\mathsf{typeIR}}_{\mathsf{object\_init}}\,\mathsf{CTK}\,\epsilon\right) \\
-{\scriptstyle\mathtt{(18)}} & {\mathsf{constructorTargetIR}}_{\mathsf{inferred}} = \mathsf{prefixedNameIR}\,\left\langle{{\mathsf{typeArgumentIR}}_{\mathsf{inferred}}}^{\ast}\right\rangle \\
-{\scriptstyle\mathtt{(19)}} & \mathsf{instantiationIR} \\
+{\scriptstyle\mathtt{(15)}} & {\mathsf{typeIR}}_{\mathsf{object\_init}} = \mathsf{EXTERN}\,{\mathsf{typeId}}_{\mathsf{extern}}\,\left\langle{{\mathsf{typeIR}}_{\mathsf{arg}}}^{\ast}\right\rangle\,{\mathsf{externMethodTypeDefEnv}}_{\mathsf{init\_subst}} \\
+{\scriptstyle\mathtt{(16)}} & \mathrm{Typing\#is\_concrete\_extern\_object}\left({\mathsf{typeIR}}_{\mathsf{object\_init}}\right) \\
+{\scriptstyle\mathtt{(17)}} & \mathsf{nameIR} = \mathrm{IR\#name}\left(\mathsf{name}\right) \\
+{\scriptstyle\mathtt{(18)}} & {\mathsf{TC}}_{\mathsf{2}} = \mathrm{TypCtx\#add\_var}\left(\mathsf{p}, {\mathsf{TC}}_{\mathsf{0}}, \mathsf{nameIR}, {\,}_{\mathsf{EMPTY}}\,{\mathsf{typeIR}}_{\mathsf{object\_init}}\,\mathsf{CTK}\,\epsilon\right) \\
+{\scriptstyle\mathtt{(19)}} & {\mathsf{constructorTargetIR}}_{\mathsf{inferred}} = \mathsf{prefixedNameIR}\,\left\langle{{\mathsf{typeArgumentIR}}_{\mathsf{inferred}}}^{\ast}\right\rangle \\
+{\scriptstyle\mathtt{(20)}} & \mathsf{instantiationIR} \\
  & \quad\quad= \begin{array}{l}
 \mathsf{annotationList}\,{\mathsf{typeIR}}_{\mathsf{object\_init}}\,{\mathsf{constructorTargetIR}}_{\mathsf{inferred}} \\
 \quad\quad\left({{\mathsf{argumentIR}}_{\mathsf{cast}}}^{\ast}\right)\,\mathsf{nameIR}\,\left(\mathbin{\mathtt{=}}\,\left\{{\mathsf{objectDeclarationIR}}^{\ast}\right\}\right)\,\mathbin{\mathtt{;}}
@@ -27314,25 +27352,26 @@ source: test-driver/tests/speclang.rs
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#FuncDecl}}} \\
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
 {\scriptstyle\mathtt{(1)}} & \mathsf{LOCAL}\,{\mathsf{TC}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{typeParameterListOpt} : {\mathsf{TC}}_{\mathsf{1}}\,{{\mathsf{typeId}}_{\mathsf{expl}}}^{\ast} \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{LOCAL}\,{\mathsf{TC}}_{\mathsf{1}} \mathrel{\vdash} \mathsf{typeOrVoid} : {\mathsf{typeIR}}_{\mathsf{ret}}\,\mathbin{\mathtt{\#}}\,\epsilon \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{LOCAL}\,{\mathsf{TC}}_{\mathsf{1}}\,\mathrm{TypCtx\#bound}\left(\mathsf{LOCAL}, {\mathsf{TC}}_{\mathsf{1}}\right) \mathrel{\vdash} \mathsf{typeOrVoid} : {\mathsf{typeIR}}_{\mathsf{ret}}\,\mathbin{\mathtt{\#}}\,\epsilon \\
 {\scriptstyle\mathtt{(3)}} & \mathsf{LOCAL}\,{\mathsf{TC}}_{\mathsf{1}} \mathrel{\vdash} \mathsf{parameterList} : {\mathsf{TC}}_{\mathsf{2}}\,{\mathsf{parameterIR}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast} \\
-{\scriptstyle\mathtt{(4)}} & {\mathsf{TC}}_{\mathsf{3}} = {\mathsf{TC}}_{\mathsf{2}}\left[\mathsf{LOCAL}.\mathsf{KIND} = \mathsf{FUNCTION}\,\mathbin{\mathtt{:}}\,{\mathsf{typeIR}}_{\mathsf{ret}}\right] \\
-{\scriptstyle\mathtt{(5)}} & {\mathsf{TC}}_{\mathsf{4}} = {\mathsf{TC}}_{\mathsf{3}}\left[\mathsf{CONTROL} = \mathsf{CONT}\right]\left[\mathsf{LOOP} = \mathsf{OUT}\right] \\
-{\scriptstyle\mathtt{(6)}} & {\mathsf{TC}}_{\mathsf{4}} \mathrel{\vdash} \mathsf{blockStatement} : {\mathsf{TC}}_{\mathsf{5}}\,\mathsf{blockStatementIR} \\
-{\scriptstyle\mathtt{(7)}} & {{\mathsf{TC}}_{\mathsf{5}}}_{\mathsf{CONTROL}} = \mathsf{RET} \lor {\mathsf{typeIR}}_{\mathsf{ret}} = \mathsf{VOID} \\
-{\scriptstyle\mathtt{(8)}} & \mathsf{callableId} = \mathrm{IR\#callableId}\left(\mathsf{name}, \mathsf{parameterList}\right) \\
-{\scriptstyle\mathtt{(9)}} & \mathsf{nameIR} = \mathrm{IR\#name}\left(\mathsf{name}\right) \\
-{\scriptstyle\mathtt{(10)}} & \mathsf{definedFunctionTypeDefIR} \\
+{\scriptstyle\mathtt{(4)}} & {\mathsf{TC}}_{\mathsf{3}} = \mathrm{TypCtx\#add\_typeParameters}\left(\mathsf{LOCAL}, {\mathsf{TC}}_{\mathsf{2}}, {{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}\right) \\
+{\scriptstyle\mathtt{(5)}} & {\mathsf{TC}}_{\mathsf{4}} = {\mathsf{TC}}_{\mathsf{3}}\left[\mathsf{LOCAL}.\mathsf{KIND} = \mathsf{FUNCTION}\,\mathbin{\mathtt{:}}\,{\mathsf{typeIR}}_{\mathsf{ret}}\right] \\
+{\scriptstyle\mathtt{(6)}} & {\mathsf{TC}}_{\mathsf{5}} = {\mathsf{TC}}_{\mathsf{4}}\left[\mathsf{CONTROL} = \mathsf{CONT}\right]\left[\mathsf{LOOP} = \mathsf{OUT}\right] \\
+{\scriptstyle\mathtt{(7)}} & {\mathsf{TC}}_{\mathsf{5}} \mathrel{\vdash} \mathsf{blockStatement} : {\mathsf{TC}}_{\mathsf{6}}\,\mathsf{blockStatementIR} \\
+{\scriptstyle\mathtt{(8)}} & {{\mathsf{TC}}_{\mathsf{6}}}_{\mathsf{CONTROL}} = \mathsf{RET} \lor {\mathsf{typeIR}}_{\mathsf{ret}} = \mathsf{VOID} \\
+{\scriptstyle\mathtt{(9)}} & \mathsf{callableId} = \mathrm{IR\#callableId}\left(\mathsf{name}, \mathsf{parameterList}\right) \\
+{\scriptstyle\mathtt{(10)}} & \mathsf{nameIR} = \mathrm{IR\#name}\left(\mathsf{name}\right) \\
+{\scriptstyle\mathtt{(11)}} & \mathsf{definedFunctionTypeDefIR} \\
  & \quad\quad= \mathsf{FUNCTION}\,\mathsf{nameIR}\,\left\langle{{\mathsf{typeId}}_{\mathsf{expl}}}^{\ast}\,\mathbin{\mathtt{,}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}\right\rangle\,\left({\mathsf{parameterIR}}^{\ast}\right)\,\mathbin{\mathtt{:}}\,{\mathsf{typeIR}}_{\mathsf{ret}} \\
-{\scriptstyle\mathtt{(11)}} & \mathrm{TypCtx\#bound}\left(\mathsf{p}, {\mathsf{TC}}_{\mathsf{0}}\right) \mathrel{\vdash} \mathsf{definedFunctionTypeDefIR} \\
-{\scriptstyle\mathtt{(12)}} & {\mathsf{TC}}_{\mathsf{6}} \\
+{\scriptstyle\mathtt{(12)}} & \mathrm{TypCtx\#bound}\left(\mathsf{p}, {\mathsf{TC}}_{\mathsf{0}}\right) \mathrel{\vdash} \mathsf{definedFunctionTypeDefIR} \\
+{\scriptstyle\mathtt{(13)}} & {\mathsf{TC}}_{\mathsf{7}} \\
  & \quad\quad= \mathrm{TypCtx\#add\_callableDef\_overload}\left(\begin{array}{l}
 \mathsf{p}, \\
 \quad\quad{\mathsf{TC}}_{\mathsf{0}}, \\
 \quad\quad\mathsf{callableId}, \\
 \quad\quad\mathsf{definedFunctionTypeDefIR}
 \end{array}\right) \\
-{\scriptstyle\mathtt{(13)}} & \mathsf{functionDeclarationIR} \\
+{\scriptstyle\mathtt{(14)}} & \mathsf{functionDeclarationIR} \\
  & \quad\quad= \begin{array}{l}
 \mathsf{annotationList} \\
 \quad\quad\left({\mathsf{typeIR}}_{\mathsf{ret}}\,\mathsf{nameIR}\,\left\langle{{\mathsf{typeId}}_{\mathsf{expl}}}^{\ast}\,\mathbin{\mathtt{,}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}\right\rangle\,\left({\mathsf{parameterIR}}^{\ast}\right)\right) \\
@@ -27344,7 +27383,7 @@ source: test-driver/tests/speclang.rs
 \mathsf{annotationList}\,\left(\mathsf{typeOrVoid}\,\mathsf{name}\,\mathsf{typeParameterListOpt}\,\left(\mathsf{parameterList}\right)\right) \\
 \quad\quad\mathsf{blockStatement}
 \end{array} \\
-\quad\quad\quad\quad: {\mathsf{TC}}_{\mathsf{6}}\,\mathsf{functionDeclarationIR}
+\quad\quad\quad\quad: {\mathsf{TC}}_{\mathsf{7}}\,\mathsf{functionDeclarationIR}
 \end{array}}}
 \end{array}
 
@@ -27424,7 +27463,7 @@ source: test-driver/tests/speclang.rs
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
 {\scriptstyle\mathtt{(1)}} & \mathsf{LOCAL}\,{\mathsf{TC}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{typeParameterListOpt} : {\mathsf{TC}}_{\mathsf{1}}\,{{\mathsf{typeId}}_{\mathsf{expl}}}^{\ast} \\
 {\scriptstyle\mathtt{(2)}} & \mathsf{LOCAL}\,{\mathsf{TC}}_{\mathsf{1}} \mathrel{\vdash} \mathsf{parameterList} : {\mathsf{TC}}_{\mathsf{2}}\,{\mathsf{parameterIR}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast} \\
-{\scriptstyle\mathtt{(3)}} & \mathsf{LOCAL}\,{\mathsf{TC}}_{\mathsf{1}} \mathrel{\vdash} \mathsf{typeOrVoid} : {\mathsf{typeIR}}_{\mathsf{ret}}\,\mathbin{\mathtt{\#}}\,\epsilon \\
+{\scriptstyle\mathtt{(3)}} & \mathsf{LOCAL}\,{\mathsf{TC}}_{\mathsf{1}}\,\mathrm{TypCtx\#bound}\left(\mathsf{LOCAL}, {\mathsf{TC}}_{\mathsf{1}}\right) \mathrel{\vdash} \mathsf{typeOrVoid} : {\mathsf{typeIR}}_{\mathsf{ret}}\,\mathbin{\mathtt{\#}}\,\epsilon \\
 {\scriptstyle\mathtt{(4)}} & {\mathsf{TC}}_{\mathsf{3}} = {\mathsf{TC}}_{\mathsf{2}}\left[\mathsf{LOCAL}.\mathsf{KIND} = \mathsf{EXTERN\_FUNCTION}\,\mathbin{\mathtt{:}}\,{\mathsf{typeIR}}_{\mathsf{ret}}\right] \\
 {\scriptstyle\mathtt{(5)}} & \mathsf{callableId} = \mathrm{IR\#callableId}\left(\mathsf{name}, \mathsf{parameterList}\right) \\
 {\scriptstyle\mathtt{(6)}} & \mathsf{nameIR} = \mathrm{IR\#name}\left(\mathsf{name}\right) \\
@@ -27758,7 +27797,7 @@ source: test-driver/tests/speclang.rs
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Decl-enumTypeDeclaration-serializable}}} \\
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
 {\scriptstyle\mathtt{(1)}} & \mathsf{B} = \mathrm{TypCtx\#bound}\left(\mathsf{GLOBAL}, {\mathsf{TC}}_{\mathsf{0}}\right) \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{GLOBAL}\,{\mathsf{TC}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{type} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,\epsilon \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{GLOBAL}\,{\mathsf{TC}}_{\mathsf{0}}\,\mathsf{B} \mathrel{\vdash} \mathsf{type} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,\epsilon \\
 {\scriptstyle\mathtt{(3)}} & \mathsf{B} \mathrel{\vdash} \mathsf{typeIR} \\
 {\scriptstyle\mathtt{(4)}} & \mathsf{nameIR} = \mathrm{IR\#name}\left(\mathsf{name}\right) \\
 {\scriptstyle\mathtt{(5)}} & {\mathsf{TC}}_{\mathsf{0}}\,\mathsf{nameIR}\,\mathsf{typeIR} \mathrel{\vdash} {\mathsf{namedExpressionList}}_{\mathsf{field}} : {\mathsf{TC}}_{\mathsf{1}}\,{{\mathsf{namedValueIR}}_{\mathsf{field}}}^{\ast} \\
@@ -27786,7 +27825,7 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(1)}} & \mathsf{BLOCK}\,{\mathsf{TC}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{typeParameterListOpt} : {\mathsf{TC}}_{\mathsf{1}}\,{\mathsf{typeId}}^{\ast} \\
 {\scriptstyle\mathtt{(2)}} & {\left({\mathsf{annotationList}}_{\mathsf{field}}\,{\mathsf{type}}_{\mathsf{field}}\,{\mathsf{name}}_{\mathsf{field}}\,\mathbin{\mathtt{;}}\right)}^{\ast} \\
  & \quad\quad= \mathrm{P4\#flatten\_typeFieldList}\left(\mathsf{typeFieldList}\right) \\
-{\scriptstyle\mathtt{(3)}} & {\left(\mathsf{BLOCK}\,{\mathsf{TC}}_{\mathsf{1}} \mathrel{\vdash} {\mathsf{type}}_{\mathsf{field}} : {\mathsf{typeIR}}_{\mathsf{field}}\,\mathbin{\mathtt{\#}}\,\epsilon\right)}^{\ast} \\
+{\scriptstyle\mathtt{(3)}} & {\left(\mathsf{BLOCK}\,{\mathsf{TC}}_{\mathsf{1}}\,\mathrm{TypCtx\#bound}\left(\mathsf{BLOCK}, {\mathsf{TC}}_{\mathsf{1}}\right) \mathrel{\vdash} {\mathsf{type}}_{\mathsf{field}} : {\mathsf{typeIR}}_{\mathsf{field}}\,\mathbin{\mathtt{\#}}\,\epsilon\right)}^{\ast} \\
 {\scriptstyle\mathtt{(4)}} & \mathsf{nameIR} = \mathrm{IR\#name}\left(\mathsf{name}\right) \\
 {\scriptstyle\mathtt{(5)}} & {\left(\left({\mathsf{nameIR}}_{\mathsf{field}} = \mathrm{IR\#name}\left({\mathsf{name}}_{\mathsf{field}}\right)\right)\right)}^{\ast} \\
 {\scriptstyle\mathtt{(6)}} & \mathsf{structTypeDefIR} \\
@@ -27816,7 +27855,7 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(1)}} & \mathsf{BLOCK}\,{\mathsf{TC}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{typeParameterListOpt} : {\mathsf{TC}}_{\mathsf{1}}\,{\mathsf{typeId}}^{\ast} \\
 {\scriptstyle\mathtt{(2)}} & {\left({\mathsf{annotationList}}_{\mathsf{f}}\,{\mathsf{type}}_{\mathsf{f}}\,{\mathsf{name}}_{\mathsf{f}}\,\mathbin{\mathtt{;}}\right)}^{\ast} \\
  & \quad\quad= \mathrm{P4\#flatten\_typeFieldList}\left(\mathsf{typeFieldList}\right) \\
-{\scriptstyle\mathtt{(3)}} & {\left(\mathsf{BLOCK}\,{\mathsf{TC}}_{\mathsf{1}} \mathrel{\vdash} {\mathsf{type}}_{\mathsf{f}} : {\mathsf{typeIR}}_{\mathsf{f}}\,\mathbin{\mathtt{\#}}\,\epsilon\right)}^{\ast} \\
+{\scriptstyle\mathtt{(3)}} & {\left(\mathsf{BLOCK}\,{\mathsf{TC}}_{\mathsf{1}}\,\mathrm{TypCtx\#bound}\left(\mathsf{BLOCK}, {\mathsf{TC}}_{\mathsf{1}}\right) \mathrel{\vdash} {\mathsf{type}}_{\mathsf{f}} : {\mathsf{typeIR}}_{\mathsf{f}}\,\mathbin{\mathtt{\#}}\,\epsilon\right)}^{\ast} \\
 {\scriptstyle\mathtt{(4)}} & \mathsf{nameIR} = \mathrm{IR\#name}\left(\mathsf{name}\right) \\
 {\scriptstyle\mathtt{(5)}} & {\left(\left({\mathsf{nameIR}}_{\mathsf{f}} = \mathrm{IR\#name}\left({\mathsf{name}}_{\mathsf{f}}\right)\right)\right)}^{\ast} \\
 {\scriptstyle\mathtt{(6)}} & \mathsf{headerTypeDefIR} \\
@@ -27843,7 +27882,7 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(1)}} & \mathsf{BLOCK}\,{\mathsf{TC}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{typeParameterListOpt} : {\mathsf{TC}}_{\mathsf{1}}\,{\mathsf{typeId}}^{\ast} \\
 {\scriptstyle\mathtt{(2)}} & {\left({\mathsf{annotationList}}_{\mathsf{f}}\,{\mathsf{type}}_{\mathsf{f}}\,{\mathsf{name}}_{\mathsf{f}}\,\mathbin{\mathtt{;}}\right)}^{\ast} \\
  & \quad\quad= \mathrm{P4\#flatten\_typeFieldList}\left(\mathsf{typeFieldList}\right) \\
-{\scriptstyle\mathtt{(3)}} & {\left(\mathsf{BLOCK}\,{\mathsf{TC}}_{\mathsf{1}} \mathrel{\vdash} {\mathsf{type}}_{\mathsf{f}} : {\mathsf{typeIR}}_{\mathsf{f}}\,\mathbin{\mathtt{\#}}\,\epsilon\right)}^{\ast} \\
+{\scriptstyle\mathtt{(3)}} & {\left(\mathsf{BLOCK}\,{\mathsf{TC}}_{\mathsf{1}}\,\mathrm{TypCtx\#bound}\left(\mathsf{BLOCK}, {\mathsf{TC}}_{\mathsf{1}}\right) \mathrel{\vdash} {\mathsf{type}}_{\mathsf{f}} : {\mathsf{typeIR}}_{\mathsf{f}}\,\mathbin{\mathtt{\#}}\,\epsilon\right)}^{\ast} \\
 {\scriptstyle\mathtt{(4)}} & \mathsf{nameIR} = \mathrm{IR\#name}\left(\mathsf{name}\right) \\
 {\scriptstyle\mathtt{(5)}} & {\left(\left({\mathsf{nameIR}}_{\mathsf{f}} = \mathrm{IR\#name}\left({\mathsf{name}}_{\mathsf{f}}\right)\right)\right)}^{\ast} \\
 {\scriptstyle\mathtt{(6)}} & \mathsf{headerUnionTypeDefIR} \\
@@ -27874,7 +27913,7 @@ source: test-driver/tests/speclang.rs
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Decl-type}}} \\
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
 {\scriptstyle\mathtt{(1)}} & \mathsf{B} = \mathrm{TypCtx\#bound}\left(\mathsf{GLOBAL}, {\mathsf{TC}}_{\mathsf{0}}\right) \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{GLOBAL}\,{\mathsf{TC}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{type} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,\epsilon \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{GLOBAL}\,{\mathsf{TC}}_{\mathsf{0}}\,\mathsf{B} \mathrel{\vdash} \mathsf{type} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,\epsilon \\
 {\scriptstyle\mathtt{(3)}} & \mathsf{B} \mathrel{\vdash} \mathsf{typeIR} \\
 {\scriptstyle\mathtt{(4)}} & \mathsf{nameIR} = \mathrm{IR\#name}\left(\mathsf{name}\right) \\
 {\scriptstyle\mathtt{(5)}} & {\mathsf{typeDefIR}}_{\mathsf{typedef}} = \mathsf{TYPEDEF}\,\mathsf{nameIR}\,\mathsf{typeIR} \\
@@ -27946,7 +27985,7 @@ source: test-driver/tests/speclang.rs
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Decl-typedefDeclaration-newtype}}} \\
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
 {\scriptstyle\mathtt{(1)}} & \mathsf{B} = \mathrm{TypCtx\#bound}\left(\mathsf{GLOBAL}, {\mathsf{TC}}_{\mathsf{0}}\right) \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{GLOBAL}\,{\mathsf{TC}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{type} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,\epsilon \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{GLOBAL}\,{\mathsf{TC}}_{\mathsf{0}}\,\mathsf{B} \mathrel{\vdash} \mathsf{type} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,\epsilon \\
 {\scriptstyle\mathtt{(3)}} & \mathsf{B} \mathrel{\vdash} \mathsf{typeIR} \\
 {\scriptstyle\mathtt{(4)}} & \mathsf{nameIR} = \mathrm{IR\#name}\left(\mathsf{name}\right) \\
 {\scriptstyle\mathtt{(5)}} & \mathsf{newTypeIR} = \mathsf{TYPE}\,\mathsf{nameIR}\,\mathsf{typeIR} \\
@@ -28084,7 +28123,7 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(2)}} & \mathsf{nameIR} = \mathrm{IR\#name}\left(\mathsf{name}\right) \\
 {\scriptstyle\mathtt{(3)}} & \mathsf{nameIR} \ne {\mathsf{typeId}}_{\mathsf{extern}} \\
 {\scriptstyle\mathtt{(4)}} & \mathsf{LOCAL}\,{\mathsf{TC}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{typeParameterListOpt} : {\mathsf{TC}}_{\mathsf{1}}\,{{\mathsf{typeId}}_{\mathsf{expl}}}^{\ast} \\
-{\scriptstyle\mathtt{(5)}} & \mathsf{LOCAL}\,{\mathsf{TC}}_{\mathsf{1}} \mathrel{\vdash} \mathsf{typeOrVoid} : {\mathsf{typeIR}}_{\mathsf{ret}}\,\mathbin{\mathtt{\#}}\,\epsilon \\
+{\scriptstyle\mathtt{(5)}} & \mathsf{LOCAL}\,{\mathsf{TC}}_{\mathsf{1}}\,\mathrm{TypCtx\#bound}\left(\mathsf{LOCAL}, {\mathsf{TC}}_{\mathsf{1}}\right) \mathrel{\vdash} \mathsf{typeOrVoid} : {\mathsf{typeIR}}_{\mathsf{ret}}\,\mathbin{\mathtt{\#}}\,\epsilon \\
 {\scriptstyle\mathtt{(6)}} & {\mathsf{TC}}_{\mathsf{2}} = {\mathsf{TC}}_{\mathsf{1}}\left[\mathsf{LOCAL}.\mathsf{KIND} = \mathsf{EXTERN\_METHOD}\,\mathbin{\mathtt{:}}\,{\mathsf{typeIR}}_{\mathsf{ret}}\right] \\
 {\scriptstyle\mathtt{(7)}} & \mathsf{LOCAL}\,{\mathsf{TC}}_{\mathsf{2}} \mathrel{\vdash} \mathsf{parameterList} : {\mathsf{TC}}_{\mathsf{3}}\,{\mathsf{parameterIR}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast} \\
 {\scriptstyle\mathtt{(8)}} & \mathsf{externMethodTypeDefIR} \\
@@ -28107,7 +28146,7 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(2)}} & \mathsf{nameIR} = \mathrm{IR\#name}\left(\mathsf{name}\right) \\
 {\scriptstyle\mathtt{(3)}} & \mathsf{nameIR} \ne {\mathsf{typeId}}_{\mathsf{extern}} \\
 {\scriptstyle\mathtt{(4)}} & \mathsf{LOCAL}\,{\mathsf{TC}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{typeParameterListOpt} : {\mathsf{TC}}_{\mathsf{1}}\,{{\mathsf{typeId}}_{\mathsf{expl}}}^{\ast} \\
-{\scriptstyle\mathtt{(5)}} & \mathsf{LOCAL}\,{\mathsf{TC}}_{\mathsf{1}} \mathrel{\vdash} \mathsf{typeOrVoid} : {\mathsf{typeIR}}_{\mathsf{ret}}\,\mathbin{\mathtt{\#}}\,\epsilon \\
+{\scriptstyle\mathtt{(5)}} & \mathsf{LOCAL}\,{\mathsf{TC}}_{\mathsf{1}}\,\mathrm{TypCtx\#bound}\left(\mathsf{LOCAL}, {\mathsf{TC}}_{\mathsf{1}}\right) \mathrel{\vdash} \mathsf{typeOrVoid} : {\mathsf{typeIR}}_{\mathsf{ret}}\,\mathbin{\mathtt{\#}}\,\epsilon \\
 {\scriptstyle\mathtt{(6)}} & {\mathsf{TC}}_{\mathsf{2}} = {\mathsf{TC}}_{\mathsf{1}}\left[\mathsf{LOCAL}.\mathsf{KIND} = \mathsf{EXTERN\_METHOD}\,\mathsf{ABSTRACT}\,\mathbin{\mathtt{:}}\,{\mathsf{typeIR}}_{\mathsf{ret}}\right] \\
 {\scriptstyle\mathtt{(7)}} & \mathsf{LOCAL}\,{\mathsf{TC}}_{\mathsf{2}} \mathrel{\vdash} \mathsf{parameterList} : {\mathsf{TC}}_{\mathsf{3}}\,{\mathsf{parameterIR}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast} \\
 {\scriptstyle\mathtt{(8)}} & \mathsf{externMethodTypeDefIR} \\
@@ -28683,7 +28722,7 @@ source: test-driver/tests/speclang.rs
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#ParserLocalDecl-valueSetDeclaration}}} \\
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \mathsf{BLOCK}\,{\mathsf{TC}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{valueSetType} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,\epsilon \\
+{\scriptstyle\mathtt{(1)}} & \mathsf{BLOCK}\,{\mathsf{TC}}_{\mathsf{0}}\,\mathrm{TypCtx\#bound}\left(\mathsf{BLOCK}, {\mathsf{TC}}_{\mathsf{0}}\right) \mathrel{\vdash} \mathsf{valueSetType} : \mathsf{typeIR}\,\mathbin{\mathtt{\#}}\,\epsilon \\
 {\scriptstyle\mathtt{(2)}} & \mathrm{TypCtx\#bound}\left(\mathsf{BLOCK}, {\mathsf{TC}}_{\mathsf{0}}\right) \mathrel{\vdash} \mathsf{SET}\,\left\langle\mathsf{typeIR}\right\rangle \\
 {\scriptstyle\mathtt{(3)}} & \mathsf{BLOCK}\,{\mathsf{TC}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{expression} : \mathsf{typedExpressionIR} \\
 {\scriptstyle\mathtt{(4)}} & \mathsf{DYN} \ne \mathrm{IR\#ctk\_of\_typedExpressionIR}\left(\mathsf{typedExpressionIR}\right) \\
@@ -30108,11 +30147,12 @@ source: test-driver/tests/speclang.rs
 \end{array}\right) \\
 {\scriptstyle\mathtt{(3)}} & \left(\mathsf{constructorTypeIR}, {{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}\right) \\
  & \quad\quad= \mathrm{TypOps\#specialize\_constructorTypeDefIR}\left(\begin{array}{l}
-\mathsf{constructorTypeDefIR}, \\
+\mathsf{B}, \\
+\quad\quad\mathsf{constructorTypeDefIR}, \\
 \quad\quad{\mathsf{typeArgumentIR}}^{\ast}
 \end{array}\right)
 \end{array}}{\begin{array}{l}
-\mathsf{p}\,\mathsf{TC} \\
+\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \\
 \quad\quad\mathrel{\vdash} \left(\mathsf{prefixedNameIR}\,\left\langle{\mathsf{typeArgumentIR}}^{\ast}\right\rangle\right)\,\left({\mathsf{argumentIR}}^{\ast}\right) \\
 \quad\quad\quad\quad: \mathsf{constructorTypeIR}\,\left\langle\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}\right\rangle\,\left(\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}\right)
 \end{array}}}
@@ -30130,11 +30170,12 @@ source: test-driver/tests/speclang.rs
 \end{array}\right) \\
 {\scriptstyle\mathtt{(4)}} & \left(\mathsf{constructorTypeIR}, {{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}\right) \\
  & \quad\quad= \mathrm{TypOps\#specialize\_constructorTypeDefIR}\left(\begin{array}{l}
-\mathsf{constructorTypeDefIR}, \\
+\mathsf{B}, \\
+\quad\quad\mathsf{constructorTypeDefIR}, \\
 \quad\quad{\mathsf{typeArgumentIR}}^{\ast}
 \end{array}\right)
 \end{array}}{\begin{array}{l}
-\mathsf{p}\,\mathsf{TC} \\
+\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \\
 \quad\quad\mathrel{\vdash} \left(\mathsf{prefixedNameIR}\,\left\langle{\mathsf{typeArgumentIR}}^{\ast}\right\rangle\right)\,\left({\mathsf{argumentIR}}^{\ast}\right) \\
 \quad\quad\quad\quad: \mathsf{constructorTypeIR}\,\left\langle\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}\right\rangle\,\left(\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}\right)
 \end{array}}}
@@ -30148,11 +30189,12 @@ source: test-driver/tests/speclang.rs
  & \quad\quad= \mathrm{TypCtx\#find\_constructorDef\_overloaded}\left(\mathsf{TC}, {\,}_{\mathsf{BARE}}\,\mathsf{nameIR}, {\mathsf{argumentIR}}^{\ast}\right) \\
 {\scriptstyle\mathtt{(4)}} & \left(\mathsf{constructorTypeIR}, {{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}\right) \\
  & \quad\quad= \mathrm{TypOps\#specialize\_constructorTypeDefIR}\left(\begin{array}{l}
-\mathsf{constructorTypeDefIR}, \\
+\mathsf{B}, \\
+\quad\quad\mathsf{constructorTypeDefIR}, \\
 \quad\quad{\mathsf{typeArgumentIR}}^{\ast}
 \end{array}\right)
 \end{array}}{\begin{array}{l}
-\mathsf{p}\,\mathsf{TC} \\
+\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \\
 \quad\quad\mathrel{\vdash} \left(\mathsf{prefixedNameIR}\,\left\langle\epsilon\right\rangle\right)\,\left({\mathsf{argumentIR}}^{\ast}\right) \\
 \quad\quad\quad\quad: \mathsf{constructorTypeIR}\,\left\langle\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}\right\rangle\,\left(\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}\right)
 \end{array}}}
@@ -30508,7 +30550,7 @@ source: test-driver/tests/speclang.rs
 \mathsf{callableId}\,\mathbin{\mathtt{:}}\,\mathsf{actionTypeIR}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast} \\
 \quad\quad= \mathrm{TypCtx\#find\_callableDef\_overloaded}\left(\mathsf{p}, \mathsf{TC}, \mathsf{prefixedNameIR}, {\mathsf{argumentIR}}^{\ast}\right)
 \end{array}}{\begin{array}{l}
-\mathsf{p}\,\mathsf{TC} \\
+\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \\
 \quad\quad\mathrel{\vdash} \mathsf{prefixedNameIR}\,\left\langle\epsilon\right\rangle\,\left({\mathsf{argumentIR}}^{\ast}\right) \\
 \quad\quad\quad\quad: \mathsf{actionTypeIR}\,\left\langle\mathbin{\mathtt{\#}}\,\epsilon\right\rangle\,\left(\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}\right)
 \end{array}}}
@@ -30526,11 +30568,12 @@ source: test-driver/tests/speclang.rs
 \end{array}\right) \\
 {\scriptstyle\mathtt{(2)}} & \left(\mathsf{functionTypeIR}, {{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}\right) \\
  & \quad\quad= \mathrm{TypOps\#specialize\_callableTypeDefIR}\left(\begin{array}{l}
-\mathsf{functionTypeDefIR}, \\
+\mathsf{B}, \\
+\quad\quad\mathsf{functionTypeDefIR}, \\
 \quad\quad{\mathsf{typeArgumentIR}}^{\ast}
 \end{array}\right)
 \end{array}}{\begin{array}{l}
-\mathsf{p}\,\mathsf{TC} \\
+\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \\
 \quad\quad\mathrel{\vdash} \mathsf{prefixedNameIR}\,\left\langle{\mathsf{typeArgumentIR}}^{\ast}\right\rangle\,\left({\mathsf{argumentIR}}^{\ast}\right) \\
 \quad\quad\quad\quad: \mathsf{functionTypeIR}\,\left\langle\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}\right\rangle\,\left(\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}\right)
 \end{array}}}
@@ -30551,7 +30594,10 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(2)}} & {\mathsf{typeIR}}_{\mathsf{base}} = \mathrm{IR\#type\_of\_typedExpressionIR}\left({\mathsf{typedExpressionIR}}_{\mathsf{base}}\right) \\
 {\scriptstyle\mathtt{(3)}} & \mathrm{TypOps\#is\_serializable\_typeIR}\left({\mathsf{typeIR}}_{\mathsf{base}}\right) \\
 {\scriptstyle\mathtt{(4)}} & \mathsf{methodTypeIR} = \mathsf{BUILTIN\_SIZE\_OF}
-\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{base}}\,\mathbin{\mathtt{.}}\,\mathsf{nameIR}\right)\,\left\langle\epsilon\right\rangle\,\left(\epsilon\right) : \mathsf{methodTypeIR}\,\left\langle\mathbin{\mathtt{\#}}\,\epsilon\right\rangle\,\left(\mathbin{\mathtt{\#}}\,\epsilon\,\mathbin{\mathtt{\#}}\,\epsilon\right)}}
+\end{array}}{\begin{array}{l}
+\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \\
+\quad\quad\mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{base}}\,\mathbin{\mathtt{.}}\,\mathsf{nameIR}\right)\,\left\langle\epsilon\right\rangle\,\left(\epsilon\right) : \mathsf{methodTypeIR}\,\left\langle\mathbin{\mathtt{\#}}\,\epsilon\right\rangle\,\left(\mathbin{\mathtt{\#}}\,\epsilon\,\mathbin{\mathtt{\#}}\,\epsilon\right)
+\end{array}}}
 \end{array}
 
 \begin{array}{l}
@@ -30565,7 +30611,7 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(5)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{lvalue}}_{\mathsf{base}} : \mathsf{\_} \\
 {\scriptstyle\mathtt{(6)}} & \mathsf{methodTypeIR} = \mathsf{BUILTIN\_PUSH\_FRONT}
 \end{array}}{\begin{array}{l}
-\mathsf{p}\,\mathsf{TC} \\
+\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \\
 \quad\quad\mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{base}}\,\mathbin{\mathtt{.}}\,\texttt{"push\_front"}\right)\,\left\langle\epsilon\right\rangle\,\left(\mathsf{argumentIR}\right) \\
 \quad\quad\quad\quad: \mathsf{methodTypeIR}\,\left\langle\mathbin{\mathtt{\#}}\,\epsilon\right\rangle\,\left(\mathbin{\mathtt{\#}}\,\epsilon\,\mathbin{\mathtt{\#}}\,\epsilon\right)
 \end{array}}}
@@ -30582,7 +30628,7 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(5)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{lvalue}}_{\mathsf{base}} : \mathsf{\_} \\
 {\scriptstyle\mathtt{(6)}} & \mathsf{methodTypeIR} = \mathsf{BUILTIN\_POP\_FRONT}
 \end{array}}{\begin{array}{l}
-\mathsf{p}\,\mathsf{TC} \\
+\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \\
 \quad\quad\mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{base}}\,\mathbin{\mathtt{.}}\,\texttt{"pop\_front"}\right)\,\left\langle\epsilon\right\rangle\,\left(\mathsf{argumentIR}\right) \\
 \quad\quad\quad\quad: \mathsf{methodTypeIR}\,\left\langle\mathbin{\mathtt{\#}}\,\epsilon\right\rangle\,\left(\mathbin{\mathtt{\#}}\,\epsilon\,\mathbin{\mathtt{\#}}\,\epsilon\right)
 \end{array}}}
@@ -30596,7 +30642,7 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(2)}} & \mathsf{HEADER}\,\mathsf{\_}\,\left\langle\mathsf{\_}\right\rangle\,\left\{\mathsf{\_}\right\} = \mathrm{TypOps\#unroll\_typeIR}\left({\mathsf{typeIR}}_{\mathsf{base}}\right) \\
 {\scriptstyle\mathtt{(3)}} & \mathsf{methodTypeIR} = \mathsf{BUILTIN\_IS\_VALID}
 \end{array}}{\begin{array}{l}
-\mathsf{p}\,\mathsf{TC} \\
+\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \\
 \quad\quad\mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{base}}\,\mathbin{\mathtt{.}}\,\texttt{"isValid"}\right)\,\left\langle\epsilon\right\rangle\,\left(\epsilon\right) \\
 \quad\quad\quad\quad: \mathsf{methodTypeIR}\,\left\langle\mathbin{\mathtt{\#}}\,\epsilon\right\rangle\,\left(\mathbin{\mathtt{\#}}\,\epsilon\,\mathbin{\mathtt{\#}}\,\epsilon\right)
 \end{array}}}
@@ -30612,7 +30658,7 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(5)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{lvalue}}_{\mathsf{base}} : \mathsf{\_} \\
 {\scriptstyle\mathtt{(6)}} & \mathsf{methodTypeIR} = \mathsf{BUILTIN\_SET\_VALID}
 \end{array}}{\begin{array}{l}
-\mathsf{p}\,\mathsf{TC} \\
+\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \\
 \quad\quad\mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{base}}\,\mathbin{\mathtt{.}}\,\texttt{"setValid"}\right)\,\left\langle\epsilon\right\rangle\,\left(\epsilon\right) \\
 \quad\quad\quad\quad: \mathsf{methodTypeIR}\,\left\langle\mathbin{\mathtt{\#}}\,\epsilon\right\rangle\,\left(\mathbin{\mathtt{\#}}\,\epsilon\,\mathbin{\mathtt{\#}}\,\epsilon\right)
 \end{array}}}
@@ -30628,7 +30674,7 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(5)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{lvalue}}_{\mathsf{base}} : \mathsf{\_} \\
 {\scriptstyle\mathtt{(6)}} & \mathsf{methodTypeIR} = \mathsf{BUILTIN\_SET\_INVALID}
 \end{array}}{\begin{array}{l}
-\mathsf{p}\,\mathsf{TC} \\
+\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \\
 \quad\quad\mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{base}}\,\mathbin{\mathtt{.}}\,\texttt{"setInvalid"}\right)\,\left\langle\epsilon\right\rangle\,\left(\epsilon\right) \\
 \quad\quad\quad\quad: \mathsf{methodTypeIR}\,\left\langle\mathbin{\mathtt{\#}}\,\epsilon\right\rangle\,\left(\mathbin{\mathtt{\#}}\,\epsilon\,\mathbin{\mathtt{\#}}\,\epsilon\right)
 \end{array}}}
@@ -30642,7 +30688,7 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(2)}} & \mathsf{HEADER\_UNION}\,\mathsf{\_}\,\left\langle\mathsf{\_}\right\rangle\,\left\{\mathsf{\_}\right\} = \mathrm{TypOps\#unroll\_typeIR}\left({\mathsf{typeIR}}_{\mathsf{base}}\right) \\
 {\scriptstyle\mathtt{(3)}} & \mathsf{methodTypeIR} = \mathsf{BUILTIN\_IS\_VALID}
 \end{array}}{\begin{array}{l}
-\mathsf{p}\,\mathsf{TC} \\
+\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \\
 \quad\quad\mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{base}}\,\mathbin{\mathtt{.}}\,\texttt{"isValid"}\right)\,\left\langle\epsilon\right\rangle\,\left(\epsilon\right) \\
 \quad\quad\quad\quad: \mathsf{methodTypeIR}\,\left\langle\mathbin{\mathtt{\#}}\,\epsilon\right\rangle\,\left(\mathbin{\mathtt{\#}}\,\epsilon\,\mathbin{\mathtt{\#}}\,\epsilon\right)
 \end{array}}}
@@ -30666,11 +30712,12 @@ source: test-driver/tests/speclang.rs
 \end{array}\right) \\
 {\scriptstyle\mathtt{(5)}} & \left(\mathsf{externMethodTypeIR}, {{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}\right) \\
  & \quad\quad= \mathrm{TypOps\#specialize\_callableTypeDefIR}\left(\begin{array}{l}
-\mathsf{externMethodTypeDefIR}, \\
+\mathsf{B}, \\
+\quad\quad\mathsf{externMethodTypeDefIR}, \\
 \quad\quad{\mathsf{typeArgumentIR}}^{\ast}
 \end{array}\right)
 \end{array}}{\begin{array}{l}
-\mathsf{p}\,\mathsf{TC} \\
+\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \\
 \quad\quad\mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{base}}\,\mathbin{\mathtt{.}}\,\mathsf{nameIR}\right)\,\left\langle{\mathsf{typeArgumentIR}}^{\ast}\right\rangle\,\left({\mathsf{argumentIR}}^{\ast}\right) \\
 \quad\quad\quad\quad: \mathsf{externMethodTypeIR}\,\left\langle\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}\right\rangle\,\left(\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}\right)
 \end{array}}}
@@ -30695,7 +30742,7 @@ source: test-driver/tests/speclang.rs
 \quad\quad\mathrm{TypOps\#parameterListIR\_of\_parserApplyMethodTypeIR}
 \end{array}\right)
 \end{array}}{\begin{array}{l}
-\mathsf{p}\,\mathsf{TC} \\
+\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \\
 \quad\quad\mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{base}}\,\mathbin{\mathtt{.}}\,\texttt{"apply"}\right)\,\left\langle\epsilon\right\rangle\,\left({\mathsf{argumentIR}}^{\ast}\right) \\
 \quad\quad\quad\quad: \mathsf{parserApplyMethodTypeIR}\,\left\langle\mathbin{\mathtt{\#}}\,\epsilon\right\rangle\,\left(\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}\right)
 \end{array}}}
@@ -30720,7 +30767,7 @@ source: test-driver/tests/speclang.rs
 \quad\quad\mathrm{TypOps\#parameterListIR\_of\_controlApplyMethodTypeIR}
 \end{array}\right)
 \end{array}}{\begin{array}{l}
-\mathsf{p}\,\mathsf{TC} \\
+\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \\
 \quad\quad\mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{base}}\,\mathbin{\mathtt{.}}\,\texttt{"apply"}\right)\,\left\langle\epsilon\right\rangle\,\left({\mathsf{argumentIR}}^{\ast}\right) \\
 \quad\quad\quad\quad: \mathsf{controlApplyMethodTypeIR}\,\left\langle\mathbin{\mathtt{\#}}\,\epsilon\right\rangle\,\left(\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}\right)
 \end{array}}}
@@ -30733,7 +30780,7 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(2)}} & \mathsf{TABLE}\,\mathsf{\_}\,\left\{\mathsf{tableMetadataStructTypeIR}\right\} = \mathrm{TypOps\#unroll\_typeIR}\left({\mathsf{typeIR}}_{\mathsf{base}}\right) \\
 {\scriptstyle\mathtt{(3)}} & \mathsf{tableApplyMethodTypeIR} = \mathsf{TABLE\_APPLY}\,\mathbin{\mathtt{:}}\,\mathsf{tableMetadataStructTypeIR}
 \end{array}}{\begin{array}{l}
-\mathsf{p}\,\mathsf{TC} \\
+\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \\
 \quad\quad\mathrel{\vdash} \left({\mathsf{typedExpressionIR}}_{\mathsf{base}}\,\mathbin{\mathtt{.}}\,\texttt{"apply"}\right)\,\left\langle\epsilon\right\rangle\,\left(\epsilon\right) \\
 \quad\quad\quad\quad: \mathsf{tableApplyMethodTypeIR}\,\left\langle\mathbin{\mathtt{\#}}\,\epsilon\right\rangle\,\left(\mathbin{\mathtt{\#}}\,\epsilon\,\mathbin{\mathtt{\#}}\,\epsilon\right)
 \end{array}}}
@@ -30744,11 +30791,11 @@ source: test-driver/tests/speclang.rs
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#CallableType-parenthesized}}} \\
 {\displaystyle \frac{\begin{array}{l}
-\mathsf{p}\,\mathsf{TC} \\
+\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \\
 \quad\quad\mathrel{\vdash} \mathsf{callableTargetIR}\,\left\langle{\mathsf{typeArgumentIR}}^{\ast}\right\rangle\,\left({\mathsf{argumentIR}}^{\ast}\right) \\
 \quad\quad\quad\quad: \mathsf{callableTypeIR}\,\left\langle\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{inserted}}}^{\ast}\right\rangle\,\left(\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}\right)
 \end{array}}{\begin{array}{l}
-\mathsf{p}\,\mathsf{TC} \\
+\mathsf{p}\,\mathsf{TC}\,\mathsf{B} \\
 \quad\quad\mathrel{\vdash} \left(\left(\mathsf{callableTargetIR}\right)\right)\,\left\langle{\mathsf{typeArgumentIR}}^{\ast}\right\rangle\,\left({\mathsf{argumentIR}}^{\ast}\right) \\
 \quad\quad\quad\quad: \mathsf{callableTypeIR}\,\left\langle\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{inserted}}}^{\ast}\right\rangle\,\left(\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}\right)
 \end{array}}}
@@ -33169,16 +33216,17 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(5)}} & \mathsf{p}\,{\mathsf{IC}}_{\mathsf{callee}}\,{\mathsf{STO}}_{\mathsf{0}} \\
  & \quad\quad\mathrel{\vdash} \mathsf{constructorDef}\,\left\langle{\mathsf{typeArgumentListIR}}_{\mathsf{inst}}\right\rangle\,\left(\epsilon\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}\right) \\
  & \quad\quad\quad\quad: {\mathsf{STO}}_{\mathsf{1}}\,\mathsf{object} \\
-{\scriptstyle\mathtt{(6)}} & {\mathsf{typeId}}_{\mathsf{fresh}} = \mathrm{IR\#fresh\_typeId}\left(\right) \\
-{\scriptstyle\mathtt{(7)}} & \mathsf{typeIR} = {\,}_{\mathsf{NAME}}\,\mathsf{typeId} \\
-{\scriptstyle\mathtt{(8)}} & \mathsf{nameIR} = \mathrm{Stdlib\#concat\_text}\left(\left[\mathsf{typeId}, \texttt{"\_"}, {\mathsf{typeId}}_{\mathsf{fresh}}\right]\right) \\
-{\scriptstyle\mathtt{(9)}} & \mathsf{objectId} = {\mathsf{IC}}_{\mathsf{PATH}} \mathbin{+\!\!+} \mathsf{nameIR} \\
-{\scriptstyle\mathtt{(10)}} & {\mathsf{STO}}_{\mathsf{2}} = \mathrm{InstCtx\#add\_store}\left({\mathsf{STO}}_{\mathsf{1}}, \mathsf{objectId}, \mathsf{object}\right) \\
-{\scriptstyle\mathtt{(11)}} & \mathsf{constantDeclarationIR} \\
+{\scriptstyle\mathtt{(6)}} & \left\{{{\mathsf{objectId}}_{\mathsf{store}}}^{\ast}\right\} = \mathrm{Stdlib\#dom\_map}\left\langle\mathsf{objectId}, \mathsf{object}\right\rangle\left({\mathsf{STO}}_{\mathsf{1}}\right) \\
+{\scriptstyle\mathtt{(7)}} & {\mathsf{B}}_{\mathsf{store}} = \left\{\mathrm{Stdlib\#concat\_}\left\langle\mathsf{nameIR}\right\rangle\left({{\mathsf{objectId}}_{\mathsf{store}}}^{\ast}\right)\right\} \\
+{\scriptstyle\mathtt{(8)}} & \mathsf{nameIR} = \mathrm{IR\#fresh\_typeId}\left({\mathsf{B}}_{\mathsf{store}}\right) \\
+{\scriptstyle\mathtt{(9)}} & \mathsf{typeIR} = {\,}_{\mathsf{NAME}}\,\mathsf{typeId} \\
+{\scriptstyle\mathtt{(10)}} & \mathsf{objectId} = {\mathsf{IC}}_{\mathsf{PATH}} \mathbin{+\!\!+} \mathsf{nameIR} \\
+{\scriptstyle\mathtt{(11)}} & {\mathsf{STO}}_{\mathsf{2}} = \mathrm{InstCtx\#add\_store}\left({\mathsf{STO}}_{\mathsf{1}}, \mathsf{objectId}, \mathsf{object}\right) \\
+{\scriptstyle\mathtt{(12)}} & \mathsf{constantDeclarationIR} \\
  & \quad\quad= {\,}_{\mathsf{EMPTY}}\,\mathsf{CONST}\,\mathsf{typeIR}\,\mathsf{nameIR}\,\left(\mathbin{\mathtt{=}}\,{\,}_{\mathsf{VALUE}}\,\left(\mathsf{REF}\,\mathsf{objectId}\right)\right)\,\mathbin{\mathtt{;}} \\
-{\scriptstyle\mathtt{(12)}} & {\mathsf{typedExpressionIR}}_{\mathsf{base}} = \left({\,}_{\mathsf{BARE}}\,\mathsf{nameIR}\right)\,\mathbin{\mathtt{\#}}\,\left(\mathsf{typeIR}\,\mathsf{CTK}\right) \\
-{\scriptstyle\mathtt{(13)}} & \mathsf{callableTargetIR} = {\mathsf{typedExpressionIR}}_{\mathsf{base}}\,\mathbin{\mathtt{.}}\,\texttt{"apply"} \\
-{\scriptstyle\mathtt{(14)}} & \mathsf{callStatementIR} \\
+{\scriptstyle\mathtt{(13)}} & {\mathsf{typedExpressionIR}}_{\mathsf{base}} = \left({\,}_{\mathsf{BARE}}\,\mathsf{nameIR}\right)\,\mathbin{\mathtt{\#}}\,\left(\mathsf{typeIR}\,\mathsf{CTK}\right) \\
+{\scriptstyle\mathtt{(14)}} & \mathsf{callableTargetIR} = {\mathsf{typedExpressionIR}}_{\mathsf{base}}\,\mathbin{\mathtt{.}}\,\texttt{"apply"} \\
+{\scriptstyle\mathtt{(15)}} & \mathsf{callStatementIR} \\
  & \quad\quad= \mathsf{callableTargetIR}\,\left\langle{\mathsf{typeArgumentListIR}}_{\mathsf{inst}}\right\rangle\,\left(\mathsf{argumentListIR}\right)\,\mathbin{\mathtt{;}}
 \end{array}}{\begin{array}{l}
 \mathsf{p}\,\mathsf{IC}\,{\mathsf{STO}}_{\mathsf{0}} \\

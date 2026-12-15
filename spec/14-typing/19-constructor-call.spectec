@@ -26,19 +26,19 @@ def $resolve_type_alias(PACKAGE nameIR_alias `< typeIR_arg* `> `{ _ `})
 rulegroup ConstructorType {
 
   rule ConstructorType/non-aliased-none-type:
-    p TC |- (prefixedNameIR `< typeArgumentIR* `>) `( argumentIR* `)
-          : constructorTypeIR `< '#' typeId_impl* `> `( '#' id_default* '#' id_optional* `)
+    p TC B |- (prefixedNameIR `< typeArgumentIR* `>) `( argumentIR* `)
+            : constructorTypeIR `< '#' typeId_impl* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; if not aliased
     -- if eps = $find_typeDef(p, TC, prefixedNameIR)
     ---- ;; find and specialize the constructor type definition
     -- if callableId ':' constructorTypeDefIR '#' id_default* '#' id_optional*
         = $find_constructorDef_overloaded(TC, prefixedNameIR, argumentIR*)
     -- if (constructorTypeIR, typeId_impl*)
-        = $specialize_constructorTypeDefIR(constructorTypeDefIR, typeArgumentIR*)
+        = $specialize_constructorTypeDefIR(B, constructorTypeDefIR, typeArgumentIR*)
 
   rule ConstructorType/non-aliased-some-type:
-    p TC |- (prefixedNameIR `< typeArgumentIR* `>) `( argumentIR* `)
-          : constructorTypeIR `< '#' typeId_impl* `> `( '#' id_default* '#' id_optional* `)
+    p TC B |- (prefixedNameIR `< typeArgumentIR* `>) `( argumentIR* `)
+            : constructorTypeIR `< '#' typeId_impl* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; if not aliased
     -- if typeDefIR = $find_typeDef(p, TC, prefixedNameIR)
     -- if ~(typeDefIR <: typedefTypeIR)
@@ -46,11 +46,11 @@ rulegroup ConstructorType {
     -- if callableId ':' constructorTypeDefIR '#' id_default* '#' id_optional*
         = $find_constructorDef_overloaded(TC, prefixedNameIR, argumentIR*)
     -- if (constructorTypeIR, typeId_impl*)
-        = $specialize_constructorTypeDefIR(constructorTypeDefIR, typeArgumentIR*)
+        = $specialize_constructorTypeDefIR(B, constructorTypeDefIR, typeArgumentIR*)
 
   rule ConstructorType/aliased:
-    p TC |- (prefixedNameIR `< eps `>) `( argumentIR* `)
-          : constructorTypeIR `< '#' typeId_impl* `> `( '#' id_default* '#' id_optional* `)
+    p TC B |- (prefixedNameIR `< eps `>) `( argumentIR* `)
+            : constructorTypeIR `< '#' typeId_impl* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; if aliased, resolve the alias
     -- if TYPEDEF nameIR_alias typeIR_alias
         = $find_typeDef(p, TC, prefixedNameIR)
@@ -59,7 +59,7 @@ rulegroup ConstructorType {
     -- if callableId ':' constructorTypeDefIR '#' id_default* '#' id_optional*
         = $find_constructorDef_overloaded(TC, _BARE nameIR, argumentIR*)
     -- if (constructorTypeIR, typeId_impl*)
-        = $specialize_constructorTypeDefIR(constructorTypeDefIR, typeArgumentIR*)
+        = $specialize_constructorTypeDefIR(B, constructorTypeDefIR, typeArgumentIR*)
 
 }
 

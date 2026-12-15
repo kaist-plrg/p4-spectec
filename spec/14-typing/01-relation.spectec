@@ -12,10 +12,10 @@ use TypCtx
 ;;
 
 relation Type:
-  cursor typingContext |- typeOrVoid : typeIR '#' typeId*
-  hint(input %0 %1 %2)
-  hint(prose_in "typing" %2@", under context" %1 "at" %0)
-  hint(prose_out %3 "and fresh type variables" %4)
+  cursor typingContext bound |- typeOrVoid : typeIR '#' typeId*
+  hint(input %0 %1 %2 %3)
+  hint(prose_in "typing" %3@", under context" %1 "at" %0@", avoiding" %2)
+  hint(prose_out %4 "and fresh type variables" %5)
 
 relation TypeParameterListOpt:
   cursor typingContext |- typeParameterListOpt : typingContext typeId*
@@ -24,22 +24,22 @@ relation TypeParameterListOpt:
   hint(prose_out "context" %3 "and type parameters" %4)
 
 relation TypeArgument:
-  cursor typingContext |- typeArgument : typeArgumentIR '#' typeId*
-  hint(input %0 %1 %2)
-  hint(prose_in "typing" %2@", under context" %1 "at" %0)
-  hint(prose_out %3 "and fresh type variables" %4)
+  cursor typingContext bound |- typeArgument : typeArgumentIR '#' typeId*
+  hint(input %0 %1 %2 %3)
+  hint(prose_in "typing" %3@", under context" %1 "at" %0@", avoiding" %2)
+  hint(prose_out %4 "and fresh type variables" %5)
 
 relation TypeArguments:
-  cursor typingContext |- typeArgument* : typeArgumentListIR '#' typeId*
-  hint(input %0 %1 %2)
-  hint(prose_in "typing" %2@", under context" %1 "at" %0)
-  hint(prose_out %3 "and fresh type variables" %4)
+  cursor typingContext bound |- typeArgument* : typeArgumentListIR '#' typeId*
+  hint(input %0 %1 %2 %3)
+  hint(prose_in "typing" %3@", under context" %1 "at" %0@", avoiding" %2)
+  hint(prose_out %4 "and fresh type variables" %5)
 
 relation TypeArgumentList:
-  cursor typingContext |- typeArgumentList : typeArgumentListIR '#' typeId*
-  hint(input %0 %1 %2)
-  hint(prose_in "typing" %2@", under context" %1 "at" %0)
-  hint(prose_out %3 "and fresh type variables" %4)
+  cursor typingContext bound |- typeArgumentList : typeArgumentListIR '#' typeId*
+  hint(input %0 %1 %2 %3)
+  hint(prose_in "typing" %3@", under context" %1 "at" %0@", avoiding" %2)
+  hint(prose_out %4 "and fresh type variables" %5)
 
 ;;
 ;;;; Expression typing
@@ -115,11 +115,11 @@ relation Block:
 ;;
 
 relation Parameter:
-  cursor typingContext |- parameter
-                        : parameterIR '#' typeId*
-  hint(input %0 %1 %2)
-  hint(prose_in "typing" %2@", under context" %1 "at" %0)
-  hint(prose_out "parameter" %3@", and fresh type variables" %4)
+  cursor typingContext bound |- parameter
+                              : parameterIR '#' typeId*
+  hint(input %0 %1 %2 %3)
+  hint(prose_in "typing" %3@", under context" %1 "at" %0@", avoiding" %2)
+  hint(prose_out "parameter" %4@", and fresh type variables" %5)
 
 relation ParameterList:
   cursor typingContext |- parameterList
@@ -506,13 +506,14 @@ relation CallableTarget_lvalue:
   hint(prose_out "typed callable target" %3)
 
 relation CallableType:
-  cursor typingContext |- callableTargetIR `< typeArgumentListIR `> `( argumentIR* `)
-                        : callableTypeIR `< '#' typeId* `> `( '#' id* '#' id* `)
-  hint(input %0 %1 %2 %3 %4)
-  hint(prose_in "finding type of callable call" %2 `< %3 `> `( %4 `)@
-                ", under cursor" %0 "and context" %1)
-  hint(prose_out "callable type" %5 "with fresh type variables" %6@
-                 ", defaults" %7 "and optionals" %8)
+  cursor typingContext bound
+  |- callableTargetIR `< typeArgumentListIR `> `( argumentIR* `)
+   : callableTypeIR `< '#' typeId* `> `( '#' id* '#' id* `)
+  hint(input %0 %1 %2 %3 %4 %5)
+  hint(prose_in "finding type of callable call" %3 `< %4 `> `( %5 `)@
+                ", under cursor" %0 "and context" %1@", avoiding" %2)
+  hint(prose_out "callable type" %6 "with fresh type variables" %7@
+                 ", defaults" %8 "and optionals" %9)
 
 ;; Checks that an action/function/method invocation is valid,
 ;; gets the return type,
@@ -538,13 +539,13 @@ relation Call:
 ;; and also identifies the ids of default/optional arguments (id*)
 
 relation ConstructorType:
-  cursor typingContext |- constructorTargetIR `( argumentIR* `)
-                        : constructorTypeIR `< '#' typeId* `> `( '#' id* '#' id* `)
-  hint(input %0 %1 %2 %3)
+  cursor typingContext bound |- constructorTargetIR `( argumentIR* `)
+                              : constructorTypeIR `< '#' typeId* `> `( '#' id* '#' id* `)
+  hint(input %0 %1 %2 %3 %4)
   hint(prose_in "finding type of constructor call"
-                %2 `( %3 `) @", under cursor" %0 "and context" %1)
-  hint(prose_out %4 "with fresh type variables" %5@
-                 ", defaults" %6 "and optionals" %7)
+                %3 `( %4 `) @", under cursor" %0 "and context" %1@", avoiding" %2)
+  hint(prose_out %5 "with fresh type variables" %6@
+                 ", defaults" %7 "and optionals" %8)
 
 ;; Checks that a constructor invocation is valid,
 ;; gets the return type,

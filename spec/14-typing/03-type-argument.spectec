@@ -18,18 +18,18 @@ use Wf
 rulegroup TypeArgument {
 
   rule TypeArgument/type:
-    p TC |- type : typeIR '#' typeId_impl*
-    -- Type: p TC |- type : typeIR '#' typeId_impl*
+    p TC B |- type : typeIR '#' typeId_impl*
+    -- Type: p TC B |- type : typeIR '#' typeId_impl*
 
   rule TypeArgument/void:
-    p TC |- VOID : VOID '#' eps
+    p TC B |- VOID : VOID '#' eps
 
   rule TypeArgument/dontcare:
-    p TC |- '_' : (_NAME typeId_impl) '#' typeId_impl 
-    -- if typeId_impl = $fresh_typeId()
+    p TC B |- '_' : (_NAME typeId_impl) '#' typeId_impl 
+    -- if typeId_impl = $fresh_typeId(B)
 
   rule TypeArgument/nonTypeName:
-    p TC |- nonTypeName : (_NAME typeId) '#' eps
+    p TC B |- nonTypeName : (_NAME typeId) '#' eps
     -- if typeId = $name(nonTypeName)
     -- Wf#Type: $bound(p, TC) |- _NAME typeId
 
@@ -44,21 +44,22 @@ rulegroup TypeArgument {
 rulegroup TypeArguments {
 
   rule TypeArguments/nil:
-    p TC |- eps : eps '#' eps
+    p TC B |- eps : eps '#' eps
 
   rule TypeArguments/cons:
-    p TC |- typeArgument_h :: typeArgument_t*
-          : (typeArgumentIR_h :: typeArgumentIR_t*) '#' typeId_impl*
-    -- TypeArgument: p TC |- typeArgument_h
-                              : typeArgumentIR_h '#' typeId_impl_h*
-    -- TypeArguments: p TC |- typeArgument_t*
-                               : typeArgumentIR_t* '#' typeId_impl_t*
+    p TC B |- typeArgument_h :: typeArgument_t*
+            : (typeArgumentIR_h :: typeArgumentIR_t*) '#' typeId_impl*
+    -- TypeArgument: p TC B |- typeArgument_h
+                                : typeArgumentIR_h '#' typeId_impl_h*
+    -- if B_t = $union_set<typeId>(B, `{ typeId_impl_h* `})
+    -- TypeArguments: p TC B_t |- typeArgument_t*
+                                   : typeArgumentIR_t* '#' typeId_impl_t*
     -- if typeId_impl* = typeId_impl_h* ++ typeId_impl_t*
 
 }
 
 rule TypeArgumentList:
-  p TC |- typeArgumentList : typeArgumentIR* '#' typeId_impl*
+  p TC B |- typeArgumentList : typeArgumentIR* '#' typeId_impl*
   -- if typeArgument* = $flatten_typeArgumentList(typeArgumentList)
   -- TypeArguments:
-      p TC |- typeArgument* : typeArgumentIR* '#' typeId_impl*
+      p TC B |- typeArgument* : typeArgumentIR* '#' typeId_impl*

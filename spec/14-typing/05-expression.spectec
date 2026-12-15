@@ -611,7 +611,7 @@ rule Expr/castExpression:
   p TC |- `( type_t `) expression
         : expressionIR_cast '#' expressionNoteIR
   ---- ;; check target type
-  -- Type: p TC |- type_t : typeIR_t '#' eps
+  -- Type: p TC $bound(p, TC) |- type_t : typeIR_t '#' eps
   -- Wf#Type: $bound(p, TC) |- typeIR_t
   ---- ;; check expression
   -- Expr: p TC |- expression : typedExpressionIR
@@ -1371,8 +1371,8 @@ rulegroup Expr/callExpression-callable {
         p TC |- argumentList : argumentIR*
     ---- ;; check callable
     -- CallableType:
-        p TC |- callableTargetIR `< eps `> `( argumentIR* `)
-             : callableTypeIR `< '#' typeId_infer* `> `( '#' id_default* '#' id_optional* `)
+        p TC $bound(p, TC) |- callableTargetIR `< eps `> `( argumentIR* `)
+                           : callableTypeIR `< '#' typeId_infer* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; check calling convention
     -- if typeArgumentIR_infer* = (_NAME typeId_infer)*
     -- Call:
@@ -1402,8 +1402,8 @@ rulegroup Expr/callExpression-callable {
         p TC |- argumentList : argumentIR*
     ---- ;; check callable
     -- CallableType:
-        p TC |- callableTargetIR `< eps `> `( argumentIR* `)
-              : callableTypeIR `< '#' typeId_infer* `> `( '#' id_default* '#' id_optional* `)
+        p TC $bound(p, TC) |- callableTargetIR `< eps `> `( argumentIR* `)
+                            : callableTypeIR `< '#' typeId_infer* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; check calling convention
     -- if typeArgumentIR_infer* = (_NAME typeId_infer)*
     -- Call:
@@ -1428,14 +1428,15 @@ rulegroup Expr/callExpression-callable {
     ---- ;; check type arguments
     -- if realTypeArgument* = $flatten_realTypeArgumentList(realTypeArgumentList)
     -- TypeArguments:
-        p TC |- realTypeArgument* : typeArgumentIR* '#' typeId_impl*
+        p TC $bound(p, TC) |- realTypeArgument* : typeArgumentIR* '#' typeId_impl*
     ---- ;; check arguments
     -- ArgumentList:
         p TC |- argumentList : argumentIR*
     ---- ;; check callable
+    -- if B = $union_set<typeId>($bound(p, TC), `{ typeId_impl* `})
     -- CallableType:
-        p TC |- callableTargetIR `< typeArgumentIR* `> `( argumentIR* `)
-              : callableTypeIR `< '#' typeId_inserted* `> `( '#' id_default* '#' id_optional* `)
+        p TC B |- callableTargetIR `< typeArgumentIR* `> `( argumentIR* `)
+                : callableTypeIR `< '#' typeId_inserted* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; check calling convention
     -- if typeArgumentIR_infer* = typeArgumentIR* ++ (_NAME typeId_inserted)*
     -- if typeId_infer* = typeId_impl* ++ typeId_inserted*
@@ -1496,9 +1497,9 @@ rulegroup Expr/callExpression-constructor {
     ---- ;; check constructor type
     -- if prefixedNameIR = $prefixedTypeName(prefixedTypeName)
     -- if constructorTargetIR = prefixedNameIR `< eps `>
-    -- ConstructorType: p TC |- constructorTargetIR `( argumentIR* `)
-                                 : constructorTypeIR `< '#' typeId_impl* `>
-                                    `( '#' id_default* '#' id_optional* `)
+    -- ConstructorType: p TC $bound(p, TC) |- constructorTargetIR `( argumentIR* `)
+                                               : constructorTypeIR `< '#' typeId_impl* `>
+                                                  `( '#' id_default* '#' id_optional* `)
     ---- ;; check instantiation convention
     -- if typeArgumentIR_infer* = (_NAME typeId_impl)*
     -- Inst:
@@ -1517,16 +1518,17 @@ rulegroup Expr/callExpression-constructor {
           : callExpressionIR '#' expressionNoteIR
     ---- ;; check type arguments
     -- TypeArgumentList:
-        p TC |- typeArgumentList : typeArgumentIR* '#' typeId_impl*
+        p TC $bound(p, TC) |- typeArgumentList : typeArgumentIR* '#' typeId_impl*
     ---- ;; check arguments
     -- ArgumentList:
         p TC |- argumentList : argumentIR*
     ---- ;; check constructor type
     -- if prefixedNameIR = $prefixedTypeName(prefixedTypeName)
     -- if constructorTargetIR = prefixedNameIR `< typeArgumentIR* `>
+    -- if B = $union_set<typeId>($bound(p, TC), `{ typeId_impl* `})
     -- ConstructorType:
-        p TC |- constructorTargetIR `( argumentIR* `)
-              : constructorTypeIR `< '#' typeId_inserted* `> `( '#' id_default* '#' id_optional* `)
+        p TC B |- constructorTargetIR `( argumentIR* `)
+                : constructorTypeIR `< '#' typeId_inserted* `> `( '#' id_default* '#' id_optional* `)
     ---- ;; check instantiation convention
     -- if typeArgumentIR_infer* = typeArgumentIR* ++ (_NAME typeId_inserted)*
     -- if typeId_infer* = typeId_impl* ++ typeId_inserted*

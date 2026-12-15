@@ -46,10 +46,11 @@ rule DirectApplicationStmt:
       p IC_callee STO_0 |- constructorDef `< typeArgumentListIR_inst `>
                             `( eps '#' id_default* '#' id_optional* `)
                          : STO_1 object
-  ---- ;; assign new typeId with random string appended
-  -- if typeId_fresh = $fresh_typeId()
+  ---- ;; name the local instance apart from every name in the store
+  -- if `{ objectId_store* `} = $dom_map<objectId, object>(STO_1)
+  -- if B_store = `{ $concat_<nameIR>(objectId_store*) `}
+  -- if nameIR = $fresh_typeId(B_store)
   -- if typeIR = _NAME typeId
-  -- if nameIR = $concat_text([ typeId, "_", typeId_fresh])
   ---- ;; add object to store under its local instance name
   -- if objectId = IC.PATH ++ nameIR
   -- if STO_2 = $add_store(STO_1, objectId, object)

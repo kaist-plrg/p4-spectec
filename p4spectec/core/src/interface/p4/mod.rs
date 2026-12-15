@@ -80,9 +80,7 @@ impl Interface for P4Interface {
             .map_err(InterfaceError::from)
     }
 
-    fn clear(&mut self) {
-        self.builtins.init();
-    }
+    fn clear(&mut self) {}
 }
 
 /// The LALRPOP-generated parser for `interface/p4/parser.lalrpop`.

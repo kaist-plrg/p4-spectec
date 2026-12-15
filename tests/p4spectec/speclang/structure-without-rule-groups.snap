@@ -3093,6 +3093,8 @@ syntax IR#id = IR#nameIR
 
 syntax IR#typeId = IR#nameIR
 
+syntax IR#bound = Stdlib#set<IR#typeId>
+
 syntax IR#callTargetId =
    | IR#nameIR `( IR#id* `) (from IR#callTargetId)
 
@@ -4070,6 +4072,8 @@ syntax IR#declarationIR =
 syntax IR#p4programIR =
    | IR#declarationIR* ';' (from IR#p4programIR)
 
+var IR#B : IR#bound
+
 def $IR#name(P4#name)
 
 1. Return $Stdlib#print_<P4#name>(P4#name)
@@ -4078,9 +4082,9 @@ def $IR#tableCustomName(P4#tableCustomName)
 
 1. Return $Stdlib#print_<P4#tableCustomName>(P4#tableCustomName)
 
-builtin def $IR#fresh_typeId
+builtin def $IR#fresh_typeId(IR#B)
 
-def $IR#fresh_typeIds(nat)
+def $IR#fresh_typeIds(IR#B, nat)
 
 1. Case analysis on nat (total)
 
@@ -4096,7 +4100,13 @@ def $IR#fresh_typeIds(nat)
 
         1. (Let Stdlib#n be Stdlib#i as nat)
 
-          1. Return $IR#fresh_typeId :: $IR#fresh_typeIds(Stdlib#n)
+          1. (Let IR#typeId_h be $IR#fresh_typeId(IR#B))
+
+            1. (Let IR#B_t be $Stdlib#union_set<IR#typeId>(IR#B, `{ [IR#typeId_h] `}))
+
+              1. (Let IR#typeId_t*{IR#typeId_t <- IR#typeId_t*} be $IR#fresh_typeIds(IR#B_t, Stdlib#n))
+
+                1. Return IR#typeId_h :: IR#typeId_t*{IR#typeId_t <- IR#typeId_t*}
 
       1. Else Dangling
 
@@ -4748,11 +4758,7 @@ def $Static#signature_of_builtinMethodTypeIR(Static#builtinMethodTypeIR)
 
 mod TypOps
 
-syntax TypOps#bound = Stdlib#set<IR#typeId>
-
 syntax TypOps#theta = Stdlib#map<IR#typeId, IR#typeIR>
-
-var TypOps#B : TypOps#bound
 
 def $TypOps#unroll_typeIR(IR#typeIR')
 
@@ -5957,13 +5963,13 @@ def $TypOps#free_typeDefIR(Static#typeDefIR)
 
 1. (Let (IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}, IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}) be $TypOps#typeParameterListIR_of_typeDefIR(Static#typeDefIR))
 
-  1. (Let TypOps#B_tparams be `{ IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ++ IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*} `})
+  1. (Let IR#B_tparams be `{ IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ++ IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*} `})
 
     1. (Let IR#typeIR be $TypOps#typeIR_of_typeDefIR(Static#typeDefIR))
 
-      1. (Let TypOps#B_base be $TypOps#free_typeIR(IR#typeIR))
+      1. (Let IR#B_base be $TypOps#free_typeIR(IR#typeIR))
 
-        1. Return $Stdlib#diff_set<IR#typeId>(TypOps#B_base, TypOps#B_tparams)
+        1. Return $Stdlib#diff_set<IR#typeId>(IR#B_base, IR#B_tparams)
 
 def $TypOps#free_parameterIR(P4#_annotationList P4#_direction IR#typeIR IR#_id IR#_parameterInitializerOptIR)
 
@@ -5981,29 +5987,29 @@ def $TypOps#free_callableTypeIR(Static#callableTypeIR)
 
     1. (Let P4#_annotationList ACTION IR#_nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) be Static#callableTypeIR as Static#actionTypeIR)
 
-      1. (Let TypOps#B_params be $Stdlib#unions_set<IR#typeId>($TypOps#free_parameterIR(IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*}))
+      1. (Let IR#B_params be $Stdlib#unions_set<IR#typeId>($TypOps#free_parameterIR(IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*}))
 
-        1. Return TypOps#B_params
+        1. Return IR#B_params
 
   2. Case (% has type Static#definedFunctionTypeIR)
 
     1. (Let FUNCTION IR#_nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR be Static#callableTypeIR as Static#definedFunctionTypeIR)
 
-      1. (Let TypOps#B_params be $Stdlib#unions_set<IR#typeId>($TypOps#free_parameterIR(IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*}))
+      1. (Let IR#B_params be $Stdlib#unions_set<IR#typeId>($TypOps#free_parameterIR(IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*}))
 
-        1. (Let TypOps#B_ret be $TypOps#free_typeIR(IR#typeIR))
+        1. (Let IR#B_ret be $TypOps#free_typeIR(IR#typeIR))
 
-          1. Return $Stdlib#union_set<IR#typeId>(TypOps#B_params, TypOps#B_ret)
+          1. Return $Stdlib#union_set<IR#typeId>(IR#B_params, IR#B_ret)
 
   3. Case (% has type Static#externFunctionTypeIR)
 
     1. (Let EXTERN_FUNCTION IR#_nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR be Static#callableTypeIR as Static#externFunctionTypeIR)
 
-      1. (Let TypOps#B_params be $Stdlib#unions_set<IR#typeId>($TypOps#free_parameterIR(IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*}))
+      1. (Let IR#B_params be $Stdlib#unions_set<IR#typeId>($TypOps#free_parameterIR(IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*}))
 
-        1. (Let TypOps#B_ret be $TypOps#free_typeIR(IR#typeIR))
+        1. (Let IR#B_ret be $TypOps#free_typeIR(IR#typeIR))
 
-          1. Return $Stdlib#union_set<IR#typeId>(TypOps#B_params, TypOps#B_ret)
+          1. Return $Stdlib#union_set<IR#typeId>(IR#B_params, IR#B_ret)
 
   4. Case (% has type Static#builtinMethodTypeIR)
 
@@ -6019,37 +6025,37 @@ def $TypOps#free_callableTypeIR(Static#callableTypeIR)
 
           1. (Let EXTERN_METHOD IR#_nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR be Static#externMethodTypeIR)
 
-            1. (Let TypOps#B_params be $Stdlib#unions_set<IR#typeId>($TypOps#free_parameterIR(IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*}))
+            1. (Let IR#B_params be $Stdlib#unions_set<IR#typeId>($TypOps#free_parameterIR(IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*}))
 
-              1. (Let TypOps#B_ret be $TypOps#free_typeIR(IR#typeIR))
+              1. (Let IR#B_ret be $TypOps#free_typeIR(IR#typeIR))
 
-                1. Return $Stdlib#union_set<IR#typeId>(TypOps#B_params, TypOps#B_ret)
+                1. Return $Stdlib#union_set<IR#typeId>(IR#B_params, IR#B_ret)
 
         2. Case (% matches pattern EXTERN_METHOD ABSTRACT % `( % `) ':' %)
 
           1. (Let EXTERN_METHOD ABSTRACT IR#_nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR be Static#externMethodTypeIR)
 
-            1. (Let TypOps#B_params be $Stdlib#unions_set<IR#typeId>($TypOps#free_parameterIR(IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*}))
+            1. (Let IR#B_params be $Stdlib#unions_set<IR#typeId>($TypOps#free_parameterIR(IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*}))
 
-              1. (Let TypOps#B_ret be $TypOps#free_typeIR(IR#typeIR))
+              1. (Let IR#B_ret be $TypOps#free_typeIR(IR#typeIR))
 
-                1. Return $Stdlib#union_set<IR#typeId>(TypOps#B_params, TypOps#B_ret)
+                1. Return $Stdlib#union_set<IR#typeId>(IR#B_params, IR#B_ret)
 
   6. Case (% has type Static#parserApplyMethodTypeIR)
 
     1. (Let PARSER_APPLY `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) be Static#callableTypeIR as Static#parserApplyMethodTypeIR)
 
-      1. (Let TypOps#B_params be $Stdlib#unions_set<IR#typeId>($TypOps#free_parameterIR(IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*}))
+      1. (Let IR#B_params be $Stdlib#unions_set<IR#typeId>($TypOps#free_parameterIR(IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*}))
 
-        1. Return TypOps#B_params
+        1. Return IR#B_params
 
   7. Case (% has type Static#controlApplyMethodTypeIR)
 
     1. (Let CONTROL_APPLY `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) be Static#callableTypeIR as Static#controlApplyMethodTypeIR)
 
-      1. (Let TypOps#B_params be $Stdlib#unions_set<IR#typeId>($TypOps#free_parameterIR(IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*}))
+      1. (Let IR#B_params be $Stdlib#unions_set<IR#typeId>($TypOps#free_parameterIR(IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*}))
 
-        1. Return TypOps#B_params
+        1. Return IR#B_params
 
   8. Case (% has type Static#tableApplyMethodTypeIR)
 
@@ -6059,21 +6065,21 @@ def $TypOps#free_callableTypeDefIR(Static#callableTypeDefIR)
 
 1. (Let (IR#typeId_tparam_expl*{IR#typeId_tparam_expl <- IR#typeId_tparam_expl*}, IR#typeId_tparam_impl*{IR#typeId_tparam_impl <- IR#typeId_tparam_impl*}) be $TypOps#typeParameterListIR_of_callableTypeDefIR(Static#callableTypeDefIR))
 
-  1. (Let TypOps#B_tparams be `{ IR#typeId_tparam_expl*{IR#typeId_tparam_expl <- IR#typeId_tparam_expl*} ++ IR#typeId_tparam_impl*{IR#typeId_tparam_impl <- IR#typeId_tparam_impl*} `})
+  1. (Let IR#B_tparams be `{ IR#typeId_tparam_expl*{IR#typeId_tparam_expl <- IR#typeId_tparam_expl*} ++ IR#typeId_tparam_impl*{IR#typeId_tparam_impl <- IR#typeId_tparam_impl*} `})
 
     1. (Let Static#callableTypeIR be $TypOps#callableTypeIR_of_callableTypeDefIR(Static#callableTypeDefIR))
 
-      1. (Let TypOps#B_base be $TypOps#free_callableTypeIR(Static#callableTypeIR))
+      1. (Let IR#B_base be $TypOps#free_callableTypeIR(Static#callableTypeIR))
 
-        1. Return $Stdlib#diff_set<IR#typeId>(TypOps#B_base, TypOps#B_tparams)
+        1. Return $Stdlib#diff_set<IR#typeId>(IR#B_base, IR#B_tparams)
 
 def $TypOps#empty_theta
 
 1. Return $Stdlib#empty_map<IR#typeId, IR#typeIR>
 
-def $TypOps#capture_avoiding_(TypOps#theta, IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*}, TypOps#B)
+def $TypOps#capture_avoiding_(TypOps#theta, IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*}, IR#B)
 
-1. (Let `{ IR#typeId_free*{IR#typeId_free <- IR#typeId_free*} `} be $Stdlib#diff_set<IR#typeId>(TypOps#B, `{ IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*} `}))
+1. (Let `{ IR#typeId_free*{IR#typeId_free <- IR#typeId_free*} `} be $Stdlib#diff_set<IR#typeId>(IR#B, `{ IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*} `}))
 
   1. (Let IR#typeIR?{IR#typeIR <- IR#typeIR?} be $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, IR#typeId_free))*{IR#typeId_free <- IR#typeId_free*, IR#typeIR? -> IR#typeIR?*}
 
@@ -6081,23 +6087,21 @@ def $TypOps#capture_avoiding_(TypOps#theta, IR#typeParameterIR*{IR#typeParameter
 
       1. (Let ?(IR#typeIR_free) be IR#typeIR?{IR#typeIR <- IR#typeIR?})*{IR#typeIR? <- IR#typeIR?*, IR#typeIR_free -> IR#typeIR_free*}
 
-        1. (Let TypOps#B_capture be $Stdlib#unions_set<IR#typeId>($TypOps#free_typeIR(IR#typeIR_free)*{IR#typeIR_free <- IR#typeIR_free*}))
+        1. (Let IR#B_capture be $Stdlib#unions_set<IR#typeId>($TypOps#free_typeIR(IR#typeIR_free)*{IR#typeIR_free <- IR#typeIR_free*}))
 
-          1. (Let IR#typeParameterIR_fresh*{IR#typeParameterIR_fresh <- IR#typeParameterIR_fresh*} be $IR#fresh_typeIds(|IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*}|))
+          1. (Let IR#B_avoid be $Stdlib#union_set<IR#typeId>(IR#B, IR#B_capture))
 
-            1. If (~$Stdlib#in_set<IR#typeId>(IR#typeParameterIR_fresh, TypOps#B_capture))*{IR#typeParameterIR_fresh <- IR#typeParameterIR_fresh*}, then
+            1. (Let IR#typeParameterIR_fresh*{IR#typeParameterIR_fresh <- IR#typeParameterIR_fresh*} be $IR#fresh_typeIds(IR#B_avoid, |IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*}|))
 
               1. (Let TypOps#theta_fresh be $Stdlib#adds_map<IR#typeId, IR#typeIR>(TypOps#theta, IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*}, _NAME IR#typeParameterIR_fresh as IR#typeIR*{IR#typeParameterIR_fresh <- IR#typeParameterIR_fresh*}))
 
                 1. Return (TypOps#theta_fresh, IR#typeParameterIR_fresh*{IR#typeParameterIR_fresh <- IR#typeParameterIR_fresh*})
 
-            1. Else Dangling
-
     1. Else Dangling
 
-def $TypOps#capture_avoiding(TypOps#theta, IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}, IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}, TypOps#B)
+def $TypOps#capture_avoiding(TypOps#theta, IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}, IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}, IR#B)
 
-1. (Let `{ IR#typeId_free*{IR#typeId_free <- IR#typeId_free*} `} be $Stdlib#diff_set<IR#typeId>(TypOps#B, `{ IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ++ IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*} `}))
+1. (Let `{ IR#typeId_free*{IR#typeId_free <- IR#typeId_free*} `} be $Stdlib#diff_set<IR#typeId>(IR#B, `{ IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ++ IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*} `}))
 
   1. (Let IR#typeIR?{IR#typeIR <- IR#typeIR?} be $Stdlib#find_map<IR#typeId, IR#typeIR>(TypOps#theta, IR#typeId_free))*{IR#typeId_free <- IR#typeId_free*, IR#typeIR? -> IR#typeIR?*}
 
@@ -6105,11 +6109,11 @@ def $TypOps#capture_avoiding(TypOps#theta, IR#typeParameterIR_expl*{IR#typeParam
 
       1. (Let ?(IR#typeIR_free) be IR#typeIR?{IR#typeIR <- IR#typeIR?})*{IR#typeIR? <- IR#typeIR?*, IR#typeIR_free -> IR#typeIR_free*}
 
-        1. (Let TypOps#B_capture be $Stdlib#unions_set<IR#typeId>($TypOps#free_typeIR(IR#typeIR_free)*{IR#typeIR_free <- IR#typeIR_free*}))
+        1. (Let IR#B_capture be $Stdlib#unions_set<IR#typeId>($TypOps#free_typeIR(IR#typeIR_free)*{IR#typeIR_free <- IR#typeIR_free*}))
 
-          1. (Let IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*} be $IR#fresh_typeIds(|IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ++ IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}|))
+          1. (Let IR#B_avoid be $Stdlib#union_set<IR#typeId>(IR#B, IR#B_capture))
 
-            1. If (~$Stdlib#in_set<IR#typeId>(IR#typeId_fresh, TypOps#B_capture))*{IR#typeId_fresh <- IR#typeId_fresh*}, then
+            1. (Let IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*} be $IR#fresh_typeIds(IR#B_avoid, |IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ++ IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}|))
 
               1. If (((0 + |IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}|) <= |IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}|)), then
 
@@ -6126,8 +6130,6 @@ def $TypOps#capture_avoiding(TypOps#theta, IR#typeParameterIR_expl*{IR#typeParam
                   1. Else Dangling
 
               1. Else Dangling
-
-            1. Else Dangling
 
     1. Else Dangling
 
@@ -6565,9 +6567,9 @@ def $TypOps#subst_callableTypeDefIR'(TypOps#theta, Static#callableTypeDefIR)
 
     1. (Let FUNCTION IR#nameIR `< IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ',' IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*} `> `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR be Static#callableTypeDefIR as Static#definedFunctionTypeDefIR)
 
-      1. (Let TypOps#B be $TypOps#free_callableTypeIR(FUNCTION IR#nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR as Static#callableTypeIR))
+      1. (Let IR#B be $TypOps#free_callableTypeIR(FUNCTION IR#nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR as Static#callableTypeIR))
 
-        1. (Let (TypOps#theta_fresh, IR#typeParameterIR_expl_fresh*{IR#typeParameterIR_expl_fresh <- IR#typeParameterIR_expl_fresh*}, IR#typeParameterIR_impl_fresh*{IR#typeParameterIR_impl_fresh <- IR#typeParameterIR_impl_fresh*}) be $TypOps#capture_avoiding(TypOps#theta, IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}, IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}, TypOps#B))
+        1. (Let (TypOps#theta_fresh, IR#typeParameterIR_expl_fresh*{IR#typeParameterIR_expl_fresh <- IR#typeParameterIR_expl_fresh*}, IR#typeParameterIR_impl_fresh*{IR#typeParameterIR_impl_fresh <- IR#typeParameterIR_impl_fresh*}) be $TypOps#capture_avoiding(TypOps#theta, IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}, IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}, IR#B))
 
           1. (Let IR#parameterIR_subst be $TypOps#subst_parameterIR(TypOps#theta_fresh, IR#parameterIR))*{IR#parameterIR <- IR#parameterIR*, IR#parameterIR_subst -> IR#parameterIR_subst*}
 
@@ -6579,9 +6581,9 @@ def $TypOps#subst_callableTypeDefIR'(TypOps#theta, Static#callableTypeDefIR)
 
     1. (Let EXTERN_FUNCTION IR#nameIR `< IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ',' IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*} `> `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR be Static#callableTypeDefIR as Static#externFunctionTypeDefIR)
 
-      1. (Let TypOps#B be $TypOps#free_callableTypeIR(EXTERN_FUNCTION IR#nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR as Static#callableTypeIR))
+      1. (Let IR#B be $TypOps#free_callableTypeIR(EXTERN_FUNCTION IR#nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR as Static#callableTypeIR))
 
-        1. (Let (TypOps#theta_fresh, IR#typeParameterIR_expl_fresh*{IR#typeParameterIR_expl_fresh <- IR#typeParameterIR_expl_fresh*}, IR#typeParameterIR_impl_fresh*{IR#typeParameterIR_impl_fresh <- IR#typeParameterIR_impl_fresh*}) be $TypOps#capture_avoiding(TypOps#theta, IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}, IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}, TypOps#B))
+        1. (Let (TypOps#theta_fresh, IR#typeParameterIR_expl_fresh*{IR#typeParameterIR_expl_fresh <- IR#typeParameterIR_expl_fresh*}, IR#typeParameterIR_impl_fresh*{IR#typeParameterIR_impl_fresh <- IR#typeParameterIR_impl_fresh*}) be $TypOps#capture_avoiding(TypOps#theta, IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}, IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}, IR#B))
 
           1. (Let IR#parameterIR_subst be $TypOps#subst_parameterIR(TypOps#theta_fresh, IR#parameterIR))*{IR#parameterIR <- IR#parameterIR*, IR#parameterIR_subst -> IR#parameterIR_subst*}
 
@@ -6599,9 +6601,9 @@ def $TypOps#subst_callableTypeDefIR'(TypOps#theta, Static#callableTypeDefIR)
 
           1. (Let EXTERN_METHOD IR#nameIR `< IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ',' IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*} `> `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR be IR#externMethodTypeDefIR)
 
-            1. (Let TypOps#B be $TypOps#free_callableTypeIR(EXTERN_METHOD IR#nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR as Static#callableTypeIR))
+            1. (Let IR#B be $TypOps#free_callableTypeIR(EXTERN_METHOD IR#nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR as Static#callableTypeIR))
 
-              1. (Let (TypOps#theta_fresh, IR#typeParameterIR_expl_fresh*{IR#typeParameterIR_expl_fresh <- IR#typeParameterIR_expl_fresh*}, IR#typeParameterIR_impl_fresh*{IR#typeParameterIR_impl_fresh <- IR#typeParameterIR_impl_fresh*}) be $TypOps#capture_avoiding(TypOps#theta, IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}, IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}, TypOps#B))
+              1. (Let (TypOps#theta_fresh, IR#typeParameterIR_expl_fresh*{IR#typeParameterIR_expl_fresh <- IR#typeParameterIR_expl_fresh*}, IR#typeParameterIR_impl_fresh*{IR#typeParameterIR_impl_fresh <- IR#typeParameterIR_impl_fresh*}) be $TypOps#capture_avoiding(TypOps#theta, IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}, IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}, IR#B))
 
                 1. (Let IR#parameterIR_subst be $TypOps#subst_parameterIR(TypOps#theta_fresh, IR#parameterIR))*{IR#parameterIR <- IR#parameterIR*, IR#parameterIR_subst -> IR#parameterIR_subst*}
 
@@ -6613,9 +6615,9 @@ def $TypOps#subst_callableTypeDefIR'(TypOps#theta, Static#callableTypeDefIR)
 
           1. (Let EXTERN_METHOD ABSTRACT IR#nameIR `< IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ',' IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*} `> `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR be IR#externMethodTypeDefIR)
 
-            1. (Let TypOps#B be $TypOps#free_callableTypeIR(EXTERN_METHOD ABSTRACT IR#nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR as Static#callableTypeIR))
+            1. (Let IR#B be $TypOps#free_callableTypeIR(EXTERN_METHOD ABSTRACT IR#nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR as Static#callableTypeIR))
 
-              1. (Let (TypOps#theta_fresh, IR#typeParameterIR_expl_fresh*{IR#typeParameterIR_expl_fresh <- IR#typeParameterIR_expl_fresh*}, IR#typeParameterIR_impl_fresh*{IR#typeParameterIR_impl_fresh <- IR#typeParameterIR_impl_fresh*}) be $TypOps#capture_avoiding(TypOps#theta, IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}, IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}, TypOps#B))
+              1. (Let (TypOps#theta_fresh, IR#typeParameterIR_expl_fresh*{IR#typeParameterIR_expl_fresh <- IR#typeParameterIR_expl_fresh*}, IR#typeParameterIR_impl_fresh*{IR#typeParameterIR_impl_fresh <- IR#typeParameterIR_impl_fresh*}) be $TypOps#capture_avoiding(TypOps#theta, IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}, IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}, IR#B))
 
                 1. (Let IR#parameterIR_subst be $TypOps#subst_parameterIR(TypOps#theta_fresh, IR#parameterIR))*{IR#parameterIR <- IR#parameterIR*, IR#parameterIR_subst -> IR#parameterIR_subst*}
 
@@ -6691,7 +6693,7 @@ def $TypOps#specialize_typeDefIR(Static#typeDefIR_base, IR#typeArgumentIR*{IR#ty
 
     1. Else Dangling
 
-def $TypOps#specialize_callableTypeDefIR(Static#callableTypeDefIR_base, IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*})
+def $TypOps#specialize_callableTypeDefIR(IR#B, Static#callableTypeDefIR_base, IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*})
 
 1. (Let (IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}, IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}) be $TypOps#typeParameterListIR_of_callableTypeDefIR(Static#callableTypeDefIR_base))
 
@@ -6699,7 +6701,7 @@ def $TypOps#specialize_callableTypeDefIR(Static#callableTypeDefIR_base, IR#typeA
 
     1. If ((|IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}| = |IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*}|)), then
 
-      1. (Let IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*} be $IR#fresh_typeIds(|IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}|))
+      1. (Let IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*} be $IR#fresh_typeIds(IR#B, |IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}|))
 
         1. (Let IR#typeArgumentIR_impl be _NAME IR#typeId_fresh as IR#typeIR)*{IR#typeId_fresh <- IR#typeId_fresh*, IR#typeArgumentIR_impl -> IR#typeArgumentIR_impl*}
 
@@ -6719,7 +6721,7 @@ def $TypOps#specialize_callableTypeDefIR(Static#callableTypeDefIR_base, IR#typeA
 
     2. If (((|IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}| > 0) /\ (|IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*}| = 0))), then
 
-      1. (Let IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*} be $IR#fresh_typeIds(|IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*}|))
+      1. (Let IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*} be $IR#fresh_typeIds(IR#B, |IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*}|))
 
         1. (Let IR#typeArgumentIR_fresh be _NAME IR#typeId_fresh as IR#typeIR)*{IR#typeId_fresh <- IR#typeId_fresh*, IR#typeArgumentIR_fresh -> IR#typeArgumentIR_fresh*}
 
@@ -6737,13 +6739,13 @@ def $TypOps#specialize_callableTypeDefIR(Static#callableTypeDefIR_base, IR#typeA
 
     2. Else Dangling
 
-def $TypOps#specialize_constructorTypeDefIR(CONSTRUCTOR `< IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ',' IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*} `> `( Static#constructorParameterIR*{Static#constructorParameterIR <- Static#constructorParameterIR*} `) ':' IR#typeIR, IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*})
+def $TypOps#specialize_constructorTypeDefIR(IR#B, CONSTRUCTOR `< IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ',' IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*} `> `( Static#constructorParameterIR*{Static#constructorParameterIR <- Static#constructorParameterIR*} `) ':' IR#typeIR, IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*})
 
 1. (Let IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*} be IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ++ IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*})
 
   1. If ((|IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}| = |IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*}|)), then
 
-    1. (Let IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*} be $IR#fresh_typeIds(|IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}|))
+    1. (Let IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*} be $IR#fresh_typeIds(IR#B, |IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}|))
 
       1. (Let IR#typeArgumentIR_impl be _NAME IR#typeId_fresh as IR#typeIR)*{IR#typeId_fresh <- IR#typeId_fresh*, IR#typeArgumentIR_impl -> IR#typeArgumentIR_impl*}
 
@@ -6761,7 +6763,7 @@ def $TypOps#specialize_constructorTypeDefIR(CONSTRUCTOR `< IR#typeParameterIR_ex
 
   2. If (((|IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}| > 0) /\ (|IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*}| = 0))), then
 
-    1. (Let IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*} be $IR#fresh_typeIds(|IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*}|))
+    1. (Let IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*} be $IR#fresh_typeIds(IR#B, |IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*}|))
 
       1. (Let IR#typeArgumentIR_fresh be _NAME IR#typeId_fresh as IR#typeIR)*{IR#typeId_fresh <- IR#typeId_fresh*, IR#typeArgumentIR_fresh -> IR#typeArgumentIR_fresh*}
 
@@ -7399,61 +7401,63 @@ relation TypOps#ExternMethodTypeDef_alpha: IR#externMethodTypeDefIR_a ~~ IR#exte
 
       1. If ((|IR#typeParameterIR_impl_a*{IR#typeParameterIR_impl_a <- IR#typeParameterIR_impl_a*}| = |IR#typeParameterIR_impl_b*{IR#typeParameterIR_impl_b <- IR#typeParameterIR_impl_b*}|)), then
 
-        1. (Let IR#typeParameterIR_fresh*{IR#typeParameterIR_fresh <- IR#typeParameterIR_fresh*} be $IR#fresh_typeIds(|IR#typeParameterIR_expl_a*{IR#typeParameterIR_expl_a <- IR#typeParameterIR_expl_a*} ++ IR#typeParameterIR_impl_a*{IR#typeParameterIR_impl_a <- IR#typeParameterIR_impl_a*}|))
+        1. (Let IR#B be $Stdlib#union_set<IR#typeId>($TypOps#free_callableTypeDefIR(IR#externMethodTypeDefIR_a as Static#callableTypeDefIR), $TypOps#free_callableTypeDefIR(IR#externMethodTypeDefIR_b as Static#callableTypeDefIR)))
 
-          1. (Let IR#typeParameterIR_a*{IR#typeParameterIR_a <- IR#typeParameterIR_a*} be IR#typeParameterIR_expl_a*{IR#typeParameterIR_expl_a <- IR#typeParameterIR_expl_a*} ++ IR#typeParameterIR_impl_a*{IR#typeParameterIR_impl_a <- IR#typeParameterIR_impl_a*})
+          1. (Let IR#typeParameterIR_fresh*{IR#typeParameterIR_fresh <- IR#typeParameterIR_fresh*} be $IR#fresh_typeIds(IR#B, |IR#typeParameterIR_expl_a*{IR#typeParameterIR_expl_a <- IR#typeParameterIR_expl_a*} ++ IR#typeParameterIR_impl_a*{IR#typeParameterIR_impl_a <- IR#typeParameterIR_impl_a*}|))
 
-            1. If ((|IR#typeParameterIR_a*{IR#typeParameterIR_a <- IR#typeParameterIR_a*}| = |IR#typeParameterIR_fresh*{IR#typeParameterIR_fresh <- IR#typeParameterIR_fresh*}|)), then
+            1. (Let IR#typeParameterIR_a*{IR#typeParameterIR_a <- IR#typeParameterIR_a*} be IR#typeParameterIR_expl_a*{IR#typeParameterIR_expl_a <- IR#typeParameterIR_expl_a*} ++ IR#typeParameterIR_impl_a*{IR#typeParameterIR_impl_a <- IR#typeParameterIR_impl_a*})
 
-              1. (Let TypOps#theta_a be `{ IR#typeParameterIR_a ':' _NAME IR#typeParameterIR_fresh as IR#typeIR*{IR#typeParameterIR_a <- IR#typeParameterIR_a*, IR#typeParameterIR_fresh <- IR#typeParameterIR_fresh*} `})
+              1. If ((|IR#typeParameterIR_a*{IR#typeParameterIR_a <- IR#typeParameterIR_a*}| = |IR#typeParameterIR_fresh*{IR#typeParameterIR_fresh <- IR#typeParameterIR_fresh*}|)), then
 
-                1. (Let Static#callableTypeIR be $TypOps#callableTypeIR_of_callableTypeDefIR(IR#externMethodTypeDefIR_a as Static#callableTypeDefIR))
+                1. (Let TypOps#theta_a be `{ IR#typeParameterIR_a ':' _NAME IR#typeParameterIR_fresh as IR#typeIR*{IR#typeParameterIR_a <- IR#typeParameterIR_a*, IR#typeParameterIR_fresh <- IR#typeParameterIR_fresh*} `})
 
-                  1. If (Static#callableTypeIR <: Static#externMethodTypeIR), then
+                  1. (Let Static#callableTypeIR be $TypOps#callableTypeIR_of_callableTypeDefIR(IR#externMethodTypeDefIR_a as Static#callableTypeDefIR))
 
-                    1. (Let Static#externMethodTypeIR_a be Static#callableTypeIR as Static#externMethodTypeIR)
+                    1. If (Static#callableTypeIR <: Static#externMethodTypeIR), then
 
-                      1. (Let Static#callableTypeIR' be $TypOps#subst_callableTypeIR(TypOps#theta_a, Static#externMethodTypeIR_a as Static#callableTypeIR))
+                      1. (Let Static#externMethodTypeIR_a be Static#callableTypeIR as Static#externMethodTypeIR)
 
-                        1. If (Static#callableTypeIR' <: Static#externMethodTypeIR), then
+                        1. (Let Static#callableTypeIR' be $TypOps#subst_callableTypeIR(TypOps#theta_a, Static#externMethodTypeIR_a as Static#callableTypeIR))
 
-                          1. (Let Static#externMethodTypeIR_a_subst be Static#callableTypeIR' as Static#externMethodTypeIR)
+                          1. If (Static#callableTypeIR' <: Static#externMethodTypeIR), then
 
-                            1. (Let IR#typeParameterIR_b*{IR#typeParameterIR_b <- IR#typeParameterIR_b*} be IR#typeParameterIR_expl_b*{IR#typeParameterIR_expl_b <- IR#typeParameterIR_expl_b*} ++ IR#typeParameterIR_impl_b*{IR#typeParameterIR_impl_b <- IR#typeParameterIR_impl_b*})
+                            1. (Let Static#externMethodTypeIR_a_subst be Static#callableTypeIR' as Static#externMethodTypeIR)
 
-                              1. If ((|IR#typeParameterIR_b*{IR#typeParameterIR_b <- IR#typeParameterIR_b*}| = |IR#typeParameterIR_fresh*{IR#typeParameterIR_fresh <- IR#typeParameterIR_fresh*}|)), then
+                              1. (Let IR#typeParameterIR_b*{IR#typeParameterIR_b <- IR#typeParameterIR_b*} be IR#typeParameterIR_expl_b*{IR#typeParameterIR_expl_b <- IR#typeParameterIR_expl_b*} ++ IR#typeParameterIR_impl_b*{IR#typeParameterIR_impl_b <- IR#typeParameterIR_impl_b*})
 
-                                1. (Let TypOps#theta_b be `{ IR#typeParameterIR_b ':' _NAME IR#typeParameterIR_fresh as IR#typeIR*{IR#typeParameterIR_b <- IR#typeParameterIR_b*, IR#typeParameterIR_fresh <- IR#typeParameterIR_fresh*} `})
+                                1. If ((|IR#typeParameterIR_b*{IR#typeParameterIR_b <- IR#typeParameterIR_b*}| = |IR#typeParameterIR_fresh*{IR#typeParameterIR_fresh <- IR#typeParameterIR_fresh*}|)), then
 
-                                  1. (Let Static#callableTypeIR'' be $TypOps#callableTypeIR_of_callableTypeDefIR(IR#externMethodTypeDefIR_b as Static#callableTypeDefIR))
+                                  1. (Let TypOps#theta_b be `{ IR#typeParameterIR_b ':' _NAME IR#typeParameterIR_fresh as IR#typeIR*{IR#typeParameterIR_b <- IR#typeParameterIR_b*, IR#typeParameterIR_fresh <- IR#typeParameterIR_fresh*} `})
 
-                                    1. If (Static#callableTypeIR'' <: Static#externMethodTypeIR), then
+                                    1. (Let Static#callableTypeIR'' be $TypOps#callableTypeIR_of_callableTypeDefIR(IR#externMethodTypeDefIR_b as Static#callableTypeDefIR))
 
-                                      1. (Let Static#externMethodTypeIR_b be Static#callableTypeIR'' as Static#externMethodTypeIR)
+                                      1. If (Static#callableTypeIR'' <: Static#externMethodTypeIR), then
 
-                                        1. (Let Static#callableTypeIR''' be $TypOps#subst_callableTypeIR(TypOps#theta_b, Static#externMethodTypeIR_b as Static#callableTypeIR))
+                                        1. (Let Static#externMethodTypeIR_b be Static#callableTypeIR'' as Static#externMethodTypeIR)
 
-                                          1. If (Static#callableTypeIR''' <: Static#externMethodTypeIR), then
+                                          1. (Let Static#callableTypeIR''' be $TypOps#subst_callableTypeIR(TypOps#theta_b, Static#externMethodTypeIR_b as Static#callableTypeIR))
 
-                                            1. (Let Static#externMethodTypeIR_b_subst be Static#callableTypeIR''' as Static#externMethodTypeIR)
+                                            1. If (Static#callableTypeIR''' <: Static#externMethodTypeIR), then
 
-                                              1. If (TypOps#ExternMethodType_alpha: Static#externMethodTypeIR_a_subst ~~ Static#externMethodTypeIR_b_subst) holds, then
+                                              1. (Let Static#externMethodTypeIR_b_subst be Static#callableTypeIR''' as Static#externMethodTypeIR)
 
-                                                1. The relation holds
+                                                1. If (TypOps#ExternMethodType_alpha: Static#externMethodTypeIR_a_subst ~~ Static#externMethodTypeIR_b_subst) holds, then
 
-                                              1. Else Dangling
+                                                  1. The relation holds
 
-                                          1. Else Dangling
+                                                1. Else Dangling
 
-                                    1. Else Dangling
+                                            1. Else Dangling
 
-                              1. Else Dangling
+                                      1. Else Dangling
 
-                        1. Else Dangling
+                                1. Else Dangling
 
-                  1. Else Dangling
+                          1. Else Dangling
 
-            1. Else Dangling
+                    1. Else Dangling
+
+              1. Else Dangling
 
       1. Else Dangling
 
@@ -17769,11 +17773,11 @@ def $TypCtx#bound(Common#p, TypCtx#TC)
 
   3. Case (% matches pattern LOCAL)
 
-    1. (Let TypOps#B_block be $TypCtx#bound(BLOCK, TypCtx#TC))
+    1. (Let IR#B_block be $TypCtx#bound(BLOCK, TypCtx#TC))
 
-      1. (Let TypOps#B_local be $Stdlib#dom_map<IR#typeId, Static#typeDefIR>(TypCtx#TC.LOCAL.TYPE))
+      1. (Let IR#B_local be $Stdlib#dom_map<IR#typeId, Static#typeDefIR>(TypCtx#TC.LOCAL.TYPE))
 
-        1. Return $Stdlib#union_set<IR#typeId>(TypOps#B_block, TypOps#B_local)
+        1. Return $Stdlib#union_set<IR#typeId>(IR#B_block, IR#B_local)
 
 def $TypCtx#enter(TypCtx#TC)
 
@@ -18985,7 +18989,7 @@ def $TypCtx#tableEntry_lpm_prefix'(IR#value, Stdlib#n_prefix)
 
 mod Wf
 
-relation Wf#Type: TypOps#B |- IR#typeIR'
+relation Wf#Type: IR#B |- IR#typeIR'
 
 1. Case analysis on IR#typeIR' (total)
 
@@ -18997,7 +19001,7 @@ relation Wf#Type: TypOps#B |- IR#typeIR'
 
     1. (Let _NAME IR#typeId be IR#typeIR' as IR#nameTypeIR)
 
-      1. If ($Stdlib#in_set<IR#typeId>(IR#typeId, TypOps#B)), then
+      1. If ($Stdlib#in_set<IR#typeId>(IR#typeId, IR#B)), then
 
         1. The relation holds
 
@@ -19009,7 +19013,7 @@ relation Wf#Type: TypOps#B |- IR#typeIR'
 
       1. If ($Wf#nestable_typedef(IR#typeIR)), then
 
-        1. If (Wf#Type: TypOps#B |- IR#typeIR) holds, then
+        1. If (Wf#Type: IR#B |- IR#typeIR) holds, then
 
           1. The relation holds
 
@@ -19023,7 +19027,7 @@ relation Wf#Type: TypOps#B |- IR#typeIR'
 
       1. If ($Wf#nestable_new(IR#typeIR)), then
 
-        1. If (Wf#Type: TypOps#B |- IR#typeIR) holds, then
+        1. If (Wf#Type: IR#B |- IR#typeIR) holds, then
 
           1. The relation holds
 
@@ -19037,7 +19041,7 @@ relation Wf#Type: TypOps#B |- IR#typeIR'
 
       1. If ($Wf#nestable_list(IR#typeIR)), then
 
-        1. If (Wf#Type: TypOps#B |- IR#typeIR) holds, then
+        1. If (Wf#Type: IR#B |- IR#typeIR) holds, then
 
           1. The relation holds
 
@@ -19051,7 +19055,7 @@ relation Wf#Type: TypOps#B |- IR#typeIR'
 
       1. If ($Wf#nestable_tuple(IR#typeIR))*{IR#typeIR <- IR#typeIR*}, then
 
-        1. If (Wf#Type: TypOps#B |- IR#typeIR)*{IR#typeIR <- IR#typeIR*} holds, then
+        1. If (Wf#Type: IR#B |- IR#typeIR)*{IR#typeIR <- IR#typeIR*} holds, then
 
           1. The relation holds
 
@@ -19065,7 +19069,7 @@ relation Wf#Type: TypOps#B |- IR#typeIR'
 
       1. If ($Wf#nestable_array(IR#typeIR)), then
 
-        1. If (Wf#Type: TypOps#B |- IR#typeIR) holds, then
+        1. If (Wf#Type: IR#B |- IR#typeIR) holds, then
 
           1. The relation holds
 
@@ -19079,7 +19083,7 @@ relation Wf#Type: TypOps#B |- IR#typeIR'
 
       1. If ($Wf#nestable_headerStack(IR#typeIR)), then
 
-        1. If (Wf#Type: TypOps#B |- IR#typeIR) holds, then
+        1. If (Wf#Type: IR#B |- IR#typeIR) holds, then
 
           1. The relation holds
 
@@ -19095,7 +19099,7 @@ relation Wf#Type: TypOps#B |- IR#typeIR'
 
         1. If ($Wf#nestable_struct(IR#typeIR_field))*{IR#typeIR_field <- IR#typeIR_field*}, then
 
-          1. If (Wf#Type: TypOps#B |- IR#typeIR_field)*{IR#typeIR_field <- IR#typeIR_field*} holds, then
+          1. If (Wf#Type: IR#B |- IR#typeIR_field)*{IR#typeIR_field <- IR#typeIR_field*} holds, then
 
             1. The relation holds
 
@@ -19113,7 +19117,7 @@ relation Wf#Type: TypOps#B |- IR#typeIR'
 
         1. If ($Wf#nestable_header(IR#typeIR_field))*{IR#typeIR_field <- IR#typeIR_field*}, then
 
-          1. If (Wf#Type: TypOps#B |- IR#typeIR_field)*{IR#typeIR_field <- IR#typeIR_field*} holds, then
+          1. If (Wf#Type: IR#B |- IR#typeIR_field)*{IR#typeIR_field <- IR#typeIR_field*} holds, then
 
             1. The relation holds
 
@@ -19131,7 +19135,7 @@ relation Wf#Type: TypOps#B |- IR#typeIR'
 
         1. If ($Wf#nestable_headerUnion(IR#typeIR_field))*{IR#typeIR_field <- IR#typeIR_field*}, then
 
-          1. If (Wf#Type: TypOps#B |- IR#typeIR_field)*{IR#typeIR_field <- IR#typeIR_field*} holds, then
+          1. If (Wf#Type: IR#B |- IR#typeIR_field)*{IR#typeIR_field <- IR#typeIR_field*} holds, then
 
             1. The relation holds
 
@@ -19159,7 +19163,7 @@ relation Wf#Type: TypOps#B |- IR#typeIR'
 
         1. If ($Wf#nestable_enum_serializable(IR#typeIR)), then
 
-          1. If (Wf#Type: TypOps#B |- IR#typeIR) holds, then
+          1. If (Wf#Type: IR#B |- IR#typeIR) holds, then
 
             1. The relation holds
 
@@ -19173,7 +19177,7 @@ relation Wf#Type: TypOps#B |- IR#typeIR'
 
     1. (Let EXTERN IR#_typeId `< IR#_typeArgumentIR*{IR#_typeArgumentIR <- IR#_typeArgumentIR*} `> `{ IR#_callableId ':' IR#externMethodTypeDefIR*{IR#_callableId <- IR#_callableId*, IR#externMethodTypeDefIR <- IR#externMethodTypeDefIR*} `} be IR#typeIR' as IR#externObjectTypeIR)
 
-      1. If (Wf#CallableTypeDef: TypOps#B |- IR#externMethodTypeDefIR as Static#callableTypeDefIR)*{IR#externMethodTypeDefIR <- IR#externMethodTypeDefIR*} holds, then
+      1. If (Wf#CallableTypeDef: IR#B |- IR#externMethodTypeDefIR as Static#callableTypeDefIR)*{IR#externMethodTypeDefIR <- IR#externMethodTypeDefIR*} holds, then
 
         1. The relation holds
 
@@ -19183,7 +19187,7 @@ relation Wf#Type: TypOps#B |- IR#typeIR'
 
     1. (Let PARSER IR#_typeId `< IR#_typeArgumentIR*{IR#_typeArgumentIR <- IR#_typeArgumentIR*} `> `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) be IR#typeIR' as IR#parserObjectTypeIR)
 
-      1. If (Wf#ParameterType: TypOps#B |- IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*} holds, then
+      1. If (Wf#ParameterType: IR#B |- IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*} holds, then
 
         1. The relation holds
 
@@ -19193,7 +19197,7 @@ relation Wf#Type: TypOps#B |- IR#typeIR'
 
     1. (Let CONTROL IR#_typeId `< IR#_typeArgumentIR*{IR#_typeArgumentIR <- IR#_typeArgumentIR*} `> `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) be IR#typeIR' as IR#controlObjectTypeIR)
 
-      1. If (Wf#ParameterType: TypOps#B |- IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*} holds, then
+      1. If (Wf#ParameterType: IR#B |- IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*} holds, then
 
         1. The relation holds
 
@@ -19203,7 +19207,7 @@ relation Wf#Type: TypOps#B |- IR#typeIR'
 
     1. (Let PACKAGE IR#_typeId `< IR#_typeArgumentIR*{IR#_typeArgumentIR <- IR#_typeArgumentIR*} `> `{ IR#typeIR*{IR#typeIR <- IR#typeIR*} `} be IR#typeIR' as IR#packageObjectTypeIR)
 
-      1. If (Wf#Type: TypOps#B |- IR#typeIR)*{IR#typeIR <- IR#typeIR*} holds, then
+      1. If (Wf#Type: IR#B |- IR#typeIR)*{IR#typeIR <- IR#typeIR*} holds, then
 
         1. The relation holds
 
@@ -19213,7 +19217,7 @@ relation Wf#Type: TypOps#B |- IR#typeIR'
 
     1. (Let TABLE IR#_typeId `{ IR#tableMetadataStructTypeIR `} be IR#typeIR' as IR#tableObjectTypeIR)
 
-      1. If (Wf#Type: TypOps#B |- IR#tableMetadataStructTypeIR as IR#typeIR) holds, then
+      1. If (Wf#Type: IR#B |- IR#tableMetadataStructTypeIR as IR#typeIR) holds, then
 
         1. The relation holds
 
@@ -19241,7 +19245,7 @@ relation Wf#Type: TypOps#B |- IR#typeIR'
 
           1. (Let SEQ `< IR#typeIR*{IR#typeIR <- IR#typeIR*} `> be IR#sequenceTypeIR)
 
-            1. If (Wf#Type: TypOps#B |- IR#typeIR)*{IR#typeIR <- IR#typeIR*} holds, then
+            1. If (Wf#Type: IR#B |- IR#typeIR)*{IR#typeIR <- IR#typeIR*} holds, then
 
               1. The relation holds
 
@@ -19251,7 +19255,7 @@ relation Wf#Type: TypOps#B |- IR#typeIR'
 
           1. (Let SEQ `< IR#typeIR*{IR#typeIR <- IR#typeIR*} ',' '...' `> be IR#sequenceTypeIR)
 
-            1. If (Wf#Type: TypOps#B |- IR#typeIR)*{IR#typeIR <- IR#typeIR*} holds, then
+            1. If (Wf#Type: IR#B |- IR#typeIR)*{IR#typeIR <- IR#typeIR*} holds, then
 
               1. The relation holds
 
@@ -19269,7 +19273,7 @@ relation Wf#Type: TypOps#B |- IR#typeIR'
 
             1. If ($Stdlib#distinct_<IR#nameIR>(IR#nameIR_field*{IR#nameIR_field <- IR#nameIR_field*})), then
 
-              1. If (Wf#Type: TypOps#B |- IR#typeIR_field)*{IR#typeIR_field <- IR#typeIR_field*} holds, then
+              1. If (Wf#Type: IR#B |- IR#typeIR_field)*{IR#typeIR_field <- IR#typeIR_field*} holds, then
 
                 1. The relation holds
 
@@ -19283,7 +19287,7 @@ relation Wf#Type: TypOps#B |- IR#typeIR'
 
             1. If ($Stdlib#distinct_<IR#nameIR>(IR#nameIR_field*{IR#nameIR_field <- IR#nameIR_field*})), then
 
-              1. If (Wf#Type: TypOps#B |- IR#typeIR_field)*{IR#typeIR_field <- IR#typeIR_field*} holds, then
+              1. If (Wf#Type: IR#B |- IR#typeIR_field)*{IR#typeIR_field <- IR#typeIR_field*} holds, then
 
                 1. The relation holds
 
@@ -19297,7 +19301,7 @@ relation Wf#Type: TypOps#B |- IR#typeIR'
 
       1. If ($Wf#nestable_set(IR#typeIR)), then
 
-        1. If (Wf#Type: TypOps#B |- IR#typeIR) holds, then
+        1. If (Wf#Type: IR#B |- IR#typeIR) holds, then
 
           1. The relation holds
 
@@ -19319,13 +19323,13 @@ relation Wf#Type: TypOps#B |- IR#typeIR'
 
     1. (Let TABLE_STRUCT IR#_typeId `{ HIT IR#_boolTypeIR ';' MISS IR#_boolTypeIR' ';' ACTION_RUN IR#tableMetadataEnumTypeIR ';' `} be IR#typeIR' as IR#tableMetadataStructTypeIR)
 
-      1. If (Wf#Type: TypOps#B |- IR#tableMetadataEnumTypeIR as IR#typeIR) holds, then
+      1. If (Wf#Type: IR#B |- IR#tableMetadataEnumTypeIR as IR#typeIR) holds, then
 
         1. The relation holds
 
       1. Else Dangling
 
-relation Wf#TypeDef: TypOps#B |- Static#typeDefIR
+relation Wf#TypeDef: IR#B |- Static#typeDefIR
 
 1. (Let (IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}, IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}) be $TypOps#typeParameterListIR_of_typeDefIR(Static#typeDefIR))
 
@@ -19335,9 +19339,9 @@ relation Wf#TypeDef: TypOps#B |- Static#typeDefIR
 
       1. (Let IR#typeIR_base be $TypOps#typeIR_of_typeDefIR(Static#typeDefIR))
 
-        1. (Let TypOps#B_inner be $Stdlib#union_set<IR#typeId>(TypOps#B, `{ IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*} `}))
+        1. (Let IR#B_inner be $Stdlib#union_set<IR#typeId>(IR#B, `{ IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*} `}))
 
-          1. If (Wf#Type: TypOps#B_inner |- IR#typeIR_base) holds, then
+          1. If (Wf#Type: IR#B_inner |- IR#typeIR_base) holds, then
 
             1. The relation holds
 
@@ -19345,13 +19349,13 @@ relation Wf#TypeDef: TypOps#B |- Static#typeDefIR
 
     1. Else Dangling
 
-relation Wf#ParameterType: TypOps#B |- P4#annotationList P4#direction IR#typeIR IR#_id IR#parameterInitializerIR?{IR#parameterInitializerIR <- IR#parameterInitializerIR?}
+relation Wf#ParameterType: IR#B |- P4#annotationList P4#direction IR#typeIR IR#_id IR#parameterInitializerIR?{IR#parameterInitializerIR <- IR#parameterInitializerIR?}
 
 1. Case analysis on IR#parameterInitializerIR?{IR#parameterInitializerIR <- IR#parameterInitializerIR?} (total)
 
   1. Case (% matches pattern ())
 
-    1. If (Wf#Type: TypOps#B |- IR#typeIR) holds, then
+    1. If (Wf#Type: IR#B |- IR#typeIR) holds, then
 
       1. (Let IR#typeIR_unroll be $TypOps#unroll_typeIR(IR#typeIR))
 
@@ -19369,7 +19373,7 @@ relation Wf#ParameterType: TypOps#B |- P4#annotationList P4#direction IR#typeIR 
 
   2. Case (% matches pattern (_))
 
-    1. If (Wf#Type: TypOps#B |- IR#typeIR) holds, then
+    1. If (Wf#Type: IR#B |- IR#typeIR) holds, then
 
       1. (Let IR#typeIR_unroll be $TypOps#unroll_typeIR(IR#typeIR))
 
@@ -19393,9 +19397,9 @@ relation Wf#ParameterType: TypOps#B |- P4#annotationList P4#direction IR#typeIR 
 
     1. Else Dangling
 
-relation Wf#ReturnType: TypOps#B |- IR#typeIR_ret
+relation Wf#ReturnType: IR#B |- IR#typeIR_ret
 
-1. If (Wf#Type: TypOps#B |- IR#typeIR_ret) holds, then
+1. If (Wf#Type: IR#B |- IR#typeIR_ret) holds, then
 
   1. (Let IR#typeIR_unroll be $TypOps#unroll_typeIR(IR#typeIR_ret))
 
@@ -19407,7 +19411,7 @@ relation Wf#ReturnType: TypOps#B |- IR#typeIR_ret
 
 1. Else Dangling
 
-relation Wf#CallableType: TypOps#B |- Static#callableTypeIR
+relation Wf#CallableType: IR#B |- Static#callableTypeIR
 
 1. Case analysis on Static#callableTypeIR (total)
 
@@ -19415,7 +19419,7 @@ relation Wf#CallableType: TypOps#B |- Static#callableTypeIR
 
     1. (Let P4#_annotationList ACTION IR#_nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) be Static#callableTypeIR as Static#actionTypeIR)
 
-      1. If (Wf#ParameterType: TypOps#B |- IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*} holds, then
+      1. If (Wf#ParameterType: IR#B |- IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*} holds, then
 
         1. If (~$TypOps#is_optional_parameterIR(IR#parameterIR))*{IR#parameterIR <- IR#parameterIR*}, then
 
@@ -19439,7 +19443,7 @@ relation Wf#CallableType: TypOps#B |- Static#callableTypeIR
 
     1. (Let FUNCTION IR#_nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_ret be Static#callableTypeIR as Static#definedFunctionTypeIR)
 
-      1. If (Wf#ParameterType: TypOps#B |- IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*} holds, then
+      1. If (Wf#ParameterType: IR#B |- IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*} holds, then
 
         1. If (~$TypOps#is_optional_parameterIR(IR#parameterIR))*{IR#parameterIR <- IR#parameterIR*}, then
 
@@ -19447,7 +19451,7 @@ relation Wf#CallableType: TypOps#B |- Static#callableTypeIR
 
             1. If ($Wf#nestable_definedFunction(IR#typeIR))*{IR#typeIR <- IR#typeIR*}, then
 
-              1. If (Wf#ReturnType: TypOps#B |- IR#typeIR_ret) holds, then
+              1. If (Wf#ReturnType: IR#B |- IR#typeIR_ret) holds, then
 
                 1. The relation holds
 
@@ -19463,13 +19467,13 @@ relation Wf#CallableType: TypOps#B |- Static#callableTypeIR
 
     1. (Let EXTERN_FUNCTION IR#_nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_ret be Static#callableTypeIR as Static#externFunctionTypeIR)
 
-      1. If (Wf#ParameterType: TypOps#B |- IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*} holds, then
+      1. If (Wf#ParameterType: IR#B |- IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*} holds, then
 
         1. (Let P4#_annotationList P4#_direction IR#typeIR IR#_id IR#_parameterInitializerOptIR be IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*, IR#_id -> IR#_id*, IR#_parameterInitializerOptIR -> IR#_parameterInitializerOptIR*, IR#typeIR -> IR#typeIR*, P4#_annotationList -> P4#_annotationList*, P4#_direction -> P4#_direction*}
 
           1. If ($Wf#nestable_externFunction(IR#typeIR))*{IR#typeIR <- IR#typeIR*}, then
 
-            1. If (Wf#ReturnType: TypOps#B |- IR#typeIR_ret) holds, then
+            1. If (Wf#ReturnType: IR#B |- IR#typeIR_ret) holds, then
 
               1. The relation holds
 
@@ -19493,13 +19497,13 @@ relation Wf#CallableType: TypOps#B |- Static#callableTypeIR
 
           1. (Let EXTERN_METHOD IR#_nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_ret be Static#externMethodTypeIR)
 
-            1. If (Wf#ParameterType: TypOps#B |- IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*} holds, then
+            1. If (Wf#ParameterType: IR#B |- IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*} holds, then
 
               1. (Let P4#_annotationList P4#_direction IR#typeIR IR#_id IR#_parameterInitializerOptIR be IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*, IR#_id -> IR#_id*, IR#_parameterInitializerOptIR -> IR#_parameterInitializerOptIR*, IR#typeIR -> IR#typeIR*, P4#_annotationList -> P4#_annotationList*, P4#_direction -> P4#_direction*}
 
                 1. If ($Wf#nestable_externMethod(IR#typeIR))*{IR#typeIR <- IR#typeIR*}, then
 
-                  1. If (Wf#ReturnType: TypOps#B |- IR#typeIR_ret) holds, then
+                  1. If (Wf#ReturnType: IR#B |- IR#typeIR_ret) holds, then
 
                     1. The relation holds
 
@@ -19513,7 +19517,7 @@ relation Wf#CallableType: TypOps#B |- Static#callableTypeIR
 
           1. (Let EXTERN_METHOD ABSTRACT IR#_nameIR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_ret be Static#externMethodTypeIR)
 
-            1. If (Wf#ParameterType: TypOps#B |- IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*} holds, then
+            1. If (Wf#ParameterType: IR#B |- IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*} holds, then
 
               1. If (~$TypOps#is_optional_parameterIR(IR#parameterIR))*{IR#parameterIR <- IR#parameterIR*}, then
 
@@ -19521,7 +19525,7 @@ relation Wf#CallableType: TypOps#B |- Static#callableTypeIR
 
                   1. If ($Wf#nestable_externMethod(IR#typeIR))*{IR#typeIR <- IR#typeIR*}, then
 
-                    1. If (Wf#ReturnType: TypOps#B |- IR#typeIR_ret) holds, then
+                    1. If (Wf#ReturnType: IR#B |- IR#typeIR_ret) holds, then
 
                       1. The relation holds
 
@@ -19537,7 +19541,7 @@ relation Wf#CallableType: TypOps#B |- Static#callableTypeIR
 
     1. (Let PARSER_APPLY `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) be Static#callableTypeIR as Static#parserApplyMethodTypeIR)
 
-      1. If (Wf#ParameterType: TypOps#B |- IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*} holds, then
+      1. If (Wf#ParameterType: IR#B |- IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*} holds, then
 
         1. If (~$TypOps#is_optional_parameterIR(IR#parameterIR))*{IR#parameterIR <- IR#parameterIR*}, then
 
@@ -19557,7 +19561,7 @@ relation Wf#CallableType: TypOps#B |- Static#callableTypeIR
 
     1. (Let CONTROL_APPLY `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) be Static#callableTypeIR as Static#controlApplyMethodTypeIR)
 
-      1. If (Wf#ParameterType: TypOps#B |- IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*} holds, then
+      1. If (Wf#ParameterType: IR#B |- IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*} holds, then
 
         1. If (~$TypOps#is_optional_parameterIR(IR#parameterIR))*{IR#parameterIR <- IR#parameterIR*}, then
 
@@ -19577,7 +19581,7 @@ relation Wf#CallableType: TypOps#B |- Static#callableTypeIR
 
     1. The relation holds
 
-relation Wf#CallableTypeDef: TypOps#B |- Static#callableTypeDefIR
+relation Wf#CallableTypeDef: IR#B |- Static#callableTypeDefIR
 
 1. (Let (IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*}, IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*}) be $TypOps#typeParameterListIR_of_callableTypeDefIR(Static#callableTypeDefIR))
 
@@ -19587,9 +19591,9 @@ relation Wf#CallableTypeDef: TypOps#B |- Static#callableTypeDefIR
 
       1. (Let Static#callableTypeIR_base be $TypOps#callableTypeIR_of_callableTypeDefIR(Static#callableTypeDefIR))
 
-        1. (Let TypOps#B_inner be $Stdlib#union_set<IR#typeId>(TypOps#B, `{ IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*} `}))
+        1. (Let IR#B_inner be $Stdlib#union_set<IR#typeId>(IR#B, `{ IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*} `}))
 
-          1. If (Wf#CallableType: TypOps#B_inner |- Static#callableTypeIR_base) holds, then
+          1. If (Wf#CallableType: IR#B_inner |- Static#callableTypeIR_base) holds, then
 
             1. The relation holds
 
@@ -19597,13 +19601,13 @@ relation Wf#CallableTypeDef: TypOps#B |- Static#callableTypeDefIR
 
     1. Else Dangling
 
-relation Wf#ConstructorParameterType: TypOps#B |- Static#constructorParameterIR
+relation Wf#ConstructorParameterType: IR#B |- Static#constructorParameterIR
 
 1. (Let P4#_annotationList P4#direction IR#_typeIR IR#_id IR#_parameterInitializerOptIR be Static#constructorParameterIR)
 
   1. If (P4#direction matches _EMPTY), then
 
-    1. If (Wf#ParameterType: TypOps#B |- Static#constructorParameterIR) holds, then
+    1. If (Wf#ParameterType: IR#B |- Static#constructorParameterIR) holds, then
 
       1. The relation holds
 
@@ -19611,11 +19615,11 @@ relation Wf#ConstructorParameterType: TypOps#B |- Static#constructorParameterIR
 
   1. Else Dangling
 
-relation Wf#ConstructorType: TypOps#B |- CONSTRUCTOR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_object
+relation Wf#ConstructorType: IR#B |- CONSTRUCTOR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_object
 
-1. If (Wf#ConstructorParameterType: TypOps#B |- IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*} holds, then
+1. If (Wf#ConstructorParameterType: IR#B |- IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*} holds, then
 
-  1. If (Wf#Type: TypOps#B |- IR#typeIR_object) holds, then
+  1. If (Wf#Type: IR#B |- IR#typeIR_object) holds, then
 
     1. (Let IR#typeIR' be $TypOps#unroll_typeIR(IR#typeIR_object))
 
@@ -19635,7 +19639,7 @@ relation Wf#ConstructorType: TypOps#B |- CONSTRUCTOR `( IR#parameterIR*{IR#param
 
   2. If (~$TypOps#is_optional_parameterIR(IR#parameterIR))*{IR#parameterIR <- IR#parameterIR*}, then
 
-    1. If (Wf#Type: TypOps#B |- IR#typeIR_object) holds, then
+    1. If (Wf#Type: IR#B |- IR#typeIR_object) holds, then
 
       1. (Let IR#typeIR' be $TypOps#unroll_typeIR(IR#typeIR_object))
 
@@ -19671,7 +19675,7 @@ relation Wf#ConstructorType: TypOps#B |- CONSTRUCTOR `( IR#parameterIR*{IR#param
 
 2. If (IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} matches []), then
 
-  1. If (Wf#Type: TypOps#B |- IR#typeIR_object) holds, then
+  1. If (Wf#Type: IR#B |- IR#typeIR_object) holds, then
 
     1. (Let IR#typeIR be $TypOps#unroll_typeIR(IR#typeIR_object))
 
@@ -19685,9 +19689,9 @@ relation Wf#ConstructorType: TypOps#B |- CONSTRUCTOR `( IR#parameterIR*{IR#param
 
 2. Else Dangling
 
-3. If (Wf#ConstructorParameterType: TypOps#B |- IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*} holds, then
+3. If (Wf#ConstructorParameterType: IR#B |- IR#parameterIR)*{IR#parameterIR <- IR#parameterIR*} holds, then
 
-  1. If (Wf#Type: TypOps#B |- IR#typeIR_object) holds, then
+  1. If (Wf#Type: IR#B |- IR#typeIR_object) holds, then
 
     1. (Let IR#typeIR' be $TypOps#unroll_typeIR(IR#typeIR_object))
 
@@ -19707,7 +19711,7 @@ relation Wf#ConstructorType: TypOps#B |- CONSTRUCTOR `( IR#parameterIR*{IR#param
 
 3. Else Dangling
 
-relation Wf#ConstructorTypeDef: TypOps#B |- Static#constructorTypeDefIR
+relation Wf#ConstructorTypeDef: IR#B |- Static#constructorTypeDefIR
 
 1. (Let CONSTRUCTOR `< IR#typeParameterIR_expl*{IR#typeParameterIR_expl <- IR#typeParameterIR_expl*} ',' IR#typeParameterIR_impl*{IR#typeParameterIR_impl <- IR#typeParameterIR_impl*} `> `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_object be Static#constructorTypeDefIR)
 
@@ -19717,9 +19721,9 @@ relation Wf#ConstructorTypeDef: TypOps#B |- Static#constructorTypeDefIR
 
       1. If ($Stdlib#distinct_<IR#typeId>(IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*})), then
 
-        1. (Let TypOps#B_inner be $Stdlib#union_set<IR#typeId>(TypOps#B, `{ IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*} `}))
+        1. (Let IR#B_inner be $Stdlib#union_set<IR#typeId>(IR#B, `{ IR#typeParameterIR*{IR#typeParameterIR <- IR#typeParameterIR*} `}))
 
-          1. If (Wf#ConstructorType: TypOps#B_inner |- CONSTRUCTOR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_object) holds, then
+          1. If (Wf#ConstructorType: IR#B_inner |- CONSTRUCTOR `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_object) holds, then
 
             1. The relation holds
 
@@ -22694,11 +22698,11 @@ def $ChoiceInfer#infer(IR#typeId*{IR#typeId <- IR#typeId*}, IR#parameterIR*{IR#p
 
     1. (Let ChoiceInfer#strictness_init be $ChoiceInfer#empty_strictness(IR#typeId*{IR#typeId <- IR#typeId*}))
 
-      1. (Let TypOps#B be $TypOps#free_parameterIRs(IR#parameterIR*{IR#parameterIR <- IR#parameterIR*}))
+      1. (Let IR#B be $TypOps#free_parameterIRs(IR#parameterIR*{IR#parameterIR <- IR#parameterIR*}))
 
-        1. (Let TypOps#B_optional be $TypOps#free_parameterIRs(IR#parameterIR_optional*{IR#parameterIR_optional <- IR#parameterIR_optional*}))
+        1. (Let IR#B_optional be $TypOps#free_parameterIRs(IR#parameterIR_optional*{IR#parameterIR_optional <- IR#parameterIR_optional*}))
 
-          1. (Let `{ IR#typeId_free*{IR#typeId_free <- IR#typeId_free*} `} be $Stdlib#diff_set<IR#typeId>(TypOps#B_optional, TypOps#B))
+          1. (Let `{ IR#typeId_free*{IR#typeId_free <- IR#typeId_free*} `} be $Stdlib#diff_set<IR#typeId>(IR#B_optional, IR#B))
 
             1. (Let ChoiceInfer#strict*{ChoiceInfer#strict <- ChoiceInfer#strict*} be $Stdlib#repeat_<ChoiceInfer#strict>(LAX, |IR#typeId_free*{IR#typeId_free <- IR#typeId_free*}|))
 
@@ -23610,7 +23614,7 @@ relation StaticEval#Expr: Common#p TypCtx#TC |- IR#expressionIR '#' IR#expressio
 
                         1. (Let Static#functionTypeDefIR be Static#callableTypeDefIR as Static#functionTypeDefIR)
 
-                          1. (Let (Static#callableTypeIR, IR#_typeId*{IR#_typeId <- IR#_typeId*}) be $TypOps#specialize_callableTypeDefIR(Static#functionTypeDefIR as Static#callableTypeDefIR, IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*}))
+                          1. (Let (Static#callableTypeIR, IR#_typeId*{IR#_typeId <- IR#_typeId*}) be $TypOps#specialize_callableTypeDefIR($TypCtx#bound(Common#p, TypCtx#TC), Static#functionTypeDefIR as Static#callableTypeDefIR, IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*}))
 
                             1. If (Static#callableTypeIR <: Static#externFunctionTypeIR), then
 
@@ -23774,13 +23778,13 @@ syntax Typing#instctxt =
    | NAMED (from Typing#instctxt)
    | ANON (from Typing#instctxt)
 
-relation Typing#Type: Common#p TypCtx#TC |- P4#typeOrVoid : % '#' %
+relation Typing#Type: Common#p TypCtx#TC IR#B |- P4#typeOrVoid : % '#' %
 
 1. Case analysis on P4#typeOrVoid (total)
 
   1. Case (% matches pattern VOID)
 
-    1. Result in: % % |- % : VOID as IR#typeIR '#' []
+    1. Result in: % % % |- % : VOID as IR#typeIR '#' []
 
   2. Case (% has type P4#baseType)
 
@@ -23790,23 +23794,23 @@ relation Typing#Type: Common#p TypCtx#TC |- P4#typeOrVoid : % '#' %
 
         1. Case (% matches pattern BOOL)
 
-          1. Result in: % % |- % : BOOL as IR#typeIR '#' []
+          1. Result in: % % % |- % : BOOL as IR#typeIR '#' []
 
         2. Case (% matches pattern ERROR)
 
-          1. Result in: % % |- % : ERROR as IR#typeIR '#' []
+          1. Result in: % % % |- % : ERROR as IR#typeIR '#' []
 
         3. Case (% matches pattern MATCH_KIND)
 
-          1. Result in: % % |- % : MATCH_KIND as IR#typeIR '#' []
+          1. Result in: % % % |- % : MATCH_KIND as IR#typeIR '#' []
 
         4. Case (% matches pattern STRING)
 
-          1. Result in: % % |- % : STRING as IR#typeIR '#' []
+          1. Result in: % % % |- % : STRING as IR#typeIR '#' []
 
         5. Case (% matches pattern INT)
 
-          1. Result in: % % |- % : INT as IR#typeIR '#' []
+          1. Result in: % % % |- % : INT as IR#typeIR '#' []
 
         6. Case (% matches pattern INT `< % `>)
 
@@ -23818,7 +23822,7 @@ relation Typing#Type: Common#p TypCtx#TC |- P4#typeOrVoid : % '#' %
 
                 1. If ((Stdlib#n > 0)), then
 
-                  1. Result in: % % |- % : INT `< Stdlib#n `> as IR#typeIR '#' []
+                  1. Result in: % % % |- % : INT `< Stdlib#n `> as IR#typeIR '#' []
 
                 1. Else Dangling
 
@@ -23846,7 +23850,7 @@ relation Typing#Type: Common#p TypCtx#TC |- P4#typeOrVoid : % '#' %
 
                             1. If ((Stdlib#n > 0)), then
 
-                              1. Result in: % % |- % : INT `< Stdlib#n `> as IR#typeIR '#' []
+                              1. Result in: % % % |- % : INT `< Stdlib#n `> as IR#typeIR '#' []
 
                             1. Else Dangling
 
@@ -23858,7 +23862,7 @@ relation Typing#Type: Common#p TypCtx#TC |- P4#typeOrVoid : % '#' %
 
         8. Case (% matches pattern BIT)
 
-          1. Result in: % % |- % : BIT `< 1 `> as IR#typeIR '#' []
+          1. Result in: % % % |- % : BIT `< 1 `> as IR#typeIR '#' []
 
         9. Case (% matches pattern BIT `< % `>)
 
@@ -23868,7 +23872,7 @@ relation Typing#Type: Common#p TypCtx#TC |- P4#typeOrVoid : % '#' %
 
               1. (Let Stdlib#n be Stdlib#i as nat)
 
-                1. Result in: % % |- % : BIT `< Stdlib#n `> as IR#typeIR '#' []
+                1. Result in: % % % |- % : BIT `< Stdlib#n `> as IR#typeIR '#' []
 
             1. Else Dangling
 
@@ -23892,7 +23896,7 @@ relation Typing#Type: Common#p TypCtx#TC |- P4#typeOrVoid : % '#' %
 
                           1. (Let ?(Stdlib#n) be nat?{nat <- nat?})
 
-                            1. Result in: % % |- % : BIT `< Stdlib#n `> as IR#typeIR '#' []
+                            1. Result in: % % % |- % : BIT `< Stdlib#n `> as IR#typeIR '#' []
 
                         1. Else Dangling
 
@@ -23908,7 +23912,7 @@ relation Typing#Type: Common#p TypCtx#TC |- P4#typeOrVoid : % '#' %
 
               1. (Let Stdlib#n be Stdlib#i as nat)
 
-                1. Result in: % % |- % : VARBIT `< Stdlib#n `> as IR#typeIR '#' []
+                1. Result in: % % % |- % : VARBIT `< Stdlib#n `> as IR#typeIR '#' []
 
             1. Else Dangling
 
@@ -23932,7 +23936,7 @@ relation Typing#Type: Common#p TypCtx#TC |- P4#typeOrVoid : % '#' %
 
                           1. (Let ?(Stdlib#n) be nat?{nat <- nat?})
 
-                            1. Result in: % % |- % : VARBIT `< Stdlib#n `> as IR#typeIR '#' []
+                            1. Result in: % % % |- % : VARBIT `< Stdlib#n `> as IR#typeIR '#' []
 
                         1. Else Dangling
 
@@ -23944,9 +23948,9 @@ relation Typing#Type: Common#p TypCtx#TC |- P4#typeOrVoid : % '#' %
 
     1. (Let _ID IR#typeId be P4#typeOrVoid as P4#identifier)
 
-      1. (Typing#Type: Common#p TypCtx#TC |- _TID IR#typeId as P4#typeOrVoid : IR#typeIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*})
+      1. (Typing#Type: Common#p TypCtx#TC IR#B |- _TID IR#typeId as P4#typeOrVoid : IR#typeIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*})
 
-        1. Result in: % % |- % : IR#typeIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
+        1. Result in: % % % |- % : IR#typeIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
 
   4. Case (% has type P4#prefixedTypeName)
 
@@ -23966,13 +23970,13 @@ relation Typing#Type: Common#p TypCtx#TC |- P4#typeOrVoid : % '#' %
 
                   1. (Let IR#typeIR be $TypOps#typeIR_of_typeDefIR(Static#typeDefIR))
 
-                    1. Result in: % % |- % : IR#typeIR '#' []
+                    1. Result in: % % % |- % : IR#typeIR '#' []
 
                 2. Case false
 
                   1. (Let IR#typeIR be $TypOps#specialize_typeDefIR(Static#typeDefIR, []))
 
-                    1. Result in: % % |- % : IR#typeIR '#' []
+                    1. Result in: % % % |- % : IR#typeIR '#' []
 
           1. Else Dangling
 
@@ -23990,11 +23994,11 @@ relation Typing#Type: Common#p TypCtx#TC |- P4#typeOrVoid : % '#' %
 
               1. If ($TypOps#is_polymorphic_typeDefIR(Static#typeDefIR)), then
 
-                1. (Typing#TypeArgumentList: Common#p TypCtx#TC |- P4#typeArgumentList : IR#typeIR_arg*{IR#typeIR_arg <- IR#typeIR_arg*} '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*})
+                1. (Typing#TypeArgumentList: Common#p TypCtx#TC IR#B |- P4#typeArgumentList : IR#typeIR_arg*{IR#typeIR_arg <- IR#typeIR_arg*} '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*})
 
                   1. (Let IR#typeIR be $TypOps#specialize_typeDefIR(Static#typeDefIR, IR#typeIR_arg*{IR#typeIR_arg <- IR#typeIR_arg*}))
 
-                    1. Result in: % % |- % : IR#typeIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
+                    1. Result in: % % % |- % : IR#typeIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
 
               1. Else Dangling
 
@@ -24004,7 +24008,7 @@ relation Typing#Type: Common#p TypCtx#TC |- P4#typeOrVoid : % '#' %
 
     1. (Let P4#type `[ P4#expression_size `] be P4#typeOrVoid as P4#arrayType)
 
-      1. (Typing#Type: Common#p TypCtx#TC |- P4#type as P4#typeOrVoid : IR#typeIR_base '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*})
+      1. (Typing#Type: Common#p TypCtx#TC IR#B |- P4#type as P4#typeOrVoid : IR#typeIR_base '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*})
 
         1. (Let IR#typeIR_base' be $TypOps#unroll_typeIR(IR#typeIR_base))
 
@@ -24030,7 +24034,7 @@ relation Typing#Type: Common#p TypCtx#TC |- P4#typeOrVoid : % '#' %
 
                               1. If ((Stdlib#n_size > 0)), then
 
-                                1. Result in: % % |- % : HEADER_STACK IR#typeIR_base `[ Stdlib#n_size `] as IR#typeIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
+                                1. Result in: % % % |- % : HEADER_STACK IR#typeIR_base `[ Stdlib#n_size `] as IR#typeIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
 
                               1. Else Dangling
 
@@ -24060,7 +24064,7 @@ relation Typing#Type: Common#p TypCtx#TC |- P4#typeOrVoid : % '#' %
 
                               1. If ((Stdlib#n_size > 0)), then
 
-                                1. Result in: % % |- % : ARRAY IR#typeIR_base `[ Stdlib#n_size `] as IR#typeIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
+                                1. Result in: % % % |- % : ARRAY IR#typeIR_base `[ Stdlib#n_size `] as IR#typeIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
 
                               1. Else Dangling
 
@@ -24074,17 +24078,17 @@ relation Typing#Type: Common#p TypCtx#TC |- P4#typeOrVoid : % '#' %
 
     1. (Let LIST `< P4#typeArgument `> be P4#typeOrVoid as P4#listType)
 
-      1. (Typing#TypeArgument: Common#p TypCtx#TC |- P4#typeArgument : IR#typeIR_arg '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*})
+      1. (Typing#TypeArgument: Common#p TypCtx#TC IR#B |- P4#typeArgument : IR#typeIR_arg '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*})
 
-        1. Result in: % % |- % : LIST `< IR#typeIR_arg `> as IR#typeIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
+        1. Result in: % % % |- % : LIST `< IR#typeIR_arg `> as IR#typeIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
 
   8. Case (% has type P4#tupleType)
 
     1. (Let TUPLE `< P4#typeArgumentList `> be P4#typeOrVoid as P4#tupleType)
 
-      1. (Typing#TypeArgumentList: Common#p TypCtx#TC |- P4#typeArgumentList : IR#typeIR_arg*{IR#typeIR_arg <- IR#typeIR_arg*} '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*})
+      1. (Typing#TypeArgumentList: Common#p TypCtx#TC IR#B |- P4#typeArgumentList : IR#typeIR_arg*{IR#typeIR_arg <- IR#typeIR_arg*} '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*})
 
-        1. Result in: % % |- % : TUPLE `< IR#typeIR_arg*{IR#typeIR_arg <- IR#typeIR_arg*} `> as IR#typeIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
+        1. Result in: % % % |- % : TUPLE `< IR#typeIR_arg*{IR#typeIR_arg <- IR#typeIR_arg*} `> as IR#typeIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
 
 relation Typing#TypeParameterListOpt: Common#p TypCtx#TC_0 |- P4#typeParameterListOpt : % %
 
@@ -24096,7 +24100,7 @@ relation Typing#TypeParameterListOpt: Common#p TypCtx#TC_0 |- P4#typeParameterLi
 
       1. Result in: % % |- % : TypCtx#TC_1 IR#typeId*{IR#typeId <- IR#typeId*}
 
-relation Typing#TypeArgument: Common#p TypCtx#TC |- P4#typeArgument : % '#' %
+relation Typing#TypeArgument: Common#p TypCtx#TC IR#B |- P4#typeArgument : % '#' %
 
 1. Case analysis on P4#typeArgument
 
@@ -24104,9 +24108,9 @@ relation Typing#TypeArgument: Common#p TypCtx#TC |- P4#typeArgument : % '#' %
 
     1. (Let P4#type be P4#typeArgument as P4#type)
 
-      1. (Typing#Type: Common#p TypCtx#TC |- P4#type as P4#typeOrVoid : IR#typeIR '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*})
+      1. (Typing#Type: Common#p TypCtx#TC IR#B |- P4#type as P4#typeOrVoid : IR#typeIR '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*})
 
-        1. Result in: % % |- % : IR#typeIR '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}
+        1. Result in: % % % |- % : IR#typeIR '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}
 
   2. Case (% has type P4#nonTypeName)
 
@@ -24116,7 +24120,7 @@ relation Typing#TypeArgument: Common#p TypCtx#TC |- P4#typeArgument : % '#' %
 
         1. If (Wf#Type: $TypCtx#bound(Common#p, TypCtx#TC) |- _NAME IR#typeId as IR#typeIR) holds, then
 
-          1. Result in: % % |- % : _NAME IR#typeId as IR#typeIR '#' []
+          1. Result in: % % % |- % : _NAME IR#typeId as IR#typeIR '#' []
 
         1. Else Dangling
 
@@ -24126,43 +24130,45 @@ relation Typing#TypeArgument: Common#p TypCtx#TC |- P4#typeArgument : % '#' %
 
   1. Case (% = VOID as P4#typeArgument)
 
-    1. Result in: % % |- % : VOID as IR#typeIR '#' []
+    1. Result in: % % % |- % : VOID as IR#typeIR '#' []
 
   2. Case (% = '_' as P4#typeArgument)
 
-    1. (Let IR#typeId_impl be $IR#fresh_typeId)
+    1. (Let IR#typeId_impl be $IR#fresh_typeId(IR#B))
 
-      1. Result in: % % |- % : _NAME IR#typeId_impl as IR#typeIR '#' [IR#typeId_impl]
+      1. Result in: % % % |- % : _NAME IR#typeId_impl as IR#typeIR '#' [IR#typeId_impl]
 
 2. Else Dangling
 
-relation Typing#TypeArguments: Common#p TypCtx#TC |- P4#typeArgument*{P4#typeArgument <- P4#typeArgument*} : % '#' %
+relation Typing#TypeArguments: Common#p TypCtx#TC IR#B |- P4#typeArgument*{P4#typeArgument <- P4#typeArgument*} : % '#' %
 
 1. Case analysis on P4#typeArgument*{P4#typeArgument <- P4#typeArgument*} (total)
 
   1. Case (% matches pattern [])
 
-    1. Result in: % % |- % : [] '#' []
+    1. Result in: % % % |- % : [] '#' []
 
   2. Case (% matches pattern _ :: _)
 
     1. (Let P4#typeArgument_h :: P4#typeArgument_t*{P4#typeArgument_t <- P4#typeArgument_t*} be P4#typeArgument*{P4#typeArgument <- P4#typeArgument*})
 
-      1. (Typing#TypeArgument: Common#p TypCtx#TC |- P4#typeArgument_h : IR#typeArgumentIR_h '#' IR#typeId_impl_h*{IR#typeId_impl_h <- IR#typeId_impl_h*})
+      1. (Typing#TypeArgument: Common#p TypCtx#TC IR#B |- P4#typeArgument_h : IR#typeArgumentIR_h '#' IR#typeId_impl_h*{IR#typeId_impl_h <- IR#typeId_impl_h*})
 
-        1. (Typing#TypeArguments: Common#p TypCtx#TC |- P4#typeArgument_t*{P4#typeArgument_t <- P4#typeArgument_t*} : IR#typeArgumentIR_t*{IR#typeArgumentIR_t <- IR#typeArgumentIR_t*} '#' IR#typeId_impl_t*{IR#typeId_impl_t <- IR#typeId_impl_t*})
+        1. (Let IR#B_t be $Stdlib#union_set<IR#typeId>(IR#B, `{ IR#typeId_impl_h*{IR#typeId_impl_h <- IR#typeId_impl_h*} `}))
 
-          1. (Let IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} be IR#typeId_impl_h*{IR#typeId_impl_h <- IR#typeId_impl_h*} ++ IR#typeId_impl_t*{IR#typeId_impl_t <- IR#typeId_impl_t*})
+          1. (Typing#TypeArguments: Common#p TypCtx#TC IR#B_t |- P4#typeArgument_t*{P4#typeArgument_t <- P4#typeArgument_t*} : IR#typeArgumentIR_t*{IR#typeArgumentIR_t <- IR#typeArgumentIR_t*} '#' IR#typeId_impl_t*{IR#typeId_impl_t <- IR#typeId_impl_t*})
 
-            1. Result in: % % |- % : IR#typeArgumentIR_h :: IR#typeArgumentIR_t*{IR#typeArgumentIR_t <- IR#typeArgumentIR_t*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}
+            1. (Let IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} be IR#typeId_impl_h*{IR#typeId_impl_h <- IR#typeId_impl_h*} ++ IR#typeId_impl_t*{IR#typeId_impl_t <- IR#typeId_impl_t*})
 
-relation Typing#TypeArgumentList: Common#p TypCtx#TC |- P4#typeArgumentList : % '#' %
+              1. Result in: % % % |- % : IR#typeArgumentIR_h :: IR#typeArgumentIR_t*{IR#typeArgumentIR_t <- IR#typeArgumentIR_t*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}
+
+relation Typing#TypeArgumentList: Common#p TypCtx#TC IR#B |- P4#typeArgumentList : % '#' %
 
 1. (Let P4#typeArgument*{P4#typeArgument <- P4#typeArgument*} be $P4#flatten_typeArgumentList(P4#typeArgumentList))
 
-  1. (Typing#TypeArguments: Common#p TypCtx#TC |- P4#typeArgument*{P4#typeArgument <- P4#typeArgument*} : IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*})
+  1. (Typing#TypeArguments: Common#p TypCtx#TC IR#B |- P4#typeArgument*{P4#typeArgument <- P4#typeArgument*} : IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*})
 
-    1. Result in: % % |- % : IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}
+    1. Result in: % % % |- % : IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}
 
 relation Typing#Expr: Common#p TypCtx#TC |- P4#expression'' : %
 
@@ -24740,7 +24746,7 @@ relation Typing#Expr: Common#p TypCtx#TC |- P4#expression'' : %
 
     1. (Let `( P4#type_t `) P4#expression be P4#expression'' as P4#castExpression)
 
-      1. (Typing#Type: Common#p TypCtx#TC |- P4#type_t as P4#typeOrVoid : IR#typeIR_t '#' IR#typeId*{IR#typeId <- IR#typeId*})
+      1. (Typing#Type: Common#p TypCtx#TC $TypCtx#bound(Common#p, TypCtx#TC) |- P4#type_t as P4#typeOrVoid : IR#typeIR_t '#' IR#typeId*{IR#typeId <- IR#typeId*})
 
         1. If (IR#typeId*{IR#typeId <- IR#typeId*} matches []), then
 
@@ -25598,7 +25604,7 @@ relation Typing#Expr: Common#p TypCtx#TC |- P4#expression'' : %
 
                       1. (Let IR#constructorTargetIR be IR#prefixedNameIR `< [] `>)
 
-                        1. (Typing#ConstructorType: Common#p TypCtx#TC |- IR#constructorTargetIR `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#constructorTypeIR `< '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `))
+                        1. (Typing#ConstructorType: Common#p TypCtx#TC $TypCtx#bound(Common#p, TypCtx#TC) |- IR#constructorTargetIR `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#constructorTypeIR `< '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `))
 
                           1. (Let IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} be _NAME IR#typeId_impl as IR#typeIR*{IR#typeId_impl <- IR#typeId_impl*})
 
@@ -25618,7 +25624,7 @@ relation Typing#Expr: Common#p TypCtx#TC |- P4#expression'' : %
 
                 1. (Let P4#prefixedTypeName `< P4#typeArgumentList `> be P4#callTarget as P4#specializedType)
 
-                  1. (Typing#TypeArgumentList: Common#p TypCtx#TC |- P4#typeArgumentList : IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*})
+                  1. (Typing#TypeArgumentList: Common#p TypCtx#TC $TypCtx#bound(Common#p, TypCtx#TC) |- P4#typeArgumentList : IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*})
 
                     1. (Typing#ArgumentList: Common#p TypCtx#TC |- P4#argumentList : IR#argumentIR*{IR#argumentIR <- IR#argumentIR*})
 
@@ -25626,23 +25632,25 @@ relation Typing#Expr: Common#p TypCtx#TC |- P4#expression'' : %
 
                         1. (Let IR#constructorTargetIR be IR#prefixedNameIR `< IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} `>)
 
-                          1. (Typing#ConstructorType: Common#p TypCtx#TC |- IR#constructorTargetIR `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#constructorTypeIR `< '#' IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `))
+                          1. (Let IR#B be $Stdlib#union_set<IR#typeId>($TypCtx#bound(Common#p, TypCtx#TC), `{ IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `}))
 
-                            1. (Let IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} be IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} ++ _NAME IR#typeId_inserted as IR#typeIR*{IR#typeId_inserted <- IR#typeId_inserted*})
+                            1. (Typing#ConstructorType: Common#p TypCtx#TC IR#B |- IR#constructorTargetIR `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#constructorTypeIR `< '#' IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `))
 
-                              1. (Let IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} be IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} ++ IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*})
+                              1. (Let IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} be IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} ++ _NAME IR#typeId_inserted as IR#typeIR*{IR#typeId_inserted <- IR#typeId_inserted*})
 
-                                1. (Typing#Inst: Common#p TypCtx#TC ANON |- Static#constructorTypeIR `< IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} '#' IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `) : IR#typeIR_object `< IR#typeArgumentIR_inferred*{IR#typeArgumentIR_inferred <- IR#typeArgumentIR_inferred*} `> `( IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*} `))
+                                1. (Let IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} be IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} ++ IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*})
 
-                                  1. If ($Typing#is_concrete_extern_object(IR#typeIR_object)), then
+                                  1. (Typing#Inst: Common#p TypCtx#TC ANON |- Static#constructorTypeIR `< IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} '#' IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `) : IR#typeIR_object `< IR#typeArgumentIR_inferred*{IR#typeArgumentIR_inferred <- IR#typeArgumentIR_inferred*} `> `( IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*} `))
 
-                                    1. (Let IR#callExpressionIR be IR#prefixedNameIR `< IR#typeArgumentIR_inferred*{IR#typeArgumentIR_inferred <- IR#typeArgumentIR_inferred*} `> `( IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*} `))
+                                    1. If ($Typing#is_concrete_extern_object(IR#typeIR_object)), then
 
-                                      1. (Let IR#expressionNoteIR be `( IR#typeIR_object CTK `))
+                                      1. (Let IR#callExpressionIR be IR#prefixedNameIR `< IR#typeArgumentIR_inferred*{IR#typeArgumentIR_inferred <- IR#typeArgumentIR_inferred*} `> `( IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*} `))
 
-                                        1. Result in: % % |- % : IR#callExpressionIR as IR#expressionIR '#' IR#expressionNoteIR
+                                        1. (Let IR#expressionNoteIR be `( IR#typeIR_object CTK `))
 
-                                  1. Else Dangling
+                                          1. Result in: % % |- % : IR#callExpressionIR as IR#expressionIR '#' IR#expressionNoteIR
+
+                                    1. Else Dangling
 
               3. Case (% has type P4#callableTarget)
 
@@ -25652,7 +25660,7 @@ relation Typing#Expr: Common#p TypCtx#TC |- P4#expression'' : %
 
                     1. (Typing#ArgumentList: Common#p TypCtx#TC |- P4#argumentList : IR#argumentIR*{IR#argumentIR <- IR#argumentIR*})
 
-                      1. (Typing#CallableType: Common#p TypCtx#TC |- IR#callableTargetIR `< [] `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#callableTypeIR `< '#' IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `))
+                      1. (Typing#CallableType: Common#p TypCtx#TC $TypCtx#bound(Common#p, TypCtx#TC) |- IR#callableTargetIR `< [] `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#callableTypeIR `< '#' IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `))
 
                         1. (Let IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} be _NAME IR#typeId_infer as IR#typeIR*{IR#typeId_infer <- IR#typeId_infer*})
 
@@ -25698,29 +25706,31 @@ relation Typing#Expr: Common#p TypCtx#TC |- P4#expression'' : %
 
               1. (Let P4#realTypeArgument*{P4#realTypeArgument <- P4#realTypeArgument*} be $P4#flatten_realTypeArgumentList(P4#realTypeArgumentList))
 
-                1. (Typing#TypeArguments: Common#p TypCtx#TC |- P4#realTypeArgument*{P4#realTypeArgument <- P4#realTypeArgument*} as P4#typeArgument* : IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*})
+                1. (Typing#TypeArguments: Common#p TypCtx#TC $TypCtx#bound(Common#p, TypCtx#TC) |- P4#realTypeArgument*{P4#realTypeArgument <- P4#realTypeArgument*} as P4#typeArgument* : IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*})
 
                   1. (Typing#ArgumentList: Common#p TypCtx#TC |- P4#argumentList : IR#argumentIR*{IR#argumentIR <- IR#argumentIR*})
 
-                    1. (Typing#CallableType: Common#p TypCtx#TC |- IR#callableTargetIR `< IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#callableTypeIR `< '#' IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `))
+                    1. (Let IR#B be $Stdlib#union_set<IR#typeId>($TypCtx#bound(Common#p, TypCtx#TC), `{ IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `}))
 
-                      1. (Let IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} be IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} ++ _NAME IR#typeId_inserted as IR#typeIR*{IR#typeId_inserted <- IR#typeId_inserted*})
+                      1. (Typing#CallableType: Common#p TypCtx#TC IR#B |- IR#callableTargetIR `< IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#callableTypeIR `< '#' IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `))
 
-                        1. (Let IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} be IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} ++ IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*})
+                        1. (Let IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} be IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} ++ _NAME IR#typeId_inserted as IR#typeIR*{IR#typeId_inserted <- IR#typeId_inserted*})
 
-                          1. (Typing#Call: Common#p TypCtx#TC |- Static#callableTypeIR `< IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} '#' IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `) : IR#typeIR_ret `< IR#typeArgumentIR_inferred*{IR#typeArgumentIR_inferred <- IR#typeArgumentIR_inferred*} `> `( IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*} `))
+                          1. (Let IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} be IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} ++ IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*})
 
-                            1. If ((IR#typeIR_ret =/= VOID as IR#typeIR)), then
+                            1. (Typing#Call: Common#p TypCtx#TC |- Static#callableTypeIR `< IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} '#' IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `) : IR#typeIR_ret `< IR#typeArgumentIR_inferred*{IR#typeArgumentIR_inferred <- IR#typeArgumentIR_inferred*} `> `( IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*} `))
 
-                              1. (Let IR#ctk be $Typing#is_static_callableTypeIR(Static#callableTypeIR))
+                              1. If ((IR#typeIR_ret =/= VOID as IR#typeIR)), then
 
-                                1. (Let IR#callExpressionIR be IR#callableTargetIR `< IR#typeArgumentIR_inferred*{IR#typeArgumentIR_inferred <- IR#typeArgumentIR_inferred*} `> `( IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*} `))
+                                1. (Let IR#ctk be $Typing#is_static_callableTypeIR(Static#callableTypeIR))
 
-                                  1. (Let IR#expressionNoteIR be `( IR#typeIR_ret IR#ctk `))
+                                  1. (Let IR#callExpressionIR be IR#callableTargetIR `< IR#typeArgumentIR_inferred*{IR#typeArgumentIR_inferred <- IR#typeArgumentIR_inferred*} `> `( IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*} `))
 
-                                    1. Result in: % % |- % : IR#callExpressionIR as IR#expressionIR '#' IR#expressionNoteIR
+                                    1. (Let IR#expressionNoteIR be `( IR#typeIR_ret IR#ctk `))
 
-                            1. Else Dangling
+                                      1. Result in: % % |- % : IR#callExpressionIR as IR#expressionIR '#' IR#expressionNoteIR
+
+                              1. Else Dangling
 
   17. Case (% has type P4#parenthesizedExpression)
 
@@ -26290,7 +26300,7 @@ relation Typing#Stmt: Common#p TypCtx#TC |- P4#statement' : % %
 
               1. (Typing#ArgumentList: Common#p TypCtx#TC |- P4#argumentList : IR#argumentIR*{IR#argumentIR <- IR#argumentIR*})
 
-                1. (Typing#CallableType: Common#p TypCtx#TC |- IR#callableTargetIR `< [] `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#callableTypeIR `< '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `))
+                1. (Typing#CallableType: Common#p TypCtx#TC $TypCtx#bound(Common#p, TypCtx#TC) |- IR#callableTargetIR `< [] `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#callableTypeIR `< '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `))
 
                   1. (Let IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} be _NAME IR#typeId_impl as IR#typeIR*{IR#typeId_impl <- IR#typeId_impl*})
 
@@ -26326,21 +26336,23 @@ relation Typing#Stmt: Common#p TypCtx#TC |- P4#statement' : % %
 
             1. (Typing#CallableTarget_lvalue: Common#p TypCtx#TC |- P4#lvalue_callable : IR#callableTargetIR)
 
-              1. (Typing#TypeArgumentList: Common#p TypCtx#TC |- P4#typeArgumentList : IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*})
+              1. (Typing#TypeArgumentList: Common#p TypCtx#TC $TypCtx#bound(Common#p, TypCtx#TC) |- P4#typeArgumentList : IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*})
 
                 1. (Typing#ArgumentList: Common#p TypCtx#TC |- P4#argumentList : IR#argumentIR*{IR#argumentIR <- IR#argumentIR*})
 
-                  1. (Typing#CallableType: Common#p TypCtx#TC |- IR#callableTargetIR `< IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#callableTypeIR `< '#' IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `))
+                  1. (Let IR#B be $Stdlib#union_set<IR#typeId>($TypCtx#bound(Common#p, TypCtx#TC), `{ IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `}))
 
-                    1. (Let IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} be IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} ++ _NAME IR#typeId_inserted as IR#typeIR*{IR#typeId_inserted <- IR#typeId_inserted*})
+                    1. (Typing#CallableType: Common#p TypCtx#TC IR#B |- IR#callableTargetIR `< IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#callableTypeIR `< '#' IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `))
 
-                      1. (Let IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} be IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} ++ IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*})
+                      1. (Let IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} be IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} ++ _NAME IR#typeId_inserted as IR#typeIR*{IR#typeId_inserted <- IR#typeId_inserted*})
 
-                        1. (Typing#Call: Common#p TypCtx#TC |- Static#callableTypeIR `< IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} '#' IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `) : IR#typeIR_ret `< IR#typeArgumentIR_inferred*{IR#typeArgumentIR_inferred <- IR#typeArgumentIR_inferred*} `> `( IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*} `))
+                        1. (Let IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} be IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} ++ IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*})
 
-                          1. (Let IR#callStatementIR be IR#callableTargetIR `< IR#typeArgumentIR_inferred*{IR#typeArgumentIR_inferred <- IR#typeArgumentIR_inferred*} `> `( IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*} `) ';')
+                          1. (Typing#Call: Common#p TypCtx#TC |- Static#callableTypeIR `< IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} '#' IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `) : IR#typeIR_ret `< IR#typeArgumentIR_inferred*{IR#typeArgumentIR_inferred <- IR#typeArgumentIR_inferred*} `> `( IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*} `))
 
-                            1. Result in: % % |- % : TypCtx#TC IR#callStatementIR as IR#statementIR
+                            1. (Let IR#callStatementIR be IR#callableTargetIR `< IR#typeArgumentIR_inferred*{IR#typeArgumentIR_inferred <- IR#typeArgumentIR_inferred*} `> `( IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*} `) ';')
+
+                              1. Result in: % % |- % : TypCtx#TC IR#callStatementIR as IR#statementIR
 
   4. Case (% has type P4#directApplicationStatement)
 
@@ -26542,7 +26554,7 @@ relation Typing#Stmt: Common#p TypCtx#TC |- P4#statement' : % %
 
             1. (Let P4#annotationList FOR `( P4#type P4#name IN P4#forCollectionExpression `) P4#statement be P4#forStatement)
 
-              1. (Typing#Type: LOCAL TypCtx#TC |- P4#type as P4#typeOrVoid : IR#typeIR '#' IR#typeId*{IR#typeId <- IR#typeId*})
+              1. (Typing#Type: LOCAL TypCtx#TC $TypCtx#bound(LOCAL, TypCtx#TC) |- P4#type as P4#typeOrVoid : IR#typeIR '#' IR#typeId*{IR#typeId <- IR#typeId*})
 
                 1. If (IR#typeId*{IR#typeId <- IR#typeId*} matches []), then
 
@@ -26748,23 +26760,23 @@ relation Typing#Block: TypCtx#TC_0 |- P4#annotationList `{ P4#blockElementStatem
 
     1. Result in: % |- % : TypCtx#TC_1 IR#blockStatementIR
 
-relation Typing#Parameter: Common#p TypCtx#TC |- P4#annotationList P4#direction P4#type P4#name P4#initializerOpt : % '#' %
+relation Typing#Parameter: Common#p TypCtx#TC IR#B |- P4#annotationList P4#direction P4#type P4#name P4#initializerOpt : % '#' %
 
 1. Case analysis on P4#initializerOpt (total)
 
   1. Case (% matches pattern _EMPTY)
 
-    1. (Typing#Type: Common#p TypCtx#TC |- P4#type as P4#typeOrVoid : IR#typeIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*})
+    1. (Typing#Type: Common#p TypCtx#TC IR#B |- P4#type as P4#typeOrVoid : IR#typeIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*})
 
-      1. (Let TypOps#B be $Stdlib#union_set<IR#typeId>($TypCtx#bound(Common#p, TypCtx#TC), `{ IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*} `}))
+      1. (Let IR#B_wf be $Stdlib#union_set<IR#typeId>($TypCtx#bound(Common#p, TypCtx#TC), `{ IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*} `}))
 
-        1. If (Wf#Type: TypOps#B |- IR#typeIR) holds, then
+        1. If (Wf#Type: IR#B_wf |- IR#typeIR) holds, then
 
           1. (Let IR#nameIR be $IR#name(P4#name))
 
             1. (Let IR#parameterIR be P4#annotationList P4#direction IR#typeIR IR#nameIR ?())
 
-              1. Result in: % % |- % : IR#parameterIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
+              1. Result in: % % % |- % : IR#parameterIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
 
         1. Else Dangling
 
@@ -26772,11 +26784,11 @@ relation Typing#Parameter: Common#p TypCtx#TC |- P4#annotationList P4#direction 
 
     1. (Let '=' P4#expression_init be P4#initializerOpt as P4#initializer)
 
-      1. (Typing#Type: Common#p TypCtx#TC |- P4#type as P4#typeOrVoid : IR#typeIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*})
+      1. (Typing#Type: Common#p TypCtx#TC IR#B |- P4#type as P4#typeOrVoid : IR#typeIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*})
 
-        1. (Let TypOps#B be $Stdlib#union_set<IR#typeId>($TypCtx#bound(Common#p, TypCtx#TC), `{ IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*} `}))
+        1. (Let IR#B_wf be $Stdlib#union_set<IR#typeId>($TypCtx#bound(Common#p, TypCtx#TC), `{ IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*} `}))
 
-          1. If (Wf#Type: TypOps#B |- IR#typeIR) holds, then
+          1. If (Wf#Type: IR#B_wf |- IR#typeIR) holds, then
 
             1. (Typing#Expr: Common#p TypCtx#TC |- P4#expression_init : IR#typedExpressionIR_init)
 
@@ -26798,7 +26810,7 @@ relation Typing#Parameter: Common#p TypCtx#TC |- P4#annotationList P4#direction 
 
                               1. (Let IR#parameterIR be P4#annotationList P4#direction IR#typeIR IR#nameIR ?(IR#parameterInitializerIR))
 
-                                1. Result in: % % |- % : IR#parameterIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
+                                1. Result in: % % % |- % : IR#parameterIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
 
                       1. Else Dangling
 
@@ -26818,7 +26830,7 @@ relation Typing#Parameter: Common#p TypCtx#TC |- P4#annotationList P4#direction 
 
                                 1. (Let IR#parameterIR be P4#annotationList P4#direction IR#typeIR IR#nameIR ?(IR#parameterInitializerIR))
 
-                                  1. Result in: % % |- % : IR#parameterIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
+                                  1. Result in: % % % |- % : IR#parameterIR '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
 
                       1. Else Dangling
 
@@ -26830,7 +26842,7 @@ relation Typing#ParameterList: Common#p TypCtx#TC_0 |- P4#parameterList : % % '#
 
 1. (Let P4#parameter*{P4#parameter <- P4#parameter*} be $P4#flatten_parameterList(P4#parameterList))
 
-  1. (Typing#Parameters: Common#p TypCtx#TC_0 |- P4#parameter*{P4#parameter <- P4#parameter*} : IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*})
+  1. (Typing#Parameters: Common#p TypCtx#TC_0 $TypCtx#bound(Common#p, TypCtx#TC_0) |- P4#parameter*{P4#parameter <- P4#parameter*} : IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*})
 
     1. (Let TypCtx#TC_1 be $TypCtx#add_parameters(Common#p, TypCtx#TC_0, IR#parameterIR*{IR#parameterIR <- IR#parameterIR*}))
 
@@ -26840,7 +26852,7 @@ relation Typing#ConstructorParameterListOpt: TypCtx#TC_0 |- P4#constructorParame
 
 1. (Let P4#constructorParameter*{P4#constructorParameter <- P4#constructorParameter*} be $P4#flatten_constructorParameterListOpt(P4#constructorParameterListOpt))
 
-  1. (Typing#Parameters: BLOCK TypCtx#TC_0 |- P4#constructorParameter*{P4#constructorParameter <- P4#constructorParameter*} : Static#constructorParameterIR*{Static#constructorParameterIR <- Static#constructorParameterIR*} '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*})
+  1. (Typing#Parameters: BLOCK TypCtx#TC_0 $TypCtx#bound(BLOCK, TypCtx#TC_0) |- P4#constructorParameter*{P4#constructorParameter <- P4#constructorParameter*} : Static#constructorParameterIR*{Static#constructorParameterIR <- Static#constructorParameterIR*} '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*})
 
     1. (Let TypCtx#TC_1 be $TypCtx#add_parameters(BLOCK, TypCtx#TC_0, Static#constructorParameterIR*{Static#constructorParameterIR <- Static#constructorParameterIR*}))
 
@@ -26902,7 +26914,7 @@ relation Typing#ExternMethod: TypCtx#TC_0 IR#typeId_extern |- P4#externMethodPro
 
             1. (Typing#TypeParameterListOpt: LOCAL TypCtx#TC_0 |- P4#typeParameterListOpt : TypCtx#TC_1 IR#typeId_expl*{IR#typeId_expl <- IR#typeId_expl*})
 
-              1. (Typing#Type: LOCAL TypCtx#TC_1 |- P4#typeOrVoid : IR#typeIR_ret '#' IR#typeId*{IR#typeId <- IR#typeId*})
+              1. (Typing#Type: LOCAL TypCtx#TC_1 $TypCtx#bound(LOCAL, TypCtx#TC_1) |- P4#typeOrVoid : IR#typeIR_ret '#' IR#typeId*{IR#typeId <- IR#typeId*})
 
                 1. If (IR#typeId*{IR#typeId <- IR#typeId*} matches []), then
 
@@ -26936,7 +26948,7 @@ relation Typing#ExternMethod: TypCtx#TC_0 IR#typeId_extern |- P4#externMethodPro
 
             1. (Typing#TypeParameterListOpt: LOCAL TypCtx#TC_0 |- P4#typeParameterListOpt : TypCtx#TC_1 IR#typeId_expl*{IR#typeId_expl <- IR#typeId_expl*})
 
-              1. (Typing#Type: LOCAL TypCtx#TC_1 |- P4#typeOrVoid : IR#typeIR_ret '#' IR#typeId*{IR#typeId <- IR#typeId*})
+              1. (Typing#Type: LOCAL TypCtx#TC_1 $TypCtx#bound(LOCAL, TypCtx#TC_1) |- P4#typeOrVoid : IR#typeIR_ret '#' IR#typeId*{IR#typeId <- IR#typeId*})
 
                 1. If (IR#typeId*{IR#typeId <- IR#typeId*} matches []), then
 
@@ -27294,7 +27306,7 @@ relation Typing#ParserLocalDecl: TypCtx#TC_0 |- P4#parserLocalDeclaration : % %
 
     1. (Let P4#annotationList VALUE_SET `< P4#valueSetType `> `( P4#expression `) P4#name ';' be P4#parserLocalDeclaration as P4#valueSetDeclaration)
 
-      1. (Typing#Type: BLOCK TypCtx#TC_0 |- P4#valueSetType as P4#typeOrVoid : IR#typeIR '#' IR#typeId*{IR#typeId <- IR#typeId*})
+      1. (Typing#Type: BLOCK TypCtx#TC_0 $TypCtx#bound(BLOCK, TypCtx#TC_0) |- P4#valueSetType as P4#typeOrVoid : IR#typeIR '#' IR#typeId*{IR#typeId <- IR#typeId*})
 
         1. If (IR#typeId*{IR#typeId <- IR#typeId*} matches []), then
 
@@ -28280,7 +28292,7 @@ relation Typing#VarDecl: Common#p TypCtx#TC_0 |- P4#annotationList P4#type P4#na
 
   1. Case (% matches pattern _EMPTY)
 
-    1. (Typing#Type: Common#p TypCtx#TC_0 |- P4#type as P4#typeOrVoid : IR#typeIR '#' IR#typeId*{IR#typeId <- IR#typeId*})
+    1. (Typing#Type: Common#p TypCtx#TC_0 $TypCtx#bound(Common#p, TypCtx#TC_0) |- P4#type as P4#typeOrVoid : IR#typeIR '#' IR#typeId*{IR#typeId <- IR#typeId*})
 
       1. If (IR#typeId*{IR#typeId <- IR#typeId*} matches []), then
 
@@ -28306,7 +28318,7 @@ relation Typing#VarDecl: Common#p TypCtx#TC_0 |- P4#annotationList P4#type P4#na
 
     1. (Let '=' P4#expression_init be P4#initializerOpt as P4#initializer)
 
-      1. (Typing#Type: Common#p TypCtx#TC_0 |- P4#type as P4#typeOrVoid : IR#typeIR '#' IR#typeId*{IR#typeId <- IR#typeId*})
+      1. (Typing#Type: Common#p TypCtx#TC_0 $TypCtx#bound(Common#p, TypCtx#TC_0) |- P4#type as P4#typeOrVoid : IR#typeIR '#' IR#typeId*{IR#typeId <- IR#typeId*})
 
         1. If (IR#typeId*{IR#typeId <- IR#typeId*} matches []), then
 
@@ -28340,7 +28352,7 @@ relation Typing#VarDecl: Common#p TypCtx#TC_0 |- P4#annotationList P4#type P4#na
 
 relation Typing#ConstDecl: Common#p TypCtx#TC_0 |- P4#annotationList CONST P4#type P4#name '=' P4#expression_value ';' : % %
 
-1. (Typing#Type: Common#p TypCtx#TC_0 |- P4#type as P4#typeOrVoid : IR#typeIR '#' IR#typeId*{IR#typeId <- IR#typeId*})
+1. (Typing#Type: Common#p TypCtx#TC_0 $TypCtx#bound(Common#p, TypCtx#TC_0) |- P4#type as P4#typeOrVoid : IR#typeIR '#' IR#typeId*{IR#typeId <- IR#typeId*})
 
   1. If (IR#typeId*{IR#typeId <- IR#typeId*} matches []), then
 
@@ -28430,37 +28442,39 @@ relation Typing#FuncDecl: Common#p TypCtx#TC_0 |- P4#annotationList P4#typeOrVoi
 
 1. (Typing#TypeParameterListOpt: LOCAL TypCtx#TC_0 |- P4#typeParameterListOpt : TypCtx#TC_1 IR#typeId_expl*{IR#typeId_expl <- IR#typeId_expl*})
 
-  1. (Typing#Type: LOCAL TypCtx#TC_1 |- P4#typeOrVoid : IR#typeIR_ret '#' IR#typeId*{IR#typeId <- IR#typeId*})
+  1. (Typing#Type: LOCAL TypCtx#TC_1 $TypCtx#bound(LOCAL, TypCtx#TC_1) |- P4#typeOrVoid : IR#typeIR_ret '#' IR#typeId*{IR#typeId <- IR#typeId*})
 
     1. If (IR#typeId*{IR#typeId <- IR#typeId*} matches []), then
 
       1. (Typing#ParameterList: LOCAL TypCtx#TC_1 |- P4#parameterList : TypCtx#TC_2 IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*})
 
-        1. (Let TypCtx#TC_3 be TypCtx#TC_2[LOCAL.KIND = FUNCTION ':' IR#typeIR_ret as TypCtx#localKind])
+        1. (Let TypCtx#TC_3 be $TypCtx#add_typeParameters(LOCAL, TypCtx#TC_2, IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}))
 
-          1. (Let TypCtx#TC_4 be TypCtx#TC_3[CONTROL = CONT][LOOP = OUT])
+          1. (Let TypCtx#TC_4 be TypCtx#TC_3[LOCAL.KIND = FUNCTION ':' IR#typeIR_ret as TypCtx#localKind])
 
-            1. (Typing#Block: TypCtx#TC_4 |- P4#blockStatement : TypCtx#TC_5 IR#blockStatementIR)
+            1. (Let TypCtx#TC_5 be TypCtx#TC_4[CONTROL = CONT][LOOP = OUT])
 
-              1. If (((TypCtx#TC_5.CONTROL = RET) \/ (IR#typeIR_ret = VOID as IR#typeIR))), then
+              1. (Typing#Block: TypCtx#TC_5 |- P4#blockStatement : TypCtx#TC_6 IR#blockStatementIR)
 
-                1. (Let IR#callableId be $IR#callableId(P4#name, P4#parameterList))
+                1. If (((TypCtx#TC_6.CONTROL = RET) \/ (IR#typeIR_ret = VOID as IR#typeIR))), then
 
-                  1. (Let IR#nameIR be $IR#name(P4#name))
+                  1. (Let IR#callableId be $IR#callableId(P4#name, P4#parameterList))
 
-                    1. (Let Static#definedFunctionTypeDefIR be FUNCTION IR#nameIR `< IR#typeId_expl*{IR#typeId_expl <- IR#typeId_expl*} ',' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_ret)
+                    1. (Let IR#nameIR be $IR#name(P4#name))
 
-                      1. If (Wf#CallableTypeDef: $TypCtx#bound(Common#p, TypCtx#TC_0) |- Static#definedFunctionTypeDefIR as Static#callableTypeDefIR) holds, then
+                      1. (Let Static#definedFunctionTypeDefIR be FUNCTION IR#nameIR `< IR#typeId_expl*{IR#typeId_expl <- IR#typeId_expl*} ',' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_ret)
 
-                        1. (Let TypCtx#TC_6 be $TypCtx#add_callableDef_overload(Common#p, TypCtx#TC_0, IR#callableId, Static#definedFunctionTypeDefIR as Static#callableTypeDefIR))
+                        1. If (Wf#CallableTypeDef: $TypCtx#bound(Common#p, TypCtx#TC_0) |- Static#definedFunctionTypeDefIR as Static#callableTypeDefIR) holds, then
 
-                          1. (Let IR#functionDeclarationIR be P4#annotationList IR#typeIR_ret IR#nameIR `< IR#typeId_expl*{IR#typeId_expl <- IR#typeId_expl*} ',' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) IR#blockStatementIR)
+                          1. (Let TypCtx#TC_7 be $TypCtx#add_callableDef_overload(Common#p, TypCtx#TC_0, IR#callableId, Static#definedFunctionTypeDefIR as Static#callableTypeDefIR))
 
-                            1. Result in: % % |- % : TypCtx#TC_6 IR#functionDeclarationIR
+                            1. (Let IR#functionDeclarationIR be P4#annotationList IR#typeIR_ret IR#nameIR `< IR#typeId_expl*{IR#typeId_expl <- IR#typeId_expl*} ',' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) IR#blockStatementIR)
 
-                      1. Else Dangling
+                              1. Result in: % % |- % : TypCtx#TC_7 IR#functionDeclarationIR
 
-              1. Else Dangling
+                        1. Else Dangling
+
+                1. Else Dangling
 
     1. Else Dangling
 
@@ -28584,7 +28598,7 @@ relation Typing#Decl: TypCtx#TC_0 |- P4#declaration : % %
 
         1. (Typing#ParameterList: LOCAL TypCtx#TC_1 |- P4#parameterList : TypCtx#TC_2 IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*})
 
-          1. (Typing#Type: LOCAL TypCtx#TC_1 |- P4#typeOrVoid : IR#typeIR_ret '#' IR#typeId*{IR#typeId <- IR#typeId*})
+          1. (Typing#Type: LOCAL TypCtx#TC_1 $TypCtx#bound(LOCAL, TypCtx#TC_1) |- P4#typeOrVoid : IR#typeIR_ret '#' IR#typeId*{IR#typeId <- IR#typeId*})
 
             1. If (IR#typeId*{IR#typeId <- IR#typeId*} matches []), then
 
@@ -28802,13 +28816,13 @@ relation Typing#Decl: TypCtx#TC_0 |- P4#declaration : % %
 
           1. (Let P4#annotationList ENUM P4#type P4#name `{ P4#namedExpressionList_field P4#_trailingCommaOpt `} be P4#enumTypeDeclaration)
 
-            1. (Let TypOps#B be $TypCtx#bound(GLOBAL, TypCtx#TC_0))
+            1. (Let IR#B be $TypCtx#bound(GLOBAL, TypCtx#TC_0))
 
-              1. (Typing#Type: GLOBAL TypCtx#TC_0 |- P4#type as P4#typeOrVoid : IR#typeIR '#' IR#typeId*{IR#typeId <- IR#typeId*})
+              1. (Typing#Type: GLOBAL TypCtx#TC_0 IR#B |- P4#type as P4#typeOrVoid : IR#typeIR '#' IR#typeId*{IR#typeId <- IR#typeId*})
 
                 1. If (IR#typeId*{IR#typeId <- IR#typeId*} matches []), then
 
-                  1. If (Wf#Type: TypOps#B |- IR#typeIR) holds, then
+                  1. If (Wf#Type: IR#B |- IR#typeIR) holds, then
 
                     1. (Let IR#nameIR be $IR#name(P4#name))
 
@@ -28824,7 +28838,7 @@ relation Typing#Decl: TypCtx#TC_0 |- P4#declaration : % %
 
                                 1. (Let TypCtx#TC_2 be $TypCtx#add_vars(GLOBAL, TypCtx#TC_0, IR#id_field*{IR#id_field <- IR#id_field*}, TypCtx#varTypeIR*{TypCtx#varTypeIR <- TypCtx#varTypeIR*}))
 
-                                  1. If (Wf#TypeDef: TypOps#B |- Static#enumTypeDefIR as Static#typeDefIR) holds, then
+                                  1. If (Wf#TypeDef: IR#B |- Static#enumTypeDefIR as Static#typeDefIR) holds, then
 
                                     1. (Let TypCtx#TC_3 be $TypCtx#add_typeDef(GLOBAL, TypCtx#TC_2, IR#nameIR, Static#enumTypeDefIR as Static#typeDefIR))
 
@@ -28846,7 +28860,7 @@ relation Typing#Decl: TypCtx#TC_0 |- P4#declaration : % %
 
         1. (Let P4#annotationList_field P4#type_field P4#name_field ';'*{P4#annotationList_field <- P4#annotationList_field*, P4#name_field <- P4#name_field*, P4#type_field <- P4#type_field*} be $P4#flatten_typeFieldList(P4#typeFieldList))
 
-          1. (Typing#Type: BLOCK TypCtx#TC_1 |- P4#type_field as P4#typeOrVoid : IR#typeIR_field '#' IR#typeId'*{IR#typeId' <- IR#typeId'*})*{P4#type_field <- P4#type_field*, IR#typeIR_field -> IR#typeIR_field*, IR#typeId'* -> IR#typeId'**}
+          1. (Typing#Type: BLOCK TypCtx#TC_1 $TypCtx#bound(BLOCK, TypCtx#TC_1) |- P4#type_field as P4#typeOrVoid : IR#typeIR_field '#' IR#typeId'*{IR#typeId' <- IR#typeId'*})*{P4#type_field <- P4#type_field*, IR#typeIR_field -> IR#typeIR_field*, IR#typeId'* -> IR#typeId'**}
 
             1. If (IR#typeId'*{IR#typeId' <- IR#typeId'*} matches [])*{IR#typeId'* <- IR#typeId'**}, then
 
@@ -28876,7 +28890,7 @@ relation Typing#Decl: TypCtx#TC_0 |- P4#declaration : % %
 
         1. (Let P4#annotationList_f P4#type_f P4#name_f ';'*{P4#annotationList_f <- P4#annotationList_f*, P4#name_f <- P4#name_f*, P4#type_f <- P4#type_f*} be $P4#flatten_typeFieldList(P4#typeFieldList))
 
-          1. (Typing#Type: BLOCK TypCtx#TC_1 |- P4#type_f as P4#typeOrVoid : IR#typeIR_f '#' IR#typeId'*{IR#typeId' <- IR#typeId'*})*{P4#type_f <- P4#type_f*, IR#typeIR_f -> IR#typeIR_f*, IR#typeId'* -> IR#typeId'**}
+          1. (Typing#Type: BLOCK TypCtx#TC_1 $TypCtx#bound(BLOCK, TypCtx#TC_1) |- P4#type_f as P4#typeOrVoid : IR#typeIR_f '#' IR#typeId'*{IR#typeId' <- IR#typeId'*})*{P4#type_f <- P4#type_f*, IR#typeIR_f -> IR#typeIR_f*, IR#typeId'* -> IR#typeId'**}
 
             1. If (IR#typeId'*{IR#typeId' <- IR#typeId'*} matches [])*{IR#typeId'* <- IR#typeId'**}, then
 
@@ -28906,7 +28920,7 @@ relation Typing#Decl: TypCtx#TC_0 |- P4#declaration : % %
 
         1. (Let P4#annotationList_f P4#type_f P4#name_f ';'*{P4#annotationList_f <- P4#annotationList_f*, P4#name_f <- P4#name_f*, P4#type_f <- P4#type_f*} be $P4#flatten_typeFieldList(P4#typeFieldList))
 
-          1. (Typing#Type: BLOCK TypCtx#TC_1 |- P4#type_f as P4#typeOrVoid : IR#typeIR_f '#' IR#typeId'*{IR#typeId' <- IR#typeId'*})*{P4#type_f <- P4#type_f*, IR#typeIR_f -> IR#typeIR_f*, IR#typeId'* -> IR#typeId'**}
+          1. (Typing#Type: BLOCK TypCtx#TC_1 $TypCtx#bound(BLOCK, TypCtx#TC_1) |- P4#type_f as P4#typeOrVoid : IR#typeIR_f '#' IR#typeId'*{IR#typeId' <- IR#typeId'*})*{P4#type_f <- P4#type_f*, IR#typeIR_f -> IR#typeIR_f*, IR#typeId'* -> IR#typeId'**}
 
             1. If (IR#typeId'*{IR#typeId' <- IR#typeId'*} matches [])*{IR#typeId'* <- IR#typeId'**}, then
 
@@ -28944,19 +28958,19 @@ relation Typing#Decl: TypCtx#TC_0 |- P4#declaration : % %
 
                 1. (Let P4#type be P4#typedef as P4#type)
 
-                  1. (Let TypOps#B be $TypCtx#bound(GLOBAL, TypCtx#TC_0))
+                  1. (Let IR#B be $TypCtx#bound(GLOBAL, TypCtx#TC_0))
 
-                    1. (Typing#Type: GLOBAL TypCtx#TC_0 |- P4#type as P4#typeOrVoid : IR#typeIR '#' IR#typeId*{IR#typeId <- IR#typeId*})
+                    1. (Typing#Type: GLOBAL TypCtx#TC_0 IR#B |- P4#type as P4#typeOrVoid : IR#typeIR '#' IR#typeId*{IR#typeId <- IR#typeId*})
 
                       1. If (IR#typeId*{IR#typeId <- IR#typeId*} matches []), then
 
-                        1. If (Wf#Type: TypOps#B |- IR#typeIR) holds, then
+                        1. If (Wf#Type: IR#B |- IR#typeIR) holds, then
 
                           1. (Let IR#nameIR be $IR#name(P4#name))
 
                             1. (Let Static#typeDefIR_typedef be TYPEDEF IR#nameIR IR#typeIR as Static#typeDefIR)
 
-                              1. If (Wf#TypeDef: TypOps#B |- Static#typeDefIR_typedef) holds, then
+                              1. If (Wf#TypeDef: IR#B |- Static#typeDefIR_typedef) holds, then
 
                                 1. (Let TypCtx#TC_1 be $TypCtx#add_typeDef(GLOBAL, TypCtx#TC_0, IR#nameIR, Static#typeDefIR_typedef))
 
@@ -29044,19 +29058,19 @@ relation Typing#Decl: TypCtx#TC_0 |- P4#declaration : % %
 
           1. (Let P4#annotationList TYPE P4#type P4#name ';' be P4#typedefDeclaration)
 
-            1. (Let TypOps#B be $TypCtx#bound(GLOBAL, TypCtx#TC_0))
+            1. (Let IR#B be $TypCtx#bound(GLOBAL, TypCtx#TC_0))
 
-              1. (Typing#Type: GLOBAL TypCtx#TC_0 |- P4#type as P4#typeOrVoid : IR#typeIR '#' IR#typeId*{IR#typeId <- IR#typeId*})
+              1. (Typing#Type: GLOBAL TypCtx#TC_0 IR#B |- P4#type as P4#typeOrVoid : IR#typeIR '#' IR#typeId*{IR#typeId <- IR#typeId*})
 
                 1. If (IR#typeId*{IR#typeId <- IR#typeId*} matches []), then
 
-                  1. If (Wf#Type: TypOps#B |- IR#typeIR) holds, then
+                  1. If (Wf#Type: IR#B |- IR#typeIR) holds, then
 
                     1. (Let IR#nameIR be $IR#name(P4#name))
 
                       1. (Let IR#newTypeIR be TYPE IR#nameIR IR#typeIR)
 
-                        1. If (Wf#TypeDef: TypOps#B |- IR#newTypeIR as Static#typeDefIR) holds, then
+                        1. If (Wf#TypeDef: IR#B |- IR#newTypeIR as Static#typeDefIR) holds, then
 
                           1. (Let TypCtx#TC_1 be $TypCtx#add_typeDef(GLOBAL, TypCtx#TC_0, IR#nameIR, IR#newTypeIR as Static#typeDefIR))
 
@@ -29122,7 +29136,7 @@ relation Typing#Decl: TypCtx#TC_0 |- P4#declaration : % %
 
     1. (Let P4#annotationList PACKAGE P4#name P4#typeParameterListOpt `( P4#parameterList `) ';' be P4#declaration as P4#packageTypeDeclaration)
 
-      1. (Let TypOps#B be $TypCtx#bound(GLOBAL, TypCtx#TC_0))
+      1. (Let IR#B be $TypCtx#bound(GLOBAL, TypCtx#TC_0))
 
         1. (Let TypCtx#TC_1 be TypCtx#TC_0[BLOCK.KIND = PACKAGE])
 
@@ -29136,7 +29150,7 @@ relation Typing#Decl: TypCtx#TC_0 |- P4#declaration : % %
 
                   1. (Let Static#packageObjectTypeDefIR be PACKAGE IR#nameIR `< IR#typeId_expl*{IR#typeId_expl <- IR#typeId_expl*} ',' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `{ IR#typeIR_package_inner*{IR#typeIR_package_inner <- IR#typeIR_package_inner*} `})
 
-                    1. If (Wf#TypeDef: TypOps#B |- Static#packageObjectTypeDefIR as Static#typeDefIR) holds, then
+                    1. If (Wf#TypeDef: IR#B |- Static#packageObjectTypeDefIR as Static#typeDefIR) holds, then
 
                       1. (Let TypCtx#TC_4 be $TypCtx#add_typeDef(GLOBAL, TypCtx#TC_0, IR#nameIR, Static#packageObjectTypeDefIR as Static#typeDefIR))
 
@@ -29146,7 +29160,7 @@ relation Typing#Decl: TypCtx#TC_0 |- P4#declaration : % %
 
                             1. (Let Static#constructorTypeDefIR be CONSTRUCTOR `< IR#typeId_expl*{IR#typeId_expl <- IR#typeId_expl*} ',' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( Static#constructorParameterIR*{Static#constructorParameterIR <- Static#constructorParameterIR*} `) ':' IR#typeIR_package)
 
-                              1. If (Wf#ConstructorTypeDef: TypOps#B |- Static#constructorTypeDefIR) holds, then
+                              1. If (Wf#ConstructorTypeDef: IR#B |- Static#constructorTypeDefIR) holds, then
 
                                 1. (Let TypCtx#TC_5 be $TypCtx#add_constructorDef_non_overload(TypCtx#TC_4, IR#constructorId, Static#constructorTypeDefIR))
 
@@ -29432,7 +29446,7 @@ relation Typing#CallableTarget_lvalue: Common#p TypCtx#TC |- P4#lvalue : %
 
     1. Result in: % % |- % : IR#callableTargetIR
 
-relation Typing#CallableType: Common#p TypCtx#TC |- IR#callableTargetIR' `< IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : % `< '#' % `> `( '#' % '#' % `)
+relation Typing#CallableType: Common#p TypCtx#TC IR#B |- IR#callableTargetIR' `< IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : % `< '#' % `> `( '#' % '#' % `)
 
 1. Case analysis on IR#callableTargetIR'
 
@@ -29452,7 +29466,7 @@ relation Typing#CallableType: Common#p TypCtx#TC |- IR#callableTargetIR' `< IR#t
 
                 1. (Let Static#actionTypeIR be Static#callableTypeDefIR as Static#actionTypeIR)
 
-                  1. Result in: % % |- % `< % `> `( % `) : Static#actionTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
+                  1. Result in: % % % |- % `< % `> `( % `) : Static#actionTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
 
               1. Else Dangling
 
@@ -29470,13 +29484,13 @@ relation Typing#CallableType: Common#p TypCtx#TC |- IR#callableTargetIR' `< IR#t
 
               1. (Let Static#functionTypeDefIR be Static#callableTypeDefIR as Static#functionTypeDefIR)
 
-                1. (Let (callableTypeIR, typeId*) be $TypOps#specialize_callableTypeDefIR(Static#functionTypeDefIR as Static#callableTypeDefIR, IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*}))
+                1. (Let (callableTypeIR, typeId*) be $TypOps#specialize_callableTypeDefIR(IR#B, Static#functionTypeDefIR as Static#callableTypeDefIR, IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*}))
 
                   1. If ((callableTypeIR, typeId*) <: (Static#functionTypeIR, IR#typeId*)), then
 
                     1. (Let (Static#functionTypeIR, IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}) be (callableTypeIR, typeId*) as (Static#functionTypeIR, IR#typeId*))
 
-                      1. Result in: % % |- % `< % `> `( % `) : Static#functionTypeIR as Static#callableTypeIR `< '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
+                      1. Result in: % % % |- % `< % `> `( % `) : Static#functionTypeIR as Static#callableTypeIR `< '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
 
                   1. Else Dangling
 
@@ -29500,7 +29514,7 @@ relation Typing#CallableType: Common#p TypCtx#TC |- IR#callableTargetIR' `< IR#t
 
                 1. (Let Static#methodTypeIR be BUILTIN_SIZE_OF as Static#methodTypeIR)
 
-                  1. Result in: % % |- % `< % `> `( % `) : Static#methodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' [] '#' [] `)
+                  1. Result in: % % % |- % `< % `> `( % `) : Static#methodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' [] '#' [] `)
 
               1. Else Dangling
 
@@ -29518,7 +29532,7 @@ relation Typing#CallableType: Common#p TypCtx#TC |- IR#callableTargetIR' `< IR#t
 
                     1. (Let Static#methodTypeIR be BUILTIN_IS_VALID as Static#methodTypeIR)
 
-                      1. Result in: % % |- % `< % `> `( % `) : Static#methodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' [] '#' [] `)
+                      1. Result in: % % % |- % `< % `> `( % `) : Static#methodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' [] '#' [] `)
 
                   1. Else Dangling
 
@@ -29546,7 +29560,7 @@ relation Typing#CallableType: Common#p TypCtx#TC |- IR#callableTargetIR' `< IR#t
 
                                   1. (Let Static#methodTypeIR be BUILTIN_SET_VALID as Static#methodTypeIR)
 
-                                    1. Result in: % % |- % `< % `> `( % `) : Static#methodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' [] '#' [] `)
+                                    1. Result in: % % % |- % `< % `> `( % `) : Static#methodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' [] '#' [] `)
 
                             1. Else Dangling
 
@@ -29578,7 +29592,7 @@ relation Typing#CallableType: Common#p TypCtx#TC |- IR#callableTargetIR' `< IR#t
 
                                   1. (Let Static#methodTypeIR be BUILTIN_SET_INVALID as Static#methodTypeIR)
 
-                                    1. Result in: % % |- % `< % `> `( % `) : Static#methodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' [] '#' [] `)
+                                    1. Result in: % % % |- % `< % `> `( % `) : Static#methodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' [] '#' [] `)
 
                             1. Else Dangling
 
@@ -29622,7 +29636,7 @@ relation Typing#CallableType: Common#p TypCtx#TC |- IR#callableTargetIR' `< IR#t
 
                                   1. (Let Static#methodTypeIR be BUILTIN_PUSH_FRONT as Static#methodTypeIR)
 
-                                    1. Result in: % % |- % `< % `> `( % `) : Static#methodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' [] '#' [] `)
+                                    1. Result in: % % % |- % `< % `> `( % `) : Static#methodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' [] '#' [] `)
 
                             1. Else Dangling
 
@@ -29662,7 +29676,7 @@ relation Typing#CallableType: Common#p TypCtx#TC |- IR#callableTargetIR' `< IR#t
 
                                   1. (Let Static#methodTypeIR be BUILTIN_POP_FRONT as Static#methodTypeIR)
 
-                                    1. Result in: % % |- % `< % `> `( % `) : Static#methodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' [] '#' [] `)
+                                    1. Result in: % % % |- % `< % `> `( % `) : Static#methodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' [] '#' [] `)
 
                             1. Else Dangling
 
@@ -29688,7 +29702,7 @@ relation Typing#CallableType: Common#p TypCtx#TC |- IR#callableTargetIR' `< IR#t
 
                     1. (Let Static#methodTypeIR be BUILTIN_IS_VALID as Static#methodTypeIR)
 
-                      1. Result in: % % |- % `< % `> `( % `) : Static#methodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' [] '#' [] `)
+                      1. Result in: % % % |- % `< % `> `( % `) : Static#methodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' [] '#' [] `)
 
                   1. Else Dangling
 
@@ -29714,13 +29728,13 @@ relation Typing#CallableType: Common#p TypCtx#TC |- IR#callableTargetIR' `< IR#t
 
                     1. (Let ?(IR#_callableId ':' IR#externMethodTypeDefIR '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*}) be Overload#callResolution?{Overload#callResolution <- Overload#callResolution?})
 
-                      1. (Let (callableTypeIR, typeId*) be $TypOps#specialize_callableTypeDefIR(IR#externMethodTypeDefIR as Static#callableTypeDefIR, IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*}))
+                      1. (Let (callableTypeIR, typeId*) be $TypOps#specialize_callableTypeDefIR(IR#B, IR#externMethodTypeDefIR as Static#callableTypeDefIR, IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*}))
 
                         1. If ((callableTypeIR, typeId*) <: (Static#externMethodTypeIR, IR#typeId*)), then
 
                           1. (Let (Static#externMethodTypeIR, IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}) be (callableTypeIR, typeId*) as (Static#externMethodTypeIR, IR#typeId*))
 
-                            1. Result in: % % |- % `< % `> `( % `) : Static#externMethodTypeIR as Static#callableTypeIR `< '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
+                            1. Result in: % % % |- % `< % `> `( % `) : Static#externMethodTypeIR as Static#callableTypeIR `< '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
 
                         1. Else Dangling
 
@@ -29756,7 +29770,7 @@ relation Typing#CallableType: Common#p TypCtx#TC |- IR#callableTargetIR' `< IR#t
 
                                 1. (Let ?(IR#_callableId ':' Static#_parserApplyMethodTypeIR '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*}) be Overload#callResolution?{Overload#callResolution <- Overload#callResolution?})
 
-                                  1. Result in: % % |- % `< % `> `( % `) : Static#parserApplyMethodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
+                                  1. Result in: % % % |- % `< % `> `( % `) : Static#parserApplyMethodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
 
                               1. Else Dangling
 
@@ -29778,7 +29792,7 @@ relation Typing#CallableType: Common#p TypCtx#TC |- IR#callableTargetIR' `< IR#t
 
                                 1. (Let ?(IR#_callableId ':' Static#_controlApplyMethodTypeDefIR '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*}) be Overload#callResolution?{Overload#callResolution <- Overload#callResolution?})
 
-                                  1. Result in: % % |- % `< % `> `( % `) : Static#controlApplyMethodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
+                                  1. Result in: % % % |- % `< % `> `( % `) : Static#controlApplyMethodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
 
                               1. Else Dangling
 
@@ -29796,7 +29810,7 @@ relation Typing#CallableType: Common#p TypCtx#TC |- IR#callableTargetIR' `< IR#t
 
                     1. (Let Static#tableApplyMethodTypeIR be TABLE_APPLY ':' IR#tableMetadataStructTypeIR)
 
-                      1. Result in: % % |- % `< % `> `( % `) : Static#tableApplyMethodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' [] '#' [] `)
+                      1. Result in: % % % |- % `< % `> `( % `) : Static#tableApplyMethodTypeIR as Static#callableTypeIR `< '#' [] `> `( '#' [] '#' [] `)
 
                 1. Else Dangling
 
@@ -29810,9 +29824,9 @@ relation Typing#CallableType: Common#p TypCtx#TC |- IR#callableTargetIR' `< IR#t
 
     1. (Let `( IR#callableTargetIR `) be IR#callableTargetIR')
 
-      1. (Typing#CallableType: Common#p TypCtx#TC |- IR#callableTargetIR `< IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#callableTypeIR `< '#' IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `))
+      1. (Typing#CallableType: Common#p TypCtx#TC IR#B |- IR#callableTargetIR `< IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#callableTypeIR `< '#' IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `))
 
-        1. Result in: % % |- % `< % `> `( % `) : Static#callableTypeIR `< '#' IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
+        1. Result in: % % % |- % `< % `> `( % `) : Static#callableTypeIR `< '#' IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
 
 1. Else Dangling
 
@@ -29862,9 +29876,9 @@ relation Typing#Call: Common#p TypCtx#TC |- Static#callableTypeIR `< IR#typeArgu
 
                   1. (Let Static#functionTypeIR_inferred be FUNCTION IR#nameIR `( IR#parameterIR_aligned_inferred*{IR#parameterIR_aligned_inferred <- IR#parameterIR_aligned_inferred*} `) ':' IR#typeIR_ret_inferred as Static#functionTypeIR)
 
-                    1. (Let TypOps#B be $TypCtx#bound(Common#p, TypCtx#TC))
+                    1. (Let IR#B be $TypCtx#bound(Common#p, TypCtx#TC))
 
-                      1. If (Wf#CallableType: TypOps#B |- Static#functionTypeIR_inferred as Static#callableTypeIR) holds, then
+                      1. If (Wf#CallableType: IR#B |- Static#functionTypeIR_inferred as Static#callableTypeIR) holds, then
 
                         1. If ($Typing#callable_definedFunction(Common#p, TypCtx#TC)), then
 
@@ -29894,9 +29908,9 @@ relation Typing#Call: Common#p TypCtx#TC |- Static#callableTypeIR `< IR#typeArgu
 
                   1. (Let Static#externFunctionTypeIR_inferred be EXTERN_FUNCTION IR#nameIR `( IR#parameterIR_aligned_inferred*{IR#parameterIR_aligned_inferred <- IR#parameterIR_aligned_inferred*} `) ':' IR#typeIR_ret_inferred)
 
-                    1. (Let TypOps#B be $TypCtx#bound(Common#p, TypCtx#TC))
+                    1. (Let IR#B be $TypCtx#bound(Common#p, TypCtx#TC))
 
-                      1. If (Wf#CallableType: TypOps#B |- Static#externFunctionTypeIR_inferred as Static#callableTypeIR) holds, then
+                      1. If (Wf#CallableType: IR#B |- Static#externFunctionTypeIR_inferred as Static#callableTypeIR) holds, then
 
                         1. If ($Typing#callable_externFunction(Common#p, TypCtx#TC, IR#nameIR)), then
 
@@ -29946,9 +29960,9 @@ relation Typing#Call: Common#p TypCtx#TC |- Static#callableTypeIR `< IR#typeArgu
 
                       1. (Let Static#externMethodTypeIR_inferred be EXTERN_METHOD IR#nameIR `( IR#parameterIR_aligned_inferred*{IR#parameterIR_aligned_inferred <- IR#parameterIR_aligned_inferred*} `) ':' IR#typeIR_ret_inferred)
 
-                        1. (Let TypOps#B be $TypCtx#bound(Common#p, TypCtx#TC))
+                        1. (Let IR#B be $TypCtx#bound(Common#p, TypCtx#TC))
 
-                          1. If (Wf#CallableType: TypOps#B |- Static#externMethodTypeIR_inferred as Static#callableTypeIR) holds, then
+                          1. If (Wf#CallableType: IR#B |- Static#externMethodTypeIR_inferred as Static#callableTypeIR) holds, then
 
                             1. If ($Typing#callable_externMethod(Common#p, TypCtx#TC)), then
 
@@ -29976,9 +29990,9 @@ relation Typing#Call: Common#p TypCtx#TC |- Static#callableTypeIR `< IR#typeArgu
 
                       1. (Let Static#externMethodTypeIR_inferred be EXTERN_METHOD ABSTRACT IR#nameIR `( IR#parameterIR_aligned_inferred*{IR#parameterIR_aligned_inferred <- IR#parameterIR_aligned_inferred*} `) ':' IR#typeIR_ret_inferred)
 
-                        1. (Let TypOps#B be $TypCtx#bound(Common#p, TypCtx#TC))
+                        1. (Let IR#B be $TypCtx#bound(Common#p, TypCtx#TC))
 
-                          1. If (Wf#CallableType: TypOps#B |- Static#externMethodTypeIR_inferred as Static#callableTypeIR) holds, then
+                          1. If (Wf#CallableType: IR#B |- Static#externMethodTypeIR_inferred as Static#callableTypeIR) holds, then
 
                             1. If ($Typing#callable_externMethod(Common#p, TypCtx#TC)), then
 
@@ -30070,7 +30084,7 @@ relation Typing#Call: Common#p TypCtx#TC |- Static#callableTypeIR `< IR#typeArgu
 
       1. Else Dangling
 
-relation Typing#ConstructorType: Common#p TypCtx#TC |- IR#prefixedNameIR `< IR#typeArgumentIR'*{IR#typeArgumentIR' <- IR#typeArgumentIR'*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : % `< '#' % `> `( '#' % '#' % `)
+relation Typing#ConstructorType: Common#p TypCtx#TC IR#B |- IR#prefixedNameIR `< IR#typeArgumentIR'*{IR#typeArgumentIR' <- IR#typeArgumentIR'*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : % `< '#' % `> `( '#' % '#' % `)
 
 1. If ($TypCtx#find_typeDef(Common#p, TypCtx#TC, IR#prefixedNameIR) matches ()), then
 
@@ -30080,9 +30094,9 @@ relation Typing#ConstructorType: Common#p TypCtx#TC |- IR#prefixedNameIR `< IR#t
 
       1. (Let ?(IR#callableId ':' Static#constructorTypeDefIR '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*}) be Overload#callResolution?{Overload#callResolution <- Overload#callResolution?})
 
-        1. (Let (Static#constructorTypeIR, IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}) be $TypOps#specialize_constructorTypeDefIR(Static#constructorTypeDefIR, IR#typeArgumentIR'*{IR#typeArgumentIR' <- IR#typeArgumentIR'*}))
+        1. (Let (Static#constructorTypeIR, IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}) be $TypOps#specialize_constructorTypeDefIR(IR#B, Static#constructorTypeDefIR, IR#typeArgumentIR'*{IR#typeArgumentIR' <- IR#typeArgumentIR'*}))
 
-          1. Result in: % % |- % `( % `) : Static#constructorTypeIR `< '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
+          1. Result in: % % % |- % `( % `) : Static#constructorTypeIR `< '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
 
     1. Else Dangling
 
@@ -30102,9 +30116,9 @@ relation Typing#ConstructorType: Common#p TypCtx#TC |- IR#prefixedNameIR `< IR#t
 
             1. (Let ?(IR#callableId ':' Static#constructorTypeDefIR '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*}) be Overload#callResolution?{Overload#callResolution <- Overload#callResolution?})
 
-              1. (Let (Static#constructorTypeIR, IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}) be $TypOps#specialize_constructorTypeDefIR(Static#constructorTypeDefIR, IR#typeArgumentIR'*{IR#typeArgumentIR' <- IR#typeArgumentIR'*}))
+              1. (Let (Static#constructorTypeIR, IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}) be $TypOps#specialize_constructorTypeDefIR(IR#B, Static#constructorTypeDefIR, IR#typeArgumentIR'*{IR#typeArgumentIR' <- IR#typeArgumentIR'*}))
 
-                1. Result in: % % |- % `( % `) : Static#constructorTypeIR `< '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
+                1. Result in: % % % |- % `( % `) : Static#constructorTypeIR `< '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
 
           1. Else Dangling
 
@@ -30132,9 +30146,9 @@ relation Typing#ConstructorType: Common#p TypCtx#TC |- IR#prefixedNameIR `< IR#t
 
                   1. (Let ?(IR#callableId ':' Static#constructorTypeDefIR '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*}) be Overload#callResolution?{Overload#callResolution <- Overload#callResolution?})
 
-                    1. (Let (Static#constructorTypeIR, IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}) be $TypOps#specialize_constructorTypeDefIR(Static#constructorTypeDefIR, IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*}))
+                    1. (Let (Static#constructorTypeIR, IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}) be $TypOps#specialize_constructorTypeDefIR(IR#B, Static#constructorTypeDefIR, IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*}))
 
-                      1. Result in: % % |- % `( % `) : Static#constructorTypeIR `< '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
+                      1. Result in: % % % |- % `( % `) : Static#constructorTypeIR `< '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
 
                 1. Else Dangling
 
@@ -31000,27 +31014,29 @@ def $Typing#is_concrete_extern_object''(IR#externMethodTypeDefIR)
 
   1. Return false
 
-relation Typing#Parameters: Common#p TypCtx#TC |- P4#parameter*{P4#parameter <- P4#parameter*} : % '#' %
+relation Typing#Parameters: Common#p TypCtx#TC IR#B |- P4#parameter*{P4#parameter <- P4#parameter*} : % '#' %
 
 1. Case analysis on P4#parameter*{P4#parameter <- P4#parameter*} (total)
 
   1. Case (% matches pattern [])
 
-    1. Result in: % % |- % : [] '#' []
+    1. Result in: % % % |- % : [] '#' []
 
   2. Case (% matches pattern _ :: _)
 
     1. (Let P4#parameter_h :: P4#parameter_t*{P4#parameter_t <- P4#parameter_t*} be P4#parameter*{P4#parameter <- P4#parameter*})
 
-      1. (Typing#Parameter: Common#p TypCtx#TC |- P4#parameter_h : IR#parameterIR_h '#' IR#typeId_fresh_h*{IR#typeId_fresh_h <- IR#typeId_fresh_h*})
+      1. (Typing#Parameter: Common#p TypCtx#TC IR#B |- P4#parameter_h : IR#parameterIR_h '#' IR#typeId_fresh_h*{IR#typeId_fresh_h <- IR#typeId_fresh_h*})
 
-        1. (Typing#Parameters: Common#p TypCtx#TC |- P4#parameter_t*{P4#parameter_t <- P4#parameter_t*} : IR#parameterIR_t*{IR#parameterIR_t <- IR#parameterIR_t*} '#' IR#typeId_fresh_t*{IR#typeId_fresh_t <- IR#typeId_fresh_t*})
+        1. (Let IR#B_t be $Stdlib#union_set<IR#typeId>(IR#B, `{ IR#typeId_fresh_h*{IR#typeId_fresh_h <- IR#typeId_fresh_h*} `}))
 
-          1. (Let IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} be IR#parameterIR_h :: IR#parameterIR_t*{IR#parameterIR_t <- IR#parameterIR_t*})
+          1. (Typing#Parameters: Common#p TypCtx#TC IR#B_t |- P4#parameter_t*{P4#parameter_t <- P4#parameter_t*} : IR#parameterIR_t*{IR#parameterIR_t <- IR#parameterIR_t*} '#' IR#typeId_fresh_t*{IR#typeId_fresh_t <- IR#typeId_fresh_t*})
 
-            1. (Let IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*} be IR#typeId_fresh_h*{IR#typeId_fresh_h <- IR#typeId_fresh_h*} ++ IR#typeId_fresh_t*{IR#typeId_fresh_t <- IR#typeId_fresh_t*})
+            1. (Let IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} be IR#parameterIR_h :: IR#parameterIR_t*{IR#parameterIR_t <- IR#parameterIR_t*})
 
-              1. Result in: % % |- % : IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
+              1. (Let IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*} be IR#typeId_fresh_h*{IR#typeId_fresh_h <- IR#typeId_fresh_h*} ++ IR#typeId_fresh_t*{IR#typeId_fresh_t <- IR#typeId_fresh_t*})
+
+                1. Result in: % % % |- % : IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} '#' IR#typeId_fresh*{IR#typeId_fresh <- IR#typeId_fresh*}
 
 relation Typing#ForUpdateStmt: TypCtx#TC |- P4#forUpdateStatement : %
 
@@ -31092,7 +31108,7 @@ relation Typing#ForInitStmt: TypCtx#TC |- P4#forInitStatement : % %
 
         1. Case (% matches pattern _EMPTY)
 
-          1. (Typing#Type: LOCAL TypCtx#TC |- P4#type as P4#typeOrVoid : IR#typeIR '#' IR#typeId*{IR#typeId <- IR#typeId*})
+          1. (Typing#Type: LOCAL TypCtx#TC $TypCtx#bound(LOCAL, TypCtx#TC) |- P4#type as P4#typeOrVoid : IR#typeIR '#' IR#typeId*{IR#typeId <- IR#typeId*})
 
             1. If (IR#typeId*{IR#typeId <- IR#typeId*} matches []), then
 
@@ -31116,7 +31132,7 @@ relation Typing#ForInitStmt: TypCtx#TC |- P4#forInitStatement : % %
 
           1. (Let '=' P4#expression_init be P4#initializerOpt as P4#initializer)
 
-            1. (Typing#Type: LOCAL TypCtx#TC |- P4#type as P4#typeOrVoid : IR#typeIR '#' IR#typeId*{IR#typeId <- IR#typeId*})
+            1. (Typing#Type: LOCAL TypCtx#TC $TypCtx#bound(LOCAL, TypCtx#TC) |- P4#type as P4#typeOrVoid : IR#typeIR '#' IR#typeId*{IR#typeId <- IR#typeId*})
 
               1. If (IR#typeId*{IR#typeId <- IR#typeId*} matches []), then
 
@@ -31611,7 +31627,7 @@ relation Typing#InstDecl_non_objectInitializer: Common#p TypCtx#TC_0 |- P4#annot
 
 1. If ($Anno#has_at_most_one_name_annotation(P4#annotationList)), then
 
-  1. (Typing#TypeArgumentList: Common#p TypCtx#TC_0 |- P4#typeArgumentList : IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*})
+  1. (Typing#TypeArgumentList: Common#p TypCtx#TC_0 $TypCtx#bound(Common#p, TypCtx#TC_0) |- P4#typeArgumentList : IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*})
 
     1. (Typing#ArgumentList: Common#p TypCtx#TC_0 |- P4#argumentList : IR#argumentIR*{IR#argumentIR <- IR#argumentIR*})
 
@@ -31619,27 +31635,29 @@ relation Typing#InstDecl_non_objectInitializer: Common#p TypCtx#TC_0 |- P4#annot
 
         1. (Let IR#constructorTargetIR be IR#prefixedNameIR `< IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} `>)
 
-          1. (Typing#ConstructorType: Common#p TypCtx#TC_0 |- IR#constructorTargetIR `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#constructorTypeIR `< '#' IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `))
+          1. (Let IR#B be $Stdlib#union_set<IR#typeId>($TypCtx#bound(Common#p, TypCtx#TC_0), `{ IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `}))
 
-            1. (Let IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} be IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} ++ _NAME IR#typeId_inserted as IR#typeIR*{IR#typeId_inserted <- IR#typeId_inserted*})
+            1. (Typing#ConstructorType: Common#p TypCtx#TC_0 IR#B |- IR#constructorTargetIR `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#constructorTypeIR `< '#' IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `))
 
-              1. (Let IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} be IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} ++ IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*})
+              1. (Let IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} be IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} ++ _NAME IR#typeId_inserted as IR#typeIR*{IR#typeId_inserted <- IR#typeId_inserted*})
 
-                1. (Typing#Inst: Common#p TypCtx#TC_0 NAMED |- Static#constructorTypeIR `< IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} '#' IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `) : IR#typeIR_object `< IR#typeArgumentIR_inferred*{IR#typeArgumentIR_inferred <- IR#typeArgumentIR_inferred*} `> `( IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*} `))
+                1. (Let IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} be IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} ++ IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*})
 
-                  1. If ($Typing#is_concrete_extern_object(IR#typeIR_object)), then
+                  1. (Typing#Inst: Common#p TypCtx#TC_0 NAMED |- Static#constructorTypeIR `< IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} '#' IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `) : IR#typeIR_object `< IR#typeArgumentIR_inferred*{IR#typeArgumentIR_inferred <- IR#typeArgumentIR_inferred*} `> `( IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*} `))
 
-                    1. (Let IR#nameIR be $IR#name(P4#name))
+                    1. If ($Typing#is_concrete_extern_object(IR#typeIR_object)), then
 
-                      1. (Let TypCtx#TC_1 be $TypCtx#add_var(Common#p, TypCtx#TC_0, IR#nameIR, _EMPTY IR#typeIR_object CTK ?()))
+                      1. (Let IR#nameIR be $IR#name(P4#name))
 
-                        1. (Let IR#constructorTargetIR_inferred be IR#prefixedNameIR `< IR#typeArgumentIR_inferred*{IR#typeArgumentIR_inferred <- IR#typeArgumentIR_inferred*} `>)
+                        1. (Let TypCtx#TC_1 be $TypCtx#add_var(Common#p, TypCtx#TC_0, IR#nameIR, _EMPTY IR#typeIR_object CTK ?()))
 
-                          1. (Let IR#instantiationIR be P4#annotationList IR#typeIR_object IR#constructorTargetIR_inferred `( IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*} `) IR#nameIR ?() ';')
+                          1. (Let IR#constructorTargetIR_inferred be IR#prefixedNameIR `< IR#typeArgumentIR_inferred*{IR#typeArgumentIR_inferred <- IR#typeArgumentIR_inferred*} `>)
 
-                            1. Result in: % % |- % % `< % `> `( % `) % ';' : TypCtx#TC_1 IR#instantiationIR
+                            1. (Let IR#instantiationIR be P4#annotationList IR#typeIR_object IR#constructorTargetIR_inferred `( IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*} `) IR#nameIR ?() ';')
 
-                  1. Else Dangling
+                              1. Result in: % % |- % % `< % `> `( % `) % ';' : TypCtx#TC_1 IR#instantiationIR
+
+                    1. Else Dangling
 
 1. Else Dangling
 
@@ -31685,39 +31703,41 @@ relation Typing#ObjectDecl: Common#p TypCtx#TC_0 TypCtx#typeFrame IR#externMetho
 
             1. (Typing#ParameterList: LOCAL TypCtx#TC_3 |- P4#parameterList : TypCtx#TC_4 IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*})
 
-              1. (Typing#Type: LOCAL TypCtx#TC_3 |- P4#typeOrVoid : IR#typeIR_ret '#' IR#typeId*{IR#typeId <- IR#typeId*})
+              1. (Typing#Type: LOCAL TypCtx#TC_3 $TypCtx#bound(LOCAL, TypCtx#TC_3) |- P4#typeOrVoid : IR#typeIR_ret '#' IR#typeId*{IR#typeId <- IR#typeId*})
 
                 1. If (IR#typeId*{IR#typeId <- IR#typeId*} matches []), then
 
-                  1. (Let TypCtx#TC_5 be TypCtx#TC_4[LOCAL.KIND = EXTERN_METHOD ':' IR#typeIR_ret as TypCtx#localKind])
+                  1. (Let TypCtx#TC_5 be $TypCtx#add_typeParameters(LOCAL, TypCtx#TC_4, IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}))
 
-                    1. (Let TypCtx#TC_6 be TypCtx#TC_5[CONTROL = CONT][LOOP = OUT])
+                    1. (Let TypCtx#TC_6 be TypCtx#TC_5[LOCAL.KIND = EXTERN_METHOD ':' IR#typeIR_ret as TypCtx#localKind])
 
-                      1. (Typing#Block: TypCtx#TC_6 |- P4#blockStatement : TypCtx#TC_7 IR#blockStatementIR)
+                      1. (Let TypCtx#TC_7 be TypCtx#TC_6[CONTROL = CONT][LOOP = OUT])
 
-                        1. If (((TypCtx#TC_7.CONTROL = RET) \/ (IR#typeIR_ret = VOID as IR#typeIR))), then
+                        1. (Typing#Block: TypCtx#TC_7 |- P4#blockStatement : TypCtx#TC_8 IR#blockStatementIR)
 
-                          1. (Let IR#callableId be $IR#callableId(P4#name, P4#parameterList))
+                          1. If (((TypCtx#TC_8.CONTROL = RET) \/ (IR#typeIR_ret = VOID as IR#typeIR))), then
 
-                            1. (Let IR#nameIR be $IR#name(P4#name))
+                            1. (Let IR#callableId be $IR#callableId(P4#name, P4#parameterList))
 
-                              1. (Let IR#externMethodTypeDefIR be EXTERN_METHOD IR#nameIR `< IR#typeId_expl*{IR#typeId_expl <- IR#typeId_expl*} ',' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_ret)
+                              1. (Let IR#nameIR be $IR#name(P4#name))
 
-                                1. If (Wf#CallableTypeDef: $TypCtx#bound(Common#p, TypCtx#TC_0) |- IR#externMethodTypeDefIR as Static#callableTypeDefIR) holds, then
+                                1. (Let IR#externMethodTypeDefIR be EXTERN_METHOD IR#nameIR `< IR#typeId_expl*{IR#typeId_expl <- IR#typeId_expl*} ',' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) ':' IR#typeIR_ret)
 
-                                  1. If (~$Stdlib#in_set<IR#callableId>(IR#callableId, $Stdlib#dom_map<IR#callableId, IR#externMethodTypeDefIR>(IR#externMethodTypeDefEnv))), then
+                                  1. If (Wf#CallableTypeDef: $TypCtx#bound(Common#p, TypCtx#TC_0) |- IR#externMethodTypeDefIR as Static#callableTypeDefIR) holds, then
 
-                                    1. (Let IR#externMethodTypeDefEnv_init be $Stdlib#add_map<IR#callableId, IR#externMethodTypeDefIR>(IR#externMethodTypeDefEnv, IR#callableId, IR#externMethodTypeDefIR))
+                                    1. If (~$Stdlib#in_set<IR#callableId>(IR#callableId, $Stdlib#dom_map<IR#callableId, IR#externMethodTypeDefIR>(IR#externMethodTypeDefEnv))), then
 
-                                      1. (Let IR#functionDeclarationIR be P4#annotationList IR#typeIR_ret IR#nameIR `< IR#typeId_expl*{IR#typeId_expl <- IR#typeId_expl*} ',' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) IR#blockStatementIR)
+                                      1. (Let IR#externMethodTypeDefEnv_init be $Stdlib#add_map<IR#callableId, IR#externMethodTypeDefIR>(IR#externMethodTypeDefEnv, IR#callableId, IR#externMethodTypeDefIR))
 
-                                        1. Result in: % % % % |- % : TypCtx#typeFrame IR#externMethodTypeDefEnv_init IR#functionDeclarationIR as IR#objectDeclarationIR
+                                        1. (Let IR#functionDeclarationIR be P4#annotationList IR#typeIR_ret IR#nameIR `< IR#typeId_expl*{IR#typeId_expl <- IR#typeId_expl*} ',' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `> `( IR#parameterIR*{IR#parameterIR <- IR#parameterIR*} `) IR#blockStatementIR)
+
+                                          1. Result in: % % % % |- % : TypCtx#typeFrame IR#externMethodTypeDefEnv_init IR#functionDeclarationIR as IR#objectDeclarationIR
+
+                                    1. Else Dangling
 
                                   1. Else Dangling
 
-                                1. Else Dangling
-
-                        1. Else Dangling
+                          1. Else Dangling
 
                 1. Else Dangling
 
@@ -31793,7 +31813,7 @@ relation Typing#InstDecl_objectInitializer: Common#p TypCtx#TC_0 |- P4#annotatio
 
 1. If ($Anno#has_at_most_one_name_annotation(P4#annotationList)), then
 
-  1. (Typing#TypeArgumentList: Common#p TypCtx#TC_0 |- P4#typeArgumentList : IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*})
+  1. (Typing#TypeArgumentList: Common#p TypCtx#TC_0 $TypCtx#bound(Common#p, TypCtx#TC_0) |- P4#typeArgumentList : IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*})
 
     1. (Typing#ArgumentList: Common#p TypCtx#TC_0 |- P4#argumentList : IR#argumentIR*{IR#argumentIR <- IR#argumentIR*})
 
@@ -31801,43 +31821,45 @@ relation Typing#InstDecl_objectInitializer: Common#p TypCtx#TC_0 |- P4#annotatio
 
         1. (Let IR#constructorTargetIR be IR#prefixedNameIR `< IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} `>)
 
-          1. (Typing#ConstructorType: Common#p TypCtx#TC_0 |- IR#constructorTargetIR `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#constructorTypeIR `< '#' IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `))
+          1. (Let IR#B be $Stdlib#union_set<IR#typeId>($TypCtx#bound(Common#p, TypCtx#TC_0), `{ IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `}))
 
-            1. (Let IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} be IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} ++ _NAME IR#typeId_inserted as IR#typeIR*{IR#typeId_inserted <- IR#typeId_inserted*})
+            1. (Typing#ConstructorType: Common#p TypCtx#TC_0 IR#B |- IR#constructorTargetIR `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#constructorTypeIR `< '#' IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `))
 
-              1. (Let IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} be IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} ++ IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*})
+              1. (Let IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} be IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} ++ _NAME IR#typeId_inserted as IR#typeIR*{IR#typeId_inserted <- IR#typeId_inserted*})
 
-                1. (Typing#Inst: Common#p TypCtx#TC_0 NAMED |- Static#constructorTypeIR `< IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} '#' IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `) : IR#typeIR_object `< IR#typeArgumentIR_inferred*{IR#typeArgumentIR_inferred <- IR#typeArgumentIR_inferred*} `> `( IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*} `))
+                1. (Let IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} be IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} ++ IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*})
 
-                  1. (Let IR#typeIR be $TypOps#unroll_typeIR(IR#typeIR_object))
+                  1. (Typing#Inst: Common#p TypCtx#TC_0 NAMED |- Static#constructorTypeIR `< IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} '#' IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `) : IR#typeIR_object `< IR#typeArgumentIR_inferred*{IR#typeArgumentIR_inferred <- IR#typeArgumentIR_inferred*} `> `( IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*} `))
 
-                    1. If (IR#typeIR <: IR#externObjectTypeIR), then
+                    1. (Let IR#typeIR be $TypOps#unroll_typeIR(IR#typeIR_object))
 
-                      1. (Let EXTERN IR#typeId_extern `< IR#typeIR_arg*{IR#typeIR_arg <- IR#typeIR_arg*} `> IR#externMethodTypeDefEnv_extern be IR#typeIR as IR#externObjectTypeIR)
+                      1. If (IR#typeIR <: IR#externObjectTypeIR), then
 
-                        1. (Let TypCtx#TC_1 be $TypCtx#add_var(LOCAL, TypCtx#TC_0, "this", _EMPTY IR#typeIR_object CTK ?()))
+                        1. (Let EXTERN IR#typeId_extern `< IR#typeIR_arg*{IR#typeIR_arg <- IR#typeIR_arg*} `> IR#externMethodTypeDefEnv_extern be IR#typeIR as IR#externObjectTypeIR)
 
-                          1. (Typing#ObjectDeclList: Common#p TypCtx#TC_1 |- P4#objectDeclarationList : TypCtx#typeFrame_init IR#externMethodTypeDefEnv_init IR#objectDeclarationIR*{IR#objectDeclarationIR <- IR#objectDeclarationIR*})
+                          1. (Let TypCtx#TC_1 be $TypCtx#add_var(LOCAL, TypCtx#TC_0, "this", _EMPTY IR#typeIR_object CTK ?()))
 
-                            1. (Let IR#externMethodTypeDefEnv_init_subst be $Typing#subst_externMethodTypeDefEnv(IR#externMethodTypeDefEnv_extern, IR#externMethodTypeDefEnv_init))
+                            1. (Typing#ObjectDeclList: Common#p TypCtx#TC_1 |- P4#objectDeclarationList : TypCtx#typeFrame_init IR#externMethodTypeDefEnv_init IR#objectDeclarationIR*{IR#objectDeclarationIR <- IR#objectDeclarationIR*})
 
-                              1. (Let IR#typeIR_object_init be EXTERN IR#typeId_extern `< IR#typeIR_arg*{IR#typeIR_arg <- IR#typeIR_arg*} `> IR#externMethodTypeDefEnv_init_subst as IR#typeIR)
+                              1. (Let IR#externMethodTypeDefEnv_init_subst be $Typing#subst_externMethodTypeDefEnv(IR#externMethodTypeDefEnv_extern, IR#externMethodTypeDefEnv_init))
 
-                                1. If ($Typing#is_concrete_extern_object(IR#typeIR_object_init)), then
+                                1. (Let IR#typeIR_object_init be EXTERN IR#typeId_extern `< IR#typeIR_arg*{IR#typeIR_arg <- IR#typeIR_arg*} `> IR#externMethodTypeDefEnv_init_subst as IR#typeIR)
 
-                                  1. (Let IR#nameIR be $IR#name(P4#name))
+                                  1. If ($Typing#is_concrete_extern_object(IR#typeIR_object_init)), then
 
-                                    1. (Let TypCtx#TC_2 be $TypCtx#add_var(Common#p, TypCtx#TC_0, IR#nameIR, _EMPTY IR#typeIR_object_init CTK ?()))
+                                    1. (Let IR#nameIR be $IR#name(P4#name))
 
-                                      1. (Let IR#constructorTargetIR_inferred be IR#prefixedNameIR `< IR#typeArgumentIR_inferred*{IR#typeArgumentIR_inferred <- IR#typeArgumentIR_inferred*} `>)
+                                      1. (Let TypCtx#TC_2 be $TypCtx#add_var(Common#p, TypCtx#TC_0, IR#nameIR, _EMPTY IR#typeIR_object_init CTK ?()))
 
-                                        1. (Let IR#instantiationIR be P4#annotationList IR#typeIR_object_init IR#constructorTargetIR_inferred `( IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*} `) IR#nameIR ?('=' `{ IR#objectDeclarationIR*{IR#objectDeclarationIR <- IR#objectDeclarationIR*} `}) ';')
+                                        1. (Let IR#constructorTargetIR_inferred be IR#prefixedNameIR `< IR#typeArgumentIR_inferred*{IR#typeArgumentIR_inferred <- IR#typeArgumentIR_inferred*} `>)
 
-                                          1. Result in: % % |- % % `< % `> `( % `) % '=' `{ % `} ';' : TypCtx#TC_2 IR#instantiationIR
+                                          1. (Let IR#instantiationIR be P4#annotationList IR#typeIR_object_init IR#constructorTargetIR_inferred `( IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*} `) IR#nameIR ?('=' `{ IR#objectDeclarationIR*{IR#objectDeclarationIR <- IR#objectDeclarationIR*} `}) ';')
 
-                                1. Else Dangling
+                                            1. Result in: % % |- % % `< % `> `( % `) % '=' `{ % `} ';' : TypCtx#TC_2 IR#instantiationIR
 
-                    1. Else Dangling
+                                  1. Else Dangling
+
+                      1. Else Dangling
 
 1. Else Dangling
 
@@ -34757,25 +34779,27 @@ relation Inst#DirectApplicationStmt: Common#p InstCtx#IC InstCtx#STO_0 |- IR#con
 
         1. (Inst#Constructor_call: Common#p InstCtx#IC_callee InstCtx#STO_0 |- Dynamic#constructorDef `< IR#typeArgumentListIR_inst `> `( [] '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `) : InstCtx#STO_1 Dynamic#object)
 
-          1. (Let IR#typeId_fresh be $IR#fresh_typeId)
+          1. (Let `{ IR#objectId_store*{IR#objectId_store <- IR#objectId_store*} `} be $Stdlib#dom_map<IR#objectId, Dynamic#object>(InstCtx#STO_1))
 
-            1. (Let IR#typeIR be _NAME IR#typeId as IR#typeIR)
+            1. (Let IR#B_store be `{ $Stdlib#concat_<IR#nameIR>(IR#objectId_store*{IR#objectId_store <- IR#objectId_store*}) `})
 
-              1. (Let IR#nameIR be $Stdlib#concat_text([IR#typeId, "_", IR#typeId_fresh]))
+              1. (Let IR#nameIR be $IR#fresh_typeId(IR#B_store))
 
-                1. (Let IR#objectId be InstCtx#IC.PATH ++ [IR#nameIR])
+                1. (Let IR#typeIR be _NAME IR#typeId as IR#typeIR)
 
-                  1. (Let InstCtx#STO_2 be $InstCtx#add_store(InstCtx#STO_1, IR#objectId, Dynamic#object))
+                  1. (Let IR#objectId be InstCtx#IC.PATH ++ [IR#nameIR])
 
-                    1. (Let IR#constantDeclarationIR be _EMPTY CONST IR#typeIR IR#nameIR '=' _VALUE REF IR#objectId as IR#value ';')
+                    1. (Let InstCtx#STO_2 be $InstCtx#add_store(InstCtx#STO_1, IR#objectId, Dynamic#object))
 
-                      1. (Let IR#typedExpressionIR_base be _BARE IR#nameIR as IR#expressionIR '#' `( IR#typeIR CTK `))
+                      1. (Let IR#constantDeclarationIR be _EMPTY CONST IR#typeIR IR#nameIR '=' _VALUE REF IR#objectId as IR#value ';')
 
-                        1. (Let IR#callableTargetIR be IR#typedExpressionIR_base '.' "apply")
+                        1. (Let IR#typedExpressionIR_base be _BARE IR#nameIR as IR#expressionIR '#' `( IR#typeIR CTK `))
 
-                          1. (Let IR#callStatementIR be IR#callableTargetIR `< IR#typeArgumentListIR_inst `> `( IR#argumentListIR `) ';')
+                          1. (Let IR#callableTargetIR be IR#typedExpressionIR_base '.' "apply")
 
-                            1. Result in: % % % |- % : InstCtx#STO_2 IR#constantDeclarationIR IR#callStatementIR
+                            1. (Let IR#callStatementIR be IR#callableTargetIR `< IR#typeArgumentListIR_inst `> `( IR#argumentListIR `) ';')
+
+                              1. Result in: % % % |- % : InstCtx#STO_2 IR#constantDeclarationIR IR#callStatementIR
 
 relation Inst#Stmt: Common#p InstCtx#IC InstCtx#STO |- IR#statementIR' : % % %
 

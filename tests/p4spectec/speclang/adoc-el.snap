@@ -1978,15 +1978,22 @@ IR#id = nameIR
 
 IR#typeId = nameIR
 
-builtin dec $IR#fresh_typeId : typeId
+IR#bound = set<typeId>
 
-dec $IR#fresh_typeIds(nat) : typeId*
+var IR#B : bound
 
-def $IR#fresh_typeIds(0) = eps
+builtin dec $IR#fresh_typeId(bound) : typeId
 
-def $IR#fresh_typeIds(n) = $IR#fresh_typeId() :: $IR#fresh_typeIds(n')
+dec $IR#fresh_typeIds(bound, nat) : typeId*
+
+def $IR#fresh_typeIds(B, 0) = eps
+
+def $IR#fresh_typeIds(B, n) = typeId_h :: typeId_t*
   -- if n =/= 0
   -- if n' = $(n - 1)
+  -- if typeId_h = $IR#fresh_typeId(B)
+  -- if B_t = $Stdlib#union_set<typeId>(B, `{ typeId_h `})
+  -- if typeId_t* = $IR#fresh_typeIds(B_t, n')
 
 
 
@@ -4248,10 +4255,6 @@ def $TypOps#parameterListIR_of_constructorTypeDefIR(
 
 
 
-TypOps#bound = set<typeId>
-
-var TypOps#B : bound
-
 dec $TypOps#free_typeIR(typeIR) : bound
 
 dec $TypOps#free_typeDefIR(typeDefIR) : bound
@@ -4510,8 +4513,8 @@ def $TypOps#capture_avoiding_(theta, typeParameterIR*, B)
   -- (if (typeIR_free = $Stdlib#find_map<typeId, typeIR>(theta, typeId_free)))*
   -- if B_capture
       = $Stdlib#unions_set<typeId>($TypOps#free_typeIR(typeIR_free)*)
-  -- if typeParameterIR_fresh* = $IR#fresh_typeIds(|typeParameterIR*|)
-  -- (if (~$Stdlib#in_set<typeId>(typeParameterIR_fresh, B_capture)))*
+  -- if B_avoid = $Stdlib#union_set<typeId>(B, B_capture)
+  -- if typeParameterIR_fresh* = $IR#fresh_typeIds(B_avoid, |typeParameterIR*|)
   -- if theta_fresh
       = $Stdlib#adds_map<typeId, typeIR>(
           theta,
@@ -4531,9 +4534,11 @@ def $TypOps#capture_avoiding(
   -- (if (typeIR_free = $Stdlib#find_map<typeId, typeIR>(theta, typeId_free)))*
   -- if B_capture
       = $Stdlib#unions_set<typeId>($TypOps#free_typeIR(typeIR_free)*)
+  -- if B_avoid = $Stdlib#union_set<typeId>(B, B_capture)
   -- if typeId_fresh*
-      = $IR#fresh_typeIds(|typeParameterIR_expl* ++ typeParameterIR_impl*|)
-  -- (if (~$Stdlib#in_set<typeId>(typeId_fresh, B_capture)))*
+      = $IR#fresh_typeIds(
+          B_avoid,
+          |typeParameterIR_expl* ++ typeParameterIR_impl*|)
   -- if typeParameterIR_expl_fresh* = typeId_fresh*[0 : |typeParameterIR_expl*|]
   -- if typeParameterIR_impl_fresh*
       = typeId_fresh*[|typeParameterIR_expl*| : |typeParameterIR_impl*|]
@@ -4954,10 +4959,11 @@ def $TypOps#specialize_typeDefIR(typeDefIR_base, typeArgumentIR*) = typeIR_spec
 
 
 
-dec $TypOps#specialize_callableTypeDefIR(callableTypeDefIR, typeIR*)
+dec $TypOps#specialize_callableTypeDefIR(bound, callableTypeDefIR, typeIR*)
   : (callableTypeIR, typeId*)
 
 def $TypOps#specialize_callableTypeDefIR(
+    B,
     callableTypeDefIR_base,
     typeArgumentIR*)
   = (callableTypeIR_spec, typeId_fresh*)
@@ -4965,7 +4971,7 @@ def $TypOps#specialize_callableTypeDefIR(
       = $TypOps#typeParameterListIR_of_callableTypeDefIR(callableTypeDefIR_base)
   -- if typeParameterIR* = typeParameterIR_expl* ++ typeParameterIR_impl*
   -- if $(|typeParameterIR_expl*| = |typeArgumentIR*|)
-  -- if typeId_fresh* = $IR#fresh_typeIds(|typeParameterIR_impl*|)
+  -- if typeId_fresh* = $IR#fresh_typeIds(B, |typeParameterIR_impl*|)
   -- (if (typeArgumentIR_impl = _NAME typeId_fresh))*
   -- if theta
       = `{
@@ -4978,6 +4984,7 @@ def $TypOps#specialize_callableTypeDefIR(
       = $TypOps#subst_callableTypeIR(theta, callableTypeIR_base)
 
 def $TypOps#specialize_callableTypeDefIR(
+    B,
     callableTypeDefIR_base,
     typeArgumentIR*)
   = (callableTypeIR_spec, typeId_fresh*)
@@ -4985,7 +4992,7 @@ def $TypOps#specialize_callableTypeDefIR(
       = $TypOps#typeParameterListIR_of_callableTypeDefIR(callableTypeDefIR_base)
   -- if typeParameterIR* = typeParameterIR_expl* ++ typeParameterIR_impl*
   -- if $(|typeParameterIR_expl*| > 0) /\ $(|typeArgumentIR*| = 0)
-  -- if typeId_fresh* = $IR#fresh_typeIds(|typeParameterIR*|)
+  -- if typeId_fresh* = $IR#fresh_typeIds(B, |typeParameterIR*|)
   -- (if (typeArgumentIR_fresh = _NAME typeId_fresh))*
   -- if theta = `{ (typeParameterIR ':' typeArgumentIR_fresh)* `}
   -- if callableTypeIR_base
@@ -4997,17 +5004,21 @@ def $TypOps#specialize_callableTypeDefIR(
 
 
 
-dec $TypOps#specialize_constructorTypeDefIR(constructorTypeDefIR, typeIR*)
+dec $TypOps#specialize_constructorTypeDefIR(
+    bound,
+    constructorTypeDefIR,
+    typeIR*)
   : (constructorTypeIR, typeId*)
 
 def $TypOps#specialize_constructorTypeDefIR(
+    B,
     CONSTRUCTOR `< typeParameterIR_expl* ',' typeParameterIR_impl* `>
     `( constructorParameterIR* `) ':' typeIR,
     typeArgumentIR*)
   = (constructorTypeIR_spec, typeId_fresh*)
   -- if typeParameterIR* = typeParameterIR_expl* ++ typeParameterIR_impl*
   -- if $(|typeParameterIR_expl*| = |typeArgumentIR*|)
-  -- if typeId_fresh* = $IR#fresh_typeIds(|typeParameterIR_impl*|)
+  -- if typeId_fresh* = $IR#fresh_typeIds(B, |typeParameterIR_impl*|)
   -- (if (typeArgumentIR_impl = _NAME typeId_fresh))*
   -- if theta
       = `{
@@ -5020,13 +5031,14 @@ def $TypOps#specialize_constructorTypeDefIR(
           CONSTRUCTOR `( constructorParameterIR* `) ':' typeIR)
 
 def $TypOps#specialize_constructorTypeDefIR(
+    B,
     CONSTRUCTOR `< typeParameterIR_expl* ',' typeParameterIR_impl* `>
     `( constructorParameterIR* `) ':' typeIR,
     typeArgumentIR*)
   = (constructorTypeIR_spec, typeId_fresh*)
   -- if typeParameterIR* = typeParameterIR_expl* ++ typeParameterIR_impl*
   -- if $(|typeParameterIR_expl*| > 0) /\ $(|typeArgumentIR*| = 0)
-  -- if typeId_fresh* = $IR#fresh_typeIds(|typeParameterIR*|)
+  -- if typeId_fresh* = $IR#fresh_typeIds(B, |typeParameterIR*|)
   -- (if (typeArgumentIR_fresh = _NAME typeId_fresh))*
   -- if theta = `{ (typeParameterIR ':' typeArgumentIR_fresh)* `}
   -- if constructorTypeIR_spec
@@ -5246,8 +5258,14 @@ rule TypOps#ExternMethodTypeDef_alpha:
           externMethodTypeDefIR_b)
   -- if |typeParameterIR_expl_a*| = |typeParameterIR_expl_b*|
   -- if |typeParameterIR_impl_a*| = |typeParameterIR_impl_b*|
+  -- if B
+      = $Stdlib#union_set<typeId>(
+          $TypOps#free_callableTypeDefIR(externMethodTypeDefIR_a),
+          $TypOps#free_callableTypeDefIR(externMethodTypeDefIR_b))
   -- if typeParameterIR_fresh*
-      = $IR#fresh_typeIds(|typeParameterIR_expl_a* ++ typeParameterIR_impl_a*|)
+      = $IR#fresh_typeIds(
+          B,
+          |typeParameterIR_expl_a* ++ typeParameterIR_impl_a*|)
   -- if typeParameterIR_a* = typeParameterIR_expl_a* ++ typeParameterIR_impl_a*
   -- if theta_a = `{ (typeParameterIR_a ':' (_NAME typeParameterIR_fresh))* `}
   -- if externMethodTypeIR_a
@@ -14125,6 +14143,7 @@ rulegroup StaticEval#Expr/callExpressionIR {
             argumentIR*)
     -- if (externFunctionTypeIR, _)
         = $TypOps#specialize_callableTypeDefIR(
+            $TypCtx#bound(p, TC),
             functionTypeDefIR,
             typeArgumentIR*)
     -- if EXTERN_FUNCTION "static_assert" `( parameterIR* `) ':' BOOL
@@ -14236,19 +14255,20 @@ rulegroup StaticEval#Argument {
 
 
 relation Typing#Type:
-  cursor typingContext |- typeOrVoid : typeIR '#' typeId*
+  cursor typingContext bound |- typeOrVoid : typeIR '#' typeId*
 
 relation Typing#TypeParameterListOpt:
   cursor typingContext |- typeParameterListOpt : typingContext typeId*
 
 relation Typing#TypeArgument:
-  cursor typingContext |- typeArgument : typeArgumentIR '#' typeId*
+  cursor typingContext bound |- typeArgument : typeArgumentIR '#' typeId*
 
 relation Typing#TypeArguments:
-  cursor typingContext |- typeArgument* : typeArgumentListIR '#' typeId*
+  cursor typingContext bound |- typeArgument* : typeArgumentListIR '#' typeId*
 
 relation Typing#TypeArgumentList:
-  cursor typingContext |- typeArgumentList : typeArgumentListIR '#' typeId*
+  cursor typingContext bound
+      |- typeArgumentList : typeArgumentListIR '#' typeId*
 
 
 
@@ -14296,7 +14316,7 @@ relation Typing#Block:
 
 
 relation Typing#Parameter:
-  cursor typingContext |- parameter : parameterIR '#' typeId*
+  cursor typingContext bound |- parameter : parameterIR '#' typeId*
 
 relation Typing#ParameterList:
   cursor typingContext
@@ -14548,7 +14568,7 @@ relation Typing#CallableTarget_lvalue:
   cursor typingContext |- lvalue : callableTargetIR
 
 relation Typing#CallableType:
-  cursor typingContext
+  cursor typingContext bound
       |- callableTargetIR `< typeArgumentListIR `> `( argumentIR* `)
           : callableTypeIR `< '#' typeId* `> `( '#' id* '#' id* `)
 
@@ -14567,7 +14587,7 @@ relation Typing#Call:
 
 
 relation Typing#ConstructorType:
-  cursor typingContext
+  cursor typingContext bound
       |- constructorTargetIR `( argumentIR* `)
           : constructorTypeIR `< '#' typeId* `> `( '#' id* '#' id* `)
 
@@ -14594,42 +14614,42 @@ relation Typing#Inst:
 
 
 rule Typing#Type/void:
-  p TC |- VOID : VOID '#' eps
+  p TC B |- VOID : VOID '#' eps
 
 
 
 
 
 rule Typing#Type/boolean:
-  p TC |- BOOL : BOOL '#' eps
+  p TC B |- BOOL : BOOL '#' eps
 
 
 
 
 
 rule Typing#Type/error:
-  p TC |- ERROR : ERROR '#' eps
+  p TC B |- ERROR : ERROR '#' eps
 
 
 
 
 
 rule Typing#Type/matchKind:
-  p TC |- MATCH_KIND : MATCH_KIND '#' eps
+  p TC B |- MATCH_KIND : MATCH_KIND '#' eps
 
 
 
 
 
 rule Typing#Type/string:
-  p TC |- STRING : STRING '#' eps
+  p TC B |- STRING : STRING '#' eps
 
 
 
 
 
 rule Typing#Type/arbitraryInt:
-  p TC |- INT : INT '#' eps
+  p TC B |- INT : INT '#' eps
 
 
 
@@ -14638,11 +14658,11 @@ rule Typing#Type/arbitraryInt:
 rulegroup Typing#Type/fixedInt {
 
   rule Typing#Type/integer:
-    p TC |- INT `< n `> : (INT `< n `>) '#' eps
+    p TC B |- INT `< n `> : (INT `< n `>) '#' eps
     -- if $(n > 0)
 
   rule Typing#Type/expression:
-    p TC |- INT `< `( expression `) `> : (INT `< n `>) '#' eps
+    p TC B |- INT `< `( expression `) `> : (INT `< n `>) '#' eps
     -- Typing#Expr: p TC |- expression : typedExpressionIR
     -- if LCTK = $IR#ctk_of_typedExpressionIR(typedExpressionIR)
     -- StaticEval#Expr: p TC |- typedExpressionIR ~> integerValue
@@ -14658,13 +14678,13 @@ rulegroup Typing#Type/fixedInt {
 rulegroup Typing#Type/fixedBit {
 
   rule Typing#Type/none:
-    p TC |- BIT : (BIT `< 1 `>) '#' eps
+    p TC B |- BIT : (BIT `< 1 `>) '#' eps
 
   rule Typing#Type/integer:
-    p TC |- BIT `< n `> : (BIT `< n `>) '#' eps
+    p TC B |- BIT `< n `> : (BIT `< n `>) '#' eps
 
   rule Typing#Type/expression:
-    p TC |- BIT `< `( expression `) `> : (BIT `< n `>) '#' eps
+    p TC B |- BIT `< `( expression `) `> : (BIT `< n `>) '#' eps
     -- Typing#Expr: p TC |- expression : typedExpressionIR
     -- if LCTK = $IR#ctk_of_typedExpressionIR(typedExpressionIR)
     -- StaticEval#Expr: p TC |- typedExpressionIR ~> integerValue
@@ -14679,10 +14699,10 @@ rulegroup Typing#Type/fixedBit {
 rulegroup Typing#Type/variableBit {
 
   rule Typing#Type/integer:
-    p TC |- VARBIT `< n `> : (VARBIT `< n `>) '#' eps
+    p TC B |- VARBIT `< n `> : (VARBIT `< n `>) '#' eps
 
   rule Typing#Type/expression:
-    p TC |- VARBIT `< `( expression `) `> : (VARBIT `< n `>) '#' eps
+    p TC B |- VARBIT `< `( expression `) `> : (VARBIT `< n `>) '#' eps
     -- Typing#Expr: p TC |- expression : typedExpressionIR
     -- if LCTK = $IR#ctk_of_typedExpressionIR(typedExpressionIR)
     -- StaticEval#Expr: p TC |- typedExpressionIR ~> integerValue
@@ -14697,18 +14717,18 @@ rulegroup Typing#Type/variableBit {
 rulegroup Typing#Type/prefixedTypeName-identifier {
 
   rule Typing#Type/identifier:
-    p TC |- _ID typeId : typeIR '#' typeId_fresh*
-    -- Typing#Type: p TC |- _TID typeId : typeIR '#' typeId_fresh*
+    p TC B |- _ID typeId : typeIR '#' typeId_fresh*
+    -- Typing#Type: p TC B |- _TID typeId : typeIR '#' typeId_fresh*
 
   rule Typing#Type/monomorphic:
-    p TC |- prefixedTypeName : typeIR '#' eps
+    p TC B |- prefixedTypeName : typeIR '#' eps
     -- if prefixedNameIR = $IR#prefixedTypeName(prefixedTypeName)
     -- if typeDefIR = $TypCtx#find_typeDef(p, TC, prefixedNameIR)
     -- if $TypOps#is_monomorphic_typeDefIR(typeDefIR)
     -- if typeIR = $TypOps#typeIR_of_typeDefIR(typeDefIR)
 
   rule Typing#Type/polymorphic:
-    p TC |- prefixedTypeName : typeIR '#' eps
+    p TC B |- prefixedTypeName : typeIR '#' eps
     -- if prefixedNameIR = $IR#prefixedTypeName(prefixedTypeName)
     -- if typeDefIR = $TypCtx#find_typeDef(p, TC, prefixedNameIR)
     -- if ~$TypOps#is_monomorphic_typeDefIR(typeDefIR)
@@ -14721,12 +14741,12 @@ rulegroup Typing#Type/prefixedTypeName-identifier {
 
 
 rule Typing#Type/specializedType:
-  p TC |- prefixedTypeName `< typeArgumentList `> : typeIR '#' typeId_fresh*
+  p TC B |- prefixedTypeName `< typeArgumentList `> : typeIR '#' typeId_fresh*
   -- if prefixedNameIR = $IR#prefixedTypeName(prefixedTypeName)
   -- if typeDefIR = $TypCtx#find_typeDef(p, TC, prefixedNameIR)
   -- if $TypOps#is_polymorphic_typeDefIR(typeDefIR)
   -- Typing#TypeArgumentList:
-      p TC |- typeArgumentList : typeIR_arg* '#' typeId_fresh*
+      p TC B |- typeArgumentList : typeIR_arg* '#' typeId_fresh*
   -- if typeIR = $TypOps#specialize_typeDefIR(typeDefIR, typeIR_arg*)
 
 
@@ -14734,10 +14754,10 @@ rule Typing#Type/specializedType:
 
 
 rule Typing#Type/headerStackType:
-  p TC
+  p TC B
       |- type `[ expression_size `]
           : (HEADER_STACK typeIR_base `[ n_size `]) '#' typeId_fresh*
-  -- Typing#Type: p TC |- type : typeIR_base '#' typeId_fresh*
+  -- Typing#Type: p TC B |- type : typeIR_base '#' typeId_fresh*
   -- if typeIR_base' = $TypOps#unroll_typeIR(typeIR_base)
   -- if typeIR_base' <: headerTypeIR \/ typeIR_base' <: headerUnionTypeIR
   -- Typing#Expr: p TC |- expression_size : typedExpressionIR_size
@@ -14747,10 +14767,10 @@ rule Typing#Type/headerStackType:
   -- if $(n_size > 0)
 
 rule Typing#Type/arrayType:
-  p TC
+  p TC B
       |- type `[ expression_size `]
           : (ARRAY typeIR_base `[ n_size `]) '#' typeId_fresh*
-  -- Typing#Type: p TC |- type : typeIR_base '#' typeId_fresh*
+  -- Typing#Type: p TC B |- type : typeIR_base '#' typeId_fresh*
   -- if typeIR_base' = $TypOps#unroll_typeIR(typeIR_base)
   -- if ~(typeIR_base' <: headerTypeIR \/ typeIR_base' <: headerUnionTypeIR)
   -- Typing#Expr: p TC |- expression_size : typedExpressionIR_size
@@ -14764,19 +14784,19 @@ rule Typing#Type/arrayType:
 
 
 rule Typing#Type/listType:
-  p TC |- LIST `< typeArgument `> : (LIST `< typeIR_arg `>) '#' typeId_fresh*
-  -- Typing#TypeArgument: p TC |- typeArgument : typeIR_arg '#' typeId_fresh*
+  p TC B |- LIST `< typeArgument `> : (LIST `< typeIR_arg `>) '#' typeId_fresh*
+  -- Typing#TypeArgument: p TC B |- typeArgument : typeIR_arg '#' typeId_fresh*
 
 
 
 
 
 rule Typing#Type/tupleType:
-  p TC
+  p TC B
       |- TUPLE `< typeArgumentList `>
           : (TUPLE `< typeIR_arg* `>) '#' typeId_fresh*
   -- Typing#TypeArgumentList:
-      p TC |- typeArgumentList : typeIR_arg* '#' typeId_fresh*
+      p TC B |- typeArgumentList : typeIR_arg* '#' typeId_fresh*
 
 
 
@@ -14785,18 +14805,18 @@ rule Typing#Type/tupleType:
 rulegroup Typing#TypeArgument {
 
   rule Typing#TypeArgument/type:
-    p TC |- type : typeIR '#' typeId_impl*
-    -- Typing#Type: p TC |- type : typeIR '#' typeId_impl*
+    p TC B |- type : typeIR '#' typeId_impl*
+    -- Typing#Type: p TC B |- type : typeIR '#' typeId_impl*
 
   rule Typing#TypeArgument/void:
-    p TC |- VOID : VOID '#' eps
+    p TC B |- VOID : VOID '#' eps
 
   rule Typing#TypeArgument/dontcare:
-    p TC |- '_' : (_NAME typeId_impl) '#' typeId_impl
-    -- if typeId_impl = $IR#fresh_typeId()
+    p TC B |- '_' : (_NAME typeId_impl) '#' typeId_impl
+    -- if typeId_impl = $IR#fresh_typeId(B)
 
   rule Typing#TypeArgument/nonTypeName:
-    p TC |- nonTypeName : (_NAME typeId) '#' eps
+    p TC B |- nonTypeName : (_NAME typeId) '#' eps
     -- if typeId = $IR#name(nonTypeName)
     -- Wf#Type: $TypCtx#bound(p, TC) |- _NAME typeId
 
@@ -14809,25 +14829,26 @@ rulegroup Typing#TypeArgument {
 rulegroup Typing#TypeArguments {
 
   rule Typing#TypeArguments/nil:
-    p TC |- eps : eps '#' eps
+    p TC B |- eps : eps '#' eps
 
   rule Typing#TypeArguments/cons:
-    p TC
+    p TC B
         |- typeArgument_h :: typeArgument_t*
             : (typeArgumentIR_h :: typeArgumentIR_t*) '#' typeId_impl*
     -- Typing#TypeArgument:
-        p TC |- typeArgument_h : typeArgumentIR_h '#' typeId_impl_h*
+        p TC B |- typeArgument_h : typeArgumentIR_h '#' typeId_impl_h*
+    -- if B_t = $Stdlib#union_set<typeId>(B, `{ typeId_impl_h* `})
     -- Typing#TypeArguments:
-        p TC |- typeArgument_t* : typeArgumentIR_t* '#' typeId_impl_t*
+        p TC B_t |- typeArgument_t* : typeArgumentIR_t* '#' typeId_impl_t*
     -- if typeId_impl* = typeId_impl_h* ++ typeId_impl_t*
 
 }
 
 rule Typing#TypeArgumentList:
-  p TC |- typeArgumentList : typeArgumentIR* '#' typeId_impl*
+  p TC B |- typeArgumentList : typeArgumentIR* '#' typeId_impl*
   -- if typeArgument* = $P4#flatten_typeArgumentList(typeArgumentList)
   -- Typing#TypeArguments:
-      p TC |- typeArgument* : typeArgumentIR* '#' typeId_impl*
+      p TC B |- typeArgument* : typeArgumentIR* '#' typeId_impl*
 
 
 
@@ -15486,7 +15507,7 @@ rule Typing#Expr/ternaryExpression:
 
 rule Typing#Expr/castExpression:
   p TC |- `( type_t `) expression : expressionIR_cast '#' expressionNoteIR
-  -- Typing#Type: p TC |- type_t : typeIR_t '#' eps
+  -- Typing#Type: p TC $TypCtx#bound(p, TC) |- type_t : typeIR_t '#' eps
   -- Wf#Type: $TypCtx#bound(p, TC) |- typeIR_t
   -- Typing#Expr: p TC |- expression : typedExpressionIR
   -- if typeIR = $IR#type_of_typedExpressionIR(typedExpressionIR)
@@ -16124,7 +16145,7 @@ rulegroup Typing#Expr/callExpression-callable {
     -- Typing#CallableTarget: p TC |- callableTarget : callableTargetIR
     -- Typing#ArgumentList: p TC |- argumentList : argumentIR*
     -- Typing#CallableType:
-        p TC
+        p TC $TypCtx#bound(p, TC)
             |- callableTargetIR `< eps `> `( argumentIR* `)
                 : callableTypeIR `< '#' typeId_infer* `>
                 `( '#' id_default* '#' id_optional* `)
@@ -16152,7 +16173,7 @@ rulegroup Typing#Expr/callExpression-callable {
     -- Typing#CallableTarget: p TC |- callableTarget : callableTargetIR
     -- Typing#ArgumentList: p TC |- argumentList : argumentIR*
     -- Typing#CallableType:
-        p TC
+        p TC $TypCtx#bound(p, TC)
             |- callableTargetIR `< eps `> `( argumentIR* `)
                 : callableTypeIR `< '#' typeId_infer* `>
                 `( '#' id_default* '#' id_optional* `)
@@ -16178,10 +16199,13 @@ rulegroup Typing#Expr/callExpression-callable {
     -- if realTypeArgument*
         = $P4#flatten_realTypeArgumentList(realTypeArgumentList)
     -- Typing#TypeArguments:
-        p TC |- realTypeArgument* : typeArgumentIR* '#' typeId_impl*
+        p TC $TypCtx#bound(p, TC)
+            |- realTypeArgument* : typeArgumentIR* '#' typeId_impl*
     -- Typing#ArgumentList: p TC |- argumentList : argumentIR*
+    -- if B
+        = $Stdlib#union_set<typeId>($TypCtx#bound(p, TC), `{ typeId_impl* `})
     -- Typing#CallableType:
-        p TC
+        p TC B
             |- callableTargetIR `< typeArgumentIR* `> `( argumentIR* `)
                 : callableTypeIR `< '#' typeId_inserted* `>
                 `( '#' id_default* '#' id_optional* `)
@@ -16246,7 +16270,7 @@ rulegroup Typing#Expr/callExpression-constructor {
     -- if prefixedNameIR = $IR#prefixedTypeName(prefixedTypeName)
     -- if constructorTargetIR = prefixedNameIR `< eps `>
     -- Typing#ConstructorType:
-        p TC
+        p TC $TypCtx#bound(p, TC)
             |- constructorTargetIR `( argumentIR* `)
                 : constructorTypeIR `< '#' typeId_impl* `>
                 `( '#' id_default* '#' id_optional* `)
@@ -16267,12 +16291,15 @@ rulegroup Typing#Expr/callExpression-constructor {
         |- (prefixedTypeName `< typeArgumentList `>) `( argumentList `)
             : callExpressionIR '#' expressionNoteIR
     -- Typing#TypeArgumentList:
-        p TC |- typeArgumentList : typeArgumentIR* '#' typeId_impl*
+        p TC $TypCtx#bound(p, TC)
+            |- typeArgumentList : typeArgumentIR* '#' typeId_impl*
     -- Typing#ArgumentList: p TC |- argumentList : argumentIR*
     -- if prefixedNameIR = $IR#prefixedTypeName(prefixedTypeName)
     -- if constructorTargetIR = prefixedNameIR `< typeArgumentIR* `>
+    -- if B
+        = $Stdlib#union_set<typeId>($TypCtx#bound(p, TC), `{ typeId_impl* `})
     -- Typing#ConstructorType:
-        p TC
+        p TC B
             |- constructorTargetIR `( argumentIR* `)
                 : constructorTypeIR `< '#' typeId_inserted* `>
                 `( '#' id_default* '#' id_optional* `)
@@ -16573,24 +16600,24 @@ rule Typing#Lvalue/parenthesized:
 rulegroup Typing#Parameter {
 
   rule Typing#Parameter/non-initializer:
-    p TC
+    p TC B
         |- annotationList direction type name _EMPTY
             : parameterIR '#' typeId_fresh*
-    -- Typing#Type: p TC |- type : typeIR '#' typeId_fresh*
-    -- if B
+    -- Typing#Type: p TC B |- type : typeIR '#' typeId_fresh*
+    -- if B_wf
         = $Stdlib#union_set<typeId>($TypCtx#bound(p, TC), `{ typeId_fresh* `})
-    -- Wf#Type: B |- typeIR
+    -- Wf#Type: B_wf |- typeIR
     -- if nameIR = $IR#name(name)
     -- if parameterIR = annotationList direction typeIR nameIR eps
 
   rule Typing#Parameter/initializer-ctk:
-    p TC
+    p TC B
         |- annotationList direction type name ('=' expression_init)
             : parameterIR '#' typeId_fresh*
-    -- Typing#Type: p TC |- type : typeIR '#' typeId_fresh*
-    -- if B
+    -- Typing#Type: p TC B |- type : typeIR '#' typeId_fresh*
+    -- if B_wf
         = $Stdlib#union_set<typeId>($TypCtx#bound(p, TC), `{ typeId_fresh* `})
-    -- Wf#Type: B |- typeIR
+    -- Wf#Type: B_wf |- typeIR
     -- Typing#Expr: p TC |- expression_init : typedExpressionIR_init
     -- if typeIR_init = $IR#type_of_typedExpressionIR(typedExpressionIR_init)
     -- if CTK = $IR#ctk_of_typedExpressionIR(typedExpressionIR_init)
@@ -16602,13 +16629,13 @@ rulegroup Typing#Parameter {
         = annotationList direction typeIR nameIR parameterInitializerIR
 
   rule Typing#Parameter/initializer-lctk:
-    p TC
+    p TC B
         |- annotationList direction type name ('=' expression_init)
             : parameterIR '#' typeId_fresh*
-    -- Typing#Type: p TC |- type : typeIR '#' typeId_fresh*
-    -- if B
+    -- Typing#Type: p TC B |- type : typeIR '#' typeId_fresh*
+    -- if B_wf
         = $Stdlib#union_set<typeId>($TypCtx#bound(p, TC), `{ typeId_fresh* `})
-    -- Wf#Type: B |- typeIR
+    -- Wf#Type: B_wf |- typeIR
     -- Typing#Expr: p TC |- expression_init : typedExpressionIR_init
     -- if typeIR_init = $IR#type_of_typedExpressionIR(typedExpressionIR_init)
     -- if LCTK = $IR#ctk_of_typedExpressionIR(typedExpressionIR_init)
@@ -16627,18 +16654,20 @@ rulegroup Typing#Parameter {
 
 
 relation Typing#Parameters:
-  cursor typingContext |- parameter* : parameterListIR '#' typeId*
+  cursor typingContext bound |- parameter* : parameterListIR '#' typeId*
 
 rulegroup Typing#Parameters {
 
   rule Typing#Parameters/nil:
-    p TC |- eps : eps '#' eps
+    p TC B |- eps : eps '#' eps
 
   rule Typing#Parameters/cons:
-    p TC |- parameter_h :: parameter_t* : parameterIR* '#' typeId_fresh*
-    -- Typing#Parameter: p TC |- parameter_h : parameterIR_h '#' typeId_fresh_h*
+    p TC B |- parameter_h :: parameter_t* : parameterIR* '#' typeId_fresh*
+    -- Typing#Parameter:
+        p TC B |- parameter_h : parameterIR_h '#' typeId_fresh_h*
+    -- if B_t = $Stdlib#union_set<typeId>(B, `{ typeId_fresh_h* `})
     -- Typing#Parameters:
-        p TC |- parameter_t* : parameterIR_t* '#' typeId_fresh_t*
+        p TC B_t |- parameter_t* : parameterIR_t* '#' typeId_fresh_t*
     -- if parameterIR* = parameterIR_h :: parameterIR_t*
     -- if typeId_fresh* = typeId_fresh_h* ++ typeId_fresh_t*
 
@@ -16647,7 +16676,9 @@ rulegroup Typing#Parameters {
 rule Typing#ParameterList:
   p TC_0 |- parameterList : TC_1 parameterIR* '#' typeId_fresh*
   -- if parameter* = $P4#flatten_parameterList(parameterList)
-  -- Typing#Parameters: p TC_0 |- parameter* : parameterIR* '#' typeId_fresh*
+  -- Typing#Parameters:
+      p TC_0 $TypCtx#bound(p, TC_0)
+          |- parameter* : parameterIR* '#' typeId_fresh*
   -- if TC_1 = $TypCtx#add_parameters(p, TC_0, parameterIR*)
 
 
@@ -16661,7 +16692,7 @@ rule Typing#ConstructorParameterListOpt:
   -- if constructorParameter*
       = $P4#flatten_constructorParameterListOpt(constructorParameterListOpt)
   -- Typing#Parameters:
-      BLOCK TC_0
+      BLOCK TC_0 $TypCtx#bound(BLOCK, TC_0)
           |- constructorParameter* : constructorParameterIR* '#' typeId_fresh*
   -- if TC_1 = $TypCtx#add_parameters(BLOCK, TC_0, constructorParameterIR*)
 
@@ -16715,7 +16746,7 @@ rulegroup Typing#Stmt/callStatement {
     -- Typing#CallableTarget_lvalue: p TC |- lvalue_callable : callableTargetIR
     -- Typing#ArgumentList: p TC |- argumentList : argumentIR*
     -- Typing#CallableType:
-        p TC
+        p TC $TypCtx#bound(p, TC)
             |- callableTargetIR `< eps `> `( argumentIR* `)
                 : callableTypeIR `< '#' typeId_impl* `>
                 `( '#' id_default* '#' id_optional* `)
@@ -16739,7 +16770,7 @@ rulegroup Typing#Stmt/callStatement {
     -- Typing#CallableTarget_lvalue: p TC |- lvalue_callable : callableTargetIR
     -- Typing#ArgumentList: p TC |- argumentList : argumentIR*
     -- Typing#CallableType:
-        p TC
+        p TC $TypCtx#bound(p, TC)
             |- callableTargetIR `< eps `> `( argumentIR* `)
                 : callableTypeIR `< '#' typeId_impl* `>
                 `( '#' id_default* '#' id_optional* `)
@@ -16761,10 +16792,13 @@ rulegroup Typing#Stmt/callStatement {
             : TC callStatementIR
     -- Typing#CallableTarget_lvalue: p TC |- lvalue_callable : callableTargetIR
     -- Typing#TypeArgumentList:
-        p TC |- typeArgumentList : typeArgumentIR* '#' typeId_impl*
+        p TC $TypCtx#bound(p, TC)
+            |- typeArgumentList : typeArgumentIR* '#' typeId_impl*
     -- Typing#ArgumentList: p TC |- argumentList : argumentIR*
+    -- if B
+        = $Stdlib#union_set<typeId>($TypCtx#bound(p, TC), `{ typeId_impl* `})
     -- Typing#CallableType:
-        p TC
+        p TC B
             |- callableTargetIR `< typeArgumentIR* `> `( argumentIR* `)
                 : callableTypeIR `< '#' typeId_inserted* `>
                 `( '#' id_default* '#' id_optional* `)
@@ -16958,7 +16992,8 @@ rulegroup Typing#ForInitStmt {
     TC_0
         |- annotationList type name _EMPTY
             : TC_1 (annotationList typeIR nameIR eps)
-    -- Typing#Type: LOCAL TC_0 |- type : typeIR '#' eps
+    -- Typing#Type:
+        LOCAL TC_0 $TypCtx#bound(LOCAL, TC_0) |- type : typeIR '#' eps
     -- Wf#Type: $TypCtx#bound(LOCAL, TC_0) |- typeIR
     -- if $TypOps#is_assignable_typeIR(typeIR)
     -- if nameIR = $IR#name(name)
@@ -16969,7 +17004,8 @@ rulegroup Typing#ForInitStmt {
         |- annotationList type name ('=' expression_init)
             : TC_1
             (annotationList typeIR nameIR ('=' typedExpressionIR_init_cast))
-    -- Typing#Type: LOCAL TC_0 |- type : typeIR '#' eps
+    -- Typing#Type:
+        LOCAL TC_0 $TypCtx#bound(LOCAL, TC_0) |- type : typeIR '#' eps
     -- Wf#Type: $TypCtx#bound(LOCAL, TC_0) |- typeIR
     -- if $TypOps#is_assignable_typeIR(typeIR)
     -- Typing#Expr: LOCAL TC_0 |- expression_init : typedExpressionIR_init
@@ -17115,7 +17151,8 @@ rulegroup Typing#Stmt/forStatement-in {
         |- annotationList FOR `( type name IN forCollectionExpression `)
         statement
             : TC_7 forStatementIR
-    -- Typing#Type: LOCAL TC_0 |- type : typeIR '#' eps
+    -- Typing#Type:
+        LOCAL TC_0 $TypCtx#bound(LOCAL, TC_0) |- type : typeIR '#' eps
     -- Wf#Type: $TypCtx#bound(LOCAL, TC_0) |- typeIR
     -- if $TypOps#is_assignable_typeIR(typeIR)
     -- Typing#ForCollectionExpr:
@@ -17512,7 +17549,7 @@ rulegroup Typing#VarDecl {
 
   rule Typing#VarDecl/non-initializer:
     p TC_0 |- annotationList type name _EMPTY ';' : TC_1 variableDeclarationIR
-    -- Typing#Type: p TC_0 |- type : typeIR '#' eps
+    -- Typing#Type: p TC_0 $TypCtx#bound(p, TC_0) |- type : typeIR '#' eps
     -- Wf#Type: $TypCtx#bound(p, TC_0) |- typeIR
     -- if $TypOps#is_assignable_typeIR(typeIR)
     -- if nameIR = $IR#name(name)
@@ -17523,7 +17560,7 @@ rulegroup Typing#VarDecl {
     p TC_0
         |- annotationList type name ('=' expression_init) ';'
             : TC_1 variableDeclarationIR
-    -- Typing#Type: p TC_0 |- type : typeIR '#' eps
+    -- Typing#Type: p TC_0 $TypCtx#bound(p, TC_0) |- type : typeIR '#' eps
     -- Wf#Type: $TypCtx#bound(p, TC_0) |- typeIR
     -- if $TypOps#is_assignable_typeIR(typeIR)
     -- Typing#Expr: p TC_0 |- expression_init : typedExpressionIR_init
@@ -17544,7 +17581,7 @@ rule Typing#ConstDecl:
   p TC_0
       |- annotationList CONST type name ('=' expression_value) ';'
           : TC_1 constantDeclarationIR
-  -- Typing#Type: p TC_0 |- type : typeIR '#' eps
+  -- Typing#Type: p TC_0 $TypCtx#bound(p, TC_0) |- type : typeIR '#' eps
   -- Wf#Type: $TypCtx#bound(p, TC_0) |- typeIR
   -- Typing#Expr: p TC_0 |- expression_value : typedExpressionIR_value
   -- if LCTK = $IR#ctk_of_typedExpressionIR(typedExpressionIR_value)
@@ -17578,12 +17615,15 @@ rule Typing#InstDecl_non_objectInitializer:
           : TC_1 instantiationIR
   -- if $Anno#has_at_most_one_name_annotation(annotationList)
   -- Typing#TypeArgumentList:
-      p TC_0 |- typeArgumentList : typeArgumentIR* '#' typeId_impl*
+      p TC_0 $TypCtx#bound(p, TC_0)
+          |- typeArgumentList : typeArgumentIR* '#' typeId_impl*
   -- Typing#ArgumentList: p TC_0 |- argumentList : argumentIR*
   -- if prefixedNameIR = $IR#prefixedTypeName(prefixedTypeName)
   -- if constructorTargetIR = prefixedNameIR `< typeArgumentIR* `>
+  -- if B
+      = $Stdlib#union_set<typeId>($TypCtx#bound(p, TC_0), `{ typeId_impl* `})
   -- Typing#ConstructorType:
-      p TC_0
+      p TC_0 B
           |- constructorTargetIR `( argumentIR* `)
               : constructorTypeIR `< '#' typeId_inserted* `>
               `( '#' id_default* '#' id_optional* `)
@@ -17643,11 +17683,13 @@ rulegroup Typing#ObjectDecl {
         LOCAL TC_2 |- typeParameterListOpt : TC_3 typeId_expl*
     -- Typing#ParameterList:
         LOCAL TC_3 |- parameterList : TC_4 parameterIR* '#' typeId_impl*
-    -- Typing#Type: LOCAL TC_3 |- typeOrVoid : typeIR_ret '#' eps
-    -- if TC_5 = TC_4[LOCAL.KIND = (EXTERN_METHOD ':' typeIR_ret)]
-    -- if TC_6 = TC_5[CONTROL = CONT][LOOP = OUT]
-    -- Typing#Block: TC_6 |- blockStatement : TC_7 blockStatementIR
-    -- if TC_7.CONTROL = RET \/ typeIR_ret = VOID
+    -- Typing#Type:
+        LOCAL TC_3 $TypCtx#bound(LOCAL, TC_3) |- typeOrVoid : typeIR_ret '#' eps
+    -- if TC_5 = $TypCtx#add_typeParameters(LOCAL, TC_4, typeId_impl*)
+    -- if TC_6 = TC_5[LOCAL.KIND = (EXTERN_METHOD ':' typeIR_ret)]
+    -- if TC_7 = TC_6[CONTROL = CONT][LOOP = OUT]
+    -- Typing#Block: TC_7 |- blockStatement : TC_8 blockStatementIR
+    -- if TC_8.CONTROL = RET \/ typeIR_ret = VOID
     -- if callableId = $IR#callableId(name, parameterList)
     -- if nameIR = $IR#name(name)
     -- if externMethodTypeDefIR
@@ -17765,12 +17807,15 @@ rule Typing#InstDecl_objectInitializer:
           : TC_2 instantiationIR
   -- if $Anno#has_at_most_one_name_annotation(annotationList)
   -- Typing#TypeArgumentList:
-      p TC_0 |- typeArgumentList : typeArgumentIR* '#' typeId_impl*
+      p TC_0 $TypCtx#bound(p, TC_0)
+          |- typeArgumentList : typeArgumentIR* '#' typeId_impl*
   -- Typing#ArgumentList: p TC_0 |- argumentList : argumentIR*
   -- if prefixedNameIR = $IR#prefixedTypeName(prefixedTypeName)
   -- if constructorTargetIR = prefixedNameIR `< typeArgumentIR* `>
+  -- if B
+      = $Stdlib#union_set<typeId>($TypCtx#bound(p, TC_0), `{ typeId_impl* `})
   -- Typing#ConstructorType:
-      p TC_0
+      p TC_0 B
           |- constructorTargetIR `( argumentIR* `)
               : constructorTypeIR `< '#' typeId_inserted* `>
               `( '#' id_default* '#' id_optional* `)
@@ -17865,23 +17910,25 @@ rule Typing#FuncDecl:
   p TC_0
       |- annotationList
       (typeOrVoid name typeParameterListOpt `( parameterList `)) blockStatement
-          : TC_6 functionDeclarationIR
+          : TC_7 functionDeclarationIR
   -- Typing#TypeParameterListOpt:
       LOCAL TC_0 |- typeParameterListOpt : TC_1 typeId_expl*
-  -- Typing#Type: LOCAL TC_1 |- typeOrVoid : typeIR_ret '#' eps
+  -- Typing#Type:
+      LOCAL TC_1 $TypCtx#bound(LOCAL, TC_1) |- typeOrVoid : typeIR_ret '#' eps
   -- Typing#ParameterList:
       LOCAL TC_1 |- parameterList : TC_2 parameterIR* '#' typeId_impl*
-  -- if TC_3 = TC_2[LOCAL.KIND = FUNCTION ':' typeIR_ret]
-  -- if TC_4 = TC_3[CONTROL = CONT][LOOP = OUT]
-  -- Typing#Block: TC_4 |- blockStatement : TC_5 blockStatementIR
-  -- if TC_5.CONTROL = RET \/ typeIR_ret = VOID
+  -- if TC_3 = $TypCtx#add_typeParameters(LOCAL, TC_2, typeId_impl*)
+  -- if TC_4 = TC_3[LOCAL.KIND = FUNCTION ':' typeIR_ret]
+  -- if TC_5 = TC_4[CONTROL = CONT][LOOP = OUT]
+  -- Typing#Block: TC_5 |- blockStatement : TC_6 blockStatementIR
+  -- if TC_6.CONTROL = RET \/ typeIR_ret = VOID
   -- if callableId = $IR#callableId(name, parameterList)
   -- if nameIR = $IR#name(name)
   -- if definedFunctionTypeDefIR
       = FUNCTION nameIR `< typeId_expl* ',' typeId_impl* `> `( parameterIR* `)
       ':' typeIR_ret
   -- Wf#CallableTypeDef: $TypCtx#bound(p, TC_0) |- definedFunctionTypeDefIR
-  -- if TC_6
+  -- if TC_7
       = $TypCtx#add_callableDef_overload(
           p,
           TC_0,
@@ -17969,7 +18016,8 @@ rule Typing#Decl/externFunctionDeclaration:
       LOCAL TC_0 |- typeParameterListOpt : TC_1 typeId_expl*
   -- Typing#ParameterList:
       LOCAL TC_1 |- parameterList : TC_2 parameterIR* '#' typeId_impl*
-  -- Typing#Type: LOCAL TC_1 |- typeOrVoid : typeIR_ret '#' eps
+  -- Typing#Type:
+      LOCAL TC_1 $TypCtx#bound(LOCAL, TC_1) |- typeOrVoid : typeIR_ret '#' eps
   -- if TC_3 = TC_2[LOCAL.KIND = EXTERN_FUNCTION ':' typeIR_ret]
   -- if callableId = $IR#callableId(name, parameterList)
   -- if nameIR = $IR#name(name)
@@ -18226,7 +18274,7 @@ rule Typing#Decl/enumTypeDeclaration-serializable:
       |- annotationList ENUM type name `{ namedExpressionList_field _ `}
           : TC_3 enumTypeDeclarationIR
   -- if B = $TypCtx#bound(GLOBAL, TC_0)
-  -- Typing#Type: GLOBAL TC_0 |- type : typeIR '#' eps
+  -- Typing#Type: GLOBAL TC_0 B |- type : typeIR '#' eps
   -- Wf#Type: B |- typeIR
   -- if nameIR = $IR#name(name)
   -- Typing#Enum_serializable_fieldList:
@@ -18254,7 +18302,9 @@ rule Typing#Decl/structTypeDeclaration:
       BLOCK TC_0 |- typeParameterListOpt : TC_1 typeId*
   -- if (annotationList_field type_field name_field ';')*
       = $P4#flatten_typeFieldList(typeFieldList)
-  -- (Typing#Type: BLOCK TC_1 |- type_field : typeIR_field '#' eps)*
+  -- (Typing#Type:
+      BLOCK TC_1 $TypCtx#bound(BLOCK, TC_1)
+          |- type_field : typeIR_field '#' eps)*
   -- if nameIR = $IR#name(name)
   -- (if (nameIR_field = $IR#name(name_field)))*
   -- if structTypeDefIR
@@ -18278,7 +18328,8 @@ rule Typing#Decl/headerTypeDeclaration:
       BLOCK TC_0 |- typeParameterListOpt : TC_1 typeId*
   -- if (annotationList_f type_f name_f ';')*
       = $P4#flatten_typeFieldList(typeFieldList)
-  -- (Typing#Type: BLOCK TC_1 |- type_f : typeIR_f '#' eps)*
+  -- (Typing#Type:
+      BLOCK TC_1 $TypCtx#bound(BLOCK, TC_1) |- type_f : typeIR_f '#' eps)*
   -- if nameIR = $IR#name(name)
   -- (if (nameIR_f = $IR#name(name_f)))*
   -- if headerTypeDefIR
@@ -18303,7 +18354,8 @@ rule Typing#Decl/headerUnionTypeDeclaration:
       BLOCK TC_0 |- typeParameterListOpt : TC_1 typeId*
   -- if (annotationList_f type_f name_f ';')*
       = $P4#flatten_typeFieldList(typeFieldList)
-  -- (Typing#Type: BLOCK TC_1 |- type_f : typeIR_f '#' eps)*
+  -- (Typing#Type:
+      BLOCK TC_1 $TypCtx#bound(BLOCK, TC_1) |- type_f : typeIR_f '#' eps)*
   -- if nameIR = $IR#name(name)
   -- (if (nameIR_f = $IR#name(name_f)))*
   -- if headerUnionTypeDefIR
@@ -18328,7 +18380,7 @@ rulegroup Typing#Decl/typedefDeclaration-typedef {
   rule Typing#Decl/type:
     TC_0 |- annotationList TYPEDEF type name ';' : TC_1 typedefDeclarationIR
     -- if B = $TypCtx#bound(GLOBAL, TC_0)
-    -- Typing#Type: GLOBAL TC_0 |- type : typeIR '#' eps
+    -- Typing#Type: GLOBAL TC_0 B |- type : typeIR '#' eps
     -- Wf#Type: B |- typeIR
     -- if nameIR = $IR#name(name)
     -- if typeDefIR_typedef = TYPEDEF nameIR typeIR
@@ -18386,7 +18438,7 @@ rulegroup Typing#Decl/typedefDeclaration-typedef {
 rule Typing#Decl/typedefDeclaration-newtype:
   TC_0 |- annotationList TYPE type name ';' : TC_1 typedefDeclarationIR
   -- if B = $TypCtx#bound(GLOBAL, TC_0)
-  -- Typing#Type: GLOBAL TC_0 |- type : typeIR '#' eps
+  -- Typing#Type: GLOBAL TC_0 B |- type : typeIR '#' eps
   -- Wf#Type: B |- typeIR
   -- if nameIR = $IR#name(name)
   -- if newTypeIR = TYPE nameIR typeIR
@@ -18520,7 +18572,8 @@ rulegroup Typing#ExternMethod {
     -- if nameIR =/= typeId_extern
     -- Typing#TypeParameterListOpt:
         LOCAL TC_0 |- typeParameterListOpt : TC_1 typeId_expl*
-    -- Typing#Type: LOCAL TC_1 |- typeOrVoid : typeIR_ret '#' eps
+    -- Typing#Type:
+        LOCAL TC_1 $TypCtx#bound(LOCAL, TC_1) |- typeOrVoid : typeIR_ret '#' eps
     -- if TC_2 = TC_1[LOCAL.KIND = EXTERN_METHOD ':' typeIR_ret]
     -- Typing#ParameterList:
         LOCAL TC_2 |- parameterList : TC_3 parameterIR* '#' typeId_impl*
@@ -18544,7 +18597,8 @@ rulegroup Typing#ExternMethod {
     -- if nameIR =/= typeId_extern
     -- Typing#TypeParameterListOpt:
         LOCAL TC_0 |- typeParameterListOpt : TC_1 typeId_expl*
-    -- Typing#Type: LOCAL TC_1 |- typeOrVoid : typeIR_ret '#' eps
+    -- Typing#Type:
+        LOCAL TC_1 $TypCtx#bound(LOCAL, TC_1) |- typeOrVoid : typeIR_ret '#' eps
     -- if TC_2 = TC_1[LOCAL.KIND = EXTERN_METHOD ABSTRACT ':' typeIR_ret]
     -- Typing#ParameterList:
         LOCAL TC_2 |- parameterList : TC_3 parameterIR* '#' typeId_impl*
@@ -19133,7 +19187,8 @@ rule Typing#ParserLocalDecl/valueSetDeclaration:
   TC_0
       |- annotationList VALUE_SET `< valueSetType `> `( expression `) name ';'
           : TC_1 valueSetDeclarationIR
-  -- Typing#Type: BLOCK TC_0 |- valueSetType : typeIR '#' eps
+  -- Typing#Type:
+      BLOCK TC_0 $TypCtx#bound(BLOCK, TC_0) |- valueSetType : typeIR '#' eps
   -- Wf#Type: $TypCtx#bound(BLOCK, TC_0) |- SET `< typeIR `>
   -- Typing#Expr: BLOCK TC_0 |- expression : typedExpressionIR
   -- if DYN =/= $IR#ctk_of_typedExpressionIR(typedExpressionIR)
@@ -20353,7 +20408,7 @@ def $Typing#resolve_type_alias(PACKAGE nameIR_alias `< typeIR_arg* `> `{ _ `})
 rulegroup Typing#ConstructorType {
 
   rule Typing#ConstructorType/non-aliased-none-type:
-    p TC
+    p TC B
         |- (prefixedNameIR `< typeArgumentIR* `>) `( argumentIR* `)
             : constructorTypeIR `< '#' typeId_impl* `>
             `( '#' id_default* '#' id_optional* `)
@@ -20365,11 +20420,12 @@ rulegroup Typing#ConstructorType {
             argumentIR*)
     -- if (constructorTypeIR, typeId_impl*)
         = $TypOps#specialize_constructorTypeDefIR(
+            B,
             constructorTypeDefIR,
             typeArgumentIR*)
 
   rule Typing#ConstructorType/non-aliased-some-type:
-    p TC
+    p TC B
         |- (prefixedNameIR `< typeArgumentIR* `>) `( argumentIR* `)
             : constructorTypeIR `< '#' typeId_impl* `>
             `( '#' id_default* '#' id_optional* `)
@@ -20382,11 +20438,12 @@ rulegroup Typing#ConstructorType {
             argumentIR*)
     -- if (constructorTypeIR, typeId_impl*)
         = $TypOps#specialize_constructorTypeDefIR(
+            B,
             constructorTypeDefIR,
             typeArgumentIR*)
 
   rule Typing#ConstructorType/aliased:
-    p TC
+    p TC B
         |- (prefixedNameIR `< eps `>) `( argumentIR* `)
             : constructorTypeIR `< '#' typeId_impl* `>
             `( '#' id_default* '#' id_optional* `)
@@ -20397,6 +20454,7 @@ rulegroup Typing#ConstructorType {
         = $TypCtx#find_constructorDef_overloaded(TC, _BARE nameIR, argumentIR*)
     -- if (constructorTypeIR, typeId_impl*)
         = $TypOps#specialize_constructorTypeDefIR(
+            B,
             constructorTypeDefIR,
             typeArgumentIR*)
 
@@ -20614,28 +20672,31 @@ rule Typing#CallableTarget_lvalue:
 
 
 rule Typing#CallableType/actionTypeIR:
-  p TC
+  p TC B
       |- prefixedNameIR `< eps `> `( argumentIR* `)
           : actionTypeIR `< '#' eps `> `( '#' id_default* '#' id_optional* `)
   -- if callableId ':' actionTypeIR '#' id_default* '#' id_optional*
       = $TypCtx#find_callableDef_overloaded(p, TC, prefixedNameIR, argumentIR*)
 
 rule Typing#CallableType/functionTypeIR:
-  p TC
+  p TC B
       |- prefixedNameIR `< typeArgumentIR* `> `( argumentIR* `)
           : functionTypeIR `< '#' typeId_impl* `>
           `( '#' id_default* '#' id_optional* `)
   -- if callableId ':' functionTypeDefIR '#' id_default* '#' id_optional*
       = $TypCtx#find_callableDef_overloaded(p, TC, prefixedNameIR, argumentIR*)
   -- if (functionTypeIR, typeId_impl*)
-      = $TypOps#specialize_callableTypeDefIR(functionTypeDefIR, typeArgumentIR*)
+      = $TypOps#specialize_callableTypeDefIR(
+          B,
+          functionTypeDefIR,
+          typeArgumentIR*)
 
 
 
 
 
 rule Typing#CallableType/builtinMethodTypeIR-size:
-  p TC
+  p TC B
       |- (typedExpressionIR_base '.' nameIR) `< eps `> `( eps `)
           : methodTypeIR `< '#' eps `> `( '#' eps '#' eps `)
   -- if nameIR
@@ -20645,7 +20706,7 @@ rule Typing#CallableType/builtinMethodTypeIR-size:
   -- if methodTypeIR = BUILTIN_SIZE_OF
 
 rule Typing#CallableType/builtinMethodTypeIR-header-stack-push-front:
-  p TC
+  p TC B
       |- (typedExpressionIR_base '.' "push_front") `< eps `> `( argumentIR `)
           : methodTypeIR `< '#' eps `> `( '#' eps '#' eps `)
   -- if typeIR_base = $IR#type_of_typedExpressionIR(typedExpressionIR_base)
@@ -20657,7 +20718,7 @@ rule Typing#CallableType/builtinMethodTypeIR-header-stack-push-front:
   -- if methodTypeIR = BUILTIN_PUSH_FRONT
 
 rule Typing#CallableType/builtinMethodTypeIR-header-stack-pop-front:
-  p TC
+  p TC B
       |- (typedExpressionIR_base '.' "pop_front") `< eps `> `( argumentIR `)
           : methodTypeIR `< '#' eps `> `( '#' eps '#' eps `)
   -- if typeIR_base = $IR#type_of_typedExpressionIR(typedExpressionIR_base)
@@ -20671,7 +20732,7 @@ rule Typing#CallableType/builtinMethodTypeIR-header-stack-pop-front:
 rulegroup Typing#CallableType/builtinMethodTypeIR-header {
 
   rule Typing#CallableType/isValid:
-    p TC
+    p TC B
         |- (typedExpressionIR_base '.' "isValid") `< eps `> `( eps `)
             : methodTypeIR `< '#' eps `> `( '#' eps '#' eps `)
     -- if typeIR_base = $IR#type_of_typedExpressionIR(typedExpressionIR_base)
@@ -20679,7 +20740,7 @@ rulegroup Typing#CallableType/builtinMethodTypeIR-header {
     -- if methodTypeIR = BUILTIN_IS_VALID
 
   rule Typing#CallableType/setValid:
-    p TC
+    p TC B
         |- (typedExpressionIR_base '.' "setValid") `< eps `> `( eps `)
             : methodTypeIR `< '#' eps `> `( '#' eps '#' eps `)
     -- if typeIR_base = $IR#type_of_typedExpressionIR(typedExpressionIR_base)
@@ -20691,7 +20752,7 @@ rulegroup Typing#CallableType/builtinMethodTypeIR-header {
     -- if methodTypeIR = BUILTIN_SET_VALID
 
   rule Typing#CallableType/setInvalid:
-    p TC
+    p TC B
         |- (typedExpressionIR_base '.' "setInvalid") `< eps `> `( eps `)
             : methodTypeIR `< '#' eps `> `( '#' eps '#' eps `)
     -- if typeIR_base = $IR#type_of_typedExpressionIR(typedExpressionIR_base)
@@ -20705,7 +20766,7 @@ rulegroup Typing#CallableType/builtinMethodTypeIR-header {
 }
 
 rule Typing#CallableType/isValid:
-  p TC
+  p TC B
       |- (typedExpressionIR_base '.' "isValid") `< eps `> `( eps `)
           : methodTypeIR `< '#' eps `> `( '#' eps '#' eps `)
   -- if typeIR_base = $IR#type_of_typedExpressionIR(typedExpressionIR_base)
@@ -20713,7 +20774,7 @@ rule Typing#CallableType/isValid:
   -- if methodTypeIR = BUILTIN_IS_VALID
 
 rule Typing#CallableType/externMethodTypeIR:
-  p TC
+  p TC B
       |- (typedExpressionIR_base '.' nameIR) `< typeArgumentIR* `>
       `( argumentIR* `)
           : externMethodTypeIR `< '#' typeId_impl* `>
@@ -20730,11 +20791,12 @@ rule Typing#CallableType/externMethodTypeIR:
           def $TypOps#parameterListIR_of_externMethodTypeDefIR)
   -- if (externMethodTypeIR, typeId_impl*)
       = $TypOps#specialize_callableTypeDefIR(
+          B,
           externMethodTypeDefIR,
           typeArgumentIR*)
 
 rule Typing#CallableType/parserApplyMethodTypeIR:
-  p TC
+  p TC B
       |- (typedExpressionIR_base '.' "apply") `< eps `> `( argumentIR* `)
           : parserApplyMethodTypeIR `< '#' eps `>
           `( '#' id_default* '#' id_optional* `)
@@ -20751,7 +20813,7 @@ rule Typing#CallableType/parserApplyMethodTypeIR:
           def $TypOps#parameterListIR_of_parserApplyMethodTypeIR)
 
 rule Typing#CallableType/controlApplyMethodTypeIR:
-  p TC
+  p TC B
       |- (typedExpressionIR_base '.' "apply") `< eps `> `( argumentIR* `)
           : controlApplyMethodTypeIR `< '#' eps `>
           `( '#' id_default* '#' id_optional* `)
@@ -20769,7 +20831,7 @@ rule Typing#CallableType/controlApplyMethodTypeIR:
           def $TypOps#parameterListIR_of_controlApplyMethodTypeIR)
 
 rule Typing#CallableType/tableApplyMethodTypeIR:
-  p TC
+  p TC B
       |- (typedExpressionIR_base '.' "apply") `< eps `> `( eps `)
           : tableApplyMethodTypeIR `< '#' eps `> `( '#' eps '#' eps `)
   -- if typeIR_base = $IR#type_of_typedExpressionIR(typedExpressionIR_base)
@@ -20782,12 +20844,12 @@ rule Typing#CallableType/tableApplyMethodTypeIR:
 
 
 rule Typing#CallableType/parenthesized:
-  p TC
+  p TC B
       |- (`( callableTargetIR `)) `< typeArgumentIR* `> `( argumentIR* `)
           : callableTypeIR `< '#' typeId_inserted* `>
           `( '#' id_default* '#' id_optional* `)
   -- Typing#CallableType:
-      p TC
+      p TC B
           |- callableTargetIR `< typeArgumentIR* `> `( argumentIR* `)
               : callableTypeIR `< '#' typeId_inserted* `>
               `( '#' id_default* '#' id_optional* `)
@@ -22639,9 +22701,10 @@ rule Inst#DirectApplicationStmt:
           |- constructorDef `< typeArgumentListIR_inst `>
           `( eps '#' id_default* '#' id_optional* `)
               : STO_1 object
-  -- if typeId_fresh = $IR#fresh_typeId()
+  -- if `{ objectId_store* `} = $Stdlib#dom_map<objectId, object>(STO_1)
+  -- if B_store = `{ $Stdlib#concat_<nameIR>(objectId_store*) `}
+  -- if nameIR = $IR#fresh_typeId(B_store)
   -- if typeIR = _NAME typeId
-  -- if nameIR = $Stdlib#concat_text([typeId, "_", typeId_fresh])
   -- if objectId = IC.PATH ++ nameIR
   -- if STO_2 = $InstCtx#add_store(STO_1, objectId, object)
   -- if constantDeclarationIR
