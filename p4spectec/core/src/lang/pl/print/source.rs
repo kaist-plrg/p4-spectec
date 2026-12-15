@@ -18,7 +18,7 @@ use crate::lang::{
     traits::print::{Print, Printer},
 };
 
-use super::super::ast::*;
+use super::super::{ast::*, end::EndOwner};
 
 // == Printing
 
@@ -537,8 +537,8 @@ fn write_instr_with<Tier>(
             InstrIter { iter: iter.iter, vars_bound, vars_bind }.print(output)
         }
         // The tier's own step
-        // The block prints its end step as the end line
-        InstrKind::End(_) => unreachable!("an end step closes its block"),
+        // The body printer prints its end step as the end line
+        InstrKind::End(_) => unreachable!("an end step closes a definition or rule-group body"),
         InstrKind::Tier(TierInstr { tier }) => tier_printer(output, tier, short, level, index),
     }
 }
@@ -657,7 +657,7 @@ fn write_dispatch_instr_with(
             write_relinput(output, rel_signature, exps_input)?;
             if !short {
                 output.write_str("\n\n")?;
-                write_group_block_with(output, block, level + 1, 0)?;
+                write_body_with(output, block, write_group_instr_with, level + 1, EndOwner::Rel)?;
             }
             Ok(())
         }
@@ -783,11 +783,22 @@ fn write_block_with<Tier>(
     level: usize,
     index: usize,
 ) -> fmt::Result {
+    write_instrs_with(output, &block.instrs, tier_printer, level, index)
+}
+
+/// Prints a definition or rule-group body with its end line.
+fn write_body_with<Tier>(
+    output: &mut Printer<'_>,
+    block: &Block<Tier>,
+    tier_printer: TierPrinter<Tier>,
+    level: usize,
+    owner: EndOwner,
+) -> fmt::Result {
     let (instrs, end_opt) = block.split_end();
-    write_instrs_with(output, instrs, tier_printer, level, index)?;
+    write_instrs_with(output, instrs, tier_printer, level, 0)?;
     // The end step stands unnumbered below the steps
     match end_opt {
-        Some(end) => write_block_end(output, level, end),
+        Some(end) => write_block_end(output, level, owner, end),
         None => Ok(()),
     }
 }
@@ -811,13 +822,19 @@ fn write_instrs_with<Tier>(
 
 // - End lines
 //
-//   Group(g)    -> If no step above concludes, continue with Group g.
-//   Otherwise   -> If no step above concludes, continue with Otherwise.
-//   Unmatch     -> If no step above concludes, there is no result.
+//   Rel,  Group(g)    -> If the above yields no result, continue with Group g.
+//   Rel,  Otherwise   -> If the above yields no result, continue with Otherwise.
+//   Rel,  Unmatch     -> If the above yields no result, the relation does not hold.
+//   Func, Unmatch     -> If the above does not return, the function returns nothing.
 
 /// Prints the line that says what follows when no step above concludes.
-fn write_block_end(output: &mut Printer<'_>, level: usize, end: &End) -> fmt::Result {
-    write!(output, "\n\n{}If no step above concludes, ", "  ".repeat(level))?;
+fn write_block_end(
+    output: &mut Printer<'_>,
+    level: usize,
+    owner: EndOwner,
+    end: &End,
+) -> fmt::Result {
+    write!(output, "\n\n{}{}, ", "  ".repeat(level), owner.lead())?;
     match end {
         End::Group(id_group) => {
             output.write_str("continue with Group ")?;
@@ -825,7 +842,7 @@ fn write_block_end(output: &mut Printer<'_>, level: usize, end: &End) -> fmt::Re
             output.write_char('.')
         }
         End::Otherwise => output.write_str("continue with Otherwise."),
-        End::Unmatch => output.write_str("there is no result."),
+        End::Unmatch => write!(output, "{}.", owner.unmatch()),
     }
 }
 
@@ -937,7 +954,7 @@ impl Print for DefinedRel {
             var_decl.print(printer)?;
         }
         printer.write_str("\n\n")?;
-        self.block.print(printer)?;
+        write_body_with(printer, &self.block, write_dispatch_instr_with, 0, EndOwner::Rel)?;
         write_elseblock_opt_with(
             printer,
             &self.block_else_opt,
@@ -1071,7 +1088,9 @@ impl Print for DefinedFunc {
                 let (instrs, _) = self.block.split_end();
                 write_instrs_with(printer, instrs, write_group_instr_with, 0, 0)?;
             }
-            None => self.block.print(printer)?,
+            None => {
+                write_body_with(printer, &self.block, write_group_instr_with, 0, EndOwner::Func)?
+            }
         }
         write_elseblock_opt_with(
             printer,

@@ -40,6 +40,7 @@ use crate::lang::sl;
 use crate::lang::pl::{
     annot::Hints,
     ast::{self as pl, ExpKind},
+    end::EndOwner,
     rule_group,
 };
 
@@ -1976,21 +1977,26 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     //   -> . +++<span id="func:A.starts_with-else"></span>+++Otherwise: return ``false``.
 
     /// Serializes the line that says what follows when no step above concludes.
-    fn render_block_end(&self, qid_def: &pl::QId, end: &pl::End) -> String {
+    fn render_block_end(&self, def_kind: DefKind, qid_def: &pl::QId, end: &pl::End) -> String {
+        let owner = match def_kind {
+            DefKind::Rel => EndOwner::Rel,
+            DefKind::Func => EndOwner::Func,
+        };
         let text_end = match end {
+            // Link the rule group that runs next
             pl::End::Group(id_group) => {
                 let anchor = self.anchor_ctx.group(&qid_def.to_string(), &id_group.node);
                 format!("continue with <<{anchor},Group {}>>", id_group.node)
             }
+            // Link the definition's otherwise block
             pl::End::Otherwise => {
-                let anchor = self
-                    .anchor_ctx
-                    .otherwise(DefKind::Rel, &qid_def.to_string());
+                let anchor = self.anchor_ctx.otherwise(def_kind, &qid_def.to_string());
                 format!("continue with <<{anchor},Otherwise>>")
             }
-            pl::End::Unmatch => "there is no result".to_owned(),
+            // Say that the definition has no result
+            pl::End::Unmatch => owner.unmatch().to_owned(),
         };
-        format!("\n\nIf no step above concludes, {text_end}.")
+        format!("\n\n{}, {text_end}.", owner.lead())
     }
 
     /// Serializes an otherwise block with its definition-based destination.
@@ -3276,8 +3282,8 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         let block_body = renderer.render_instrs(0, None, Renderer::render_instr_group, block);
         let text_title = serialize::ser_prose(renderer.anchor_ctx, renderer.warnings, &prose_title);
         let (_, end_opt) = block.split_end();
-        let text_end =
-            end_opt.map_or_else(String::new, |end| renderer.render_block_end(qid_rel, end));
+        let text_end = end_opt
+            .map_or_else(String::new, |end| renderer.render_block_end(DefKind::Rel, qid_rel, end));
         match Prose::of_var_decls(renderer.collisions, vars_local) {
             // Declarations stand between the title and a body of their own
             Some(prose_vars) => {
@@ -3347,7 +3353,8 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         let prose_header = Prose::seq([prose_name, Prose::text(" dispatch:")]);
         // Without a matching group, the otherwise block runs, if any
         let (_, end_opt) = rel.block.split_end();
-        let text_end = end_opt.map_or_else(String::new, |end| self.render_block_end(&rel.qid, end));
+        let text_end = end_opt
+            .map_or_else(String::new, |end| self.render_block_end(DefKind::Rel, &rel.qid, end));
         let block = Block::concat([
             Block::inline(prose_header),
             Block::raw("\n"),
@@ -3601,9 +3608,9 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
                 Renderer::render_instr_group,
                 Some(block_else),
             ),
-            None => {
-                end_opt.map_or_else(String::new, |end| renderer.render_block_end(&func.qid, end))
-            }
+            None => end_opt.map_or_else(String::new, |end| {
+                renderer.render_block_end(DefKind::Func, &func.qid, end)
+            }),
         };
         // Declarations follow the title as their own sentence
         let block_header = match Prose::of_var_decls(renderer.collisions, &func.vars_local) {
