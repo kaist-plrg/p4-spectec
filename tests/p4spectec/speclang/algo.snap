@@ -26160,6 +26160,60 @@ relation Hoist#TableProperty: |- IR#tablePropertyIR : IR#instantiationIR* IR#tab
     rulepath others
     -- output: |- % : [] IR#tablePropertyIR
 
+relation Hoist#InstDecl: |- IR#instantiationIR : IR#instantiationIR
+
+  rulegroup
+
+   match
+
+    (signature) |- P4#annotationList IR#typeIR IR#constructorTargetIR `( IR#argumentListIR `) IR#nameIR IR#objectInitializerIR?{IR#objectInitializerIR <- IR#objectInitializerIR?} ';' : %
+    |- P4#annotationList IR#typeIR IR#constructorTargetIR `( IR#argumentListIR `) IR#nameIR IR#objectInitializerIR?{IR#objectInitializerIR <- IR#objectInitializerIR?} ';' : %
+
+   paths
+
+    rulepath none
+    -- if (IR#objectInitializerIR?{IR#objectInitializerIR <- IR#objectInitializerIR?} = ?())
+    -- output: |- % : P4#annotationList IR#typeIR IR#constructorTargetIR `( IR#argumentListIR `) IR#nameIR ?() ';'
+
+    rulepath some
+    -- let IR#objectInitializerOptIR = IR#objectInitializerIR?{IR#objectInitializerIR <- IR#objectInitializerIR?}
+    -- if IR#objectInitializerOptIR matches (_)
+    -- let ?('=' `{ IR#objectDeclarationIR*{IR#objectDeclarationIR <- IR#objectDeclarationIR*} `}) = IR#objectInitializerOptIR
+    -- (Hoist#ObjectDecl: |- IR#objectDeclarationIR : IR#objectDeclarationIR_hoisted)*{IR#objectDeclarationIR <- IR#objectDeclarationIR*, IR#objectDeclarationIR_hoisted -> IR#objectDeclarationIR_hoisted*}
+    -- output: |- % : P4#annotationList IR#typeIR IR#constructorTargetIR `( IR#argumentListIR `) IR#nameIR ?('=' `{ IR#objectDeclarationIR_hoisted*{IR#objectDeclarationIR_hoisted <- IR#objectDeclarationIR_hoisted*} `}) ';'
+
+relation Hoist#ObjectDecl: |- IR#objectDeclarationIR : IR#objectDeclarationIR
+
+  rulegroup functionDeclarationIR
+
+   match
+
+    (signature) |- P4#annotationList IR#functionPrototypeIR IR#blockStatementIR as IR#objectDeclarationIR : %
+    |- IR#objectDeclarationIR : %
+    -- if IR#objectDeclarationIR <: IR#functionDeclarationIR
+    -- let P4#annotationList IR#functionPrototypeIR IR#blockStatementIR = IR#objectDeclarationIR as IR#functionDeclarationIR
+
+   paths
+
+    rulepath functionDeclarationIR
+    -- Hoist#Block: |- IR#blockStatementIR : IR#blockStatementIR_hoisted
+    -- output: |- % : P4#annotationList IR#functionPrototypeIR IR#blockStatementIR_hoisted as IR#objectDeclarationIR
+
+  rulegroup instantiationIR
+
+   match
+
+    (signature) |- IR#instantiationIR as IR#objectDeclarationIR : %
+    |- IR#objectDeclarationIR : %
+    -- if IR#objectDeclarationIR <: IR#instantiationIR
+    -- let IR#instantiationIR = IR#objectDeclarationIR as IR#instantiationIR
+
+   paths
+
+    rulepath instantiationIR
+    -- Hoist#InstDecl: |- IR#instantiationIR : IR#instantiationIR_hoisted
+    -- output: |- % : IR#instantiationIR_hoisted as IR#objectDeclarationIR
+
 relation Hoist#ControlLocalDecl: |- IR#controlLocalDeclarationIR : IR#instantiationIR* IR#controlLocalDeclarationIR
 
   rulegroup variableDeclarationIR
@@ -26206,6 +26260,21 @@ relation Hoist#ControlLocalDecl: |- IR#controlLocalDeclarationIR : IR#instantiat
     rulepath tableDeclarationIR
     -- (Hoist#TableProperty: |- IR#tablePropertyIR : IR#instantiationIR*{IR#instantiationIR <- IR#instantiationIR*} IR#tablePropertyIR_hoisted)*{IR#tablePropertyIR <- IR#tablePropertyIR*, IR#instantiationIR* -> IR#instantiationIR**, IR#tablePropertyIR_hoisted -> IR#tablePropertyIR_hoisted*}
     -- output: |- % : $Stdlib#concat_<IR#instantiationIR>(IR#instantiationIR*{IR#instantiationIR <- IR#instantiationIR*}*{IR#instantiationIR* <- IR#instantiationIR**}) P4#annotationList TABLE IR#typeIR IR#nameIR `{ IR#tablePropertyIR_hoisted*{IR#tablePropertyIR_hoisted <- IR#tablePropertyIR_hoisted*} `} as IR#controlLocalDeclarationIR
+
+  rulegroup instantiationIR
+
+   match
+
+    (signature) |- IR#instantiationIR as IR#controlLocalDeclarationIR : % %
+    |- IR#controlLocalDeclarationIR : % %
+    -- if IR#controlLocalDeclarationIR <: IR#instantiationIR
+    -- let IR#instantiationIR = IR#controlLocalDeclarationIR as IR#instantiationIR
+
+   paths
+
+    rulepath instantiationIR
+    -- Hoist#InstDecl: |- IR#instantiationIR : IR#instantiationIR_hoisted
+    -- output: |- % : [] IR#instantiationIR_hoisted as IR#controlLocalDeclarationIR
 
   elsegroup
 
@@ -26260,6 +26329,21 @@ relation Hoist#ParserLocalDecl: |- IR#parserLocalDeclarationIR : IR#instantiatio
     rulepath variableDeclarationIR
     -- Hoist#VarDecl: |- IR#variableDeclarationIR : IR#instantiationIR*{IR#instantiationIR <- IR#instantiationIR*} IR#variableDeclarationIR_hoisted
     -- output: |- % : IR#instantiationIR*{IR#instantiationIR <- IR#instantiationIR*} IR#variableDeclarationIR_hoisted as IR#parserLocalDeclarationIR
+
+  rulegroup instantiationIR
+
+   match
+
+    (signature) |- IR#instantiationIR as IR#parserLocalDeclarationIR : % %
+    |- IR#parserLocalDeclarationIR : % %
+    -- if IR#parserLocalDeclarationIR <: IR#instantiationIR
+    -- let IR#instantiationIR = IR#parserLocalDeclarationIR as IR#instantiationIR
+
+   paths
+
+    rulepath instantiationIR
+    -- Hoist#InstDecl: |- IR#instantiationIR : IR#instantiationIR_hoisted
+    -- output: |- % : [] IR#instantiationIR_hoisted as IR#parserLocalDeclarationIR
 
   elsegroup
 
@@ -26361,6 +26445,21 @@ relation Hoist#Decl: |- IR#declarationIR : IR#declarationIR
     rulepath functionDeclarationIR
     -- Hoist#Block: |- IR#blockStatementIR : IR#blockStatementIR_hoisted
     -- output: |- % : P4#annotationList IR#functionPrototypeIR IR#blockStatementIR_hoisted as IR#declarationIR
+
+  rulegroup instantiationIR
+
+   match
+
+    (signature) |- IR#instantiationIR as IR#declarationIR : %
+    |- IR#declarationIR : %
+    -- if IR#declarationIR <: IR#instantiationIR
+    -- let IR#instantiationIR = IR#declarationIR as IR#instantiationIR
+
+   paths
+
+    rulepath instantiationIR
+    -- Hoist#InstDecl: |- IR#instantiationIR : IR#instantiationIR_hoisted
+    -- output: |- % : IR#instantiationIR_hoisted as IR#declarationIR
 
   elsegroup
 

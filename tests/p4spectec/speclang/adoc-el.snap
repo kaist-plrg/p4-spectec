@@ -22071,6 +22071,12 @@ relation Hoist#TableActionRef:
 relation Hoist#TableProperty:
    |- tablePropertyIR : instantiationIR* tablePropertyIR
 
+relation Hoist#InstDecl:
+   |- instantiationIR : instantiationIR
+
+relation Hoist#ObjectDecl:
+   |- objectDeclarationIR : objectDeclarationIR
+
 relation Hoist#ControlLocalDecl:
    |- controlLocalDeclarationIR : instantiationIR* controlLocalDeclarationIR
 
@@ -23094,6 +23100,44 @@ rule Hoist#TableProperty/others:
 
 
 
+rulegroup Hoist#InstDecl {
+
+  rule Hoist#InstDecl/none:
+
+        |- annotationList typeIR constructorTargetIR `( argumentListIR `) nameIR
+        eps ';'
+            : annotationList typeIR constructorTargetIR `( argumentListIR `)
+            nameIR eps ';'
+
+  rule Hoist#InstDecl/some:
+
+        |- annotationList typeIR constructorTargetIR `( argumentListIR `) nameIR
+        ('=' `{ objectDeclarationIR* `}) ';'
+            : annotationList typeIR constructorTargetIR `( argumentListIR `)
+            nameIR ('=' `{ objectDeclarationIR_hoisted* `}) ';'
+    -- (Hoist#ObjectDecl:
+         |- objectDeclarationIR : objectDeclarationIR_hoisted)*
+
+}
+
+
+
+
+
+rule Hoist#ObjectDecl/functionDeclarationIR:
+
+      |- annotationList functionPrototypeIR blockStatementIR
+          : annotationList functionPrototypeIR blockStatementIR_hoisted
+  -- Hoist#Block:  |- blockStatementIR : blockStatementIR_hoisted
+
+rule Hoist#ObjectDecl/instantiationIR:
+   |- instantiationIR : instantiationIR_hoisted
+  -- Hoist#InstDecl:  |- instantiationIR : instantiationIR_hoisted
+
+
+
+
+
 rule Hoist#ControlLocalDecl/variableDeclarationIR:
    |- variableDeclarationIR : instantiationIR* variableDeclarationIR_hoisted
   -- Hoist#VarDecl:
@@ -23115,6 +23159,10 @@ rule Hoist#ControlLocalDecl/tableDeclarationIR:
           (annotationList TABLE typeIR nameIR `{ tablePropertyIR_hoisted* `})
   -- (Hoist#TableProperty:
        |- tablePropertyIR : instantiationIR* tablePropertyIR_hoisted)*
+
+rule Hoist#ControlLocalDecl/instantiationIR:
+   |- instantiationIR : eps instantiationIR_hoisted
+  -- Hoist#InstDecl:  |- instantiationIR : instantiationIR_hoisted
 
 
 
@@ -23152,6 +23200,10 @@ rule Hoist#ParserLocalDecl/variableDeclarationIR:
    |- variableDeclarationIR : instantiationIR* variableDeclarationIR_hoisted
   -- Hoist#VarDecl:
        |- variableDeclarationIR : instantiationIR* variableDeclarationIR_hoisted
+
+rule Hoist#ParserLocalDecl/instantiationIR:
+   |- instantiationIR : eps instantiationIR_hoisted
+  -- Hoist#InstDecl:  |- instantiationIR : instantiationIR_hoisted
 
 
 
@@ -23239,6 +23291,14 @@ rule Hoist#Decl/functionDeclarationIR:
       |- annotationList functionPrototypeIR blockStatementIR
           : annotationList functionPrototypeIR blockStatementIR_hoisted
   -- Hoist#Block:  |- blockStatementIR : blockStatementIR_hoisted
+
+
+
+
+
+rule Hoist#Decl/instantiationIR:
+   |- instantiationIR : instantiationIR_hoisted
+  -- Hoist#InstDecl:  |- instantiationIR : instantiationIR_hoisted
 
 
 

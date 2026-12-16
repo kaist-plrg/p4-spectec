@@ -35901,6 +35901,48 @@ relation Hoist#TableProperty: |- IR#tablePropertyIR : % %
 
     1. Result in: |- % : [] IR#tablePropertyIR
 
+relation Hoist#InstDecl: |- P4#annotationList IR#typeIR IR#constructorTargetIR `( IR#argumentListIR `) IR#nameIR IR#objectInitializerIR?{IR#objectInitializerIR <- IR#objectInitializerIR?} ';' : %
+
+1. Group : |- P4#annotationList IR#typeIR IR#constructorTargetIR `( IR#argumentListIR `) IR#nameIR IR#objectInitializerIR?{IR#objectInitializerIR <- IR#objectInitializerIR?} ';' : %
+
+  1. Case analysis on IR#objectInitializerIR?{IR#objectInitializerIR <- IR#objectInitializerIR?} (total)
+
+    1. Case (% matches pattern ())
+
+      1. Result in: |- % : P4#annotationList IR#typeIR IR#constructorTargetIR `( IR#argumentListIR `) IR#nameIR ?() ';'
+
+    2. Case (% matches pattern (_))
+
+      1. (Let ?('=' `{ IR#objectDeclarationIR*{IR#objectDeclarationIR <- IR#objectDeclarationIR*} `}) be IR#objectInitializerIR?{IR#objectInitializerIR <- IR#objectInitializerIR?})
+
+        1. (Hoist#ObjectDecl: |- IR#objectDeclarationIR : IR#objectDeclarationIR_hoisted)*{IR#objectDeclarationIR <- IR#objectDeclarationIR*, IR#objectDeclarationIR_hoisted -> IR#objectDeclarationIR_hoisted*}
+
+          1. Result in: |- % : P4#annotationList IR#typeIR IR#constructorTargetIR `( IR#argumentListIR `) IR#nameIR ?('=' `{ IR#objectDeclarationIR_hoisted*{IR#objectDeclarationIR_hoisted <- IR#objectDeclarationIR_hoisted*} `}) ';'
+
+relation Hoist#ObjectDecl: |- IR#objectDeclarationIR : %
+
+1. Case analysis on IR#objectDeclarationIR (total)
+
+  1. Case (% has type IR#functionDeclarationIR)
+
+    1. (Let P4#annotationList IR#functionPrototypeIR IR#blockStatementIR be IR#objectDeclarationIR as IR#functionDeclarationIR)
+
+      1. Group functionDeclarationIR: |- P4#annotationList IR#functionPrototypeIR IR#blockStatementIR as IR#objectDeclarationIR : %
+
+        1. (Hoist#Block: |- IR#blockStatementIR : IR#blockStatementIR_hoisted)
+
+          1. Result in: |- % : P4#annotationList IR#functionPrototypeIR IR#blockStatementIR_hoisted as IR#objectDeclarationIR
+
+  2. Case (% has type IR#instantiationIR)
+
+    1. (Let IR#instantiationIR be IR#objectDeclarationIR as IR#instantiationIR)
+
+      1. Group instantiationIR: |- IR#instantiationIR as IR#objectDeclarationIR : %
+
+        1. (Hoist#InstDecl: |- IR#instantiationIR : IR#instantiationIR_hoisted)
+
+          1. Result in: |- % : IR#instantiationIR_hoisted as IR#objectDeclarationIR
+
 relation Hoist#ControlLocalDecl: |- IR#controlLocalDeclarationIR : % %
 
 1. Case analysis on IR#controlLocalDeclarationIR
@@ -35935,6 +35977,16 @@ relation Hoist#ControlLocalDecl: |- IR#controlLocalDeclarationIR : % %
 
           1. Result in: |- % : $Stdlib#concat_<IR#instantiationIR>(IR#instantiationIR*{IR#instantiationIR <- IR#instantiationIR*}*{IR#instantiationIR* <- IR#instantiationIR**}) P4#annotationList TABLE IR#typeIR IR#nameIR `{ IR#tablePropertyIR_hoisted*{IR#tablePropertyIR_hoisted <- IR#tablePropertyIR_hoisted*} `} as IR#controlLocalDeclarationIR
 
+  4. Case (% has type IR#instantiationIR)
+
+    1. (Let IR#instantiationIR be IR#controlLocalDeclarationIR as IR#instantiationIR)
+
+      1. Group instantiationIR: |- IR#instantiationIR as IR#controlLocalDeclarationIR : % %
+
+        1. (Hoist#InstDecl: |- IR#instantiationIR : IR#instantiationIR_hoisted)
+
+          1. Result in: |- % : [] IR#instantiationIR_hoisted as IR#controlLocalDeclarationIR
+
 2. Otherwise,
 
   1. Group others: |- IR#controlLocalDeclarationIR : % %
@@ -35963,15 +36015,27 @@ relation Hoist#ControlLocalDecls: |- IR#controlLocalDeclarationIR*{IR#controlLoc
 
 relation Hoist#ParserLocalDecl: |- IR#parserLocalDeclarationIR : % %
 
-1. If (IR#parserLocalDeclarationIR <: IR#variableDeclarationIR), then
+1. Case analysis on IR#parserLocalDeclarationIR
 
-  1. (Let IR#variableDeclarationIR be IR#parserLocalDeclarationIR as IR#variableDeclarationIR)
+  1. Case (% has type IR#variableDeclarationIR)
 
-    1. Group variableDeclarationIR: |- IR#variableDeclarationIR as IR#parserLocalDeclarationIR : % %
+    1. (Let IR#variableDeclarationIR be IR#parserLocalDeclarationIR as IR#variableDeclarationIR)
 
-      1. (Hoist#VarDecl: |- IR#variableDeclarationIR : IR#instantiationIR*{IR#instantiationIR <- IR#instantiationIR*} IR#variableDeclarationIR_hoisted)
+      1. Group variableDeclarationIR: |- IR#variableDeclarationIR as IR#parserLocalDeclarationIR : % %
 
-        1. Result in: |- % : IR#instantiationIR*{IR#instantiationIR <- IR#instantiationIR*} IR#variableDeclarationIR_hoisted as IR#parserLocalDeclarationIR
+        1. (Hoist#VarDecl: |- IR#variableDeclarationIR : IR#instantiationIR*{IR#instantiationIR <- IR#instantiationIR*} IR#variableDeclarationIR_hoisted)
+
+          1. Result in: |- % : IR#instantiationIR*{IR#instantiationIR <- IR#instantiationIR*} IR#variableDeclarationIR_hoisted as IR#parserLocalDeclarationIR
+
+  2. Case (% has type IR#instantiationIR)
+
+    1. (Let IR#instantiationIR be IR#parserLocalDeclarationIR as IR#instantiationIR)
+
+      1. Group instantiationIR: |- IR#instantiationIR as IR#parserLocalDeclarationIR : % %
+
+        1. (Hoist#InstDecl: |- IR#instantiationIR : IR#instantiationIR_hoisted)
+
+          1. Result in: |- % : [] IR#instantiationIR_hoisted as IR#parserLocalDeclarationIR
 
 2. Otherwise,
 
@@ -36046,6 +36110,16 @@ relation Hoist#Decl: |- IR#declarationIR : %
         1. (Hoist#Block: |- IR#blockStatementIR : IR#blockStatementIR_hoisted)
 
           1. Result in: |- % : P4#annotationList IR#functionPrototypeIR IR#blockStatementIR_hoisted as IR#declarationIR
+
+  5. Case (% has type IR#instantiationIR)
+
+    1. (Let IR#instantiationIR be IR#declarationIR as IR#instantiationIR)
+
+      1. Group instantiationIR: |- IR#instantiationIR as IR#declarationIR : %
+
+        1. (Hoist#InstDecl: |- IR#instantiationIR : IR#instantiationIR_hoisted)
+
+          1. Result in: |- % : IR#instantiationIR_hoisted as IR#declarationIR
 
 2. Otherwise,
 

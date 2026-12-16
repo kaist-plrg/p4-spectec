@@ -14833,6 +14833,27 @@ relation Hoist#TableProperty: |- IR#tablePropertyIR : IR#instantiationIR* IR#tab
 
     rule others: |- IR#tablePropertyIR : [] IR#tablePropertyIR
 
+relation Hoist#InstDecl: |- IR#instantiationIR : IR#instantiationIR
+
+  rulegroup
+
+    rule none: |- P4#annotationList IR#typeIR IR#constructorTargetIR `( IR#argumentListIR `) IR#nameIR ?() ';' : P4#annotationList IR#typeIR IR#constructorTargetIR `( IR#argumentListIR `) IR#nameIR ?() ';'
+
+    rule some: |- P4#annotationList IR#typeIR IR#constructorTargetIR `( IR#argumentListIR `) IR#nameIR ?('=' `{ IR#objectDeclarationIR*{IR#objectDeclarationIR <- IR#objectDeclarationIR*} `}) ';' : P4#annotationList IR#typeIR IR#constructorTargetIR `( IR#argumentListIR `) IR#nameIR ?('=' `{ IR#objectDeclarationIR_hoisted*{IR#objectDeclarationIR_hoisted <- IR#objectDeclarationIR_hoisted*} `}) ';'
+    -- (Hoist#ObjectDecl: |- IR#objectDeclarationIR : IR#objectDeclarationIR_hoisted)*{IR#objectDeclarationIR <- IR#objectDeclarationIR*, IR#objectDeclarationIR_hoisted <- IR#objectDeclarationIR_hoisted*}
+
+relation Hoist#ObjectDecl: |- IR#objectDeclarationIR : IR#objectDeclarationIR
+
+  rulegroup functionDeclarationIR
+
+    rule functionDeclarationIR: |- P4#annotationList IR#functionPrototypeIR IR#blockStatementIR as IR#objectDeclarationIR : P4#annotationList IR#functionPrototypeIR IR#blockStatementIR_hoisted as IR#objectDeclarationIR
+    -- Hoist#Block: |- IR#blockStatementIR : IR#blockStatementIR_hoisted
+
+  rulegroup instantiationIR
+
+    rule instantiationIR: |- IR#instantiationIR as IR#objectDeclarationIR : IR#instantiationIR_hoisted as IR#objectDeclarationIR
+    -- Hoist#InstDecl: |- IR#instantiationIR : IR#instantiationIR_hoisted
+
 relation Hoist#ControlLocalDecl: |- IR#controlLocalDeclarationIR : IR#instantiationIR* IR#controlLocalDeclarationIR
 
   rulegroup variableDeclarationIR
@@ -14849,6 +14870,11 @@ relation Hoist#ControlLocalDecl: |- IR#controlLocalDeclarationIR : IR#instantiat
 
     rule tableDeclarationIR: |- P4#annotationList TABLE IR#typeIR IR#nameIR `{ IR#tablePropertyIR*{IR#tablePropertyIR <- IR#tablePropertyIR*} `} as IR#controlLocalDeclarationIR : $Stdlib#concat_<IR#instantiationIR>(IR#instantiationIR*{IR#instantiationIR <- IR#instantiationIR*}*{IR#instantiationIR* <- IR#instantiationIR**}) P4#annotationList TABLE IR#typeIR IR#nameIR `{ IR#tablePropertyIR_hoisted*{IR#tablePropertyIR_hoisted <- IR#tablePropertyIR_hoisted*} `} as IR#controlLocalDeclarationIR
     -- (Hoist#TableProperty: |- IR#tablePropertyIR : IR#instantiationIR*{IR#instantiationIR <- IR#instantiationIR*} IR#tablePropertyIR_hoisted)*{IR#instantiationIR* <- IR#instantiationIR**, IR#tablePropertyIR <- IR#tablePropertyIR*, IR#tablePropertyIR_hoisted <- IR#tablePropertyIR_hoisted*}
+
+  rulegroup instantiationIR
+
+    rule instantiationIR: |- IR#instantiationIR as IR#controlLocalDeclarationIR : [] IR#instantiationIR_hoisted as IR#controlLocalDeclarationIR
+    -- Hoist#InstDecl: |- IR#instantiationIR : IR#instantiationIR_hoisted
 
   elsegroup
 
@@ -14872,6 +14898,11 @@ relation Hoist#ParserLocalDecl: |- IR#parserLocalDeclarationIR : IR#instantiatio
 
     rule variableDeclarationIR: |- IR#variableDeclarationIR as IR#parserLocalDeclarationIR : IR#instantiationIR*{IR#instantiationIR <- IR#instantiationIR*} IR#variableDeclarationIR_hoisted as IR#parserLocalDeclarationIR
     -- Hoist#VarDecl: |- IR#variableDeclarationIR : IR#instantiationIR*{IR#instantiationIR <- IR#instantiationIR*} IR#variableDeclarationIR_hoisted
+
+  rulegroup instantiationIR
+
+    rule instantiationIR: |- IR#instantiationIR as IR#parserLocalDeclarationIR : [] IR#instantiationIR_hoisted as IR#parserLocalDeclarationIR
+    -- Hoist#InstDecl: |- IR#instantiationIR : IR#instantiationIR_hoisted
 
   elsegroup
 
@@ -14912,6 +14943,11 @@ relation Hoist#Decl: |- IR#declarationIR : IR#declarationIR
 
     rule functionDeclarationIR: |- P4#annotationList IR#functionPrototypeIR IR#blockStatementIR as IR#declarationIR : P4#annotationList IR#functionPrototypeIR IR#blockStatementIR_hoisted as IR#declarationIR
     -- Hoist#Block: |- IR#blockStatementIR : IR#blockStatementIR_hoisted
+
+  rulegroup instantiationIR
+
+    rule instantiationIR: |- IR#instantiationIR as IR#declarationIR : IR#instantiationIR_hoisted as IR#declarationIR
+    -- Hoist#InstDecl: |- IR#instantiationIR : IR#instantiationIR_hoisted
 
   elsegroup
 

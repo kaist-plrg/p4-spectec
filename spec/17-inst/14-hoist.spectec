@@ -138,6 +138,18 @@ relation TableProperty:
   hint(prose_in "hoisting constructor calls out of" %0)
   hint(prose_out "instantiations" %1 "and" %2)
 
+relation InstDecl:
+  |- instantiationIR : instantiationIR
+  hint(input %0)
+  hint(prose_in "hoisting constructor calls out of" %0)
+  hint(prose_out %1)
+
+relation ObjectDecl:
+  |- objectDeclarationIR : objectDeclarationIR
+  hint(input %0)
+  hint(prose_in "hoisting constructor calls out of" %0)
+  hint(prose_out %1)
+
 relation ControlLocalDecl:
   |- controlLocalDeclarationIR : instantiationIR* controlLocalDeclarationIR
   hint(input %0)
@@ -892,6 +904,41 @@ rule TableProperty/others:
   -- otherwise
 
 ;;
+;; Instantiation hoisting
+;;
+;; syntax instantiationIR
+;;
+
+;; the methods of an object initializer are run-time code,
+;; so their bodies are hoisted like those of functions
+
+rulegroup InstDecl {
+
+  rule InstDecl/none:
+    |- annotationList typeIR constructorTargetIR `( argumentListIR `) nameIR eps ';'
+     : annotationList typeIR constructorTargetIR `( argumentListIR `) nameIR eps ';'
+
+  rule InstDecl/some:
+    |- annotationList typeIR constructorTargetIR `( argumentListIR `)
+         nameIR ('=' `{ objectDeclarationIR* `}) ';'
+     : annotationList typeIR constructorTargetIR `( argumentListIR `)
+         nameIR ('=' `{ objectDeclarationIR_hoisted* `}) ';'
+    -- (ObjectDecl: |- objectDeclarationIR : objectDeclarationIR_hoisted)*
+
+}
+
+;;; syntax objectDeclarationIR
+
+rule ObjectDecl/functionDeclarationIR:
+  |- annotationList functionPrototypeIR blockStatementIR
+   : annotationList functionPrototypeIR blockStatementIR_hoisted
+  -- Block: |- blockStatementIR : blockStatementIR_hoisted
+
+rule ObjectDecl/instantiationIR:
+  |- instantiationIR : instantiationIR_hoisted
+  -- InstDecl: |- instantiationIR : instantiationIR_hoisted
+
+;;
 ;; Control local declaration hoisting
 ;;
 
@@ -911,7 +958,11 @@ rule ControlLocalDecl/tableDeclarationIR:
      (annotationList TABLE typeIR nameIR `{ tablePropertyIR_hoisted* `})
   -- (TableProperty: |- tablePropertyIR : instantiationIR* tablePropertyIR_hoisted)*
 
-;; constant and instantiation declarations hold no run-time code
+rule ControlLocalDecl/instantiationIR:
+  |- instantiationIR : eps instantiationIR_hoisted
+  -- InstDecl: |- instantiationIR : instantiationIR_hoisted
+
+;; constant declarations hold no run-time code
 
 rule ControlLocalDecl/others:
   |- controlLocalDeclarationIR : eps controlLocalDeclarationIR
@@ -943,7 +994,11 @@ rule ParserLocalDecl/variableDeclarationIR:
   -- VarDecl:
       |- variableDeclarationIR : instantiationIR* variableDeclarationIR_hoisted
 
-;; constant, instantiation and value set declarations hold no run-time code
+rule ParserLocalDecl/instantiationIR:
+  |- instantiationIR : eps instantiationIR_hoisted
+  -- InstDecl: |- instantiationIR : instantiationIR_hoisted
+
+;; constant and value set declarations hold no run-time code
 
 rule ParserLocalDecl/others:
   |- parserLocalDeclarationIR : eps parserLocalDeclarationIR
@@ -1015,6 +1070,12 @@ rule Decl/functionDeclarationIR:
   |- annotationList functionPrototypeIR blockStatementIR
    : annotationList functionPrototypeIR blockStatementIR_hoisted
   -- Block: |- blockStatementIR : blockStatementIR_hoisted
+
+;;; instantiationIR
+
+rule Decl/instantiationIR:
+  |- instantiationIR : instantiationIR_hoisted
+  -- InstDecl: |- instantiationIR : instantiationIR_hoisted
 
 ;; other declarations hold no run-time code
 

@@ -32663,6 +32663,10 @@ source: test-driver/tests/speclang.rs
 
 \mathrm{Hoist\#TableProperty} : \mathrel{\vdash} \mathsf{tablePropertyIR} : {\mathsf{instantiationIR}}^{\ast}\,\mathsf{tablePropertyIR}
 
+\mathrm{Hoist\#InstDecl} : \mathrel{\vdash} \mathsf{instantiationIR} : \mathsf{instantiationIR}
+
+\mathrm{Hoist\#ObjectDecl} : \mathrel{\vdash} \mathsf{objectDeclarationIR} : \mathsf{objectDeclarationIR}
+
 \mathrm{Hoist\#ControlLocalDecl} : \mathrel{\vdash} \mathsf{controlLocalDeclarationIR} : {\mathsf{instantiationIR}}^{\ast}\,\mathsf{controlLocalDeclarationIR}
 
 \mathrm{Hoist\#ControlLocalDecls} : \mathrel{\vdash} {\mathsf{controlLocalDeclarationIR}}^{\ast} : {\mathsf{controlLocalDeclarationIR}}^{\ast}
@@ -33646,6 +33650,46 @@ source: test-driver/tests/speclang.rs
 
 
 
+\begin{gathered}
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#InstDecl-none}}} \\
+{\displaystyle \frac{}{\begin{array}{l}
+\mathrel{\vdash} \mathsf{annotationList}\,\mathsf{typeIR}\,\mathsf{constructorTargetIR}\,\left(\mathsf{argumentListIR}\right)\,\mathsf{nameIR}\,\epsilon\,\mathbin{\mathtt{;}} \\
+\quad\quad: \mathsf{annotationList}\,\mathsf{typeIR}\,\mathsf{constructorTargetIR}\,\left(\mathsf{argumentListIR}\right)\,\mathsf{nameIR}\,\epsilon\,\mathbin{\mathtt{;}}
+\end{array}}}
+\end{array} \\[1ex]
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#InstDecl-some}}} \\
+{\displaystyle \frac{{\left(\mathrel{\vdash} \mathsf{objectDeclarationIR} : {\mathsf{objectDeclarationIR}}_{\mathsf{hoisted}}\right)}^{\ast}}{\begin{array}{l}
+\mathrel{\vdash} \begin{array}{l}
+\mathsf{annotationList}\,\mathsf{typeIR}\,\mathsf{constructorTargetIR}\,\left(\mathsf{argumentListIR}\right)\,\mathsf{nameIR} \\
+\left(\mathbin{\mathtt{=}}\,\left\{{\mathsf{objectDeclarationIR}}^{\ast}\right\}\right)\,\mathbin{\mathtt{;}}
+\end{array} \\
+\quad\quad: \begin{array}{l}
+\mathsf{annotationList}\,\mathsf{typeIR}\,\mathsf{constructorTargetIR}\,\left(\mathsf{argumentListIR}\right)\,\mathsf{nameIR} \\
+\quad\quad\left(\mathbin{\mathtt{=}}\,\left\{{{\mathsf{objectDeclarationIR}}_{\mathsf{hoisted}}}^{\ast}\right\}\right)\,\mathbin{\mathtt{;}}
+\end{array}
+\end{array}}}
+\end{array}
+\end{gathered}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#ObjectDecl-functionDeclarationIR}}} \\
+{\displaystyle \frac{\mathrel{\vdash} \mathsf{blockStatementIR} : {\mathsf{blockStatementIR}}_{\mathsf{hoisted}}}{\begin{array}{l}
+\mathrel{\vdash} \mathsf{annotationList}\,\mathsf{functionPrototypeIR}\,\mathsf{blockStatementIR} \\
+\quad\quad: \mathsf{annotationList}\,\mathsf{functionPrototypeIR}\,{\mathsf{blockStatementIR}}_{\mathsf{hoisted}}
+\end{array}}}
+\end{array}
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#ObjectDecl-instantiationIR}}} \\
+{\displaystyle \frac{\mathrel{\vdash} \mathsf{instantiationIR} : {\mathsf{instantiationIR}}_{\mathsf{hoisted}}}{\mathrel{\vdash} \mathsf{instantiationIR} : {\mathsf{instantiationIR}}_{\mathsf{hoisted}}}}
+\end{array}
+
+
+
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#ControlLocalDecl-variableDeclarationIR}}} \\
 {\displaystyle \frac{\mathrel{\vdash} \mathsf{variableDeclarationIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{variableDeclarationIR}}_{\mathsf{hoisted}}}{\mathrel{\vdash} \mathsf{variableDeclarationIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{variableDeclarationIR}}_{\mathsf{hoisted}}}}
@@ -33668,6 +33712,11 @@ source: test-driver/tests/speclang.rs
 \quad\quad\left(\mathsf{annotationList}\,\mathsf{TABLE}\,\mathsf{typeIR}\,\mathsf{nameIR}\,\left\{{{\mathsf{tablePropertyIR}}_{\mathsf{hoisted}}}^{\ast}\right\}\right)
 \end{array}
 \end{array}}}
+\end{array}
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#ControlLocalDecl-instantiationIR}}} \\
+{\displaystyle \frac{\mathrel{\vdash} \mathsf{instantiationIR} : {\mathsf{instantiationIR}}_{\mathsf{hoisted}}}{\mathrel{\vdash} \mathsf{instantiationIR} : \epsilon\,{\mathsf{instantiationIR}}_{\mathsf{hoisted}}}}
 \end{array}
 
 
@@ -33703,6 +33752,11 @@ source: test-driver/tests/speclang.rs
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#ParserLocalDecl-variableDeclarationIR}}} \\
 {\displaystyle \frac{\mathrel{\vdash} \mathsf{variableDeclarationIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{variableDeclarationIR}}_{\mathsf{hoisted}}}{\mathrel{\vdash} \mathsf{variableDeclarationIR} : {\mathsf{instantiationIR}}^{\ast}\,{\mathsf{variableDeclarationIR}}_{\mathsf{hoisted}}}}
+\end{array}
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#ParserLocalDecl-instantiationIR}}} \\
+{\displaystyle \frac{\mathrel{\vdash} \mathsf{instantiationIR} : {\mathsf{instantiationIR}}_{\mathsf{hoisted}}}{\mathrel{\vdash} \mathsf{instantiationIR} : \epsilon\,{\mathsf{instantiationIR}}_{\mathsf{hoisted}}}}
 \end{array}
 
 
@@ -33796,6 +33850,13 @@ source: test-driver/tests/speclang.rs
 \mathrel{\vdash} \mathsf{annotationList}\,\mathsf{functionPrototypeIR}\,\mathsf{blockStatementIR} \\
 \quad\quad: \mathsf{annotationList}\,\mathsf{functionPrototypeIR}\,{\mathsf{blockStatementIR}}_{\mathsf{hoisted}}
 \end{array}}}
+\end{array}
+
+
+
+\begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Decl-instantiationIR}}} \\
+{\displaystyle \frac{\mathrel{\vdash} \mathsf{instantiationIR} : {\mathsf{instantiationIR}}_{\mathsf{hoisted}}}{\mathrel{\vdash} \mathsf{instantiationIR} : {\mathsf{instantiationIR}}_{\mathsf{hoisted}}}}
 \end{array}
 
 
