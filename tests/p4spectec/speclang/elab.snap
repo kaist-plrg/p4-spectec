@@ -14540,6 +14540,11 @@ relation Hoist#Stmt: |- IR#statementIR : IR#instantiationIR* IR#statementIR
     -- Hoist#CallableTarget: |- IR#callableTargetIR : IR#instantiationIR_target*{IR#instantiationIR_target <- IR#instantiationIR_target*} IR#callableTargetIR_hoisted
     -- (Hoist#Argument: |- IR#argumentIR : IR#instantiationIR_arg*{IR#instantiationIR_arg <- IR#instantiationIR_arg*} IR#argumentIR_hoisted)*{IR#argumentIR <- IR#argumentIR*, IR#argumentIR_hoisted <- IR#argumentIR_hoisted*, IR#instantiationIR_arg* <- IR#instantiationIR_arg**}
 
+  rulegroup directApplicationStatementIR
+
+    rule directApplicationStatementIR: |- IR#constructorTargetIR '.' APPLY `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) ';' as IR#statementIR : $Stdlib#concat_<IR#instantiationIR>(IR#instantiationIR*{IR#instantiationIR <- IR#instantiationIR*}*{IR#instantiationIR* <- IR#instantiationIR**}) IR#constructorTargetIR '.' APPLY `( IR#argumentIR_hoisted*{IR#argumentIR_hoisted <- IR#argumentIR_hoisted*} `) ';' as IR#statementIR
+    -- (Hoist#Argument: |- IR#argumentIR : IR#instantiationIR*{IR#instantiationIR <- IR#instantiationIR*} IR#argumentIR_hoisted)*{IR#argumentIR <- IR#argumentIR*, IR#argumentIR_hoisted <- IR#argumentIR_hoisted*, IR#instantiationIR* <- IR#instantiationIR**}
+
   rulegroup returnStatementIR
 
     rule returnStatementIR: |- RETURN IR#typedExpressionIR ';' as IR#statementIR : IR#instantiationIR*{IR#instantiationIR <- IR#instantiationIR*} RETURN IR#typedExpressionIR_hoisted ';' as IR#statementIR
@@ -14713,6 +14718,11 @@ relation Hoist#ParserStmt: |- IR#parserStatementIR : IR#instantiationIR* IR#pars
     rule callStatementIR: |- IR#callableTargetIR `< IR#typeArgumentListIR `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) ';' as IR#parserStatementIR : IR#instantiationIR_target*{IR#instantiationIR_target <- IR#instantiationIR_target*} ++ $Stdlib#concat_<IR#instantiationIR>(IR#instantiationIR_arg*{IR#instantiationIR_arg <- IR#instantiationIR_arg*}*{IR#instantiationIR_arg* <- IR#instantiationIR_arg**}) IR#callableTargetIR_hoisted `< IR#typeArgumentListIR `> `( IR#argumentIR_hoisted*{IR#argumentIR_hoisted <- IR#argumentIR_hoisted*} `) ';' as IR#parserStatementIR
     -- Hoist#CallableTarget: |- IR#callableTargetIR : IR#instantiationIR_target*{IR#instantiationIR_target <- IR#instantiationIR_target*} IR#callableTargetIR_hoisted
     -- (Hoist#Argument: |- IR#argumentIR : IR#instantiationIR_arg*{IR#instantiationIR_arg <- IR#instantiationIR_arg*} IR#argumentIR_hoisted)*{IR#argumentIR <- IR#argumentIR*, IR#argumentIR_hoisted <- IR#argumentIR_hoisted*, IR#instantiationIR_arg* <- IR#instantiationIR_arg**}
+
+  rulegroup directApplicationStatementIR
+
+    rule directApplicationStatementIR: |- IR#constructorTargetIR '.' APPLY `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) ';' as IR#parserStatementIR : $Stdlib#concat_<IR#instantiationIR>(IR#instantiationIR*{IR#instantiationIR <- IR#instantiationIR*}*{IR#instantiationIR* <- IR#instantiationIR**}) IR#constructorTargetIR '.' APPLY `( IR#argumentIR_hoisted*{IR#argumentIR_hoisted <- IR#argumentIR_hoisted*} `) ';' as IR#parserStatementIR
+    -- (Hoist#Argument: |- IR#argumentIR : IR#instantiationIR*{IR#instantiationIR <- IR#instantiationIR*} IR#argumentIR_hoisted)*{IR#argumentIR <- IR#argumentIR*, IR#argumentIR_hoisted <- IR#argumentIR_hoisted*, IR#instantiationIR* <- IR#instantiationIR**}
 
   rulegroup parserBlockStatementIR
 

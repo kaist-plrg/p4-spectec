@@ -25436,6 +25436,21 @@ relation Hoist#Stmt: |- IR#statementIR : IR#instantiationIR* IR#statementIR
     -- (Hoist#Argument: |- IR#argumentIR : IR#instantiationIR_arg*{IR#instantiationIR_arg <- IR#instantiationIR_arg*} IR#argumentIR_hoisted)*{IR#argumentIR <- IR#argumentIR*, IR#argumentIR_hoisted -> IR#argumentIR_hoisted*, IR#instantiationIR_arg* -> IR#instantiationIR_arg**}
     -- output: |- % : IR#instantiationIR_target*{IR#instantiationIR_target <- IR#instantiationIR_target*} ++ $Stdlib#concat_<IR#instantiationIR>(IR#instantiationIR_arg*{IR#instantiationIR_arg <- IR#instantiationIR_arg*}*{IR#instantiationIR_arg* <- IR#instantiationIR_arg**}) IR#callableTargetIR_hoisted `< IR#typeArgumentListIR `> `( IR#argumentIR_hoisted*{IR#argumentIR_hoisted <- IR#argumentIR_hoisted*} `) ';' as IR#statementIR
 
+  rulegroup directApplicationStatementIR
+
+   match
+
+    (signature) |- IR#constructorTargetIR '.' APPLY `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) ';' as IR#statementIR : % %
+    |- IR#statementIR : % %
+    -- if IR#statementIR <: IR#directApplicationStatementIR
+    -- let IR#constructorTargetIR '.' APPLY `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) ';' = IR#statementIR as IR#directApplicationStatementIR
+
+   paths
+
+    rulepath directApplicationStatementIR
+    -- (Hoist#Argument: |- IR#argumentIR : IR#instantiationIR*{IR#instantiationIR <- IR#instantiationIR*} IR#argumentIR_hoisted)*{IR#argumentIR <- IR#argumentIR*, IR#argumentIR_hoisted -> IR#argumentIR_hoisted*, IR#instantiationIR* -> IR#instantiationIR**}
+    -- output: |- % : $Stdlib#concat_<IR#instantiationIR>(IR#instantiationIR*{IR#instantiationIR <- IR#instantiationIR*}*{IR#instantiationIR* <- IR#instantiationIR**}) IR#constructorTargetIR '.' APPLY `( IR#argumentIR_hoisted*{IR#argumentIR_hoisted <- IR#argumentIR_hoisted*} `) ';' as IR#statementIR
+
   rulegroup returnStatementIR
 
    match
@@ -25866,6 +25881,21 @@ relation Hoist#ParserStmt: |- IR#parserStatementIR : IR#instantiationIR* IR#pars
     -- Hoist#CallableTarget: |- IR#callableTargetIR : IR#instantiationIR_target*{IR#instantiationIR_target <- IR#instantiationIR_target*} IR#callableTargetIR_hoisted
     -- (Hoist#Argument: |- IR#argumentIR : IR#instantiationIR_arg*{IR#instantiationIR_arg <- IR#instantiationIR_arg*} IR#argumentIR_hoisted)*{IR#argumentIR <- IR#argumentIR*, IR#argumentIR_hoisted -> IR#argumentIR_hoisted*, IR#instantiationIR_arg* -> IR#instantiationIR_arg**}
     -- output: |- % : IR#instantiationIR_target*{IR#instantiationIR_target <- IR#instantiationIR_target*} ++ $Stdlib#concat_<IR#instantiationIR>(IR#instantiationIR_arg*{IR#instantiationIR_arg <- IR#instantiationIR_arg*}*{IR#instantiationIR_arg* <- IR#instantiationIR_arg**}) IR#callableTargetIR_hoisted `< IR#typeArgumentListIR `> `( IR#argumentIR_hoisted*{IR#argumentIR_hoisted <- IR#argumentIR_hoisted*} `) ';' as IR#parserStatementIR
+
+  rulegroup directApplicationStatementIR
+
+   match
+
+    (signature) |- IR#constructorTargetIR '.' APPLY `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) ';' as IR#parserStatementIR : % %
+    |- IR#parserStatementIR : % %
+    -- if IR#parserStatementIR <: IR#directApplicationStatementIR
+    -- let IR#constructorTargetIR '.' APPLY `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) ';' = IR#parserStatementIR as IR#directApplicationStatementIR
+
+   paths
+
+    rulepath directApplicationStatementIR
+    -- (Hoist#Argument: |- IR#argumentIR : IR#instantiationIR*{IR#instantiationIR <- IR#instantiationIR*} IR#argumentIR_hoisted)*{IR#argumentIR <- IR#argumentIR*, IR#argumentIR_hoisted -> IR#argumentIR_hoisted*, IR#instantiationIR* -> IR#instantiationIR**}
+    -- output: |- % : $Stdlib#concat_<IR#instantiationIR>(IR#instantiationIR*{IR#instantiationIR <- IR#instantiationIR*}*{IR#instantiationIR* <- IR#instantiationIR**}) IR#constructorTargetIR '.' APPLY `( IR#argumentIR_hoisted*{IR#argumentIR_hoisted <- IR#argumentIR_hoisted*} `) ';' as IR#parserStatementIR
 
   rulegroup parserBlockStatementIR
 

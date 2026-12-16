@@ -22488,6 +22488,17 @@ rule Hoist#Stmt/callStatementIR:
 
 
 
+rule Hoist#Stmt/directApplicationStatementIR:
+
+      |- constructorTargetIR '.' APPLY `( argumentIR* `) ';'
+          : ($Stdlib#concat_<instantiationIR>(instantiationIR**))
+          (constructorTargetIR '.' APPLY `( argumentIR_hoisted* `) ';')
+  -- (Hoist#Argument:  |- argumentIR : instantiationIR* argumentIR_hoisted)*
+
+
+
+
+
 rule Hoist#Stmt/returnStatementIR:
 
       |- RETURN typedExpressionIR ';'
@@ -22816,6 +22827,13 @@ rule Hoist#ParserStmt/callStatementIR:
   -- Hoist#CallableTarget:
        |- callableTargetIR : instantiationIR_target* callableTargetIR_hoisted
   -- (Hoist#Argument:  |- argumentIR : instantiationIR_arg* argumentIR_hoisted)*
+
+rule Hoist#ParserStmt/directApplicationStatementIR:
+
+      |- constructorTargetIR '.' APPLY `( argumentIR* `) ';'
+          : ($Stdlib#concat_<instantiationIR>(instantiationIR**))
+          (constructorTargetIR '.' APPLY `( argumentIR_hoisted* `) ';')
+  -- (Hoist#Argument:  |- argumentIR : instantiationIR* argumentIR_hoisted)*
 
 rule Hoist#ParserStmt/parserBlockStatementIR:
 

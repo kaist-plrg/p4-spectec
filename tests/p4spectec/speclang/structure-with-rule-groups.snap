@@ -35373,7 +35373,17 @@ relation Hoist#Stmt: |- IR#statementIR : % %
 
             1. Result in: |- % : IR#instantiationIR_target*{IR#instantiationIR_target <- IR#instantiationIR_target*} ++ $Stdlib#concat_<IR#instantiationIR>(IR#instantiationIR_arg*{IR#instantiationIR_arg <- IR#instantiationIR_arg*}*{IR#instantiationIR_arg* <- IR#instantiationIR_arg**}) IR#callableTargetIR_hoisted `< IR#typeArgumentListIR `> `( IR#argumentIR_hoisted*{IR#argumentIR_hoisted <- IR#argumentIR_hoisted*} `) ';' as IR#statementIR
 
-  3. Case (% has type IR#returnStatementIR)
+  3. Case (% has type IR#directApplicationStatementIR)
+
+    1. (Let IR#constructorTargetIR '.' APPLY `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) ';' be IR#statementIR as IR#directApplicationStatementIR)
+
+      1. Group directApplicationStatementIR: |- IR#constructorTargetIR '.' APPLY `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) ';' as IR#statementIR : % %
+
+        1. (Hoist#Argument: |- IR#argumentIR : IR#instantiationIR*{IR#instantiationIR <- IR#instantiationIR*} IR#argumentIR_hoisted)*{IR#argumentIR <- IR#argumentIR*, IR#argumentIR_hoisted -> IR#argumentIR_hoisted*, IR#instantiationIR* -> IR#instantiationIR**}
+
+          1. Result in: |- % : $Stdlib#concat_<IR#instantiationIR>(IR#instantiationIR*{IR#instantiationIR <- IR#instantiationIR*}*{IR#instantiationIR* <- IR#instantiationIR**}) IR#constructorTargetIR '.' APPLY `( IR#argumentIR_hoisted*{IR#argumentIR_hoisted <- IR#argumentIR_hoisted*} `) ';' as IR#statementIR
+
+  4. Case (% has type IR#returnStatementIR)
 
     1. (Let IR#returnStatementIR be IR#statementIR as IR#returnStatementIR)
 
@@ -35387,7 +35397,7 @@ relation Hoist#Stmt: |- IR#statementIR : % %
 
               1. Result in: |- % : IR#instantiationIR*{IR#instantiationIR <- IR#instantiationIR*} RETURN IR#typedExpressionIR_hoisted ';' as IR#statementIR
 
-  4. Case (% has type IR#blockStatementIR)
+  5. Case (% has type IR#blockStatementIR)
 
     1. (Let IR#blockStatementIR be IR#statementIR as IR#blockStatementIR)
 
@@ -35397,7 +35407,7 @@ relation Hoist#Stmt: |- IR#statementIR : % %
 
           1. Result in: |- % : [] IR#blockStatementIR_hoisted as IR#statementIR
 
-  5. Case (% has type IR#conditionalStatementIR)
+  6. Case (% has type IR#conditionalStatementIR)
 
     1. (Let IR#conditionalStatementIR be IR#statementIR as IR#conditionalStatementIR)
 
@@ -35427,7 +35437,7 @@ relation Hoist#Stmt: |- IR#statementIR : % %
 
                     1. Result in: |- % : IR#instantiationIR*{IR#instantiationIR <- IR#instantiationIR*} IF `( IR#typedExpressionIR_cond_hoisted `) IR#statementIR_then_hoisted ELSE IR#statementIR_else_hoisted as IR#statementIR
 
-  6. Case (% has type IR#forStatementIR)
+  7. Case (% has type IR#forStatementIR)
 
     1. (Let IR#forStatementIR be IR#statementIR as IR#forStatementIR)
 
@@ -35471,7 +35481,7 @@ relation Hoist#Stmt: |- IR#statementIR : % %
 
                   1. Result in: |- % : IR#instantiationIR*{IR#instantiationIR <- IR#instantiationIR*} P4#annotationList FOR `( P4#annotationList_var IR#typeIR IR#nameIR IN IR#forCollectionExpressionIR_hoisted `) IR#statementIR_body_hoisted as IR#statementIR
 
-  7. Case (% has type IR#switchStatementIR)
+  8. Case (% has type IR#switchStatementIR)
 
     1. (Let SWITCH `( IR#typedExpressionIR `) `{ IR#switchCaseIR*{IR#switchCaseIR <- IR#switchCaseIR*} `} be IR#statementIR as IR#switchStatementIR)
 
@@ -35699,7 +35709,17 @@ relation Hoist#ParserStmt: |- IR#parserStatementIR : % %
 
             1. Result in: |- % : IR#instantiationIR_target*{IR#instantiationIR_target <- IR#instantiationIR_target*} ++ $Stdlib#concat_<IR#instantiationIR>(IR#instantiationIR_arg*{IR#instantiationIR_arg <- IR#instantiationIR_arg*}*{IR#instantiationIR_arg* <- IR#instantiationIR_arg**}) IR#callableTargetIR_hoisted `< IR#typeArgumentListIR `> `( IR#argumentIR_hoisted*{IR#argumentIR_hoisted <- IR#argumentIR_hoisted*} `) ';' as IR#parserStatementIR
 
-  3. Case (% has type IR#parserBlockStatementIR)
+  3. Case (% has type IR#directApplicationStatementIR)
+
+    1. (Let IR#constructorTargetIR '.' APPLY `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) ';' be IR#parserStatementIR as IR#directApplicationStatementIR)
+
+      1. Group directApplicationStatementIR: |- IR#constructorTargetIR '.' APPLY `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) ';' as IR#parserStatementIR : % %
+
+        1. (Hoist#Argument: |- IR#argumentIR : IR#instantiationIR*{IR#instantiationIR <- IR#instantiationIR*} IR#argumentIR_hoisted)*{IR#argumentIR <- IR#argumentIR*, IR#argumentIR_hoisted -> IR#argumentIR_hoisted*, IR#instantiationIR* -> IR#instantiationIR**}
+
+          1. Result in: |- % : $Stdlib#concat_<IR#instantiationIR>(IR#instantiationIR*{IR#instantiationIR <- IR#instantiationIR*}*{IR#instantiationIR* <- IR#instantiationIR**}) IR#constructorTargetIR '.' APPLY `( IR#argumentIR_hoisted*{IR#argumentIR_hoisted <- IR#argumentIR_hoisted*} `) ';' as IR#parserStatementIR
+
+  4. Case (% has type IR#parserBlockStatementIR)
 
     1. (Let P4#annotationList `{ IR#parserBlockElementStatementIR*{IR#parserBlockElementStatementIR <- IR#parserBlockElementStatementIR*} `} be IR#parserStatementIR as IR#parserBlockStatementIR)
 
@@ -35709,7 +35729,7 @@ relation Hoist#ParserStmt: |- IR#parserStatementIR : % %
 
           1. Result in: |- % : [] P4#annotationList `{ $Stdlib#concat_<IR#parserBlockElementStatementIR>(IR#parserBlockElementStatementIR_hoisted*{IR#parserBlockElementStatementIR_hoisted <- IR#parserBlockElementStatementIR_hoisted*}*{IR#parserBlockElementStatementIR_hoisted* <- IR#parserBlockElementStatementIR_hoisted**}) `} as IR#parserStatementIR
 
-  4. Case (% has type IR#parserConditionalStatementIR)
+  5. Case (% has type IR#parserConditionalStatementIR)
 
     1. (Let IR#parserConditionalStatementIR be IR#parserStatementIR as IR#parserConditionalStatementIR)
 

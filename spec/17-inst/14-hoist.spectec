@@ -459,6 +459,17 @@ rule Stmt/callStatementIR:
       |- callableTargetIR : instantiationIR_target* callableTargetIR_hoisted
   -- (Argument: |- argumentIR : instantiationIR_arg* argumentIR_hoisted)*
 
+;;; directApplicationStatementIR
+
+;; the applied instance itself is left to Inst#DirectApplicationStmt,
+;; which names its path after the type for the control plane
+
+rule Stmt/directApplicationStatementIR:
+  |- constructorTargetIR '.' APPLY `( argumentIR* `) ';'
+   : ($concat_<instantiationIR>(instantiationIR**))
+     (constructorTargetIR '.' APPLY `( argumentIR_hoisted* `) ';')
+  -- (Argument: |- argumentIR : instantiationIR* argumentIR_hoisted)*
+
 ;;; returnStatementIR
 
 rule Stmt/returnStatementIR:
@@ -557,8 +568,7 @@ rule Stmt/switchStatementIR:
   -- (SwitchCase: |- switchCaseIR : switchCaseIR_hoisted)*
 
 ;; empty, exit, break and continue statements and return statements
-;; without a value hold no expression,
-;; and direct applications are left to Inst#DirectApplicationStmt
+;; without a value hold no expression
 
 rule Stmt/others:
   |- statementIR : eps statementIR
@@ -710,6 +720,12 @@ rule ParserStmt/callStatementIR:
       |- callableTargetIR : instantiationIR_target* callableTargetIR_hoisted
   -- (Argument: |- argumentIR : instantiationIR_arg* argumentIR_hoisted)*
 
+rule ParserStmt/directApplicationStatementIR:
+  |- constructorTargetIR '.' APPLY `( argumentIR* `) ';'
+   : ($concat_<instantiationIR>(instantiationIR**))
+     (constructorTargetIR '.' APPLY `( argumentIR_hoisted* `) ';')
+  -- (Argument: |- argumentIR : instantiationIR* argumentIR_hoisted)*
+
 rule ParserStmt/parserBlockStatementIR:
   |- annotationList `{ parserBlockElementStatementIR* `}
    : eps
@@ -742,8 +758,7 @@ rulegroup ParserStmt/parserConditionalStatementIR {
 
 }
 
-;; empty statements hold no expression,
-;; and direct applications are left to Inst#DirectApplicationStmt
+;; empty statements hold no expression
 
 rule ParserStmt/others:
   |- parserStatementIR : eps parserStatementIR
