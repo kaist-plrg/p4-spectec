@@ -16,6 +16,10 @@ action top() {
     use(R());                              // top-level action body
 }
 
+bit<8> fn() {
+    return R().get();                      // function body
+}
+
 header h_t { bit<8> f; }
 struct headers_t { h_t h; }
 
@@ -68,6 +72,7 @@ control C(inout headers_t hdr) {
         t.apply();
         u.apply();
         top();
+        hdr.h.f = fn();
         bit<8> y = R().get();              // block variable initializer
         if (R().get() == 0) {              // if condition
             a();
