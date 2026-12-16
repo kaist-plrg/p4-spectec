@@ -78,9 +78,9 @@ relation ObjectDecl:
 rulegroup ObjectDecl {
 
   rule ObjectDecl/functionDeclarationIR:
-    IC_0 STO |- functionDeclarationIR : IC_1 STO
+    IC_0 STO_0 |- functionDeclarationIR : IC_1 STO_1
     -- FuncDecl:
-        BLOCK IC_0 |- functionDeclarationIR : IC_1
+        BLOCK IC_0 STO_0 |- functionDeclarationIR : IC_1 STO_1
 
   rule ObjectDecl/instantiationIR:
     IC_0 STO_0 |- instantiationIR
@@ -194,24 +194,28 @@ rule Decl/instantiationIR:
 ;;;; annotationList functionPrototypeIR blockStatementIR
 
 rule FuncDecl:
-  p IC_0 |- annotationList (typeIR nameIR
-              (`< typeParameterListIR_expl ',' typeParameterListIR_impl `>)
-               `( parameterListIR `))
-               blockStatementIR
-          : IC_1
+  p IC_0 STO_0 |- annotationList (typeIR nameIR
+                    (`< typeParameterListIR_expl ',' typeParameterListIR_impl `>)
+                     `( parameterListIR `))
+                     blockStatementIR
+                : IC_1 STO_1
+  ---- ;; instantiate the body in a fresh local scope
+  -- if IC_body = $inherit(BLOCK, IC_0)
+  -- Block:
+      IC_body STO_0 |- blockStatementIR : _ STO_1 blockStatementIR_inst
   ---- ;; bind function definition to callable environment
   -- if callableId = $callableId_IR(nameIR, parameterListIR)
   -- if typeParameterListIR
       = typeParameterListIR_expl ++ typeParameterListIR_impl
   -- if definedFunctionDef
       = FUNCTION nameIR `< typeParameterListIR `>
-          `( parameterListIR `) blockStatementIR
+          `( parameterListIR `) blockStatementIR_inst
   -- if IC_1 = $add_callableDef_overload(p, IC_0, callableId, definedFunctionDef)
 
 rule Decl/functionDeclarationIR:
-  IC_0 STO |- functionDeclarationIR : IC_1 STO
+  IC_0 STO_0 |- functionDeclarationIR : IC_1 STO_1
   -- FuncDecl:
-      GLOBAL IC_0 |- functionDeclarationIR : IC_1
+      GLOBAL IC_0 STO_0 |- functionDeclarationIR : IC_1 STO_1
 
 ;;; actionDeclarationIR
 ;;; syntax actionDeclarationIR =
@@ -661,7 +665,7 @@ rule Program:
   |- p4program : IC_1.GLOBAL STO_1
   ---- ;; type check the program
   -- Typing#Program: |- p4program : (declarationIR* ';')
-  ---- ;; hoist constructor calls out of parser and control run-time code
+  ---- ;; hoist constructor calls out of run-time code
   -- Hoist#Decls: |- declarationIR* : declarationIR_hoisted*
   ---- ;; instantiate the declarations
   -- if IC_0 = $empty_instContext

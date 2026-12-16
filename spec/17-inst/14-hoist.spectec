@@ -1009,8 +1009,14 @@ rule Decl/actionDeclarationIR:
    : annotationList ACTION nameIR `( parameterListIR `) blockStatementIR_hoisted
   -- Block: |- blockStatementIR : blockStatementIR_hoisted
 
-;; other declarations hold no run-time code, except function bodies,
-;; whose instantiation would need the type arguments of each call
+;;; functionDeclarationIR
+
+rule Decl/functionDeclarationIR:
+  |- annotationList functionPrototypeIR blockStatementIR
+   : annotationList functionPrototypeIR blockStatementIR_hoisted
+  -- Block: |- blockStatementIR : blockStatementIR_hoisted
+
+;; other declarations hold no run-time code
 
 rule Decl/others:
   |- declarationIR : declarationIR

@@ -14908,6 +14908,11 @@ relation Hoist#Decl: |- IR#declarationIR : IR#declarationIR
     rule actionDeclarationIR: |- P4#annotationList ACTION IR#nameIR `( IR#parameterListIR `) IR#blockStatementIR as IR#declarationIR : P4#annotationList ACTION IR#nameIR `( IR#parameterListIR `) IR#blockStatementIR_hoisted as IR#declarationIR
     -- Hoist#Block: |- IR#blockStatementIR : IR#blockStatementIR_hoisted
 
+  rulegroup functionDeclarationIR
+
+    rule functionDeclarationIR: |- P4#annotationList IR#functionPrototypeIR IR#blockStatementIR as IR#declarationIR : P4#annotationList IR#functionPrototypeIR IR#blockStatementIR_hoisted as IR#declarationIR
+    -- Hoist#Block: |- IR#blockStatementIR : IR#blockStatementIR_hoisted
+
   elsegroup
 
   rulegroup others
@@ -15569,14 +15574,16 @@ relation Inst#InstDecl: Common#cursor InstCtx#instContext InstCtx#store |- IR#in
     -- if (InstCtx#IC_1 = $InstCtx#add_var(Common#p, InstCtx#IC_0, IR#nameIR, REF IR#objectId as IR#value))
     -- if (IR#constantDeclarationIR = _EMPTY CONST IR#typeIR IR#nameIR '=' _VALUE REF IR#objectId as IR#value ';')
 
-relation Inst#FuncDecl: Common#cursor InstCtx#instContext |- IR#functionDeclarationIR : InstCtx#instContext
+relation Inst#FuncDecl: Common#cursor InstCtx#instContext InstCtx#store |- IR#functionDeclarationIR : InstCtx#instContext InstCtx#store
 
   rulegroup
 
-    rule : Common#p InstCtx#IC_0 |- P4#annotationList IR#typeIR IR#nameIR `< IR#typeParameterListIR_expl ',' IR#typeParameterListIR_impl `> `( IR#parameterListIR `) IR#blockStatementIR : InstCtx#IC_1
+    rule : Common#p InstCtx#IC_0 InstCtx#STO_0 |- P4#annotationList IR#typeIR IR#nameIR `< IR#typeParameterListIR_expl ',' IR#typeParameterListIR_impl `> `( IR#parameterListIR `) IR#blockStatementIR : InstCtx#IC_1 InstCtx#STO_1
+    -- if (InstCtx#IC_body = $InstCtx#inherit(BLOCK, InstCtx#IC_0))
+    -- Inst#Block: InstCtx#IC_body InstCtx#STO_0 |- IR#blockStatementIR : InstCtx#_IC InstCtx#STO_1 IR#blockStatementIR_inst
     -- if (IR#callableId = $Dynamic#callableId_IR(IR#nameIR, IR#parameterListIR))
     -- if (IR#typeParameterListIR = IR#typeParameterListIR_expl ++ IR#typeParameterListIR_impl)
-    -- if (Dynamic#definedFunctionDef = FUNCTION IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR `) IR#blockStatementIR)
+    -- if (Dynamic#definedFunctionDef = FUNCTION IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR `) IR#blockStatementIR_inst)
     -- if (InstCtx#IC_1 = $InstCtx#add_callableDef_overload(Common#p, InstCtx#IC_0, IR#callableId, Dynamic#definedFunctionDef as Dynamic#callableDef))
 
 relation Inst#ActionDecl: Common#cursor InstCtx#instContext InstCtx#store |- IR#actionDeclarationIR : InstCtx#instContext InstCtx#store
@@ -15605,8 +15612,8 @@ relation Inst#Decl: InstCtx#instContext InstCtx#store |- IR#declarationIR : Inst
 
   rulegroup functionDeclarationIR
 
-    rule functionDeclarationIR: InstCtx#IC_0 InstCtx#STO |- IR#functionDeclarationIR as IR#declarationIR : InstCtx#IC_1 InstCtx#STO
-    -- Inst#FuncDecl: GLOBAL InstCtx#IC_0 |- IR#functionDeclarationIR : InstCtx#IC_1
+    rule functionDeclarationIR: InstCtx#IC_0 InstCtx#STO_0 |- IR#functionDeclarationIR as IR#declarationIR : InstCtx#IC_1 InstCtx#STO_1
+    -- Inst#FuncDecl: GLOBAL InstCtx#IC_0 InstCtx#STO_0 |- IR#functionDeclarationIR : InstCtx#IC_1 InstCtx#STO_1
 
   rulegroup actionDeclarationIR
 
@@ -15959,8 +15966,8 @@ relation Inst#ObjectDecl: InstCtx#instContext InstCtx#store |- IR#objectDeclarat
 
   rulegroup
 
-    rule functionDeclarationIR: InstCtx#IC_0 InstCtx#STO |- IR#functionDeclarationIR as IR#objectDeclarationIR : InstCtx#IC_1 InstCtx#STO
-    -- Inst#FuncDecl: BLOCK InstCtx#IC_0 |- IR#functionDeclarationIR : InstCtx#IC_1
+    rule functionDeclarationIR: InstCtx#IC_0 InstCtx#STO_0 |- IR#functionDeclarationIR as IR#objectDeclarationIR : InstCtx#IC_1 InstCtx#STO_1
+    -- Inst#FuncDecl: BLOCK InstCtx#IC_0 InstCtx#STO_0 |- IR#functionDeclarationIR : InstCtx#IC_1 InstCtx#STO_1
 
     rule instantiationIR: InstCtx#IC_0 InstCtx#STO_0 |- IR#instantiationIR as IR#objectDeclarationIR : InstCtx#IC_1 InstCtx#STO_1
     -- Inst#InstDecl: BLOCK InstCtx#IC_0 InstCtx#STO_0 |- IR#instantiationIR : InstCtx#IC_1 InstCtx#STO_1 IR#_constantDeclarationIR

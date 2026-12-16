@@ -33791,6 +33791,16 @@ source: test-driver/tests/speclang.rs
 
 
 \begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Decl-functionDeclarationIR}}} \\
+{\displaystyle \frac{\mathrel{\vdash} \mathsf{blockStatementIR} : {\mathsf{blockStatementIR}}_{\mathsf{hoisted}}}{\begin{array}{l}
+\mathrel{\vdash} \mathsf{annotationList}\,\mathsf{functionPrototypeIR}\,\mathsf{blockStatementIR} \\
+\quad\quad: \mathsf{annotationList}\,\mathsf{functionPrototypeIR}\,{\mathsf{blockStatementIR}}_{\mathsf{hoisted}}
+\end{array}}}
+\end{array}
+
+
+
+\begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Hoist\#Decl-others}}} \\
 {\displaystyle \frac{}{\mathrel{\vdash} \mathsf{declarationIR} : \mathsf{declarationIR}}} \quad \quad \mathrm{otherwise}
 \end{array}
@@ -33868,7 +33878,7 @@ source: test-driver/tests/speclang.rs
 
 \mathrm{Inst\#InstDecl} : \mathsf{cursor}\,\mathsf{instContext}\,\mathsf{store} \mathrel{\vdash} \mathsf{instantiationIR} : \mathsf{instContext}\,\mathsf{store}\,\mathsf{constantDeclarationIR}
 
-\mathrm{Inst\#FuncDecl} : \mathsf{cursor}\,\mathsf{instContext} \mathrel{\vdash} \mathsf{functionDeclarationIR} : \mathsf{instContext}
+\mathrm{Inst\#FuncDecl} : \mathsf{cursor}\,\mathsf{instContext}\,\mathsf{store} \mathrel{\vdash} \mathsf{functionDeclarationIR} : \mathsf{instContext}\,\mathsf{store}
 
 \mathrm{Inst\#ActionDecl} : \mathsf{cursor}\,\mathsf{instContext}\,\mathsf{store} \mathrel{\vdash} \mathsf{actionDeclarationIR} : \mathsf{instContext}\,\mathsf{store}
 
@@ -34749,7 +34759,7 @@ source: test-driver/tests/speclang.rs
 \begin{gathered}
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Inst\#ObjectDecl-functionDeclarationIR}}} \\
-{\displaystyle \frac{\mathsf{BLOCK}\,{\mathsf{IC}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{functionDeclarationIR} : {\mathsf{IC}}_{\mathsf{1}}}{{\mathsf{IC}}_{\mathsf{0}}\,\mathsf{STO} \mathrel{\vdash} \mathsf{functionDeclarationIR} : {\mathsf{IC}}_{\mathsf{1}}\,\mathsf{STO}}}
+{\displaystyle \frac{\mathsf{BLOCK}\,{\mathsf{IC}}_{\mathsf{0}}\,{\mathsf{STO}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{functionDeclarationIR} : {\mathsf{IC}}_{\mathsf{1}}\,{\mathsf{STO}}_{\mathsf{1}}}{{\mathsf{IC}}_{\mathsf{0}}\,{\mathsf{STO}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{functionDeclarationIR} : {\mathsf{IC}}_{\mathsf{1}}\,{\mathsf{STO}}_{\mathsf{1}}}}
 \end{array} \\[1ex]
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Inst\#ObjectDecl-instantiationIR}}} \\
@@ -34854,14 +34864,16 @@ source: test-driver/tests/speclang.rs
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Inst\#FuncDecl}}} \\
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \mathsf{callableId} = \mathrm{Dynamic\#callableId\_IR}\left(\mathsf{nameIR}, \mathsf{parameterListIR}\right) \\
-{\scriptstyle\mathtt{(2)}} & \mathsf{typeParameterListIR} = {\mathsf{typeParameterListIR}}_{\mathsf{expl}} \mathbin{+\!\!+} {\mathsf{typeParameterListIR}}_{\mathsf{impl}} \\
-{\scriptstyle\mathtt{(3)}} & \mathsf{definedFunctionDef} \\
+{\scriptstyle\mathtt{(1)}} & {\mathsf{IC}}_{\mathsf{body}} = \mathrm{InstCtx\#inherit}\left(\mathsf{BLOCK}, {\mathsf{IC}}_{\mathsf{0}}\right) \\
+{\scriptstyle\mathtt{(2)}} & {\mathsf{IC}}_{\mathsf{body}}\,{\mathsf{STO}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{blockStatementIR} : \mathsf{\_}\,{\mathsf{STO}}_{\mathsf{1}}\,{\mathsf{blockStatementIR}}_{\mathsf{inst}} \\
+{\scriptstyle\mathtt{(3)}} & \mathsf{callableId} = \mathrm{Dynamic\#callableId\_IR}\left(\mathsf{nameIR}, \mathsf{parameterListIR}\right) \\
+{\scriptstyle\mathtt{(4)}} & \mathsf{typeParameterListIR} = {\mathsf{typeParameterListIR}}_{\mathsf{expl}} \mathbin{+\!\!+} {\mathsf{typeParameterListIR}}_{\mathsf{impl}} \\
+{\scriptstyle\mathtt{(5)}} & \mathsf{definedFunctionDef} \\
  & \quad\quad= \begin{array}{l}
 \mathsf{FUNCTION}\,\mathsf{nameIR}\,\left\langle\mathsf{typeParameterListIR}\right\rangle\,\left(\mathsf{parameterListIR}\right) \\
-\quad\quad\mathsf{blockStatementIR}
+\quad\quad{\mathsf{blockStatementIR}}_{\mathsf{inst}}
 \end{array} \\
-{\scriptstyle\mathtt{(4)}} & {\mathsf{IC}}_{\mathsf{1}} \\
+{\scriptstyle\mathtt{(6)}} & {\mathsf{IC}}_{\mathsf{1}} \\
  & \quad\quad= \mathrm{InstCtx\#add\_callableDef\_overload}\left(\begin{array}{l}
 \mathsf{p}, \\
 \quad\quad{\mathsf{IC}}_{\mathsf{0}}, \\
@@ -34869,7 +34881,7 @@ source: test-driver/tests/speclang.rs
 \quad\quad\mathsf{definedFunctionDef}
 \end{array}\right)
 \end{array}}{\begin{array}{l}
-\mathsf{p}\,{\mathsf{IC}}_{\mathsf{0}} \\
+\mathsf{p}\,{\mathsf{IC}}_{\mathsf{0}}\,{\mathsf{STO}}_{\mathsf{0}} \\
 \quad\quad\mathrel{\vdash} \begin{array}{l}
 \mathsf{annotationList} \\
 \quad\quad\left(\begin{array}{l}
@@ -34878,13 +34890,13 @@ source: test-driver/tests/speclang.rs
 \end{array}\right) \\
 \quad\quad\mathsf{blockStatementIR}
 \end{array} \\
-\quad\quad\quad\quad: {\mathsf{IC}}_{\mathsf{1}}
+\quad\quad\quad\quad: {\mathsf{IC}}_{\mathsf{1}}\,{\mathsf{STO}}_{\mathsf{1}}
 \end{array}}}
 \end{array}
 
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Inst\#Decl-functionDeclarationIR}}} \\
-{\displaystyle \frac{\mathsf{GLOBAL}\,{\mathsf{IC}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{functionDeclarationIR} : {\mathsf{IC}}_{\mathsf{1}}}{{\mathsf{IC}}_{\mathsf{0}}\,\mathsf{STO} \mathrel{\vdash} \mathsf{functionDeclarationIR} : {\mathsf{IC}}_{\mathsf{1}}\,\mathsf{STO}}}
+{\displaystyle \frac{\mathsf{GLOBAL}\,{\mathsf{IC}}_{\mathsf{0}}\,{\mathsf{STO}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{functionDeclarationIR} : {\mathsf{IC}}_{\mathsf{1}}\,{\mathsf{STO}}_{\mathsf{1}}}{{\mathsf{IC}}_{\mathsf{0}}\,{\mathsf{STO}}_{\mathsf{0}} \mathrel{\vdash} \mathsf{functionDeclarationIR} : {\mathsf{IC}}_{\mathsf{1}}\,{\mathsf{STO}}_{\mathsf{1}}}}
 \end{array}
 
 

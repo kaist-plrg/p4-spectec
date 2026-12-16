@@ -26347,6 +26347,21 @@ relation Hoist#Decl: |- IR#declarationIR : IR#declarationIR
     -- Hoist#Block: |- IR#blockStatementIR : IR#blockStatementIR_hoisted
     -- output: |- % : P4#annotationList ACTION IR#nameIR `( IR#parameterListIR `) IR#blockStatementIR_hoisted as IR#declarationIR
 
+  rulegroup functionDeclarationIR
+
+   match
+
+    (signature) |- P4#annotationList IR#functionPrototypeIR IR#blockStatementIR as IR#declarationIR : %
+    |- IR#declarationIR : %
+    -- if IR#declarationIR <: IR#functionDeclarationIR
+    -- let P4#annotationList IR#functionPrototypeIR IR#blockStatementIR = IR#declarationIR as IR#functionDeclarationIR
+
+   paths
+
+    rulepath functionDeclarationIR
+    -- Hoist#Block: |- IR#blockStatementIR : IR#blockStatementIR_hoisted
+    -- output: |- % : P4#annotationList IR#functionPrototypeIR IR#blockStatementIR_hoisted as IR#declarationIR
+
   elsegroup
 
   rulegroup others
@@ -28032,23 +28047,25 @@ relation Inst#InstDecl: Common#cursor InstCtx#instContext InstCtx#store |- IR#in
     -- let IR#constantDeclarationIR = _EMPTY CONST IR#typeIR IR#nameIR '=' _VALUE REF IR#objectId as IR#value ';'
     -- output: % % % |- % : InstCtx#IC_1 InstCtx#STO_2 IR#constantDeclarationIR
 
-relation Inst#FuncDecl: Common#cursor InstCtx#instContext |- IR#functionDeclarationIR : InstCtx#instContext
+relation Inst#FuncDecl: Common#cursor InstCtx#instContext InstCtx#store |- IR#functionDeclarationIR : InstCtx#instContext InstCtx#store
 
   rulegroup
 
    match
 
-    (signature) Common#p InstCtx#IC_0 |- P4#annotationList IR#typeIR IR#nameIR `< IR#typeParameterListIR_expl ',' IR#typeParameterListIR_impl `> `( IR#parameterListIR `) IR#blockStatementIR : %
-    Common#p InstCtx#IC_0 |- P4#annotationList IR#typeIR IR#nameIR `< IR#typeParameterListIR_expl ',' IR#typeParameterListIR_impl `> `( IR#parameterListIR `) IR#blockStatementIR : %
+    (signature) Common#p InstCtx#IC_0 InstCtx#STO_0 |- P4#annotationList IR#typeIR IR#nameIR `< IR#typeParameterListIR_expl ',' IR#typeParameterListIR_impl `> `( IR#parameterListIR `) IR#blockStatementIR : % %
+    Common#p InstCtx#IC_0 InstCtx#STO_0 |- P4#annotationList IR#typeIR IR#nameIR `< IR#typeParameterListIR_expl ',' IR#typeParameterListIR_impl `> `( IR#parameterListIR `) IR#blockStatementIR : % %
 
    paths
 
     rulepath
+    -- let InstCtx#IC_body = $InstCtx#inherit(BLOCK, InstCtx#IC_0)
+    -- Inst#Block: InstCtx#IC_body InstCtx#STO_0 |- IR#blockStatementIR : InstCtx#_IC InstCtx#STO_1 IR#blockStatementIR_inst
     -- let IR#callableId = $Dynamic#callableId_IR(IR#nameIR, IR#parameterListIR)
     -- let IR#typeParameterListIR = IR#typeParameterListIR_expl ++ IR#typeParameterListIR_impl
-    -- let Dynamic#definedFunctionDef = FUNCTION IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR `) IR#blockStatementIR
+    -- let Dynamic#definedFunctionDef = FUNCTION IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR `) IR#blockStatementIR_inst
     -- let InstCtx#IC_1 = $InstCtx#add_callableDef_overload(Common#p, InstCtx#IC_0, IR#callableId, Dynamic#definedFunctionDef as Dynamic#callableDef)
-    -- output: % % |- % : InstCtx#IC_1
+    -- output: % % % |- % : InstCtx#IC_1 InstCtx#STO_1
 
 relation Inst#ActionDecl: Common#cursor InstCtx#instContext InstCtx#store |- IR#actionDeclarationIR : InstCtx#instContext InstCtx#store
 
@@ -28106,16 +28123,16 @@ relation Inst#Decl: InstCtx#instContext InstCtx#store |- IR#declarationIR : Inst
 
    match
 
-    (signature) InstCtx#IC_0 InstCtx#STO |- IR#functionDeclarationIR as IR#declarationIR : % %
-    InstCtx#IC_0 InstCtx#STO |- IR#declarationIR : % %
+    (signature) InstCtx#IC_0 InstCtx#STO_0 |- IR#functionDeclarationIR as IR#declarationIR : % %
+    InstCtx#IC_0 InstCtx#STO_0 |- IR#declarationIR : % %
     -- if IR#declarationIR <: IR#functionDeclarationIR
     -- let IR#functionDeclarationIR = IR#declarationIR as IR#functionDeclarationIR
 
    paths
 
     rulepath functionDeclarationIR
-    -- Inst#FuncDecl: GLOBAL InstCtx#IC_0 |- IR#functionDeclarationIR : InstCtx#IC_1
-    -- output: % % |- % : InstCtx#IC_1 InstCtx#STO
+    -- Inst#FuncDecl: GLOBAL InstCtx#IC_0 InstCtx#STO_0 |- IR#functionDeclarationIR : InstCtx#IC_1 InstCtx#STO_1
+    -- output: % % |- % : InstCtx#IC_1 InstCtx#STO_1
 
   rulegroup actionDeclarationIR
 
@@ -28874,21 +28891,19 @@ relation Inst#ObjectDecl: InstCtx#instContext InstCtx#store |- IR#objectDeclarat
 
    match
 
-    (signature) InstCtx#IC_0 InstCtx#STO' |- IR#objectDeclarationIR : % %
-    InstCtx#IC_0 InstCtx#STO' |- IR#objectDeclarationIR : % %
+    (signature) InstCtx#IC_0 InstCtx#STO_0 |- IR#objectDeclarationIR : % %
+    InstCtx#IC_0 InstCtx#STO_0 |- IR#objectDeclarationIR : % %
 
    paths
 
     rulepath functionDeclarationIR
-    -- let InstCtx#STO = InstCtx#STO'
     -- let IR#objectDeclarationIR' = IR#objectDeclarationIR
     -- if IR#objectDeclarationIR' <: IR#functionDeclarationIR
     -- let IR#functionDeclarationIR = IR#objectDeclarationIR' as IR#functionDeclarationIR
-    -- Inst#FuncDecl: BLOCK InstCtx#IC_0 |- IR#functionDeclarationIR : InstCtx#IC_1
-    -- output: % % |- % : InstCtx#IC_1 InstCtx#STO
+    -- Inst#FuncDecl: BLOCK InstCtx#IC_0 InstCtx#STO_0 |- IR#functionDeclarationIR : InstCtx#IC_1 InstCtx#STO_1
+    -- output: % % |- % : InstCtx#IC_1 InstCtx#STO_1
 
     rulepath instantiationIR
-    -- let InstCtx#STO_0 = InstCtx#STO'
     -- let IR#objectDeclarationIR' = IR#objectDeclarationIR
     -- if IR#objectDeclarationIR' <: IR#instantiationIR
     -- let IR#instantiationIR = IR#objectDeclarationIR' as IR#instantiationIR

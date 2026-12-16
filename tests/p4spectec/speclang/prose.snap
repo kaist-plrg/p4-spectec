@@ -32585,6 +32585,16 @@ relation Hoist#Decl: |- IR#declarationIR : %
 
       If no step above concludes, continue with Otherwise.
 
+  4. Case (% has type IR#functionDeclarationIR, let (P4#annotationList IR#functionPrototypeIR IR#blockStatementIR) = %)
+
+    1. Group functionDeclarationIR: |- ((P4#annotationList IR#functionPrototypeIR IR#blockStatementIR) as IR#declarationIR) : %
+
+      1. (? Hoist#Block: |- IR#blockStatementIR : IR#blockStatementIR_hoisted)
+
+      2. Result in: |- % : ((P4#annotationList IR#functionPrototypeIR IR#blockStatementIR_hoisted) as IR#declarationIR)
+
+      If no step above concludes, continue with Otherwise.
+
 If no step above concludes, continue with Otherwise.
 
 2. Otherwise,
@@ -34085,19 +34095,23 @@ relation Inst#InstDecl: Common#p InstCtx#IC_0 InstCtx#STO_0 |- (P4#annotationLis
 
 If no step above concludes, there is no result.
 
-relation Inst#FuncDecl: Common#p InstCtx#IC_0 |- (P4#annotationList (IR#typeIR IR#nameIR `< IR#typeParameterListIR_expl ',' IR#typeParameterListIR_impl `> `( IR#parameterListIR `)) IR#blockStatementIR) : %
+relation Inst#FuncDecl: Common#p InstCtx#IC_0 InstCtx#STO_0 |- (P4#annotationList (IR#typeIR IR#nameIR `< IR#typeParameterListIR_expl ',' IR#typeParameterListIR_impl `> `( IR#parameterListIR `)) IR#blockStatementIR) : % %
 
-1. Group : Common#p InstCtx#IC_0 |- (P4#annotationList (IR#typeIR IR#nameIR `< IR#typeParameterListIR_expl ',' IR#typeParameterListIR_impl `> `( IR#parameterListIR `)) IR#blockStatementIR) : %
+1. Group : Common#p InstCtx#IC_0 InstCtx#STO_0 |- (P4#annotationList (IR#typeIR IR#nameIR `< IR#typeParameterListIR_expl ',' IR#typeParameterListIR_impl `> `( IR#parameterListIR `)) IR#blockStatementIR) : % %
 
-  1. (Let IR#callableId be ? $Dynamic#callableId_IR(IR#nameIR, IR#parameterListIR))
+  1. (Let InstCtx#IC_body be ? $InstCtx#inherit((BLOCK), InstCtx#IC_0))
 
-  2. (Let IR#typeParameterListIR be IR#typeParameterListIR_expl ++ IR#typeParameterListIR_impl)
+  2. (? Inst#Block: InstCtx#IC_body InstCtx#STO_0 |- IR#blockStatementIR : InstCtx#_IC InstCtx#STO_1 IR#blockStatementIR_inst)
 
-  3. (Let Dynamic#definedFunctionDef be (FUNCTION IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR `) IR#blockStatementIR))
+  3. (Let IR#callableId be ? $Dynamic#callableId_IR(IR#nameIR, IR#parameterListIR))
 
-  4. (Let InstCtx#IC_1 be ? $InstCtx#add_callableDef_overload(Common#p, InstCtx#IC_0, IR#callableId, (Dynamic#definedFunctionDef as Dynamic#callableDef)))
+  4. (Let IR#typeParameterListIR be IR#typeParameterListIR_expl ++ IR#typeParameterListIR_impl)
 
-  5. Result in: % % |- % : InstCtx#IC_1
+  5. (Let Dynamic#definedFunctionDef be (FUNCTION IR#nameIR `< IR#typeParameterListIR `> `( IR#parameterListIR `) IR#blockStatementIR_inst))
+
+  6. (Let InstCtx#IC_1 be ? $InstCtx#add_callableDef_overload(Common#p, InstCtx#IC_0, IR#callableId, (Dynamic#definedFunctionDef as Dynamic#callableDef)))
+
+  7. Result in: % % % |- % : InstCtx#IC_1 InstCtx#STO_1
 
   If no step above concludes, there is no result.
 
@@ -34153,9 +34167,9 @@ relation Inst#Decl: InstCtx#IC_0 InstCtx#STO |- IR#declarationIR : % %
 
     1. Group functionDeclarationIR: InstCtx#IC_0 InstCtx#STO |- (IR#functionDeclarationIR as IR#declarationIR) : % %
 
-      1. (? Inst#FuncDecl: (GLOBAL) InstCtx#IC_0 |- IR#functionDeclarationIR : InstCtx#IC_1)
+      1. (? Inst#FuncDecl: (GLOBAL) InstCtx#IC_0 InstCtx#STO |- IR#functionDeclarationIR : InstCtx#IC_1 InstCtx#STO_1)
 
-      2. Result in: % % |- % : InstCtx#IC_1 InstCtx#STO
+      2. Result in: % % |- % : InstCtx#IC_1 InstCtx#STO_1
 
       If no step above concludes, there is no result.
 
@@ -34949,21 +34963,21 @@ Arm 2:
 
 If no step above concludes, there is no result.
 
-relation Inst#ObjectDecl: InstCtx#IC_0 InstCtx#STO |- IR#objectDeclarationIR : % %
+relation Inst#ObjectDecl: InstCtx#IC_0 InstCtx#STO_0 |- IR#objectDeclarationIR : % %
 
-1. Group : InstCtx#IC_0 InstCtx#STO |- IR#objectDeclarationIR : % %
+1. Group : InstCtx#IC_0 InstCtx#STO_0 |- IR#objectDeclarationIR : % %
 
   1. Case analysis on IR#objectDeclarationIR (total)
 
     1. Case (% has type IR#functionDeclarationIR, let IR#functionDeclarationIR = %)
 
-      1. (? Inst#FuncDecl: (BLOCK) InstCtx#IC_0 |- IR#functionDeclarationIR : InstCtx#IC_1)
+      1. (? Inst#FuncDecl: (BLOCK) InstCtx#IC_0 InstCtx#STO_0 |- IR#functionDeclarationIR : InstCtx#IC_1 InstCtx#STO_1)
 
-      2. Result in: % % |- % : InstCtx#IC_1 InstCtx#STO
+      2. Result in: % % |- % : InstCtx#IC_1 InstCtx#STO_1
 
     2. Case (% has type IR#instantiationIR, let IR#instantiationIR = %)
 
-      1. (? Inst#InstDecl: (BLOCK) InstCtx#IC_0 InstCtx#STO |- IR#instantiationIR : InstCtx#IC_1 InstCtx#STO_1 IR#_constantDeclarationIR)
+      1. (? Inst#InstDecl: (BLOCK) InstCtx#IC_0 InstCtx#STO_0 |- IR#instantiationIR : InstCtx#IC_1 InstCtx#STO_1 IR#_constantDeclarationIR)
 
       2. Result in: % % |- % : InstCtx#IC_1 InstCtx#STO_1
 

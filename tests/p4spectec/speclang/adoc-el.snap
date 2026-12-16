@@ -23234,6 +23234,16 @@ rule Hoist#Decl/actionDeclarationIR:
 
 
 
+rule Hoist#Decl/functionDeclarationIR:
+
+      |- annotationList functionPrototypeIR blockStatementIR
+          : annotationList functionPrototypeIR blockStatementIR_hoisted
+  -- Hoist#Block:  |- blockStatementIR : blockStatementIR_hoisted
+
+
+
+
+
 rule Hoist#Decl/others:
    |- declarationIR : declarationIR
   -- otherwise
@@ -23370,7 +23380,7 @@ relation Inst#InstDecl:
       |- instantiationIR : instContext store constantDeclarationIR
 
 relation Inst#FuncDecl:
-  cursor instContext |- functionDeclarationIR : instContext
+  cursor instContext store |- functionDeclarationIR : instContext store
 
 relation Inst#ActionDecl:
   cursor instContext store |- actionDeclarationIR : instContext store
@@ -24213,8 +24223,8 @@ relation Inst#ObjectDecl:
 rulegroup Inst#ObjectDecl {
 
   rule Inst#ObjectDecl/functionDeclarationIR:
-    IC_0 STO |- functionDeclarationIR : IC_1 STO
-    -- Inst#FuncDecl: BLOCK IC_0 |- functionDeclarationIR : IC_1
+    IC_0 STO_0 |- functionDeclarationIR : IC_1 STO_1
+    -- Inst#FuncDecl: BLOCK IC_0 STO_0 |- functionDeclarationIR : IC_1 STO_1
 
   rule Inst#ObjectDecl/instantiationIR:
     IC_0 STO_0 |- instantiationIR : IC_1 STO_1
@@ -24313,19 +24323,22 @@ rule Inst#Decl/instantiationIR:
 
 
 rule Inst#FuncDecl:
-  p IC_0
+  p IC_0 STO_0
       |- annotationList
       (
         typeIR nameIR
         (`< typeParameterListIR_expl ',' typeParameterListIR_impl `>)
         `( parameterListIR `)) blockStatementIR
-          : IC_1
+          : IC_1 STO_1
+  -- if IC_body = $InstCtx#inherit(BLOCK, IC_0)
+  -- Inst#Block:
+      IC_body STO_0 |- blockStatementIR : _ STO_1 blockStatementIR_inst
   -- if callableId = $Dynamic#callableId_IR(nameIR, parameterListIR)
   -- if typeParameterListIR
       = typeParameterListIR_expl ++ typeParameterListIR_impl
   -- if definedFunctionDef
       = FUNCTION nameIR `< typeParameterListIR `> `( parameterListIR `)
-      blockStatementIR
+      blockStatementIR_inst
   -- if IC_1
       = $InstCtx#add_callableDef_overload(
           p,
@@ -24334,8 +24347,8 @@ rule Inst#FuncDecl:
           definedFunctionDef)
 
 rule Inst#Decl/functionDeclarationIR:
-  IC_0 STO |- functionDeclarationIR : IC_1 STO
-  -- Inst#FuncDecl: GLOBAL IC_0 |- functionDeclarationIR : IC_1
+  IC_0 STO_0 |- functionDeclarationIR : IC_1 STO_1
+  -- Inst#FuncDecl: GLOBAL IC_0 STO_0 |- functionDeclarationIR : IC_1 STO_1
 
 
 
