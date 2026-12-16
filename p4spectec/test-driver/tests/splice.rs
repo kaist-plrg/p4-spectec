@@ -2,7 +2,8 @@
 //!
 //! Each fixture under `tests/p4spectec/splice/neg` is a skeleton
 //! that must fail to splice against `tests/p4spectec/splice/minimal.spectec`;
-//! each under `tests/p4spectec/splice/pos` must splice.
+//! each under `tests/p4spectec/splice/warn` must splice with a warning,
+//! and each under `tests/p4spectec/splice/pos` must splice.
 //! The warnings and any error are compared with the snapshot `<stem>.snap` beside the skeleton,
 //! and a spliced text with the snapshot `<stem>.out.snap`.
 
@@ -25,6 +26,8 @@ struct Fixtures {
     spec: &'static str,
     /// Names whether splicing must pass or fail.
     outcome: Outcome,
+    /// Requires a passing splice to report a warning.
+    warns: bool,
 }
 
 impl Fixtures {
@@ -41,6 +44,9 @@ impl Fixtures {
             let (result, mut reports) =
                 splicer::splice_strings_with_warnings(&spec_el, &spec_pl, &[(&text_path, &text)]);
             match (self.outcome, result) {
+                (Outcome::Pass, Ok(_)) if self.warns && reports.is_empty() => {
+                    panic!("{}: splicing reported no warning", path.display())
+                }
                 (Outcome::Pass, Ok(texts)) => {
                     check_text(&path.with_extension("out.snap"), &texts.concat());
                 }
@@ -59,16 +65,36 @@ impl Fixtures {
 
 // = Tests
 
-const NEG: Fixtures =
-    Fixtures { dir: "splice/neg", spec: "splice/minimal.spectec", outcome: Outcome::Fail };
+const NEG: Fixtures = Fixtures {
+    dir: "splice/neg",
+    spec: "splice/minimal.spectec",
+    outcome: Outcome::Fail,
+    warns: false,
+};
 
 #[test]
 fn neg() {
     NEG.check();
 }
 
-const POS: Fixtures =
-    Fixtures { dir: "splice/pos", spec: "splice/minimal.spectec", outcome: Outcome::Pass };
+const WARN: Fixtures = Fixtures {
+    dir: "splice/warn",
+    spec: "splice/minimal.spectec",
+    outcome: Outcome::Pass,
+    warns: true,
+};
+
+#[test]
+fn warn() {
+    WARN.check();
+}
+
+const POS: Fixtures = Fixtures {
+    dir: "splice/pos",
+    spec: "splice/minimal.spectec",
+    outcome: Outcome::Pass,
+    warns: false,
+};
 
 #[test]
 fn pos() {
