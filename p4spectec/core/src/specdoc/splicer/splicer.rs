@@ -235,8 +235,12 @@ impl<'spec, SpliceKind: Kind<'spec>> Splice for Splicer<'spec, SpliceKind> {
         );
     }
 
-    /// Collects unused totals and sorted key notes, including empty stores.
+    /// Collects unused totals and sorted key notes, skipping empty stores.
     fn warn_unused(&self, warnings: &mut Vec<Report>) {
+        // Skip stores with no key to leave unused
+        if self.store.cardinal() == 0 {
+            return;
+        }
         let keys = self
             .store
             .unused()
