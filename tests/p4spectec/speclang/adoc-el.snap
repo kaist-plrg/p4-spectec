@@ -16786,6 +16786,38 @@ rulegroup Typing#Stmt/callStatement {
         = callableTargetIR `< typeArgumentIR_inferred* `> `( argumentIR_cast* `)
         ';'
 
+  rule Typing#Stmt/callStatement-typeArgumentList-static_assert:
+    p TC
+        |- lvalue_callable `< typeArgumentList `> `( argumentList `) ';'
+            : TC emptyStatementIR
+    -- Typing#CallableTarget_lvalue: p TC |- lvalue_callable : callableTargetIR
+    -- Typing#TypeArgumentList:
+        p TC $TypCtx#bound(p, TC)
+            |- typeArgumentList : typeArgumentIR* '#' typeId_impl*
+    -- Typing#ArgumentList: p TC |- argumentList : argumentIR*
+    -- if B
+        = $Stdlib#union_set<typeId>($TypCtx#bound(p, TC), `{ typeId_impl* `})
+    -- Typing#CallableType:
+        p TC B
+            |- callableTargetIR `< typeArgumentIR* `> `( argumentIR* `)
+                : callableTypeIR `< '#' typeId_inserted* `>
+                `( '#' id_default* '#' id_optional* `)
+    -- if typeArgumentIR_infer* = typeArgumentIR* ++ (_NAME typeId_inserted)*
+    -- if typeId_infer* = typeId_impl* ++ typeId_inserted*
+    -- Typing#Call:
+        p TC
+            |- callableTypeIR `< typeArgumentIR_infer* '#' typeId_infer* `>
+            `( argumentIR* '#' id_default* '#' id_optional* `)
+                : typeIR_ret `< typeArgumentIR_inferred* `>
+                `( argumentIR_cast* `)
+    -- if $Typing#is_static_assert_callableTypeIR(callableTypeIR)
+    -- if callExpressionIR
+        = callableTargetIR `< typeArgumentIR_inferred* `> `( argumentIR_cast* `)
+    -- if expressionNoteIR = `( typeIR_ret LCTK `)
+    -- StaticEval#Expr:
+        p TC |- (callExpressionIR '#' expressionNoteIR) ~> (_B true)
+    -- if emptyStatementIR = ';'
+
   rule Typing#Stmt/callStatement-typeArgumentList:
     p TC
         |- lvalue_callable `< typeArgumentList `> `( argumentList `) ';'
@@ -16810,6 +16842,7 @@ rulegroup Typing#Stmt/callStatement {
             `( argumentIR* '#' id_default* '#' id_optional* `)
                 : typeIR_ret `< typeArgumentIR_inferred* `>
                 `( argumentIR_cast* `)
+    -- if ~$Typing#is_static_assert_callableTypeIR(callableTypeIR)
     -- if callStatementIR
         = callableTargetIR `< typeArgumentIR_inferred* `> `( argumentIR_cast* `)
         ';'

@@ -18636,6 +18636,26 @@ relation Typing#Stmt: Common#cursor TypCtx#typingContext |- P4#statement : TypCt
     -- let IR#callStatementIR = IR#callableTargetIR `< IR#typeArgumentIR_inferred*{IR#typeArgumentIR_inferred <- IR#typeArgumentIR_inferred*} `> `( IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*} `) ';'
     -- output: % % |- % : TypCtx#TC IR#callStatementIR as IR#statementIR
 
+    rulepath callStatement-typeArgumentList-static_assert
+    -- let P4#callStatement' = P4#callStatement
+    -- if P4#callStatement' matches % `< % `> `( % `) ';'
+    -- let P4#lvalue_callable `< P4#typeArgumentList `> `( P4#argumentList `) ';' = P4#callStatement'
+    -- Typing#CallableTarget_lvalue: Common#p TypCtx#TC |- P4#lvalue_callable : IR#callableTargetIR
+    -- Typing#TypeArgumentList: Common#p TypCtx#TC $TypCtx#bound(Common#p, TypCtx#TC) |- P4#typeArgumentList : IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} '#' IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*}
+    -- Typing#ArgumentList: Common#p TypCtx#TC |- P4#argumentList : IR#argumentIR*{IR#argumentIR <- IR#argumentIR*}
+    -- let IR#B = $Stdlib#union_set<IR#typeId>($TypCtx#bound(Common#p, TypCtx#TC), `{ IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} `})
+    -- Typing#CallableType: Common#p TypCtx#TC IR#B |- IR#callableTargetIR `< IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} `) : Static#callableTypeIR `< '#' IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*} `> `( '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `)
+    -- let IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} = IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} ++ _NAME IR#typeId_inserted as IR#typeIR*{IR#typeId_inserted <- IR#typeId_inserted*}
+    -- let IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} = IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} ++ IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*}
+    -- Typing#Call: Common#p TypCtx#TC |- Static#callableTypeIR `< IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} '#' IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `) : IR#typeIR_ret `< IR#typeArgumentIR_inferred*{IR#typeArgumentIR_inferred <- IR#typeArgumentIR_inferred*} `> `( IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*} `)
+    -- if $Typing#is_static_assert_callableTypeIR(Static#callableTypeIR)
+    -- let IR#callExpressionIR = IR#callableTargetIR `< IR#typeArgumentIR_inferred*{IR#typeArgumentIR_inferred <- IR#typeArgumentIR_inferred*} `> `( IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*} `)
+    -- let IR#expressionNoteIR = `( IR#typeIR_ret LCTK `)
+    -- StaticEval#Expr: Common#p TypCtx#TC |- IR#callExpressionIR as IR#expressionIR '#' IR#expressionNoteIR ~> IR#value
+    -- if (IR#value = _B true as IR#value)
+    -- let IR#emptyStatementIR = ';'
+    -- output: % % |- % : TypCtx#TC IR#emptyStatementIR as IR#statementIR
+
     rulepath callStatement-typeArgumentList
     -- let P4#callStatement' = P4#callStatement
     -- if P4#callStatement' matches % `< % `> `( % `) ';'
@@ -18648,6 +18668,7 @@ relation Typing#Stmt: Common#cursor TypCtx#typingContext |- P4#statement : TypCt
     -- let IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} = IR#typeArgumentIR*{IR#typeArgumentIR <- IR#typeArgumentIR*} ++ _NAME IR#typeId_inserted as IR#typeIR*{IR#typeId_inserted <- IR#typeId_inserted*}
     -- let IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} = IR#typeId_impl*{IR#typeId_impl <- IR#typeId_impl*} ++ IR#typeId_inserted*{IR#typeId_inserted <- IR#typeId_inserted*}
     -- Typing#Call: Common#p TypCtx#TC |- Static#callableTypeIR `< IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} '#' IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `) : IR#typeIR_ret `< IR#typeArgumentIR_inferred*{IR#typeArgumentIR_inferred <- IR#typeArgumentIR_inferred*} `> `( IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*} `)
+    -- if ~$Typing#is_static_assert_callableTypeIR(Static#callableTypeIR)
     -- let IR#callStatementIR = IR#callableTargetIR `< IR#typeArgumentIR_inferred*{IR#typeArgumentIR_inferred <- IR#typeArgumentIR_inferred*} `> `( IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*} `) ';'
     -- output: % % |- % : TypCtx#TC IR#callStatementIR as IR#statementIR
 

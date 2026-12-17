@@ -26160,6 +26160,33 @@ source: test-driver/tests/speclang.rs
 \end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{lvalue}}_{\mathsf{callable}}\,\left(\mathsf{argumentList}\right)\,\mathbin{\mathtt{;}} : \mathsf{TC}\,\mathsf{callStatementIR}}}
 \end{array} \\[1ex]
 \begin{array}{l}
+{\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Stmt-callStatement-typeArgumentList-static\_assert}}} \\
+{\displaystyle \frac{\begin{array}{r@{\quad}l}
+{\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{lvalue}}_{\mathsf{callable}} : \mathsf{callableTargetIR} \\
+{\scriptstyle\mathtt{(2)}} & \mathsf{p}\,\mathsf{TC}\,\mathrm{TypCtx\#bound}\left(\mathsf{p}, \mathsf{TC}\right) \\
+ & \quad\quad\mathrel{\vdash} \mathsf{typeArgumentList} : {\mathsf{typeArgumentIR}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast} \\
+{\scriptstyle\mathtt{(3)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \mathsf{argumentList} : {\mathsf{argumentIR}}^{\ast} \\
+{\scriptstyle\mathtt{(4)}} & \mathsf{B} = \mathrm{Stdlib\#union\_set}\left\langle\mathsf{typeId}\right\rangle\left(\mathrm{TypCtx\#bound}\left(\mathsf{p}, \mathsf{TC}\right), \left\{{{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast}\right\}\right) \\
+{\scriptstyle\mathtt{(5)}} & \mathsf{p}\,\mathsf{TC}\,\mathsf{B} \\
+ & \quad\quad\mathrel{\vdash} \mathsf{callableTargetIR}\,\left\langle{\mathsf{typeArgumentIR}}^{\ast}\right\rangle\,\left({\mathsf{argumentIR}}^{\ast}\right) \\
+ & \quad\quad\quad\quad: \mathsf{callableTypeIR}\,\left\langle\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{inserted}}}^{\ast}\right\rangle\,\left(\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}\right) \\
+{\scriptstyle\mathtt{(6)}} & {{\mathsf{typeArgumentIR}}_{\mathsf{infer}}}^{\ast} = {\mathsf{typeArgumentIR}}^{\ast} \mathbin{+\!\!+} {\left({\,}_{\mathsf{NAME}}\,{\mathsf{typeId}}_{\mathsf{inserted}}\right)}^{\ast} \\
+{\scriptstyle\mathtt{(7)}} & {{\mathsf{typeId}}_{\mathsf{infer}}}^{\ast} = {{\mathsf{typeId}}_{\mathsf{impl}}}^{\ast} \mathbin{+\!\!+} {{\mathsf{typeId}}_{\mathsf{inserted}}}^{\ast} \\
+{\scriptstyle\mathtt{(8)}} & \mathsf{p}\,\mathsf{TC} \\
+ & \quad\quad\mathrel{\vdash} \begin{array}{l}
+\mathsf{callableTypeIR}\,\left\langle{{\mathsf{typeArgumentIR}}_{\mathsf{infer}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{typeId}}_{\mathsf{infer}}}^{\ast}\right\rangle \\
+\quad\quad\left({\mathsf{argumentIR}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}\right)
+\end{array} \\
+ & \quad\quad\quad\quad: {\mathsf{typeIR}}_{\mathsf{ret}}\,\left\langle{{\mathsf{typeArgumentIR}}_{\mathsf{inferred}}}^{\ast}\right\rangle\,\left({{\mathsf{argumentIR}}_{\mathsf{cast}}}^{\ast}\right) \\
+{\scriptstyle\mathtt{(9)}} & \mathrm{Typing\#is\_static\_assert\_callableTypeIR}\left(\mathsf{callableTypeIR}\right) \\
+{\scriptstyle\mathtt{(10)}} & \mathsf{callExpressionIR} \\
+ & \quad\quad= \mathsf{callableTargetIR}\,\left\langle{{\mathsf{typeArgumentIR}}_{\mathsf{inferred}}}^{\ast}\right\rangle\,\left({{\mathsf{argumentIR}}_{\mathsf{cast}}}^{\ast}\right) \\
+{\scriptstyle\mathtt{(11)}} & \mathsf{expressionNoteIR} = \left({\mathsf{typeIR}}_{\mathsf{ret}}\,\mathsf{LCTK}\right) \\
+{\scriptstyle\mathtt{(12)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} \left(\mathsf{callExpressionIR}\,\mathbin{\mathtt{\#}}\,\mathsf{expressionNoteIR}\right) \hookrightarrow \left({\,}_{\mathsf{B}}\,\mathsf{true}\right) \\
+{\scriptstyle\mathtt{(13)}} & \mathsf{emptyStatementIR} = \mathbin{\mathtt{;}}
+\end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{lvalue}}_{\mathsf{callable}}\,\left\langle\mathsf{typeArgumentList}\right\rangle\,\left(\mathsf{argumentList}\right)\,\mathbin{\mathtt{;}} : \mathsf{TC}\,\mathsf{emptyStatementIR}}}
+\end{array} \\[1ex]
+\begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Typing\#Stmt-callStatement-typeArgumentList}}} \\
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
 {\scriptstyle\mathtt{(1)}} & \mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{lvalue}}_{\mathsf{callable}} : \mathsf{callableTargetIR} \\
@@ -26178,7 +26205,8 @@ source: test-driver/tests/speclang.rs
 \quad\quad\left({\mathsf{argumentIR}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{default}}}^{\ast}\,\mathbin{\mathtt{\#}}\,{{\mathsf{id}}_{\mathsf{optional}}}^{\ast}\right)
 \end{array} \\
  & \quad\quad\quad\quad: {\mathsf{typeIR}}_{\mathsf{ret}}\,\left\langle{{\mathsf{typeArgumentIR}}_{\mathsf{inferred}}}^{\ast}\right\rangle\,\left({{\mathsf{argumentIR}}_{\mathsf{cast}}}^{\ast}\right) \\
-{\scriptstyle\mathtt{(9)}} & \mathsf{callStatementIR} \\
+{\scriptstyle\mathtt{(9)}} & \neg \mathrm{Typing\#is\_static\_assert\_callableTypeIR}\left(\mathsf{callableTypeIR}\right) \\
+{\scriptstyle\mathtt{(10)}} & \mathsf{callStatementIR} \\
  & \quad\quad= \mathsf{callableTargetIR}\,\left\langle{{\mathsf{typeArgumentIR}}_{\mathsf{inferred}}}^{\ast}\right\rangle\,\left({{\mathsf{argumentIR}}_{\mathsf{cast}}}^{\ast}\right)\,\mathbin{\mathtt{;}}
 \end{array}}{\mathsf{p}\,\mathsf{TC} \mathrel{\vdash} {\mathsf{lvalue}}_{\mathsf{callable}}\,\left\langle\mathsf{typeArgumentList}\right\rangle\,\left(\mathsf{argumentList}\right)\,\mathbin{\mathtt{;}} : \mathsf{TC}\,\mathsf{callStatementIR}}}
 \end{array}

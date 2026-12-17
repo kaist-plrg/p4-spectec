@@ -26350,9 +26350,29 @@ relation Typing#Stmt: Common#p TypCtx#TC |- P4#statement' : % %
 
                           1. (Typing#Call: Common#p TypCtx#TC |- Static#callableTypeIR `< IR#typeArgumentIR_infer*{IR#typeArgumentIR_infer <- IR#typeArgumentIR_infer*} '#' IR#typeId_infer*{IR#typeId_infer <- IR#typeId_infer*} `> `( IR#argumentIR*{IR#argumentIR <- IR#argumentIR*} '#' IR#id_default*{IR#id_default <- IR#id_default*} '#' IR#id_optional*{IR#id_optional <- IR#id_optional*} `) : IR#typeIR_ret `< IR#typeArgumentIR_inferred*{IR#typeArgumentIR_inferred <- IR#typeArgumentIR_inferred*} `> `( IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*} `))
 
-                            1. (Let IR#callStatementIR be IR#callableTargetIR `< IR#typeArgumentIR_inferred*{IR#typeArgumentIR_inferred <- IR#typeArgumentIR_inferred*} `> `( IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*} `) ';')
+                            1. Case analysis on $Typing#is_static_assert_callableTypeIR(Static#callableTypeIR) (total)
 
-                              1. Result in: % % |- % : TypCtx#TC IR#callStatementIR as IR#statementIR
+                              1. Case true
+
+                                1. (Let IR#callExpressionIR be IR#callableTargetIR `< IR#typeArgumentIR_inferred*{IR#typeArgumentIR_inferred <- IR#typeArgumentIR_inferred*} `> `( IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*} `))
+
+                                  1. (Let IR#expressionNoteIR be `( IR#typeIR_ret LCTK `))
+
+                                    1. (StaticEval#Expr: Common#p TypCtx#TC |- IR#callExpressionIR as IR#expressionIR '#' IR#expressionNoteIR ~> IR#value)
+
+                                      1. If ((IR#value = _B true as IR#value)), then
+
+                                        1. (Let IR#emptyStatementIR be ';')
+
+                                          1. Result in: % % |- % : TypCtx#TC IR#emptyStatementIR as IR#statementIR
+
+                                      1. Else Dangling
+
+                              2. Case false
+
+                                1. (Let IR#callStatementIR be IR#callableTargetIR `< IR#typeArgumentIR_inferred*{IR#typeArgumentIR_inferred <- IR#typeArgumentIR_inferred*} `> `( IR#argumentIR_cast*{IR#argumentIR_cast <- IR#argumentIR_cast*} `) ';')
+
+                                  1. Result in: % % |- % : TypCtx#TC IR#callStatementIR as IR#statementIR
 
   4. Case (% has type P4#directApplicationStatement)
 
