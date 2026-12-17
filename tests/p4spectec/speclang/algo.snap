@@ -6651,8 +6651,8 @@ def $ValOps#bin_div(IR#value, IR#value) : IR#value =
   -- if P4#integerLiteral' matches % W %
   -- let Stdlib#w' W Stdlib#i_r = P4#integerLiteral'
   -- if (Stdlib#w = Stdlib#w')
-  -- let Stdlib#i_l' = $ValOps#bitstr_to_int(Stdlib#w as int, Stdlib#i_l)
-  -- let Stdlib#i_r' = $ValOps#bitstr_to_int(Stdlib#w as int, Stdlib#i_r)
+  -- let Stdlib#i_l' = $ValOps#int_to_bitstr(Stdlib#w as int, Stdlib#i_l)
+  -- let Stdlib#i_r' = $ValOps#int_to_bitstr(Stdlib#w as int, Stdlib#i_r)
   -- if (Stdlib#i_r' =/= +0)
   -- let Stdlib#i' = $ValOps#int_to_bitstr(Stdlib#w as int, (Stdlib#i_l' / Stdlib#i_r'))
 
@@ -6679,8 +6679,8 @@ def $ValOps#bin_mod(IR#value, IR#value) : IR#value =
   -- if P4#integerLiteral' matches % W %
   -- let Stdlib#w' W Stdlib#i_r = P4#integerLiteral'
   -- if (Stdlib#w = Stdlib#w')
-  -- let Stdlib#i_l' = $ValOps#bitstr_to_int(Stdlib#w as int, Stdlib#i_l)
-  -- let Stdlib#i_r' = $ValOps#bitstr_to_int(Stdlib#w as int, Stdlib#i_r)
+  -- let Stdlib#i_l' = $ValOps#int_to_bitstr(Stdlib#w as int, Stdlib#i_l)
+  -- let Stdlib#i_r' = $ValOps#int_to_bitstr(Stdlib#w as int, Stdlib#i_r)
   -- if (Stdlib#i_r' =/= +0)
   -- let Stdlib#i' = $ValOps#int_to_bitstr(Stdlib#w as int, (Stdlib#i_l' \ Stdlib#i_r'))
 
@@ -6717,7 +6717,7 @@ def $ValOps#bin_shl(IR#value, IR#value) : IR#value =
   -- let Stdlib#w_r S Stdlib#i_r = P4#integerLiteral'
   -- let Stdlib#i_r' = $ValOps#bitstr_to_int(Stdlib#w_r as int, Stdlib#i_r)
 
-  clause 3 : (IR#value, IR#value') = $ValOps#bin_shl(Stdlib#w_l W Stdlib#i_l as IR#value, Stdlib#w_l W $ValOps#bitstr_to_int(Stdlib#w_l as int, Stdlib#i_r) as IR#value)
+  clause 3 : (IR#value, IR#value') = Stdlib#w_l W Stdlib#i' as IR#value
   -- if IR#value <: P4#integerLiteral
   -- let P4#integerLiteral = IR#value as P4#integerLiteral
   -- if P4#integerLiteral matches % W %
@@ -6726,6 +6726,7 @@ def $ValOps#bin_shl(IR#value, IR#value) : IR#value =
   -- let P4#integerLiteral' = IR#value' as P4#integerLiteral
   -- if P4#integerLiteral' matches D %
   -- let D Stdlib#i_r = P4#integerLiteral'
+  -- let Stdlib#i' = $ValOps#int_to_bitstr(Stdlib#w_l as int, $ValOps#shl(Stdlib#i_l, $Stdlib#min_int([Stdlib#i_r, Stdlib#w_l as int])))
 
   clause 4 : (IR#value, IR#value') = Stdlib#w_l W Stdlib#i' as IR#value
   -- if IR#value <: P4#integerLiteral
@@ -6736,7 +6737,7 @@ def $ValOps#bin_shl(IR#value, IR#value) : IR#value =
   -- let P4#integerLiteral' = IR#value' as P4#integerLiteral
   -- if P4#integerLiteral' matches % W %
   -- let Stdlib#w_r W Stdlib#i_r = P4#integerLiteral'
-  -- let Stdlib#i' = $ValOps#int_to_bitstr(Stdlib#w_l as int, $ValOps#shl(Stdlib#i_l, Stdlib#i_r))
+  -- let Stdlib#i' = $ValOps#int_to_bitstr(Stdlib#w_l as int, $ValOps#shl(Stdlib#i_l, $Stdlib#min_int([Stdlib#i_r, Stdlib#w_l as int])))
 
   clause 5 : (IR#value, IR#value') = Stdlib#w_l W Stdlib#i' as IR#value
   -- if IR#value <: P4#integerLiteral
@@ -6748,9 +6749,9 @@ def $ValOps#bin_shl(IR#value, IR#value) : IR#value =
   -- if P4#integerLiteral' matches % S %
   -- let Stdlib#w_r S Stdlib#i_r = P4#integerLiteral'
   -- let Stdlib#i_r' = $ValOps#bitstr_to_int(Stdlib#w_r as int, Stdlib#i_r)
-  -- let Stdlib#i' = $ValOps#int_to_bitstr(Stdlib#w_l as int, $ValOps#shl(Stdlib#i_l, Stdlib#i_r'))
+  -- let Stdlib#i' = $ValOps#int_to_bitstr(Stdlib#w_l as int, $ValOps#shl(Stdlib#i_l, $Stdlib#min_int([Stdlib#i_r', Stdlib#w_l as int])))
 
-  clause 6 : (IR#value, IR#value') = $ValOps#bin_shl(Stdlib#w_l S Stdlib#i_l as IR#value, Stdlib#w_l S $ValOps#bitstr_to_int(Stdlib#w_l as int, Stdlib#i_r) as IR#value)
+  clause 6 : (IR#value, IR#value') = Stdlib#w_l S Stdlib#i' as IR#value
   -- if IR#value <: P4#integerLiteral
   -- let P4#integerLiteral = IR#value as P4#integerLiteral
   -- if P4#integerLiteral matches % S %
@@ -6759,6 +6760,8 @@ def $ValOps#bin_shl(IR#value, IR#value) : IR#value =
   -- let P4#integerLiteral' = IR#value' as P4#integerLiteral
   -- if P4#integerLiteral' matches D %
   -- let D Stdlib#i_r = P4#integerLiteral'
+  -- let Stdlib#i_l' = $ValOps#bitstr_to_int(Stdlib#w_l as int, Stdlib#i_l)
+  -- let Stdlib#i' = $ValOps#int_to_bitstr(Stdlib#w_l as int, $ValOps#shl(Stdlib#i_l', $Stdlib#min_int([Stdlib#i_r, Stdlib#w_l as int])))
 
   clause 7 : (IR#value, IR#value') = Stdlib#w_l S Stdlib#i' as IR#value
   -- if IR#value <: P4#integerLiteral
@@ -6770,7 +6773,7 @@ def $ValOps#bin_shl(IR#value, IR#value) : IR#value =
   -- if P4#integerLiteral' matches % W %
   -- let Stdlib#w_r W Stdlib#i_r = P4#integerLiteral'
   -- let Stdlib#i_l' = $ValOps#bitstr_to_int(Stdlib#w_l as int, Stdlib#i_l)
-  -- let Stdlib#i' = $ValOps#int_to_bitstr(Stdlib#w_l as int, $ValOps#shl(Stdlib#i_l', Stdlib#i_r))
+  -- let Stdlib#i' = $ValOps#int_to_bitstr(Stdlib#w_l as int, $ValOps#shl(Stdlib#i_l', $Stdlib#min_int([Stdlib#i_r, Stdlib#w_l as int])))
 
   clause 8 : (IR#value, IR#value') = Stdlib#w_l S Stdlib#i' as IR#value
   -- if IR#value <: P4#integerLiteral
@@ -6783,7 +6786,7 @@ def $ValOps#bin_shl(IR#value, IR#value) : IR#value =
   -- let Stdlib#w_r S Stdlib#i_r = P4#integerLiteral'
   -- let Stdlib#i_l' = $ValOps#bitstr_to_int(Stdlib#w_l as int, Stdlib#i_l)
   -- let Stdlib#i_r' = $ValOps#bitstr_to_int(Stdlib#w_r as int, Stdlib#i_r)
-  -- let Stdlib#i' = $ValOps#int_to_bitstr(Stdlib#w_l as int, $ValOps#shl(Stdlib#i_l', Stdlib#i_r'))
+  -- let Stdlib#i' = $ValOps#int_to_bitstr(Stdlib#w_l as int, $ValOps#shl(Stdlib#i_l', $Stdlib#min_int([Stdlib#i_r', Stdlib#w_l as int])))
 
 def $ValOps#bin_shr(IR#value, IR#value) : IR#value =
 
@@ -6818,7 +6821,7 @@ def $ValOps#bin_shr(IR#value, IR#value) : IR#value =
   -- let Stdlib#w_r S Stdlib#i_r = P4#integerLiteral'
   -- let Stdlib#i_r' = $ValOps#bitstr_to_int(Stdlib#w_r as int, Stdlib#i_r)
 
-  clause 3 : (IR#value, IR#value') = $ValOps#bin_shr(Stdlib#w_l W Stdlib#i_l as IR#value, Stdlib#w_l W $ValOps#bitstr_to_int(Stdlib#w_l as int, Stdlib#i_r) as IR#value)
+  clause 3 : (IR#value, IR#value') = Stdlib#w_l W Stdlib#i' as IR#value
   -- if IR#value <: P4#integerLiteral
   -- let P4#integerLiteral = IR#value as P4#integerLiteral
   -- if P4#integerLiteral matches % W %
@@ -6827,6 +6830,7 @@ def $ValOps#bin_shr(IR#value, IR#value) : IR#value =
   -- let P4#integerLiteral' = IR#value' as P4#integerLiteral
   -- if P4#integerLiteral' matches D %
   -- let D Stdlib#i_r = P4#integerLiteral'
+  -- let Stdlib#i' = $ValOps#int_to_bitstr(Stdlib#w_l as int, $ValOps#shr(Stdlib#i_l, $Stdlib#min_int([Stdlib#i_r, Stdlib#w_l as int])))
 
   clause 4 : (IR#value, IR#value') = Stdlib#w_l W Stdlib#i' as IR#value
   -- if IR#value <: P4#integerLiteral
@@ -6837,7 +6841,7 @@ def $ValOps#bin_shr(IR#value, IR#value) : IR#value =
   -- let P4#integerLiteral' = IR#value' as P4#integerLiteral
   -- if P4#integerLiteral' matches % W %
   -- let Stdlib#w_r W Stdlib#i_r = P4#integerLiteral'
-  -- let Stdlib#i' = $ValOps#int_to_bitstr(Stdlib#w_l as int, $ValOps#shr(Stdlib#i_l, Stdlib#i_r))
+  -- let Stdlib#i' = $ValOps#int_to_bitstr(Stdlib#w_l as int, $ValOps#shr(Stdlib#i_l, $Stdlib#min_int([Stdlib#i_r, Stdlib#w_l as int])))
 
   clause 5 : (IR#value, IR#value') = Stdlib#w_l W Stdlib#i' as IR#value
   -- if IR#value <: P4#integerLiteral
@@ -6849,7 +6853,7 @@ def $ValOps#bin_shr(IR#value, IR#value) : IR#value =
   -- if P4#integerLiteral' matches % S %
   -- let Stdlib#w_r S Stdlib#i_r = P4#integerLiteral'
   -- let Stdlib#i_r' = $ValOps#bitstr_to_int(Stdlib#w_r as int, Stdlib#i_r)
-  -- let Stdlib#i' = $ValOps#int_to_bitstr(Stdlib#w_l as int, $ValOps#shr(Stdlib#i_l, Stdlib#i_r'))
+  -- let Stdlib#i' = $ValOps#int_to_bitstr(Stdlib#w_l as int, $ValOps#shr(Stdlib#i_l, $Stdlib#min_int([Stdlib#i_r', Stdlib#w_l as int])))
 
   clause 6 : (IR#value, IR#value') = Stdlib#w_l S Stdlib#i'' as IR#value
   -- if IR#value <: P4#integerLiteral
@@ -6865,7 +6869,7 @@ def $ValOps#bin_shr(IR#value, IR#value) : IR#value =
   -- let Stdlib#i = (Stdlib#w_l - 1)
   -- if Stdlib#i <: nat
   -- let Stdlib#w_l' = Stdlib#i as nat
-  -- let Stdlib#i' = $ValOps#shr_arith(Stdlib#i_l, Stdlib#i_r, $ValOps#pow2(Stdlib#w_l'))
+  -- let Stdlib#i' = $ValOps#shr_arith(Stdlib#i_l, $Stdlib#min_int([Stdlib#i_r, Stdlib#w_l as int]), $ValOps#pow2(Stdlib#w_l'))
   -- let Stdlib#i'' = $ValOps#int_to_bitstr(Stdlib#w_l as int, Stdlib#i')
 
   clause 7 : (IR#value, IR#value') = Stdlib#w_l S Stdlib#i'' as IR#value
@@ -6879,7 +6883,7 @@ def $ValOps#bin_shr(IR#value, IR#value) : IR#value =
   -- let D Stdlib#i_r = P4#integerLiteral'
   -- let Stdlib#i_l' = $ValOps#bitstr_to_int(Stdlib#w_l as int, Stdlib#i_l)
   -- if (Stdlib#i_l' >= 0 as int)
-  -- let Stdlib#i' = $ValOps#shr(Stdlib#i_l, Stdlib#i_r)
+  -- let Stdlib#i' = $ValOps#shr(Stdlib#i_l, $Stdlib#min_int([Stdlib#i_r, Stdlib#w_l as int]))
   -- let Stdlib#i'' = $ValOps#int_to_bitstr(Stdlib#w_l as int, Stdlib#i')
 
   clause 8 : (IR#value, IR#value') = Stdlib#w_l S Stdlib#i'' as IR#value
@@ -6896,7 +6900,7 @@ def $ValOps#bin_shr(IR#value, IR#value) : IR#value =
   -- let Stdlib#i = (Stdlib#w_l - 1)
   -- if Stdlib#i <: nat
   -- let Stdlib#w_l' = Stdlib#i as nat
-  -- let Stdlib#i' = $ValOps#shr_arith(Stdlib#i_l, Stdlib#i_r, $ValOps#pow2(Stdlib#w_l'))
+  -- let Stdlib#i' = $ValOps#shr_arith(Stdlib#i_l, $Stdlib#min_int([Stdlib#i_r, Stdlib#w_l as int]), $ValOps#pow2(Stdlib#w_l'))
   -- let Stdlib#i'' = $ValOps#int_to_bitstr(Stdlib#w_l as int, Stdlib#i')
 
   clause 9 : (IR#value, IR#value') = Stdlib#w_l S Stdlib#i'' as IR#value
@@ -6910,7 +6914,7 @@ def $ValOps#bin_shr(IR#value, IR#value) : IR#value =
   -- let Stdlib#w_r W Stdlib#i_r = P4#integerLiteral'
   -- let Stdlib#i_l' = $ValOps#bitstr_to_int(Stdlib#w_l as int, Stdlib#i_l)
   -- if (Stdlib#i_l' >= 0 as int)
-  -- let Stdlib#i' = $ValOps#shr(Stdlib#i_l, Stdlib#i_r)
+  -- let Stdlib#i' = $ValOps#shr(Stdlib#i_l, $Stdlib#min_int([Stdlib#i_r, Stdlib#w_l as int]))
   -- let Stdlib#i'' = $ValOps#int_to_bitstr(Stdlib#w_l as int, Stdlib#i')
 
   clause 10 : (IR#value, IR#value') = Stdlib#w_l S Stdlib#i'' as IR#value
@@ -6928,7 +6932,7 @@ def $ValOps#bin_shr(IR#value, IR#value) : IR#value =
   -- let Stdlib#i = (Stdlib#w_l - 1)
   -- if Stdlib#i <: nat
   -- let Stdlib#w_l' = Stdlib#i as nat
-  -- let Stdlib#i' = $ValOps#shr_arith(Stdlib#i_l, Stdlib#i_r, $ValOps#pow2(Stdlib#w_l'))
+  -- let Stdlib#i' = $ValOps#shr_arith(Stdlib#i_l, $Stdlib#min_int([Stdlib#i_r, Stdlib#w_l as int]), $ValOps#pow2(Stdlib#w_l'))
   -- let Stdlib#i'' = $ValOps#int_to_bitstr(Stdlib#w_l as int, Stdlib#i')
 
   clause 11 : (IR#value, IR#value') = Stdlib#w_l S Stdlib#i'' as IR#value
@@ -6943,7 +6947,7 @@ def $ValOps#bin_shr(IR#value, IR#value) : IR#value =
   -- let Stdlib#i_l' = $ValOps#bitstr_to_int(Stdlib#w_l as int, Stdlib#i_l)
   -- let Stdlib#i_r' = $ValOps#bitstr_to_int(Stdlib#w_r as int, Stdlib#i_r)
   -- if (Stdlib#i_l' >= 0 as int)
-  -- let Stdlib#i' = $ValOps#shr(Stdlib#i_l, Stdlib#i_r)
+  -- let Stdlib#i' = $ValOps#shr(Stdlib#i_l, $Stdlib#min_int([Stdlib#i_r, Stdlib#w_l as int]))
   -- let Stdlib#i'' = $ValOps#int_to_bitstr(Stdlib#w_l as int, Stdlib#i')
 
 def $ValOps#bin_le(IR#value, IR#value) : bool =

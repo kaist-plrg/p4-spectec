@@ -5776,8 +5776,8 @@ dec $ValOps#bin_div(value, value) : value
 def $ValOps#bin_div(D i_l, D i_r) = D $(i_l / i_r)
 
 def $ValOps#bin_div(w W i_l, w W i_r) = w W i'
-  -- if i_l' = $ValOps#bitstr_to_int(w, i_l)
-  -- if i_r' = $ValOps#bitstr_to_int(w, i_r)
+  -- if i_l' = $ValOps#int_to_bitstr(w, i_l)
+  -- if i_r' = $ValOps#int_to_bitstr(w, i_r)
   -- if i' = $ValOps#int_to_bitstr(w, $(i_l' / i_r'))
 
 def $ValOps#bin_op('/', value_l, value_r) = $ValOps#bin_div(value_l, value_r)
@@ -5791,8 +5791,8 @@ dec $ValOps#bin_mod(value, value) : value
 def $ValOps#bin_mod(D i_l, D i_r) = D $(i_l \ i_r)
 
 def $ValOps#bin_mod(w W i_l, w W i_r) = w W i'
-  -- if i_l' = $ValOps#bitstr_to_int(w, i_l)
-  -- if i_r' = $ValOps#bitstr_to_int(w, i_r)
+  -- if i_l' = $ValOps#int_to_bitstr(w, i_l)
+  -- if i_r' = $ValOps#int_to_bitstr(w, i_r)
   -- if i' = $ValOps#int_to_bitstr(w, $(i_l' \ i_r'))
 
 def $ValOps#bin_op('%', value_l, value_r) = $ValOps#bin_mod(value_l, value_r)
@@ -5810,27 +5810,46 @@ def $ValOps#bin_shl(D i_l, w_r W i_r) = D $ValOps#shl(i_l, i_r)
 def $ValOps#bin_shl(D i_l, w_r S i_r) = D $ValOps#shl(i_l, i_r')
   -- if i_r' = $ValOps#bitstr_to_int(w_r, i_r)
 
-def $ValOps#bin_shl(w_l W i_l, D i_r)
-  = $ValOps#bin_shl(w_l W i_l, w_l W $ValOps#bitstr_to_int(w_l, i_r))
+def $ValOps#bin_shl(w_l W i_l, D i_r) = w_l W i'
+  -- if i'
+      = $ValOps#int_to_bitstr(
+          w_l,
+          $ValOps#shl(i_l, $Stdlib#min_int([i_r, w_l])))
 
 def $ValOps#bin_shl(w_l W i_l, w_r W i_r) = w_l W i'
-  -- if i' = $ValOps#int_to_bitstr(w_l, $ValOps#shl(i_l, i_r))
+  -- if i'
+      = $ValOps#int_to_bitstr(
+          w_l,
+          $ValOps#shl(i_l, $Stdlib#min_int([i_r, w_l])))
 
 def $ValOps#bin_shl(w_l W i_l, w_r S i_r) = w_l W i'
   -- if i_r' = $ValOps#bitstr_to_int(w_r, i_r)
-  -- if i' = $ValOps#int_to_bitstr(w_l, $ValOps#shl(i_l, i_r'))
+  -- if i'
+      = $ValOps#int_to_bitstr(
+          w_l,
+          $ValOps#shl(i_l, $Stdlib#min_int([i_r', w_l])))
 
-def $ValOps#bin_shl(w_l S i_l, D i_r)
-  = $ValOps#bin_shl(w_l S i_l, w_l S $ValOps#bitstr_to_int(w_l, i_r))
+def $ValOps#bin_shl(w_l S i_l, D i_r) = w_l S i'
+  -- if i_l' = $ValOps#bitstr_to_int(w_l, i_l)
+  -- if i'
+      = $ValOps#int_to_bitstr(
+          w_l,
+          $ValOps#shl(i_l', $Stdlib#min_int([i_r, w_l])))
 
 def $ValOps#bin_shl(w_l S i_l, w_r W i_r) = w_l S i'
   -- if i_l' = $ValOps#bitstr_to_int(w_l, i_l)
-  -- if i' = $ValOps#int_to_bitstr(w_l, $ValOps#shl(i_l', i_r))
+  -- if i'
+      = $ValOps#int_to_bitstr(
+          w_l,
+          $ValOps#shl(i_l', $Stdlib#min_int([i_r, w_l])))
 
 def $ValOps#bin_shl(w_l S i_l, w_r S i_r) = w_l S i'
   -- if i_l' = $ValOps#bitstr_to_int(w_l, i_l)
   -- if i_r' = $ValOps#bitstr_to_int(w_r, i_r)
-  -- if i' = $ValOps#int_to_bitstr(w_l, $ValOps#shl(i_l', i_r'))
+  -- if i'
+      = $ValOps#int_to_bitstr(
+          w_l,
+          $ValOps#shl(i_l', $Stdlib#min_int([i_r', w_l])))
 
 def $ValOps#bin_op('<<', value_l, value_r) = $ValOps#bin_shl(value_l, value_r)
 
@@ -5847,40 +5866,51 @@ def $ValOps#bin_shr(D i_l, w_r W i_r) = D $ValOps#shr(i_l, i_r)
 def $ValOps#bin_shr(D i_l, w_r S i_r) = D $ValOps#shr(i_l, i_r')
   -- if i_r' = $ValOps#bitstr_to_int(w_r, i_r)
 
-def $ValOps#bin_shr(w_l W i_l, D i_r)
-  = $ValOps#bin_shr(w_l W i_l, w_l W $ValOps#bitstr_to_int(w_l, i_r))
+def $ValOps#bin_shr(w_l W i_l, D i_r) = w_l W i'
+  -- if i'
+      = $ValOps#int_to_bitstr(
+          w_l,
+          $ValOps#shr(i_l, $Stdlib#min_int([i_r, w_l])))
 
 def $ValOps#bin_shr(w_l W i_l, w_r W i_r) = w_l W i'
-  -- if i' = $ValOps#int_to_bitstr(w_l, $ValOps#shr(i_l, i_r))
+  -- if i'
+      = $ValOps#int_to_bitstr(
+          w_l,
+          $ValOps#shr(i_l, $Stdlib#min_int([i_r, w_l])))
 
 def $ValOps#bin_shr(w_l W i_l, w_r S i_r) = w_l W i'
   -- if i_r' = $ValOps#bitstr_to_int(w_r, i_r)
-  -- if i' = $ValOps#int_to_bitstr(w_l, $ValOps#shr(i_l, i_r'))
+  -- if i'
+      = $ValOps#int_to_bitstr(
+          w_l,
+          $ValOps#shr(i_l, $Stdlib#min_int([i_r', w_l])))
 
 def $ValOps#bin_shr(w_l S i_l, D i_r) = w_l S i''
   -- if i_l' = $ValOps#bitstr_to_int(w_l, i_l)
   -- if $(i_l' < 0)
   -- if w_l' = $(w_l - 1)
-  -- if i' = $ValOps#shr_arith(i_l, i_r, $ValOps#pow2(w_l'))
+  -- if i'
+      = $ValOps#shr_arith(i_l, $Stdlib#min_int([i_r, w_l]), $ValOps#pow2(w_l'))
   -- if i'' = $ValOps#int_to_bitstr(w_l, i')
 
 def $ValOps#bin_shr(w_l S i_l, D i_r) = w_l S i''
   -- if i_l' = $ValOps#bitstr_to_int(w_l, i_l)
   -- if $(i_l' >= 0)
-  -- if i' = $ValOps#shr(i_l, i_r)
+  -- if i' = $ValOps#shr(i_l, $Stdlib#min_int([i_r, w_l]))
   -- if i'' = $ValOps#int_to_bitstr(w_l, i')
 
 def $ValOps#bin_shr(w_l S i_l, w_r W i_r) = w_l S i''
   -- if i_l' = $ValOps#bitstr_to_int(w_l, i_l)
   -- if $(i_l' < 0)
   -- if w_l' = $(w_l - 1)
-  -- if i' = $ValOps#shr_arith(i_l, i_r, $ValOps#pow2(w_l'))
+  -- if i'
+      = $ValOps#shr_arith(i_l, $Stdlib#min_int([i_r, w_l]), $ValOps#pow2(w_l'))
   -- if i'' = $ValOps#int_to_bitstr(w_l, i')
 
 def $ValOps#bin_shr(w_l S i_l, w_r W i_r) = w_l S i''
   -- if i_l' = $ValOps#bitstr_to_int(w_l, i_l)
   -- if $(i_l' >= 0)
-  -- if i' = $ValOps#shr(i_l, i_r)
+  -- if i' = $ValOps#shr(i_l, $Stdlib#min_int([i_r, w_l]))
   -- if i'' = $ValOps#int_to_bitstr(w_l, i')
 
 def $ValOps#bin_shr(w_l S i_l, w_r S i_r) = w_l S i''
@@ -5888,14 +5918,15 @@ def $ValOps#bin_shr(w_l S i_l, w_r S i_r) = w_l S i''
   -- if i_r' = $ValOps#bitstr_to_int(w_r, i_r)
   -- if $(i_l' < 0)
   -- if w_l' = $(w_l - 1)
-  -- if i' = $ValOps#shr_arith(i_l, i_r, $ValOps#pow2(w_l'))
+  -- if i'
+      = $ValOps#shr_arith(i_l, $Stdlib#min_int([i_r, w_l]), $ValOps#pow2(w_l'))
   -- if i'' = $ValOps#int_to_bitstr(w_l, i')
 
 def $ValOps#bin_shr(w_l S i_l, w_r S i_r) = w_l S i''
   -- if i_l' = $ValOps#bitstr_to_int(w_l, i_l)
   -- if i_r' = $ValOps#bitstr_to_int(w_r, i_r)
   -- if $(i_l' >= 0)
-  -- if i' = $ValOps#shr(i_l, i_r)
+  -- if i' = $ValOps#shr(i_l, $Stdlib#min_int([i_r, w_l]))
   -- if i'' = $ValOps#int_to_bitstr(w_l, i')
 
 def $ValOps#bin_op('>>', value_l, value_r) = $ValOps#bin_shr(value_l, value_r)

@@ -223,8 +223,8 @@ dec $bin_div(value, value) : value
 
 def $bin_div(D i_l, D i_r) = D $(i_l / i_r)
 def $bin_div(w W i_l, w W i_r) = w W i'
-  -- if i_l' = $bitstr_to_int(w, i_l)
-  -- if i_r' = $bitstr_to_int(w, i_r)
+  -- if i_l' = $int_to_bitstr(w, i_l)
+  -- if i_r' = $int_to_bitstr(w, i_r)
   -- if i' = $int_to_bitstr(w, $(i_l' / i_r'))
 
 def $bin_op('/', value_l, value_r) = $bin_div(value_l, value_r)
@@ -237,8 +237,8 @@ dec $bin_mod(value, value) : value
 
 def $bin_mod(D i_l, D i_r) = D $(i_l \ i_r)
 def $bin_mod(w W i_l, w W i_r) = w W i'
-  -- if i_l' = $bitstr_to_int(w, i_l)
-  -- if i_r' = $bitstr_to_int(w, i_r)
+  -- if i_l' = $int_to_bitstr(w, i_l)
+  -- if i_r' = $int_to_bitstr(w, i_r)
   -- if i' = $int_to_bitstr(w, $(i_l' \ i_r'))
 
 def $bin_op('%', value_l, value_r) = $bin_mod(value_l, value_r)
@@ -254,23 +254,24 @@ def $bin_shl(D i_l, w_r W i_r) = D $shl(i_l, i_r)
 def $bin_shl(D i_l, w_r S i_r) = D $shl(i_l, i_r')
   -- if i_r' = $bitstr_to_int(w_r, i_r)
 
-def $bin_shl(w_l W i_l, D i_r)
-  = $bin_shl(w_l W i_l, w_l W $bitstr_to_int(w_l, i_r))
+def $bin_shl(w_l W i_l, D i_r) = w_l W i'
+  -- if i' = $int_to_bitstr(w_l, $shl(i_l, $min_int([ i_r, w_l ])))
 def $bin_shl(w_l W i_l, w_r W i_r) = w_l W i'
-  -- if i' = $int_to_bitstr(w_l, $shl(i_l, i_r))
+  -- if i' = $int_to_bitstr(w_l, $shl(i_l, $min_int([ i_r, w_l ])))
 def $bin_shl(w_l W i_l, w_r S i_r) = w_l W i'
   -- if i_r' = $bitstr_to_int(w_r, i_r)
-  -- if i' = $int_to_bitstr(w_l, $shl(i_l, i_r'))
+  -- if i' = $int_to_bitstr(w_l, $shl(i_l, $min_int([ i_r', w_l ])))
 
-def $bin_shl(w_l S i_l, D i_r)
-  = $bin_shl(w_l S i_l, w_l S $bitstr_to_int(w_l, i_r))
+def $bin_shl(w_l S i_l, D i_r) = w_l S i'
+  -- if i_l' = $bitstr_to_int(w_l, i_l)
+  -- if i' = $int_to_bitstr(w_l, $shl(i_l', $min_int([ i_r, w_l ])))
 def $bin_shl(w_l S i_l, w_r W i_r) = w_l S i'
   -- if i_l' = $bitstr_to_int(w_l, i_l)
-  -- if i' = $int_to_bitstr(w_l, $shl(i_l', i_r))
+  -- if i' = $int_to_bitstr(w_l, $shl(i_l', $min_int([ i_r, w_l ])))
 def $bin_shl(w_l S i_l, w_r S i_r) = w_l S i'
   -- if i_l' = $bitstr_to_int(w_l, i_l)
   -- if i_r' = $bitstr_to_int(w_r, i_r)
-  -- if i' = $int_to_bitstr(w_l, $shl(i_l', i_r'))
+  -- if i' = $int_to_bitstr(w_l, $shl(i_l', $min_int([ i_r', w_l ])))
 
 def $bin_op('<<', value_l, value_r) = $bin_shl(value_l, value_r)
 
@@ -285,48 +286,48 @@ def $bin_shr(D i_l, w_r W i_r) = D $shr(i_l, i_r)
 def $bin_shr(D i_l, w_r S i_r) = D $shr(i_l, i_r')
   -- if i_r' = $bitstr_to_int(w_r, i_r)
 
-def $bin_shr(w_l W i_l, D i_r)
-  = $bin_shr(w_l W i_l, w_l W $bitstr_to_int(w_l, i_r))
+def $bin_shr(w_l W i_l, D i_r) = w_l W i'
+  -- if i' = $int_to_bitstr(w_l, $shr(i_l, $min_int([ i_r, w_l ])))
 def $bin_shr(w_l W i_l, w_r W i_r) = w_l W i'
-  -- if i' = $int_to_bitstr(w_l, $shr(i_l, i_r))
+  -- if i' = $int_to_bitstr(w_l, $shr(i_l, $min_int([ i_r, w_l ])))
 def $bin_shr(w_l W i_l, w_r S i_r) = w_l W i'
   -- if i_r' = $bitstr_to_int(w_r, i_r)
-  -- if i' = $int_to_bitstr(w_l, $shr(i_l, i_r'))
+  -- if i' = $int_to_bitstr(w_l, $shr(i_l, $min_int([ i_r', w_l ])))
 
 def $bin_shr(w_l S i_l, D i_r) = w_l S i''
   -- if i_l' = $bitstr_to_int(w_l, i_l)
   -- if $(i_l' < 0)
   -- if w_l' = $(w_l - 1)
-  -- if i' = $shr_arith(i_l, i_r, $pow2(w_l'))
+  -- if i' = $shr_arith(i_l, $min_int([ i_r, w_l ]), $pow2(w_l'))
   -- if i'' = $int_to_bitstr(w_l, i')
 def $bin_shr(w_l S i_l, D i_r) = w_l S i''
   -- if i_l' = $bitstr_to_int(w_l, i_l)
   -- if $(i_l' >= 0)
-  -- if i' = $shr(i_l, i_r)
+  -- if i' = $shr(i_l, $min_int([ i_r, w_l ]))
   -- if i'' = $int_to_bitstr(w_l, i')
 def $bin_shr(w_l S i_l, w_r W i_r) = w_l S i''
   -- if i_l' = $bitstr_to_int(w_l, i_l)
   -- if $(i_l' < 0)
   -- if w_l' = $(w_l - 1)
-  -- if i' = $shr_arith(i_l, i_r, $pow2(w_l'))
+  -- if i' = $shr_arith(i_l, $min_int([ i_r, w_l ]), $pow2(w_l'))
   -- if i'' = $int_to_bitstr(w_l, i')
 def $bin_shr(w_l S i_l, w_r W i_r) = w_l S i''
   -- if i_l' = $bitstr_to_int(w_l, i_l)
   -- if $(i_l' >= 0)
-  -- if i' = $shr(i_l, i_r)
+  -- if i' = $shr(i_l, $min_int([ i_r, w_l ]))
   -- if i'' = $int_to_bitstr(w_l, i')
 def $bin_shr(w_l S i_l, w_r S i_r) = w_l S i''
   -- if i_l' = $bitstr_to_int(w_l, i_l)
   -- if i_r' = $bitstr_to_int(w_r, i_r)
   -- if $(i_l' < 0)
   -- if w_l' = $(w_l - 1)
-  -- if i' = $shr_arith(i_l, i_r, $pow2(w_l'))
+  -- if i' = $shr_arith(i_l, $min_int([ i_r, w_l ]), $pow2(w_l'))
   -- if i'' = $int_to_bitstr(w_l, i')
 def $bin_shr(w_l S i_l, w_r S i_r) = w_l S i''
   -- if i_l' = $bitstr_to_int(w_l, i_l)
   -- if i_r' = $bitstr_to_int(w_r, i_r)
   -- if $(i_l' >= 0)
-  -- if i' = $shr(i_l, i_r)
+  -- if i' = $shr(i_l, $min_int([ i_r, w_l ]))
   -- if i'' = $int_to_bitstr(w_l, i')
 
 def $bin_op('>>', value_l, value_r) = $bin_shr(value_l, value_r)
