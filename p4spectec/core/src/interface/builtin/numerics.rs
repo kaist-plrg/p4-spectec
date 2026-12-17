@@ -114,15 +114,14 @@ pub fn shl(arena: &mut Arena, targs: &[Typ], values: &[Value]) -> Result<Value, 
     value_of_bigint(arena, value)
 }
 
-/// `dec $shr(int, int) : int`, the base shifted right, rounding toward zero.
+/// `dec $shr(int, int) : int`, the base shifted right, rounding down.
 pub fn shr(arena: &mut Arena, targs: &[Typ], values: &[Value]) -> Result<Value, BuiltinError> {
     extract::zero(targs)?;
     let (value_base, value_offset) = extract::two(values)?;
     let base = bigint_of_value(arena, value_base)?;
     let offset = bigint_of_value(arena, value_offset)?;
     let offset = width_of_bigint(offset, "shift amount too large")?;
-    let divisor = BigInt::one() << offset;
-    let value = base / divisor;
+    let value = base >> offset;
     value_of_bigint(arena, value)
 }
 

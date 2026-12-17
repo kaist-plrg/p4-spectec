@@ -5776,8 +5776,8 @@ dec $ValOps#bin_div(value, value) : value
 def $ValOps#bin_div(D i_l, D i_r) = D $(i_l / i_r)
 
 def $ValOps#bin_div(w W i_l, w W i_r) = w W i'
-  -- if i_l' = $ValOps#bitstr_to_int(w, i_l)
-  -- if i_r' = $ValOps#bitstr_to_int(w, i_r)
+  -- if i_l' = $ValOps#int_to_bitstr(w, i_l)
+  -- if i_r' = $ValOps#int_to_bitstr(w, i_r)
   -- if i' = $ValOps#int_to_bitstr(w, $(i_l' / i_r'))
 
 def $ValOps#bin_op('/', value_l, value_r) = $ValOps#bin_div(value_l, value_r)
@@ -5791,8 +5791,8 @@ dec $ValOps#bin_mod(value, value) : value
 def $ValOps#bin_mod(D i_l, D i_r) = D $(i_l \ i_r)
 
 def $ValOps#bin_mod(w W i_l, w W i_r) = w W i'
-  -- if i_l' = $ValOps#bitstr_to_int(w, i_l)
-  -- if i_r' = $ValOps#bitstr_to_int(w, i_r)
+  -- if i_l' = $ValOps#int_to_bitstr(w, i_l)
+  -- if i_r' = $ValOps#int_to_bitstr(w, i_r)
   -- if i' = $ValOps#int_to_bitstr(w, $(i_l' \ i_r'))
 
 def $ValOps#bin_op('%', value_l, value_r) = $ValOps#bin_mod(value_l, value_r)
@@ -5810,27 +5810,46 @@ def $ValOps#bin_shl(D i_l, w_r W i_r) = D $ValOps#shl(i_l, i_r)
 def $ValOps#bin_shl(D i_l, w_r S i_r) = D $ValOps#shl(i_l, i_r')
   -- if i_r' = $ValOps#bitstr_to_int(w_r, i_r)
 
-def $ValOps#bin_shl(w_l W i_l, D i_r)
-  = $ValOps#bin_shl(w_l W i_l, w_l W $ValOps#bitstr_to_int(w_l, i_r))
+def $ValOps#bin_shl(w_l W i_l, D i_r) = w_l W i'
+  -- if i'
+      = $ValOps#int_to_bitstr(
+          w_l,
+          $ValOps#shl(i_l, $Stdlib#min_int([i_r, w_l])))
 
 def $ValOps#bin_shl(w_l W i_l, w_r W i_r) = w_l W i'
-  -- if i' = $ValOps#int_to_bitstr(w_l, $ValOps#shl(i_l, i_r))
+  -- if i'
+      = $ValOps#int_to_bitstr(
+          w_l,
+          $ValOps#shl(i_l, $Stdlib#min_int([i_r, w_l])))
 
 def $ValOps#bin_shl(w_l W i_l, w_r S i_r) = w_l W i'
   -- if i_r' = $ValOps#bitstr_to_int(w_r, i_r)
-  -- if i' = $ValOps#int_to_bitstr(w_l, $ValOps#shl(i_l, i_r'))
+  -- if i'
+      = $ValOps#int_to_bitstr(
+          w_l,
+          $ValOps#shl(i_l, $Stdlib#min_int([i_r', w_l])))
 
-def $ValOps#bin_shl(w_l S i_l, D i_r)
-  = $ValOps#bin_shl(w_l S i_l, w_l S $ValOps#bitstr_to_int(w_l, i_r))
+def $ValOps#bin_shl(w_l S i_l, D i_r) = w_l S i'
+  -- if i_l' = $ValOps#bitstr_to_int(w_l, i_l)
+  -- if i'
+      = $ValOps#int_to_bitstr(
+          w_l,
+          $ValOps#shl(i_l', $Stdlib#min_int([i_r, w_l])))
 
 def $ValOps#bin_shl(w_l S i_l, w_r W i_r) = w_l S i'
   -- if i_l' = $ValOps#bitstr_to_int(w_l, i_l)
-  -- if i' = $ValOps#int_to_bitstr(w_l, $ValOps#shl(i_l', i_r))
+  -- if i'
+      = $ValOps#int_to_bitstr(
+          w_l,
+          $ValOps#shl(i_l', $Stdlib#min_int([i_r, w_l])))
 
 def $ValOps#bin_shl(w_l S i_l, w_r S i_r) = w_l S i'
   -- if i_l' = $ValOps#bitstr_to_int(w_l, i_l)
   -- if i_r' = $ValOps#bitstr_to_int(w_r, i_r)
-  -- if i' = $ValOps#int_to_bitstr(w_l, $ValOps#shl(i_l', i_r'))
+  -- if i'
+      = $ValOps#int_to_bitstr(
+          w_l,
+          $ValOps#shl(i_l', $Stdlib#min_int([i_r', w_l])))
 
 def $ValOps#bin_op('<<', value_l, value_r) = $ValOps#bin_shl(value_l, value_r)
 
@@ -5847,40 +5866,51 @@ def $ValOps#bin_shr(D i_l, w_r W i_r) = D $ValOps#shr(i_l, i_r)
 def $ValOps#bin_shr(D i_l, w_r S i_r) = D $ValOps#shr(i_l, i_r')
   -- if i_r' = $ValOps#bitstr_to_int(w_r, i_r)
 
-def $ValOps#bin_shr(w_l W i_l, D i_r)
-  = $ValOps#bin_shr(w_l W i_l, w_l W $ValOps#bitstr_to_int(w_l, i_r))
+def $ValOps#bin_shr(w_l W i_l, D i_r) = w_l W i'
+  -- if i'
+      = $ValOps#int_to_bitstr(
+          w_l,
+          $ValOps#shr(i_l, $Stdlib#min_int([i_r, w_l])))
 
 def $ValOps#bin_shr(w_l W i_l, w_r W i_r) = w_l W i'
-  -- if i' = $ValOps#int_to_bitstr(w_l, $ValOps#shr(i_l, i_r))
+  -- if i'
+      = $ValOps#int_to_bitstr(
+          w_l,
+          $ValOps#shr(i_l, $Stdlib#min_int([i_r, w_l])))
 
 def $ValOps#bin_shr(w_l W i_l, w_r S i_r) = w_l W i'
   -- if i_r' = $ValOps#bitstr_to_int(w_r, i_r)
-  -- if i' = $ValOps#int_to_bitstr(w_l, $ValOps#shr(i_l, i_r'))
+  -- if i'
+      = $ValOps#int_to_bitstr(
+          w_l,
+          $ValOps#shr(i_l, $Stdlib#min_int([i_r', w_l])))
 
 def $ValOps#bin_shr(w_l S i_l, D i_r) = w_l S i''
   -- if i_l' = $ValOps#bitstr_to_int(w_l, i_l)
   -- if $(i_l' < 0)
   -- if w_l' = $(w_l - 1)
-  -- if i' = $ValOps#shr_arith(i_l, i_r, $ValOps#pow2(w_l'))
+  -- if i'
+      = $ValOps#shr_arith(i_l, $Stdlib#min_int([i_r, w_l]), $ValOps#pow2(w_l'))
   -- if i'' = $ValOps#int_to_bitstr(w_l, i')
 
 def $ValOps#bin_shr(w_l S i_l, D i_r) = w_l S i''
   -- if i_l' = $ValOps#bitstr_to_int(w_l, i_l)
   -- if $(i_l' >= 0)
-  -- if i' = $ValOps#shr(i_l, i_r)
+  -- if i' = $ValOps#shr(i_l, $Stdlib#min_int([i_r, w_l]))
   -- if i'' = $ValOps#int_to_bitstr(w_l, i')
 
 def $ValOps#bin_shr(w_l S i_l, w_r W i_r) = w_l S i''
   -- if i_l' = $ValOps#bitstr_to_int(w_l, i_l)
   -- if $(i_l' < 0)
   -- if w_l' = $(w_l - 1)
-  -- if i' = $ValOps#shr_arith(i_l, i_r, $ValOps#pow2(w_l'))
+  -- if i'
+      = $ValOps#shr_arith(i_l, $Stdlib#min_int([i_r, w_l]), $ValOps#pow2(w_l'))
   -- if i'' = $ValOps#int_to_bitstr(w_l, i')
 
 def $ValOps#bin_shr(w_l S i_l, w_r W i_r) = w_l S i''
   -- if i_l' = $ValOps#bitstr_to_int(w_l, i_l)
   -- if $(i_l' >= 0)
-  -- if i' = $ValOps#shr(i_l, i_r)
+  -- if i' = $ValOps#shr(i_l, $Stdlib#min_int([i_r, w_l]))
   -- if i'' = $ValOps#int_to_bitstr(w_l, i')
 
 def $ValOps#bin_shr(w_l S i_l, w_r S i_r) = w_l S i''
@@ -5888,14 +5918,15 @@ def $ValOps#bin_shr(w_l S i_l, w_r S i_r) = w_l S i''
   -- if i_r' = $ValOps#bitstr_to_int(w_r, i_r)
   -- if $(i_l' < 0)
   -- if w_l' = $(w_l - 1)
-  -- if i' = $ValOps#shr_arith(i_l, i_r, $ValOps#pow2(w_l'))
+  -- if i'
+      = $ValOps#shr_arith(i_l, $Stdlib#min_int([i_r, w_l]), $ValOps#pow2(w_l'))
   -- if i'' = $ValOps#int_to_bitstr(w_l, i')
 
 def $ValOps#bin_shr(w_l S i_l, w_r S i_r) = w_l S i''
   -- if i_l' = $ValOps#bitstr_to_int(w_l, i_l)
   -- if i_r' = $ValOps#bitstr_to_int(w_r, i_r)
   -- if $(i_l' >= 0)
-  -- if i' = $ValOps#shr(i_l, i_r)
+  -- if i' = $ValOps#shr(i_l, $Stdlib#min_int([i_r, w_l]))
   -- if i'' = $ValOps#int_to_bitstr(w_l, i')
 
 def $ValOps#bin_op('>>', value_l, value_r) = $ValOps#bin_shr(value_l, value_r)
@@ -11480,6 +11511,15 @@ def $TypCtx#requires_priority'("optional") = true
 
 def $TypCtx#requires_priority'(nameIR) = false
   -- otherwise
+
+
+
+
+
+dec $TypCtx#requires_priority_tableKeysPropertyIR(tableKeysPropertyIR) : bool
+
+def $TypCtx#requires_priority_tableKeysPropertyIR(KEY '=' `{ tableKeyIR* `})
+  = $Stdlib#exists_($TypCtx#requires_priority(tableKeyIR)*)
 
 
 
@@ -28316,7 +28356,11 @@ def $Eval#select_action(TBL, tableMatch*)
   = $ChoiceTable#break_tie(b_largest, tableActionReferenceIR_tie*)
   -- if $(|tableMatch*| > 1)
   -- (if (n_priority ':' tableActionReferenceIR = tableMatch))*
-  -- if b_largest = $Eval#largest_priority_wins(TBL)
+  -- if b_largest
+      = $Stdlib#ite<bool>(
+          $TypCtx#requires_priority_tableKeysPropertyIR(TBL.KEYS),
+          $Eval#largest_priority_wins(TBL),
+          true)
   -- if n_priority_win
       = $Stdlib#ite<nat>(
           b_largest,
@@ -30280,23 +30324,21 @@ def $Arch#text_of_number_tableKeyValueInterface(_ _SLASH _) = eps
 
 
 
-dec $Arch#tableObject_create_entry_priority(tableEntryPriorityInterface)
+dec $Arch#tableObject_create_entry_priority(
+    bool,
+    tableEntryState,
+    tableEntryPriorityInterface)
   : tableEntryPriorityOptIR
 
-def $Arch#tableObject_create_entry_priority(eps) = eps
+def $Arch#tableObject_create_entry_priority(true, _, eps) = eps
 
-def $Arch#tableObject_create_entry_priority(n_priority)
+def $Arch#tableObject_create_entry_priority(true, _, n_priority)
   = PRIORITY '=' (D n_priority) ':'
 
+def $Arch#tableObject_create_entry_priority(false, LPM n_prefix, _)
+  = PRIORITY '=' (D n_prefix) ':'
 
-
-
-
-dec $Arch#needs_priority_tableKeysPropertyIR(tableKeysPropertyIR) : bool
-
-def $Arch#needs_priority_tableKeysPropertyIR(KEY '=' `{ tableKeyIR* `})
-  = $Stdlib#exists_((nameIR_matchKind = "ternary")*)
-  -- (if (_ '#' _ ':' nameIR_matchKind _ ';' = tableKeyIR))*
+def $Arch#tableObject_create_entry_priority(false, NON_LPM, _) = eps
 
 
 
@@ -30305,12 +30347,12 @@ def $Arch#needs_priority_tableKeysPropertyIR(KEY '=' `{ tableKeyIR* `})
 relation Arch#TableObject_create_entry_key:
   evalContext
       |- (nameIR, nameIR, typeIR) '@' tableKeysetInterface
-          : simpleKeysetExpressionIR
+          : tableEntryState simpleKeysetExpressionIR
 
 rule Arch#TableObject_create_entry_key/exact:
   EC
       |- (nameIR_key, "exact", typeIR) '@' tableKeyInterface*
-          : simpleKeysetExpressionIR
+          : NON_LPM simpleKeysetExpressionIR
   -- if tableKeyValueInterface
       = $Stdlib#assoc_<nameIR, tableKeyValueInterface>(
           nameIR_key,
@@ -30328,7 +30370,7 @@ rule Arch#TableObject_create_entry_key/exact:
 rule Arch#TableObject_create_entry_key/ternary-hex:
   EC
       |- (nameIR_key, "ternary", typeIR) '@' tableKeyInterface*
-          : simpleKeysetExpressionIR
+          : NON_LPM simpleKeysetExpressionIR
   -- if _HEX text_key_value
       = $Stdlib#assoc_<nameIR, tableKeyValueInterface>(
           nameIR_key,
@@ -30352,7 +30394,7 @@ rule Arch#TableObject_create_entry_key/ternary-hex:
 rule Arch#TableObject_create_entry_key/ternary-bin:
   EC
       |- (nameIR_key, "ternary", typeIR) '@' tableKeyInterface*
-          : simpleKeysetExpressionIR
+          : NON_LPM simpleKeysetExpressionIR
   -- if _BIN text_key_value
       = $Stdlib#assoc_<nameIR, tableKeyValueInterface>(
           nameIR_key,
@@ -30376,13 +30418,14 @@ rule Arch#TableObject_create_entry_key/ternary-bin:
 rule Arch#TableObject_create_entry_key/lpm-hex:
   EC
       |- (nameIR_key, "lpm", typeIR) '@' tableKeyInterface*
-          : simpleKeysetExpressionIR
+          : (LPM n_key_prefix_width) simpleKeysetExpressionIR
   -- if _HEX text_key_value
       = $Stdlib#assoc_<nameIR, tableKeyValueInterface>(
           nameIR_key,
           tableKeyInterface*)
   -- if text_key_value_prefix = $Stdlib#strip_suffix_rec(text_key_value, "*")
   -- if ~$Stdlib#contains(text_key_value_prefix, "*")
+  -- if n_key_prefix_width = $(4 * |text_key_value_prefix|)
   -- if text_key_base_value = $Stdlib#replace_text(text_key_value, "*", "0")
   -- if i_key_base_value = $Stdlib#text_to_int("0x" ++ text_key_base_value)
   -- if typedExpressionIR_base = (D i_key_base_value) '#' `( INT DYN `)
@@ -30402,13 +30445,14 @@ rule Arch#TableObject_create_entry_key/lpm-hex:
 rule Arch#TableObject_create_entry_key/lpm-bin:
   EC
       |- (nameIR_key, "lpm", typeIR) '@' tableKeyInterface*
-          : simpleKeysetExpressionIR
+          : (LPM n_key_prefix_width) simpleKeysetExpressionIR
   -- if _BIN text_key_value
       = $Stdlib#assoc_<nameIR, tableKeyValueInterface>(
           nameIR_key,
           tableKeyInterface*)
   -- if text_key_value_prefix = $Stdlib#strip_suffix_rec(text_key_value, "*")
   -- if ~$Stdlib#contains(text_key_value_prefix, "*")
+  -- if n_key_prefix_width = |text_key_value_prefix|
   -- if text_key_base_value = $Stdlib#replace_text(text_key_value, "*", "0")
   -- if i_key_base_value = $Stdlib#text_to_int("0b" ++ text_key_base_value)
   -- if typedExpressionIR_base = (D i_key_base_value) '#' `( INT DYN `)
@@ -30428,7 +30472,7 @@ rule Arch#TableObject_create_entry_key/lpm-bin:
 rule Arch#TableObject_create_entry_key/lpm-prefix:
   EC
       |- (nameIR_key, "lpm", typeIR) '@' tableKeyInterface*
-          : simpleKeysetExpressionIR
+          : (LPM n_key_prefix_width) simpleKeysetExpressionIR
   -- if text_key_prefix_value _SLASH n_key_prefix_width
       = $Stdlib#assoc_<nameIR, tableKeyValueInterface>(
           nameIR_key,
@@ -30455,7 +30499,7 @@ rule Arch#TableObject_create_entry_key/lpm-prefix:
 rule Arch#TableObject_create_entry_key/optional:
   EC
       |- (nameIR_key, "optional", typeIR) '@' tableKeyInterface*
-          : simpleKeysetExpressionIR
+          : NON_LPM simpleKeysetExpressionIR
   -- if _BIN text_key_value
       = $Stdlib#assoc_<nameIR, tableKeyValueInterface>(
           nameIR_key,
@@ -30481,7 +30525,7 @@ rule Arch#TableObject_create_entry_key/optional:
 rule Arch#TableObject_create_entry_key/selector:
   EC
       |- (nameIR_key, "selector", typeIR) '@' tableKeyInterface*
-          : simpleKeysetExpressionIR
+          : NON_LPM simpleKeysetExpressionIR
   -- if typedExpressionIR_zero = (D 0) '#' `( INT DYN `)
   -- if typedExpressionIR_cast
       = $Arch#cast_control_plane(EC, typedExpressionIR_zero, typeIR)
@@ -30491,10 +30535,10 @@ rule Arch#TableObject_create_entry_key/selector:
 relation Arch#TableObject_create_entry_keys:
   evalContext
       |- (nameIR, nameIR, typeIR)* '@' tableKeysetInterface
-          : simpleKeysetExpressionIR*
+          : tableEntryState simpleKeysetExpressionIR*
 
 rule Arch#TableObject_create_entry_keys/nil:
-  _ |- eps '@' _ : eps
+  _ |- eps '@' _ : NON_LPM eps
 
 rule Arch#TableObject_create_entry_keys/cons:
   EC
@@ -30502,16 +30546,17 @@ rule Arch#TableObject_create_entry_keys/cons:
         (nameIR_key_h, nameIR_matchKind_h, typeIR_h)
             :: (nameIR_key_t, nameIR_matchKind_t, typeIR_t)*) '@'
       tableKeyInterface*
-          : simpleKeysetExpressionIR_h :: simpleKeysetExpressionIR_t*
+          : TBLS (simpleKeysetExpressionIR_h :: simpleKeysetExpressionIR_t*)
   -- Arch#TableObject_create_entry_key:
       EC
           |- (nameIR_key_h, nameIR_matchKind_h, typeIR_h) '@' tableKeyInterface*
-              : simpleKeysetExpressionIR_h
+              : TBLS_h simpleKeysetExpressionIR_h
   -- Arch#TableObject_create_entry_keys:
       EC
           |- (nameIR_key_t, nameIR_matchKind_t, typeIR_t)* '@'
           tableKeyInterface*
-              : simpleKeysetExpressionIR_t*
+              : TBLS_t simpleKeysetExpressionIR_t*
+  -- if TBLS = $TypCtx#join_tableEntryState(TBLS_h, TBLS_t)
 
 
 
@@ -30535,12 +30580,13 @@ def $Arch#key_interface_of_tableObject(TABLE typeId `{ frame TBL `})
 
 relation Arch#TableObject_create_entry_keyset:
   evalContext
-      |- tableKeysPropertyIR '@' tableKeysetInterface : keysetExpressionIR
+      |- tableKeysPropertyIR '@' tableKeysetInterface
+          : tableEntryState keysetExpressionIR
 
 rule Arch#TableObject_create_entry_keyset:
   EC
       |- (KEY '=' `{ tableKeyIR* `}) '@' tableKeyInterface*
-          : `( simpleKeysetExpressionIR* `)
+          : TBLS (`( simpleKeysetExpressionIR* `))
   -- (if (
     (nameIR_key, nameIR_matchKind, typeIR)
         = $Arch#interface_of_tableKeyIR(tableKeyIR)))*
@@ -30554,7 +30600,7 @@ rule Arch#TableObject_create_entry_keyset:
   -- Arch#TableObject_create_entry_keys:
       EC
           |- (nameIR_key, nameIR_matchKind, typeIR)* '@' tableKeyInterface*
-              : simpleKeysetExpressionIR*
+              : TBLS simpleKeysetExpressionIR*
 
 dec $Arch#alias_to_original_lookup_map(parameterIR*) : map<nameIR, nameIR>
 
@@ -30756,12 +30802,15 @@ rule Arch#TableObject_add_entry/ok:
       |- (TABLE typeId `{ frame TBL `}) '@' tableEntryPriorityInterface ','
       tableKeysetInterface ',' tableActionInterface
           : TABLE typeId `{ frame TBL_updated `}
-  -- if tableEntryPriorityOptIR
-      = $Arch#tableObject_create_entry_priority(tableEntryPriorityInterface)
-  -- if $Arch#needs_priority_tableKeysPropertyIR(TBL.KEYS)
-      => $Stdlib#is_some_<tableEntryPriorityIR>(tableEntryPriorityOptIR)
   -- Arch#TableObject_create_entry_keyset:
-      EC |- TBL.KEYS '@' tableKeysetInterface : keysetExpressionIR
+      EC |- TBL.KEYS '@' tableKeysetInterface : TBLS keysetExpressionIR
+  -- if b_priority = $TypCtx#requires_priority_tableKeysPropertyIR(TBL.KEYS)
+  -- if b_priority => $Stdlib#is_some_<int>(tableEntryPriorityInterface)
+  -- if tableEntryPriorityOptIR
+      = $Arch#tableObject_create_entry_priority(
+          b_priority,
+          TBLS,
+          tableEntryPriorityInterface)
   -- Arch#TableObject_create_entry_action:
       EC |- TBL.ACTIONS '@' tableActionInterface : tableActionReferenceIR
   -- if tableEntryIR_update

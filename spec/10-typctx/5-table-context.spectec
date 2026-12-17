@@ -122,6 +122,15 @@ def $requires_priority'("optional") = true
 def $requires_priority'(nameIR) = false
   -- otherwise
 
+;;; Checker for tables whose entries require a priority
+
+dec $requires_priority_tableKeysPropertyIR(tableKeysPropertyIR) : bool
+  hint(prose_true "table keys" %0 "require a priority")
+  hint(prose_false "table keys" %0 "do not require a priority")
+
+def $requires_priority_tableKeysPropertyIR(KEY '=' `{ tableKeyIR* `})
+  = $exists_($requires_priority(tableKeyIR)*)
+
 ;;
 ;; Updaters
 ;;

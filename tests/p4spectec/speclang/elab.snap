@@ -4911,8 +4911,8 @@ def $ValOps#bin_div(IR#value, IR#value) : IR#value =
   clause 0 : (D Stdlib#i_l as IR#value, D Stdlib#i_r as IR#value) = D (Stdlib#i_l / Stdlib#i_r) as IR#value
 
   clause 1 : (Stdlib#w W Stdlib#i_l as IR#value, Stdlib#w W Stdlib#i_r as IR#value) = Stdlib#w W Stdlib#i' as IR#value
-  -- if (Stdlib#i_l' = $ValOps#bitstr_to_int(Stdlib#w as int, Stdlib#i_l))
-  -- if (Stdlib#i_r' = $ValOps#bitstr_to_int(Stdlib#w as int, Stdlib#i_r))
+  -- if (Stdlib#i_l' = $ValOps#int_to_bitstr(Stdlib#w as int, Stdlib#i_l))
+  -- if (Stdlib#i_r' = $ValOps#int_to_bitstr(Stdlib#w as int, Stdlib#i_r))
   -- if (Stdlib#i' = $ValOps#int_to_bitstr(Stdlib#w as int, (Stdlib#i_l' / Stdlib#i_r')))
 
 def $ValOps#bin_mod(IR#value, IR#value) : IR#value =
@@ -4920,8 +4920,8 @@ def $ValOps#bin_mod(IR#value, IR#value) : IR#value =
   clause 0 : (D Stdlib#i_l as IR#value, D Stdlib#i_r as IR#value) = D (Stdlib#i_l \ Stdlib#i_r) as IR#value
 
   clause 1 : (Stdlib#w W Stdlib#i_l as IR#value, Stdlib#w W Stdlib#i_r as IR#value) = Stdlib#w W Stdlib#i' as IR#value
-  -- if (Stdlib#i_l' = $ValOps#bitstr_to_int(Stdlib#w as int, Stdlib#i_l))
-  -- if (Stdlib#i_r' = $ValOps#bitstr_to_int(Stdlib#w as int, Stdlib#i_r))
+  -- if (Stdlib#i_l' = $ValOps#int_to_bitstr(Stdlib#w as int, Stdlib#i_l))
+  -- if (Stdlib#i_r' = $ValOps#int_to_bitstr(Stdlib#w as int, Stdlib#i_r))
   -- if (Stdlib#i' = $ValOps#int_to_bitstr(Stdlib#w as int, (Stdlib#i_l' \ Stdlib#i_r')))
 
 def $ValOps#bin_shl(IR#value, IR#value) : IR#value =
@@ -4933,25 +4933,28 @@ def $ValOps#bin_shl(IR#value, IR#value) : IR#value =
   clause 2 : (D Stdlib#i_l as IR#value, Stdlib#w_r S Stdlib#i_r as IR#value) = D $ValOps#shl(Stdlib#i_l, Stdlib#i_r') as IR#value
   -- if (Stdlib#i_r' = $ValOps#bitstr_to_int(Stdlib#w_r as int, Stdlib#i_r))
 
-  clause 3 : (Stdlib#w_l W Stdlib#i_l as IR#value, D Stdlib#i_r as IR#value) = $ValOps#bin_shl(Stdlib#w_l W Stdlib#i_l as IR#value, Stdlib#w_l W $ValOps#bitstr_to_int(Stdlib#w_l as int, Stdlib#i_r) as IR#value)
+  clause 3 : (Stdlib#w_l W Stdlib#i_l as IR#value, D Stdlib#i_r as IR#value) = Stdlib#w_l W Stdlib#i' as IR#value
+  -- if (Stdlib#i' = $ValOps#int_to_bitstr(Stdlib#w_l as int, $ValOps#shl(Stdlib#i_l, $Stdlib#min_int([Stdlib#i_r, Stdlib#w_l as int]))))
 
   clause 4 : (Stdlib#w_l W Stdlib#i_l as IR#value, Stdlib#w_r W Stdlib#i_r as IR#value) = Stdlib#w_l W Stdlib#i' as IR#value
-  -- if (Stdlib#i' = $ValOps#int_to_bitstr(Stdlib#w_l as int, $ValOps#shl(Stdlib#i_l, Stdlib#i_r)))
+  -- if (Stdlib#i' = $ValOps#int_to_bitstr(Stdlib#w_l as int, $ValOps#shl(Stdlib#i_l, $Stdlib#min_int([Stdlib#i_r, Stdlib#w_l as int]))))
 
   clause 5 : (Stdlib#w_l W Stdlib#i_l as IR#value, Stdlib#w_r S Stdlib#i_r as IR#value) = Stdlib#w_l W Stdlib#i' as IR#value
   -- if (Stdlib#i_r' = $ValOps#bitstr_to_int(Stdlib#w_r as int, Stdlib#i_r))
-  -- if (Stdlib#i' = $ValOps#int_to_bitstr(Stdlib#w_l as int, $ValOps#shl(Stdlib#i_l, Stdlib#i_r')))
+  -- if (Stdlib#i' = $ValOps#int_to_bitstr(Stdlib#w_l as int, $ValOps#shl(Stdlib#i_l, $Stdlib#min_int([Stdlib#i_r', Stdlib#w_l as int]))))
 
-  clause 6 : (Stdlib#w_l S Stdlib#i_l as IR#value, D Stdlib#i_r as IR#value) = $ValOps#bin_shl(Stdlib#w_l S Stdlib#i_l as IR#value, Stdlib#w_l S $ValOps#bitstr_to_int(Stdlib#w_l as int, Stdlib#i_r) as IR#value)
+  clause 6 : (Stdlib#w_l S Stdlib#i_l as IR#value, D Stdlib#i_r as IR#value) = Stdlib#w_l S Stdlib#i' as IR#value
+  -- if (Stdlib#i_l' = $ValOps#bitstr_to_int(Stdlib#w_l as int, Stdlib#i_l))
+  -- if (Stdlib#i' = $ValOps#int_to_bitstr(Stdlib#w_l as int, $ValOps#shl(Stdlib#i_l', $Stdlib#min_int([Stdlib#i_r, Stdlib#w_l as int]))))
 
   clause 7 : (Stdlib#w_l S Stdlib#i_l as IR#value, Stdlib#w_r W Stdlib#i_r as IR#value) = Stdlib#w_l S Stdlib#i' as IR#value
   -- if (Stdlib#i_l' = $ValOps#bitstr_to_int(Stdlib#w_l as int, Stdlib#i_l))
-  -- if (Stdlib#i' = $ValOps#int_to_bitstr(Stdlib#w_l as int, $ValOps#shl(Stdlib#i_l', Stdlib#i_r)))
+  -- if (Stdlib#i' = $ValOps#int_to_bitstr(Stdlib#w_l as int, $ValOps#shl(Stdlib#i_l', $Stdlib#min_int([Stdlib#i_r, Stdlib#w_l as int]))))
 
   clause 8 : (Stdlib#w_l S Stdlib#i_l as IR#value, Stdlib#w_r S Stdlib#i_r as IR#value) = Stdlib#w_l S Stdlib#i' as IR#value
   -- if (Stdlib#i_l' = $ValOps#bitstr_to_int(Stdlib#w_l as int, Stdlib#i_l))
   -- if (Stdlib#i_r' = $ValOps#bitstr_to_int(Stdlib#w_r as int, Stdlib#i_r))
-  -- if (Stdlib#i' = $ValOps#int_to_bitstr(Stdlib#w_l as int, $ValOps#shl(Stdlib#i_l', Stdlib#i_r')))
+  -- if (Stdlib#i' = $ValOps#int_to_bitstr(Stdlib#w_l as int, $ValOps#shl(Stdlib#i_l', $Stdlib#min_int([Stdlib#i_r', Stdlib#w_l as int]))))
 
 def $ValOps#bin_shr(IR#value, IR#value) : IR#value =
 
@@ -4962,39 +4965,40 @@ def $ValOps#bin_shr(IR#value, IR#value) : IR#value =
   clause 2 : (D Stdlib#i_l as IR#value, Stdlib#w_r S Stdlib#i_r as IR#value) = D $ValOps#shr(Stdlib#i_l, Stdlib#i_r') as IR#value
   -- if (Stdlib#i_r' = $ValOps#bitstr_to_int(Stdlib#w_r as int, Stdlib#i_r))
 
-  clause 3 : (Stdlib#w_l W Stdlib#i_l as IR#value, D Stdlib#i_r as IR#value) = $ValOps#bin_shr(Stdlib#w_l W Stdlib#i_l as IR#value, Stdlib#w_l W $ValOps#bitstr_to_int(Stdlib#w_l as int, Stdlib#i_r) as IR#value)
+  clause 3 : (Stdlib#w_l W Stdlib#i_l as IR#value, D Stdlib#i_r as IR#value) = Stdlib#w_l W Stdlib#i' as IR#value
+  -- if (Stdlib#i' = $ValOps#int_to_bitstr(Stdlib#w_l as int, $ValOps#shr(Stdlib#i_l, $Stdlib#min_int([Stdlib#i_r, Stdlib#w_l as int]))))
 
   clause 4 : (Stdlib#w_l W Stdlib#i_l as IR#value, Stdlib#w_r W Stdlib#i_r as IR#value) = Stdlib#w_l W Stdlib#i' as IR#value
-  -- if (Stdlib#i' = $ValOps#int_to_bitstr(Stdlib#w_l as int, $ValOps#shr(Stdlib#i_l, Stdlib#i_r)))
+  -- if (Stdlib#i' = $ValOps#int_to_bitstr(Stdlib#w_l as int, $ValOps#shr(Stdlib#i_l, $Stdlib#min_int([Stdlib#i_r, Stdlib#w_l as int]))))
 
   clause 5 : (Stdlib#w_l W Stdlib#i_l as IR#value, Stdlib#w_r S Stdlib#i_r as IR#value) = Stdlib#w_l W Stdlib#i' as IR#value
   -- if (Stdlib#i_r' = $ValOps#bitstr_to_int(Stdlib#w_r as int, Stdlib#i_r))
-  -- if (Stdlib#i' = $ValOps#int_to_bitstr(Stdlib#w_l as int, $ValOps#shr(Stdlib#i_l, Stdlib#i_r')))
+  -- if (Stdlib#i' = $ValOps#int_to_bitstr(Stdlib#w_l as int, $ValOps#shr(Stdlib#i_l, $Stdlib#min_int([Stdlib#i_r', Stdlib#w_l as int]))))
 
   clause 6 : (Stdlib#w_l S Stdlib#i_l as IR#value, D Stdlib#i_r as IR#value) = Stdlib#w_l S Stdlib#i'' as IR#value
   -- if (Stdlib#i_l' = $ValOps#bitstr_to_int(Stdlib#w_l as int, Stdlib#i_l))
   -- if (Stdlib#i_l' < 0 as int)
   -- if (Stdlib#w_l' as int = (Stdlib#w_l - 1))
-  -- if (Stdlib#i' = $ValOps#shr_arith(Stdlib#i_l, Stdlib#i_r, $ValOps#pow2(Stdlib#w_l')))
+  -- if (Stdlib#i' = $ValOps#shr_arith(Stdlib#i_l, $Stdlib#min_int([Stdlib#i_r, Stdlib#w_l as int]), $ValOps#pow2(Stdlib#w_l')))
   -- if (Stdlib#i'' = $ValOps#int_to_bitstr(Stdlib#w_l as int, Stdlib#i'))
 
   clause 7 : (Stdlib#w_l S Stdlib#i_l as IR#value, D Stdlib#i_r as IR#value) = Stdlib#w_l S Stdlib#i'' as IR#value
   -- if (Stdlib#i_l' = $ValOps#bitstr_to_int(Stdlib#w_l as int, Stdlib#i_l))
   -- if (Stdlib#i_l' >= 0 as int)
-  -- if (Stdlib#i' = $ValOps#shr(Stdlib#i_l, Stdlib#i_r))
+  -- if (Stdlib#i' = $ValOps#shr(Stdlib#i_l, $Stdlib#min_int([Stdlib#i_r, Stdlib#w_l as int])))
   -- if (Stdlib#i'' = $ValOps#int_to_bitstr(Stdlib#w_l as int, Stdlib#i'))
 
   clause 8 : (Stdlib#w_l S Stdlib#i_l as IR#value, Stdlib#w_r W Stdlib#i_r as IR#value) = Stdlib#w_l S Stdlib#i'' as IR#value
   -- if (Stdlib#i_l' = $ValOps#bitstr_to_int(Stdlib#w_l as int, Stdlib#i_l))
   -- if (Stdlib#i_l' < 0 as int)
   -- if (Stdlib#w_l' as int = (Stdlib#w_l - 1))
-  -- if (Stdlib#i' = $ValOps#shr_arith(Stdlib#i_l, Stdlib#i_r, $ValOps#pow2(Stdlib#w_l')))
+  -- if (Stdlib#i' = $ValOps#shr_arith(Stdlib#i_l, $Stdlib#min_int([Stdlib#i_r, Stdlib#w_l as int]), $ValOps#pow2(Stdlib#w_l')))
   -- if (Stdlib#i'' = $ValOps#int_to_bitstr(Stdlib#w_l as int, Stdlib#i'))
 
   clause 9 : (Stdlib#w_l S Stdlib#i_l as IR#value, Stdlib#w_r W Stdlib#i_r as IR#value) = Stdlib#w_l S Stdlib#i'' as IR#value
   -- if (Stdlib#i_l' = $ValOps#bitstr_to_int(Stdlib#w_l as int, Stdlib#i_l))
   -- if (Stdlib#i_l' >= 0 as int)
-  -- if (Stdlib#i' = $ValOps#shr(Stdlib#i_l, Stdlib#i_r))
+  -- if (Stdlib#i' = $ValOps#shr(Stdlib#i_l, $Stdlib#min_int([Stdlib#i_r, Stdlib#w_l as int])))
   -- if (Stdlib#i'' = $ValOps#int_to_bitstr(Stdlib#w_l as int, Stdlib#i'))
 
   clause 10 : (Stdlib#w_l S Stdlib#i_l as IR#value, Stdlib#w_r S Stdlib#i_r as IR#value) = Stdlib#w_l S Stdlib#i'' as IR#value
@@ -5002,14 +5006,14 @@ def $ValOps#bin_shr(IR#value, IR#value) : IR#value =
   -- if (Stdlib#i_r' = $ValOps#bitstr_to_int(Stdlib#w_r as int, Stdlib#i_r))
   -- if (Stdlib#i_l' < 0 as int)
   -- if (Stdlib#w_l' as int = (Stdlib#w_l - 1))
-  -- if (Stdlib#i' = $ValOps#shr_arith(Stdlib#i_l, Stdlib#i_r, $ValOps#pow2(Stdlib#w_l')))
+  -- if (Stdlib#i' = $ValOps#shr_arith(Stdlib#i_l, $Stdlib#min_int([Stdlib#i_r, Stdlib#w_l as int]), $ValOps#pow2(Stdlib#w_l')))
   -- if (Stdlib#i'' = $ValOps#int_to_bitstr(Stdlib#w_l as int, Stdlib#i'))
 
   clause 11 : (Stdlib#w_l S Stdlib#i_l as IR#value, Stdlib#w_r S Stdlib#i_r as IR#value) = Stdlib#w_l S Stdlib#i'' as IR#value
   -- if (Stdlib#i_l' = $ValOps#bitstr_to_int(Stdlib#w_l as int, Stdlib#i_l))
   -- if (Stdlib#i_r' = $ValOps#bitstr_to_int(Stdlib#w_r as int, Stdlib#i_r))
   -- if (Stdlib#i_l' >= 0 as int)
-  -- if (Stdlib#i' = $ValOps#shr(Stdlib#i_l, Stdlib#i_r))
+  -- if (Stdlib#i' = $ValOps#shr(Stdlib#i_l, $Stdlib#min_int([Stdlib#i_r, Stdlib#w_l as int])))
   -- if (Stdlib#i'' = $ValOps#int_to_bitstr(Stdlib#w_l as int, Stdlib#i'))
 
 def $ValOps#bin_le(IR#value, IR#value) : bool =
@@ -8112,6 +8116,10 @@ def $TypCtx#requires_priority'(IR#nameIR) : bool =
   clause 2 : ("optional") = true
 
   clause -1 : (IR#nameIR) = false
+
+def $TypCtx#requires_priority_tableKeysPropertyIR(IR#tableKeysPropertyIR) : bool =
+
+  clause 0 : (KEY '=' `{ IR#tableKeyIR*{IR#tableKeyIR <- IR#tableKeyIR*} `}) = $Stdlib#exists_($TypCtx#requires_priority(IR#tableKeyIR)*{IR#tableKeyIR <- IR#tableKeyIR*})
 
 def $TypCtx#update_mode(TypCtx#tableContext, IR#tableKeyIR*) : TypCtx#tableContext =
 
@@ -18186,7 +18194,7 @@ def $Eval#select_action(Dynamic#tableObjectProperty, Eval#tableMatch*) : IR#tabl
   clause 2 : (Dynamic#TBL, Eval#tableMatch*{Eval#tableMatch <- Eval#tableMatch*}) = $ChoiceTable#break_tie(Stdlib#b_largest, IR#tableActionReferenceIR_tie*{IR#tableActionReferenceIR_tie <- IR#tableActionReferenceIR_tie*})
   -- if (|Eval#tableMatch*{Eval#tableMatch <- Eval#tableMatch*}| > 1)
   -- (if (?(Stdlib#n_priority) ':' IR#tableActionReferenceIR = Eval#tableMatch))*{Eval#tableMatch <- Eval#tableMatch*, IR#tableActionReferenceIR <- IR#tableActionReferenceIR*, Stdlib#n_priority <- Stdlib#n_priority*}
-  -- if (Stdlib#b_largest = $Eval#largest_priority_wins(Dynamic#TBL))
+  -- if (Stdlib#b_largest = $Stdlib#ite<bool>($TypCtx#requires_priority_tableKeysPropertyIR(Dynamic#TBL.KEYS), $Eval#largest_priority_wins(Dynamic#TBL), true))
   -- if (Stdlib#n_priority_win = $Stdlib#ite<nat>(Stdlib#b_largest, $Stdlib#max_nat(Stdlib#n_priority*{Stdlib#n_priority <- Stdlib#n_priority*}), $Stdlib#min_nat(Stdlib#n_priority*{Stdlib#n_priority <- Stdlib#n_priority*})))
   -- if (IR#tableActionReferenceIR_tie*{IR#tableActionReferenceIR_tie <- IR#tableActionReferenceIR_tie*} = $Stdlib#filter_<IR#tableActionReferenceIR>(IR#tableActionReferenceIR*{IR#tableActionReferenceIR <- IR#tableActionReferenceIR*}, (Stdlib#n_priority = Stdlib#n_priority_win)*{Stdlib#n_priority <- Stdlib#n_priority*}))
 
@@ -18349,22 +18357,21 @@ def $Arch#text_of_number_tableKeyValueInterface(Arch#tableKeyValueInterface) : t
 
   clause 3 : (Stdlib#_t _SLASH _nat) = ?()
 
-def $Arch#tableObject_create_entry_priority(Arch#tableEntryPriorityInterface) : IR#tableEntryPriorityOptIR =
+def $Arch#tableObject_create_entry_priority(bool, TypCtx#tableEntryState, Arch#tableEntryPriorityInterface) : IR#tableEntryPriorityOptIR =
 
-  clause 0 : (?()) = ?()
+  clause 0 : (true, TypCtx#_TBLS, ?()) = ?()
 
-  clause 1 : (?(Stdlib#n_priority as int)) = ?(PRIORITY '=' D Stdlib#n_priority as int ':')
+  clause 1 : (true, TypCtx#_TBLS, ?(Stdlib#n_priority as int)) = ?(PRIORITY '=' D Stdlib#n_priority as int ':')
 
-def $Arch#needs_priority_tableKeysPropertyIR(IR#tableKeysPropertyIR) : bool =
+  clause 2 : (false, LPM Stdlib#n_prefix, Arch#_tableEntryPriorityInterface) = ?(PRIORITY '=' D Stdlib#n_prefix as int ':')
 
-  clause 0 : (KEY '=' `{ IR#tableKeyIR*{IR#tableKeyIR <- IR#tableKeyIR*} `}) = $Stdlib#exists_((IR#nameIR_matchKind = "ternary")*{IR#nameIR_matchKind <- IR#nameIR_matchKind*})
-  -- (if (IR#_typedExpressionIR '#' IR#_nameIR ':' IR#nameIR_matchKind P4#_annotationList ';' = IR#tableKeyIR))*{IR#_nameIR <- IR#_nameIR*, IR#_typedExpressionIR <- IR#_typedExpressionIR*, IR#nameIR_matchKind <- IR#nameIR_matchKind*, IR#tableKeyIR <- IR#tableKeyIR*, P4#_annotationList <- P4#_annotationList*}
+  clause 3 : (false, NON_LPM, Arch#_tableEntryPriorityInterface) = ?()
 
-relation Arch#TableObject_create_entry_key: EvalCtx#evalContext |- (IR#nameIR, IR#nameIR, IR#typeIR) '@' Arch#tableKeysetInterface : IR#simpleKeysetExpressionIR
+relation Arch#TableObject_create_entry_key: EvalCtx#evalContext |- (IR#nameIR, IR#nameIR, IR#typeIR) '@' Arch#tableKeysetInterface : TypCtx#tableEntryState IR#simpleKeysetExpressionIR
 
   rulegroup exact
 
-    rule exact: EvalCtx#EC |- (IR#nameIR_key, "exact", IR#typeIR) '@' Arch#tableKeyInterface*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : IR#simpleKeysetExpressionIR
+    rule exact: EvalCtx#EC |- (IR#nameIR_key, "exact", IR#typeIR) '@' Arch#tableKeyInterface*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : NON_LPM IR#simpleKeysetExpressionIR
     -- if (?(Arch#tableKeyValueInterface) = $Stdlib#assoc_<IR#nameIR, Arch#tableKeyValueInterface>(IR#nameIR_key, Arch#tableKeyInterface*{Arch#tableKeyInterface <- Arch#tableKeyInterface*}))
     -- if (?(text_key_value) = $Arch#text_of_number_tableKeyValueInterface(Arch#tableKeyValueInterface))
     -- if (Stdlib#i_key_value = $Stdlib#text_to_int(text_key_value))
@@ -18375,7 +18382,7 @@ relation Arch#TableObject_create_entry_key: EvalCtx#evalContext |- (IR#nameIR, I
 
   rulegroup ternary-hex
 
-    rule ternary-hex: EvalCtx#EC |- (IR#nameIR_key, "ternary", IR#typeIR) '@' Arch#tableKeyInterface*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : IR#simpleKeysetExpressionIR
+    rule ternary-hex: EvalCtx#EC |- (IR#nameIR_key, "ternary", IR#typeIR) '@' Arch#tableKeyInterface*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : NON_LPM IR#simpleKeysetExpressionIR
     -- if (?(_HEX text_key_value) = $Stdlib#assoc_<IR#nameIR, Arch#tableKeyValueInterface>(IR#nameIR_key, Arch#tableKeyInterface*{Arch#tableKeyInterface <- Arch#tableKeyInterface*}))
     -- if (text_key_base_value = $Stdlib#replace_text(text_key_value, "*", "0"))
     -- if (Stdlib#i_key_base_value = $Stdlib#text_to_int("0x" ++ text_key_base_value))
@@ -18390,7 +18397,7 @@ relation Arch#TableObject_create_entry_key: EvalCtx#evalContext |- (IR#nameIR, I
 
   rulegroup ternary-bin
 
-    rule ternary-bin: EvalCtx#EC |- (IR#nameIR_key, "ternary", IR#typeIR) '@' Arch#tableKeyInterface*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : IR#simpleKeysetExpressionIR
+    rule ternary-bin: EvalCtx#EC |- (IR#nameIR_key, "ternary", IR#typeIR) '@' Arch#tableKeyInterface*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : NON_LPM IR#simpleKeysetExpressionIR
     -- if (?(_BIN text_key_value) = $Stdlib#assoc_<IR#nameIR, Arch#tableKeyValueInterface>(IR#nameIR_key, Arch#tableKeyInterface*{Arch#tableKeyInterface <- Arch#tableKeyInterface*}))
     -- if (text_key_base_value = $Stdlib#replace_text(text_key_value, "*", "0"))
     -- if (Stdlib#i_key_base_value = $Stdlib#text_to_int("0b" ++ text_key_base_value))
@@ -18405,10 +18412,11 @@ relation Arch#TableObject_create_entry_key: EvalCtx#evalContext |- (IR#nameIR, I
 
   rulegroup lpm-hex
 
-    rule lpm-hex: EvalCtx#EC |- (IR#nameIR_key, "lpm", IR#typeIR) '@' Arch#tableKeyInterface*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : IR#simpleKeysetExpressionIR
+    rule lpm-hex: EvalCtx#EC |- (IR#nameIR_key, "lpm", IR#typeIR) '@' Arch#tableKeyInterface*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : LPM Stdlib#n_key_prefix_width IR#simpleKeysetExpressionIR
     -- if (?(_HEX text_key_value) = $Stdlib#assoc_<IR#nameIR, Arch#tableKeyValueInterface>(IR#nameIR_key, Arch#tableKeyInterface*{Arch#tableKeyInterface <- Arch#tableKeyInterface*}))
     -- if (text_key_value_prefix = $Stdlib#strip_suffix_rec(text_key_value, "*"))
     -- if ~$Stdlib#contains(text_key_value_prefix, "*")
+    -- if (Stdlib#n_key_prefix_width = (4 * |text_key_value_prefix|))
     -- if (text_key_base_value = $Stdlib#replace_text(text_key_value, "*", "0"))
     -- if (Stdlib#i_key_base_value = $Stdlib#text_to_int("0x" ++ text_key_base_value))
     -- if (IR#typedExpressionIR_base = D Stdlib#i_key_base_value as IR#expressionIR '#' `( INT as IR#typeIR DYN `))
@@ -18422,10 +18430,11 @@ relation Arch#TableObject_create_entry_key: EvalCtx#evalContext |- (IR#nameIR, I
 
   rulegroup lpm-bin
 
-    rule lpm-bin: EvalCtx#EC |- (IR#nameIR_key, "lpm", IR#typeIR) '@' Arch#tableKeyInterface*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : IR#simpleKeysetExpressionIR
+    rule lpm-bin: EvalCtx#EC |- (IR#nameIR_key, "lpm", IR#typeIR) '@' Arch#tableKeyInterface*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : LPM Stdlib#n_key_prefix_width IR#simpleKeysetExpressionIR
     -- if (?(_BIN text_key_value) = $Stdlib#assoc_<IR#nameIR, Arch#tableKeyValueInterface>(IR#nameIR_key, Arch#tableKeyInterface*{Arch#tableKeyInterface <- Arch#tableKeyInterface*}))
     -- if (text_key_value_prefix = $Stdlib#strip_suffix_rec(text_key_value, "*"))
     -- if ~$Stdlib#contains(text_key_value_prefix, "*")
+    -- if (Stdlib#n_key_prefix_width = |text_key_value_prefix|)
     -- if (text_key_base_value = $Stdlib#replace_text(text_key_value, "*", "0"))
     -- if (Stdlib#i_key_base_value = $Stdlib#text_to_int("0b" ++ text_key_base_value))
     -- if (IR#typedExpressionIR_base = D Stdlib#i_key_base_value as IR#expressionIR '#' `( INT as IR#typeIR DYN `))
@@ -18439,7 +18448,7 @@ relation Arch#TableObject_create_entry_key: EvalCtx#evalContext |- (IR#nameIR, I
 
   rulegroup lpm-prefix
 
-    rule lpm-prefix: EvalCtx#EC |- (IR#nameIR_key, "lpm", IR#typeIR) '@' Arch#tableKeyInterface*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : IR#simpleKeysetExpressionIR
+    rule lpm-prefix: EvalCtx#EC |- (IR#nameIR_key, "lpm", IR#typeIR) '@' Arch#tableKeyInterface*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : LPM Stdlib#n_key_prefix_width IR#simpleKeysetExpressionIR
     -- if (?(text_key_prefix_value _SLASH Stdlib#n_key_prefix_width) = $Stdlib#assoc_<IR#nameIR, Arch#tableKeyValueInterface>(IR#nameIR_key, Arch#tableKeyInterface*{Arch#tableKeyInterface <- Arch#tableKeyInterface*}))
     -- if (text_key_prefix_value_rev = $Arch#reverse_bytes_of_hex(text_key_prefix_value))
     -- if (Stdlib#i_key_prefix_value = $Stdlib#text_to_int(text_key_prefix_value_rev))
@@ -18456,7 +18465,7 @@ relation Arch#TableObject_create_entry_key: EvalCtx#evalContext |- (IR#nameIR, I
 
   rulegroup optional
 
-    rule optional: EvalCtx#EC |- (IR#nameIR_key, "optional", IR#typeIR) '@' Arch#tableKeyInterface*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : IR#simpleKeysetExpressionIR
+    rule optional: EvalCtx#EC |- (IR#nameIR_key, "optional", IR#typeIR) '@' Arch#tableKeyInterface*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : NON_LPM IR#simpleKeysetExpressionIR
     -- if (?(_BIN text_key_value) = $Stdlib#assoc_<IR#nameIR, Arch#tableKeyValueInterface>(IR#nameIR_key, Arch#tableKeyInterface*{Arch#tableKeyInterface <- Arch#tableKeyInterface*}))
     -- if (~$Stdlib#contains(text_key_value, "*") \/ ($Stdlib#strip_suffix_rec(text_key_value, "*") = ""))
     -- if (text_key_base_value = $Stdlib#replace_text(text_key_value, "*", "0"))
@@ -18472,22 +18481,23 @@ relation Arch#TableObject_create_entry_key: EvalCtx#evalContext |- (IR#nameIR, I
 
   rulegroup selector
 
-    rule selector: EvalCtx#EC |- (IR#nameIR_key, "selector", IR#typeIR) '@' Arch#tableKeyInterface*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : IR#simpleKeysetExpressionIR
+    rule selector: EvalCtx#EC |- (IR#nameIR_key, "selector", IR#typeIR) '@' Arch#tableKeyInterface*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : NON_LPM IR#simpleKeysetExpressionIR
     -- if (IR#typedExpressionIR_zero = D 0 as int as IR#expressionIR '#' `( INT as IR#typeIR DYN `))
     -- if (?(IR#typedExpressionIR_cast) = $Arch#cast_control_plane(EvalCtx#EC, IR#typedExpressionIR_zero, IR#typeIR))
     -- if (IR#simpleKeysetExpressionIR = IR#typedExpressionIR_cast '&&&' IR#typedExpressionIR_cast)
 
-relation Arch#TableObject_create_entry_keys: EvalCtx#evalContext |- (IR#nameIR, IR#nameIR, IR#typeIR)* '@' Arch#tableKeysetInterface : IR#simpleKeysetExpressionIR*
+relation Arch#TableObject_create_entry_keys: EvalCtx#evalContext |- (IR#nameIR, IR#nameIR, IR#typeIR)* '@' Arch#tableKeysetInterface : TypCtx#tableEntryState IR#simpleKeysetExpressionIR*
 
   rulegroup nil
 
-    rule nil: EvalCtx#_EC |- [] '@' Arch#_tableKeysetInterface : []
+    rule nil: EvalCtx#_EC |- [] '@' Arch#_tableKeysetInterface : NON_LPM []
 
   rulegroup cons
 
-    rule cons: EvalCtx#EC |- (IR#nameIR_key_h, IR#nameIR_matchKind_h, IR#typeIR_h) :: (IR#nameIR_key_t, IR#nameIR_matchKind_t, IR#typeIR_t)*{IR#nameIR_key_t <- IR#nameIR_key_t*, IR#nameIR_matchKind_t <- IR#nameIR_matchKind_t*, IR#typeIR_t <- IR#typeIR_t*} '@' Arch#tableKeyInterface*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : IR#simpleKeysetExpressionIR_h :: IR#simpleKeysetExpressionIR_t*{IR#simpleKeysetExpressionIR_t <- IR#simpleKeysetExpressionIR_t*}
-    -- Arch#TableObject_create_entry_key: EvalCtx#EC |- (IR#nameIR_key_h, IR#nameIR_matchKind_h, IR#typeIR_h) '@' Arch#tableKeyInterface*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : IR#simpleKeysetExpressionIR_h
-    -- Arch#TableObject_create_entry_keys: EvalCtx#EC |- (IR#nameIR_key_t, IR#nameIR_matchKind_t, IR#typeIR_t)*{IR#nameIR_key_t <- IR#nameIR_key_t*, IR#nameIR_matchKind_t <- IR#nameIR_matchKind_t*, IR#typeIR_t <- IR#typeIR_t*} '@' Arch#tableKeyInterface*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : IR#simpleKeysetExpressionIR_t*{IR#simpleKeysetExpressionIR_t <- IR#simpleKeysetExpressionIR_t*}
+    rule cons: EvalCtx#EC |- (IR#nameIR_key_h, IR#nameIR_matchKind_h, IR#typeIR_h) :: (IR#nameIR_key_t, IR#nameIR_matchKind_t, IR#typeIR_t)*{IR#nameIR_key_t <- IR#nameIR_key_t*, IR#nameIR_matchKind_t <- IR#nameIR_matchKind_t*, IR#typeIR_t <- IR#typeIR_t*} '@' Arch#tableKeyInterface*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : TypCtx#TBLS IR#simpleKeysetExpressionIR_h :: IR#simpleKeysetExpressionIR_t*{IR#simpleKeysetExpressionIR_t <- IR#simpleKeysetExpressionIR_t*}
+    -- Arch#TableObject_create_entry_key: EvalCtx#EC |- (IR#nameIR_key_h, IR#nameIR_matchKind_h, IR#typeIR_h) '@' Arch#tableKeyInterface*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : TypCtx#TBLS_h IR#simpleKeysetExpressionIR_h
+    -- Arch#TableObject_create_entry_keys: EvalCtx#EC |- (IR#nameIR_key_t, IR#nameIR_matchKind_t, IR#typeIR_t)*{IR#nameIR_key_t <- IR#nameIR_key_t*, IR#nameIR_matchKind_t <- IR#nameIR_matchKind_t*, IR#typeIR_t <- IR#typeIR_t*} '@' Arch#tableKeyInterface*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : TypCtx#TBLS_t IR#simpleKeysetExpressionIR_t*{IR#simpleKeysetExpressionIR_t <- IR#simpleKeysetExpressionIR_t*}
+    -- if (TypCtx#TBLS = $TypCtx#join_tableEntryState(TypCtx#TBLS_h, TypCtx#TBLS_t))
 
 def $Arch#interface_of_tableKeyIR(IR#tableKeyIR) : (IR#nameIR, IR#nameIR, IR#typeIR) =
 
@@ -18500,16 +18510,16 @@ def $Arch#key_interface_of_tableObject(Dynamic#tableObject) : (IR#nameIR, IR#nam
   -- if (KEY '=' `{ IR#tableKeyIR*{IR#tableKeyIR <- IR#tableKeyIR*} `} = Dynamic#TBL.KEYS)
   -- (if ((IR#nameIR_key, IR#nameIR_matchKind, IR#typeIR) = $Arch#interface_of_tableKeyIR(IR#tableKeyIR)))*{IR#nameIR_key <- IR#nameIR_key*, IR#nameIR_matchKind <- IR#nameIR_matchKind*, IR#tableKeyIR <- IR#tableKeyIR*, IR#typeIR <- IR#typeIR*}
 
-relation Arch#TableObject_create_entry_keyset: EvalCtx#evalContext |- IR#tableKeysPropertyIR '@' Arch#tableKeysetInterface : IR#keysetExpressionIR
+relation Arch#TableObject_create_entry_keyset: EvalCtx#evalContext |- IR#tableKeysPropertyIR '@' Arch#tableKeysetInterface : TypCtx#tableEntryState IR#keysetExpressionIR
 
   rulegroup
 
-    rule : EvalCtx#EC |- KEY '=' `{ IR#tableKeyIR*{IR#tableKeyIR <- IR#tableKeyIR*} `} '@' Arch#tableKeyInterface*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : `( IR#simpleKeysetExpressionIR*{IR#simpleKeysetExpressionIR <- IR#simpleKeysetExpressionIR*} `) as IR#keysetExpressionIR
+    rule : EvalCtx#EC |- KEY '=' `{ IR#tableKeyIR*{IR#tableKeyIR <- IR#tableKeyIR*} `} '@' Arch#tableKeyInterface*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : TypCtx#TBLS `( IR#simpleKeysetExpressionIR*{IR#simpleKeysetExpressionIR <- IR#simpleKeysetExpressionIR*} `) as IR#keysetExpressionIR
     -- (if ((IR#nameIR_key, IR#nameIR_matchKind, IR#typeIR) = $Arch#interface_of_tableKeyIR(IR#tableKeyIR)))*{IR#nameIR_key <- IR#nameIR_key*, IR#nameIR_matchKind <- IR#nameIR_matchKind*, IR#tableKeyIR <- IR#tableKeyIR*, IR#typeIR <- IR#typeIR*}
     -- (if ((IR#nameIR_key_update, Arch#tableKeyValueInterface_update) = Arch#tableKeyInterface))*{Arch#tableKeyInterface <- Arch#tableKeyInterface*, Arch#tableKeyValueInterface_update <- Arch#tableKeyValueInterface_update*, IR#nameIR_key_update <- IR#nameIR_key_update*}
     -- if (IR#nameIR_key_non_selector*{IR#nameIR_key_non_selector <- IR#nameIR_key_non_selector*} = $Stdlib#filter_<IR#nameIR>(IR#nameIR_key*{IR#nameIR_key <- IR#nameIR_key*}, (IR#nameIR_matchKind =/= "selector")*{IR#nameIR_matchKind <- IR#nameIR_matchKind*}))
     -- if $Stdlib#eq_set<IR#nameIR>(`{ IR#nameIR_key_non_selector*{IR#nameIR_key_non_selector <- IR#nameIR_key_non_selector*} `}, `{ IR#nameIR_key_update*{IR#nameIR_key_update <- IR#nameIR_key_update*} `})
-    -- Arch#TableObject_create_entry_keys: EvalCtx#EC |- (IR#nameIR_key, IR#nameIR_matchKind, IR#typeIR)*{IR#nameIR_key <- IR#nameIR_key*, IR#nameIR_matchKind <- IR#nameIR_matchKind*, IR#typeIR <- IR#typeIR*} '@' Arch#tableKeyInterface*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : IR#simpleKeysetExpressionIR*{IR#simpleKeysetExpressionIR <- IR#simpleKeysetExpressionIR*}
+    -- Arch#TableObject_create_entry_keys: EvalCtx#EC |- (IR#nameIR_key, IR#nameIR_matchKind, IR#typeIR)*{IR#nameIR_key <- IR#nameIR_key*, IR#nameIR_matchKind <- IR#nameIR_matchKind*, IR#typeIR <- IR#typeIR*} '@' Arch#tableKeyInterface*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : TypCtx#TBLS IR#simpleKeysetExpressionIR*{IR#simpleKeysetExpressionIR <- IR#simpleKeysetExpressionIR*}
 
 def $Arch#alias_to_original_lookup_map(IR#parameterIR*) : Stdlib#map<IR#nameIR, IR#nameIR> =
 
@@ -18612,9 +18622,10 @@ relation Arch#TableObject_add_entry: EvalCtx#evalContext |- Dynamic#tableObject 
   rulegroup ok
 
     rule ok: EvalCtx#EC |- TABLE IR#typeId `{ Dynamic#frame Dynamic#TBL `} '@' Arch#tableEntryPriorityInterface ',' Arch#tableKeysetInterface ',' Arch#tableActionInterface : ?(TABLE IR#typeId `{ Dynamic#frame Dynamic#TBL_updated `})
-    -- if (IR#tableEntryPriorityOptIR = $Arch#tableObject_create_entry_priority(Arch#tableEntryPriorityInterface))
-    -- if ($Arch#needs_priority_tableKeysPropertyIR(Dynamic#TBL.KEYS) => $Stdlib#is_some_<IR#tableEntryPriorityIR>(IR#tableEntryPriorityOptIR))
-    -- Arch#TableObject_create_entry_keyset: EvalCtx#EC |- Dynamic#TBL.KEYS '@' Arch#tableKeysetInterface : IR#keysetExpressionIR
+    -- Arch#TableObject_create_entry_keyset: EvalCtx#EC |- Dynamic#TBL.KEYS '@' Arch#tableKeysetInterface : TypCtx#TBLS IR#keysetExpressionIR
+    -- if (Stdlib#b_priority = $TypCtx#requires_priority_tableKeysPropertyIR(Dynamic#TBL.KEYS))
+    -- if (Stdlib#b_priority => $Stdlib#is_some_<int>(Arch#tableEntryPriorityInterface))
+    -- if (IR#tableEntryPriorityOptIR = $Arch#tableObject_create_entry_priority(Stdlib#b_priority, TypCtx#TBLS, Arch#tableEntryPriorityInterface))
     -- Arch#TableObject_create_entry_action: EvalCtx#EC |- Dynamic#TBL.ACTIONS '@' Arch#tableActionInterface : IR#tableActionReferenceIR
     -- if (IR#tableEntryIR_update = ?() IR#tableEntryPriorityOptIR IR#keysetExpressionIR ':' IR#tableActionReferenceIR _EMPTY ';')
     -- if (P4#annotationList IR#constOptIR ENTRIES '=' `{ IR#tableEntryIR*{IR#tableEntryIR <- IR#tableEntryIR*} `} = Dynamic#TBL.ENTRIES)

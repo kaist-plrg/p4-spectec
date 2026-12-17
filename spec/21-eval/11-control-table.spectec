@@ -6,6 +6,7 @@ use ValOps
 use Dynamic
 use EvalCtx
 use ChoiceTable
+use TypCtx
 
 ;;
 ;; Table key evaluation
@@ -253,8 +254,13 @@ def $select_action(TBL, tableMatch*) = $break_tie(b_largest, tableActionReferenc
   -- if $(|tableMatch*| > 1)
   ---- ;; all priorities should be defined for tie-breaking
   -- if (n_priority ':' tableActionReferenceIR = tableMatch)*
-  ---- ;; check largest_priority_wins to find the winning priority
-  -- if b_largest = $largest_priority_wins(TBL)
+  ---- ;; check largest_priority_wins to find the winning priority,
+  ---- ;; unless no key requires a priority and the longest prefix wins
+  -- if b_largest
+      = $ite<bool>(
+          $requires_priority_tableKeysPropertyIR(TBL.KEYS),
+          $largest_priority_wins(TBL),
+          true)
   -- if n_priority_win
       = $ite<nat>(b_largest, $max_nat(n_priority*), $min_nat(n_priority*))
   ---- ;; gather the matches of the winning priority, in match order
