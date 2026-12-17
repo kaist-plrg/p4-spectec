@@ -16431,6 +16431,14 @@ def $TypCtx#requires_priority'(Stdlib#t)
 
   1. Return false
 
+def $TypCtx#requires_priority_tableKeysPropertyIR((KEY '=' `{ (IR#tableKeyIR)*{IR#tableKeyIR <- IR#tableKeyIR*} `}))
+
+1. (LetEach Stdlib#b be ? $TypCtx#requires_priority(IR#tableKeyIR))*{IR#tableKeyIR <- IR#tableKeyIR*, Stdlib#b -> Stdlib#b*}
+
+2. Return ? $Stdlib#exists_((Stdlib#b)*{Stdlib#b <- Stdlib#b*})
+
+If the above does not return, the function returns nothing.
+
 def $TypCtx#update_mode(TypCtx#TBLC, (IR#tableKeyIR)*{IR#tableKeyIR <- IR#tableKeyIR*})
 
 1. (LetEach Stdlib#b_pri be ? $TypCtx#requires_priority(IR#tableKeyIR))*{IR#tableKeyIR <- IR#tableKeyIR*, Stdlib#b_pri -> Stdlib#b_pri*}
@@ -40469,17 +40477,21 @@ Arm 2:
 
   4. (Let ?(Stdlib#n_priority) be (nat)?{nat <- nat?})*{nat? <- nat?*, Stdlib#n_priority -> Stdlib#n_priority*}
 
-  5. (Let Stdlib#b_largest be ? $Eval#largest_priority_wins(Dynamic#TBL))
+  5. (Let Stdlib#b be ? $TypCtx#requires_priority_tableKeysPropertyIR(Dynamic#TBL.KEYS))
 
-  6. (Let nat' be ? $Stdlib#max_nat((Stdlib#n_priority)*{Stdlib#n_priority <- Stdlib#n_priority*}))
+  6. (Let Stdlib#b' be ? $Eval#largest_priority_wins(Dynamic#TBL))
 
-  7. (Let nat'' be ? $Stdlib#min_nat((Stdlib#n_priority)*{Stdlib#n_priority <- Stdlib#n_priority*}))
+  7. (Let Stdlib#b_largest be ? $Stdlib#ite<bool>(Stdlib#b, Stdlib#b', true))
 
-  8. (Let Stdlib#n_priority_win be ? $Stdlib#ite<nat>(Stdlib#b_largest, nat', nat''))
+  8. (Let nat' be ? $Stdlib#max_nat((Stdlib#n_priority)*{Stdlib#n_priority <- Stdlib#n_priority*}))
 
-  9. (Let (IR#tableActionReferenceIR_tie)*{IR#tableActionReferenceIR_tie <- IR#tableActionReferenceIR_tie*} be ? $Stdlib#filter_<IR#tableActionReferenceIR>((IR#tableActionReferenceIR)*{IR#tableActionReferenceIR <- IR#tableActionReferenceIR*}, ((Stdlib#n_priority = Stdlib#n_priority_win))*{Stdlib#n_priority <- Stdlib#n_priority*}))
+  9. (Let nat'' be ? $Stdlib#min_nat((Stdlib#n_priority)*{Stdlib#n_priority <- Stdlib#n_priority*}))
 
-  10. Return ? $ChoiceTable#break_tie(Stdlib#b_largest, (IR#tableActionReferenceIR_tie)*{IR#tableActionReferenceIR_tie <- IR#tableActionReferenceIR_tie*})
+  10. (Let Stdlib#n_priority_win be ? $Stdlib#ite<nat>(Stdlib#b_largest, nat', nat''))
+
+  11. (Let (IR#tableActionReferenceIR_tie)*{IR#tableActionReferenceIR_tie <- IR#tableActionReferenceIR_tie*} be ? $Stdlib#filter_<IR#tableActionReferenceIR>((IR#tableActionReferenceIR)*{IR#tableActionReferenceIR <- IR#tableActionReferenceIR*}, ((Stdlib#n_priority = Stdlib#n_priority_win))*{Stdlib#n_priority <- Stdlib#n_priority*}))
+
+  12. Return ? $ChoiceTable#break_tie(Stdlib#b_largest, (IR#tableActionReferenceIR_tie)*{IR#tableActionReferenceIR_tie <- IR#tableActionReferenceIR_tie*})
 
 If the above does not return, the function returns nothing.
 
@@ -40827,7 +40839,7 @@ def $Arch#text_of_number_tableKeyValueInterface(Arch#tableKeyValueInterface)
 
     1. Return ?()
 
-def $Arch#tableObject_create_entry_priority(Arch#tableEntryPriorityInterface)
+def $Arch#tableObject_create_entry_priority(Stdlib#b, TypCtx#TBLS, Arch#tableEntryPriorityInterface)
 
 1. Block (2 arms)
 
@@ -40835,41 +40847,53 @@ Arm 1:
 
   1. (Let (Stdlib#i)?{Stdlib#i <- Stdlib#i?} be Arch#tableEntryPriorityInterface)
 
-  2. If (((Stdlib#i)?{Stdlib#i <- Stdlib#i?} matches pattern ())), then
+  2. If ((Stdlib#b = true)), then
 
-    1. Return ?()
+    1. If (((Stdlib#i)?{Stdlib#i <- Stdlib#i?} matches pattern ())), then
+
+      1. Return ?()
+
+    1. Else Dangling
 
   2. Else Dangling
 
 Arm 2:
 
-  1. Check ((Arch#tableEntryPriorityInterface matches pattern (_)))
+  1. Case analysis on Stdlib#b (total)
 
-  2. (Let ?(Stdlib#i) be Arch#tableEntryPriorityInterface)
+    1. Case (% = true)
 
-  3. Check ((Stdlib#i has type nat))
+      1. Check ((Arch#tableEntryPriorityInterface matches pattern (_)))
 
-  4. (Let Stdlib#n_priority be (Stdlib#i as nat))
+      2. (Let ?(Stdlib#i) be Arch#tableEntryPriorityInterface)
 
-  5. Return ?((PRIORITY '=' (D (Stdlib#n_priority as int)) ':'))
+      3. Check ((Stdlib#i has type nat))
+
+      4. (Let Stdlib#n_priority be (Stdlib#i as nat))
+
+      5. Return ?((PRIORITY '=' (D (Stdlib#n_priority as int)) ':'))
+
+    2. Case (% = false)
+
+      1. Case analysis on TypCtx#TBLS (total)
+
+        1. Case (% matches pattern LPM %, let (LPM Stdlib#n_prefix) = %)
+
+          1. Return ?((PRIORITY '=' (D (Stdlib#n_prefix as int)) ':'))
+
+        2. Case (% matches pattern NON_LPM)
+
+          1. Return ?()
 
 If the above does not return, the function returns nothing.
 
-def $Arch#needs_priority_tableKeysPropertyIR((KEY '=' `{ (IR#tableKeyIR)*{IR#tableKeyIR <- IR#tableKeyIR*} `}))
-
-1. (Let (IR#_typedExpressionIR '#' IR#_nameIR ':' IR#nameIR_matchKind P4#_annotationList ';') be IR#tableKeyIR)*{IR#tableKeyIR <- IR#tableKeyIR*, IR#_nameIR -> IR#_nameIR*, IR#_typedExpressionIR -> IR#_typedExpressionIR*, IR#nameIR_matchKind -> IR#nameIR_matchKind*, P4#_annotationList -> P4#_annotationList*}
-
-2. Return ? $Stdlib#exists_(((IR#nameIR_matchKind = "ternary"))*{IR#nameIR_matchKind <- IR#nameIR_matchKind*})
-
-If the above does not return, the function returns nothing.
-
-relation Arch#TableObject_create_entry_key: EvalCtx#EC |- (IR#nameIR_key, Stdlib#t, IR#typeIR) '@' (Arch#tableKeyInterface)*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : %
+relation Arch#TableObject_create_entry_key: EvalCtx#EC |- (IR#nameIR_key, Stdlib#t, IR#typeIR) '@' (Arch#tableKeyInterface)*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : % %
 
 1. Case analysis on Stdlib#t
 
   1. Case (% = "exact")
 
-    1. Group exact: EvalCtx#EC |- (IR#nameIR_key, "exact", IR#typeIR) '@' (Arch#tableKeyInterface)*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : %
+    1. Group exact: EvalCtx#EC |- (IR#nameIR_key, "exact", IR#typeIR) '@' (Arch#tableKeyInterface)*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : % %
 
       1. Check let ?(Arch#tableKeyValueInterface) be ? $Stdlib#assoc_<IR#nameIR, Arch#tableKeyValueInterface>(IR#nameIR_key, (Arch#tableKeyInterface)*{Arch#tableKeyInterface <- Arch#tableKeyInterface*}) matching pattern (_)
 
@@ -40885,7 +40909,7 @@ relation Arch#TableObject_create_entry_key: EvalCtx#EC |- (IR#nameIR_key, Stdlib
 
       7. (Let IR#simpleKeysetExpressionIR be ((((`( IR#typeIR_set `) IR#typedExpressionIR_cast) as IR#expressionIR) '#' (`( IR#typeIR_set (DYN) `))) as IR#simpleKeysetExpressionIR))
 
-      8. Result in: % |- % '@' % : IR#simpleKeysetExpressionIR
+      8. Result in: % |- % '@' % : (NON_LPM) IR#simpleKeysetExpressionIR
 
       If the above yields no result, the relation does not hold.
 
@@ -40895,7 +40919,7 @@ relation Arch#TableObject_create_entry_key: EvalCtx#EC |- (IR#nameIR_key, Stdlib
 
     Arm 1:
 
-      1. Group ternary-hex: EvalCtx#EC |- (IR#nameIR_key, "ternary", IR#typeIR) '@' (Arch#tableKeyInterface)*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : %
+      1. Group ternary-hex: EvalCtx#EC |- (IR#nameIR_key, "ternary", IR#typeIR) '@' (Arch#tableKeyInterface)*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : % %
 
         1. If let ?(Arch#tableKeyValueInterface) be ? $Stdlib#assoc_<IR#nameIR, Arch#tableKeyValueInterface>(IR#nameIR_key, (Arch#tableKeyInterface)*{Arch#tableKeyInterface <- Arch#tableKeyInterface*}) matching pattern (_), then
 
@@ -40921,7 +40945,7 @@ relation Arch#TableObject_create_entry_key: EvalCtx#EC |- (IR#nameIR_key, Stdlib
 
                 1. (Let IR#simpleKeysetExpressionIR be (IR#typedExpressionIR_base_cast '&&&' IR#typedExpressionIR_mask_cast))
 
-                2. Result in: % |- % '@' % : IR#simpleKeysetExpressionIR
+                2. Result in: % |- % '@' % : (NON_LPM) IR#simpleKeysetExpressionIR
 
               5. Else Dangling
 
@@ -40935,7 +40959,7 @@ relation Arch#TableObject_create_entry_key: EvalCtx#EC |- (IR#nameIR_key, Stdlib
 
     Arm 2:
 
-      1. Group ternary-bin: EvalCtx#EC |- (IR#nameIR_key, "ternary", IR#typeIR) '@' (Arch#tableKeyInterface)*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : %
+      1. Group ternary-bin: EvalCtx#EC |- (IR#nameIR_key, "ternary", IR#typeIR) '@' (Arch#tableKeyInterface)*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : % %
 
         1. Check let ?(Arch#tableKeyValueInterface) be ? $Stdlib#assoc_<IR#nameIR, Arch#tableKeyValueInterface>(IR#nameIR_key, (Arch#tableKeyInterface)*{Arch#tableKeyInterface <- Arch#tableKeyInterface*}) matching pattern (_)
 
@@ -40963,7 +40987,7 @@ relation Arch#TableObject_create_entry_key: EvalCtx#EC |- (IR#nameIR_key, Stdlib
 
         13. (Let IR#simpleKeysetExpressionIR be (IR#typedExpressionIR_base_cast '&&&' IR#typedExpressionIR_mask_cast))
 
-        14. Result in: % |- % '@' % : IR#simpleKeysetExpressionIR
+        14. Result in: % |- % '@' % : (NON_LPM) IR#simpleKeysetExpressionIR
 
         If the above yields no result, the relation does not hold.
 
@@ -40973,7 +40997,7 @@ relation Arch#TableObject_create_entry_key: EvalCtx#EC |- (IR#nameIR_key, Stdlib
 
     Arm 1:
 
-      1. Group lpm-hex: EvalCtx#EC |- (IR#nameIR_key, "lpm", IR#typeIR) '@' (Arch#tableKeyInterface)*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : %
+      1. Group lpm-hex: EvalCtx#EC |- (IR#nameIR_key, "lpm", IR#typeIR) '@' (Arch#tableKeyInterface)*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : % %
 
         1. If let ?(Arch#tableKeyValueInterface) be ? $Stdlib#assoc_<IR#nameIR, Arch#tableKeyValueInterface>(IR#nameIR_key, (Arch#tableKeyInterface)*{Arch#tableKeyInterface <- Arch#tableKeyInterface*}) matching pattern (_), then
 
@@ -40983,13 +41007,15 @@ relation Arch#TableObject_create_entry_key: EvalCtx#EC |- (IR#nameIR_key, Stdlib
 
             2. If (? ~$Stdlib#contains(text_key_value_prefix, "*")), then
 
-              1. (Let text_key_base_value be ? $Stdlib#replace_text(text_key_value, "*", "0"))
+              1. (Let Stdlib#n_key_prefix_width be (4 * |text_key_value_prefix|))
 
-              2. (Let Stdlib#i_key_base_value be ? $Stdlib#text_to_int("0x" ++ text_key_base_value))
+              2. (Let text_key_base_value be ? $Stdlib#replace_text(text_key_value, "*", "0"))
 
-              3. (Let IR#typedExpressionIR_base be (((D Stdlib#i_key_base_value) as IR#expressionIR) '#' (`( ((INT) as IR#typeIR) (DYN) `))))
+              3. (Let Stdlib#i_key_base_value be ? $Stdlib#text_to_int("0x" ++ text_key_base_value))
 
-              4. If let ?(IR#typedExpressionIR_base_cast) be ? $Arch#cast_control_plane(EvalCtx#EC, IR#typedExpressionIR_base, IR#typeIR) matching pattern (_), then
+              4. (Let IR#typedExpressionIR_base be (((D Stdlib#i_key_base_value) as IR#expressionIR) '#' (`( ((INT) as IR#typeIR) (DYN) `))))
+
+              5. If let ?(IR#typedExpressionIR_base_cast) be ? $Arch#cast_control_plane(EvalCtx#EC, IR#typedExpressionIR_base, IR#typeIR) matching pattern (_), then
 
                 1. (Let text_key_mask_value be ? $Stdlib#replace_text_except(text_key_value, "*", "F"))
 
@@ -41003,11 +41029,11 @@ relation Arch#TableObject_create_entry_key: EvalCtx#EC |- (IR#nameIR_key, Stdlib
 
                   1. (Let IR#simpleKeysetExpressionIR be (IR#typedExpressionIR_base_cast '&&&' IR#typedExpressionIR_mask_cast))
 
-                  2. Result in: % |- % '@' % : IR#simpleKeysetExpressionIR
+                  2. Result in: % |- % '@' % : (LPM Stdlib#n_key_prefix_width) IR#simpleKeysetExpressionIR
 
                 5. Else Dangling
 
-              4. Else Dangling
+              5. Else Dangling
 
             2. Else Dangling
 
@@ -41019,7 +41045,7 @@ relation Arch#TableObject_create_entry_key: EvalCtx#EC |- (IR#nameIR_key, Stdlib
 
     Arm 2:
 
-      1. Group lpm-bin: EvalCtx#EC |- (IR#nameIR_key, "lpm", IR#typeIR) '@' (Arch#tableKeyInterface)*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : %
+      1. Group lpm-bin: EvalCtx#EC |- (IR#nameIR_key, "lpm", IR#typeIR) '@' (Arch#tableKeyInterface)*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : % %
 
         1. If let ?(Arch#tableKeyValueInterface) be ? $Stdlib#assoc_<IR#nameIR, Arch#tableKeyValueInterface>(IR#nameIR_key, (Arch#tableKeyInterface)*{Arch#tableKeyInterface <- Arch#tableKeyInterface*}) matching pattern (_), then
 
@@ -41029,13 +41055,15 @@ relation Arch#TableObject_create_entry_key: EvalCtx#EC |- (IR#nameIR_key, Stdlib
 
             2. If (? ~$Stdlib#contains(text_key_value_prefix, "*")), then
 
-              1. (Let text_key_base_value be ? $Stdlib#replace_text(text_key_value, "*", "0"))
+              1. (Let Stdlib#n_key_prefix_width be |text_key_value_prefix|)
 
-              2. (Let Stdlib#i_key_base_value be ? $Stdlib#text_to_int("0b" ++ text_key_base_value))
+              2. (Let text_key_base_value be ? $Stdlib#replace_text(text_key_value, "*", "0"))
 
-              3. (Let IR#typedExpressionIR_base be (((D Stdlib#i_key_base_value) as IR#expressionIR) '#' (`( ((INT) as IR#typeIR) (DYN) `))))
+              3. (Let Stdlib#i_key_base_value be ? $Stdlib#text_to_int("0b" ++ text_key_base_value))
 
-              4. If let ?(IR#typedExpressionIR_base_cast) be ? $Arch#cast_control_plane(EvalCtx#EC, IR#typedExpressionIR_base, IR#typeIR) matching pattern (_), then
+              4. (Let IR#typedExpressionIR_base be (((D Stdlib#i_key_base_value) as IR#expressionIR) '#' (`( ((INT) as IR#typeIR) (DYN) `))))
+
+              5. If let ?(IR#typedExpressionIR_base_cast) be ? $Arch#cast_control_plane(EvalCtx#EC, IR#typedExpressionIR_base, IR#typeIR) matching pattern (_), then
 
                 1. (Let text_key_mask_value be ? $Stdlib#replace_text_except(text_key_value, "*", "1"))
 
@@ -41049,11 +41077,11 @@ relation Arch#TableObject_create_entry_key: EvalCtx#EC |- (IR#nameIR_key, Stdlib
 
                   1. (Let IR#simpleKeysetExpressionIR be (IR#typedExpressionIR_base_cast '&&&' IR#typedExpressionIR_mask_cast))
 
-                  2. Result in: % |- % '@' % : IR#simpleKeysetExpressionIR
+                  2. Result in: % |- % '@' % : (LPM Stdlib#n_key_prefix_width) IR#simpleKeysetExpressionIR
 
                 5. Else Dangling
 
-              4. Else Dangling
+              5. Else Dangling
 
             2. Else Dangling
 
@@ -41065,7 +41093,7 @@ relation Arch#TableObject_create_entry_key: EvalCtx#EC |- (IR#nameIR_key, Stdlib
 
     Arm 3:
 
-      1. Group lpm-prefix: EvalCtx#EC |- (IR#nameIR_key, "lpm", IR#typeIR) '@' (Arch#tableKeyInterface)*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : %
+      1. Group lpm-prefix: EvalCtx#EC |- (IR#nameIR_key, "lpm", IR#typeIR) '@' (Arch#tableKeyInterface)*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : % %
 
         1. Check let ?(Arch#tableKeyValueInterface) be ? $Stdlib#assoc_<IR#nameIR, Arch#tableKeyValueInterface>(IR#nameIR_key, (Arch#tableKeyInterface)*{Arch#tableKeyInterface <- Arch#tableKeyInterface*}) matching pattern (_)
 
@@ -41105,13 +41133,13 @@ relation Arch#TableObject_create_entry_key: EvalCtx#EC |- (IR#nameIR_key, Stdlib
 
         19. (Let IR#simpleKeysetExpressionIR be (IR#typedExpressionIR_base_cast '&&&' IR#typedExpressionIR_mask_cast))
 
-        20. Result in: % |- % '@' % : IR#simpleKeysetExpressionIR
+        20. Result in: % |- % '@' % : (LPM Stdlib#n_key_prefix_width) IR#simpleKeysetExpressionIR
 
         If the above yields no result, the relation does not hold.
 
   4. Case (% = "optional")
 
-    1. Group optional: EvalCtx#EC |- (IR#nameIR_key, "optional", IR#typeIR) '@' (Arch#tableKeyInterface)*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : %
+    1. Group optional: EvalCtx#EC |- (IR#nameIR_key, "optional", IR#typeIR) '@' (Arch#tableKeyInterface)*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : % %
 
       1. Check let ?(Arch#tableKeyValueInterface) be ? $Stdlib#assoc_<IR#nameIR, Arch#tableKeyValueInterface>(IR#nameIR_key, (Arch#tableKeyInterface)*{Arch#tableKeyInterface <- Arch#tableKeyInterface*}) matching pattern (_)
 
@@ -41141,13 +41169,13 @@ relation Arch#TableObject_create_entry_key: EvalCtx#EC |- (IR#nameIR_key, Stdlib
 
       14. (Let IR#simpleKeysetExpressionIR be (IR#typedExpressionIR_base_cast '&&&' IR#typedExpressionIR_mask_cast))
 
-      15. Result in: % |- % '@' % : IR#simpleKeysetExpressionIR
+      15. Result in: % |- % '@' % : (NON_LPM) IR#simpleKeysetExpressionIR
 
       If the above yields no result, the relation does not hold.
 
   5. Case (% = "selector")
 
-    1. Group selector: EvalCtx#EC |- (IR#nameIR_key, "selector", IR#typeIR) '@' (Arch#tableKeyInterface)*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : %
+    1. Group selector: EvalCtx#EC |- (IR#nameIR_key, "selector", IR#typeIR) '@' (Arch#tableKeyInterface)*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : % %
 
       1. (Let IR#typedExpressionIR_zero be (((D (0 as int)) as IR#expressionIR) '#' (`( ((INT) as IR#typeIR) (DYN) `))))
 
@@ -41155,7 +41183,7 @@ relation Arch#TableObject_create_entry_key: EvalCtx#EC |- (IR#nameIR_key, Stdlib
 
       3. (Let IR#simpleKeysetExpressionIR be (IR#typedExpressionIR_cast '&&&' IR#typedExpressionIR_cast))
 
-      4. Result in: % |- % '@' % : IR#simpleKeysetExpressionIR
+      4. Result in: % |- % '@' % : (NON_LPM) IR#simpleKeysetExpressionIR
 
       If the above yields no result, the relation does not hold.
 
@@ -41163,7 +41191,7 @@ relation Arch#TableObject_create_entry_key: EvalCtx#EC |- (IR#nameIR_key, Stdlib
 
 If the above yields no result, the relation does not hold.
 
-relation Arch#TableObject_create_entry_keys: EvalCtx#EC |- ((nameIR, nameIR, typeIR))*{(nameIR, nameIR, typeIR) <- (nameIR, nameIR, typeIR)*} '@' Arch#tableKeysetInterface : %
+relation Arch#TableObject_create_entry_keys: EvalCtx#EC |- ((nameIR, nameIR, typeIR))*{(nameIR, nameIR, typeIR) <- (nameIR, nameIR, typeIR)*} '@' Arch#tableKeysetInterface : % %
 
 1. Block (2 arms)
 
@@ -41171,9 +41199,9 @@ Arm 1:
 
   1. If ((((nameIR, nameIR, typeIR))*{(nameIR, nameIR, typeIR) <- (nameIR, nameIR, typeIR)*} matches pattern [])), then
 
-    1. Group nil: EvalCtx#EC |- [] '@' Arch#tableKeysetInterface : %
+    1. Group nil: EvalCtx#EC |- [] '@' Arch#tableKeysetInterface : % %
 
-      1. Result in: % |- % '@' % : []
+      1. Result in: % |- % '@' % : (NON_LPM) []
 
   1. Else Dangling
 
@@ -41185,13 +41213,15 @@ Arm 2:
 
   3. (Let (IR#nameIR_key_h, IR#nameIR_matchKind_h, IR#typeIR_h) :: ((IR#nameIR_key_t, IR#nameIR_matchKind_t, IR#typeIR_t))*{IR#nameIR_key_t <- IR#nameIR_key_t*, IR#nameIR_matchKind_t <- IR#nameIR_matchKind_t*, IR#typeIR_t <- IR#typeIR_t*} be ((nameIR, nameIR, typeIR))*{(nameIR, nameIR, typeIR) <- (nameIR, nameIR, typeIR)*})
 
-  4. Group cons: EvalCtx#EC |- (IR#nameIR_key_h, IR#nameIR_matchKind_h, IR#typeIR_h) :: ((IR#nameIR_key_t, IR#nameIR_matchKind_t, IR#typeIR_t))*{IR#nameIR_key_t <- IR#nameIR_key_t*, IR#nameIR_matchKind_t <- IR#nameIR_matchKind_t*, IR#typeIR_t <- IR#typeIR_t*} '@' (Arch#tableKeyInterface)*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : %
+  4. Group cons: EvalCtx#EC |- (IR#nameIR_key_h, IR#nameIR_matchKind_h, IR#typeIR_h) :: ((IR#nameIR_key_t, IR#nameIR_matchKind_t, IR#typeIR_t))*{IR#nameIR_key_t <- IR#nameIR_key_t*, IR#nameIR_matchKind_t <- IR#nameIR_matchKind_t*, IR#typeIR_t <- IR#typeIR_t*} '@' (Arch#tableKeyInterface)*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : % %
 
-    1. (? Arch#TableObject_create_entry_key: EvalCtx#EC |- (IR#nameIR_key_h, IR#nameIR_matchKind_h, IR#typeIR_h) '@' (Arch#tableKeyInterface)*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : IR#simpleKeysetExpressionIR_h)
+    1. (? Arch#TableObject_create_entry_key: EvalCtx#EC |- (IR#nameIR_key_h, IR#nameIR_matchKind_h, IR#typeIR_h) '@' (Arch#tableKeyInterface)*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : TypCtx#TBLS_h IR#simpleKeysetExpressionIR_h)
 
-    2. (? Arch#TableObject_create_entry_keys: EvalCtx#EC |- ((IR#nameIR_key_t, IR#nameIR_matchKind_t, IR#typeIR_t))*{IR#nameIR_key_t <- IR#nameIR_key_t*, IR#nameIR_matchKind_t <- IR#nameIR_matchKind_t*, IR#typeIR_t <- IR#typeIR_t*} '@' (Arch#tableKeyInterface)*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : (IR#simpleKeysetExpressionIR_t)*{IR#simpleKeysetExpressionIR_t <- IR#simpleKeysetExpressionIR_t*})
+    2. (? Arch#TableObject_create_entry_keys: EvalCtx#EC |- ((IR#nameIR_key_t, IR#nameIR_matchKind_t, IR#typeIR_t))*{IR#nameIR_key_t <- IR#nameIR_key_t*, IR#nameIR_matchKind_t <- IR#nameIR_matchKind_t*, IR#typeIR_t <- IR#typeIR_t*} '@' (Arch#tableKeyInterface)*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : TypCtx#TBLS_t (IR#simpleKeysetExpressionIR_t)*{IR#simpleKeysetExpressionIR_t <- IR#simpleKeysetExpressionIR_t*})
 
-    3. Result in: % |- % '@' % : IR#simpleKeysetExpressionIR_h :: (IR#simpleKeysetExpressionIR_t)*{IR#simpleKeysetExpressionIR_t <- IR#simpleKeysetExpressionIR_t*}
+    3. (Let TypCtx#TBLS be ? $TypCtx#join_tableEntryState(TypCtx#TBLS_h, TypCtx#TBLS_t))
+
+    4. Result in: % |- % '@' % : TypCtx#TBLS IR#simpleKeysetExpressionIR_h :: (IR#simpleKeysetExpressionIR_t)*{IR#simpleKeysetExpressionIR_t <- IR#simpleKeysetExpressionIR_t*}
 
     If the above yields no result, the relation does not hold.
 
@@ -41215,9 +41245,9 @@ def $Arch#key_interface_of_tableObject((TABLE IR#typeId `{ Dynamic#frame Dynamic
 
 If the above does not return, the function returns nothing.
 
-relation Arch#TableObject_create_entry_keyset: EvalCtx#EC |- (KEY '=' `{ (IR#tableKeyIR)*{IR#tableKeyIR <- IR#tableKeyIR*} `}) '@' (Arch#tableKeyInterface)*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : %
+relation Arch#TableObject_create_entry_keyset: EvalCtx#EC |- (KEY '=' `{ (IR#tableKeyIR)*{IR#tableKeyIR <- IR#tableKeyIR*} `}) '@' (Arch#tableKeyInterface)*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : % %
 
-1. Group : EvalCtx#EC |- (KEY '=' `{ (IR#tableKeyIR)*{IR#tableKeyIR <- IR#tableKeyIR*} `}) '@' (Arch#tableKeyInterface)*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : %
+1. Group : EvalCtx#EC |- (KEY '=' `{ (IR#tableKeyIR)*{IR#tableKeyIR <- IR#tableKeyIR*} `}) '@' (Arch#tableKeyInterface)*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : % %
 
   1. (Let (IR#nameIR_key, IR#nameIR_matchKind, IR#typeIR) be ? $Arch#interface_of_tableKeyIR(IR#tableKeyIR))*{IR#tableKeyIR <- IR#tableKeyIR*, IR#nameIR_key -> IR#nameIR_key*, IR#nameIR_matchKind -> IR#nameIR_matchKind*, IR#typeIR -> IR#typeIR*}
 
@@ -41227,9 +41257,9 @@ relation Arch#TableObject_create_entry_keyset: EvalCtx#EC |- (KEY '=' `{ (IR#tab
 
   4. Check (? $Stdlib#eq_set<IR#nameIR>((`{ (IR#nameIR_key_non_selector)*{IR#nameIR_key_non_selector <- IR#nameIR_key_non_selector*} `}), (`{ (IR#nameIR_key_update)*{IR#nameIR_key_update <- IR#nameIR_key_update*} `})))
 
-  5. (? Arch#TableObject_create_entry_keys: EvalCtx#EC |- ((IR#nameIR_key, IR#nameIR_matchKind, IR#typeIR))*{IR#nameIR_key <- IR#nameIR_key*, IR#nameIR_matchKind <- IR#nameIR_matchKind*, IR#typeIR <- IR#typeIR*} '@' (Arch#tableKeyInterface)*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : (IR#simpleKeysetExpressionIR)*{IR#simpleKeysetExpressionIR <- IR#simpleKeysetExpressionIR*})
+  5. (? Arch#TableObject_create_entry_keys: EvalCtx#EC |- ((IR#nameIR_key, IR#nameIR_matchKind, IR#typeIR))*{IR#nameIR_key <- IR#nameIR_key*, IR#nameIR_matchKind <- IR#nameIR_matchKind*, IR#typeIR <- IR#typeIR*} '@' (Arch#tableKeyInterface)*{Arch#tableKeyInterface <- Arch#tableKeyInterface*} : TypCtx#TBLS (IR#simpleKeysetExpressionIR)*{IR#simpleKeysetExpressionIR <- IR#simpleKeysetExpressionIR*})
 
-  6. Result in: % |- % '@' % : ((`( (IR#simpleKeysetExpressionIR)*{IR#simpleKeysetExpressionIR <- IR#simpleKeysetExpressionIR*} `)) as IR#keysetExpressionIR)
+  6. Result in: % |- % '@' % : TypCtx#TBLS ((`( (IR#simpleKeysetExpressionIR)*{IR#simpleKeysetExpressionIR <- IR#simpleKeysetExpressionIR*} `)) as IR#keysetExpressionIR)
 
   If the above yields no result, the relation does not hold.
 
@@ -41475,11 +41505,13 @@ relation Arch#TableObject_add_entry: EvalCtx#EC |- (TABLE IR#typeId `{ Dynamic#f
 
 1. Group ok: EvalCtx#EC |- (TABLE IR#typeId `{ Dynamic#frame Dynamic#TBL `}) '@' Arch#tableEntryPriorityInterface ',' Arch#tableKeysetInterface ',' Arch#tableActionInterface : %
 
-  1. (Let IR#tableEntryPriorityOptIR be ? $Arch#tableObject_create_entry_priority(Arch#tableEntryPriorityInterface))
+  1. (? Arch#TableObject_create_entry_keyset: EvalCtx#EC |- Dynamic#TBL.KEYS '@' Arch#tableKeysetInterface : TypCtx#TBLS IR#keysetExpressionIR)
 
-  2. If (? ($Arch#needs_priority_tableKeysPropertyIR(Dynamic#TBL.KEYS) => $Stdlib#is_some_<IR#tableEntryPriorityIR>(IR#tableEntryPriorityOptIR))), then
+  2. (Let Stdlib#b_priority be ? $TypCtx#requires_priority_tableKeysPropertyIR(Dynamic#TBL.KEYS))
 
-    1. (? Arch#TableObject_create_entry_keyset: EvalCtx#EC |- Dynamic#TBL.KEYS '@' Arch#tableKeysetInterface : IR#keysetExpressionIR)
+  3. If (? (Stdlib#b_priority => $Stdlib#is_some_<int>(Arch#tableEntryPriorityInterface))), then
+
+    1. (Let IR#tableEntryPriorityOptIR be ? $Arch#tableObject_create_entry_priority(Stdlib#b_priority, TypCtx#TBLS, Arch#tableEntryPriorityInterface))
 
     2. (? Arch#TableObject_create_entry_action: EvalCtx#EC |- Dynamic#TBL.ACTIONS '@' Arch#tableActionInterface : IR#tableActionReferenceIR)
 

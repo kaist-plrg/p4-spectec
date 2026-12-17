@@ -7,6 +7,7 @@ use Anno
 use Cast
 use Dynamic
 use EvalCtx
+use TypCtx
 
 ;;
 ;; Cast control plane-given values, which may need multiple casts inserted
@@ -111,19 +112,18 @@ def $text_of_number_tableKeyValueInterface(_ _SLASH _) = eps
 ;;; Table entry priority creation
 
 dec $tableObject_create_entry_priority(
-    tableEntryPriorityInterface)
+    bool, tableEntryState, tableEntryPriorityInterface)
   : tableEntryPriorityOptIR
 
-def $tableObject_create_entry_priority(eps) = eps
-def $tableObject_create_entry_priority(n_priority)
+;; a key requires a priority: the given priority
+def $tableObject_create_entry_priority(true, _, eps) = eps
+def $tableObject_create_entry_priority(true, _, n_priority)
   = PRIORITY '=' (D n_priority) ':' 
-
-;;; Explicit priority requirement check
-
-dec $needs_priority_tableKeysPropertyIR(tableKeysPropertyIR) : bool
-def $needs_priority_tableKeysPropertyIR(KEY '=' `{ tableKeyIR* `})  
-    = $exists_((nameIR_matchKind = "ternary")*)  
-  -- if (_ '#' _ ':' nameIR_matchKind _ ';' = tableKeyIR)*  
+;; no key requires a priority, an lpm key: its prefix length
+def $tableObject_create_entry_priority(false, LPM n_prefix, _)
+  = PRIORITY '=' (D n_prefix) ':' 
+;; neither: no priority
+def $tableObject_create_entry_priority(false, NON_LPM, _) = eps
 
 ;;; Table entry keyset creation
 
@@ -131,12 +131,12 @@ def $needs_priority_tableKeysPropertyIR(KEY '=' `{ tableKeyIR* `})
 
 relation TableObject_create_entry_key:
   evalContext |- (nameIR, nameIR, typeIR) '@' tableKeysetInterface
-               : simpleKeysetExpressionIR
+               : tableEntryState simpleKeysetExpressionIR
   hint(input %0 %1 %2)
 
 rule TableObject_create_entry_key/exact:
   EC |- (nameIR_key, "exact", typeIR) '@' tableKeyInterface*
-  : simpleKeysetExpressionIR
+  : NON_LPM simpleKeysetExpressionIR
   ---- ;; fetch key value from interface
   -- if tableKeyValueInterface
       = $assoc_<nameIR, tableKeyValueInterface>(nameIR_key, tableKeyInterface*)
@@ -151,7 +151,7 @@ rule TableObject_create_entry_key/exact:
 
 rule TableObject_create_entry_key/ternary-hex:
   EC |- (nameIR_key, "ternary", typeIR) '@' tableKeyInterface*
-  : simpleKeysetExpressionIR
+  : NON_LPM simpleKeysetExpressionIR
   ---- ;; check that the value is in hex format
   -- if _HEX text_key_value
       = $assoc_<nameIR, tableKeyValueInterface>(nameIR_key, tableKeyInterface*)
@@ -174,7 +174,7 @@ rule TableObject_create_entry_key/ternary-hex:
 
 rule TableObject_create_entry_key/ternary-bin:
   EC |- (nameIR_key, "ternary", typeIR) '@' tableKeyInterface*
-  : simpleKeysetExpressionIR
+  : NON_LPM simpleKeysetExpressionIR
   ---- ;; check that the value is in binary format
   -- if _BIN text_key_value
       = $assoc_<nameIR, tableKeyValueInterface>(nameIR_key, tableKeyInterface*)
@@ -197,13 +197,14 @@ rule TableObject_create_entry_key/ternary-bin:
 
 rule TableObject_create_entry_key/lpm-hex:
   EC |- (nameIR_key, "lpm", typeIR) '@' tableKeyInterface*
-  : simpleKeysetExpressionIR
+  : (LPM n_key_prefix_width) simpleKeysetExpressionIR
   ---- ;; check that the value is in hex format
   -- if _HEX text_key_value
       = $assoc_<nameIR, tableKeyValueInterface>(nameIR_key, tableKeyInterface*)
   ---- ;; check that the value is in lpm format
   -- if text_key_value_prefix = $strip_suffix_rec(text_key_value, "*")
   -- if ~$contains(text_key_value_prefix, "*")
+  -- if n_key_prefix_width = $(4 * |text_key_value_prefix|)
   ---- ;; create base expression
   -- if text_key_base_value = $replace_text(text_key_value, "*", "0")
   -- if i_key_base_value = $text_to_int("0x" ++ text_key_base_value)
@@ -223,13 +224,14 @@ rule TableObject_create_entry_key/lpm-hex:
 
 rule TableObject_create_entry_key/lpm-bin:
   EC |- (nameIR_key, "lpm", typeIR) '@' tableKeyInterface*
-  : simpleKeysetExpressionIR
+  : (LPM n_key_prefix_width) simpleKeysetExpressionIR
   ---- ;; check that the value is in binary format
   -- if _BIN text_key_value
       = $assoc_<nameIR, tableKeyValueInterface>(nameIR_key, tableKeyInterface*)
   ---- ;; check that the value is in lpm format
   -- if text_key_value_prefix = $strip_suffix_rec(text_key_value, "*")
   -- if ~$contains(text_key_value_prefix, "*")
+  -- if n_key_prefix_width = |text_key_value_prefix|
   ---- ;; create base expression
   -- if text_key_base_value = $replace_text(text_key_value, "*", "0")
   -- if i_key_base_value = $text_to_int("0b" ++ text_key_base_value)
@@ -249,7 +251,7 @@ rule TableObject_create_entry_key/lpm-bin:
 
 rule TableObject_create_entry_key/lpm-prefix:
   EC |- (nameIR_key, "lpm", typeIR) '@' tableKeyInterface*
-  : simpleKeysetExpressionIR
+  : (LPM n_key_prefix_width) simpleKeysetExpressionIR
   -- if text_key_prefix_value _SLASH n_key_prefix_width
       = $assoc_<nameIR, tableKeyValueInterface>(nameIR_key, tableKeyInterface*)
   ---- ;; create base expression
@@ -273,7 +275,7 @@ rule TableObject_create_entry_key/lpm-prefix:
 
 rule TableObject_create_entry_key/optional:
   EC |- (nameIR_key, "optional", typeIR) '@' tableKeyInterface*
-  : simpleKeysetExpressionIR
+  : NON_LPM simpleKeysetExpressionIR
   ---- ;; check that the value is in binary format
   -- if _BIN text_key_value
       = $assoc_<nameIR, tableKeyValueInterface>(nameIR_key, tableKeyInterface*)
@@ -298,7 +300,7 @@ rule TableObject_create_entry_key/optional:
 
 rule TableObject_create_entry_key/selector:
   EC |- (nameIR_key, "selector", typeIR) '@' tableKeyInterface*
-  : simpleKeysetExpressionIR
+  : NON_LPM simpleKeysetExpressionIR
   ---- ;; create wildcard expression
   -- if typedExpressionIR_zero = (D 0) '#' `( INT DYN `)
   -- if typedExpressionIR_cast
@@ -308,22 +310,23 @@ rule TableObject_create_entry_key/selector:
 
 relation TableObject_create_entry_keys:
   evalContext |- (nameIR, nameIR, typeIR)* '@' tableKeysetInterface
-               : simpleKeysetExpressionIR*
+               : tableEntryState simpleKeysetExpressionIR*
   hint(input %0 %1 %2)
 
 rule TableObject_create_entry_keys/nil:
-  _ |- eps '@' _ : eps
+  _ |- eps '@' _ : NON_LPM eps
 
 rule TableObject_create_entry_keys/cons:
   EC |- ((nameIR_key_h, nameIR_matchKind_h, typeIR_h)
           :: (nameIR_key_t, nameIR_matchKind_t, typeIR_t)*) '@' tableKeyInterface*
-  : simpleKeysetExpressionIR_h :: simpleKeysetExpressionIR_t*
+  : TBLS (simpleKeysetExpressionIR_h :: simpleKeysetExpressionIR_t*)
   -- TableObject_create_entry_key:
       EC |- (nameIR_key_h, nameIR_matchKind_h, typeIR_h) '@' tableKeyInterface*
-      : simpleKeysetExpressionIR_h
+      : TBLS_h simpleKeysetExpressionIR_h
   -- TableObject_create_entry_keys:
       EC |- (nameIR_key_t, nameIR_matchKind_t, typeIR_t)* '@' tableKeyInterface*
-      : simpleKeysetExpressionIR_t*
+      : TBLS_t simpleKeysetExpressionIR_t*
+  -- if TBLS = $join_tableEntryState(TBLS_h, TBLS_t)
 
 ;;;; Table key interface extraction
 
@@ -344,12 +347,12 @@ def $key_interface_of_tableObject(TABLE typeId `{ frame TBL `})
 
 relation TableObject_create_entry_keyset:
   evalContext |- tableKeysPropertyIR '@' tableKeysetInterface
-               : keysetExpressionIR
+               : tableEntryState keysetExpressionIR
   hint(input %0 %1 %2)
 
 rule TableObject_create_entry_keyset:
   EC |- (KEY '=' `{ tableKeyIR* `}) '@' tableKeyInterface*
-  : `( simpleKeysetExpressionIR* `)
+  : TBLS (`( simpleKeysetExpressionIR* `))
   ---- ;; fetch table key interfaces
   -- if ((nameIR_key, nameIR_matchKind, typeIR)
       = $interface_of_tableKeyIR(tableKeyIR))*
@@ -360,7 +363,7 @@ rule TableObject_create_entry_keyset:
   -- if $eq_set<nameIR>(`{ nameIR_key_non_selector* `}, `{ nameIR_key_update* `})
   -- TableObject_create_entry_keys:
       EC |- (nameIR_key, nameIR_matchKind, typeIR)* '@' tableKeyInterface*
-      : simpleKeysetExpressionIR*
+      : TBLS simpleKeysetExpressionIR*
 
 dec $alias_to_original_lookup_map(parameterIR*) : map<nameIR, nameIR>
 def $alias_to_original_lookup_map(parameterIR*)
@@ -535,12 +538,15 @@ rule TableObject_add_entry/ok:
         '@' tableEntryPriorityInterface ',' tableKeysetInterface ',' tableActionInterface
   : TABLE typeId `{ frame TBL_updated `}
   ---- ;; create a table entry from the interface
-  -- if tableEntryPriorityOptIR
-      = $tableObject_create_entry_priority(tableEntryPriorityInterface)
-  -- if $needs_priority_tableKeysPropertyIR(TBL.KEYS)
-      => $is_some_<tableEntryPriorityIR>(tableEntryPriorityOptIR)
   -- TableObject_create_entry_keyset:
-      EC |- TBL.KEYS '@' tableKeysetInterface : keysetExpressionIR
+      EC |- TBL.KEYS '@' tableKeysetInterface : TBLS keysetExpressionIR
+  ---- ;; take the given priority if a key requires one,
+  ---- ;; or else the prefix length of the lpm key, as const entries do
+  -- if b_priority = $requires_priority_tableKeysPropertyIR(TBL.KEYS)
+  -- if b_priority => $is_some_<int>(tableEntryPriorityInterface)
+  -- if tableEntryPriorityOptIR
+      = $tableObject_create_entry_priority(
+          b_priority, TBLS, tableEntryPriorityInterface)
   -- TableObject_create_entry_action:
       EC |- TBL.ACTIONS '@' tableActionInterface : tableActionReferenceIR
   -- if tableEntryIR_update

@@ -19608,6 +19608,14 @@ source: test-driver/tests/speclang.rs
 
 
 
+\mathrm{TypCtx\#requires\_priority\_tableKeysPropertyIR}\left(\mathsf{tableKeysPropertyIR}\right) : \mathbb{B}
+
+\begin{aligned}
+\mathrm{TypCtx\#requires\_priority\_tableKeysPropertyIR}\left(\mathsf{KEY}\,\mathbin{\mathtt{=}}\,\left\{{\mathsf{tableKeyIR}}^{\ast}\right\}\right) & = & \mathrm{Stdlib\#exists\_}\left({\mathrm{TypCtx\#requires\_priority}\left(\mathsf{tableKeyIR}\right)}^{\ast}\right)
+\end{aligned}
+
+
+
 \mathrm{TypCtx\#update\_mode}\left(\mathsf{tableContext}, {\mathsf{tableKeyIR}}^{\ast}\right) : \mathsf{tableContext}
 
 \mathrlap{\displaystyle \begin{array}{rcl}
@@ -39620,7 +39628,12 @@ source: test-driver/tests/speclang.rs
 \mathrlap{\displaystyle \quad\text{if}\,\begin{array}{r@{\quad}l}
 {\scriptstyle\mathtt{(1)}} & \left|{\mathsf{tableMatch}}^{\ast}\right| > 1 \\
 {\scriptstyle\mathtt{(2)}} & {\left(\left({\mathsf{n}}_{\mathsf{priority}}\,\mathbin{\mathtt{:}}\,\mathsf{tableActionReferenceIR} = \mathsf{tableMatch}\right)\right)}^{\ast} \\
-{\scriptstyle\mathtt{(3)}} & {\mathsf{b}}_{\mathsf{largest}} = \mathrm{Eval\#largest\_priority\_wins}\left(\mathsf{TBL}\right) \\
+{\scriptstyle\mathtt{(3)}} & {\mathsf{b}}_{\mathsf{largest}} \\
+ & \quad\quad= \mathrm{Stdlib\#ite}\left\langle\mathbb{B}\right\rangle\left(\begin{array}{l}
+\mathrm{TypCtx\#requires\_priority\_tableKeysPropertyIR}\left({\mathsf{TBL}}_{\mathsf{KEYS}}\right), \\
+\quad\quad\mathrm{Eval\#largest\_priority\_wins}\left(\mathsf{TBL}\right), \\
+\quad\quad\mathsf{true}
+\end{array}\right) \\
 {\scriptstyle\mathtt{(4)}} & {\mathsf{n}}_{\mathsf{priority\_win}} \\
  & \quad\quad= \mathrm{Stdlib\#ite}\left\langle\mathbb{N}\right\rangle\left(\begin{array}{l}
 {\mathsf{b}}_{\mathsf{largest}}, \\
@@ -39642,7 +39655,12 @@ source: test-driver/tests/speclang.rs
 \quad\text{if}\,\begin{array}{r@{\quad}l}
 {\scriptstyle\mathtt{(1)}} & \left|{\mathsf{tableMatch}}^{\ast}\right| > 1 \\
 {\scriptstyle\mathtt{(2)}} & {\left(\left({\mathsf{n}}_{\mathsf{priority}}\,\mathbin{\mathtt{:}}\,\mathsf{tableActionReferenceIR} = \mathsf{tableMatch}\right)\right)}^{\ast} \\
-{\scriptstyle\mathtt{(3)}} & {\mathsf{b}}_{\mathsf{largest}} = \mathrm{Eval\#largest\_priority\_wins}\left(\mathsf{TBL}\right) \\
+{\scriptstyle\mathtt{(3)}} & {\mathsf{b}}_{\mathsf{largest}} \\
+ & \quad\quad= \mathrm{Stdlib\#ite}\left\langle\mathbb{B}\right\rangle\left(\begin{array}{l}
+\mathrm{TypCtx\#requires\_priority\_tableKeysPropertyIR}\left({\mathsf{TBL}}_{\mathsf{KEYS}}\right), \\
+\quad\quad\mathrm{Eval\#largest\_priority\_wins}\left(\mathsf{TBL}\right), \\
+\quad\quad\mathsf{true}
+\end{array}\right) \\
 {\scriptstyle\mathtt{(4)}} & {\mathsf{n}}_{\mathsf{priority\_win}} \\
  & \quad\quad= \mathrm{Stdlib\#ite}\left\langle\mathbb{N}\right\rangle\left(\begin{array}{l}
 {\mathsf{b}}_{\mathsf{largest}}, \\
@@ -41749,35 +41767,27 @@ source: test-driver/tests/speclang.rs
 
 
 
-\mathrm{Arch\#tableObject\_create\_entry\_priority}\left(\mathsf{tableEntryPriorityInterface}\right) : \mathsf{tableEntryPriorityOptIR}
+\mathrm{Arch\#tableObject\_create\_entry\_priority}\left(\mathbb{B}, \mathsf{tableEntryState}, \mathsf{tableEntryPriorityInterface}\right) : \mathsf{tableEntryPriorityOptIR}
 
 \begin{aligned}
-\mathrm{Arch\#tableObject\_create\_entry\_priority}\left(\epsilon\right) & = & \epsilon
+\mathrm{Arch\#tableObject\_create\_entry\_priority}\left(\mathsf{true}, \mathsf{\_}, \epsilon\right) & = & \epsilon
 \end{aligned}
 
 \begin{aligned}
-\mathrm{Arch\#tableObject\_create\_entry\_priority}\left({\mathsf{n}}_{\mathsf{priority}}\right) & = & \mathsf{PRIORITY}\,\mathbin{\mathtt{=}}\,\left(\mathsf{D}\,{\mathsf{n}}_{\mathsf{priority}}\right)\,\mathbin{\mathtt{:}}
+\mathrm{Arch\#tableObject\_create\_entry\_priority}\left(\mathsf{true}, \mathsf{\_}, {\mathsf{n}}_{\mathsf{priority}}\right) & = & \mathsf{PRIORITY}\,\mathbin{\mathtt{=}}\,\left(\mathsf{D}\,{\mathsf{n}}_{\mathsf{priority}}\right)\,\mathbin{\mathtt{:}}
+\end{aligned}
+
+\begin{aligned}
+\mathrm{Arch\#tableObject\_create\_entry\_priority}\left(\mathsf{false}, \mathsf{LPM}\,{\mathsf{n}}_{\mathsf{prefix}}, \mathsf{\_}\right) & = & \mathsf{PRIORITY}\,\mathbin{\mathtt{=}}\,\left(\mathsf{D}\,{\mathsf{n}}_{\mathsf{prefix}}\right)\,\mathbin{\mathtt{:}}
+\end{aligned}
+
+\begin{aligned}
+\mathrm{Arch\#tableObject\_create\_entry\_priority}\left(\mathsf{false}, \mathsf{NON\_LPM}, \mathsf{\_}\right) & = & \epsilon
 \end{aligned}
 
 
 
-\mathrm{Arch\#needs\_priority\_tableKeysPropertyIR}\left(\mathsf{tableKeysPropertyIR}\right) : \mathbb{B}
-
-\mathrlap{\displaystyle \begin{array}{rcl}
-\mathrm{Arch\#needs\_priority\_tableKeysPropertyIR}\left(\mathsf{KEY}\,\mathbin{\mathtt{=}}\,\left\{{\mathsf{tableKeyIR}}^{\ast}\right\}\right) & = & \mathrm{Stdlib\#exists\_}\left({\left({\mathsf{nameIR}}_{\mathsf{matchKind}} = \texttt{"ternary"}\right)}^{\ast}\right) \\
-\mathrlap{\displaystyle \quad\text{if}\,{\left(\left(\mathsf{\_}\,\mathbin{\mathtt{\#}}\,\mathsf{\_}\,\mathbin{\mathtt{:}}\,{\mathsf{nameIR}}_{\mathsf{matchKind}}\,\mathsf{\_}\,\mathbin{\mathtt{;}} = \mathsf{tableKeyIR}\right)\right)}^{\ast}}\smash{\hphantom{\begin{array}{r}
-\mathrm{Arch\#needs\_priority\_tableKeysPropertyIR}\left(\mathsf{KEY}\,\mathbin{\mathtt{=}}\,\left\{{\mathsf{tableKeyIR}}^{\ast}\right\}\right)
-\end{array}}} &  &
-\end{array}}\smash{\hphantom{\begin{array}{l}
-\begin{array}{rcl}
-\mathrm{Arch\#needs\_priority\_tableKeysPropertyIR}\left(\mathsf{KEY}\,\mathbin{\mathtt{=}}\,\left\{{\mathsf{tableKeyIR}}^{\ast}\right\}\right) & = & \mathrm{Stdlib\#exists\_}\left({\left({\mathsf{nameIR}}_{\mathsf{matchKind}} = \texttt{"ternary"}\right)}^{\ast}\right)
-\end{array} \\
-\quad\text{if}\,{\left(\left(\mathsf{\_}\,\mathbin{\mathtt{\#}}\,\mathsf{\_}\,\mathbin{\mathtt{:}}\,{\mathsf{nameIR}}_{\mathsf{matchKind}}\,\mathsf{\_}\,\mathbin{\mathtt{;}} = \mathsf{tableKeyIR}\right)\right)}^{\ast}
-\end{array}}}
-
-
-
-\mathrm{Arch\#TableObject\_create\_entry\_key} : \mathsf{evalContext} \mathrel{\vdash} \left(\mathsf{nameIR}, \mathsf{nameIR}, \mathsf{typeIR}\right)\,\mathbin{\mathtt{@}}\,\mathsf{tableKeysetInterface} : \mathsf{simpleKeysetExpressionIR}
+\mathrm{Arch\#TableObject\_create\_entry\_key} : \mathsf{evalContext} \mathrel{\vdash} \left(\mathsf{nameIR}, \mathsf{nameIR}, \mathsf{typeIR}\right)\,\mathbin{\mathtt{@}}\,\mathsf{tableKeysetInterface} : \mathsf{tableEntryState}\,\mathsf{simpleKeysetExpressionIR}
 
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Arch\#TableObject\_create\_entry\_key-exact}}} \\
@@ -41802,7 +41812,7 @@ source: test-driver/tests/speclang.rs
 \end{array}}{\begin{array}{l}
 \mathsf{EC} \\
 \quad\quad\mathrel{\vdash} \left({\mathsf{nameIR}}_{\mathsf{key}}, \texttt{"exact"}, \mathsf{typeIR}\right)\,\mathbin{\mathtt{@}}\,{\mathsf{tableKeyInterface}}^{\ast} \\
-\quad\quad\quad\quad: \mathsf{simpleKeysetExpressionIR}
+\quad\quad\quad\quad: \mathsf{NON\_LPM}\,\mathsf{simpleKeysetExpressionIR}
 \end{array}}}
 \end{array}
 
@@ -41833,7 +41843,7 @@ source: test-driver/tests/speclang.rs
 \end{array}}{\begin{array}{l}
 \mathsf{EC} \\
 \quad\quad\mathrel{\vdash} \left({\mathsf{nameIR}}_{\mathsf{key}}, \texttt{"ternary"}, \mathsf{typeIR}\right)\,\mathbin{\mathtt{@}}\,{\mathsf{tableKeyInterface}}^{\ast} \\
-\quad\quad\quad\quad: \mathsf{simpleKeysetExpressionIR}
+\quad\quad\quad\quad: \mathsf{NON\_LPM}\,\mathsf{simpleKeysetExpressionIR}
 \end{array}}}
 \end{array}
 
@@ -41864,7 +41874,7 @@ source: test-driver/tests/speclang.rs
 \end{array}}{\begin{array}{l}
 \mathsf{EC} \\
 \quad\quad\mathrel{\vdash} \left({\mathsf{nameIR}}_{\mathsf{key}}, \texttt{"ternary"}, \mathsf{typeIR}\right)\,\mathbin{\mathtt{@}}\,{\mathsf{tableKeyInterface}}^{\ast} \\
-\quad\quad\quad\quad: \mathsf{simpleKeysetExpressionIR}
+\quad\quad\quad\quad: \mathsf{NON\_LPM}\,\mathsf{simpleKeysetExpressionIR}
 \end{array}}}
 \end{array}
 
@@ -41881,23 +41891,24 @@ source: test-driver/tests/speclang.rs
 \end{array}\right) \\
 {\scriptstyle\mathtt{(2)}} & {\mathsf{text}}_{\mathsf{key\_value\_prefix}} = \mathrm{Stdlib\#strip\_suffix\_rec}\left({\mathsf{text}}_{\mathsf{key\_value}}, \texttt{"*"}\right) \\
 {\scriptstyle\mathtt{(3)}} & \neg \mathrm{Stdlib\#contains}\left({\mathsf{text}}_{\mathsf{key\_value\_prefix}}, \texttt{"*"}\right) \\
-{\scriptstyle\mathtt{(4)}} & {\mathsf{text}}_{\mathsf{key\_base\_value}} = \mathrm{Stdlib\#replace\_text}\left({\mathsf{text}}_{\mathsf{key\_value}}, \texttt{"*"}, \texttt{"0"}\right) \\
-{\scriptstyle\mathtt{(5)}} & {\mathsf{i}}_{\mathsf{key\_base\_value}} = \mathrm{Stdlib\#text\_to\_int}\left(\texttt{"0x"} \mathbin{+\!\!+} {\mathsf{text}}_{\mathsf{key\_base\_value}}\right) \\
-{\scriptstyle\mathtt{(6)}} & {\mathsf{typedExpressionIR}}_{\mathsf{base}} = \left(\mathsf{D}\,{\mathsf{i}}_{\mathsf{key\_base\_value}}\right)\,\mathbin{\mathtt{\#}}\,\left(\mathsf{INT}\,\mathsf{DYN}\right) \\
-{\scriptstyle\mathtt{(7)}} & {\mathsf{typedExpressionIR}}_{\mathsf{base\_cast}} \\
+{\scriptstyle\mathtt{(4)}} & {\mathsf{n}}_{\mathsf{key\_prefix\_width}} = 4 \cdot \left|{\mathsf{text}}_{\mathsf{key\_value\_prefix}}\right| \\
+{\scriptstyle\mathtt{(5)}} & {\mathsf{text}}_{\mathsf{key\_base\_value}} = \mathrm{Stdlib\#replace\_text}\left({\mathsf{text}}_{\mathsf{key\_value}}, \texttt{"*"}, \texttt{"0"}\right) \\
+{\scriptstyle\mathtt{(6)}} & {\mathsf{i}}_{\mathsf{key\_base\_value}} = \mathrm{Stdlib\#text\_to\_int}\left(\texttt{"0x"} \mathbin{+\!\!+} {\mathsf{text}}_{\mathsf{key\_base\_value}}\right) \\
+{\scriptstyle\mathtt{(7)}} & {\mathsf{typedExpressionIR}}_{\mathsf{base}} = \left(\mathsf{D}\,{\mathsf{i}}_{\mathsf{key\_base\_value}}\right)\,\mathbin{\mathtt{\#}}\,\left(\mathsf{INT}\,\mathsf{DYN}\right) \\
+{\scriptstyle\mathtt{(8)}} & {\mathsf{typedExpressionIR}}_{\mathsf{base\_cast}} \\
  & \quad\quad= \mathrm{Arch\#cast\_control\_plane}\left(\mathsf{EC}, {\mathsf{typedExpressionIR}}_{\mathsf{base}}, \mathsf{typeIR}\right) \\
-{\scriptstyle\mathtt{(8)}} & {\mathsf{text}}_{\mathsf{key\_mask\_value}} = \mathrm{Stdlib\#replace\_text\_except}\left({\mathsf{text}}_{\mathsf{key\_value}}, \texttt{"*"}, \texttt{"F"}\right) \\
-{\scriptstyle\mathtt{(9)}} & {\mathsf{text}}_{\mathsf{key\_mask\_value'}} = \mathrm{Stdlib\#replace\_text}\left({\mathsf{text}}_{\mathsf{key\_mask\_value}}, \texttt{"*"}, \texttt{"0"}\right) \\
-{\scriptstyle\mathtt{(10)}} & {\mathsf{i}}_{\mathsf{key\_mask\_value}} = \mathrm{Stdlib\#text\_to\_int}\left(\texttt{"0x"} \mathbin{+\!\!+} {\mathsf{text}}_{\mathsf{key\_mask\_value'}}\right) \\
-{\scriptstyle\mathtt{(11)}} & {\mathsf{typedExpressionIR}}_{\mathsf{mask}} = \left(\mathsf{D}\,{\mathsf{i}}_{\mathsf{key\_mask\_value}}\right)\,\mathbin{\mathtt{\#}}\,\left(\mathsf{INT}\,\mathsf{DYN}\right) \\
-{\scriptstyle\mathtt{(12)}} & {\mathsf{typedExpressionIR}}_{\mathsf{mask\_cast}} \\
+{\scriptstyle\mathtt{(9)}} & {\mathsf{text}}_{\mathsf{key\_mask\_value}} = \mathrm{Stdlib\#replace\_text\_except}\left({\mathsf{text}}_{\mathsf{key\_value}}, \texttt{"*"}, \texttt{"F"}\right) \\
+{\scriptstyle\mathtt{(10)}} & {\mathsf{text}}_{\mathsf{key\_mask\_value'}} = \mathrm{Stdlib\#replace\_text}\left({\mathsf{text}}_{\mathsf{key\_mask\_value}}, \texttt{"*"}, \texttt{"0"}\right) \\
+{\scriptstyle\mathtt{(11)}} & {\mathsf{i}}_{\mathsf{key\_mask\_value}} = \mathrm{Stdlib\#text\_to\_int}\left(\texttt{"0x"} \mathbin{+\!\!+} {\mathsf{text}}_{\mathsf{key\_mask\_value'}}\right) \\
+{\scriptstyle\mathtt{(12)}} & {\mathsf{typedExpressionIR}}_{\mathsf{mask}} = \left(\mathsf{D}\,{\mathsf{i}}_{\mathsf{key\_mask\_value}}\right)\,\mathbin{\mathtt{\#}}\,\left(\mathsf{INT}\,\mathsf{DYN}\right) \\
+{\scriptstyle\mathtt{(13)}} & {\mathsf{typedExpressionIR}}_{\mathsf{mask\_cast}} \\
  & \quad\quad= \mathrm{Arch\#cast\_control\_plane}\left(\mathsf{EC}, {\mathsf{typedExpressionIR}}_{\mathsf{mask}}, \mathsf{typeIR}\right) \\
-{\scriptstyle\mathtt{(13)}} & \mathsf{simpleKeysetExpressionIR} \\
+{\scriptstyle\mathtt{(14)}} & \mathsf{simpleKeysetExpressionIR} \\
  & \quad\quad= {\mathsf{typedExpressionIR}}_{\mathsf{base\_cast}}\,\mathbin{\mathtt{\&\&\&}}\,{\mathsf{typedExpressionIR}}_{\mathsf{mask\_cast}}
 \end{array}}{\begin{array}{l}
 \mathsf{EC} \\
 \quad\quad\mathrel{\vdash} \left({\mathsf{nameIR}}_{\mathsf{key}}, \texttt{"lpm"}, \mathsf{typeIR}\right)\,\mathbin{\mathtt{@}}\,{\mathsf{tableKeyInterface}}^{\ast} \\
-\quad\quad\quad\quad: \mathsf{simpleKeysetExpressionIR}
+\quad\quad\quad\quad: \left(\mathsf{LPM}\,{\mathsf{n}}_{\mathsf{key\_prefix\_width}}\right)\,\mathsf{simpleKeysetExpressionIR}
 \end{array}}}
 \end{array}
 
@@ -41914,23 +41925,24 @@ source: test-driver/tests/speclang.rs
 \end{array}\right) \\
 {\scriptstyle\mathtt{(2)}} & {\mathsf{text}}_{\mathsf{key\_value\_prefix}} = \mathrm{Stdlib\#strip\_suffix\_rec}\left({\mathsf{text}}_{\mathsf{key\_value}}, \texttt{"*"}\right) \\
 {\scriptstyle\mathtt{(3)}} & \neg \mathrm{Stdlib\#contains}\left({\mathsf{text}}_{\mathsf{key\_value\_prefix}}, \texttt{"*"}\right) \\
-{\scriptstyle\mathtt{(4)}} & {\mathsf{text}}_{\mathsf{key\_base\_value}} = \mathrm{Stdlib\#replace\_text}\left({\mathsf{text}}_{\mathsf{key\_value}}, \texttt{"*"}, \texttt{"0"}\right) \\
-{\scriptstyle\mathtt{(5)}} & {\mathsf{i}}_{\mathsf{key\_base\_value}} = \mathrm{Stdlib\#text\_to\_int}\left(\texttt{"0b"} \mathbin{+\!\!+} {\mathsf{text}}_{\mathsf{key\_base\_value}}\right) \\
-{\scriptstyle\mathtt{(6)}} & {\mathsf{typedExpressionIR}}_{\mathsf{base}} = \left(\mathsf{D}\,{\mathsf{i}}_{\mathsf{key\_base\_value}}\right)\,\mathbin{\mathtt{\#}}\,\left(\mathsf{INT}\,\mathsf{DYN}\right) \\
-{\scriptstyle\mathtt{(7)}} & {\mathsf{typedExpressionIR}}_{\mathsf{base\_cast}} \\
+{\scriptstyle\mathtt{(4)}} & {\mathsf{n}}_{\mathsf{key\_prefix\_width}} = \left|{\mathsf{text}}_{\mathsf{key\_value\_prefix}}\right| \\
+{\scriptstyle\mathtt{(5)}} & {\mathsf{text}}_{\mathsf{key\_base\_value}} = \mathrm{Stdlib\#replace\_text}\left({\mathsf{text}}_{\mathsf{key\_value}}, \texttt{"*"}, \texttt{"0"}\right) \\
+{\scriptstyle\mathtt{(6)}} & {\mathsf{i}}_{\mathsf{key\_base\_value}} = \mathrm{Stdlib\#text\_to\_int}\left(\texttt{"0b"} \mathbin{+\!\!+} {\mathsf{text}}_{\mathsf{key\_base\_value}}\right) \\
+{\scriptstyle\mathtt{(7)}} & {\mathsf{typedExpressionIR}}_{\mathsf{base}} = \left(\mathsf{D}\,{\mathsf{i}}_{\mathsf{key\_base\_value}}\right)\,\mathbin{\mathtt{\#}}\,\left(\mathsf{INT}\,\mathsf{DYN}\right) \\
+{\scriptstyle\mathtt{(8)}} & {\mathsf{typedExpressionIR}}_{\mathsf{base\_cast}} \\
  & \quad\quad= \mathrm{Arch\#cast\_control\_plane}\left(\mathsf{EC}, {\mathsf{typedExpressionIR}}_{\mathsf{base}}, \mathsf{typeIR}\right) \\
-{\scriptstyle\mathtt{(8)}} & {\mathsf{text}}_{\mathsf{key\_mask\_value}} = \mathrm{Stdlib\#replace\_text\_except}\left({\mathsf{text}}_{\mathsf{key\_value}}, \texttt{"*"}, \texttt{"1"}\right) \\
-{\scriptstyle\mathtt{(9)}} & {\mathsf{text}}_{\mathsf{key\_mask\_value'}} = \mathrm{Stdlib\#replace\_text}\left({\mathsf{text}}_{\mathsf{key\_mask\_value}}, \texttt{"*"}, \texttt{"0"}\right) \\
-{\scriptstyle\mathtt{(10)}} & {\mathsf{i}}_{\mathsf{key\_mask\_value}} = \mathrm{Stdlib\#text\_to\_int}\left(\texttt{"0b"} \mathbin{+\!\!+} {\mathsf{text}}_{\mathsf{key\_mask\_value'}}\right) \\
-{\scriptstyle\mathtt{(11)}} & {\mathsf{typedExpressionIR}}_{\mathsf{mask}} = \left(\mathsf{D}\,{\mathsf{i}}_{\mathsf{key\_mask\_value}}\right)\,\mathbin{\mathtt{\#}}\,\left(\mathsf{INT}\,\mathsf{DYN}\right) \\
-{\scriptstyle\mathtt{(12)}} & {\mathsf{typedExpressionIR}}_{\mathsf{mask\_cast}} \\
+{\scriptstyle\mathtt{(9)}} & {\mathsf{text}}_{\mathsf{key\_mask\_value}} = \mathrm{Stdlib\#replace\_text\_except}\left({\mathsf{text}}_{\mathsf{key\_value}}, \texttt{"*"}, \texttt{"1"}\right) \\
+{\scriptstyle\mathtt{(10)}} & {\mathsf{text}}_{\mathsf{key\_mask\_value'}} = \mathrm{Stdlib\#replace\_text}\left({\mathsf{text}}_{\mathsf{key\_mask\_value}}, \texttt{"*"}, \texttt{"0"}\right) \\
+{\scriptstyle\mathtt{(11)}} & {\mathsf{i}}_{\mathsf{key\_mask\_value}} = \mathrm{Stdlib\#text\_to\_int}\left(\texttt{"0b"} \mathbin{+\!\!+} {\mathsf{text}}_{\mathsf{key\_mask\_value'}}\right) \\
+{\scriptstyle\mathtt{(12)}} & {\mathsf{typedExpressionIR}}_{\mathsf{mask}} = \left(\mathsf{D}\,{\mathsf{i}}_{\mathsf{key\_mask\_value}}\right)\,\mathbin{\mathtt{\#}}\,\left(\mathsf{INT}\,\mathsf{DYN}\right) \\
+{\scriptstyle\mathtt{(13)}} & {\mathsf{typedExpressionIR}}_{\mathsf{mask\_cast}} \\
  & \quad\quad= \mathrm{Arch\#cast\_control\_plane}\left(\mathsf{EC}, {\mathsf{typedExpressionIR}}_{\mathsf{mask}}, \mathsf{typeIR}\right) \\
-{\scriptstyle\mathtt{(13)}} & \mathsf{simpleKeysetExpressionIR} \\
+{\scriptstyle\mathtt{(14)}} & \mathsf{simpleKeysetExpressionIR} \\
  & \quad\quad= {\mathsf{typedExpressionIR}}_{\mathsf{base\_cast}}\,\mathbin{\mathtt{\&\&\&}}\,{\mathsf{typedExpressionIR}}_{\mathsf{mask\_cast}}
 \end{array}}{\begin{array}{l}
 \mathsf{EC} \\
 \quad\quad\mathrel{\vdash} \left({\mathsf{nameIR}}_{\mathsf{key}}, \texttt{"lpm"}, \mathsf{typeIR}\right)\,\mathbin{\mathtt{@}}\,{\mathsf{tableKeyInterface}}^{\ast} \\
-\quad\quad\quad\quad: \mathsf{simpleKeysetExpressionIR}
+\quad\quad\quad\quad: \left(\mathsf{LPM}\,{\mathsf{n}}_{\mathsf{key\_prefix\_width}}\right)\,\mathsf{simpleKeysetExpressionIR}
 \end{array}}}
 \end{array}
 
@@ -41963,7 +41975,7 @@ source: test-driver/tests/speclang.rs
 \end{array}}{\begin{array}{l}
 \mathsf{EC} \\
 \quad\quad\mathrel{\vdash} \left({\mathsf{nameIR}}_{\mathsf{key}}, \texttt{"lpm"}, \mathsf{typeIR}\right)\,\mathbin{\mathtt{@}}\,{\mathsf{tableKeyInterface}}^{\ast} \\
-\quad\quad\quad\quad: \mathsf{simpleKeysetExpressionIR}
+\quad\quad\quad\quad: \left(\mathsf{LPM}\,{\mathsf{n}}_{\mathsf{key\_prefix\_width}}\right)\,\mathsf{simpleKeysetExpressionIR}
 \end{array}}}
 \end{array}
 
@@ -41996,7 +42008,7 @@ source: test-driver/tests/speclang.rs
 \end{array}}{\begin{array}{l}
 \mathsf{EC} \\
 \quad\quad\mathrel{\vdash} \left({\mathsf{nameIR}}_{\mathsf{key}}, \texttt{"optional"}, \mathsf{typeIR}\right)\,\mathbin{\mathtt{@}}\,{\mathsf{tableKeyInterface}}^{\ast} \\
-\quad\quad\quad\quad: \mathsf{simpleKeysetExpressionIR}
+\quad\quad\quad\quad: \mathsf{NON\_LPM}\,\mathsf{simpleKeysetExpressionIR}
 \end{array}}}
 \end{array}
 
@@ -42010,15 +42022,15 @@ source: test-driver/tests/speclang.rs
 \end{array}}{\begin{array}{l}
 \mathsf{EC} \\
 \quad\quad\mathrel{\vdash} \left({\mathsf{nameIR}}_{\mathsf{key}}, \texttt{"selector"}, \mathsf{typeIR}\right)\,\mathbin{\mathtt{@}}\,{\mathsf{tableKeyInterface}}^{\ast} \\
-\quad\quad\quad\quad: \mathsf{simpleKeysetExpressionIR}
+\quad\quad\quad\quad: \mathsf{NON\_LPM}\,\mathsf{simpleKeysetExpressionIR}
 \end{array}}}
 \end{array}
 
-\mathrm{Arch\#TableObject\_create\_entry\_keys} : \mathsf{evalContext} \mathrel{\vdash} {\left(\mathsf{nameIR}, \mathsf{nameIR}, \mathsf{typeIR}\right)}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{tableKeysetInterface} : {\mathsf{simpleKeysetExpressionIR}}^{\ast}
+\mathrm{Arch\#TableObject\_create\_entry\_keys} : \mathsf{evalContext} \mathrel{\vdash} {\left(\mathsf{nameIR}, \mathsf{nameIR}, \mathsf{typeIR}\right)}^{\ast}\,\mathbin{\mathtt{@}}\,\mathsf{tableKeysetInterface} : \mathsf{tableEntryState}\,{\mathsf{simpleKeysetExpressionIR}}^{\ast}
 
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Arch\#TableObject\_create\_entry\_keys-nil}}} \\
-{\displaystyle \frac{}{\mathsf{\_} \mathrel{\vdash} \epsilon\,\mathbin{\mathtt{@}}\,\mathsf{\_} : \epsilon}}
+{\displaystyle \frac{}{\mathsf{\_} \mathrel{\vdash} \epsilon\,\mathbin{\mathtt{@}}\,\mathsf{\_} : \mathsf{NON\_LPM}\,\epsilon}}
 \end{array}
 
 \begin{array}{l}
@@ -42026,17 +42038,18 @@ source: test-driver/tests/speclang.rs
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
 {\scriptstyle\mathtt{(1)}} & \mathsf{EC} \\
  & \quad\quad\mathrel{\vdash} \left({\mathsf{nameIR}}_{\mathsf{key\_h}}, {\mathsf{nameIR}}_{\mathsf{matchKind\_h}}, {\mathsf{typeIR}}_{\mathsf{h}}\right)\,\mathbin{\mathtt{@}}\,{\mathsf{tableKeyInterface}}^{\ast} \\
- & \quad\quad\quad\quad: {\mathsf{simpleKeysetExpressionIR}}_{\mathsf{h}} \\
+ & \quad\quad\quad\quad: {\mathsf{TBLS}}_{\mathsf{h}}\,{\mathsf{simpleKeysetExpressionIR}}_{\mathsf{h}} \\
 {\scriptstyle\mathtt{(2)}} & \mathsf{EC} \\
  & \quad\quad\mathrel{\vdash} {\left({\mathsf{nameIR}}_{\mathsf{key\_t}}, {\mathsf{nameIR}}_{\mathsf{matchKind\_t}}, {\mathsf{typeIR}}_{\mathsf{t}}\right)}^{\ast}\,\mathbin{\mathtt{@}}\,{\mathsf{tableKeyInterface}}^{\ast} \\
- & \quad\quad\quad\quad: {{\mathsf{simpleKeysetExpressionIR}}_{\mathsf{t}}}^{\ast}
+ & \quad\quad\quad\quad: {\mathsf{TBLS}}_{\mathsf{t}}\,{{\mathsf{simpleKeysetExpressionIR}}_{\mathsf{t}}}^{\ast} \\
+{\scriptstyle\mathtt{(3)}} & \mathsf{TBLS} = \mathrm{TypCtx\#join\_tableEntryState}\left({\mathsf{TBLS}}_{\mathsf{h}}, {\mathsf{TBLS}}_{\mathsf{t}}\right)
 \end{array}}{\begin{array}{l}
 \mathsf{EC} \\
 \quad\quad\mathrel{\vdash} \left(\begin{array}{l}
 \left({\mathsf{nameIR}}_{\mathsf{key\_h}}, {\mathsf{nameIR}}_{\mathsf{matchKind\_h}}, {\mathsf{typeIR}}_{\mathsf{h}}\right) \\
 \quad\quad\quad\quad\mathbin{::} {\left({\mathsf{nameIR}}_{\mathsf{key\_t}}, {\mathsf{nameIR}}_{\mathsf{matchKind\_t}}, {\mathsf{typeIR}}_{\mathsf{t}}\right)}^{\ast}
 \end{array}\right)\,\mathbin{\mathtt{@}}\,{\mathsf{tableKeyInterface}}^{\ast} \\
-\quad\quad\quad\quad: {\mathsf{simpleKeysetExpressionIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{simpleKeysetExpressionIR}}_{\mathsf{t}}}^{\ast}
+\quad\quad\quad\quad: \mathsf{TBLS}\,\left({\mathsf{simpleKeysetExpressionIR}}_{\mathsf{h}} \mathbin{::} {{\mathsf{simpleKeysetExpressionIR}}_{\mathsf{t}}}^{\ast}\right)
 \end{array}}}
 \end{array}
 
@@ -42091,7 +42104,7 @@ source: test-driver/tests/speclang.rs
 \end{array}
 \end{array}}}
 
-\mathrm{Arch\#TableObject\_create\_entry\_keyset} : \mathsf{evalContext} \mathrel{\vdash} \mathsf{tableKeysPropertyIR}\,\mathbin{\mathtt{@}}\,\mathsf{tableKeysetInterface} : \mathsf{keysetExpressionIR}
+\mathrm{Arch\#TableObject\_create\_entry\_keyset} : \mathsf{evalContext} \mathrel{\vdash} \mathsf{tableKeysPropertyIR}\,\mathbin{\mathtt{@}}\,\mathsf{tableKeysetInterface} : \mathsf{tableEntryState}\,\mathsf{keysetExpressionIR}
 
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Arch\#TableObject\_create\_entry\_keyset}}} \\
@@ -42106,8 +42119,12 @@ source: test-driver/tests/speclang.rs
 {\scriptstyle\mathtt{(4)}} & \mathrm{Stdlib\#eq\_set}\left\langle\mathsf{nameIR}\right\rangle\left(\left\{{{\mathsf{nameIR}}_{\mathsf{key\_non\_selector}}}^{\ast}\right\}, \left\{{{\mathsf{nameIR}}_{\mathsf{key\_update}}}^{\ast}\right\}\right) \\
 {\scriptstyle\mathtt{(5)}} & \mathsf{EC} \\
  & \quad\quad\mathrel{\vdash} {\left({\mathsf{nameIR}}_{\mathsf{key}}, {\mathsf{nameIR}}_{\mathsf{matchKind}}, \mathsf{typeIR}\right)}^{\ast}\,\mathbin{\mathtt{@}}\,{\mathsf{tableKeyInterface}}^{\ast} \\
- & \quad\quad\quad\quad: {\mathsf{simpleKeysetExpressionIR}}^{\ast}
-\end{array}}{\mathsf{EC} \mathrel{\vdash} \left(\mathsf{KEY}\,\mathbin{\mathtt{=}}\,\left\{{\mathsf{tableKeyIR}}^{\ast}\right\}\right)\,\mathbin{\mathtt{@}}\,{\mathsf{tableKeyInterface}}^{\ast} : \left({\mathsf{simpleKeysetExpressionIR}}^{\ast}\right)}}
+ & \quad\quad\quad\quad: \mathsf{TBLS}\,{\mathsf{simpleKeysetExpressionIR}}^{\ast}
+\end{array}}{\begin{array}{l}
+\mathsf{EC} \\
+\quad\quad\mathrel{\vdash} \left(\mathsf{KEY}\,\mathbin{\mathtt{=}}\,\left\{{\mathsf{tableKeyIR}}^{\ast}\right\}\right)\,\mathbin{\mathtt{@}}\,{\mathsf{tableKeyInterface}}^{\ast} \\
+\quad\quad\quad\quad: \mathsf{TBLS}\,\left(\left({\mathsf{simpleKeysetExpressionIR}}^{\ast}\right)\right)
+\end{array}}}
 \end{array}
 
 \mathrm{Arch\#alias\_to\_original\_lookup\_map}\left({\mathsf{parameterIR}}^{\ast}\right) : \mathsf{map}\left\langle\mathsf{nameIR}, \mathsf{nameIR}\right\rangle
@@ -42480,24 +42497,28 @@ source: test-driver/tests/speclang.rs
 \begin{array}{l}
 {\definecolor{ellatexrulelabelbg}{rgb}{0.94,0.94,0.92}\fcolorbox{black}{ellatexrulelabelbg}{\scriptsize \texttt{Arch\#TableObject\_add\_entry-ok}}} \\
 {\displaystyle \frac{\begin{array}{r@{\quad}l}
-{\scriptstyle\mathtt{(1)}} & \mathsf{tableEntryPriorityOptIR} \\
- & \quad\quad= \mathrm{Arch\#tableObject\_create\_entry\_priority}\left(\mathsf{tableEntryPriorityInterface}\right) \\
-{\scriptstyle\mathtt{(2)}} & \mathrm{Arch\#needs\_priority\_tableKeysPropertyIR}\left({\mathsf{TBL}}_{\mathsf{KEYS}}\right) \\
- & \quad\quad\Rightarrow \mathrm{Stdlib\#is\_some\_}\left\langle\mathsf{tableEntryPriorityIR}\right\rangle\left(\mathsf{tableEntryPriorityOptIR}\right) \\
-{\scriptstyle\mathtt{(3)}} & \mathsf{EC} \mathrel{\vdash} {\mathsf{TBL}}_{\mathsf{KEYS}}\,\mathbin{\mathtt{@}}\,\mathsf{tableKeysetInterface} : \mathsf{keysetExpressionIR} \\
-{\scriptstyle\mathtt{(4)}} & \mathsf{EC} \mathrel{\vdash} {\mathsf{TBL}}_{\mathsf{ACTIONS}}\,\mathbin{\mathtt{@}}\,\mathsf{tableActionInterface} : \mathsf{tableActionReferenceIR} \\
-{\scriptstyle\mathtt{(5)}} & {\mathsf{tableEntryIR}}_{\mathsf{update}} \\
+{\scriptstyle\mathtt{(1)}} & \mathsf{EC} \mathrel{\vdash} {\mathsf{TBL}}_{\mathsf{KEYS}}\,\mathbin{\mathtt{@}}\,\mathsf{tableKeysetInterface} : \mathsf{TBLS}\,\mathsf{keysetExpressionIR} \\
+{\scriptstyle\mathtt{(2)}} & {\mathsf{b}}_{\mathsf{priority}} = \mathrm{TypCtx\#requires\_priority\_tableKeysPropertyIR}\left({\mathsf{TBL}}_{\mathsf{KEYS}}\right) \\
+{\scriptstyle\mathtt{(3)}} & {\mathsf{b}}_{\mathsf{priority}} \Rightarrow \mathrm{Stdlib\#is\_some\_}\left\langle\mathbb{Z}\right\rangle\left(\mathsf{tableEntryPriorityInterface}\right) \\
+{\scriptstyle\mathtt{(4)}} & \mathsf{tableEntryPriorityOptIR} \\
+ & \quad\quad= \mathrm{Arch\#tableObject\_create\_entry\_priority}\left(\begin{array}{l}
+{\mathsf{b}}_{\mathsf{priority}}, \\
+\quad\quad\mathsf{TBLS}, \\
+\quad\quad\mathsf{tableEntryPriorityInterface}
+\end{array}\right) \\
+{\scriptstyle\mathtt{(5)}} & \mathsf{EC} \mathrel{\vdash} {\mathsf{TBL}}_{\mathsf{ACTIONS}}\,\mathbin{\mathtt{@}}\,\mathsf{tableActionInterface} : \mathsf{tableActionReferenceIR} \\
+{\scriptstyle\mathtt{(6)}} & {\mathsf{tableEntryIR}}_{\mathsf{update}} \\
  & \quad\quad= \begin{array}{l}
 \epsilon\,\mathsf{tableEntryPriorityOptIR}\,\mathsf{keysetExpressionIR}\,\mathbin{\mathtt{:}} \\
 \quad\quad\mathsf{tableActionReferenceIR}\,{\,}_{\mathsf{EMPTY}}\,\mathbin{\mathtt{;}}
 \end{array} \\
-{\scriptstyle\mathtt{(6)}} & \mathsf{annotationList}\,\mathsf{constOptIR}\,\mathsf{ENTRIES}\,\mathbin{\mathtt{=}}\,\left\{{\mathsf{tableEntryIR}}^{\ast}\right\} = {\mathsf{TBL}}_{\mathsf{ENTRIES}} \\
-{\scriptstyle\mathtt{(7)}} & {\mathsf{tableEntriesPropertyIR}}_{\mathsf{updated}} \\
+{\scriptstyle\mathtt{(7)}} & \mathsf{annotationList}\,\mathsf{constOptIR}\,\mathsf{ENTRIES}\,\mathbin{\mathtt{=}}\,\left\{{\mathsf{tableEntryIR}}^{\ast}\right\} = {\mathsf{TBL}}_{\mathsf{ENTRIES}} \\
+{\scriptstyle\mathtt{(8)}} & {\mathsf{tableEntriesPropertyIR}}_{\mathsf{updated}} \\
  & \quad\quad= \begin{array}{l}
 \mathsf{annotationList}\,\mathsf{constOptIR}\,\mathsf{ENTRIES}\,\mathbin{\mathtt{=}} \\
 \quad\quad\left\{{\mathsf{tableEntryIR}}^{\ast} \mathbin{+\!\!+} \left[{\mathsf{tableEntryIR}}_{\mathsf{update}}\right]\right\}
 \end{array} \\
-{\scriptstyle\mathtt{(8)}} & {\mathsf{TBL}}_{\mathsf{updated}} = \mathsf{TBL}\left[\mathsf{ENTRIES} = {\mathsf{tableEntriesPropertyIR}}_{\mathsf{updated}}\right]
+{\scriptstyle\mathtt{(9)}} & {\mathsf{TBL}}_{\mathsf{updated}} = \mathsf{TBL}\left[\mathsf{ENTRIES} = {\mathsf{tableEntriesPropertyIR}}_{\mathsf{updated}}\right]
 \end{array}}{\begin{array}{l}
 \mathsf{EC} \\
 \quad\quad\mathrel{\vdash} \begin{array}{l}
