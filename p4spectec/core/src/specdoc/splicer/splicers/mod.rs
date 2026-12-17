@@ -11,3 +11,4 @@ pub(super) mod rule_group_dispatch;
 pub(super) mod rule_group_else;
 pub(super) mod syntax;
 pub(super) mod table;
+pub(super) mod var;

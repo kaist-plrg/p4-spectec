@@ -40,6 +40,7 @@ use crate::lang::sl;
 use crate::lang::pl::{
     annot::Hints,
     ast::{self as pl, ExpKind},
+    end::EndOwner,
     rule_group,
 };
 
@@ -345,7 +346,7 @@ impl Code {
 //   _       -> ``++_++``
 //   A#n     -> ``A#n``
 //   $f      -> $f
-//   $A#f    -> $A#f
+//   $A#f    -> $A#f, linked in code as xref:#A.f[``$A#f``]
 
 /// Renders a function name, bare or qualified, after its `$`.
 fn string_of_defname(name: &impl Print) -> String {
@@ -384,6 +385,20 @@ impl Code {
                 Code::seq([code_module, Code::of_id(&qid.id)])
             }
         }
+    }
+
+    /// Renders a function name, linked to its definition when it is global.
+    ///
+    /// Only the name is linked, so links inside the arguments stay apart.
+    fn of_defname(name: &pl::Name, span: &Span) -> Code {
+        let code_name = Code::token(string_of_defname(name));
+        // A local function parameter has no anchor
+        let Some(qid) = name.as_qualified() else {
+            return code_name;
+        };
+        let mut qid_link = qid.clone();
+        qid_link.id.span = *span;
+        Code::link(Link::Subject(Subject::Function(qid_link)), code_name)
     }
 }
 
@@ -543,7 +558,7 @@ fn is_compound_exp(exp: &pl::Exp) -> bool {
 impl Code {
     // - Expression
     //
-    //   $e_num(n)   -> xref:#A.e_num[``$e_num(n)``]
+    //   $e_num(n)   -> xref:#A.e_num[``$e_num``]``(n)``
     //   n*[m]       -> ``n^{asterisk}^[m]``
 
     /// Renders an expression in compact code form.
@@ -902,7 +917,7 @@ impl Code {
 
     // - Function calls
     //
-    //   $e_num(n)   -> xref:#A.e_num[``$e_num(n)``]
+    //   $e_num(n)   -> xref:#A.e_num[``$e_num``]``(n)``
 
     fn of_call_exp(
         collisions: &Collisions,
@@ -911,22 +926,15 @@ impl Code {
         targs: &[pl::Targ],
         args: &[pl::Arg],
     ) -> Code {
-        let text_name = string_of_defname(name);
+        let code_name = Code::of_defname(name, span_hint);
         let text_targs = string_of_targs(collisions, targs);
         let code_args = Code::of_args(collisions, args);
-        let code_call = Code::seq([Code::token(text_name), Code::token(text_targs), code_args]);
-        // A local function parameter has no anchor
-        let Some(qid) = name.as_qualified() else {
-            return code_call;
-        };
-        let mut qid_link = qid.clone();
-        qid_link.id.span = *span_hint;
-        Code::link(Link::Subject(Subject::Function(qid_link)), code_call)
+        Code::seq([code_name, Code::token(text_targs), code_args])
     }
 
     // - Iterated expressions
     //
-    //   $e_num(n)*   -> xref:#A.e_num[``$e_num(n)``]``^{asterisk}^``
+    //   $e_num(n)*   -> xref:#A.e_num[``$e_num``]``(n)^{asterisk}^``
 
     fn of_iter_exp(collisions: &Collisions, exp_inner: &pl::Exp, iter_exp: &pl::ExpIter) -> Code {
         // Iterations without variables render as their body
@@ -1245,28 +1253,21 @@ impl Prose {
 
     // - Case expressions
     //
-    //   INT n   -> ``+INT+`` ``n``
+    //   INT n                               -> ``+INT+`` ``n``
+    //   BOX n, hinted "boxed" %0 in A#box   -> boxed ``n``
 
     fn of_case_exp(collisions: &Collisions, exp: &pl::Exp, not_exp: &pl::NotExp) -> Prose {
-        // Hinted variant values link their prose to the type definition
-        if let (Some(hint), pl::TypKind::Var(name_typ, _)) =
-            (&exp.hints.node.prose, exp.node.note.as_ref())
+        // Hinted variant values read as their hint, which describes the type
+        if let (Some(hint), pl::TypKind::Var(..)) = (&exp.hints.node.prose, exp.node.note.as_ref())
         {
             let exps = not_exp.args().iter().collect::<Vec<_>>();
-            let prose_case = alternate(
+            return alternate(
                 hint,
                 &|text_body| reindent_lines(0, text_body),
                 &|&exp| Prose::of_exp(collisions, exp),
                 &exps,
                 false,
             );
-            // A type parameter has no anchor
-            let Some(qid) = name_typ.as_qualified() else {
-                return prose_case;
-            };
-            let mut qid_link = qid.clone();
-            qid_link.id.span = hint.span;
-            return Prose::link(Link::Subject(Subject::Type(qid_link)), prose_case);
         }
 
         Prose::code(Code::of_case_exp(collisions, not_exp))
@@ -1397,7 +1398,7 @@ impl Prose {
     // - Function calls
     //
     //   $modulo(n, 42), hinted %0 "mod" %1   -> ``n`` mod ``42``<sup>$A#modulo</sup>
-    //   $e_num(n), unhinted                  -> xref:#A.e_num[``$e_num(n)``]
+    //   $e_num(n), unhinted                  -> xref:#A.e_num[``$e_num``]``(n)``
 
     fn of_call_exp(
         collisions: &Collisions,
@@ -1435,7 +1436,7 @@ impl Prose {
 
     // - Iterated expressions
     //
-    //   $e_num(n)*   -> xref:#A.e_num[``$e_num(n)``]``^{asterisk}^``
+    //   $e_num(n)*   -> xref:#A.e_num[``$e_num``]``(n)^{asterisk}^``
 
     fn of_iter_exp(collisions: &Collisions, exp_inner: &pl::Exp, iter_exp: &pl::ExpIter) -> Prose {
         // Iterations without variables render as their body
@@ -1623,13 +1624,15 @@ fn string_of_targs(collisions: &Collisions, targs: &[pl::Targ]) -> String {
 
 // == Arguments
 //
-//   $e_num(n)   -> xref:#A.e_num[``$e_num(n)``]
+//   n          -> ``n``
+//   def $A#g   -> xref:#A.g[``$A#g``]
+//   def $k     -> ``$k``, a local function parameter
 
 impl Code {
     fn of_arg(collisions: &Collisions, arg: &pl::Arg) -> Code {
         match &arg.node {
             pl::ArgKind::Exp(exp) => Code::of_exp(collisions, exp),
-            pl::ArgKind::Def(name) => Code::token(string_of_defname(name)),
+            pl::ArgKind::Def(name) => Code::of_defname(name, &arg.span),
         }
     }
 
@@ -1648,7 +1651,7 @@ impl Prose {
     fn of_arg(collisions: &Collisions, arg: &pl::Arg) -> Prose {
         match &arg.node {
             pl::ArgKind::Exp(exp) => Prose::of_exp(collisions, exp),
-            pl::ArgKind::Def(name) => Prose::code(Code::token(string_of_defname(name))),
+            pl::ArgKind::Def(name) => Prose::code(Code::of_defname(name, &arg.span)),
         }
     }
 }
@@ -1976,21 +1979,26 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     //   -> . +++<span id="func:A.starts_with-else"></span>+++Otherwise: return ``false``.
 
     /// Serializes the line that says what follows when no step above concludes.
-    fn render_block_end(&self, qid_def: &pl::QId, end: &pl::End) -> String {
+    fn render_block_end(&self, def_kind: DefKind, qid_def: &pl::QId, end: &pl::End) -> String {
+        let owner = match def_kind {
+            DefKind::Rel => EndOwner::Rel,
+            DefKind::Func => EndOwner::Func,
+        };
         let text_end = match end {
+            // Link the rule group that runs next
             pl::End::Group(id_group) => {
                 let anchor = self.anchor_ctx.group(&qid_def.to_string(), &id_group.node);
                 format!("continue with <<{anchor},Group {}>>", id_group.node)
             }
+            // Link the definition's otherwise block
             pl::End::Otherwise => {
-                let anchor = self
-                    .anchor_ctx
-                    .otherwise(DefKind::Rel, &qid_def.to_string());
+                let anchor = self.anchor_ctx.otherwise(def_kind, &qid_def.to_string());
                 format!("continue with <<{anchor},Otherwise>>")
             }
-            pl::End::Unmatch => "there is no result".to_owned(),
+            // Say that the definition has no result
+            pl::End::Unmatch => owner.unmatch().to_owned(),
         };
-        format!("\n\nIf no step above concludes, {text_end}.")
+        format!("\n\n{}, {text_end}.", owner.lead())
     }
 
     /// Serializes an otherwise block with its definition-based destination.
@@ -2252,6 +2260,8 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
     //   rule Even/cons: |- n_a :: n_b :: n*
     //     -- Even: |- n*
     //   -> . If ``n^{asterisk}^`` has even length<sup>A#Even</sup>: then, the relation holds.
+    //
+    //   unhinted   -> . If «``|-`` ``n^{asterisk}^``»<sup>A#Even</sup> holds: ...
 
     /// Builds the heading of a positive or negative relation holding branch.
     fn render_hold_head<Tier>(
@@ -2288,7 +2298,8 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
                 let code_not = Code::of_mixfix(hold_instr.not_exp.as_ref(), &|exp| {
                     Code::of_exp(collisions, exp)
                 });
-                let prose_rel = Prose::link(link, Prose::code(code_not));
+                let prose_name = Prose::hint_name(link, hold_instr.qid.to_string());
+                let prose_rel = Prose::seq([Prose::code(code_not), prose_name]);
                 let text_verdict = if hold { " holds" } else { " does not hold" };
                 Prose::seq([prose_rel, Prose::text(text_verdict)])
             }
@@ -2521,7 +2532,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
 
     // - Rule instructions
     //
-    //   -- Double: n_t* ~> m*   -> . Let xref:#A.Double[``n~t~^{asterisk}^`` ``+~>+`` ``m^{asterisk}^``].
+    //   -- Double: n_t* ~> m*   -> . Let ? «``n~t~^{asterisk}^`` ``+~>+`` ``m^{asterisk}^``»<sup>A#Double</sup>
 
     /// Renders a relation application and its bound outputs.
     fn render_rule_instr(
@@ -2558,7 +2569,6 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
                 &exps_output,
                 false,
             );
-            let text_output = serialize::ser_prose_in_link(&prose_output);
             let prose_input = alternate(
                 hint_input,
                 &unindent_lines,
@@ -2568,7 +2578,7 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             );
             Prose::seq([
                 Prose::text("Let "),
-                Prose::text(text_output),
+                prose_output,
                 Prose::text(" be "),
                 Prose::of_fallible(true),
                 Prose::text("the result of "),
@@ -2581,7 +2591,8 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
             Prose::seq([
                 Prose::text("Let "),
                 Prose::of_fallible(true),
-                Prose::link(link, Prose::code(code_not)),
+                Prose::code(code_not),
+                Prose::hint_name(link, rule_instr.qid.to_string()),
             ])
         };
         // Wrap bindings that produce iterated outputs in open blocks
@@ -3276,8 +3287,8 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         let block_body = renderer.render_instrs(0, None, Renderer::render_instr_group, block);
         let text_title = serialize::ser_prose(renderer.anchor_ctx, renderer.warnings, &prose_title);
         let (_, end_opt) = block.split_end();
-        let text_end =
-            end_opt.map_or_else(String::new, |end| renderer.render_block_end(qid_rel, end));
+        let text_end = end_opt
+            .map_or_else(String::new, |end| renderer.render_block_end(DefKind::Rel, qid_rel, end));
         match Prose::of_var_decls(renderer.collisions, vars_local) {
             // Declarations stand between the title and a body of their own
             Some(prose_vars) => {
@@ -3347,7 +3358,8 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
         let prose_header = Prose::seq([prose_name, Prose::text(" dispatch:")]);
         // Without a matching group, the otherwise block runs, if any
         let (_, end_opt) = rel.block.split_end();
-        let text_end = end_opt.map_or_else(String::new, |end| self.render_block_end(&rel.qid, end));
+        let text_end = end_opt
+            .map_or_else(String::new, |end| self.render_block_end(DefKind::Rel, &rel.qid, end));
         let block = Block::concat([
             Block::inline(prose_header),
             Block::raw("\n"),
@@ -3601,9 +3613,9 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
                 Renderer::render_instr_group,
                 Some(block_else),
             ),
-            None => {
-                end_opt.map_or_else(String::new, |end| renderer.render_block_end(&func.qid, end))
-            }
+            None => end_opt.map_or_else(String::new, |end| {
+                renderer.render_block_end(DefKind::Func, &func.qid, end)
+            }),
         };
         // Declarations follow the title as their own sentence
         let block_header = match Prose::of_var_decls(renderer.collisions, &func.vars_local) {
@@ -3654,6 +3666,8 @@ impl<'ctx, 'a> Renderer<'ctx, 'a> {
 // == Entry point
 //
 //   render_spec([Oracle, Sign])   -> the two definitions joined by a blank line
+//
+//   render_var(IR#typeIR)   -> [.spectec-code]``[.spectec-metavar]##typeIR##``
 
 /// Renders a function or relation title without its defined body.
 pub fn render_def_title(
@@ -3713,4 +3727,12 @@ pub fn render_spec(warnings: &mut Vec<Report>, spec: &pl::Spec) -> String {
         .filter_map(|def| render_def(&mut anchor_ctx, &collisions, warnings, def))
         .collect::<Vec<_>>()
         .join("\n\n")
+}
+
+/// Renders a metavariable as code.
+///
+/// The module shows only where the identifier collides, as in rendered definitions.
+pub fn render_var(collisions: &Collisions, qid_var: &pl::QId) -> String {
+    let code_var = Code::of_varname(collisions, &pl::Name::Qualified(qid_var.clone()));
+    serialize::ser_prose(&AnchorContext::default(), &mut Vec::new(), &Prose::code(code_var))
 }

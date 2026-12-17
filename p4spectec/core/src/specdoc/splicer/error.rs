@@ -98,7 +98,7 @@ const KEYS_UNUSED: &str = "splice/keys-unused";
 /// Reports unused totals with key lists grouped into notes of five keys.
 pub(super) fn keys_unused(name: &str, total: usize, keys: &[String]) -> Report {
     let num_unused = keys.len();
-    let percentage = if total == 0 { 0.0 } else { num_unused as f64 / total as f64 * 100.0 };
+    let percentage = num_unused as f64 / total as f64 * 100.0;
     let notes = keys.chunks(5).map(|keys| keys.join(", ")).collect();
     warning(
         KEYS_UNUSED,

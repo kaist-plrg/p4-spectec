@@ -43,6 +43,7 @@ fn init<'spec>(spec_el: &'spec el::Spec, spec_pl: &'spec pl::Spec) -> Vec<Box<dy
         Box::new(Splicer::<table::Source>::new(spec_el, spec_pl)),
         Box::new(Splicer::<table::Latex>::new(spec_el, spec_pl)),
         Box::new(Splicer::<table::Prose>::new(spec_el, spec_pl)),
+        Box::new(Splicer::<var::Prose>::new(spec_el, spec_pl)),
     ]
 }
 
