@@ -11,6 +11,9 @@ syn iskeyword @,48-57,_,39
 " Plain identifiers; consuming them keeps a prime from opening an operator
 syn match spectecIdent "\<\h\k*" contains=NONE
 
+" Module qualifier of a name: M#x, $M#f, M#t<...>
+syn match spectecQualifier "\<\u\k*#\ze\h"
+
 " Keywords
 syn keyword spectecKeyword extern tbl builtin if otherwise debug
 syn keyword spectecKeyword syntax                             nextgroup=spectecTypeName    skipwhite
@@ -18,6 +21,7 @@ syn keyword spectecKeyword relation                           nextgroup=spectecR
 syn keyword spectecKeyword var                                nextgroup=spectecName        skipwhite
 syn keyword spectecKeyword dec def                            nextgroup=spectecFunction    skipwhite
 syn keyword spectecKeyword rule rulegroup                     nextgroup=spectecRuleName    skipwhite
+syn keyword spectecKeyword mod use                            nextgroup=spectecModule      skipwhite
 
 " Built-in types
 syn keyword spectecType bool nat int text
@@ -33,6 +37,7 @@ syn match spectecTypeName "\<\h\k*"        display contained
 syn match spectecRelName  "\<\h\k*"        display contained
 syn match spectecName     "\<\h\k*"        display contained
 syn match spectecFunction "\$\?\<\h\k*"    display contained
+syn match spectecModule   "\<\u\k*"        display contained
 
 " Rule names after rule/rulegroup, with optional /variant suffix
 syn match spectecRuleName "\<\h\k*" display contained nextgroup=spectecRuleVariant
@@ -42,7 +47,7 @@ syn match spectecRuleVariant "/\k*" display contained
 syn match spectecDelimiter "[(){}[\]]"
 
 " Single-character operators first, so longer spellings below win
-syn match spectecOperator "[:;,.|=<>~?^$#*/\\+%-]"
+syn match spectecOperator "[:;,.|=<>~?^$@*/\\+%-]"
 
 " Notational / turnstile operators
 syn match spectecOperator "==>"
@@ -69,7 +74,6 @@ syn match spectecOperator "<-"
 syn match spectecOperator ">("
 syn match spectecOperator "\~\~"
 syn match spectecOperator "++"
-syn match spectecOperator "##"
 syn match spectecOperator "\.\.\.\?"
 
 " Silent tag: _UPID, unless a ( or < follows (then it is a call)
@@ -91,10 +95,10 @@ syn match spectecTickBracket "`[()[\]{}<>]"
 
 " Premise marker, naming the relation for -- Rel: premises
 syn match spectecOperator "--" nextgroup=spectecPremiseRel skipwhite
-syn match spectecPremiseRel "\<\h\k*\ze\s*:[:=/]\@!" display contained
+syn match spectecPremiseRel "\<\(\u\k*#\)\?\h\k*\ze\s*:[:=/]\@!" display contained
 
-" Function call: $name
-syn match spectecCall "\$\h\k*"
+" Function call: $name, $M#name
+syn match spectecCall "\$\(\u\k*#\)\?\h\k*"
 
 " Holes: % %N %% !%
 syn match spectecHole "%\d\+\(_\d\+\)*"
@@ -138,6 +142,8 @@ hi def link spectecName           Identifier
 hi def link spectecFunction       Function
 hi def link spectecCall           Function
 hi def link spectecRelName        Function
+hi def link spectecModule         Include
+hi def link spectecQualifier      Include
 hi def link spectecRuleName       Function
 hi def link spectecPremiseRel     Function
 hi def link spectecRuleVariant    Identifier

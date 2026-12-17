@@ -30,7 +30,7 @@ Nested block comments (; ... ;) are applied by `spectec-syntax-propertize'.")
 
 (defconst spectec-keywords
   '("syntax" "extern" "tbl" "relation" "rulegroup" "rule" "var"
-    "builtin" "dec" "def" "if" "otherwise" "debug")
+    "builtin" "dec" "def" "if" "otherwise" "debug" "mod" "use")
   "SpecTec keywords.")
 
 (defconst spectec-types
@@ -64,10 +64,17 @@ Nested block comments (; ... ;) are applied by `spectec-syntax-propertize'.")
    '("\\_<\\(?:relation\\|var\\)\\s-+\\([a-zA-Z_$][a-zA-Z0-9_$']*\\)"
      (1 font-lock-function-name-face))
 
+   ;; Module names after mod/use
+   '("\\_<\\(?:mod\\|use\\)\\s-+\\([A-Z][a-zA-Z0-9_']*\\)"
+     (1 font-lock-preprocessor-face))
+
    ;; Rule names (base part and /variant part)
    '("\\_<rule\\(?:group\\)?\\s-+\\([a-zA-Z_$][a-zA-Z0-9_$']*\\)\\(/[a-zA-Z0-9_$']*\\)?"
      (1 font-lock-function-name-face)
      (2 font-lock-variable-name-face nil t))
+
+   ;; Module qualifier of a name: M#x, M#t<...>
+   '("\\_<[A-Z][a-zA-Z0-9_']*#" . font-lock-preprocessor-face)
 
    ;; Silent tag: _UPID
    '("\\_<_[A-Z][a-zA-Z0-9_']*" . font-lock-constant-face)
@@ -75,8 +82,8 @@ Nested block comments (; ... ;) are applied by `spectec-syntax-propertize'.")
    ;; Concrete operator literal '...'
    '("'[^'\n]*'" . font-lock-string-face)
 
-   ;; Function calls with $ prefix
-   '("\\$[a-zA-Z_][a-zA-Z0-9_']*" . font-lock-function-name-face)
+   ;; Function calls with $ prefix: $f, $M#f
+   '("\\$\\(?:[A-Z][a-zA-Z0-9_']*#\\)?[a-zA-Z_][a-zA-Z0-9_']*" . font-lock-function-name-face)
 
    ;; Dot-prefixed field id: .id
    '("\\.[a-zA-Z_][a-zA-Z0-9_']*" . font-lock-variable-name-face)
@@ -98,9 +105,9 @@ Nested block comments (; ... ;) are applied by `spectec-syntax-propertize'.")
    '("!?%\\(?:%\\|[0-9]+\\)?" . font-lock-builtin-face)
 
    ;; Operators (multi-character first)
-   '("==>\\|<=>\\|~>\\*\\|~>\\|=>_\\|->_\\|=>\\|->\\|=/=\\|<=\\|>=\\|:=\\|::\\|:/\\|<:\\|<-\\|>(\\|~~\\|/\\\\\\|\\\\/\\|\\+\\+\\|--\\|\\.\\.\\.\\|\\.\\.\\||-\\|-|\\|##"
+   '("==>\\|<=>\\|~>\\*\\|~>\\|=>_\\|->_\\|=>\\|->\\|=/=\\|<=\\|>=\\|:=\\|::\\|:/\\|<:\\|<-\\|>(\\|~~\\|/\\\\\\|\\\\/\\|\\+\\+\\|--\\|\\.\\.\\.\\|\\.\\.\\||-\\|-|"
      . font-lock-builtin-face)
-   '("[:;,.|=<>~?^$#*/\\\\+-]" . font-lock-builtin-face))
+   '("[:;,.|=<>~?^$@*/\\\\+-]" . font-lock-builtin-face))
   "Keyword highlighting for SpecTec mode.")
 
 ;;;###autoload
