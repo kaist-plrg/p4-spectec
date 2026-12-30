@@ -1,10 +1,7 @@
 //! Binary-expression folding for the source parser's operator precedences
 //!
 //! The source lexer emits `>>` as two tokens.
-//! Menhir compares the leading token at comparison precedence,
-//! then assigns shift precedence to the completed operator.
-//! Other operators use one precedence in both positions.
-//! `fold` reproduces that with an operator-precedence stack
+//! `fold` is an operator-precedence stack
 //! over the flat operand and operator list the grammar collects.
 
 use crate::lang::{
@@ -94,12 +91,6 @@ impl BinaryOperator {
             Self::ShiftLeft | Self::ShiftRight => Precedence::Shift,
         }
     }
-
-    /// The precedence Menhir sees when the operator's first token arrives.
-    fn incoming_precedence(self) -> Precedence {
-        // `>>` arrives as `>`, a comparison
-        if matches!(self, Self::ShiftRight) { Precedence::Comparison } else { self.precedence() }
-    }
 }
 
 /// Pops one operator and its operands, pushing the binary expression.
@@ -142,7 +133,7 @@ pub(crate) fn fold(
         // Reduce whatever binds at least as tightly as the incoming operator
         while operators
             .last()
-            .is_some_and(|op| op.precedence >= part.op.incoming_precedence())
+            .is_some_and(|op| op.precedence >= part.op.precedence())
         {
             reduce(arena, &mut values, &mut operators)?;
         }
